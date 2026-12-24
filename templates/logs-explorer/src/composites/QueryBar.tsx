@@ -81,6 +81,7 @@ export function QueryBar() {
               hasAddons
               display="flex"
               flexWrap="nowrap"
+              alignItems="stretch"
               mb="0"
             >
               <Tag
