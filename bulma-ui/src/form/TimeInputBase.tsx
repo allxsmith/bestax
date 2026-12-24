@@ -36,6 +36,7 @@ import {
 } from './_pickerInternals/dateUtils';
 import { fromIsoTime, toIsoTime } from './_pickerInternals/isoTime';
 import { TimeWheels } from './_pickerInternals/TimeWheels';
+import { PickerClear } from './_pickerInternals/PickerClear';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
@@ -238,6 +239,17 @@ export interface TimeInputBaseProps
   /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. */
   iconLeftName?: string;
   /**
+   * Show a clear button in the field while it holds a value. A press empties
+   * the picker, calls `onChange` with `null`, closes the popover and
+   * puts focus on the field. It isn't shown while the picker is disabled
+   * or read-only, while a `Control` it sits in is loading, or with
+   * `inline`, and a native mobile input gets none. `labels.clear` names it.
+   * The button takes its room from the text, since the field grows no wider,
+   * so a long value is cut off sooner in a narrow one.
+   * @defaultValue false
+   */
+  clearable?: boolean;
+  /**
    * Show a clickable launcher button on the right that toggles the popover.
    * Hidden by default while a `Control` it sits in shows its `isLoading`
    * spinner, which shares that right edge.
@@ -309,6 +321,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
       onKeyDown,
       onBlur,
       iconLeftName: _iconLeftName,
+      clearable = false,
       triggerIcon: triggerIconProp,
       triggerIconName = 'chevron-down',
       labels,
@@ -526,7 +539,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     const inputReadOnlyAttr = !!readOnly || !editable;
     const canOpen = !!popover && !disabled && !readOnly;
 
-    const { inputHandlers, leave, dropTyped } = useSegmentedEntry({
+    const { inputHandlers, leave, dropTyped, clearWith } = useSegmentedEntry({
       format: defaultFormat,
       value,
       commitValue,
@@ -552,6 +565,8 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
       onClick,
       onKeyDown,
     });
+
+    const handleClear = () => clearWith(() => commitValue(null));
 
     const combinedRef = useMergedRef(inputRef, ref);
 
@@ -790,6 +805,15 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
           required={required}
           id={id}
           {...inputHandlers}
+        />
+        <PickerClear
+          clearable={clearable}
+          hasValue={!!value}
+          disabled={disabled}
+          readOnly={readOnly}
+          label={t.clear}
+          size={size}
+          onClear={handleClear}
         />
         {popover && triggerIcon && (
           <button

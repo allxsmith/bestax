@@ -124,6 +124,17 @@ export interface UseSegmentedEntryResult {
    * form was reset and that put the text back itself.
    */
   dropTyped: () => void;
+  /**
+   * Empties the picker as the clear button does: focuses the field without
+   * opening or seeding it, runs `commit`, and closes the popover.
+   */
+  clearWith: (commit: () => void) => void;
+  /**
+   * Runs `leaveField`, during which focus leaving this field drops what was
+   * typed there rather than committing it. For the other field of a range as
+   * the clear button moves focus out of it.
+   */
+  discardOn: (leaveField: () => void) => void;
   /** Spread onto the combobox `<input>`. */
   inputHandlers: {
     onChange: React.ChangeEventHandler<HTMLInputElement>;
@@ -488,6 +499,14 @@ export function useSegmentedEntry(
     setOpenRef.current(true);
   }, [commitFreeText, setOpenRef]);
 
+  // Set while the clear button takes focus out of this field.
+  const discardingRef = useRef(false);
+  const discardOn = useCallback((leaveField: () => void) => {
+    discardingRef.current = true;
+    leaveField();
+    discardingRef.current = false;
+  }, []);
+
   // What leaving the picker does with the text: it commits what was typed,
   // and puts back the value's text where what was typed can't be read.
   const settle = useCallback(
@@ -495,6 +514,10 @@ export function useSegmentedEntry(
       setActiveSegmentIdx(null);
       typedDigitsRef.current = '';
       justAutoAdvancedRef.current = false;
+      if (discardingRef.current) {
+        setLeaves(count => count + 1);
+        return;
+      }
       // Leaving commits only what was typed. Re-parsing the value's display
       // could drop what the format leaves out, such as seconds, and a seed
       // nobody typed over is not the user's date.
@@ -565,6 +588,28 @@ export function useSegmentedEntry(
     typedDayRef.current = null;
     justAutoAdvancedRef.current = false;
   }, []);
+
+  // The clear button's press. The field takes focus first, so text still in
+  // it settles before `commit` empties the value over it. Focus from the
+  // button isn't the user arriving to pick, so it neither opens the popover
+  // under `openOnFocus` nor seeds the empty field. What was typed is
+  // forgotten, and the text follows the value the owner answers with.
+  const clearWith = useCallback(
+    (commit: () => void) => {
+      closingRef.current = true;
+      inputRef.current?.focus();
+      closingRef.current = false;
+      commit();
+      dropTyped();
+      // The field may have had focus all along, on a later segment.
+      if (segmentEditable && segmentMap) {
+        setActiveSegmentIdx(segmentMap.editable[0]);
+      }
+      setLeaves(count => count + 1);
+      setOpen(false);
+    },
+    [inputRef, dropTyped, segmentEditable, segmentMap, setOpen]
+  );
 
   const leave = useCallback(() => {
     if (!unsettledRef.current) return;
@@ -876,6 +921,8 @@ export function useSegmentedEntry(
     inSegmentMode,
     leave,
     dropTyped,
+    clearWith,
+    discardOn,
     inputHandlers: {
       onChange: handleChange,
       onFocus: handleFocus,

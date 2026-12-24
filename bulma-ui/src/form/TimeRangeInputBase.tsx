@@ -37,6 +37,7 @@ import {
   timeOfDayCount,
 } from './_pickerInternals/dateUtils';
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
+import { PickerClear } from './_pickerInternals/PickerClear';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useHeldEnd } from './_pickerInternals/useHeldEnd';
@@ -261,6 +262,17 @@ export interface TimeRangeInputBaseProps
   /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. */
   iconLeftName?: string;
   /**
+   * Show a clear button in the field while it holds a value. A press empties
+   * the picker, calls `onChange` with `[null, null]`, closes the popover and
+   * puts focus on the start input. It isn't shown while the picker is disabled
+   * or read-only, while a `Control` it sits in is loading, or with
+   * `inline`, and a native mobile input gets none. `labels.clear` names it.
+   * The button takes its room from the text, since the field grows no wider,
+   * so a long value is cut off sooner in a narrow one.
+   * @defaultValue false
+   */
+  clearable?: boolean;
+  /**
    * Show a clickable launcher button on the right that toggles the popover.
    * Hidden by default while a `Control` it sits in shows its `isLoading`
    * spinner, which shares that right edge.
@@ -360,6 +372,7 @@ export const TimeRangeInputBase = forwardRef<
     unselectableTimes,
     allowOvernight = false,
     iconLeftName: _iconLeftName,
+    clearable = false,
     triggerIcon: triggerIconProp,
     triggerIconName = 'chevron-down',
     labels,
@@ -739,23 +752,30 @@ export const TimeRangeInputBase = forwardRef<
   // Each input is its own picker field. Its blur counts focus leaving it,
   // even for the other input, so text typed into one is read as focus moves
   // to the other.
-  const { inputHandlers: startHandlers, dropTyped: dropStart } =
-    useSegmentedEntry({
-      ...shared,
-      value: start,
-      commitValue: commitStart,
-      tryParse: tryParseStart,
-      onBlur: forgetHeldEnd,
-      text: startText,
-      setText: setStartText,
-      makeBaseDate: todayAtNoon,
-      isBlocked: isBlockedTime,
-      isUnfinishedBlocked: startCostsEnd,
-      inputRef: startRef,
-      containerRef: startRef,
-      onFocus: handleStartFocus,
-    });
-  const { inputHandlers: endHandlers, dropTyped: dropEnd } = useSegmentedEntry({
+  const {
+    inputHandlers: startHandlers,
+    dropTyped: dropStart,
+    clearWith,
+  } = useSegmentedEntry({
+    ...shared,
+    value: start,
+    commitValue: commitStart,
+    tryParse: tryParseStart,
+    onBlur: forgetHeldEnd,
+    text: startText,
+    setText: setStartText,
+    makeBaseDate: todayAtNoon,
+    isBlocked: isBlockedTime,
+    isUnfinishedBlocked: startCostsEnd,
+    inputRef: startRef,
+    containerRef: startRef,
+    onFocus: handleStartFocus,
+  });
+  const {
+    inputHandlers: endHandlers,
+    dropTyped: dropEnd,
+    discardOn: discardEnd,
+  } = useSegmentedEntry({
     ...shared,
     value: end,
     commitValue: commitEnd,
@@ -791,6 +811,9 @@ export const TimeRangeInputBase = forwardRef<
     },
     { form }
   );
+
+  const handleClear = () =>
+    discardEnd(() => clearWith(() => commitRange([null, null])));
 
   const combinedRef = useMergedRef(startRef, ref);
 
@@ -1110,6 +1133,15 @@ export const TimeRangeInputBase = forwardRef<
           {...endHandlers}
         />
       </div>
+      <PickerClear
+        clearable={clearable}
+        hasValue={!!start || !!end}
+        disabled={disabled}
+        readOnly={readOnly}
+        label={t.clear}
+        size={size}
+        onClear={handleClear}
+      />
       {popover && triggerIcon && (
         <button
           type="button"

@@ -45,6 +45,7 @@ import {
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
+import { PickerClear } from './_pickerInternals/PickerClear';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useHeldEnd } from './_pickerInternals/useHeldEnd';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
@@ -300,6 +301,7 @@ export const DateTimeRangeInputBase = forwardRef<
     incrementSeconds = 1,
     unselectableTimes,
     iconLeftName: _iconLeftName,
+    clearable = false,
     triggerIcon: triggerIconProp,
     triggerIconName = 'chevron-down',
     audioTick = false,
@@ -764,22 +766,29 @@ export const DateTimeRangeInputBase = forwardRef<
   // Each input is its own picker field. Its blur counts focus leaving it,
   // even for the other input, so text typed into one is read as focus moves
   // to the other.
-  const { inputHandlers: startHandlers, dropTyped: dropStart } =
-    useSegmentedEntry({
-      ...shared,
-      value: start,
-      commitValue: commitStart,
-      text: startText,
-      setText: setStartText,
-      makeBaseDate: makeStartBase,
-      isBlocked: isBlockedMoment,
-      isUnfinishedBlocked: startCostsEnd,
-      inputRef: startRef,
-      containerRef: startRef,
-      onFocus: noteStartFocus,
-      onBlur: forgetHeldEnd,
-    });
-  const { inputHandlers: endHandlers, dropTyped: dropEnd } = useSegmentedEntry({
+  const {
+    inputHandlers: startHandlers,
+    dropTyped: dropStart,
+    clearWith,
+  } = useSegmentedEntry({
+    ...shared,
+    value: start,
+    commitValue: commitStart,
+    text: startText,
+    setText: setStartText,
+    makeBaseDate: makeStartBase,
+    isBlocked: isBlockedMoment,
+    isUnfinishedBlocked: startCostsEnd,
+    inputRef: startRef,
+    containerRef: startRef,
+    onFocus: noteStartFocus,
+    onBlur: forgetHeldEnd,
+  });
+  const {
+    inputHandlers: endHandlers,
+    dropTyped: dropEnd,
+    discardOn: discardEnd,
+  } = useSegmentedEntry({
     ...shared,
     value: end,
     commitValue: commitEnd,
@@ -823,6 +832,9 @@ export const DateTimeRangeInputBase = forwardRef<
     },
     { form }
   );
+
+  const handleClear = () =>
+    discardEnd(() => clearWith(() => commitRange([null, null])));
 
   const combinedRef = useMergedRef(startRef, ref);
 
@@ -1208,6 +1220,15 @@ export const DateTimeRangeInputBase = forwardRef<
           {...endHandlers}
         />
       </div>
+      <PickerClear
+        clearable={clearable}
+        hasValue={!!start || !!end}
+        disabled={disabled}
+        readOnly={readOnly}
+        label={t.clear}
+        size={size}
+        onClear={handleClear}
+      />
       {popover && triggerIcon && (
         <button
           type="button"
