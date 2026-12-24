@@ -5,7 +5,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global ClipboardEvent, DataTransfer, Event, document, getComputedStyle */
+/* global ClipboardEvent, DataTransfer, document, getComputedStyle */
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const openPlain = (page, url) => page.goto(new URL('?plain', url).href);
