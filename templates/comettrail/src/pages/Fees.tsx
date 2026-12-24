@@ -29,6 +29,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
+import { CARDS } from '../data/cards';
 import { CallToAction } from '../blocks/call-to-action';
 import { ChartPanel } from '../blocks/chart-panel';
 import { Faq } from '../blocks/faq';
@@ -69,7 +70,10 @@ const LISTS = [
     title: 'Account and card',
     fees: [
       ['Having an account', 'Free'],
-      ['Having the card', 'Free'],
+      ...CARDS.map(({ name, monthly }) => [
+        `Having the ${name.replace(/ card$/, '')} card`,
+        monthly ? `$${monthly} a month` : 'Free',
+      ]),
       ['Freezing or replacing it', 'Free'],
       ['Changing your cashback coin', 'Free'],
     ],
