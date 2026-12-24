@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLoaderData } from 'react-router';
+import { Link as RouterLink, useLoaderData } from 'react-router';
 import {
   Autocomplete,
   Block,
@@ -7,6 +7,7 @@ import {
   Buttons,
   Flex,
   Icon,
+  Link,
   Paragraph,
   Span,
   Tabs,
@@ -77,7 +78,10 @@ export function Watchlists() {
       </Tabs>
       <Paragraph mt="4" textSize="7">
         {plan.name} keeps {writeRoom(plan.lists, 'watchlist')}, and you have{' '}
-        {lists.length}. <Link to="/app/plan">Change your plan</Link>
+        {lists.length}.{' '}
+        <Link as={RouterLink} to="/app/plan" textTransform="underlined">
+          Change your plan
+        </Link>
       </Paragraph>
       {naming && (
         <ListDialog

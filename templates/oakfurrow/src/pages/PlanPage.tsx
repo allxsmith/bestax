@@ -1,9 +1,10 @@
-import { Link, useLoaderData } from 'react-router';
+import { Link as RouterLink, useLoaderData } from 'react-router';
 import {
   Box,
   Column,
   Columns,
   DescriptionList,
+  Link,
   Paragraph,
   RadioCard,
   Radios,
@@ -84,7 +85,9 @@ export function PlanPage() {
             </DescriptionList>
             <Paragraph mt="4" textSize="7">
               Trading is free on all three, and so is the card.{' '}
-              <Link to="/pricing">Compare the plans</Link>
+              <Link as={RouterLink} to="/pricing" textTransform="underlined">
+                Compare the plans
+              </Link>
             </Paragraph>
           </Box>
         </Column>
