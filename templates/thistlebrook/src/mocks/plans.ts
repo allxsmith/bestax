@@ -65,7 +65,7 @@ export function noticesOf(state: State, statement: string): Notice[] {
       icon: 'basket-shopping',
       color: 'info',
       text: 'Marrow & Vine Market charged $64.18 to Everyday ••0001.',
-      when: 'Today, 9:41',
+      when: 'Today, 9:41 AM',
     },
     {
       id: 'n2',
