@@ -1,0 +1,724 @@
+{
+  "name": "FormTimeGrid",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formtimegrid",
+  "docsUrl": "https://bestax.io/docs/api/forms/formtimegrid",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction VisitForm() {\n  const schema = z.object({ at: z.date('Pick a time') });\n  const form = useForm({ schema });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Visit\"\n      onSubmit={values => setSaved(values.at.toLocaleTimeString())}\n    >\n      <FormTimeGrid name=\"at\" label=\"Time\" min=\"09:00\" max=\"12:00\" />\n      <FormSubmit>Book</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Booked for ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "The Date Beside the Time",
+      "code": "import { z } from 'zod';\n\nfunction PickupForm() {\n  const schema = z.object({\n    day: z.date('Pick a day'),\n    at: z.date('Pick a time'),\n  });\n  const form = useForm({ schema });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Pickup\"\n      onSubmit={({ day, at }) => {\n        const when = new Date(day);\n        when.setHours(at.getHours(), at.getMinutes(), 0, 0);\n        setSaved(when.toLocaleString());\n      }}\n    >\n      <FormDateInput name=\"day\" label=\"Day\" openOnFocus={false} />\n      <FormTimeGrid\n        name=\"at\"\n        label=\"Pickup time\"\n        data={['10:00', '10:30', '14:00', '14:30']}\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Pickup on ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Clearing the Pick",
+      "code": "import { z } from 'zod';\n\nfunction CallbackForm() {\n  const schema = z.object({ at: z.date().nullable() });\n  const form = useForm({ schema, defaultValues: { at: null } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Callback\"\n      onSubmit={({ at }) =>\n        setSaved(at ? `at ${at.toLocaleTimeString()}` : 'at any time')\n      }\n    >\n      <FormTimeGrid\n        name=\"at\"\n        label=\"Best time to call\"\n        message=\"Leave it empty for any time\"\n        min=\"13:00\"\n        max=\"15:00\"\n        allowDeselect\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `We'll call ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the group's description.** `TimeGrid` ties its `message` to the\n  `role=\"radiogroup\"` element with `aria-describedby`.\n- **`aria-invalid` is set on the group while the field has an error.**\n- **With nothing picked, the message alone carries the error.** The `color` is the checked slot's\n  fill, so the danger color shows on the grid once a slot is checked.\n- **A failed submit moves focus into the grid** when it's the first field with an error: to the\n  checked slot, or to the first one that can be picked while none is.\n- **The field counts as touched once focus leaves the grid,** not as the arrow keys move between\n  slots. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.\n- Everything on the [`TimeGrid` page](https://bestax.io/docs/api/form/datetime/timegrid#accessibility) applies.",
+  "related": ["Form", "FormDateInput", "FormTimeInput", "TimeGrid", "useForm"],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formtimegrid--default",
+  "summary": "The `FormTimeGrid` component is a `TimeGrid` bound to a field of a form: the form holds a `Date` whose time of day is the slot picked, or `null` while nothing is, and the field's error shows as its own `color` and `message`. The date part isn't the user's answer. It's the one the value had, or today's in a field that started empty. So a schema should read the time of day alone, or combine it with a date from another field. A field the form holds as `undefined` or `null` shows no slot picked, and a required time is `z.date('Pick a time')`. With `allowDeselect` a user can clear the pick, which gives `null`, so an optional one is `z.date().nullable()`. The form keeps a time the grid has no slot for, or whose slot is now disabled, and submits it. If the slots change while a time is held, check the time in the schema or set the field to `null`. The `color` is the checked slot's fill, so with nothing picked an error shows in the message alone.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormTimeGrid } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormTimeGrid.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormTimeGrid",
+      "summary": "The `FormTimeGrid` component is a `TimeGrid` bound to a field of a form: the form holds a `Date` whose time of day is the slot picked, or `null` while nothing is, and the field's error shows as its own `color` and `message`. The date part isn't the user's answer. It's the one the value had, or today's in a field that started empty. So a schema should read the time of day alone, or combine it with a date from another field. A field the form holds as `undefined` or `null` shows no slot picked, and a required time is `z.date('Pick a time')`. With `allowDeselect` a user can clear the pick, which gives `null`, so an optional one is `z.date().nullable()`. The form keeps a time the grid has no slot for, or whose slot is now disabled, and submits it. If the slots change while a time is held, check the time in the schema or set the field to `null`. The `color` is the checked slot's fill, so with nothing picked an error shows in the message alone.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and skips those checks. It still reads `deps`, the names of the fields to check again when this one changes, for an error that depends on both, and still calls `onChange` and `onBlur`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field is left out of the submitted values and its `rules` are skipped. A `schema` still checks the whole form, so it has to accept the value a disabled field holds. A disabled `Fieldset` around the control does the same, whatever this is: the browser disables the control either way.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label naming the whole group. Automatically associated via `aria-labelledby` on the `role=\"radiogroup\"` grid: uses your `labelProps.id` when provided, otherwise a generated one. Dropped inside an outer `Field`, whose own label names the group instead through `aria-labelledby` when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`). An `aria-label` or `aria-labelledby` you set on the group wins over either label, which still renders but no longer names it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `id` here is used as the `aria-labelledby` target instead of a generated one; any `htmlFor` is ignored (a group label names the group, never a single slot).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(d: Date | null) => void",
+          "default": null,
+          "description": "Called with the picked time: the slot's time of day on the date `value` holds, or on today's when nothing was picked before. The arrow keys, Home and End pick the slot they move to, so each of those calls it too: the check follows focus, as in a native radio group. With `allowDeselect`, picking the checked slot again calls it with `null`, and the date goes with it: the next pick is on today's date unless `value` is given one again.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "data",
+          "type": "readonly TimeSlot[]",
+          "default": null,
+          "description": "The slots to show, in this order, each a 24-hour `'HH:mm'` or `'HH:mm:ss'` string or a `Date`, of which only the time of day is read. Left out, the grid shows `getTimeSlots({ min, max, step })`. An entry that isn't a time is left out, and so is a repeat of an earlier one. Without `enableSeconds` a slot's seconds are dropped, so `'09:00:30'` is `'09:00'`. A slot at a time the clocks skip on the value's date, when daylight saving time starts, shows disabled.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "min",
+          "type": "TimeSlot",
+          "default": null,
+          "description": "The earliest time that can be picked: a `Date`, as on `TimeInput`, or an `'HH:mm'` string. Only the time of day is read, where `TimeInput` compares the date as well, and its seconds are dropped without `enableSeconds`. Without `data` it's the first slot, midnight when unset. With `data`, the slots before it show disabled.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "max",
+          "type": "TimeSlot",
+          "default": null,
+          "description": "The latest time that can be picked, read as `min` is. Without `data` no slot comes after it, and the day's end is the limit when unset. With `data`, the slots after it show disabled.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "default": "30",
+          "description": "Minutes between the slots built from `min` and `max`. Does nothing with `data`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unselectableTimes",
+          "type": "(d: Date) => boolean",
+          "default": null,
+          "description": "Predicate returning `true` for a time that can't be picked, such as one that's booked. It's given the slot's time on the date `value` holds, or on today's without one. The slot shows disabled, and the arrow keys skip it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "allowDeselect",
+          "type": "boolean",
+          "default": "false",
+          "description": "Lets the checked slot be picked again to clear it, by a click or by Space, which calls `onChange` with `null`. A key that moves onto the checked slot doesn't clear it. Without it one slot stays checked once one is, as in a radio group.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "default": null,
+          "description": "The id of the form the `name` is sent with, when the grid sits outside it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hourFormat",
+          "type": "'12' | '24'",
+          "default": "'24'",
+          "description": "Hour format. `'12'` writes the slots on the 12-hour clock with AM or PM.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "enableSeconds",
+          "type": "boolean",
+          "default": "false",
+          "description": "Writes the slots with their seconds, and keeps apart slots that differ only by seconds.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "format",
+          "type": "Intl.DateTimeFormatOptions | string",
+          "default": null,
+          "description": "Token format string or `Intl.DateTimeFormat` options for a slot's text, as on `TimeInput`. It replaces what `hourFormat` and `enableSeconds` write, though `enableSeconds` still decides whether seconds tell two slots apart.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "default": null,
+          "description": "BCP-47 locale tag for the digits the slots are written in and the words a 12-hour slot shows for AM and PM, and for `Intl` formatting when `format` is `Intl` options. Unset, it is the `locale` of a `LocaleProvider` around the grid, and with neither the slots keep plain digits and AM and PM. A token `format` writes plain digits whatever the locale. Write tags with a hyphen, `\"en-US\"`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "PickerLabels",
+          "default": null,
+          "description": "Optional translatable string overrides. The grid reads `chooseTime`, its name when nothing else names it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": "'primary'",
+          "description": "The checked slot's fill. The others are plain buttons, so the fill is the difference people see. Takes the colors `SegmentedControl` and `TimeInput` take. Forced colors (Windows' contrast themes) replaces the fill, so there the checked slot is drawn in the system's highlight colors instead, whatever the `color`, which needs bestax's CSS.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size of every slot, through Bulma's `are-<size>` on the grid.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "columns",
+          "type": "number",
+          "default": null,
+          "description": "How many slots sit in a row. Left out, the grid fits as many as there's room for, each at least `--bulma-time-grid-slot-min-width` wide. That minimum still holds with a count, so a count the grid has no room for runs past its edge: give a narrow viewport a smaller one. The base the viewport props fall back to, which read the way `Carousel`'s `itemsToShow<Viewport>` props do.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "columnsMobile",
+          "type": "number",
+          "default": null,
+          "description": "The count below Bulma's tablet breakpoint. Falls back to `columns`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "columnsTablet",
+          "type": "number",
+          "default": null,
+          "description": "The count from Bulma's tablet breakpoint up, until a wider viewport's prop takes over. Falls back to `columns`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "columnsDesktop",
+          "type": "number",
+          "default": null,
+          "description": "The count from Bulma's desktop breakpoint up, until a wider viewport's prop takes over. Falls back to `columnsTablet`, then `columns`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "columnsWidescreen",
+          "type": "number",
+          "default": null,
+          "description": "The count from Bulma's widescreen breakpoint up, until `columnsFullhd` takes over. Falls back to `columnsDesktop`, and on down to `columns`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "columnsFullhd",
+          "type": "number",
+          "default": null,
+          "description": "The count from Bulma's fullhd breakpoint up. Falls back to `columnsWidescreen`, and on down to `columns`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes, on the grid.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "aria-label",
+          "type": "string",
+          "default": null,
+          "description": "Names the group for a screen reader, in place of `label`. With no name from either, or from a labeled `Field` around it, the group is named `labels.chooseTime`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement>",
+          "default": null,
+          "description": "Ref forwarded to the grid's `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the slots.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the slots.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "PickerLabels",
+          "kind": "interface",
+          "summary": "Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
+          "fields": [
+            {
+              "name": "prevMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "nextMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "prevYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps back a year.",
+              "required": false
+            },
+            {
+              "name": "nextYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps forward a year.",
+              "required": false
+            },
+            {
+              "name": "chooseDate",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseWeek",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a week.",
+              "required": false
+            },
+            {
+              "name": "chooseMonth",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a month.",
+              "required": false
+            },
+            {
+              "name": "chooseQuarter",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a quarter.",
+              "required": false
+            },
+            {
+              "name": "chooseYear",
+              "type": "string",
+              "default": null,
+              "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "week",
+              "type": "string",
+              "default": "'Week'",
+              "description": "Names the week-number column `weekNumbers` adds, and with its number each week in it: \"Week 51\".",
+              "required": false
+            },
+            {
+              "name": "quarter",
+              "type": "string",
+              "default": "'Q'",
+              "description": "What a quarter is written with before its number, \"Q3\": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token.",
+              "required": false
+            },
+            {
+              "name": "rangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the start of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the end of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangePreviewEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.",
+              "required": false
+            },
+            {
+              "name": "rangeSeparator",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: shown between the start and end inputs.",
+              "required": false
+            },
+            {
+              "name": "chooseDateRange",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "hours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "minutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "seconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ampm",
+              "type": "string",
+              "default": "'AM/PM'",
+              "description": "Time wheels: names the AM/PM column a 12-hour picker shows.",
+              "required": false
+            },
+            {
+              "name": "increaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "toggleAmPm",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "chooseTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "timeRangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the start input and the start's wheels.",
+              "required": false
+            },
+            {
+              "name": "timeRangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the end input and the end's wheels.",
+              "required": false
+            },
+            {
+              "name": "chooseTimeRange",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDateTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "now",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "today",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "clear",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "cancel",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ok",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "reset",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: text link that reverts to the value at open (like iOS).",
+              "required": false
+            },
+            {
+              "name": "done",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: aria-label for the circular checkmark commit button.",
+              "required": false
+            },
+            {
+              "name": "time",
+              "type": "string",
+              "default": null,
+              "description": "DateTimeInput footer: label preceding the selected-time display.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "TimeSlot",
+          "kind": "alias",
+          "definition": "string | Date",
+          "summary": "A time of day: a 24-hour `'HH:mm'` or `'HH:mm:ss'` string, such as `'09:30'`, or a `Date`, of which only the time of day is read."
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}
