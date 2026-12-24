@@ -38,7 +38,7 @@ export const STEP_UP_INTENT = 'step-up';
 // when that arrives. Checks are numbered, and Cancel marks every one started
 // so far, so a later submission can't unmark one still running.
 let checksStarted = 0;
-let checksCancelled = 0;
+let checksCanceled = 0;
 // The passkey checks running now. Once the check has passed, the change is
 // on its way and Cancel can't stop it, so the dialog offers Cancel only
 // while this is above zero.
@@ -54,35 +54,47 @@ export const watchChecks = (watcher: () => void) => {
 };
 export const canCancelCheck = () => checksRunning > 0;
 export function cancelStepUp() {
-  checksCancelled = checksStarted;
+  checksCanceled = checksStarted;
   WebAuthnAbortService.cancelCeremony();
 }
 
 // The fresh check, by the way the visitor picked in StepUpDialog: its
-// form's `method`, with the `code` or `password` typed.
-export async function confirmItsYou(fields: StepUpFields) {
+// form's `method`, with the `code` or `password` typed. `signal` is the
+// action's request's, which aborts when the visitor leaves the page. That
+// counts as Cancel, whichever way they picked, and closes the prompt.
+export async function confirmItsYou(
+  fields: StepUpFields,
+  signal?: AbortSignal
+) {
   if (fields.method === 'passkey') {
     const check = (checksStarted += 1);
-    const stopIfCancelled = () => {
-      if (check <= checksCancelled)
-        throw new Error('The passkey request was cancelled.');
+    const stopIfCanceled = () => {
+      if (signal?.aborted || check <= checksCanceled)
+        throw new Error('The passkey request was canceled.');
     };
+    const closePrompt = () => WebAuthnAbortService.cancelCeremony();
+    signal?.addEventListener('abort', closePrompt);
     running(1);
     try {
       const { options } = await accountApi.stepUpOptions();
-      stopIfCancelled();
+      stopIfCanceled();
       const response = await startAuthentication({ optionsJSON: options });
-      stopIfCancelled();
+      stopIfCanceled();
       const passed = await accountApi.stepUp({ method: 'passkey', response });
-      stopIfCancelled();
+      stopIfCanceled();
       return passed;
     } finally {
+      signal?.removeEventListener('abort', closePrompt);
       running(-1);
     }
   }
-  if (fields.method === 'code')
-    return accountApi.stepUp({ method: 'code', code: fields.code });
-  return accountApi.stepUp({ method: 'password', password: fields.password });
+  const passed = await accountApi.stepUp(
+    fields.method === 'code'
+      ? { method: 'code', code: fields.code }
+      : { method: 'password', password: fields.password }
+  );
+  if (signal?.aborted) throw new Error('The check was canceled.');
+  return passed;
 }
 
 // Whether the API refused a change for want of a fresh check.
@@ -159,7 +171,7 @@ export async function withStepUp<T>(
       return { error: 'Start the change again.' };
     }
     try {
-      await confirmItsYou(form);
+      await confirmItsYou(form, request.signal);
     } catch (error) {
       signInAgainIf(error, request);
       return offerStepUp(fields, request, errorMessage(error));

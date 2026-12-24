@@ -44,25 +44,24 @@ parity decisions, show the recipes below worked out.
 - **Every image is made for the port, and drawn by code.** Companies that hold image libraries
   scan the web for their images and send a claim for each copy they find, or for a picture close
   enough to one, and a template is published twice, here and in the mirror. So a template ships
-  only images drawn for it, in a style no photo resembles: the scene library's smooth vector
-  scenes (**The scene library**, below), or, for a port whose art isn't redrawn yet (#2727),
-  blocky voxel scenes, inspired by Minecraft but never taken from it, so no texture, mob,
-  character, logo, font or UI from the game, and no template uses its name. The people in them are invented and resemble no one.
-  `docs/scripts/template-art/scenes/<slug>.mjs` draws a ported template's images with the
-  renderer beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image
-  a ported template ships to what its scene draws, byte for byte. So the scene is each image's
-  source, and anyone can run it again. A template made for the gallery, whose `origin.type` isn't
-  `ported`, draws its pictures from the scene library instead and has no module there, and so
-  does a port whose manifest names the scenes it draws (#2727). Whatever the original ships or hot-links is drawn anew, licensed stock
-  (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
-  Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
-  takes its place. An SVG a component draws inline is held to the same rule. A scene from the
-  library (**The scene library**, below) is held to the picture it draws by
-  `scripts/template-scenes.test.mjs`. No check can read any other inline drawing, so the README
-  says it was drawn for the port.
+  only images drawn for it, in a style no photo resembles: smooth vector shapes, layered
+  gradients and soft glow. The people in them are invented and resemble no one, and nothing in
+  them comes from a game, a film or a brand.
+  - **The page's pictures are scenes from the library** (**The scene library**, below), which
+    the manifest's `scenes` names and the page renders as components, so the template ships no
+    file for them. `scripts/template-scenes.test.mjs` holds each scene to the picture it draws.
+  - **What a page needs as a file**, such as a favicon or a logo, is an SVG written by hand in
+    the scenes' style, with an entry in `image-provenance.json`.
+  - **An SVG a component draws inline** is held to the same rule. No check can read one, so the
+    README says it was drawn for the port.
+
+  Whatever the original ships or hot-links is drawn anew, licensed stock (Unsplash, unDraw,
+  Icons8) included, since a license is one more thing to defend. A trademark such as Bulma's logo
+  or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link, takes its place.
+
 - **`image-provenance.json` records each image**, an entry per image file git tracks in the
-  folder, favicons included. The command that draws the images (step 4) writes their entries
-  too, and keeps the `replaces` an entry already has:
+  folder, favicons included. Write a hand-written SVG's entry by hand. The export command below
+  writes a PNG's:
 
   ```json
   {
@@ -87,7 +86,7 @@ parity decisions, show the recipes below worked out.
   so an image changed after its entry was written fails until the entry is written anew. An
   image that must stay someone else's, which the maintainer decides, takes
   `"origin": "third-party"` with `source`, `author`, `licenseName`, `licenseUrl` and `retrieved`
-  in place of `made`, `madeBy` and `method`, and no scene draws it.
+  in place of `made`, `madeBy` and `method`.
 
 - **A raster image is exported from an SVG source in `design/`.** A page or a device that needs
   pixels, such as a phone's home-screen icon, gets a PNG rendered from an SVG the template keeps
@@ -124,6 +123,9 @@ and the fix.
   own patterns (`bulma-ui/src/scss/CLAUDE.md`): colors from Bulma's variables (`--bulma-*`, which
   follow the color scheme), never a hard-coded hex for the UI, Bulma's class prefix, and the
   library's shared mixins, such as its focus outline, for Sass.
+- **Write `backdrop-filter` alone,** and the build adds `-webkit-backdrop-filter`. With the prefixed
+  one written after it, as an original's CSS often has it, the build keeps only that one, and Chrome
+  and Firefox lose the blur. `scripts/template-blur.test.mjs` builds each stylesheet to check.
 - **Each custom piece is reviewed for whether it converts:** a composite, a CSS rule, or a
   hand-built control (a `<button>`, `<input>`, `<select>` or `<textarea>` written directly, or an
   `<a>` styled as a button). The PR that adds one says what it is and why no bestax component
@@ -131,6 +133,18 @@ and the fix.
   (**The checks**), as does its page in the gallery, apart from its components, and #2744 reviews
   what can't convert, for the library.
 - A project's `CLAUDE.md` says the same to an agent working on it, from `_base/CLAUDE.project.md`.
+
+## Naming demo people
+
+The people a template shows are invented, and so are their names. Two rules hold for them:
+
+- **The signed-in person is one person.** The auth kit's demo owner is Casey Miller, initials CM
+  (`_blocks/auth-kit/src/mocks/seed.ts`). A template that names them again, on a team page, an
+  order or a letter, uses the same name and initials.
+- **The name the owner had before Casey isn't used for anyone.** `scripts/templates.test.mjs`
+  refuses it in any file here, tests and comments included, apart from the address the owner was
+  first seeded with, which the auth kit's mock looks for in a returning visitor's browser. The
+  mock renames that visitor's owner too (`renameDemoOwner` in the kit's `mocks/db.ts`).
 
 ## The manifest and the taxonomy
 
@@ -161,11 +175,25 @@ so whatever builds, screenshots or publishes one starts from that.
   the page viewer lists it at. The template's captures fail while a route like that, with a
   title, has no page here, so the two can't drift apart unseen. Every path stays inside the
   template's own folder of a host, so none starts `//` or climbs out with `..`.
+- **The auth kit's own pages stay out of `pages`.** A template that mounts the kit gets all of its
+  pages, and a visitor can open them, but the template lists only the ones that show something of
+  its own: the sign-in and sign-up pages, which carry its art, brand and tagline, and the security
+  center, which shows its app's frame around the kit's account pages. The rest, two-factor, the
+  resets, the legal and error pages among them, are the same page in every template, and listing
+  one adds a picture of it for each size and color scheme. `auth-kit-showcase` lists them instead:
+  every page the kit has that opens on its own, without an emailed link or a sign-in under way. A
+  test in `scripts/templates.test.mjs` reads the kit's pages from its `src/routes.tsx` and holds
+  both sides. It names each exception with its reason, and a template that makes another of the
+  kit's pages its own adds one there.
 - **`card`** names the page the template's card shows, and its preview at the top of its own
-  page, one of `pages`' paths; left out, it's the home page. A dashboard behind a sign-in names
-  the page a signed-in visitor lands on (`/app`).
+  page, one of `pages`' paths; left out, it's the home page.
+- **A page that only redirects is listed once, under the name of the page it opens.** Where `/`
+  sends every visitor on to `/app`, as in a dashboard behind a sign-in, list `/` as the dashboard
+  and leave `/app` out, since the two would be the same picture, and list the sign-in page at
+  `/sign-in`. A test in `scripts/templates.test.mjs` reads the redirects written in a template's
+  `src/App.tsx` and refuses a list that has both ends of one.
 - **A template that holds the auth kit is captured as a visitor sees each page.** A page a
-  signed-out visitor stays on, such as the sign-in page at `/`, is captured signed out. A page
+  signed-out visitor stays on, such as the sign-in page, is captured signed out. A page
   that sends them to the kit's sign-in page is captured signed in as the kit's first demo account,
   through the demo endpoints its mock API serves (`openSignedIn` in
   `scripts/lib/template-shots.mjs`), and one that still sends them there once signed in fails the
@@ -237,7 +265,8 @@ in every template that uses the piece, in one change.
     first seed and its default kind with no words, across the window, which is the picture the
     gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering the
     window. A scene whose props draw more than its seeds show, such as `card-art`'s designs, can
-    have a `preview/` of its own, which answers `#card` too. The kit itself, which draws nothing, has no project.
+    have a `preview/` of its own, which answers `#card` too. A kit, which draws nothing, has no
+    project.
   - `test/` for its tests, `CLAUDE.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
@@ -261,6 +290,12 @@ in every template that uses the piece, in one change.
   viewer may switch the scheme, which it does only for a template that shows both and keeps its
   scheme in the color-scheme block's store. Routes give it their pages with `page()` from
   `./blocks/page-viewer`.
+- **Scroll places on React Router.** A template on React Router names the `scroll-memory` block and
+  renders its `ScrollMemory` in the layout every page shares, in place of the router's
+  `ScrollRestoration`. The router alone keeps one place for the page a tab opened at and every
+  page a plain `#section` link reaches, and Firefox and Safari move to the section before it has
+  noted the place left. `browser-test block:scroll-memory` covers both. `scripts/templates.test.mjs`
+  fails on a template or a part's preview that renders `ScrollRestoration` itself.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
@@ -323,7 +358,7 @@ than the block's, never `!important`.
 
 ## The scene library
 
-The scenes in `_scenes/` are the pictures new templates use, drawn as React components in the
+The scenes in `_scenes/` are the pictures the templates use, drawn as React components in the
 style #2700 sets out under "Art style": smooth vector shapes, layered gradients and soft glow, one
 mascot or hero object per template, seeded scatters of small lights, still under reduced motion.
 #2723 started the library.
@@ -355,11 +390,15 @@ mascot or hero object per template, seeded scatters of small lights, still under
   picture is held to. The seed varies a kind's details, as it does a scene's. A scene without
   kinds ignores the prop.
 - **`scene-kit`** is what every scene draws with, and draws nothing itself; a folder whose name
-  ends in `-kit` is a kit. It gives:
+  ends in `-kit` is a kit. A kit's manifest says `internal`, and the reader refuses one that
+  doesn't, so a picture never takes such a name. It gives:
   - `SceneFrame`, the root every scene renders: the `<svg>` with `role="img"` and its label, sized
     to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
-    template sets. It carries the motion rules, scoped to `.bxs`, since a `<style>` inside an
-    inline SVG reaches the whole page.
+    template sets. `label=""` marks a scene as decoration, which hides it from screen readers. It
+    carries the motion rules, scoped to `.bxs`, since a `<style>` inside an inline SVG reaches the
+    whole page. A still scene's root carries `bxs-still` instead of `bxs` and `bxs-<name>`, so a
+    moving scene's rules pass it by. Start every selector of a scene's own rules at `.bxs-<name>`,
+    which the test checks.
   - `kindOf(kinds, kind)`, the kind a scene with kinds draws: the one asked for, or its first.
   - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
     to paint with it. Each copy of a scene on a page gets ids of its own.
@@ -479,23 +518,25 @@ mascot or hero object per template, seeded scatters of small lights, still under
      - A second component class on a converted element (`box` on a `Notification`) needs its
        own component.
    - Assets:
-     - Draw each image the original ships or hot-links anew, in a scene module
-       `docs/scripts/template-art/scenes/<slug>.mjs` (any module there shows the shape), at the
-       path in `public/`, size and aspect ratio its layout gives it, in colors that suit the
-       page. Then `pnpm --filter @allxsmith/bestax-docs draw:template-art <slug>` writes the
-       images and their records (**Every image is made for the port**, above). Work from what
-       the layout needs, never by tracing the original's image: a hero keeps calm space where
-       its text sits, and an image shown with `object-fit: cover` keeps its subject inside what
-       a phone's crop leaves. A placeholder service's image becomes a drawn placeholder.
-       Everything in a scene is seeded and uses only arithmetic and `Math.sqrt` for its shapes,
-       with the renderer's own `sin` and `cos`, since the test compares bytes and `Math.sin`
-       may change between Node releases.
+     - Give each picture the original ships or hot-links a scene from the library that suits the
+       page, at the size and aspect ratio its layout gives it, in a palette near the page's
+       colors. Name it in the manifest's `scenes` and import it from `./scenes/<name>`. A `kind`
+       or a `seed` makes one scene several pictures. When none suits, add one to the library, or
+       a kind to a scene there (**The scene library**, above), so the next template has it too.
+     - Work from what the layout needs, never by tracing the original's image: a hero keeps calm
+       space where its text sits, and a scene shown with `fit="cover"` keeps its subject inside
+       what a phone's crop leaves. A placeholder service's image becomes a scene as well.
+     - Write the favicon, and any logo, as an SVG in `public/`, and record it (**Every image is
+       made for the port**, above).
      - A web font the original names but never loads stays unloaded: the original's real look is
        its fallback stack, so keep that, and say in the README how to load the font.
 5. **Check parity.** Screenshot the original (the manifest's `origin.demo`) and the port side by
    side at phone and desktop widths, in light and dark (`prefers-color-scheme`), and check that
    the burger, modals, forms and theme toggles work. Fix upstream bugs minimally and note each one
    in the README.
+   - **Links to `#`.** An original's placeholder links go to the top of the page. Point each at a
+     section, or at the page it names, and leave the `href` off one whose page doesn't exist, so
+     it stays put. Inside a checkbox's label, make it plain words, or a press on it ticks the box. `scripts/templates.test.mjs` fails on a bare `#`.
    - **The look.** Compare what **Setting back the original's look** (below) lists.
    - **Sideways panning.** A screenshot can't show a page that pans sideways under touch. At
      phone width, compare `document.documentElement.scrollWidth` with its `clientWidth` in the
@@ -515,8 +556,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
      first. The bestax-theming skill's `examples/dark-mode.tsx` has the script and the app's
      side.
 6. **Finish up.**
-   - Add a `replaces` to each new image's entry in `image-provenance.json`, saying what upstream
-     image it stands in for; drawing the images again keeps it.
+   - Add a `replaces` to each new image's entry in `image-provenance.json` that stands in for
+     an upstream one, saying which. For a scene, which has no entry in the folder, the README's
+     **Images** section says it.
    - Write the template's `template.json` (**The manifest and the taxonomy**, above), and add
      its line to the Templates section of the root `NOTICE`.
    - `git add` the folder, manifest included. The screenshot builds what git tracks, as the
@@ -633,6 +675,21 @@ its own stylesheet:
     button a `--bulma-button-border-width` of `0px` and so pads it for none: set that variable to
     the border's width beside it.
 
+## A typed day a field refuses
+
+A form that takes a typed day follows this rule, so a refusal is neither missed nor stuck:
+
+- **Set** as the input is left with text that isn't a day, or with a day the form can't take, such as
+  an end before its start. The line under the field says why, and the field has `aria-invalid`.
+- **Said once** through a `StatusRegion` that is always on the page, since the focus has gone by then.
+  It isn't said if the refusal goes first, or if a send moves the focus to something that gives the
+  same reason. An alert that gives only one of two reasons leaves the other to be said.
+- **Cleared** when that input is left with a day that reads, or takes one, typed or picked from the
+  calendar, even the day it already had. Closing the calendar with nothing picked clears nothing.
+- **A range keeps a refusal for each end.** It puts back the day it had, so the form stops while
+  either end has one, however often it's sent. dashboard-shell's `RangePicker` is the example.
+  `onChange` gives back the same `Date` for an end it left alone, which tells the two ends apart.
+
 ## The checks
 
 - **`scripts/templates.test.mjs`**, in `pnpm test:scripts`: the taxonomy, each `template.json`
@@ -641,6 +698,7 @@ its own stylesheet:
   scripts run, since StackBlitz installs from it alone. It refuses Tailwind CSS and shadcn in any
   manifest or stylesheet (**Built from bestax-bulma**), and names a template whose code never
   starts the page viewer.
+  It refuses the name the demo owner had before in any file (**Naming demo people**).
   It also names a project that can load its own styles ahead of Bulma's (**Bulma's stylesheet
   first**).
 - **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
@@ -663,10 +721,19 @@ its own stylesheet:
   README, LICENSE) may link anywhere but shows no outside image, no SVG draws anything from
   outside its own file (each `href`, `src` and `url()` points at a `#fragment` of it), and a
   `data:image/` URI fails in any of them.
+- **`scripts/template-icons.test.mjs`**, in `pnpm test:scripts`: each icon a template, a part or
+  the base names in its code is one Font Awesome Free draws, in the style it asks for. A wrong name
+  draws nothing and fails nothing else. The names come from the installed package's stylesheet, and
+  the header of `scripts/lib/template-icons.mjs` lists what it reads. A name built at run time isn't
+  seen, so look at those on the page.
 - **`scripts/template-file-save.test.mjs`**, in `pnpm test:scripts`: the file-save block's
   `saveFile` clicks its link in the page and keeps the file's address a minute, and no other
   template or part sets a link's `download` in its code. So every file a template saves goes
   through the block, and a fix to how files are saved lands in all of them.
+- **`scripts/template-icon-text.test.mjs`**, in `pnpm test:scripts`: an `IconText` takes a leading
+  icon through `iconProps`, never as an `<Icon>` child, since its children share one span and a
+  wrapped line then starts under the icon. Add `display="inline-flex"` and `flexWrap="nowrap"`
+  where the words can wrap.
 - **`scripts/template-coverage.test.mjs`**, in `pnpm test:scripts`: which bestax components each
   template uses, read from its imports by `scripts/lib/template-imports.mjs`, whose header says
   what counts. `scripts/template-coverage.json` lists the components the gallery uses, and the

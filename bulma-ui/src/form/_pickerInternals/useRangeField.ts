@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useRef } from 'react';
+import { useFocusWithin } from '../../helpers/useFocusWithin';
 
 export interface UseRangeFieldParams {
   /** The host's open-state setter, which fires its `onOpen` and `onClose`. */
@@ -6,7 +7,12 @@ export interface UseRangeFieldParams {
   /** Whether a press on the field around the inputs may open the popover. */
   opensOnPress: boolean;
   disabled?: boolean | undefined;
+  /** The popover's id, which counts as inside the picker wherever it renders. */
+  popoverId: string;
+  /** The caller's `onFocus`, called once as focus enters the picker. */
   onFocus?: React.FocusEventHandler<HTMLDivElement> | undefined;
+  /** The caller's `onBlur`, called once as focus leaves the picker. */
+  onBlur?: React.FocusEventHandler<HTMLDivElement> | undefined;
   onFocusCapture?: React.FocusEventHandler<HTMLDivElement> | undefined;
 }
 
@@ -18,9 +24,10 @@ export interface UseRangeFieldResult {
    * nothing for focus that moved inside the field.
    */
   requestOpen: (next: boolean) => void;
-  /** Spread onto the root, which holds the inputs and the launcher. */
+  /** Spread onto the root in every mode, after the caller's attributes. */
   rootHandlers: {
     onFocus: React.FocusEventHandler<HTMLDivElement>;
+    onBlur: React.FocusEventHandler<HTMLDivElement>;
     onFocusCapture: React.FocusEventHandler<HTMLDivElement>;
   };
   /** The start and end inputs' `onFocus`, which note the input as the opener. */
@@ -39,9 +46,23 @@ export interface UseRangeFieldResult {
 export function useRangeField(
   params: UseRangeFieldParams
 ): UseRangeFieldResult {
-  const { setOpen, opensOnPress, disabled, onFocus, onFocusCapture } = params;
+  const {
+    setOpen,
+    opensOnPress,
+    disabled,
+    popoverId,
+    onFocus,
+    onBlur,
+    onFocusCapture,
+  } = params;
   const startRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLInputElement>(null);
+
+  // The two inputs, the button and the popover are one control, wherever the
+  // popover renders: the caller hears focus enter and leave the whole.
+  const focusWithin = useFocusWithin(onFocus, onBlur, {
+    portaledId: popoverId,
+  });
 
   // Focus that moves inside the field, from one input to the other or from
   // the launcher, is not focus arriving, so it opens nothing. Set as the
@@ -55,7 +76,7 @@ export function useRangeField(
   };
   const handleFocus = (e: React.FocusEvent<HTMLDivElement>) => {
     focusFromInsideRef.current = false;
-    onFocus?.(e);
+    focusWithin.onFocus(e);
   };
   const requestOpen = useCallback(
     (next: boolean) => {
@@ -110,7 +131,11 @@ export function useRangeField(
     startRef,
     endRef,
     requestOpen,
-    rootHandlers: { onFocus: handleFocus, onFocusCapture: handleFocusCapture },
+    rootHandlers: {
+      onFocus: handleFocus,
+      onBlur: focusWithin.onBlur,
+      onFocusCapture: handleFocusCapture,
+    },
     noteStartFocus,
     noteEndFocus,
     restoreFocusRef,

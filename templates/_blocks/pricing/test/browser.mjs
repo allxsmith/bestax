@@ -1,9 +1,11 @@
 /**
  * The pricing block in a real browser, against a build of its preview (an
- * invented reading club, and its author evenings priced a seat), by
+ * invented reading club, its author evenings priced a seat, and its
+ * audiobooks), by
  * docs/scripts/part-browser-test.mjs (`browser-test block:pricing`): the
  * billing switch changes every billed price and leaves a free plan's own
- * words alone, plans that don't bill show their prices as given, and the
+ * words alone, plans priced with cents keep them and take a yearly bill of
+ * their own, plans that don't bill show their prices as given, and the
  * comparison is a table from a tablet up and tabs on a phone. On a phone a
  * plan's feature that wraps goes on under its own words, with the check
  * beside them, inside its card, an address included, and the comparison's
@@ -11,7 +13,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, NodeFilter */
+/* global document, getComputedStyle, NodeFilter */
 
 const PHONES = [320, 360, 375, 390, 414, 768];
 
@@ -156,7 +158,7 @@ const SCENARIOS = {
       monthly.length === BILLED.length && monthly.every(p => p > 0),
       monthly
     );
-    await page.getByRole('radio', { name: 'Yearly' }).click();
+    await page.getByRole('radio', { name: 'Yearly' }).first().click();
     const yearly = await prices(page);
     expect(
       'each yearly price is 10/12 of monthly',
@@ -190,7 +192,7 @@ const SCENARIOS = {
     });
     await page.goto(url);
     for (const period of ['Monthly', 'Yearly']) {
-      await page.getByRole('radio', { name: period }).click();
+      await page.getByRole('radio', { name: period }).first().click();
       const text = await card(page, 'Browser');
       expect(`${period}: $0 for good`, text.includes('$0 for good'), text);
       expect(
@@ -203,7 +205,50 @@ const SCENARIOS = {
     await page.close();
   },
 
-  // Plans that don't bill: no second switch, each price as given with the
+  // A plan priced with cents keeps them, and a yearly bill of its own takes
+  // the place of ten months: its month is that bill over twelve.
+  async 'cents-and-a-yearly-bill-of-its-own'({ browser, url, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await page.goto(url);
+    const monthly = await card(page, 'One pair of ears');
+    expect('$3.99 a month', monthly.includes('$3.99 / month'), monthly);
+    await page.getByRole('radio', { name: 'Yearly' }).last().click();
+    const yearly = await card(page, 'One pair of ears');
+    expect(
+      'yearly is $2.50 a month and one bill of $29.99',
+      yearly.includes('$2.50 / month') &&
+        yearly.includes('$29.99 billed once a year'),
+      yearly
+    );
+    const body = await page.textContent('body');
+    expect(
+      'the switch says what these plans save, and the others two months',
+      body.includes('Yearly saves 37%') &&
+        body.includes('Yearly: 2 months free')
+    );
+    // Its ink is the color that reads on primary, whatever primary is.
+    const inks = await page.evaluate(() => {
+      const heading = [...document.querySelectorAll('h3')].find(
+        h => h.textContent.trim() === 'One pair of ears'
+      );
+      const probe = document.createElement('i');
+      probe.style.color =
+        'hsl(var(--bulma-primary-h), var(--bulma-primary-s), var(--bulma-primary-invert-l))';
+      heading.append(probe);
+      const pair = [
+        getComputedStyle(heading).color,
+        getComputedStyle(probe).color,
+      ];
+      probe.remove();
+      return pair;
+    });
+    expect('the popular plan takes the invert ink', inks[0] === inks[1], inks);
+    await page.close();
+  },
+
+  // Plans that don't bill: no switch, each price as given with the
   // unit, a note only where a plan has one, and the popular tag's own words.
   async 'unbilled-plans-show-prices-as-given'({ browser, url, expect }) {
     const page = await browser.newPage({
@@ -211,8 +256,8 @@ const SCENARIOS = {
     });
     await page.goto(url);
     expect(
-      'one billing switch on the page',
-      (await page.getByRole('radiogroup', { name: 'Billing' }).count()) === 1
+      'no billing switch but the two for plans that bill',
+      (await page.getByRole('radiogroup', { name: 'Billing' }).count()) === 2
     );
     const before = await Promise.all(
       ['A reading', 'Supper and a reading', 'The whole shop'].map(name =>
@@ -242,7 +287,7 @@ const SCENARIOS = {
         !before[1].includes('Most popular'),
       before[1]
     );
-    await page.getByRole('radio', { name: 'Yearly' }).click();
+    await page.getByRole('radio', { name: 'Yearly' }).first().click();
     const after = await Promise.all(
       ['A reading', 'Supper and a reading', 'The whole shop'].map(name =>
         card(page, name)

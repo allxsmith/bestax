@@ -39,7 +39,6 @@ import {
   isWithin,
   momentCount,
   setTimeOfDay,
-  startOfDay,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
@@ -92,6 +91,8 @@ const timeOf = (d: Date | null) => ({
  * `<input>`s, since Bulma's `.input` sets its own background. The text
  * helpers go on the root and on both `<input>`s too, which take no alignment
  * or case from around them. Inline they all go on the root.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: both inputs, the button and the popover, or the inline picker.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: both inputs, the button and the popover, or the inline picker.
  */
 export interface DateTimeRangeInputBaseProps extends Omit<
   DateRangeInputBaseProps,
@@ -111,7 +112,13 @@ export interface DateTimeRangeInputBaseProps extends Omit<
 > {
   /**
    * Controlled range, start first, each end a date and time. Either end may
-   * be `null`, and `[null, null]` is empty.
+   * be `null`, and `[null, null]` is empty. A typed change you turn down, by
+   * leaving `value` as it was, stays on show while the user is in that input,
+   * and the input shows its end of `value` again once they leave it. Moving
+   * to the other input counts as leaving it, though that isn't a blur of the
+   * range. When focus leaves the range from an input, the text is put right
+   * after `onBlur` has run, so the input still holds the typed text in a blur
+   * handler. Go by the `value` you hold there.
    */
   value?: DateTimeRangeValue | undefined;
   /** Initial range for uncontrolled usage. */
@@ -341,10 +348,6 @@ export const DateTimeRangeInputBase = forwardRef<
 
   // Nothing before year 1 is in range, as in HTML's date inputs.
   const lowerBound = useMemo(() => floorMin(min), [min]);
-  // The calendar bounds whole days, and reads a day as its midnight, so a
-  // `min` partway through a day would disable that day. Its day can still
-  // start the range, from `min`'s time on, so the calendar gets the day.
-  const firstDay = useMemo(() => min && startOfDay(min), [min]);
 
   const [focusedDate, setFocusedDate] = useState<Date>(() =>
     clampDate(start ?? end ?? new Date(), lowerBound, max)
@@ -494,7 +497,9 @@ export const DateTimeRangeInputBase = forwardRef<
     setOpen,
     opensOnPress: openOnFocus && canOpen,
     disabled,
+    popoverId,
     onFocus,
+    onBlur: cleanRest.onBlur,
     onFocusCapture,
   });
 
@@ -886,8 +891,7 @@ export const DateTimeRangeInputBase = forwardRef<
           textClasses,
           className
         )}
-        onFocus={onFocus}
-        onFocusCapture={onFocusCapture}
+        {...rootHandlers}
       >
         <div className={classNames(fieldClass, backgroundClasses)}>
           <input
@@ -969,7 +973,7 @@ export const DateTimeRangeInputBase = forwardRef<
             allowDisabledInRange={allowDisabledInRange}
             focusedDate={focusedDate}
             onFocusedDateChange={setFocusedDate}
-            min={firstDay}
+            min={min}
             max={max}
             shouldDisableDate={shouldDisableDate}
             unselectableDates={unselectableDates}
@@ -1092,8 +1096,7 @@ export const DateTimeRangeInputBase = forwardRef<
         ref={containerRef}
         role="group"
         className={classNames(containerClass, bulmaHelperClasses, className)}
-        onFocus={onFocus}
-        onFocusCapture={onFocusCapture}
+        {...rootHandlers}
       >
         {panel}
         {hiddenInputs}

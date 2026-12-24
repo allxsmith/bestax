@@ -122,13 +122,15 @@ export function TwoFactorSignIn() {
       : methods.includes(chosen)
         ? chosen
         : 'totp';
+  // Choosing changes the address in place, so the page stays where it was
+  // scrolled, in an app that renders the scroll-memory block's ScrollMemory.
   const choose = (next: MfaMethod) =>
     setParams(
       current => {
         current.set('method', next);
         return current;
       },
-      { replace: true }
+      { replace: true, preventScrollReset: true }
     );
 
   return (

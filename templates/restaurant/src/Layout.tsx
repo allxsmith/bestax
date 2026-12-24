@@ -1,12 +1,8 @@
 import { useEffect } from 'react';
-import {
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-  useMatches,
-} from 'react-router';
+import { Outlet, useMatches } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand';
 import { NAV, PLACE } from './content';
@@ -27,18 +23,6 @@ function usePageTitle() {
 }
 
 /**
- * A link to a section of a page, `/visit#questions`, scrolls to it once the
- * page is there, each time it's followed.
- */
-function useScrollToSection() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (!hash) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
-}
-
-/**
  * Every page: its own dark band and sections, then the footer, in the
  * restaurant's colors. Theme sets an ember primary and link and warm greys
  * from Bulma's own variables, so every component follows them.
@@ -46,7 +30,6 @@ function useScrollToSection() {
 export function Layout() {
   const { mode } = useColorMode();
   usePageTitle();
-  useScrollToSection();
   return (
     <Theme
       isRoot
@@ -97,7 +80,7 @@ export function Layout() {
         ]}
         copyright={`© 2026 ${PLACE.name}. An invented restaurant, made for a bestax template.`}
       />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

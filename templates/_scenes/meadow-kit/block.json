@@ -1,0 +1,7 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Meadow kit",
+  "description": "What the scenes on a green hill share: a kite on its string and a berry bramble.",
+  "scenes": ["scene-kit"],
+  "internal": true
+}

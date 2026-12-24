@@ -1,263 +1,196 @@
 /*
- * The original's stylesheet, ported. Its tokens follow the scheme the toggle
- * picks, from `data-theme` on <html>, which index.html writes before the
- * first paint. Font Awesome comes from its npm package (imported in
- * main.tsx). The talks' boxes are bestax's `Checkbox`, which draws its own
- * box, so the original's rules for a native box became the Checkbox
- * variables near the end.
+ * The original's look, as values for Bulma's variables where Bulma has one.
+ * The template's colors are named once here, the light scheme's value and then
+ * the dark one's, and every rule below uses the names.
  */
-
 :root {
-  --bg: #0f0f13;
-  --text: #fff;
-  --text-muted: #ffffffd1;
-  --accent: #c9a84c;
-  --on-accent: #0f0f13;
-  --panel-bg: #ffffff0d;
-  --panel-border: #c9a84c40;
-  color-scheme: dark;
+  --event-ground: light-dark(#f0ede8, #0f0f13);
+  --event-text: light-dark(#111118, #fff);
+  --event-text-muted: light-dark(#111118d1, #ffffffd1);
+  --event-accent: light-dark(#7a5c10, #c9a84c);
+  --event-on-accent: light-dark(#fff, #0f0f13);
+  --event-glass: light-dark(#fff8eba6, #ffffff0d);
+  --event-line: light-dark(#7a5c1047, #c9a84c40);
+  --event-moon: #000;
+  --event-sun: #ffa500;
+  --event-heart: #d7263d;
+
+  /* The gold button: its gradient, its text, and its glow and shadow, each
+     stronger under the pointer. */
+  --event-gold: light-dark(#f1cf62, #c9a84c);
+  --event-gold-deep: light-dark(#e2b93f, #a58a3e);
+  --event-on-gold: light-dark(#3a2a06, #0f0f13);
+  --event-glow: light-dark(#f1cf6257, #c9a84c4d);
+  --event-glow-strong: light-dark(#f1cf626b, #c9a84c4d);
+  --event-shade: light-dark(#70520f33, #0006);
+  --event-shade-strong: light-dark(#70520f3d, #0006);
+
+  --event-fade: 0.35s ease;
+
+  --bulma-body-family: 'Inter', sans-serif;
+  --bulma-body-color: var(--event-text-muted);
+  --bulma-body-background-color: var(--event-ground);
+  --bulma-strong-color: var(--event-accent);
+
+  /* Which value of each color the page shows, and the browser's own parts,
+     such as the scrollbar. With no `data-theme` it's the system's scheme. */
+  color-scheme: light dark;
 }
 
-html[data-theme='light'] {
-  --bg: #f0ede8;
-  --text: #111118;
-  --text-muted: #111118d1;
-  --accent: #7a5c10;
-  --on-accent: #fff;
-  --panel-bg: #fff8eba6;
-  --panel-border: #7a5c1047;
+:root[data-theme='light'] {
   color-scheme: light;
 }
 
-html {
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* The scheme fades when the visitor switches it. */
+*:not(svg, svg *),
+*::before,
+*::after {
   transition:
-    background-color 0.35s ease,
-    color 0.35s ease;
+    background-color var(--event-fade),
+    color var(--event-fade),
+    border-color var(--event-fade),
+    box-shadow var(--event-fade);
 }
 
-html *:not(img):not(svg):not(video),
-html *:not(img):not(svg):not(video)::before,
-html *:not(img):not(svg):not(video)::after {
-  transition:
-    background-color 0.35s ease,
-    color 0.35s ease,
-    border-color 0.35s ease,
-    box-shadow 0.35s ease,
-    opacity 0.35s ease;
-}
-
-html,
-body {
-  font-family: 'Inter', sans-serif;
-  color: var(--text);
-  background: var(--bg);
-}
-
-.hero.is-dark {
-  background: var(--bg);
-  position: relative;
+/* The page's parts sit over its lights. */
+.event-page {
+  --bulma-hero-body-padding-tablet: var(--bulma-hero-body-padding);
+  --bulma-link-text: var(--event-accent);
   overflow: hidden;
 }
 
-.hero-body {
-  padding: 3rem 1.5rem;
+.event-page > .hero-body,
+.event-page > .hero-foot {
   position: relative;
   z-index: 1;
 }
 
-.hero-foot {
-  position: relative;
-  z-index: 1;
+/* Reveal's distance and easing, the original's. Reveal declares them on
+   itself. */
+.reveal {
+  --bulma-reveal-easing: ease;
+  --bulma-reveal-offset: 18px;
 }
 
-.theme-toggle {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  z-index: 10;
-  background: var(--panel-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--panel-border);
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
+/* The round toggle in the corner. */
+.event-toggle {
   font-size: 1.15rem;
-  line-height: 1;
+  height: 40px;
+  position: absolute;
+  right: 1.1875rem;
+  top: 1rem;
   transition: opacity 0.2s ease;
+  width: 40px;
+  z-index: 10;
 }
 
-.theme-toggle:hover {
+.event-toggle:hover {
   opacity: 0.75;
-  text-decoration: none !important;
+  text-decoration: none;
 }
 
-.theme-toggle .fa-moon {
-  color: #000;
+.event-toggle .fa-moon {
+  color: var(--event-moon);
 }
 
-.theme-toggle .fa-sun {
-  color: #ffa500;
+.event-toggle .fa-sun {
+  color: var(--event-sun);
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.hero-body > main > * {
-  animation: fadeInUp 0.5s ease both;
-}
-
-.hero-body > main > *:nth-child(1) {
-  animation-delay: 0.05s;
-}
-
-.hero-body > main > *:nth-child(2) {
-  animation-delay: 0.12s;
-}
-
-.hero-body > main > *:nth-child(3) {
-  animation-delay: 0.19s;
-}
-
-.hero-body > main > *:nth-child(4) {
-  animation-delay: 0.26s;
-}
-
-.hero-body > main > *:nth-child(5) {
-  animation-delay: 0.33s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-h1.title {
-  color: var(--text) !important;
+.event-title {
+  --bulma-title-color: var(--event-text);
   letter-spacing: -0.02em;
-  font-weight: 700;
   text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
 }
 
-h2.subtitle {
-  color: var(--accent) !important;
-  font-weight: 600;
+.event-subtitle {
+  --bulma-subtitle-color: var(--event-accent);
+  --bulma-subtitle-size: 0.85rem;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 0.85rem !important;
 }
 
-p {
-  color: var(--text-muted);
-}
-
-p strong,
-a strong {
-  color: var(--accent);
-}
-
-a strong:hover {
-  color: color-mix(in srgb, var(--accent), #000 18%);
-}
-
-.is-subtitle {
-  color: var(--text-muted);
+.event-hint {
   font-size: 0.9rem;
 }
 
-.panel {
-  background: var(--panel-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--panel-border);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow:
-    0 8px 40px rgba(0, 0, 0, 0.3),
-    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+a strong:hover {
+  color: color-mix(in srgb, var(--event-accent), #000 18%);
 }
 
-.panel-heading {
+.event-columns {
+  margin-top: 5px;
+}
+
+/* The program: a panel of glass, its heading and the table's in gold. */
+.event-program {
+  --bulma-panel-heading-padding: 0.85em 1.25em;
+  --bulma-panel-heading-size: 0.75rem;
+  --bulma-panel-heading-weight: 600;
+  --bulma-panel-item-border: none;
+  --bulma-panel-radius: 16px;
+  --bulma-panel-shadow:
+    0 8px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  backdrop-filter: blur(20px);
+  background: var(--event-glass);
+  border: 1px solid var(--event-line);
+  overflow: hidden;
+}
+
+.event-program .panel-heading {
   background: transparent;
-  color: var(--accent) !important;
-  font-weight: 600;
+  border-bottom: 1px solid var(--event-line);
+  color: var(--event-accent);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  font-size: 0.75rem;
-  border-bottom: 1px solid var(--panel-border);
-  padding: 0.85em 1.25em;
 }
 
-.panel-block {
+.event-program .panel-block {
   padding: 0;
-  border: none;
 }
 
-.table {
-  margin-bottom: 0;
-  background: transparent;
-  width: 100%;
+.event-program .table {
+  --bulma-table-background-color: transparent;
+  --bulma-table-cell-border-color: color-mix(
+    in srgb,
+    var(--event-text) 8%,
+    transparent
+  );
+  --bulma-table-cell-padding: 0.85em 1em;
+  --bulma-table-cell-text-align: center;
+  --bulma-table-color: var(--event-text-muted);
+  --bulma-table-head-cell-border-width: 0 0 1px;
+  --bulma-table-head-cell-color: var(--event-accent);
+  --bulma-table-row-hover-background-color: color-mix(
+    in srgb,
+    var(--event-accent) 7%,
+    transparent
+  );
   table-layout: fixed;
 }
 
-.table thead th {
-  background: transparent;
-  color: var(--accent) !important;
-  font-weight: 600;
+.event-program th {
+  --bulma-table-cell-border-color: var(--event-line);
   font-size: 0.72rem;
-  text-transform: uppercase;
+  font-weight: 600;
   letter-spacing: 0.1em;
-  border-bottom: 1px solid var(--panel-border);
+  text-transform: uppercase;
 }
 
-.table th,
-.table td {
-  padding: 0.85em 1em;
-  text-align: center !important;
-}
-
-.table tbody tr {
-  transition: background-color 0.18s ease;
-}
-
-.table tbody tr:hover {
-  background-color: color-mix(
-    in srgb,
-    var(--accent) 7%,
-    transparent
-  ) !important;
-}
-
-.table td {
-  border-color: color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--text-muted);
+.event-program td {
   vertical-align: middle;
 }
 
-.table th:nth-child(1),
-.table td:nth-child(1) {
-  width: 8rem;
+.event-program tr:nth-child(odd) {
+  background-color: rgba(128, 128, 128, 0.03);
 }
 
-.table th:nth-child(3),
-.table td:nth-child(3) {
+.event-program tr > :first-child,
+.event-program tr > :last-child {
   width: 8rem;
-  text-align: center !important;
 }
 
 /*
@@ -265,106 +198,99 @@ a strong:hover {
  * so they narrow to what they hold there. The original keeps them at 8rem.
  */
 @media screen and (max-width: 768px) {
-  .table th:nth-child(1),
-  .table td:nth-child(1),
-  .table th:nth-child(3),
-  .table td:nth-child(3) {
+  .event-program tr > :first-child,
+  .event-program tr > :last-child {
     width: 5.5rem;
   }
 }
 
-tr:nth-child(odd) {
-  background-color: rgba(128, 128, 128, 0.03);
-}
-
-.is-icon {
-  text-align: center !important;
-}
-
 /*
- * bestax's Checkbox in place of the original's styled native box: the gold
- * fill and its dark or light tick, for the mixed "Select All" state too. Its
- * border keeps bestax's own color, which holds the 3:1 a control's edge needs
- * against the panel in both schemes.
+ * The gold fill and its dark or light tick, for the mixed "Select All" state
+ * too. The box's border keeps bestax's own color, which holds the 3:1 a
+ * control's edge needs against the panel in both schemes.
  */
-.is-icon .styled-checkbox {
-  --bulma-checkbox-active-color: var(--accent);
-  --bulma-checkbox-indeterminate-color: var(--accent);
-  --bulma-checkbox-check-color: var(--on-accent);
+.event-program .styled-checkbox {
+  --bulma-checkbox-active-color: var(--event-accent);
+  --bulma-checkbox-check-color: var(--event-on-accent);
+  --bulma-checkbox-indeterminate-color: var(--event-accent);
   vertical-align: middle;
 }
 
-button,
+/* Two quick taps on a button press it twice, and don't zoom the page. */
 .button {
   touch-action: manipulation;
 }
 
-.button.is-info.is-outlined {
+/* The confirm button, which no prop gives a gradient, a glow or a lift. */
+.event-confirm {
+  --bulma-button-border-width: max(1px, 0.0625em);
   background: linear-gradient(
     135deg,
-    #c9a84c,
-    color-mix(in srgb, #c9a84c, #000 18%)
-  ) !important;
-  color: #0f0f13 !important;
-  border-color: transparent !important;
-  font-weight: 700;
+    var(--event-gold),
+    var(--event-gold-deep)
+  );
+  border-color: transparent;
+  box-shadow:
+    0 0 20px var(--event-glow),
+    0 4px 16px var(--event-shade);
+  color: var(--event-on-gold);
   letter-spacing: 0.04em;
-  box-shadow:
-    0 0 20px color-mix(in srgb, #c9a84c 30%, transparent),
-    0 4px 16px rgba(0, 0, 0, 0.4);
-  transition:
-    transform 0.18s ease,
-    box-shadow 0.18s ease;
+  transition-duration: 0.18s;
+  transition-property: transform, box-shadow;
 }
 
-.button.is-info.is-outlined:hover {
+.event-confirm:hover {
+  box-shadow:
+    0 0 32px var(--event-glow-strong),
+    0 8px 24px var(--event-shade-strong);
   transform: translateY(-2px);
+}
+
+.event-confirm:active {
+  transform: none;
+}
+
+/* On the narrowest phones the label is a size smaller, so the button fits. */
+@media screen and (max-width: 359px) {
+  .event-confirm {
+    font-size: 1rem;
+  }
+}
+
+/* The keyboard gets a gold outline outside the glow, in place of Bulma's blue
+   ring. */
+.event-confirm:focus-visible {
+  border-color: transparent;
   box-shadow:
-    0 0 32px color-mix(in srgb, #c9a84c 30%, transparent),
-    0 8px 24px rgba(0, 0, 0, 0.4);
+    0 0 20px var(--event-glow),
+    0 4px 16px var(--event-shade);
+  outline: 2px solid var(--event-accent);
+  outline-offset: 2px;
 }
 
-.button.is-info.is-outlined:active {
-  transform: translateY(0);
-}
-
-html[data-theme='light'] .button.is-info.is-outlined {
-  background: linear-gradient(135deg, #f1cf62, #e2b93f) !important;
-  color: #3a2a06 !important;
-  box-shadow:
-    0 0 18px color-mix(in srgb, #f1cf62 34%, transparent),
-    0 6px 18px rgba(112, 82, 15, 0.2);
-}
-
-html[data-theme='light'] .button.is-info.is-outlined:hover {
-  box-shadow:
-    0 0 28px color-mix(in srgb, #f1cf62 42%, transparent),
-    0 10px 24px rgba(112, 82, 15, 0.24);
-}
-
-.columns.is-vcentered {
-  margin-top: 5px;
-}
-
-.image.is-96x96 {
-  margin-bottom: 0.5rem;
-}
-
-.footer-text {
+.event-credit {
+  --bulma-link-text: var(--event-text-muted);
   font-size: 0.95rem;
 }
 
-.footer-text a {
-  color: var(--text-muted);
-  transition: color 0.2s ease;
-}
-
 /* The original turns the link black, which vanishes on the dark scheme. */
-.footer-text a:hover {
-  color: var(--text) !important;
+.event-credit a:hover {
+  color: var(--event-text);
 }
 
-.footer-heart {
+.event-credit .fa-heart {
+  color: var(--event-heart);
   font-size: 10px;
-  color: #d7263d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --bulma-duration: 1ms;
+    --event-fade: 1ms;
+  }
+
+  .event-toggle,
+  .event-confirm {
+    transition: none;
+  }
 }

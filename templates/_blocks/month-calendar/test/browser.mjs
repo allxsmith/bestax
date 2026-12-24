@@ -82,11 +82,11 @@ export async function run({
         /December 16/.test(await day(page, '2026-12-16').innerText())
       );
       record(
-        'a moved and a cancelled event say so in words',
+        'a moved and a canceled event say so in words',
         /Moved: Hand building, was 6:00 PM/.test(
           await day(page, '2026-12-16').textContent()
         ) &&
-          /Cancelled: Throwing big bowls/.test(
+          /Canceled: Throwing big bowls/.test(
             await day(page, '2026-12-17').textContent()
           )
       );
@@ -283,10 +283,66 @@ export async function run({
         )
       );
       record('and nothing pans sideways', wide <= 0, `${wide}px`);
+      // A kind with a long name, such as a school's "Early release".
+      const card = list.getByRole('listitem').first();
+      const room = await card.evaluate(node => {
+        const tag = node.querySelector('.tag');
+        const was = tag.textContent;
+        tag.textContent = 'Early release';
+        const box = node.firstElementChild;
+        box.style.width = '232px';
+        const over =
+          tag.getBoundingClientRect().right - box.getBoundingClientRect().right;
+        const lower =
+          tag.getBoundingClientRect().top -
+          tag.previousElementSibling.getBoundingClientRect().bottom;
+        box.style.width = '';
+        tag.textContent = was;
+        return { over, lower };
+      });
+      record(
+        'a long tag goes under the words in a narrow card, and stays in it',
+        room.over < 0 && room.lower >= 0,
+        JSON.stringify(room)
+      );
       record(
         'the pills stay off it',
         (await page.locator('.month-calendar-event:visible').count()) === 0
       );
+      // Spaced letters stand in for a page whose titles are in a wide font.
+      const heading = page.getByRole('heading', { name: /2026$/ });
+      await heading.evaluate(node => {
+        node.style.letterSpacing = '0.15em';
+      });
+      for (const [month, width] of [
+        ['December', 320],
+        ['December', 390],
+        ['September', 320],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        if (month === 'September')
+          for (const back of ['November', 'October', month])
+            await page.getByRole('button', { name: back, exact: true }).click();
+        const seen = await heading.evaluate(node => {
+          const text = node.firstChild;
+          const end = text.data.indexOf(' ');
+          const word = document.createRange();
+          word.setStart(text, 0);
+          word.setEnd(text, end);
+          return {
+            word: text.data.slice(0, end),
+            lines: word.getClientRects().length,
+            over:
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          };
+        });
+        record(
+          `${month} in wide letters stays whole at ${width}px, and on the page`,
+          seen.word === month && seen.lines === 1 && seen.over <= 0,
+          JSON.stringify(seen)
+        );
+      }
     },
   };
   try {

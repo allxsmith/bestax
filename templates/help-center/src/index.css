@@ -1,0 +1,35 @@
+/*
+ * What no component or helper sets, from Bulma's own variables, so it
+ * follows the color scheme.
+ */
+
+/* The words of an article stop at a length that is easy to read. */
+.help-article {
+  max-width: 46rem;
+}
+
+/* A list of answers: a line under each. */
+.answer-row {
+  border-bottom: 1px solid var(--bulma-border-weak);
+}
+
+/*
+ * A flight's note, on a row of its own under it. The table scrolls sideways
+ * on a phone, so the note stays in view, as wide as the table's window.
+ */
+.flights {
+  container-type: inline-size;
+}
+
+.flights .has-note > * {
+  border-bottom: 0;
+}
+
+.flight-note {
+  position: sticky;
+  /* A cell's own padding at each side, which the note's smaller words don't
+     change. */
+  inset-inline-start: 0.75rem;
+  display: block;
+  width: calc(100cqi - 1.5rem);
+}

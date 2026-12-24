@@ -287,6 +287,30 @@ function DayAndTime() {
 
 ---
 
+### With bestax-forms
+
+[`FormTimeGrid`](../../forms/formtimegrid.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function VisitForm() {
+  const schema = z.object({
+    at: z.date('Pick a time'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Visit" onSubmit={() => {}}>
+      <FormTimeGrid name="at" label="Time" min="09:00" max="11:00" />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 | Key                         | What it does                                                                                  |
@@ -373,6 +397,8 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
 | `fieldClassName`    | `string`                                                                        | —           | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `aria-label`        | `string`                                                                        | —           | Names the group for a screen reader, in place of `label`. With no name from either, or from a labeled `Field` around it, the group is named `labels.chooseTime`.                                                                                                                                                                                                                                                                                                                                                                |
 | `ref`               | `React.Ref<HTMLDivElement>`                                                     | —           | Ref forwarded to the grid's `<div>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `onFocus`           | `React.FocusEventHandler<HTMLDivElement>`                                       | —           | Called once, as focus comes into the control from outside it, and not as it moves between its parts: the slots.                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `onBlur`            | `React.FocusEventHandler<HTMLDivElement>`                                       | —           | Called once, as focus leaves the control as a whole, and not as it moves between its parts: the slots.                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `...`               | All standard `<div>` attributes and Bulma helper props                          | —           | See [Helper Props](../../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Types:**

@@ -365,17 +365,40 @@ const focusedElement = (doc: Document): Element =>
  * internal.
  */
 export function focusTabStop(container: HTMLElement, fromLast = false): void {
+  if (!focusStopInside(container, fromLast)) container.focus();
+}
+
+/**
+ * Moves focus to the first tab stop inside `container` that takes it, or the
+ * last when `fromLast`, and says whether one did. It's `focusTabStop` without
+ * the move to the container itself, for a caller that has somewhere else to
+ * go, or nowhere, when nothing inside takes focus. Internal like
+ * `focusTabStop`.
+ */
+export function focusStopInside(
+  container: HTMLElement,
+  fromLast = false
+): boolean {
   for (const stop of findTabStops(container)?.from(fromLast) ?? []) {
-    if (tookFocus(stop)) return;
+    if (tookFocus(stop)) return true;
   }
-  container.focus();
+  return false;
+}
+
+/**
+ * Whether focus is on `container` or inside it, read through open shadow
+ * roots. Internal like `focusTabStop`.
+ */
+export function holdsFocus(container: HTMLElement): boolean {
+  return inside(container, focusedElement(container.ownerDocument));
 }
 
 /**
  * Focuses `stop` and says whether it took focus: focus moved, wherever it
- * went (a stop can hand focus on), or was on it already.
+ * went (a stop can hand focus on), or was on it already. Internal like
+ * `focusTabStop`.
  */
-function tookFocus(stop: HTMLElement): boolean {
+export function tookFocus(stop: HTMLElement): boolean {
   const doc = stop.ownerDocument;
   const before = focusedElement(doc);
   stop.focus();

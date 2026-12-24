@@ -2,7 +2,8 @@ import { Container, Paragraph, Section, Title } from '@allxsmith/bestax-bulma';
 import { AskUs, Faq } from './blocks/faq';
 
 // The block on its own, with an invented bookshop's questions, and an
-// address with a button that copies it in the box beside them.
+// address with a button that copies it in the box beside them, then a list
+// with no head, across the page.
 export default function App() {
   return (
     <Section>
@@ -37,6 +38,22 @@ export default function App() {
             {
               question: 'Is the reading room free?',
               answer: 'Always, and you can bring a book from anywhere.',
+            },
+          ]}
+        />
+        <Title as="h2" textSize="4" mt="6" mb="4">
+          About the club
+        </Title>
+        <Faq
+          aside={<Paragraph>Anything else? Ask at the desk.</Paragraph>}
+          questions={[
+            {
+              question: 'Can I pause my books?',
+              answer: 'For up to three months a year.',
+            },
+            {
+              question: 'Can I give a membership?',
+              answer: 'Yes, and we wrap the first book.',
             },
           ]}
         />

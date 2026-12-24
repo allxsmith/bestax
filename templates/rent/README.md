@@ -28,9 +28,10 @@ and starts it.
   `Listings.tsx`, `Marketplaces.tsx`, `Browse.tsx`, `Landlords.tsx` and `SiteFooter.tsx` hold
   its sections, built from bestax components in place of the original's Bulma markup.
   `ListingCard.tsx` is the card they share.
-- `src/index.css` is the original's stylesheet, ported, after the Bulma variables that set back
-  the look it had on Bulma 0.8. The page's pictures are drawn by `src/scenes/` (see
-  [Images](#images)), and `public/` holds the favicon.
+- `src/index.css` names the original's colors once, at the top, sets back the look it had on Bulma
+  0.8 through Bulma's variables, and holds the rules that stay its own. `src/composites/Picture.tsx`
+  is the rounded box each section's scene sits in. The page's pictures are drawn by `src/scenes/`
+  (see [Images](#images)), and `public/` holds the favicon.
 - Icons are Font Awesome, from its npm package.
 - The headings and buttons name Montserrat, as the original's do, without loading it, so they
   show it only where it is installed. To have it everywhere, load it from Google Fonts in
@@ -48,8 +49,10 @@ and starts it.
 - "Sign in" opens the demo of aldi's
   [Bulma Login Template](https://github.com/aldi/bulma-login-template). The original links a
   login page awesome-bulma-templates no longer has.
-- The logo links to the home page, and the listing titles link to `#` like the page's other
-  placeholder links. The original links pages it never shipped.
+- The logo links to the home page, and "Apartments", "Houses" and "Post a listing" to their
+  sections of this one. The listing titles and the page's other links have no `href` yet, so they
+  don't send a visitor back to the top: give each one its page. The original links pages it never
+  shipped.
 - The state cards' photo descriptions come from what each card says. The original describes
   the Denver card's photo as houses on a card for apartments.
 - The search box's icon is Font Awesome's glyph. The original draws Font Awesome's SVG with

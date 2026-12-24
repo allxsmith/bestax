@@ -14,6 +14,7 @@ import {
 import { prismHighlighter } from './blocks/code-highlight';
 import { useColorMode } from './blocks/color-scheme';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { ChatLayout } from './ChatLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { PROJECTS, seedChats } from './chat/seed.ts';
@@ -80,6 +81,9 @@ function Themed() {
           </VisitProvider>
         </ChatStoreProvider>
       </ConfigProvider>
+      {/* Here and not in a layout, since it forgets where each page was
+          scrolled to when it leaves the page. */}
+      <ScrollMemory />
     </Theme>
   );
 }

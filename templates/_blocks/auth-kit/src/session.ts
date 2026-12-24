@@ -13,8 +13,14 @@ import { authConfig } from './config.ts';
 // load as well as on client navigations, so the guards hold on a reload.
 export const sessionContext = createRouterContext<SessionInfo | null>(null);
 
+// Whether the visitor is signed out because an owner took their account off
+// the team, for the guards to send them to a sign-in page that says so.
+const removedContext = createRouterContext(false);
+
 export const loadSession: MiddlewareFunction = async ({ context }) => {
-  context.set(sessionContext, await authApi.session());
+  const { session, removed } = await authApi.session();
+  context.set(sessionContext, session);
+  context.set(removedContext, removed);
 };
 
 // The root route's loader hands the session to the pages, which read it
@@ -41,26 +47,33 @@ export function safeNext(value: string | null | undefined) {
     : authConfig.signedInPath;
 }
 
-// Where a sign-out goes: the sign-in page, which comes back to `next`
-// afterwards when there is one, and says the session went idle when it did.
-export function signedOutUrl(next: string, timedOut: boolean) {
+// Why a session ended, where the sign-in page has something to say about it.
+export type EndedBy = 'idle' | 'removed';
+
+// Where a sign-out goes: the sign-in page, which says why when it can, and
+// comes back to `next` afterwards when there is one. An account taken off
+// the team has nothing to come back to.
+export function signedOutUrl(next: string, why?: EndedBy) {
   const query = new URLSearchParams();
-  if (timedOut) query.set('timedout', '1');
-  if (next) query.set('next', next);
+  if (why === 'removed') query.set('removed', '1');
+  if (why === 'idle') query.set('timedout', '1');
+  if (next && why !== 'removed') query.set('next', next);
   const search = String(query);
   return search ? `/sign-in?${search}` : '/sign-in';
 }
 
-// The sign-in address that comes back to `url` afterwards.
-export function signInUrl(url: URL) {
-  const next = encodeURIComponent(url.pathname + url.search);
-  return `/sign-in?next=${next}`;
-}
+// Sends a visitor who isn't signed in to the sign-in page, which comes back
+// to `url` afterwards.
+const toSignIn = (url: URL, removed: boolean) =>
+  redirect(
+    signedOutUrl(url.pathname + url.search, removed ? 'removed' : undefined)
+  );
 
 // Guards the signed-in routes. Middleware runs before any loader below it,
 // so no protected loader starts for a visitor who is signed out.
 export const requireSignedIn: MiddlewareFunction = async ({ url, context }) => {
-  if (!context.get(sessionContext)) throw redirect(signInUrl(url));
+  if (!context.get(sessionContext))
+    throw toSignIn(url, context.get(removedContext));
 };
 
 // The sign-in and sign-up pages send a visitor who is already signed in on
@@ -74,7 +87,7 @@ export const requireSignedOut: MiddlewareFunction = async ({ context }) => {
 export function requireRole(...roles: Role[]): MiddlewareFunction {
   return async ({ url, context }) => {
     const session = context.get(sessionContext);
-    if (!session) throw redirect(signInUrl(url));
+    if (!session) throw toSignIn(url, context.get(removedContext));
     // The error carries who is signed in: a failed middleware runs no
     // loader, so the 403 page has no session to read otherwise.
     if (!roles.includes(session.user.role)) {

@@ -1,0 +1,43 @@
+// Comettrail's API, as the pages call it: plain fetches through the auth
+// kit's client, which the mock answers in the browser (src/mocks/) until a
+// real backend does.
+import { get, post } from './blocks/auth-kit';
+import type { Cashback, ExchangeState, Order, Side } from './data/seed';
+
+export type { Cashback, ExchangeState, Order, Side };
+
+export interface CardData {
+  state: ExchangeState;
+  last4: string;
+  /** The share of a purchase paid back, in percent. */
+  rate: number;
+  spent: number;
+  cashback: Cashback[];
+}
+
+export interface OrderRequest {
+  symbol: string;
+  side: Side;
+  type: Order['type'];
+  amount: number;
+  /** The limit asked for, or the market's price for a market order. */
+  price: number;
+  /** The market's price as the page shows it: the clock runs in the page. */
+  market: number;
+}
+
+export const exchangeApi = {
+  account: () => get<ExchangeState>('/api/exchange/account'),
+  card: () => get<CardData>('/api/exchange/card'),
+  place: (order: OrderRequest) =>
+    post<{ order: Order }>('/api/exchange/orders', order),
+  cancel: (id: string) => post<{ ok: true }>('/api/exchange/cancel', { id }),
+  fill: (id: string) => post<{ ok: true }>('/api/exchange/fill', { id }),
+  watch: (symbol: string, on: boolean) =>
+    post<{ ok: true }>('/api/exchange/watch', { symbol, on }),
+  freeze: (frozen: boolean) =>
+    post<{ ok: true }>('/api/exchange/card/freeze', { frozen }),
+  cashbackIn: (symbol: string) =>
+    post<{ ok: true }>('/api/exchange/card/cashback', { symbol }),
+  reset: () => post<{ ok: true }>('/api/demo-data/reset'),
+};

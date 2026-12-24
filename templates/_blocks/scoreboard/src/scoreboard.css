@@ -1,0 +1,96 @@
+/*
+ * What the components' props can't set. The classes are unprefixed, as in
+ * the stylesheet every template loads.
+ *
+ * A side on a phone is its mark over its name, centered. From a tablet up
+ * the mark sits beside the name, on the outside: the home team reads
+ * toward the score and the away team is its mirror. The flex helpers set one
+ * direction for every width, so the turn is here, with the alignment that
+ * follows it.
+ */
+.league-scoreboard-side {
+  flex-direction: column;
+  text-align: center;
+}
+
+.league-scoreboard-note {
+  justify-content: center;
+}
+
+@media screen and (min-width: 769px) {
+  .league-scoreboard-side {
+    flex-direction: row;
+    text-align: start;
+  }
+
+  .league-scoreboard-side .league-scoreboard-note {
+    justify-content: flex-start;
+  }
+
+  .league-scoreboard-side.is-away {
+    flex-direction: row-reverse;
+    text-align: end;
+  }
+
+  .league-scoreboard-side.is-away .league-scoreboard-note {
+    justify-content: flex-end;
+  }
+}
+
+/*
+ * The head is three columns: the two teams share what the score leaves, so
+ * the score stays in the middle however long a name is, and each sits at
+ * the middle of the row's height. No helper prop names a grid's columns,
+ * and the alignment helpers are a flex box's.
+ */
+.league-scoreboard-head {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  padding-inline: 0.75rem;
+}
+
+/*
+ * A phone keeps the head's sides thin, so a name has its line. From a
+ * tablet up it has the room to stand clear of the box's edge. A spacing
+ * helper is one size at every width.
+ */
+@media screen and (min-width: 769px) {
+  .league-scoreboard-head {
+    padding-inline: 2rem;
+  }
+}
+
+/*
+ * A long name breaks inside a word before it pushes the score off a phone.
+ * Its box shrinks only under a width of its own, so the words get one.
+ */
+.league-scoreboard-words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The score keeps to one line, digit beside digit. */
+.league-scoreboard-score {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * The line score's figures line up in their columns, and a heading keeps to
+ * one line, so a table too wide for a phone scrolls in its own box.
+ */
+.league-scoreboard-lines {
+  font-variant-numeric: tabular-nums;
+}
+
+.league-scoreboard-lines thead th {
+  white-space: nowrap;
+}
+
+/*
+ * The last column is the total, on a tint. A cell's own colors are fixed
+ * ones, and this one follows the color scheme.
+ */
+.league-scoreboard-lines .league-scoreboard-total {
+  background-color: var(--bulma-scheme-main-ter);
+}

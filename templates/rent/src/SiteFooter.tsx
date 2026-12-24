@@ -1,13 +1,21 @@
 import { Fragment } from 'react';
 import {
+  Block,
   Column,
   Columns,
   Container,
   Hero,
   Link,
+  Paragraph,
 } from '@allxsmith/bestax-bulma';
 
-const LINKS = ['About us', 'Our story', 'Post a listing', 'Contact us'];
+// Give each an href once its page is there.
+const LINKS: { label: string; href?: string }[] = [
+  { label: 'About us' },
+  { label: 'Our story' },
+  { label: 'Post a listing', href: '#landlords' },
+  { label: 'Contact us' },
+];
 
 /** The footer: the Bulma credit, the site links and the fine print. */
 function SiteFooter() {
@@ -17,7 +25,7 @@ function SiteFooter() {
         <Container textAlign="centered">
           {/* A text link where the original shows Bulma's "made with Bulma"
               badge, a trademark the port draws no copy of. */}
-          <p>
+          <Paragraph>
             <Link
               href="https://bulma.io"
               textWeight="semibold"
@@ -25,13 +33,17 @@ function SiteFooter() {
             >
               Made with Bulma
             </Link>
-          </p>
-          <Columns className="m-t-10">
-            <Column>
-              <nav className="has-text-grey-light" aria-label="Site">
-                {LINKS.map(label => (
+          </Paragraph>
+          <Columns className="rent-links">
+            <Column textColor="grey-light">
+              <nav aria-label="Site">
+                {LINKS.map(({ label, href }) => (
                   <Fragment key={label}>
-                    <Link href="#" textColor="primary" colorShade="on-scheme">
+                    <Link
+                      href={href}
+                      textColor="primary"
+                      colorShade="on-scheme"
+                    >
                       {label}
                     </Link>{' '}
                     &bull;{' '}
@@ -40,21 +52,21 @@ function SiteFooter() {
               </nav>
             </Column>
           </Columns>
-          <div className="b-t m-t-30 p-t-30 has-text-grey-light is-size-7">
+          <Block textColor="grey-light" textSize="7" className="rent-terms">
             Rent Template 2020 &copy; aldi
             <br />
-            <Link href="#" textColor="primary" colorShade="on-scheme">
+            <Link textColor="primary" colorShade="on-scheme">
               Terms of use
             </Link>{' '}
             and{' '}
-            <Link href="#" textColor="primary" colorShade="on-scheme">
+            <Link textColor="primary" colorShade="on-scheme">
               Privacy policy
             </Link>
             .{' '}
-            <Link href="#" textColor="primary" colorShade="on-scheme">
+            <Link textColor="primary" colorShade="on-scheme">
               Fair Housing
             </Link>
-          </div>
+          </Block>
         </Container>
       </Hero.Body>
     </Hero>

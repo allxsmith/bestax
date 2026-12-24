@@ -1,0 +1,58 @@
+/*
+ * What the components can't set. Each rule takes its values from Bulma's own
+ * variables, so it follows the color scheme.
+ */
+
+/* Titles in Lexend. Theme sets one family for all of the text. */
+.title {
+  font-family: 'Lexend Variable', sans-serif;
+}
+
+/* A story's title, which the article block sets with a helper class, itself !important. */
+.title.is-family-primary {
+  font-family: 'Lexend Variable', sans-serif !important;
+}
+
+/*
+ * The current tab in primary's shade for text. Bulma takes it from the link
+ * color, which it sets on .tabs itself, so Theme can't move it there.
+ */
+.tabs {
+  --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
+  --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
+}
+
+/* Today's lunch, ringed. No helper prop draws a border in a color. */
+.lunch-today {
+  outline: 2px solid var(--bulma-primary);
+}
+
+/*
+ * Links, and the ghost buttons that take their color, in primary's shade for
+ * text. Bulma works a link's shade out from its own blue, and Theme's link
+ * props don't move it.
+ */
+:root {
+  --bulma-link-text: var(--bulma-primary-on-scheme);
+}
+
+/* A white check on primary, which is too dark for the stock black one. */
+.checkbox {
+  --bulma-checkbox-check-color: var(--bulma-white);
+}
+
+/* The page a breadcrumb ends on, in the quiet text color. */
+.breadcrumb {
+  --bulma-breadcrumb-item-active-color: var(--bulma-text-weak);
+}
+
+/* A link among other words, underlined, so it doesn't rest on color alone. */
+main p a:not(.button) {
+  text-decoration: underline;
+}
+
+/* The lunch menu's arrow at its first or last week, faded as a disabled button is. */
+.week-arrows [aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: var(--bulma-button-disabled-opacity);
+}

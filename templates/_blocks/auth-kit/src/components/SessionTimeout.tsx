@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Form, useSubmit } from 'react-router';
+import { Form, useNavigation, useSubmit } from 'react-router';
 import { Button, Progress } from '@allxsmith/bestax-bulma';
 import { authApi, type IdleLeft } from '../api/auth.ts';
-import { signedOutUrl, useSession } from '../session.ts';
+import { signedOutUrl, useSession, type EndedBy } from '../session.ts';
 import { AccountDialog, DialogActions } from './AccountDialog.tsx';
 
 // The idle timeout, on the page's side. The API ends a session left with no
@@ -40,6 +40,15 @@ export function SessionTimeout() {
   const limited = (session?.session.idleMs ?? null) !== null;
   const submit = useSubmit();
   const [warning, setWarning] = useState<Warning | null>(null);
+  // A sign-out someone asked for is under way. The API ends the session
+  // before it answers, so what it says is left means nothing meanwhile.
+  const navigation = useNavigation();
+  const signingOut =
+    navigation.state !== 'idle' && navigation.formAction === '/sign-out';
+  const signingOutRef = useRef(false);
+  useEffect(() => {
+    signingOutRef.current = signingOut;
+  }, [signingOut]);
   // "Stay signed in", which the timer below hands out.
   const onStayRef = useRef(() => {});
 
@@ -51,6 +60,9 @@ export function SessionTimeout() {
     let toldAt = Date.now();
     let warned = false;
     let warningEndsAt = 0;
+    // "Stay signed in" was pressed while the countdown ran, and the API
+    // hasn't taken it yet.
+    let stayed = false;
     let over = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let telling: ReturnType<typeof setTimeout> | undefined;
@@ -69,38 +81,49 @@ export function SessionTimeout() {
     };
     const quiet = () => {
       warned = false;
+      stayed = false;
       clearTimeout(cutoff);
       setWarning(null);
     };
     // Signs out, back to this page after signing in, and with the sign-in
-    // page saying why when the session went idle.
-    const signOut = (idle: boolean) => {
+    // page saying why when the session went idle or the account was taken off
+    // the team. Someone who pressed "Stay signed in" wasn't away, so it
+    // doesn't tell them they were.
+    const signOut = (endedBy?: EndedBy) => {
+      const why = endedBy === 'idle' && stayed ? undefined : endedBy;
       over = true;
       clearTimeout(timer);
       clearTimeout(telling);
       quiet();
       const next = location.pathname + location.search;
       void submit(
-        { reason: idle ? 'idle' : 'ended', next },
+        { reason: why ?? 'ended', next },
         { method: 'post', action: '/sign-out' }
       );
       // A sign-out that never finishes (a request that hangs) still takes
       // the page away: the browser loads the sign-in page itself. Signing
       // out ends this effect, which stops it first.
       leaving = setTimeout(
-        () => location.assign(signedOutUrl(next, idle)),
+        () => location.assign(signedOutUrl(next, why)),
         SIGN_OUT_WITHIN_MS
       );
     };
+    // While a sign-out is under way, asks again in a while, for one that
+    // fails. One that never finishes still ends with the warning's cutoff.
+    const later = () => {
+      if (signingOutRef.current) at(Date.now() + RETRY_MS, check);
+      return signingOutRef.current;
+    };
     // What the API says is left decides: wait, warn, or sign out.
-    const heard = ({ idleMs, timedOut }: IdleLeft, told: boolean) => {
-      if (over) return;
+    const heard = ({ idleMs, timedOut, removed }: IdleLeft, told: boolean) => {
+      if (over || later()) return;
       if (idleMs === null) {
         clearTimeout(timer);
         quiet();
         return;
       }
-      if (idleMs <= 0) return signOut(Boolean(timedOut));
+      if (idleMs <= 0)
+        return signOut(removed ? 'removed' : timedOut ? 'idle' : undefined);
       const now = Date.now();
       if (told || !limitMs) limitMs = idleMs;
       const endsAt = now + idleMs;
@@ -116,7 +139,7 @@ export function SessionTimeout() {
       // A request that never answers still lets the warning end.
       clearTimeout(cutoff);
       cutoff = setTimeout(
-        () => signOut(true),
+        () => signOut('idle'),
         endsAt + ANSWER_WITHIN_MS - Date.now()
       );
     };
@@ -129,10 +152,10 @@ export function SessionTimeout() {
           heard(answer, told);
         },
         () => {
-          if (over || number < heardUpTo) return;
+          if (over || number < heardUpTo || later()) return;
           // With the API out of reach, the warning still ends on time: the
           // session is over there by then anyway.
-          if (warned && Date.now() >= warningEndsAt) return signOut(true);
+          if (warned && Date.now() >= warningEndsAt) return signOut('idle');
           const retry = Date.now() + RETRY_MS;
           at(warned ? Math.min(retry, warningEndsAt) : retry, check);
         }
@@ -161,7 +184,10 @@ export function SessionTimeout() {
     const shown = () => {
       if (document.visibilityState === 'visible' && !over) void check();
     };
-    onStayRef.current = () => void tell();
+    onStayRef.current = () => {
+      stayed ||= Date.now() < warningEndsAt;
+      void tell();
+    };
     const listening = { capture: true, passive: true };
     for (const type of ACTIVITY) addEventListener(type, used, listening);
     document.addEventListener('visibilitychange', shown);

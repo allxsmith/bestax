@@ -1,7 +1,7 @@
 // What a dashboard's panels hold. Each is the content of a `DashPanel` from
 // the dashboard-shell block, and reads from it whether it's shown full
 // screen, where a chart takes more height, and whether its legend shows.
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Block,
   Button,
@@ -31,10 +31,14 @@ import {
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { Sparkline } from '../chart-panel';
 import { usePanel, type PanelData } from '../dashboard-shell';
+import { placeMarks, useWidth, type Mark } from './marks.ts';
+import './dashboard-panels.css';
+
+export { firingIn, watch, type WatchOptions } from './watch.ts';
 
 type Tone = 'success' | 'warning' | 'danger' | 'info';
 
-/** Where a figure turns to a warning, and to danger. */
+/** What a figure has to pass to turn to a warning, and to danger. */
 export interface Thresholds {
   warning?: number;
   danger?: number;
@@ -42,12 +46,15 @@ export interface Thresholds {
   below?: boolean;
 }
 
-/** The tone a value takes against its thresholds: success until it crosses one. */
+/**
+ * The tone a value takes against its thresholds: success until it passes one,
+ * as `watch` takes its limit. Give it the figure itself, not a rounded one.
+ */
 export function toneOf(value: number, thresholds?: Thresholds): Tone {
   if (!thresholds) return 'info';
   const { warning, danger, below = false } = thresholds;
   const past = (limit: number | undefined) =>
-    limit !== undefined && (below ? value <= limit : value >= limit);
+    limit !== undefined && (below ? value < limit : value > limit);
   return past(danger) ? 'danger' : past(warning) ? 'warning' : 'success';
 }
 
@@ -120,6 +127,8 @@ export interface GaugeBodyProps {
   max?: number;
   /** @defaultValue '%' */
   unit?: string;
+  /** The value as written in the ring, with its unit, such as a rounded one. */
+  display?: string;
   /** Names the gauge for a screen reader, such as "CPU busy". */
   label: string;
   thresholds?: Thresholds;
@@ -132,6 +141,7 @@ export function GaugeBody({
   value,
   max = 100,
   unit = '%',
+  display = `${value}${unit}`,
   label,
   thresholds,
   note,
@@ -144,15 +154,13 @@ export function GaugeBody({
         value={value}
         max={max}
         label={label}
+        aria-valuetext={display}
         isMeter
         isRounded
         color={tone}
         size={fullScreen ? 'large' : 'medium'}
       >
-        <Strong>
-          {value}
-          {unit}
-        </Strong>
+        <Strong>{display}</Strong>
       </RingProgress>
       {thresholds && !note && (
         <Paragraph textSize="7" textColor="grey" mb="0">
@@ -205,13 +213,25 @@ export interface TimeSeriesProps {
   format?: (value: number) => string;
   /** A line across the chart where the alert fires. */
   threshold?: { value: number; label: string; tone?: 'warning' | 'danger' };
-  /** Moments marked on the chart, such as a deploy, by their `time`. */
-  marks?: { time: string; label: string }[];
-  /** @defaultValue 220 */
+  /** Moments marked on the chart, such as a deploy, by their `time`. A label with no room is left out, and its line stays. */
+  marks?: Mark[];
+  /**
+   * Its height in pixels at the least. In a panel made taller by the one
+   * beside it, it takes the room left.
+   * @defaultValue 220
+   */
   height?: number;
   /** The value axis's range, where it shouldn't start from zero. */
   domain?: [number | string, number | string];
 }
+
+/** A chart's margins, with room at the right for half of its last time, which stands under the plot's edge. */
+const roomFor = (last: string) => ({
+  top: 5,
+  right: 5 + last.length * 3.2,
+  bottom: 5,
+  left: 5,
+});
 
 const mean = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1);
@@ -232,6 +252,7 @@ export function TimeSeries({
   domain,
 }: TimeSeriesProps) {
   const { fullScreen, legend } = usePanel();
+  const [chart, width] = useWidth();
   const write =
     format ??
     ((value: number) =>
@@ -246,6 +267,14 @@ export function TimeSeries({
             mirrored.map(name => [name, -Number(row[name] ?? 0)])
           ),
         }));
+  const last = String(data[data.length - 1]?.time ?? '');
+  const margin = roomFor(last);
+  const placed = placeMarks(
+    marks,
+    data.map(row => String(row.time)),
+    width,
+    margin.right
+  );
   const lines: ChartReferenceLine[] = [
     ...(threshold
       ? [
@@ -253,14 +282,27 @@ export function TimeSeries({
             y: threshold.value,
             label: threshold.label,
             color: threshold.tone ?? 'danger',
+            // Clear of a late mark, where the lines often jump.
+            labelPosition: placed.some(mark => mark.side === 'before')
+              ? ('insideTopLeft' as const)
+              : ('insideTopRight' as const),
           },
         ]
       : []),
-    ...marks.map(mark => ({ x: mark.time, label: mark.label, color: 'info' })),
+    ...placed.map(mark => ({
+      x: mark.time,
+      label: mark.label,
+      color: 'info',
+      labelPosition:
+        mark.side === 'before'
+          ? ('insideTopRight' as const)
+          : ('insideTopLeft' as const),
+    })),
   ];
   return (
     <>
       <ComposedChart
+        ref={chart}
         label={label}
         data={drawn}
         dataKey="time"
@@ -272,7 +314,16 @@ export function TimeSeries({
         referenceLines={lines}
         hasLegend={false}
         hasDots={false}
-        height={fullScreen ? 420 : height}
+        height="100%"
+        className="dashboard-series"
+        style={
+          {
+            '--dashboard-series-height': `${fullScreen ? 420 : height}px`,
+          } as CSSProperties
+        }
+        // Times far enough apart to read.
+        xAxisProps={{ minTickGap: 32 }}
+        chartProps={{ margin }}
         // As wide as its figures are, so one with its unit stays on a line.
         yAxisProps={{ width: 'auto', ...(domain && { domain }) }}
       />
@@ -355,7 +406,7 @@ export interface BarGaugeRow {
   value: number;
   /** @defaultValue 100 */
   max?: number;
-  /** The value as written at the row's end, where it isn't a percentage. */
+  /** The value as written at the row's end, such as a rounded one or one that isn't a percentage. */
   display?: string;
   /** A line under the label, such as `458 of 502 GB`. */
   note?: string;
@@ -378,6 +429,7 @@ export function BarGauge({
     <Flex flexDirection="column" gap="3">
       {rows.map(row => {
         const tone = color ?? toneOf(row.value, thresholds);
+        const written = row.display ?? `${row.value}%`;
         return (
           <Flex key={row.label} alignItems="center" gap="3" textSize="7">
             {/* The labels share one width, so the bars start level. */}
@@ -402,7 +454,7 @@ export function BarGauge({
               size="small"
               color={tone}
               aria-label={row.label}
-              aria-valuetext={row.display}
+              aria-valuetext={written}
               mb="0"
               flexGrow="1"
             />
@@ -411,7 +463,7 @@ export function BarGauge({
               flexShrink="0"
               style={{ minWidth: '3.5rem' }}
             >
-              {row.display ?? `${row.value}%`}
+              {written}
             </Strong>
           </Flex>
         );
@@ -456,6 +508,8 @@ export function HeatGrid({
       unit={unit}
       domain={domain}
       hasLegend={legend}
+      xAxisProps={{ minTickGap: 24 }}
+      chartProps={{ margin: roomFor(columns[columns.length - 1] ?? '') }}
       height={fullScreen ? 420 : height}
     />
   );
@@ -465,12 +519,13 @@ export function HeatGrid({
 export function CellBar({
   value,
   max = 100,
-  display,
+  display = `${value}%`,
   label,
   thresholds,
 }: {
   value: number;
   max?: number;
+  /** The value as written, which a screen reader hears too, even past `max`. */
   display?: string;
   /** Names the bar for a screen reader. */
   label: string;
@@ -478,13 +533,14 @@ export function CellBar({
 }) {
   return (
     <>
-      <Span>{display ?? `${value}%`}</Span>
+      <Span>{display}</Span>
       <Progress
         value={value}
         max={max}
         size="small"
         color={toneOf(value, thresholds)}
         aria-label={label}
+        aria-valuetext={display}
         mb="0"
       />
     </>
@@ -602,18 +658,37 @@ export interface AlertRule {
   summary?: string;
   /** What it reads now, already written, such as `91.2%`. */
   value?: string;
-  /** How long it has been in its state, already written. */
+  /** How long it has been in its state, already written, such as `6 min`: the list says which state. */
   since?: string;
 }
 
 const STATES: Record<
   AlertState,
-  { color?: Tone; icon: string; label: string }
+  { color?: Tone; icon: string; label: string; since: string }
 > = {
-  firing: { color: 'danger', icon: 'bell', label: 'Firing' },
-  pending: { color: 'warning', icon: 'hourglass-half', label: 'Pending' },
-  ok: { color: 'success', icon: 'circle-check', label: 'OK' },
-  silenced: { icon: 'bell-slash', label: 'Silenced' },
+  firing: {
+    color: 'danger',
+    icon: 'bell',
+    label: 'Firing',
+    since: 'firing for',
+  },
+  pending: {
+    color: 'warning',
+    icon: 'hourglass-half',
+    label: 'Pending',
+    since: 'pending for',
+  },
+  ok: {
+    color: 'success',
+    icon: 'circle-check',
+    label: 'OK',
+    since: 'OK for',
+  },
+  silenced: {
+    icon: 'bell-slash',
+    label: 'Silenced',
+    since: 'silenced for',
+  },
 };
 
 // A wash of danger behind a firing rule, lighter than the soft shade a
@@ -653,28 +728,22 @@ export function AlertList({ alerts }: { alerts: AlertRule[] }) {
                       {alert.summary}
                     </Paragraph>
                   )}
-                </Block>
-                <Flex
-                  flexDirection="column"
-                  alignItems="flex-end"
-                  flexShrink="0"
-                  gap="1"
-                >
-                  <Tag
-                    color={state.color}
-                    isLight={state.color !== undefined && !firing}
-                    isRounded
-                  >
-                    {state.label}
-                  </Tag>
                   {(alert.value || alert.since) && (
-                    <Span textSize="7">
+                    <Paragraph textSize="7" mb="0">
                       {alert.value && <Strong>{alert.value}</Strong>}
                       {alert.value && alert.since && ' · '}
-                      {alert.since}
-                    </Span>
+                      {alert.since && `${state.since} ${alert.since}`}
+                    </Paragraph>
                   )}
-                </Flex>
+                </Block>
+                <Tag
+                  color={state.color}
+                  isLight={state.color !== undefined && !firing}
+                  isRounded
+                  flexShrink="0"
+                >
+                  {state.label}
+                </Tag>
               </Flex>
             </Block>
           </li>

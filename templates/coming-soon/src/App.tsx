@@ -4,6 +4,7 @@ import {
   Columns,
   Container,
   Hero,
+  Reveal,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -26,17 +27,39 @@ function App() {
           <Container textAlign="centered">
             <Columns isCentered>
               <Column sizeTablet="10" sizeDesktop="10" sizeWidescreen="8">
-                <Title size="1">COMING SOON.</Title>
-                <Container className="area-center">
-                  <SocialLinks />
-                  <SubTitle as="p" size="5" mb="6">
+                {/* The page comes in piece by piece, as the original's does.
+                    One Reveal holds them all, so they start together when the
+                    page opens, wherever each one sits on the screen. */}
+                <Reveal
+                  cascade
+                  delay={300}
+                  cascadeInterval={430}
+                  duration={1000}
+                >
+                  <Title textWeight="bold" className="soon-title">
+                    COMING SOON.
+                  </Title>
+                  <Block>
+                    <SocialLinks />
+                  </Block>
+                  <SubTitle
+                    as="p"
+                    size="5"
+                    textWeight="light"
+                    pt="2"
+                    mx="auto"
+                    mb="6"
+                    className="soon-intro"
+                  >
                     Our website is under construction, but we are ready to go!
                     Want to know more about us, tell us about your project or
                     just to say hello? Contact us on social media and we will
                     get back as soon as possible.
                   </SubTitle>
-                </Container>
-                <NotifyForm />
+                  <Block>
+                    <NotifyForm />
+                  </Block>
+                </Reveal>
               </Column>
             </Columns>
           </Container>

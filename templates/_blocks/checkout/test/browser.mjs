@@ -418,6 +418,74 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'gift-wrap'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await fill(page);
+    await page.getByText('Gift wrap it, $5').click();
+    expect(
+      'it is a row of its own, untaxed, in the total',
+      (await row(page, 'Gift wrap')) === '$5.00' &&
+        (await row(page, 'Estimated tax')) === '$4.96' &&
+        (await place(page).textContent()).includes('$71.96'),
+      await summary(page).textContent()
+    );
+    await summary(page).getByLabel('Promo code').fill('teatime');
+    await summary(page).getByLabel('Promo code').press('Enter');
+    expect(
+      'a promo takes nothing off it',
+      (await row(page, 'Promo TEATIME')) === '-$6.20' &&
+        (await place(page).textContent()).includes('$65.26'),
+      await summary(page).textContent()
+    );
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    expect(
+      'the order and its receipt keep it',
+      /Gift wrap\$5\.00Tax/.test(
+        await page
+          .locator('.box', { hasText: 'What is coming' })
+          .last()
+          .textContent()
+      ) && (await inbox(page))[0].text.includes('Gift wrap: $5.00.')
+    );
+    await page.context().close();
+  },
+
+  async 'a-saved-address'({ browser, url, expect }) {
+    const page = await open(browser, url, { query: '?saved' });
+    const pick = name => page.getByLabel('Deliver to').selectOption(name);
+    const phone = box(page, 'Phone, for the courier');
+    await box(page, 'Email').fill('wren.adair@example.com');
+    await page.getByLabel('If nobody is in').selectOption('In the porch');
+    await fillCard(page, GOOD);
+    await page.getByLabel('Deliver to').focus();
+    await pick('Studio');
+    expect(
+      'the picker keeps the focus',
+      await page
+        .getByLabel('Deliver to')
+        .evaluate(node => node === document.activeElement)
+    );
+    expect('its fields stay away', (await phone.count()) === 0);
+    await place(page).click();
+    await problems(page).getByRole('link', { name: /phone/ }).click();
+    expect(
+      'a gap brings them back, and its link lands there',
+      await phone.evaluate(node => node === document.activeElement)
+    );
+    await phone.pressSequentially('555');
+    expect('and they stay while it is typed', (await phone.count()) === 1);
+    await pick('Home');
+    expect('another pick puts them away', (await phone.count()) === 0);
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    expect(
+      'the order goes to the one picked',
+      await page.getByText('12 Fuller Lane').isVisible()
+    );
+    await page.context().close();
+  },
+
   async 'nothing-left-to-pay'({ browser, url, expect }) {
     const page = await open(browser, url, { query: '?covered' });
     expect(
@@ -471,6 +539,62 @@ const SCENARIOS = {
     expect(
       'its problems leave the list with it',
       (await problems(page).count()) === 0
+    );
+    await page.context().close();
+  },
+
+  async 'a-reset-while-an-order-is-sent'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await fill(page);
+    await place(page).click();
+    // Reset while the mock order delay (700ms) is still in flight.
+    await page.evaluate(() =>
+      window.fetch('/api/demo/reset', { method: 'POST' })
+    );
+    await problems(page).waitFor();
+    expect(
+      'the in-flight order reports the reset',
+      (await problems(page).textContent()).includes(
+        'The demo was reset before this order finished.'
+      ),
+      await problems(page).textContent()
+    );
+    const saved = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('checkout-preview-orders') || '[]')
+    );
+    expect('no order was saved after the reset', saved.length === 0, saved);
+    expect('no receipt was sent', (await inbox(page)).length === 0);
+    await page.context().close();
+  },
+
+  async 'order-numbers-do-not-repeat-after-a-reset'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await fill(page);
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    const first = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('checkout-preview-orders') || '[]')
+    );
+    expect(
+      'the first order is TK-1042',
+      first.length === 1 && first[0].id === 'TK-1042',
+      first
+    );
+    await page.evaluate(() =>
+      window.fetch('/api/demo/reset', { method: 'POST' })
+    );
+    await page.reload();
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    await fill(page);
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    const second = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('checkout-preview-orders') || '[]')
+    );
+    expect(
+      'the next order after reset does not reuse TK-1042',
+      second.length === 1 && second[0].id === 'TK-1043',
+      second
     );
     await page.context().close();
   },

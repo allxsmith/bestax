@@ -138,6 +138,11 @@
   list-style: none;
 }
 
+/* The least an event's words take before its tag goes under them. */
+.month-calendar-words {
+  flex: 1 1 5.5rem;
+}
+
 @media screen and (max-width: 768px) {
   .month-calendar-day {
     height: 3.25rem;

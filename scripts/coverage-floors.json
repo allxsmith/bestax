@@ -46,6 +46,7 @@
   "scripts/lib/tar-fixture.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-demos.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-fixture.mjs": { "lines": 100, "branches": 100, "functions": 100 },
+  "scripts/lib/template-icons.mjs": { "lines": 100, "branches": 95, "functions": 100 },
   "scripts/lib/template-images.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-imports.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/template-scenes.mjs": { "lines": 98, "branches": 90, "functions": 100 },

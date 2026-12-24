@@ -4,9 +4,12 @@
 // move it on from there.
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -76,11 +79,35 @@ export function series(seed: number, length: number, options: WalkOptions) {
   return Array.from({ length }, (_, k) => (k === 0 ? options.start : step()));
 }
 
+/** The localStorage key a pause made with the Live switch is under. */
+const PAUSED_KEY = 'live-switch';
+
+/** Whether the visitor left the Live switch paused. */
+function wasPaused(): boolean {
+  try {
+    return localStorage.getItem(PAUSED_KEY) === 'paused';
+  } catch {
+    // Storage is blocked, so each load starts as the page says.
+    return false;
+  }
+}
+
+function savePaused(paused: boolean) {
+  try {
+    if (paused) localStorage.setItem(PAUSED_KEY, 'paused');
+    else localStorage.removeItem(PAUSED_KEY);
+  } catch {
+    // Storage is blocked or full, so the choice lasts until the page reloads.
+  }
+}
+
 interface LiveState {
   /** How many times the clock has ticked since the page loaded. */
   tick: number;
   paused: boolean;
   setPaused: (paused: boolean) => void;
+  /** Pauses if the Live switch was left paused, unless the page has paused or started the clock first. */
+  restore: () => void;
   /** Ticks the clock once, now, paused or not: a Refresh button's click. */
   advance: () => void;
 }
@@ -89,13 +116,15 @@ const LiveContext = createContext<LiveState>({
   tick: 0,
   paused: true,
   setPaused: () => {},
+  restore: () => {},
   advance: () => {},
 });
 
 /**
  * The clock every live number on the page ticks to. It stops while it's
  * paused and while the tab is hidden, so a page in the background does no
- * work.
+ * work. On a page with a `LiveToggle`, it starts paused if the visitor left
+ * that switch paused.
  */
 export function LiveProvider({
   every = 3000,
@@ -104,11 +133,22 @@ export function LiveProvider({
 }: {
   /** Milliseconds between ticks. */
   every?: number;
+  /** Whether it starts paused, whatever the Live switch was left at. */
   defaultPaused?: boolean;
   children: ReactNode;
 }) {
   const [tick, setTick] = useState(0);
-  const [paused, setPaused] = useState(defaultPaused);
+  const [paused, setPausedState] = useState(defaultPaused);
+  const settledRef = useRef(false);
+  const setPaused = useCallback((next: boolean) => {
+    settledRef.current = true;
+    setPausedState(next);
+  }, []);
+  const restore = useCallback(() => {
+    if (settledRef.current) return;
+    settledRef.current = true;
+    if (wasPaused()) setPausedState(true);
+  }, []);
   useEffect(() => {
     if (paused) return;
     const id = window.setInterval(() => {
@@ -117,8 +157,14 @@ export function LiveProvider({
     return () => window.clearInterval(id);
   }, [every, paused]);
   const value = useMemo(
-    () => ({ tick, paused, setPaused, advance: () => setTick(t => t + 1) }),
-    [tick, paused]
+    () => ({
+      tick,
+      paused,
+      setPaused,
+      restore,
+      advance: () => setTick(t => t + 1),
+    }),
+    [tick, paused, setPaused, restore]
   );
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 }
@@ -176,17 +222,26 @@ export function useLiveValue<T>(
 /**
  * The switch for the live numbers. Content that changes on its own needs a
  * way to stop it (WCAG 2.2.2), and this is it: pressed while the numbers
- * tick, with a dot that pulses, and up once they're paused.
+ * tick, with a dot that pulses, and up once they're paused. The browser keeps
+ * a pause for the next load. A pause a page makes by itself, through
+ * `setPaused`, isn't kept.
  */
 export function LiveToggle({ label = 'Live' }: { label?: string }) {
-  const { paused, setPaused } = useLive();
+  const { paused, setPaused, restore } = useLive();
+  // The switch brings its own pause back, rather than the clock, so a page
+  // without one is never left paused with no way to start it: another app may
+  // have been at this address before. Before the paint, so nothing flickers.
+  useLayoutEffect(restore, [restore]);
   return (
     <ToggleButton
       size="small"
       isRounded
       color="success"
       pressed={!paused}
-      onPressedChange={pressed => setPaused(!pressed)}
+      onPressedChange={pressed => {
+        setPaused(!pressed);
+        savePaused(!pressed);
+      }}
       title={paused ? 'Start the live numbers' : 'Pause the live numbers'}
     >
       <Badge dot pulse={!paused} color={paused ? 'dark' : 'white'} mr="2" />

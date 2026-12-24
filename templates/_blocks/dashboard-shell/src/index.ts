@@ -4,6 +4,7 @@ export {
   Dashboard,
   QUICK_RANGES,
   REFRESH_CHOICES,
+  formatAge,
   formatClock,
   formatMoment,
   formatWindow,
@@ -45,3 +46,4 @@ export {
   type Moments,
   type SignalOptions,
 } from './signal.ts';
+export { percentile, quickerThan, type Spread } from './spread.ts';

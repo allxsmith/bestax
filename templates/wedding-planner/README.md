@@ -28,8 +28,8 @@ installs it and starts it.
 - `src/App.tsx` lays out the page, and `Header.tsx`, `Testimonials.tsx`, `Steps.tsx`,
   `Gallery.tsx`, `Contact.tsx` and `SiteFooter.tsx` hold its sections, built from bestax
   components in place of the original's Bulma markup.
-- `src/index.css` is the original's stylesheet, ported, with the Bulma 0.9 defaults it was made
-  on set back on top of Bulma 1.
+- `src/index.css` names the original's colors once, at the top, sets back the Bulma 0.9 defaults it
+  was made on, and holds the rules that stay its own.
 - The gallery is bestax's `Carousel` in place of bulma-carousel: several cards in view on a
   tablet or wider and one on a phone, stepping a card at a time and running round from the last
   to the first, as the original's did.
@@ -48,11 +48,12 @@ installs it and starts it.
   fields after it sat inside it, without the space between fields. Each label now names its
   field, the checkbox is bestax's `Checkbox`, which draws its own box, and the fields sit in a
   form: Submit stays on the page, and Cancel clears it. Send the message from the form's
-  `onSubmit` in `src/Contact.tsx`. The text above the form, its terms link and the gallery are
-  the original's placeholders: replace them with your own, and give your photos alt text, which
+  `onSubmit` in `src/Contact.tsx`. The "terms and conditions" are plain words, which the original
+  links nowhere: link them once you have a page. The text above the form and the gallery are the
+  original's placeholders: replace them with your own, and give your photos alt text, which
   the original's leave empty.
-- On a phone, the steps no longer let the page pan sideways: their columns overhang the screen,
-  as in the original, and the section clips them.
+- On a phone, the steps keep the margin the other sections have. In the original their text ran to
+  the screen's edges, and their columns past them, which let the page pan sideways.
 - The gallery's dots sit under the cards rather than over their bottom edge, and between a phone
   and a tablet it shows one card, where bulma-carousel showed more as the screen widened.
 - Every picture is one made for bestax, where the original ships unDraw illustrations and avatars

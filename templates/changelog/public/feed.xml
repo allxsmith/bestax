@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The releases in src/content.ts, written by hand. Generate it from your own when you publish one. -->
+<rss version="2.0">
+  <channel>
+    <title>Pebblepath changelog</title>
+    <link>https://pebblepath.example/</link>
+    <description>What changed in each release of Pebblepath.</description>
+    <item>
+      <title>Dependencies on the timeline, v4.12</title>
+      <link>https://pebblepath.example/releases/4-12</link>
+      <guid>https://pebblepath.example/releases/4-12</guid>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 +0000</pubDate>
+      <description>Link one task to the next, and the timeline keeps the order for you. Move a task and everything after it moves too.</description>
+    </item>
+    <item>
+      <title>Fixes for boards and exports, v4.11.2</title>
+      <link>https://pebblepath.example/releases/4-11-2</link>
+      <guid>https://pebblepath.example/releases/4-11-2</guid>
+      <pubDate>Thu, 03 Dec 2026 00:00:00 +0000</pubDate>
+      <description>A handful of small things you wrote to us about.</description>
+    </item>
+    <item>
+      <title>Calendar sync, both ways, v4.11</title>
+      <link>https://pebblepath.example/releases/4-11</link>
+      <guid>https://pebblepath.example/releases/4-11</guid>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 +0000</pubDate>
+      <description>Due dates show up in your calendar, and moving them there moves them here.</description>
+    </item>
+    <item>
+      <title>Webhooks, version 2, v4.10</title>
+      <link>https://pebblepath.example/releases/4-10</link>
+      <guid>https://pebblepath.example/releases/4-10</guid>
+      <pubDate>Thu, 12 Nov 2026 00:00:00 +0000</pubDate>
+      <description>Every event now carries the whole task, so you no longer need a second call to fetch it.</description>
+    </item>
+    <item>
+      <title>Boards that remember, v4.9</title>
+      <link>https://pebblepath.example/releases/4-9</link>
+      <guid>https://pebblepath.example/releases/4-9</guid>
+      <pubDate>Thu, 29 Oct 2026 00:00:00 +0000</pubDate>
+      <description>A board opens the way you left it: the same filters, the same columns put away.</description>
+    </item>
+    <item>
+      <title>Milestones, v4.8</title>
+      <link>https://pebblepath.example/releases/4-8</link>
+      <guid>https://pebblepath.example/releases/4-8</guid>
+      <pubDate>Thu, 08 Oct 2026 00:00:00 +0000</pubDate>
+      <description>Mark the days that matter, and see what still stands before them.</description>
+    </item>
+    <item>
+      <title>Fixes for the timeline, v4.7.1</title>
+      <link>https://pebblepath.example/releases/4-7-1</link>
+      <guid>https://pebblepath.example/releases/4-7-1</guid>
+      <pubDate>Thu, 17 Sep 2026 00:00:00 +0000</pubDate>
+      <description>Bars, dates and one stubborn scrollbar.</description>
+    </item>
+    <item>
+      <title>Import from a spreadsheet, v4.7</title>
+      <link>https://pebblepath.example/releases/4-7</link>
+      <guid>https://pebblepath.example/releases/4-7</guid>
+      <pubDate>Thu, 03 Sep 2026 00:00:00 +0000</pubDate>
+      <description>Paste rows from a sheet, match the columns, and they become tasks.</description>
+    </item>
+  </channel>
+</rss>

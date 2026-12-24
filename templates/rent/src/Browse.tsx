@@ -3,6 +3,7 @@ import {
   Columns,
   Container,
   Hero,
+  Link,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -73,15 +74,18 @@ const NEIGHBORHOODS = [
   },
 ];
 
-/** Rentals by state, by region and by neighborhood. */
+/**
+ * Rentals by state, by region and by neighborhood. Give each link an href once
+ * the site has a page for it.
+ */
 function Browse() {
   return (
-    <Hero size="medium">
+    <Hero id="browse" size="medium">
       <Hero.Body>
         <Container>
           <Columns isCentered>
             <Column size="10">
-              <div className="sub-section">
+              <div className="rent-group">
                 <Title as="h3" textSize="4">
                   Find rentals in all States
                 </Title>
@@ -102,11 +106,11 @@ function Browse() {
                           )}
                         >
                           <Title as="h2" textSize="6">
-                            <a href="#">
+                            <Link>
                               {state.kind} for rent in
                               <br />
                               {state.city}
-                            </a>
+                            </Link>
                           </Title>
                         </ListingCard>
                       </Column>
@@ -114,17 +118,17 @@ function Browse() {
                   </Columns>
                 ))}
               </div>
-              <div className="sub-section">
+              <div className="rent-group">
                 <Columns>
                   {REGIONS.map(region => (
                     <Column key={region.name}>
                       <Title as="h4" textSize="6" textTransform="uppercase">
                         {region.name}
                       </Title>
-                      <ul className="city-list">
+                      <ul className="rent-cities">
                         {region.cities.map(city => (
                           <li key={city}>
-                            <a href="#">Rentals in {city}</a>
+                            <Link>Rentals in {city}</Link>
                           </li>
                         ))}
                       </ul>
@@ -132,7 +136,7 @@ function Browse() {
                   ))}
                 </Columns>
               </div>
-              <div className="sub-section">
+              <div className="rent-group">
                 <Title as="h3" textSize="4">
                   Browse by popular neighborhoods
                 </Title>
@@ -144,7 +148,7 @@ function Browse() {
                         home={homeFor(index, undefined, 200)}
                       >
                         <Title as="h3" textSize="7">
-                          <a href="#">{neighborhood.name}</a>
+                          <Link>{neighborhood.name}</Link>
                         </Title>
                       </ListingCard>
                     </Column>

@@ -446,6 +446,30 @@ Inside a `Control` with no `Field` around it, `Taginput` renders no `Field` of i
 
 ---
 
+### With bestax-forms
+
+[`FormTaginput`](../forms/formtaginput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the tags, validates them with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function PostForm() {
+  const schema = z.object({
+    topics: z.array(z.string()).min(1, 'Add at least one topic'),
+  });
+  const form = useForm({ schema, defaultValues: { topics: [] } });
+
+  return (
+    <Form form={form} aria-label="Post" onSubmit={() => {}}>
+      <FormTaginput name="topics" label="Topics" />
+      <FormSubmit>Publish</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 | Key         | Action                                                                   |
@@ -626,6 +650,8 @@ Set `allowNew={false}` when you need strict control over allowed values, such as
 | `fieldClassName`    | `string`                                                                                                 | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `className`         | `string`                                                                                                 | —                | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `ref`               | `React.Ref<HTMLInputElement>`                                                                            | —                | Ref forwarded to the input element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `onFocus`           | `React.FocusEventHandler<HTMLDivElement>`                                                                | —                | Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field and its tags.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `onBlur`            | `React.FocusEventHandler<HTMLDivElement>`                                                                | —                | Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field and its tags.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `...`               | All standard `<div>` attributes and Bulma helper props                                                   | —                | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 **Types:**

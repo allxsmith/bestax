@@ -14,8 +14,10 @@
       "title": "Invitation"
     }
   ],
+  "blocks": ["color-scheme"],
   "scenes": ["medal", "gala-lights"],
   "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.93.4",
     "@fortawesome/fontawesome-free": "^7.2.0"
   },
   "tags": ["invitation", "program", "theme-toggle"],

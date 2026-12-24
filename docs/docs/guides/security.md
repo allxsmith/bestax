@@ -13,8 +13,8 @@ where to report a vulnerability.
 
 The packages released through CI — `@allxsmith/bestax-bulma`, `create-bestax`,
 `bestax-migrate`, `bestax-mcp`, `@allxsmith/eslint-plugin-bestax`,
-`@allxsmith/bestax-charts` and `@allxsmith/bestax-ai` — carry
-**npm provenance**: every version in the supported release lines below carries
+`@allxsmith/bestax-charts`, `@allxsmith/bestax-ai` and
+`@allxsmith/bestax-forms` — carry **npm provenance**: every version in the supported release lines below carries
 a signed attestation generated at publish time that links the tarball on the
 registry to the exact source commit and the public CI run that built it.
 (Versions older than those lines predate provenance and have none — another
@@ -27,8 +27,8 @@ push a rogue release.
 
 Only the **latest release line** of each package receives security fixes
 (currently bestax-bulma 5.x, create-bestax 4.x, bestax-migrate 2.x, bestax-mcp
-1.x, eslint-plugin-bestax 1.x, bestax-charts 1.x and bestax-ai 1.x). Releases
-are fully automated from `main` via semantic-release, so the newest published
+1.x, eslint-plugin-bestax 1.x, bestax-charts 1.x, bestax-ai 1.x and
+bestax-forms 1.x). Releases are fully automated from `main` via semantic-release, so the newest published
 version is always the patched one — staying current is the supported posture.
 See
 [SECURITY.md](https://github.com/allxsmith/bestax/blob/main/SECURITY.md) for
@@ -42,8 +42,9 @@ the full policy.
   [`bestax-migrate`](https://www.npmjs.com/package/bestax-migrate),
   [`bestax-mcp`](https://www.npmjs.com/package/bestax-mcp),
   [`@allxsmith/eslint-plugin-bestax`](https://www.npmjs.com/package/@allxsmith/eslint-plugin-bestax),
-  [`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts) and
-  [`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai)
+  [`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts),
+  [`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai) and
+  [`@allxsmith/bestax-forms`](https://www.npmjs.com/package/@allxsmith/bestax-forms)
   each show a _Provenance_ section linking an attested version to its source
   commit and build.
 - **`npm audit signatures`** — in projects installed with the npm CLI, run it

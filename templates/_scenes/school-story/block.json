@@ -1,0 +1,14 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "School story",
+  "description": "A stage between drawn curtains, five music stands in a row under two spotlights and notes rising over them.",
+  "scenes": ["scene-kit", "meadow-kit"],
+  "kinds": {
+    "concert": "A stage between drawn curtains, five music stands in a row under two spotlights and notes rising over them.",
+    "hooks": "Four small backpacks on a row of coat hooks, over a bench with rain boots under it.",
+    "garden": "A shelf of seedlings in pots under a long grow light, with a watering can at the end.",
+    "books": "A table of stacked books under a string of bunting, some of them standing open.",
+    "library": "Two bookcases on either side of a window with a low sun in it, and a reading lamp.",
+    "kites": "Four kites on their strings over a field of low hills."
+  }
+}

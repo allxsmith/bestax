@@ -20,6 +20,11 @@ configureAuth({
   art: <OpsSky />,
   artFit: 'cover',
   brand: { icon: <Icon name="seedling" /> },
+  // Where the team's only owner makes someone else an owner, before
+  // deleting their account.
+  teamPath: '/app/settings/team',
+  securityPath: '/app/account/security',
+  demoInvitations: [{ email: 'felix.hartmann@example.com', role: 'member' }],
 });
 
 const router = await startApp(createAppRouter, {
