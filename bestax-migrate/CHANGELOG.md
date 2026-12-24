@@ -1,3 +1,10 @@
+## [2.41.11](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.10...bestax-migrate@2.41.11) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** know MultiDateInput as a field that renders its own Field ([b027a9d](https://github.com/allxsmith/bestax/commit/b027a9dff4f20db4f5de33ac701e20a4fa10bcf1))
+
 ## [2.41.10](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.9...bestax-migrate@2.41.10) (2026-12-24)
 
 
