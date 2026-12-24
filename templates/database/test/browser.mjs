@@ -10,7 +10,7 @@
 
 /* global document */
 
-export const SCENARIOS = ['page', 'instances', 'model', 'phone'];
+export const SCENARIOS = ['page', 'instances', 'model', 'phone', 'editing'];
 
 /** The words of the panels' titles that are broken across two lines. */
 const brokenWords = page =>
@@ -290,7 +290,37 @@ export async function run({
           broken.join(', ')
         );
       }
+      const calls = await page.locator('#slowest').evaluate(panel => {
+        const heading = [...panel.querySelectorAll('th')].find(cell =>
+          cell.textContent.includes('Calls')
+        );
+        return [
+          heading.getBoundingClientRect().left,
+          panel.getBoundingClientRect().right,
+        ].map(Math.round);
+      });
+      record(
+        'the statements show there is more beside them',
+        calls[1] - calls[0] >= 24,
+        calls.join(' in ')
+      );
       record('no page threw an error', errors.length === 0, errors.join('; '));
+      await page.context().close();
+    },
+
+    async editing() {
+      const record = recorder('editing');
+      const page = await open('/', { width: 1180, height: 900 });
+      await page.getByRole('button', { name: 'Edit layout' }).click();
+      await page
+        .getByRole('button', { name: 'Move Transactions later' })
+        .waitFor();
+      const broken = await brokenWords(page);
+      record(
+        "the arrows leave the tiles' titles whole",
+        broken.length === 0,
+        broken.join(', ')
+      );
       await page.context().close();
     },
   };

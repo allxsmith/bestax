@@ -27,12 +27,13 @@ const COLUMNS: DataTableColumn<StatementRow>[] = [
     header: 'Statement',
     isRowHeader: true,
     cell: row => (
-      // Wide enough on a phone to read, where the table scrolls.
+      // Wide enough on a phone to read, where the table scrolls, with the next
+      // column in sight.
       <Block
         mb="0"
         fontFamily="monospace"
         textWeight="normal"
-        style={{ minWidth: '16rem' }}
+        style={{ minWidth: 'min(16rem, 58vw)' }}
       >
         {row.text}
       </Block>
