@@ -114,11 +114,14 @@ export function useRangeField(
     if (disabled || e.button !== 0) return;
     if (e.target === startInput || e.target === endInput) return;
     e.preventDefault();
-    // By distance to each input's box, which holds in both directions: right
-    // to left the start is on the right.
+    // By distance to each input's box, which holds in both directions, since
+    // right to left the start is on the right, and where the two are stacked.
     const distanceTo = (input: HTMLInputElement) => {
-      const { left, right } = input.getBoundingClientRect();
-      return Math.max(left - e.clientX, e.clientX - right, 0);
+      const { left, right, top, bottom } = input.getBoundingClientRect();
+      return Math.hypot(
+        Math.max(left - e.clientX, e.clientX - right, 0),
+        Math.max(top - e.clientY, e.clientY - bottom, 0)
+      );
     };
     (distanceTo(startInput) <= distanceTo(endInput)
       ? startInput

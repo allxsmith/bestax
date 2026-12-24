@@ -10,6 +10,7 @@ import React, {
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -38,6 +39,7 @@ import {
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useHeldEnd } from './_pickerInternals/useHeldEnd';
 import { useRangeField } from './_pickerInternals/useRangeField';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
@@ -103,7 +105,11 @@ export interface TimeRangeInputBaseProps
    * handler. Go by the `value` you hold there.
    */
   value?: TimeRangeValue | undefined;
-  /** Initial range for uncontrolled usage. */
+  /**
+   * Initial range for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: TimeRangeValue | undefined;
   /**
    * Fired when the range changes, with the start first. Typing and the
@@ -489,14 +495,6 @@ export const TimeRangeInputBase = forwardRef<
   // Which input had focus last, and the one the popover opens on, below.
   const endFocusedRef = useRef(false);
   const [endFocusedLast, setEndFocusedLast] = useState(false);
-  // An end the start moved past, with the start that passed it. It comes
-  // back if that start returns to before it. Kept until the edit settles:
-  // the popover closes, focus leaves the start's input or wheels, the end is
-  // set, or the start changes from outside.
-  const heldEndRef = useRef<{ end: Date; start: Date } | null>(null);
-  const forgetHeldEnd = useCallback(() => {
-    heldEndRef.current = null;
-  }, []);
   const setOpen = useCallback(
     (next: boolean) => {
       if (requestedOpenRef.current === next) return;
@@ -506,7 +504,6 @@ export const TimeRangeInputBase = forwardRef<
         rangeAtOpenRef.current = range;
         onOpen?.();
       } else {
-        heldEndRef.current = null;
         // Focus that moved between the inputs while it was open counts now.
         setEndFocusedLast(endFocusedRef.current);
         onClose?.();
@@ -578,32 +575,27 @@ export const TimeRangeInputBase = forwardRef<
   );
 
   // A new start keeps the end only while the two still make a range, so a
-  // start moved past the end clears it. A wheel or a typed time passes
-  // through values on its way to where it stops, so the end it cleared is
-  // held, and a start that comes back to before it gets it back.
+  // start moved past the end clears it, and the end is held in case the
+  // start comes back to before it. Kept until the edit settles: the popover
+  // closes, focus leaves the start's input or wheels, or the end is set.
+  const isStillAllowed = useCallback(
+    (d: Date) => isWithin(d, lowerBound, max) && !isBlockedTime(d),
+    [lowerBound, max, isBlockedTime]
+  );
+  const { endFor, forgetHeldEnd } = useHeldEnd(
+    start,
+    end,
+    closesRange,
+    isStillAllowed
+  );
+  // The popover closing settles the edit. An effect rather than the close
+  // itself, which is declared before the range's rules are in hand.
+  useEffect(() => {
+    if (!open) forgetHeldEnd();
+  }, [open, forgetHeldEnd]);
   const commitStart = useCallback(
-    (next: Date | null) => {
-      if (!next) {
-        heldEndRef.current = null;
-        commitRange([null, end]);
-        return;
-      }
-      // A held end comes back only while it is still a time the picker
-      // takes: the bounds or `unselectableTimes` may have changed under it.
-      const held = heldEndRef.current;
-      const candidate =
-        end ??
-        (held &&
-        held.start.getTime() === start?.getTime() &&
-        isWithin(held.end, lowerBound, max) &&
-        !isBlockedTime(held.end)
-          ? held.end
-          : null);
-      const keepsEnd = !candidate || closesRange(next, candidate);
-      heldEndRef.current = keepsEnd ? null : { end: candidate, start: next };
-      commitRange([next, keepsEnd ? candidate : null]);
-    },
-    [start, end, closesRange, commitRange, lowerBound, max, isBlockedTime]
+    (next: Date | null) => commitRange([next, endFor(next)]),
+    [endFor, commitRange]
   );
   // Every digit typed into the start commits, so a start passes through
   // values on its way to the one being typed: the first digit of 18 is hour
@@ -615,10 +607,10 @@ export const TimeRangeInputBase = forwardRef<
   );
   const commitEnd = useCallback(
     (next: Date | null) => {
-      heldEndRef.current = null;
+      forgetHeldEnd();
       commitRange([start, next]);
     },
-    [start, commitRange]
+    [start, commitRange, forgetHeldEnd]
   );
 
   // The wheels of an empty end start from the start, on its date, and those
@@ -717,22 +709,23 @@ export const TimeRangeInputBase = forwardRef<
   // Each input is its own picker field. Its blur counts focus leaving it,
   // even for the other input, so text typed into one is read as focus moves
   // to the other.
-  const { inputHandlers: startHandlers } = useSegmentedEntry({
-    ...shared,
-    value: start,
-    commitValue: commitStart,
-    tryParse: tryParseStart,
-    onBlur: forgetHeldEnd,
-    text: startText,
-    setText: setStartText,
-    makeBaseDate: todayAtNoon,
-    isBlocked: isBlockedTime,
-    isUnfinishedBlocked: startCostsEnd,
-    inputRef: startRef,
-    containerRef: startRef,
-    onFocus: handleStartFocus,
-  });
-  const { inputHandlers: endHandlers } = useSegmentedEntry({
+  const { inputHandlers: startHandlers, dropTyped: dropStart } =
+    useSegmentedEntry({
+      ...shared,
+      value: start,
+      commitValue: commitStart,
+      tryParse: tryParseStart,
+      onBlur: forgetHeldEnd,
+      text: startText,
+      setText: setStartText,
+      makeBaseDate: todayAtNoon,
+      isBlocked: isBlockedTime,
+      isUnfinishedBlocked: startCostsEnd,
+      inputRef: startRef,
+      containerRef: startRef,
+      onFocus: handleStartFocus,
+    });
+  const { inputHandlers: endHandlers, dropTyped: dropEnd } = useSegmentedEntry({
     ...shared,
     value: end,
     commitValue: commitEnd,
@@ -745,6 +738,29 @@ export const TimeRangeInputBase = forwardRef<
     containerRef: endRef,
     onFocus: handleEndFocus,
   });
+
+  // A reset of the form puts the range back to `defaultValue` and drops what
+  // wasn't committed: typed text, and an end held for a start on its way
+  // back. A held range stays as its owner has it.
+  useFormReset(
+    containerRef,
+    () => {
+      setStartText(start ? formatTime(start, resolvedFormat, locale) : '');
+      setEndText(end ? formatTime(end, resolvedFormat, locale) : '');
+      dropStart();
+      dropEnd();
+      forgetHeldEnd();
+      if (controlledValue !== undefined) return;
+      const back = defaultValue ?? EMPTY_RANGE;
+      if (
+        !Object.is(back[0]?.getTime(), start?.getTime()) ||
+        !Object.is(back[1]?.getTime(), end?.getTime())
+      ) {
+        commitRange(back);
+      }
+    },
+    { form }
+  );
 
   const combinedRef = useMergedRef(startRef, ref);
 

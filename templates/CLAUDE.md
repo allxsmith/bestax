@@ -102,6 +102,11 @@ parity decisions, show the recipes below worked out.
   bytes differ from one machine to the next. `design/` holds only the sources of exports.
   saas-launch's `apple-touch-icon` shows the shape.
 
+The docs site also publishes a template's main code as text, for AI models to learn from:
+`/templates/<slug>.md`, listed in `llms.txt`, and `/templates/blocks/<name>.md` for a block. The
+docs build writes both from what git tracks (`docs/plugins/template-text.mjs`), so neither needs
+anything done here.
+
 Its screenshot in `docs/static/img/templates/` belongs to it too. `scripts/templates.test.mjs`
 holds the folder, the manifest and the screenshot to each other, and its failures name the file
 and the fix.
@@ -123,6 +128,11 @@ and the fix.
   own patterns (`bulma-ui/src/scss/CLAUDE.md`): colors from Bulma's variables (`--bulma-*`, which
   follow the color scheme), never a hard-coded hex for the UI, Bulma's class prefix, and the
   library's shared mixins, such as its focus outline, for Sass.
+- **A pale tag or notice is the pale-tones block's,** `PaleTag` or `PaleNotice`, never a `Tag` or
+  `Notification` with `isLight`, which stays pale on a dark page. The block's two look as `isLight`
+  does on a light page and turn to a dark tint on a dark one. A solid tag stays a `Tag`, and a
+  `Message` turns dark on its own. The AI templates (`ai-assistant`, `ai-assistant-web`,
+  `ai-chat-app`) and the chat and page viewer blocks they are built with keep `isLight`.
 - **Write `backdrop-filter` alone,** and the build adds `-webkit-backdrop-filter`. With the prefixed
   one written after it, as an original's CSS often has it, the build keeps only that one, and Chrome
   and Firefox lose the blur. `scripts/template-blur.test.mjs` builds each stylesheet to check.
@@ -159,7 +169,7 @@ so whatever builds, screenshots or publishes one starts from that.
   through each manifest's `$schema`, so an editor completes and checks one as you type. Copy a
   manifest from a template like yours and change it. The folder's name is the slug, so the
   manifest has none. A slug runs to 28 characters at most and is never `main`, so the template's
-  live demo can take a branch of its own (`demoSlugProblem` in `scripts/lib/template-demos.mjs`
+  live demo can take a branch, and an address, of its own (`demoSlugProblem` in `scripts/lib/template-demos.mjs`
   says why). It never starts with `block-` or `scene-`, which a part's captures go by.
 - **Kind and industries.** One kind, what sort of site it is, and any number of industries, who
   it is for, none included. Each is a value or a value with its child (`store/storefront`,
@@ -311,7 +321,10 @@ in every template that uses the piece, in one change.
 - **A part on its own.** `pnpm --filter @allxsmith/bestax-docs template dev block:<name>`, or
   `scene:<name>`, runs the project its preview is the `src/` of, with no template, as `dev` runs
   a template by its slug. `build` builds either one and `test` runs its `test` script, which
-  `preview.scripts` in its manifest gives, with the packages only its own project gets.
+  `preview.scripts` in its manifest gives, with the packages only its own project gets
+  (`preview.dependencies`, `preview.devDependencies`). A block only its preview imports goes in
+  `preview.blocks`, and no template that uses the part gets it. One its `src/` imports goes in
+  `blocks`.
   For a test that drives one in a browser, `buildTemplate` in `docs/scripts/template-build.mjs`
   takes a part's name as it takes a slug, and `serveBuild` serves the `dist/` it builds.
 - **A project's `CLAUDE.md` is written** too (#2700's rule 4), the name the create-bestax

@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-207 documented components. Generated from the API docs — every exported
+210 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -168,7 +168,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 ## Form
 
 - [Autocomplete](https://bestax.io/docs/api/form/autocomplete) — The `Autocomplete` component provides an input field with dropdown suggestions that filter based on user input.
-- [Calendar](https://bestax.io/docs/api/form/datetime/calendar) — The `Calendar` component shows months on the page, not behind an input, where a click picks a day or a range and each day can show what's on it.
+- [Calendar](https://bestax.io/docs/api/form/datetime/calendar) — The `Calendar` component shows months on the page, not behind an input, where a click picks a day, several days or a range and each day can show what's on it.
 - [Cascader](https://bestax.io/docs/api/form/cascader) — The `Cascader` component is a form field whose value sits at the end of a path, such as a city picked by country, then region, then city…
 - [Checkbox](https://bestax.io/docs/api/form/checkbox) — The `Checkbox` component provides a Bulma-styled checkbox input.
 - [CheckboxCard](https://bestax.io/docs/api/form/checkboxcard) — The `CheckboxCard` component is a checkbox drawn as a card, with a title and a description, that toggles wherever you click it.
@@ -180,11 +180,13 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [DateInput](https://bestax.io/docs/api/form/datetime/dateinput) — The `DateInput` component is a form input that opens a popover calendar for date selection.
 - [DateRangeInput](https://bestax.io/docs/api/form/datetime/daterangeinput) — The `DateRangeInput` component is a form input for a start and end date, picked from one popover calendar or typed into two segmented inputs.
 - [DateTimeInput](https://bestax.io/docs/api/form/datetime/datetimeinput) — The `DateTimeInput` combines a calendar and a time **wheel spinner** in a single popover — an iOS-style layout.
+- [DateTimeRangeInput](https://bestax.io/docs/api/form/datetime/datetimerangeinput) — The `DateTimeRangeInput` component is a form input for a range from one date and time to another, picked on a calendar with a set of time wheels for each end…
 - [Dropzone](https://bestax.io/docs/api/form/dropzone) — The `Dropzone` component is an area to drop files on or click to pick them, which checks each file and lists the chosen ones with a way to remove each.
 - [Field](https://bestax.io/docs/api/form/field) — The `Field` component is a Bulma-styled form field container.
 - [Fieldset](https://bestax.io/docs/api/form/fieldset) — The `Fieldset` component groups a section of a form in a native `<fieldset>`, named by its `legend`, which a `disabled` switches off as a whole.
 - [File](https://bestax.io/docs/api/form/file) — The `File` component provides a Bulma-styled file input, supporting color, size, boxed/fullwidth/align styles, icons, "has name", and filename display.
 - [Input](https://bestax.io/docs/api/form/input) — The `Input` component provides a Bulma-styled text input, supporting colors, sizes, rounded corners, static state, hover/focus/loading states…
+- [MultiDateInput](https://bestax.io/docs/api/form/datetime/multidateinput) — The `MultiDateInput` component is a form input for a list of separate dates, picked one click at a time from a popover calendar.
 - [Numberinput](https://bestax.io/docs/api/form/numberinput) — The `Numberinput` component provides a number input with increment/decrement buttons.
 - [PasswordInput](https://bestax.io/docs/api/form/passwordinput) — The `PasswordInput` component is a password field with a button inside it that shows what was typed.
 - [PinInput](https://bestax.io/docs/api/form/pininput) — The `PinInput` component is a field for a short code, such as a one-time code or a PIN, drawn as a row of boxes with one character in each.
@@ -204,7 +206,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 
 ## Forms
 
-From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.93.0, and import from `@allxsmith/bestax-forms`.
+From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.94.0, and import from `@allxsmith/bestax-forms`.
 
 - [Form](https://bestax.io/docs/api/forms/form) — The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values…
 - [FormAutocomplete](https://bestax.io/docs/api/forms/formautocomplete) — The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field…
@@ -235,6 +237,7 @@ From `@allxsmith/bestax-forms`, a package of its own: install it with `npm insta
 - [FormTextArea](https://bestax.io/docs/api/forms/formtextarea) — The `FormTextArea` component is a `TextArea` bound to a field of a form: it shows the field's text, reports each change and blur to the form…
 - [FormTimeGrid](https://bestax.io/docs/api/forms/formtimegrid) — The `FormTimeGrid` component is a `TimeGrid` bound to a field of a form: the form holds a `Date` whose time of day is the slot picked…
 - [FormTimeInput](https://bestax.io/docs/api/forms/formtimeinput) — The `FormTimeInput` component is a `TimeInput` bound to a field of a form: the form holds a `Date` whose time of day is the one picked…
+- [FormTimeRangeInput](https://bestax.io/docs/api/forms/formtimerangeinput) — The `FormTimeRangeInput` component is a `TimeRangeInput` bound to a field of a form: the form holds the two times as a pair of `Date`s, start first…
 - [FormTreeSelect](https://bestax.io/docs/api/forms/formtreeselect) — The `FormTreeSelect` component is a `TreeSelect` bound to a field of a form: the form holds the picked item's value, or an array of the checked ones…
 - [useForm](https://bestax.io/docs/api/forms/useform) — `useForm` is React Hook Form's `useForm` with one more option, `schema`…
 - [useFormField](https://bestax.io/docs/api/forms/useformfield) — `useFormField` binds one field of a form to a bestax form control, and returns the control's props with the field's value, handlers and error merged in.

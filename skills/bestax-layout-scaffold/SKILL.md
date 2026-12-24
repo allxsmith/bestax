@@ -126,7 +126,9 @@ Centered; a collection of items → Card grid. For mixed requests, pick the domi
   `<EventCalendar aria-label="Team schedule" events={events} onEventClick={open} />` with each
   event `{ id, title, start, end, allDay?, color? }`, `start` and `end` being `Date`s and `color`
   a Bulma color name. `defaultView` is `'month'`, `'week'` or `'day'`, and `minTime="08:00"`
-  with `maxTime="18:00"` keeps the week and day views to working hours. It only draws and
+  with `maxTime="18:00"` keeps the week and day views to working hours. To keep the whole day in
+  a fixed space instead, `maxHeight={480}` scrolls the hours inside the calendar and
+  `scrollToTime="08:00"`, which needs it, sets where they open. It only draws and
   reports: open your own `Modal` or `Popover` from `onEventClick(event, e)` and add from
   `onSlotClick(start, end)`, load a period's events from `onRangeChange(start, end)` with
   `loading`, and expand a repeating event into its occurrences yourself. There's no dragging.

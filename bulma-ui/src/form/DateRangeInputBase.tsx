@@ -4,12 +4,14 @@ import React, {
   useEffect,
   useId,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -39,21 +41,22 @@ import {
   clampDate,
   clampFocus,
   endOfPeriod,
-  fitPage,
   floorMin,
   isDayUnselectable,
   isPeriodUnselectable,
   isWithin,
-  monthFromIndex,
-  monthIndex,
-  pageHolding,
-  pageMonthCount,
-  startOfPeriod,
   startOfDay,
+  startOfPeriod,
+  isPickRuledOut,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
+import {
+  PickerPresets,
+  type PickerPreset,
+} from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useRangeCalendarPage } from './_pickerInternals/useRangeCalendarPage';
 import { useRangeField } from './_pickerInternals/useRangeField';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
@@ -107,7 +110,11 @@ export interface DateRangeInputBaseProps
    * text in a blur handler. Go by the `value` you hold there.
    */
   value?: DateRangeValue | undefined;
-  /** Initial range for uncontrolled usage. */
+  /**
+   * Initial range for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: DateRangeValue | undefined;
   /**
    * Fired when the range changes, with the start first. Typing commits one
@@ -235,6 +242,20 @@ export interface DateRangeInputBaseProps
    * marks the start, never closes it.
    */
   closeOnSelect?: boolean;
+  /**
+   * Ready-made ranges to pick from a list of buttons, such as "This week".
+   * The `value` of each is a `[start, end]` pair, start first. They sit in the popover, or
+   * beside an `inline` calendar, and above it on a narrow screen, so native
+   * inputs (`mobileNative`) have none. A click picks both ends at once: it
+   * goes through `onChange` and follows `closeOnSelect`. One with a single
+   * end leaves the popover open for the other. `[null, null]` clears the
+   * field. With `granularity`, an end anywhere in a period picks
+   * that period. One the calendar can't pick, with an end outside `min` and
+   * `max` or a disabled day the range can't include, is disabled. Give
+   * `value` a function for a range that moves, so it's worked out on the
+   * click.
+   */
+  presets?: PickerPreset<DateRangeValue>[];
   /**
    * Where the popover opens against the field. Left out, it opens below and
    * lines up with the field's start edge, which is its right edge when the
@@ -420,6 +441,7 @@ export const DateRangeInputBase = forwardRef<
     popover = true,
     openOnFocus = true,
     closeOnSelect = true,
+    presets,
     position,
     appendToBody = false,
     color,
@@ -518,56 +540,22 @@ export const DateRangeInputBase = forwardRef<
     );
   }, [min, max, granularity, firstDayOfWeek]);
 
-  // With several months the picker holds the first month on show, as
-  // `Calendar` does. A move the calendar makes brings its page through
-  // `onMonthChange`. The page stays inside the bounds and the count as they
-  // change, and holds the focused day, brought in the way the calendar's keys
-  // bring it when focus moves off the page some other way.
+  // With several months the picker holds the first month on show. It starts
+  // with the range's start as the first month, or with an end that has no
+  // start as the last, so the range runs from or up to it. A calendar of
+  // months, quarters or years shows one page whatever `monthsToShow` asks.
   const showsDays = isDayGranularity || granularity === 'week';
-  const monthCount = showsDays ? pageMonthCount(monthsToShow) : 1;
-  // It starts with the range's start as the first month, or with an end
-  // that has no start as the last, so the range runs from or up to it.
-  const [pageStart, setPageStart] = useState(() =>
-    fitPage(
-      monthIndex(focusedDate) - (!start && end ? monthCount - 1 : 0),
-      monthCount,
-      periodMin,
-      periodMax
-    )
-  );
-  const shownPage = pageHolding(
-    focusedDate,
-    fitPage(pageStart, monthCount, periodMin, periodMax),
-    monthCount,
-    periodMin,
-    periodMax
-  );
-  if (monthCount > 1 && shownPage !== pageStart) setPageStart(shownPage);
-  const handleMonthChange = useCallback(
-    (month: Date) => setPageStart(monthIndex(month)),
-    []
-  );
-  // A day typed into the field that isn't on show brings in months with a
-  // start as the first, so the range runs on from it, and an end as the last,
-  // so the range runs up to it.
-  const showTypedDay = useCallback(
-    (d: Date, place: 'first' | 'last') => {
-      if (monthCount < 2) return;
-      setPageStart(page =>
-        pageHolding(
-          d,
-          fitPage(page, monthCount, periodMin, periodMax),
-          monthCount,
-          periodMin,
-          periodMax,
-          place
-        )
-      );
-    },
-    [monthCount, periodMin, periodMax]
-  );
+  const { monthCount, month, handleMonthChange, showTypedDay } =
+    useRangeCalendarPage({
+      monthsToShow: showsDays ? monthsToShow : 1,
+      focusedDate,
+      endsOnFocused: !start && !!end,
+      lowerBound: periodMin,
+      max: periodMax,
+    });
 
   const [open, setOpenState] = useState(false);
+  const [presetPicks, setPresetPicks] = useState(0);
   const [startText, setStartText] = useState(() =>
     start ? formatValue(start, resolvedFormat, locale) : ''
   );
@@ -675,6 +663,37 @@ export const DateRangeInputBase = forwardRef<
       onChange?.(next);
     },
     [setOwnRange, onChange]
+  );
+
+  // A reset of the form puts the range back to `defaultValue` and drops what
+  // wasn't committed: typed text, and a start picked in the calendar with no
+  // end yet, which a calendar started over forgets. A held range stays as its
+  // owner has it.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  useFormReset(
+    containerRef,
+    () => {
+      setStartText(start ? formatValue(start, resolvedFormat, locale) : '');
+      setEndText(end ? formatValue(end, resolvedFormat, locale) : '');
+      dropStart();
+      dropEnd();
+      countReset();
+      if (controlledValue !== undefined) return;
+      // Each end as its period's first day, which is what a pick reports.
+      const unitOf = (date: Date | null) =>
+        date && !isDayGranularity
+          ? startOfPeriod(date, granularity, firstDayOfWeek)
+          : date;
+      const [from, to] = defaultValue ?? EMPTY_RANGE;
+      const back: DateRangeValue = [unitOf(from), unitOf(to)];
+      if (
+        !Object.is(back[0]?.getTime(), start?.getTime()) ||
+        !Object.is(back[1]?.getTime(), end?.getTime())
+      ) {
+        commitRange(back);
+      }
+    },
+    { form }
   );
 
   const constraints = useMemo(
@@ -853,20 +872,21 @@ export const DateRangeInputBase = forwardRef<
   // Each input is its own picker field. Its blur counts focus leaving it,
   // even for the other input, so text typed into one is read as focus moves
   // to the other.
-  const { inputHandlers: startHandlers } = useSegmentedEntry({
-    ...shared,
-    value: start,
-    commitValue: commitStart,
-    text: startText,
-    setText: setStartText,
-    makeBaseDate: makeStartBase,
-    isBlocked: isBlockedDay,
-    isUnfinishedBlocked: startCostsEnd,
-    inputRef: startRef,
-    containerRef: startRef,
-    onFocus: noteStartFocus,
-  });
-  const { inputHandlers: endHandlers } = useSegmentedEntry({
+  const { inputHandlers: startHandlers, dropTyped: dropStart } =
+    useSegmentedEntry({
+      ...shared,
+      value: start,
+      commitValue: commitStart,
+      text: startText,
+      setText: setStartText,
+      makeBaseDate: makeStartBase,
+      isBlocked: isBlockedDay,
+      isUnfinishedBlocked: startCostsEnd,
+      inputRef: startRef,
+      containerRef: startRef,
+      onFocus: noteStartFocus,
+    });
+  const { inputHandlers: endHandlers, dropTyped: dropEnd } = useSegmentedEntry({
     ...shared,
     value: end,
     commitValue: commitEnd,
@@ -987,40 +1007,79 @@ export const DateRangeInputBase = forwardRef<
     );
   }
 
+  // A preset is held to the rules the calendar's two picks are.
+  const isPresetRuledOut = ([from, to]: DateRangeValue) =>
+    [from, to].some(
+      d =>
+        d &&
+        isPickRuledOut(
+          d,
+          granularity,
+          { min, max, ...constraints },
+          firstDayOfWeek
+        )
+    ) ||
+    (!!from && !!to && !canClose(from, to));
+  const handlePreset = ([from, to]: DateRangeValue) => {
+    // An input focus opened the popover from shows a date to type over, which
+    // a preset that leaves that end empty has to clear.
+    setStartText(start ? formatValue(start, resolvedFormat, locale) : '');
+    setEndText(end ? formatValue(end, resolvedFormat, locale) : '');
+    setPresetPicks(n => n + 1);
+    commitRange([from && unitOf(from), to && unitOf(to)]);
+    const shown = from ?? to;
+    if (shown) {
+      setFocusedDate(startOfDay(shown));
+      showTypedDay(shown, 'first');
+    }
+    // One with a single end leaves the other to pick, so it stays open.
+    if (closeOnSelect && !from === !to) setOpen(false);
+  };
+
   const calendar = (
-    <Calendar
-      // A new granularity starts the calendar over on its own view.
-      key={granularity}
-      granularity={granularity}
-      range={range}
-      onRangeSelect={handleRangeSelect}
-      allowDisabledInRange={allowDisabledInRange}
-      focusedDate={focusedDate}
-      onFocusedDateChange={setFocusedDate}
-      min={min}
-      max={max}
-      shouldDisableDate={shouldDisableDate}
-      unselectableDates={unselectableDates}
-      firstDayOfWeek={firstDayOfWeek}
-      locale={locale}
-      dayNames={dayNames}
-      monthNames={monthNames}
-      nearbyMonthDays={nearbyMonthDays}
-      weekNumbers={weekNumbers}
-      // One month is the pickers' own calendar, which holds no month.
-      month={monthCount > 1 ? monthFromIndex(shownPage) : undefined}
-      monthsToShow={monthCount}
-      onMonthChange={handleMonthChange}
-      color={color}
+    <PickerPresets
+      presets={presets}
+      isRuledOut={isPresetRuledOut}
+      onPick={handlePreset}
+      disabled={disabled || readOnly}
+      label={t.presets}
       size={size}
-      // The popover panel takes `popoverId`, so the calendar inside it takes
-      // one of its own. Inline there is no panel.
-      id={inline ? popoverId : `${popoverId}-cal`}
-      autoFocusCell={open}
-      labels={labels}
-      disabled={disabled}
-      readOnly={readOnly}
-    />
+    >
+      <Calendar
+        // A new granularity starts the calendar over on its own view, and a
+        // reset of the form starts it over without a start picked.
+        key={`${granularity}:${resets}`}
+        granularity={granularity}
+        range={range}
+        onRangeSelect={handleRangeSelect}
+        allowDisabledInRange={allowDisabledInRange}
+        focusedDate={focusedDate}
+        onFocusedDateChange={setFocusedDate}
+        min={min}
+        max={max}
+        shouldDisableDate={shouldDisableDate}
+        unselectableDates={unselectableDates}
+        firstDayOfWeek={firstDayOfWeek}
+        locale={locale}
+        dayNames={dayNames}
+        monthNames={monthNames}
+        nearbyMonthDays={nearbyMonthDays}
+        weekNumbers={weekNumbers}
+        month={month}
+        monthsToShow={monthCount}
+        onMonthChange={handleMonthChange}
+        color={color}
+        size={size}
+        // The popover panel takes `popoverId`, so the calendar inside it takes
+        // one of its own. Inline there is no panel.
+        id={inline ? popoverId : `${popoverId}-cal`}
+        autoFocusCell={open}
+        outsidePicks={presetPicks}
+        labels={labels}
+        disabled={disabled}
+        readOnly={readOnly}
+      />
+    </PickerPresets>
   );
 
   if (inline) {

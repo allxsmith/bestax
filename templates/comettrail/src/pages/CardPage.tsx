@@ -22,6 +22,7 @@ import { SectionBox } from '../blocks/section-box';
 import { exchangeApi } from '../api';
 import { CardFace } from '../composites/CardFace';
 import { COINS, coinOf } from '../data/coins';
+import { writeDate } from '../data/days';
 
 export async function cardLoader() {
   return exchangeApi.card();
@@ -112,7 +113,7 @@ export function CardPage() {
                 key={id}
                 icon="coins"
                 title={title}
-                detail={`${when} · ${money(cost)}`}
+                detail={`${writeDate(when)} · ${money(cost)}`}
                 amount={`+${coins} ${symbol}`}
                 tone="success"
               />

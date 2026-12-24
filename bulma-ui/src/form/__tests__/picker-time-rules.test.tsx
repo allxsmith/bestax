@@ -1,9 +1,10 @@
-// The time rules TimeInput and DateTimeInput share with TimeRangeInput
+// The time rules TimeInput and DateTimeInput share with the range pickers
 // (#3115): what the wheels ask `unselectableTimes`, and what a drag does once
 // the picker turns off.
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { DateTimeInput } from '../DateTimeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { TimeInput } from '../TimeInput';
 import { TimeRangeInput } from '../TimeRangeInput';
 
@@ -32,7 +33,20 @@ type Picker = React.ComponentType<{
   readOnly?: boolean;
 }>;
 
+/** DateTimeRangeInput's start as a picker of its own, with an end later on. */
+const RangeStart: Picker = ({ defaultValue, onChange, ...props }) => (
+  <DateTimeRangeInput
+    {...props}
+    defaultValue={[
+      defaultValue ?? null,
+      defaultValue ? new Date(2030, 0, 1) : null,
+    ]}
+    onChange={([start]) => onChange?.(start)}
+  />
+);
+
 const pickers: [string, Picker][] = [
+  ['DateTimeRangeInput', RangeStart],
   ['TimeInput', TimeInput as Picker],
   ['DateTimeInput', DateTimeInput as Picker],
 ];
@@ -244,6 +258,31 @@ describe("TimeRangeInput's wheels", () => {
       );
       turn(screen.getAllByRole('spinbutton')[0]!, 'ArrowUp');
       expect(onChange).toHaveBeenLastCalledWith([at(3), at(9)]);
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+});
+
+describe("DateTimeRangeInput's end wheels", () => {
+  it('ask about the hour they show on the day clocks go forward', () => {
+    const zone = process.env.TZ;
+    try {
+      process.env.TZ = 'America/New_York';
+      vi.setSystemTime(new Date(2026, 2, 8, 12));
+      const onChange = vi.fn();
+      render(
+        <DateTimeRangeInput
+          inline
+          defaultValue={[at(0), at(1)]}
+          unselectableTimes={d => d.getHours() === 2}
+          onChange={onChange}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: /^End time/ }));
+      turn(screen.getAllByRole('spinbutton')[0]!, 'ArrowUp');
+      expect(onChange).toHaveBeenLastCalledWith([at(0), at(3)]);
     } finally {
       if (zone === undefined) delete process.env.TZ;
       else process.env.TZ = zone;

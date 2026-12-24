@@ -2,7 +2,13 @@
   "$schema": "../../block.schema.json",
   "title": "Checkout",
   "description": "A demo store's checkout: contact, address, delivery and a test card, a summary that links to each problem, then the confirmation and a mock order API.",
-  "blocks": ["cart", "page-viewer", "store-kit", "test-card-field"],
+  "blocks": [
+    "cart",
+    "page-viewer",
+    "pale-tones",
+    "store-kit",
+    "test-card-field"
+  ],
   "demoApi": true,
   "dependencies": {
     "@allxsmith/bestax-bulma": "^5.87.0",

@@ -2,6 +2,8 @@
 // accounts, card, payments and statements. The dates are fixed around the
 // demo's own "today", December 16, 2026, so every load shows the same bank.
 import type { CardDesign } from '../scenes/card-art';
+import { seedMoney, type MoneyState } from './payees';
+import { seedPlans, type PlansState } from './plans';
 
 export const TODAY = '2026-12-16';
 
@@ -105,7 +107,7 @@ export interface AutopayState {
 }
 
 /** What the mock keeps and a visitor can change. */
-export interface BankState {
+export interface BankState extends MoneyState, PlansState {
   frozen: boolean;
   design: CardDesign;
   /** The name on the card, when an application set one. */
@@ -129,6 +131,8 @@ export interface BankState {
 }
 
 export const seedState = (): BankState => ({
+  ...seedMoney(),
+  ...seedPlans(),
   frozen: false,
   design: 'night',
   holder: null,
@@ -189,59 +193,6 @@ export const ACCOUNTS = [
   },
 ] as const;
 
-const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-/**
- * Ninety days of both balances, with paydays and a transfer a month, ending
- * on what the accounts hold on the demo's today.
- */
-export const BALANCES = (() => {
-  const next = seeded(41);
-  let checking = 4200;
-  let savings = 11800;
-  const days: { day: string; checking: number; savings: number }[] = [];
-  for (let k = 0; k < 90; k++) {
-    const date = new Date(Date.UTC(2026, 8, 18 + k));
-    const dayOfMonth = date.getUTCDate();
-    if (dayOfMonth === 1 || dayOfMonth === 15) checking += 2650;
-    checking -= 104 + next() * 120;
-    if (dayOfMonth === 12) {
-      checking -= 400;
-      savings += 400;
-    }
-    savings += savings * 0.000105;
-    days.push({
-      day: `${MONTHS[date.getUTCMonth()]} ${dayOfMonth}`,
-      checking,
-      savings,
-    });
-  }
-  // The walk keeps its shape and moves to end on the accounts' balances.
-  const last = days[days.length - 1];
-  const moved = {
-    checking: ACCOUNTS[0].balance - last.checking,
-    savings: ACCOUNTS[1].balance - last.savings,
-  };
-  return days.map(({ day, checking, savings }) => ({
-    day,
-    checking: Math.round(checking + moved.checking),
-    savings: Math.round(savings + moved.savings),
-  }));
-})();
-
 /** Card spending by day of the week, the last twelve weeks. */
 export const SPEND_GRID = (() => {
   const next = seeded(77);
@@ -258,14 +209,6 @@ export const SPEND_GRID = (() => {
   );
   return { rows, days, weeks };
 })();
-
-export const BUDGETS: { id: CategoryId; spent: number; limit: number }[] = [
-  { id: 'groceries', spent: 412, limit: 600 },
-  { id: 'dining', spent: 238, limit: 250 },
-  { id: 'transport', spent: 96, limit: 180 },
-  { id: 'fun', spent: 164, limit: 150 },
-  { id: 'bills', spent: 318, limit: 400 },
-];
 
 export interface Payment {
   id: string;
@@ -339,27 +282,6 @@ export const ACTIVITY: Payment[] = [
     amount: -400,
   },
 ];
-
-export const UPCOMING = [
-  {
-    date: '2026-12-18',
-    title: 'Rent to Brannock Row Homes',
-    amount: -1450,
-    tag: 'Scheduled',
-  },
-  {
-    date: '2026-12-22',
-    title: 'Quarter Mile Gym',
-    amount: -39,
-    tag: 'Autopay',
-  },
-  {
-    date: '2027-01-01',
-    title: 'Payday, Calder Street Design',
-    amount: 2650,
-    tag: 'Expected',
-  },
-] as const;
 
 /** December's statement by category, which adds up to its purchases. */
 export const STATEMENT_SPEND = [

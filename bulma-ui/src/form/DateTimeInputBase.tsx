@@ -11,6 +11,7 @@ import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -27,17 +28,24 @@ import {
   parseDate,
   DateFormatOption,
   DEFAULT_DATETIME_FORMAT,
+  defaultDateTimeFormat,
+  fromIsoDateTime,
+  toIsoDateTime,
 } from './_pickerInternals/formatters';
 import {
+  isDayUnselectable,
+  startOfDay,
   isWithin,
   setTimeOfDay,
   clampDate,
-  FIRST_YEAR,
   floorMin,
   isSameDay,
-  makeDate,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
+import {
+  PickerPresets,
+  type PickerPreset,
+} from './_pickerInternals/PickerPresets';
 import { TimeWheels } from './_pickerInternals/TimeWheels';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
@@ -59,36 +67,6 @@ import {
 import { Icon } from '../elements/Icon';
 import { getActiveElementInTree } from '../helpers/shadowDom';
 import { inertProps } from '../helpers/inertProps';
-
-// The year is padded to four digits, as `datetime-local` requires. HTML has
-// no such shape for a year before 1, so a date then is empty, as that input
-// would make it.
-const toIsoDateTime = (d: Date, withSeconds: boolean): string => {
-  if (d.getFullYear() < FIRST_YEAR) return '';
-  const yyyy = String(d.getFullYear()).padStart(4, '0');
-  const mo = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  const ss = String(d.getSeconds()).padStart(2, '0');
-  return withSeconds
-    ? `${yyyy}-${mo}-${dd}T${hh}:${mm}:${ss}`
-    : `${yyyy}-${mo}-${dd}T${hh}:${mm}`;
-};
-
-const fromIsoDateTime = (s: string): Date | null => {
-  // The HTML datetime-local value may carry fractional seconds (the spec
-  // allows them and some engines normalize to `:ss.sss`); accept and drop.
-  // Its year is four or more digits, as `toIsoDateTime` writes one past 9999.
-  const m =
-    /^(\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/.exec(
-      s
-    );
-  if (!m) return null;
-  const d = makeDate(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  d.setHours(Number(m[4]), Number(m[5]), m[6] ? Number(m[6]) : 0, 0);
-  return d;
-};
 
 /**
  * Props for the raw DateTimeInput base. Use the higher-level `DateTimeInput`
@@ -140,14 +118,21 @@ export interface DateTimeInputBaseProps
    * there.
    */
   value?: Date | null | undefined;
-  /** Initial value for uncontrolled usage. */
+  /**
+   * Initial value for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: Date | null | undefined;
   /**
    * Fired when either the date or time portion changes. Picking a day keeps
    * the value's whole time of day, down to seconds and milliseconds the field
    * doesn't show, and an empty field's day is picked at midnight. Where that
    * is earlier than `min` on the day `min` falls on, the pick takes `min`'s
-   * own time instead. One later than `max` isn't picked.
+   * own time instead. One later than `max` isn't picked. Typing with a token
+   * `format` commits on each key, so a year arrives digit by digit, and in an
+   * empty field the parts not typed yet are the clock's now: a date typed
+   * halfway and left is a whole value.
    */
   onChange?: ((d: Date | null) => void) | undefined;
   /** Fired when the popover opens. */
@@ -236,6 +221,17 @@ export interface DateTimeInputBaseProps
   openOnFocus?: boolean;
   /** Off by default — users typically tweak both halves before committing. */
   closeOnSelect?: boolean;
+  /**
+   * Ready-made dates and times to pick from a list of buttons, such as
+   * "Tomorrow at 9". Each is picked with its own time of day, as given: it
+   * goes through `onChange` and follows `closeOnSelect`. `null` clears the
+   * field. One outside `min` and `max`, on a disabled day or at a time
+   * `unselectableTimes` rules out is disabled. They sit in the popover, or
+   * beside an `inline` picker, and above it on a narrow screen, so a native
+   * input (`mobileNative`) has none. Give `value` a function for a time that
+   * moves, so it's worked out on the click.
+   */
+  presets?: PickerPreset<Date | null>[];
   /**
    * Where the popover opens against the field. Left out, it opens below and
    * lines up with the field's start edge, which is its right edge when the
@@ -388,6 +384,7 @@ export const DateTimeInputBase = forwardRef<
     popover = true,
     openOnFocus = true,
     closeOnSelect = false,
+    presets,
     position,
     appendToBody = false,
     color,
@@ -475,14 +472,7 @@ export const DateTimeInputBase = forwardRef<
   }, [lowerBound, max]);
 
   const defaultFormat: DateFormatOption =
-    format ??
-    (hourFormat === '12'
-      ? enableSeconds
-        ? 'YYYY-MM-DD hh:mm:ss A'
-        : 'YYYY-MM-DD hh:mm A'
-      : enableSeconds
-        ? 'YYYY-MM-DD HH:mm:ss'
-        : DEFAULT_DATETIME_FORMAT);
+    format ?? defaultDateTimeFormat(hourFormat, enableSeconds);
 
   // The displayed format is the source of truth for the hour cycle: an explicit
   // 12-hour `format` must drive a 12-hour wheel + pill even when `hourFormat`
@@ -494,6 +484,7 @@ export const DateTimeInputBase = forwardRef<
   // The time wheels are collapsed by default (iOS-style); the user reveals
   // them by clicking the time value in the footer.
   const [timeOpen, setTimeOpen] = useState(false);
+  const [presetPicks, setPresetPicks] = useState(0);
   const [text, setText] = useState<string>(
     value ? formatDateTime(value, defaultFormat, locale) : ''
   );
@@ -628,6 +619,7 @@ export const DateTimeInputBase = forwardRef<
   // outside them has already dropped it on the panel or the page. Focus the
   // keys moved on to the footer, such as Reset, stays there.
   const panelRef = useRef<HTMLDivElement>(null);
+  const presetsRef = useRef<HTMLDivElement>(null);
   const timeButtonRef = useRef<HTMLButtonElement>(null);
   const timeOverlayRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -637,7 +629,7 @@ export const DateTimeInputBase = forwardRef<
       ?.focus();
   }, [timeOpen]);
   const closeTime = useCallback(() => {
-    const panel = panelRef.current;
+    const panel = presetsRef.current ?? panelRef.current;
     const active = getActiveElementInTree(panel);
     const movedOn =
       !!panel?.contains(active) && !timeOverlayRef.current?.contains(active);
@@ -654,6 +646,22 @@ export const DateTimeInputBase = forwardRef<
       onChange?.(next);
     },
     [setOwnValue, onChange]
+  );
+
+  // A reset of the form puts the value back to `defaultValue` and drops text
+  // that was typed and not committed. A held value stays as its owner has it.
+  useFormReset(
+    containerRef,
+    () => {
+      setText(value ? formatDateTime(value, defaultFormat, locale) : '');
+      dropTyped();
+      if (controlledValue !== undefined) return;
+      const back = defaultValue ?? null;
+      if (!Object.is(back?.getTime(), value?.getTime())) {
+        commitValue(back);
+      }
+    },
+    { otherRef: inputRef, form }
   );
 
   // A picked day takes the value's whole time of day, seconds and all, or
@@ -736,7 +744,7 @@ export const DateTimeInputBase = forwardRef<
       !!unselectableTimes?.(d);
   }, [shouldDisableDate, unselectableDates, unselectableTimes]);
 
-  const { inputHandlers, leave } = useSegmentedEntry({
+  const { inputHandlers, leave, dropTyped } = useSegmentedEntry({
     format: defaultFormat,
     value,
     commitValue,
@@ -829,131 +837,166 @@ export const DateTimeInputBase = forwardRef<
     seconds: enableSeconds ? (value?.getSeconds() ?? 0) : undefined,
   };
 
+  // First Escape collapses the floating time wheels; the popover's own Escape
+  // handler (which closes the whole panel) only sees the second.
+  const handlePanelKeyDown = (e: React.KeyboardEvent) => {
+    if (timeOpen && e.key === 'Escape') {
+      e.stopPropagation();
+      closeTime();
+    }
+  };
+
+  // A preset carries its own time of day, so it's judged to the moment, and
+  // its day as the calendar judges the cell, at midnight.
+  const isPresetRuledOut = (d: Date | null) =>
+    !!d &&
+    (Number.isNaN(d.getTime()) ||
+      !isWithin(d, lowerBound, max) ||
+      !!unselectableTimes?.(d) ||
+      isDayUnselectable(startOfDay(d), {
+        shouldDisableDate,
+        unselectableDates,
+      }));
+  const handlePreset = (d: Date | null) => {
+    // Text typed and not committed gives way to the pick, which can be the
+    // value the picker has already and so change nothing itself.
+    setText(value ? formatDateTime(value, defaultFormat, locale) : '');
+    setPresetPicks(n => n + 1);
+    commitValue(d);
+    if (closeOnSelect) setOpen(false);
+  };
+
   const panel = (
-    <div
-      ref={panelRef}
-      className={panelClass}
-      onKeyDown={e => {
-        // First Escape collapses the floating time wheels; the popover's own
-        // Escape handler (which closes the whole panel) only sees the second.
-        if (timeOpen && e.key === 'Escape') {
-          e.stopPropagation();
-          closeTime();
-        }
-      }}
+    <PickerPresets
+      presets={presets}
+      isRuledOut={isPresetRuledOut}
+      onPick={handlePreset}
+      disabled={disabled || readOnly}
+      label={t.presets}
+      size={size}
+      wrapperRef={presetsRef}
+      onKeyDown={handlePanelKeyDown}
     >
-      <div className={calendarWrapClass}>
-        <div {...inertProps(timeOpen)}>
-          <Calendar
-            value={value}
-            focusedDate={focusedDate}
-            onSelect={handleDateSelect}
-            onFocusedDateChange={setFocusedDate}
-            min={min}
-            max={max}
-            shouldDisableDate={shouldDisableDate}
-            unselectableDates={unselectableDates}
-            firstDayOfWeek={firstDayOfWeek}
-            locale={locale}
-            dayNames={dayNames}
-            monthNames={monthNames}
-            nearbyMonthDays={nearbyMonthDays}
-            weekNumbers={weekNumbers}
-            color={color}
-            size={size}
-            id={`${popoverId}-cal`}
-            autoFocusCell={open}
-            labels={labels}
-            disabled={disabled}
-            readOnly={readOnly}
-          />
-        </div>
-        {timeOpen && (
-          <div
-            ref={timeOverlayRef}
-            className={timeOverlayClass}
-            onClick={e => {
-              // Tap outside the wheel card (on the covered calendar area)
-              // collapses the wheels without selecting a date, matching the
-              // native behavior.
-              if (e.target === e.currentTarget) closeTime();
-            }}
-          >
-            <div className={timeCardClass}>
-              <TimeWheels
-                value={spinnerValue}
-                onChange={handleTimeChange}
-                hourFormat={effectiveHourFormat}
-                enableSeconds={enableSeconds}
-                incrementHours={incrementHours}
-                incrementMinutes={incrementMinutes}
-                incrementSeconds={incrementSeconds}
-                unselectableTimes={unselectableTimes}
-                day={wheelDay}
-                color={color}
-                size={size}
-                disabled={disabled || readOnly}
-                id={timeWheelsId}
-                labels={labels}
-                locale={locale}
-                itemHeight={wheelItemHeight}
-                audioTick={effectiveAudioTick}
-                // Enter on a wheel commits the time, which the wheels already
-                // did live, and closes: the popover, or inline, where there
-                // is no popover, the wheels, as Escape does.
-                onCommit={() => (inline ? closeTime() : setOpen(false))}
-              />
-            </div>
+      <div ref={panelRef} className={panelClass} onKeyDown={handlePanelKeyDown}>
+        <div className={calendarWrapClass}>
+          <div {...inertProps(timeOpen)}>
+            <Calendar
+              value={value}
+              focusedDate={focusedDate}
+              onSelect={handleDateSelect}
+              onFocusedDateChange={setFocusedDate}
+              min={min}
+              max={max}
+              shouldDisableDate={shouldDisableDate}
+              unselectableDates={unselectableDates}
+              firstDayOfWeek={firstDayOfWeek}
+              locale={locale}
+              dayNames={dayNames}
+              monthNames={monthNames}
+              nearbyMonthDays={nearbyMonthDays}
+              weekNumbers={weekNumbers}
+              color={color}
+              size={size}
+              id={`${popoverId}-cal`}
+              autoFocusCell={open}
+              outsidePicks={presetPicks}
+              labels={labels}
+              disabled={disabled}
+              readOnly={readOnly}
+            />
           </div>
-        )}
-      </div>
-      <div className={footerClass}>
-        <button
-          ref={timeButtonRef}
-          type="button"
-          className={footerTimeClass}
-          onClick={() => (timeOpen ? closeTime() : setTimeOpen(true))}
-          aria-expanded={timeOpen}
-          // The wheels exist only while open, so only then is there an
-          // element for the button to name.
-          aria-controls={timeOpen ? timeWheelsId : undefined}
-          disabled={disabled || readOnly}
-        >
-          <span>{t.time}</span>
-          <span className={footerTimePillClass}>
-            {value ? formatTime(value, timeDisplayFormat, locale) : '—'}
-          </span>
-        </button>
-        <div className={footerActionsClass}>
+          {timeOpen && (
+            <div
+              ref={timeOverlayRef}
+              className={timeOverlayClass}
+              onClick={e => {
+                // Tap outside the wheel card (on the covered calendar area)
+                // collapses the wheels without selecting a date, matching the
+                // native behavior.
+                if (e.target === e.currentTarget) closeTime();
+              }}
+            >
+              <div className={timeCardClass}>
+                <TimeWheels
+                  value={spinnerValue}
+                  onChange={handleTimeChange}
+                  hourFormat={effectiveHourFormat}
+                  enableSeconds={enableSeconds}
+                  incrementHours={incrementHours}
+                  incrementMinutes={incrementMinutes}
+                  incrementSeconds={incrementSeconds}
+                  unselectableTimes={unselectableTimes}
+                  day={wheelDay}
+                  color={color}
+                  size={size}
+                  disabled={disabled || readOnly}
+                  id={timeWheelsId}
+                  labels={labels}
+                  locale={locale}
+                  itemHeight={wheelItemHeight}
+                  audioTick={effectiveAudioTick}
+                  // Enter on a wheel commits the time, which the wheels already
+                  // did live, and closes: the popover, or inline, where there
+                  // is no popover, the wheels, as Escape does.
+                  onCommit={() => (inline ? closeTime() : setOpen(false))}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+        <div className={footerClass}>
           <button
+            ref={timeButtonRef}
             type="button"
-            className={footerResetClass}
-            onClick={() => commitValue(valueAtOpenRef.current)}
+            className={footerTimeClass}
+            onClick={() => (timeOpen ? closeTime() : setTimeOpen(true))}
+            aria-expanded={timeOpen}
+            // The wheels exist only while open, so only then is there an
+            // element for the button to name.
+            aria-controls={timeOpen ? timeWheelsId : undefined}
             disabled={disabled || readOnly}
           >
-            {t.reset}
+            <span>{t.time}</span>
+            <span className={footerTimePillClass}>
+              {value ? formatTime(value, timeDisplayFormat, locale) : '—'}
+            </span>
           </button>
-          <button
-            type="button"
-            className={footerDoneClass}
-            aria-label={t.done}
-            onClick={() => setOpen(false)}
-            disabled={disabled}
-          >
-            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-              <path
-                d="M5 11l4 4 8-8"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
+          <div className={footerActionsClass}>
+            <button
+              type="button"
+              className={footerResetClass}
+              onClick={() => commitValue(valueAtOpenRef.current)}
+              disabled={disabled || readOnly}
+            >
+              {t.reset}
+            </button>
+            <button
+              type="button"
+              className={footerDoneClass}
+              aria-label={t.done}
+              onClick={() => setOpen(false)}
+              disabled={disabled}
+            >
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 22 22"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 11l4 4 8-8"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </PickerPresets>
   );
 
   if (inline) {

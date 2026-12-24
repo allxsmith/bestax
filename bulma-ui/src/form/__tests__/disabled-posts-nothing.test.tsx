@@ -1,6 +1,8 @@
 import type React from 'react';
 import { render, screen } from '@testing-library/react';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { Fieldset } from '../Fieldset';
+import { MultiDateInput } from '../MultiDateInput';
 import { Rate } from '../Rate';
 import { Taginput } from '../Taginput';
 import { TimeRangeInput } from '../TimeRangeInput';
@@ -18,6 +20,26 @@ const controls: [
     props => <Taginput name="field" defaultValue={['a', 'b']} {...props} />,
     ['a', 'b'],
   ],
+  ...[false, true].map(
+    (
+      inline
+    ): [
+      string,
+      (props: { disabled?: boolean }) => React.ReactElement,
+      string[],
+    ] => [
+      `MultiDateInput (${inline ? 'inline' : 'popover'})`,
+      props => (
+        <MultiDateInput
+          name="field"
+          defaultValue={[new Date(2024, 5, 10), new Date(2024, 5, 12)]}
+          inline={inline}
+          {...props}
+        />
+      ),
+      ['2024-06-10', '2024-06-12'],
+    ]
+  ),
   ...(['popover', 'inline', 'native'] as const).map(
     (
       mode
@@ -41,6 +63,31 @@ const controls: [
         />
       ),
       ['09:00', '17:30'],
+    ]
+  ),
+  ...(['popover', 'inline', 'native'] as const).map(
+    (
+      mode
+    ): [
+      string,
+      (props: { disabled?: boolean }) => React.ReactElement,
+      string[],
+    ] => [
+      `DateTimeRangeInput (${mode})`,
+      props => (
+        <DateTimeRangeInput
+          startName="field"
+          endName="field"
+          defaultValue={[
+            new Date(2024, 5, 10, 9, 0),
+            new Date(2024, 5, 12, 17, 30),
+          ]}
+          inline={mode === 'inline'}
+          mobileNative={mode === 'native'}
+          {...props}
+        />
+      ),
+      ['2024-06-10T09:00', '2024-06-12T17:30'],
     ]
   ),
 ];

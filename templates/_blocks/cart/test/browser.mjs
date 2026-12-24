@@ -9,7 +9,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, requestAnimationFrame, window */
+/* global document, requestAnimationFrame, window, getComputedStyle */
 
 const WIDTHS = [320, 390, 768, 1280];
 
@@ -99,7 +99,58 @@ const heard = async (page, words, times) => {
   return count();
 };
 
+/**
+ * Each pale tag and notice on the page once it is dark: its words, how light
+ * its background is, and how its text reads on it.
+ */
+const paleOnDark = async page => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  return page.evaluate(() => {
+    const light = color => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)
+        .map(value => value / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [
+      ...document.querySelectorAll(':is(.tag, .notification).is-light'),
+    ].map(node => {
+      const { color, backgroundColor } = getComputedStyle(node);
+      const [low, high] = [light(color), light(backgroundColor)].sort(
+        (a, b) => a - b
+      );
+      return {
+        text: node.textContent.trim().slice(0, 30),
+        ground: light(backgroundColor),
+        contrast: (high + 0.05) / (low + 0.05),
+      };
+    });
+  });
+};
+/** Whether they include `words`, and are all dark and read there. */
+const allDark = (found, words) =>
+  found.some(({ text }) => text.includes(words)) &&
+  found.every(({ ground, contrast }) => ground < 0.12 && contrast >= 4.5);
+
 const SCENARIOS = {
+  async 'the-codes-tag-is-dark-on-a-dark-page'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await add(page, 'Harbor Smoke');
+    await closeDrawer(page);
+    const field = summary(page).getByLabel('Promo code');
+    await field.fill('TEATIME');
+    await field.press('Enter');
+    await summary(page).locator('.tag', { hasText: 'TEATIME' }).waitFor();
+    const found = await paleOnDark(page);
+    expect(
+      'the code in use is dark, and reads',
+      allDark(found, 'TEATIME'),
+      found
+    );
+    await page.context().close();
+  },
+
   'the-page-keeps-its-width': async given => {
     await keepsItsWidth(given, async page => {
       await add(page, 'Harbor Smoke');

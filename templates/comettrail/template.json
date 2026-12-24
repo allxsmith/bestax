@@ -22,6 +22,22 @@
       "title": "Fees"
     },
     {
+      "path": "/security",
+      "title": "Security"
+    },
+    {
+      "path": "/help",
+      "title": "Help center"
+    },
+    {
+      "path": "/help/market-and-limit-orders",
+      "title": "A help page"
+    },
+    {
+      "path": "/legal/card",
+      "title": "Card terms"
+    },
+    {
       "path": "/sign-in",
       "title": "Sign in"
     },
@@ -46,12 +62,28 @@
       "title": "Orders"
     },
     {
+      "path": "/app/wallets",
+      "title": "Wallets"
+    },
+    {
+      "path": "/app/deposit",
+      "title": "Deposit"
+    },
+    {
+      "path": "/app/withdraw",
+      "title": "Withdraw"
+    },
+    {
+      "path": "/app/history",
+      "title": "History"
+    },
+    {
       "path": "/app/card",
       "title": "Card"
     },
     {
       "path": "/app/account/security",
-      "title": "Security"
+      "title": "Account security"
     }
   ],
   "card": "/app/trade/BMTH",
@@ -61,7 +93,10 @@
     "call-to-action",
     "chart-panel",
     "color-scheme",
+    "doc-parts",
     "faq",
+    "feature-grid",
+    "file-save",
     "fintech-kit",
     "hero",
     "kpi-tile",
@@ -71,12 +106,14 @@
     "order-book",
     "order-ticket",
     "price-history",
+    "scroll-memory",
     "section-box",
     "site-footer",
     "site-navbar",
-    "scroll-memory"
+    "site-search",
+    "steps"
   ],
-  "scenes": ["card-art", "comet-coin"],
+  "scenes": ["card-art", "comet-coin", "key-shield"],
   "dependencies": {
     "@fontsource/inter": "^5.3.1"
   },

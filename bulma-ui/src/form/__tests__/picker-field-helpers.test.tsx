@@ -11,7 +11,9 @@ import { DateInputBase } from '../DateInputBase';
 import { TimeInputBase } from '../TimeInputBase';
 import { DateTimeInputBase } from '../DateTimeInputBase';
 import { DateRangeInputBase } from '../DateRangeInputBase';
+import { MultiDateInputBase } from '../MultiDateInputBase';
 import { TimeRangeInputBase } from '../TimeRangeInputBase';
+import { DateTimeRangeInputBase } from '../DateTimeRangeInputBase';
 import { ColorInputBase } from '../ColorInputBase';
 import { PasswordInputBase } from '../PasswordInputBase';
 import { ConfigProvider } from '../../helpers/Config';
@@ -74,10 +76,29 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'MultiDateInputBase',
+    {
+      render: p => <MultiDateInputBase aria-label="Days" {...p} />,
+      container: 'multidateinput',
+      rootText: true,
+      inline: true,
+    },
+  ],
+  [
     'TimeRangeInputBase',
     {
       render: p => <TimeRangeInputBase aria-label="Hours" {...p} />,
       container: 'timerangeinput',
+      rootText: true,
+      inline: true,
+      native: 'as typed',
+    },
+  ],
+  [
+    'DateTimeRangeInputBase',
+    {
+      render: p => <DateTimeRangeInputBase aria-label="Booking" {...p} />,
+      container: 'datetimerangeinput',
       rootText: true,
       inline: true,
       native: 'as typed',
@@ -194,7 +215,9 @@ describe.each(['', 'bestax-'])('with the class prefix "%s"', prefix => {
           c.render({ ...HELPERS, mobileNative: true, className: 'custom' })
         );
         expect(
-          container.querySelector('input[type="date"], input[type="time"]')
+          container.querySelector(
+            'input[type="date"], input[type="time"], input[type="datetime-local"]'
+          )
         ).not.toBeNull();
         expectTyped(container, c);
       });

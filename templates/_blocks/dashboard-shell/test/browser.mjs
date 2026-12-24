@@ -51,7 +51,16 @@ async function saidAloud(where, text) {
   }
 }
 
-export const SCENARIOS = ['bar', 'typed', 'rows', 'layout', 'panel', 'phone'];
+export const SCENARIOS = [
+  'bar',
+  'typed',
+  'rows',
+  'layout',
+  'panel',
+  'phone',
+  'longTitle',
+  'colors',
+];
 
 /** The words of the panels' titles that are broken across two lines. */
 const brokenWords = page =>
@@ -101,7 +110,55 @@ export async function run({
   const ticks = async page =>
     Number(await page.locator('[data-ticks]').innerText());
 
+  /** Each pale tag and notice on the page: how its text reads, and how light it is. */
+  const paleOnes = page =>
+    page.evaluate(() => {
+      const light = color => {
+        const [r, g, b] = color
+          .match(/[\d.]+/g)
+          .map(value => value / 255)
+          .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return [
+        ...document.querySelectorAll(':is(.tag, .notification).is-light'),
+      ].map(node => {
+        const { color, backgroundColor } = getComputedStyle(node);
+        const [low, high] = [light(color), light(backgroundColor)].sort(
+          (a, b) => a - b
+        );
+        return {
+          text: node.textContent.trim().slice(0, 20),
+          contrast: (high + 0.05) / (low + 0.05),
+          ground: light(backgroundColor),
+        };
+      });
+    });
+  /** Whether they are all dark on a dark page and read there. */
+  const darkOnDark = async (page, record, what) => {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    const found = await paleOnes(page);
+    record(
+      `${what} are dark on a dark page and read there`,
+      found.length > 0 &&
+        found.every(one => one.contrast >= 4.5 && one.ground < 0.12),
+      JSON.stringify(found)
+    );
+  };
+
   const all = {
+    async colors() {
+      const record = recorder('colors');
+      const page = await open();
+      await darkOnDark(page, record, "a row's and a panel's tags");
+      await page.getByRole('button', { name: 'Live', exact: true }).click();
+      await page.getByText('Paused at').waitFor();
+      await page.getByRole('button', { name: 'Edit layout' }).click();
+      await page.getByText('Editing the layout').waitFor();
+      await darkOnDark(page, record, 'with both notices, all');
+      await page.context().close();
+    },
+
     async bar() {
       const record = recorder('bar');
       const page = await open();
@@ -774,6 +831,33 @@ export async function run({
         'the full screen button opens the panel',
         (await page.getByRole('dialog', { name: 'Memory used' }).count()) === 1
       );
+      await page.context().close();
+    },
+
+    async longTitle() {
+      const record = recorder('longTitle');
+      const page = await open({ width: 390, height: 844 });
+      await page
+        .getByRole('button', { name: 'View Memory used full screen' })
+        .click();
+      const card = page.locator('.dashboard-fullscreen.is-active .modal-card');
+      await card.waitFor();
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        const box = await card.evaluate(node => {
+          const title = node.querySelector('.modal-card-title');
+          title.textContent = 'Memory used, and the seconds between blocks';
+          const words = document.createRange();
+          words.selectNodeContents(title);
+          const { left, right } = node.getBoundingClientRect();
+          return { left, right, words: words.getBoundingClientRect().right };
+        });
+        record(
+          `a panel with a long title fits a ${width} px phone full screen`,
+          box.left >= 0 && box.right <= width && box.words <= box.right,
+          JSON.stringify(box)
+        );
+      }
       await page.context().close();
     },
 
