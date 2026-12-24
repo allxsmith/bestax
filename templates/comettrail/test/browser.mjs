@@ -1448,7 +1448,7 @@ const SCENARIOS = {
     await page.getByText('Freezing it stops the virtual card too.').waitFor();
     await press('Change the limits');
     await dialog
-      .getByText(/^They count the card and the virtual one together\./)
+      .getByText(/^These limits count the card and the virtual card together\./)
       .waitFor();
     await press('Cancel');
     await press('Show the virtual card');
@@ -1486,6 +1486,19 @@ const SCENARIOS = {
       'and the virtual one has the number it had',
       kept.startsWith('0000 0000 0000 ') && kept === number,
       kept
+    );
+    await page.evaluate(() =>
+      fetch('/api/exchange/card/works', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ place: 'online', on: false }),
+      })
+    );
+    await open(page, app, '/app/card');
+    await page.getByText('Ending 0002, in').waitFor();
+    expect(
+      'nor is it said to work with online shops off',
+      (await works.count()) === 0
     );
     await page.close();
   },

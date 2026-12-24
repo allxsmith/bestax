@@ -180,7 +180,9 @@ export function Cards() {
             <Callout icon="truck" title="A new card is on its way">
               Ending {card.replacement.last4}, in{' '}
               {card.replacement.speed === 'express' ? '2 days' : '5 to 7 days'}.
-              {!card.frozen && ' The virtual card works in the meantime.'}
+              {!card.frozen &&
+                card.controls.online &&
+                ' The virtual card works in the meantime.'}
             </Callout>
           )}
           {card.travel.map(trip => (
@@ -369,7 +371,7 @@ export function Cards() {
         <LimitsDialog
           limits={limits}
           most={card.limit}
-          intro="They count the card and the virtual one together. A purchase over a limit is declined, and the month starts again on the 1st."
+          intro="These limits count the card and the virtual card together. A purchase over a limit is declined, and the month starts again on the 1st."
           kinds={CATEGORIES}
           onSave={bankApi.setLimits}
           onClose={() => setOpen(undefined)}

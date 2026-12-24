@@ -559,6 +559,8 @@ const SCENARIOS = {
   // they were typed.
   async 'a-trip-is-typed-month-first'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -635,6 +637,8 @@ const SCENARIOS = {
   // A country typed, with no Enter after it, is saved with the rest.
   async 'a-trip-takes-the-last-country-typed'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -658,6 +662,8 @@ const SCENARIOS = {
   // A day that can't be read, or a last one before the first, is named.
   async 'a-trip-names-a-day-it-refuses'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -810,6 +816,8 @@ const SCENARIOS = {
   // A phone gets the same two fields, and the narrowest shows both days whole.
   async 'a-trip-fits-a-phone'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app, 320, true);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -1600,7 +1608,7 @@ const SCENARIOS = {
     await page.getByText('Freeze it and the virtual card until').waitFor();
     await press('Edit limits');
     await dialog
-      .getByText(/^They count the card and the virtual one together\./)
+      .getByText(/^These limits count the card and the virtual card together\./)
       .waitFor();
     await press('Cancel');
     await press('Show the virtual card');
@@ -1639,6 +1647,19 @@ const SCENARIOS = {
       'and the virtual one has the number it had',
       kept.startsWith('0000 0000 0000 ') && kept === number,
       kept
+    );
+    await page.evaluate(() =>
+      fetch('/api/bank/card/controls', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: 'online', on: false }),
+      })
+    );
+    await open(page, app, '/app/cards');
+    await page.getByText('Ending 0005, in').waitFor();
+    expect(
+      'nor is it said to work with online shops off',
+      (await works.count()) === 0
     );
     await page.close();
   },

@@ -74,6 +74,8 @@ export function CardPage() {
   const [open, setOpen] = useState<'limits' | 'replace' | 'travel'>();
   const close = () => setOpen(undefined);
   const isOn = { ...works, cash: limits.cashDay > 0 };
+  // It's for online shops, and stops where the card does.
+  const virtualWorks = !frozen && works.online;
   // A trip lasts through its last day, by the visitor's own calendar.
   const today = useToday();
   const trip = state.travel && state.travel.to >= today ? state.travel : null;
@@ -168,7 +170,7 @@ export function CardPage() {
                 : frozen
                   ? 'The old one stays frozen until you turn that off.'
                   : 'The old one works until it comes.'}
-              {!frozen && ' The virtual card works in the meantime.'}
+              {virtualWorks && ' The virtual card works in the meantime.'}
             </Callout>
           )}
           <Columns isMobile>
@@ -340,7 +342,7 @@ export function CardPage() {
           most={MOST}
           perPurchase={{ label: 'One purchase' }}
           cashDay={{ label: 'Cash a day', step: 10 }}
-          intro="They count the card and the virtual one together. A purchase over a limit is refused, and the month starts again on the 1st."
+          intro="These limits count the card and the virtual card together. A purchase over a limit is refused, and the month starts again on the 1st."
           overMonthly="That's over the month's limit"
           note="Set cash a day to 0 to turn cash machines off."
           onSave={exchangeApi.limits}

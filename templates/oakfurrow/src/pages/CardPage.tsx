@@ -87,6 +87,8 @@ export function CardPage() {
     setOpen(undefined);
     showResult(words);
   };
+  // It's for online shops, and stops where the card does.
+  const virtualWorks = !state.frozen && !limits.blocked.includes('online');
   // A trip lasts through its last day, by the visitor's own calendar.
   const today = useToday();
   const trip = card.travel && card.travel.to >= today ? card.travel : null;
@@ -170,7 +172,7 @@ export function CardPage() {
             <Callout icon="truck" title="A new card is on its way">
               Ending {card.replacement.last4}, ordered{' '}
               {writeDate(card.replacement.date)}. It takes 5 to 7 days.
-              {!state.frozen && ' The virtual card works in the meantime.'}
+              {virtualWorks && ' The virtual card works in the meantime.'}
             </Callout>
           )}
         </Column>
@@ -187,8 +189,8 @@ export function CardPage() {
             }
             mb="5"
           >
-            <Columns mb="0">
-              <Column sizeTablet="one-third">
+            <Columns isMultiline mb="0">
+              <Column sizeTablet="half">
                 <Figure
                   label="Spent this month"
                   value={dollars(spent)}
@@ -207,14 +209,15 @@ export function CardPage() {
                   mt="2"
                 />
               </Column>
-              <Column sizeTablet="one-third">
+              <Column sizeTablet="half">
                 <Figure
                   label="Each purchase"
                   value={dollars(limits.perPurchase)}
                   note="at most"
                 />
               </Column>
-              <Column sizeTablet="one-third">
+              {/* It can name them all, so it has a row to itself. */}
+              <Column size="full">
                 <Figure
                   label="Turned down"
                   value={
@@ -314,7 +317,7 @@ export function CardPage() {
           kinds={KINDS.map(kind =>
             kind.id === 'abroad' && trip ? { ...kind, note: opens(trip) } : kind
           )}
-          intro="They count the card and the virtual one together. The card would turn down a purchase over a limit. It's only a drawing here, so none is made."
+          intro="These limits count the card and the virtual card together. The card would turn down a purchase over a limit. It's only a drawing here, so none is made."
           perPurchase={{ label: 'Each purchase, in dollars' }}
           overMonthly="That's more than the month's limit."
           onSave={brokerApi.setLimits}

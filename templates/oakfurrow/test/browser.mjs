@@ -2025,7 +2025,7 @@ const SCENARIOS = {
 
     await button('Edit limits').click();
     await dialog
-      .getByText(/^They count the card and the virtual one together\./)
+      .getByText(/^These limits count the card and the virtual card together\./)
       .waitFor();
     await button('Cancel').click();
 
@@ -2053,6 +2053,16 @@ const SCENARIOS = {
     await works.waitFor();
     const { number } = await ask(page, 'card/number', {});
     const { frozen, card } = await account(page);
+    await ask(page, 'card/limits', {
+      ...card.limits,
+      blocked: ['online'],
+    });
+    await open(page, app, '/app/card');
+    await page.getByText(/^Ending 0005, ordered /).waitFor();
+    expect(
+      'nor is it said to work with online shops turned down',
+      (await works.count()) === 0
+    );
     expect(
       'and the virtual one has the number it had, and works',
       number === NUMBER && !frozen && card.last4 === '0005',
@@ -2195,6 +2205,38 @@ const SCENARIOS = {
     await page
       .getByText('Flights and hotels, Cash machines', { exact: true })
       .waitFor();
+    // The names stay inside the box's own padding, however many there are.
+    for (const blocked of [
+      ['travel', 'abroad'],
+      ['travel', 'abroad', 'online'],
+      ['travel', 'abroad', 'online', 'restaurants', 'cash'],
+    ]) {
+      await ask(page, 'card/limits', {
+        monthly: 1200,
+        perPurchase: 300,
+        blocked,
+      });
+      await open(page, app, '/app/card');
+      const said = page.getByText(/^Flights and hotels, /);
+      await said.waitFor();
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const room = await said.evaluate(node => {
+          const words = document.createRange();
+          words.selectNodeContents(node);
+          const box = node.closest('.box').getBoundingClientRect();
+          const text = words.getBoundingClientRect();
+          return Math.min(text.left - box.left, box.right - text.right);
+        });
+        expect(`${blocked.length} fit at ${width}`, room >= 20, room);
+      }
+    }
+    await ask(page, 'card/limits', {
+      monthly: 1200,
+      perPurchase: 300,
+      blocked: ['travel', 'cash'],
+    });
+    await open(page, app, '/app/card');
     await page.getByRole('button', { name: 'Edit limits' }).click();
     const dialog = page.getByRole('dialog', { name: 'Spending limits' });
     await dialog.getByRole('button', { name: 'Save limits' }).click();
