@@ -148,7 +148,7 @@ export function Funds() {
         title="Hold one from a single demo dollar"
         text="Funds trade like the stocks do here: in dollars or shares, with no fee."
       >
-        <Button as={Link} to="/sign-up" color="primary" size="medium">
+        <Button as={Link} to="/apply" color="primary" size="medium">
           Open an account
         </Button>
         <Button as={Link} to="/stocks" size="medium">

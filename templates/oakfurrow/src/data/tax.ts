@@ -118,7 +118,9 @@ export function taxYears(
     Trade,
     'symbol' | 'side' | 'shares' | 'price' | 'date' | 'cost'
   >[],
-  since: number
+  since: number,
+  /** Whether the account has the invented years and earnings behind it. */
+  hasPast: boolean
 ): TaxYear[] {
   const today = todaysDate();
   const now = marketYear();
@@ -133,7 +135,10 @@ export function taxYears(
     }));
   const newest = (a: { date: string }, b: { date: string }) =>
     b.date.localeCompare(a.date);
-  return [now, now - 1, now - 2].map(year => {
+  const years = [now, now - 1, now - 2].filter(
+    year => hasPast || year === now || year >= since
+  );
+  return years.map(year => {
     // A year after the demo's first pays what its first did.
     const ago = Math.max(0, since - year);
     const paid = (date: string, amount: number) => amount > 0 && date <= today;
@@ -142,12 +147,12 @@ export function taxYears(
       isOpen: year === now,
       sales: [
         ...sold.filter(({ date }) => date.startsWith(`${year}-`)),
-        ...(SOLD[ago] ?? []).map(({ day, ...sale }) => ({
+        ...((hasPast && SOLD[ago]) || []).map(({ day, ...sale }) => ({
           ...sale,
           date: `${year}-${day}`,
         })),
       ].sort(newest),
-      dividends: Object.entries(PAID[ago] ?? {})
+      dividends: Object.entries((hasPast && PAID[ago]) || {})
         .flatMap(([symbol, amounts]) =>
           amounts.map((amount, quarter) => ({
             symbol,
@@ -157,7 +162,7 @@ export function taxYears(
         )
         .filter(({ date, amount }) => paid(date, amount))
         .sort(newest),
-      rewards: (PLANTED[ago] ?? [])
+      rewards: ((hasPast && PLANTED[ago]) || [])
         .map(([shares, worth], quarter) => ({
           symbol: INDEX.symbol,
           shares,

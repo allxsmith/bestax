@@ -130,7 +130,7 @@ export function PublicCard() {
         text={`${CARD.rate}% of every purchase buys shares in a company or fund you pick, the day the purchase posts.`}
         actions={
           <>
-            <Button as={Link} to="/sign-up" color="primary" size="medium">
+            <Button as={Link} to="/apply" color="primary" size="medium">
               <Span>Open an account</Span>
               <Icon name="arrow-right" />
             </Button>
@@ -275,7 +275,7 @@ export function PublicCard() {
         title="Start with a coffee"
         text="The card comes with every demo account. It's never a real card."
       >
-        <Button as={Link} to="/sign-up" color="primary" size="medium">
+        <Button as={Link} to="/apply" color="primary" size="medium">
           Open an account
         </Button>
       </ClosingCall>

@@ -14,7 +14,8 @@ export function CardFace({
       issuer="Oakfurrow"
       design="grove"
       product="Oakfurrow card"
-      holder={holder.toUpperCase()}
+      // What fits on one line of it.
+      holder={holder.slice(0, 24).trim().toUpperCase()}
       lastFour="0001"
       frozen={frozen}
       label={`Oakfurrow card, ending 0001${frozen ? ', frozen' : ''}`}
