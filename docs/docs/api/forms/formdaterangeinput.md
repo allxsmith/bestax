@@ -190,6 +190,7 @@ With `control={form.control}`, `name` is held to the form's fields that hold a p
 - [`Form`](./form.md): The form a field binds to.
 - [`useForm`](./useform.md): Holds the values and validates them.
 - [`FormDateInput`](./formdateinput.md): One date.
+- [`FormMultiDateInput`](./formmultidateinput.md): Dates that don't run together.
 - [`FormField`](./formfield.md): Binds a control that has no bound component.
 
 ---
