@@ -171,7 +171,12 @@ function BriefForm() {
   const wrong = CHECKED.filter(key => errors[key]);
   // After each send with problems, so a screen reader starts at the list.
   useEffect(() => {
-    if (submitCount > 0) document.getElementById('brief-problems')?.focus();
+    if (submitCount === 0) return;
+    // A frame later, since Safari doesn't scroll to what was only just added.
+    const frame = requestAnimationFrame(() =>
+      document.getElementById('brief-problems')?.focus()
+    );
+    return () => cancelAnimationFrame(frame);
   }, [submitCount]);
 
   const send = ({ budget, files, ...rest }: z.output<typeof schema>) => {
