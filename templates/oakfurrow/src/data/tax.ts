@@ -2,7 +2,7 @@
 // cost, the dividends paid and the shares the card bought. Sales since the demo
 // was first opened are the account's own. The rest is counted from the year it
 // was, so a year that's over never changes.
-import { todaysDate } from './days';
+import { marketYear, todaysDate } from './days';
 import type { Trade } from './seed';
 import { INDEX } from './stocks';
 
@@ -31,7 +31,7 @@ export interface CardShare {
 
 export interface TaxYear {
   year: number;
-  /** The year isn't over, so its figures aren't either. */
+  /** A trade could still land in it, so its figures aren't final. */
   isOpen: boolean;
   sales: Sale[];
   dividends: Dividend[];
@@ -121,7 +121,7 @@ export function taxYears(
   since: number
 ): TaxYear[] {
   const today = todaysDate();
-  const now = Number(today.slice(0, 4));
+  const now = marketYear();
   const sold: Sale[] = trades
     .filter(({ side }) => side === 'sell')
     .map(({ symbol, shares, price, date, cost = 0 }) => ({

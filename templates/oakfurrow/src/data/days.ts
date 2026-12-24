@@ -50,6 +50,12 @@ export const daysBack = (back: number): string => marketDays(back + 1)[0];
 export const dateBack = (back: number): string =>
   keep(lastOpen(back + 1)[back]);
 
+/**
+ * The year of the market's latest day. A trade made while it's shut is dated
+ * by that day, so an old year stays this one until the market opens in the new.
+ */
+export const marketYear = () => Number(dateBack(0).slice(0, 4));
+
 /** Today, open or not, as a date to keep. */
 export const todaysDate = () => keep(new Date());
 

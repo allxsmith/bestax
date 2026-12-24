@@ -709,16 +709,40 @@ const SCENARIOS = {
     const [was] = await years(page);
     expect('2026 is this year', was.year === 2026 && was.isOpen, was);
     expect('and has a sale', was.rest.sales.length === 1, was.rest.sales);
-    // New Year's Day, when the market is shut, and then deep into January.
-    for (const day of ['2027-01-01', '2027-01-29']) {
+    const sell = page =>
+      ask(page, 'trades', {
+        symbol: 'HRWG',
+        side: 'sell',
+        shares: 1,
+        price: 200,
+      });
+    // New Year's Day, when the market is shut: a sale is dated by its last
+    // day, so that year is still open.
+    await context.clock.setFixedTime(new Date('2027-01-01T17:00:00Z'));
+    const shut = await signedIn(context, app);
+    await sell(shut);
+    const [kept] = await years(shut);
+    expect(
+      'a sale over New Year counts for the year still open',
+      kept.year === 2026 && kept.isOpen && kept.rest.sales.length === 2,
+      kept
+    );
+    await shut.close();
+    // The market's first day of 2027, and then deep into January.
+    for (const day of ['2027-01-04', '2027-01-29']) {
       await context.clock.setFixedTime(new Date(`${day}T17:00:00Z`));
       const later = await signedIn(context, app);
+      await sell(later);
       const [now, last] = await years(later);
-      expect(`on ${day} it is 2027`, now.year === 2027 && now.isOpen, now);
+      expect(
+        `on ${day} it is 2027, which has the sales`,
+        now.year === 2027 && now.isOpen && now.rest.sales.length > 0,
+        now
+      );
       expect(
         `and 2026 is as it was, on ${day}`,
-        !last.isOpen && JSON.stringify(last.rest) === JSON.stringify(was.rest),
-        { was: was.rest, last: last.rest }
+        !last.isOpen && JSON.stringify(last.rest) === JSON.stringify(kept.rest),
+        { was: kept.rest, last: last.rest }
       );
       await later.close();
     }

@@ -7,7 +7,7 @@ import {
   daysBack,
   lastOn,
   nextOn,
-  todaysDate,
+  marketYear,
   writeDate,
 } from './days';
 import type { PlanId } from './plans';
@@ -238,7 +238,7 @@ export const seedState = (): KeptState => ({
     { id: 'm1', way: 'in', amount: 250, isMonthly: true, day: lastOn(5, 2)[1] },
   ],
   monthly: { amount: 250, day: 5, next: nextOn(5) },
-  since: Number(todaysDate().slice(0, 4)),
+  since: marketYear(),
   frozen: false,
   rewardsBuy: 'BMDX',
 });
