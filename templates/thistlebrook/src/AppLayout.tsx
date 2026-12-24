@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Link,
   Outlet,
@@ -40,8 +41,13 @@ export function AppLayout() {
   const { cards, payees, notices } = useLoaderData<typeof layoutLoader>();
   const session = useSession();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { key } = useLocation();
+  const [resets, setResets] = useState(0);
   const submit = useSubmit();
+  const reset = async () => {
+    await resetBank();
+    setResets(count => count + 1);
+  };
   const unread = notices.filter(notice => notice.unread).length;
 
   const nav: NavGroup[] = [
@@ -115,7 +121,7 @@ export function AppLayout() {
       home="/app"
       nav={nav}
       navFooter={
-        <DemoNote action={<ResetButton onReset={resetBank} />}>
+        <DemoNote action={<ResetButton onReset={reset} />}>
           Every account, card and figure is made up in your browser.
         </DemoNote>
       }
@@ -146,9 +152,9 @@ export function AppLayout() {
           <Block mb="0" mr="2" displayMobile="none">
             <DemoTag />
           </Block>
-          {/* A new page starts with the bell's list closed. */}
+          {/* Following a link closes the bell's list, to this page too. */}
           <Notifications
-            key={pathname}
+            key={key}
             notices={notices.slice(0, 4)}
             footer={<Link to="/app/alerts">All alerts</Link>}
           />
@@ -180,7 +186,8 @@ export function AppLayout() {
         </>
       }
     >
-      <Outlet />
+      {/* A page starts over after a reset, with what it last said gone. */}
+      <Outlet key={resets} />
     </AppShell>
   );
 }

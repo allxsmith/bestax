@@ -1194,7 +1194,8 @@ const SCENARIOS = {
         page.evaluate(() => document.activeElement?.id === 'lately')
       )
     );
-    await open(page, app, '/app/alerts');
+    await page.reload();
+    await byText.waitFor();
     expect(
       'the switch and what was read are kept',
       (await byText.isChecked()) &&
@@ -1203,9 +1204,25 @@ const SCENARIOS = {
           .getByRole('button', { name: 'Notifications', exact: true })
           .count()) === 1
     );
+    await button(page, 'Change Low balance').click();
+    await button(page.getByRole('dialog'), 'Save').click();
+    await page.getByText('Low balance: Checking goes under $500.').waitFor();
     await button(page, 'Reset the data').click();
     await page.getByText('2 new').first().waitFor();
-    expect('a reset puts the switch back', !(await byText.isChecked()));
+    expect(
+      'a reset puts the switch back, and takes back what the page said',
+      !(await byText.isChecked()) &&
+        (await page
+          .getByText('Low balance: Checking goes under $500.')
+          .count()) === 0
+    );
+    await page.getByRole('button', { name: 'Notifications, 2 new' }).click();
+    const all = page.getByRole('link', { name: 'All alerts' });
+    await all.click();
+    expect(
+      'the bell closes on its own page too',
+      await settles(async () => !(await all.count()))
+    );
     await page.close();
   },
 
