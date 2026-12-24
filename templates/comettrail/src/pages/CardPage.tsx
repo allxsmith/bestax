@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   Form,
-  useActionData,
   useLoaderData,
   useNavigate,
   useNavigation,
@@ -47,6 +46,7 @@ import {
 import { SectionBox } from '../blocks/section-box';
 import { exchangeApi } from '../api';
 import { CardFace } from '../composites/CardFace';
+import { useAnswer } from '../composites/useAnswer';
 import { useToday } from '../composites/useToday';
 import { COINS, coinOf } from '../data/coins';
 import { MOST, REASONS, SPEEDS, VIRTUAL, type Place } from '../data/seed';
@@ -79,13 +79,11 @@ export function CardPage() {
   const trip = state.travel && state.travel.to >= today ? state.travel : null;
   const navigate = useNavigate();
   const isAsking = useNavigation().state === 'submitting';
-  // The action's answer has the number in it. It goes from the page as its
-  // dialog does, and the router forgets it as the page loads again.
-  const latest = useActionData<typeof cardAction>();
-  const [dropped, setDropped] = useState<typeof latest>();
-  const answer = latest === dropped ? undefined : latest;
+  // The answer has the number in it. It goes from the page as its dialog does,
+  // and from the router as the page loads again.
+  const { answer, drop } = useAnswer<typeof cardAction>();
   const forget = () => {
-    setDropped(latest);
+    drop();
     void navigate('.', { replace: true, preventScrollReset: true });
   };
   const { value, choose, error } = useSavedChoice(

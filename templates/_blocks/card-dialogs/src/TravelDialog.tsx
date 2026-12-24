@@ -41,10 +41,17 @@ const COUNTRIES = [
   'Vietnam',
 ];
 
+// The most countries a notice takes, and what the field says once it has them.
+const MOST = 12;
+const FULL = {
+  id: 'full',
+  text: `That's ${MOST} countries, the most a notice takes. Remove one to add another.`,
+};
+
 /** Why a typed day was refused, to say aloud. */
 interface Said {
   id: string;
-  end: 0 | 1;
+  end?: 0 | 1;
   text: string;
 }
 const sayText = ({ text }: Said) => text;
@@ -101,6 +108,7 @@ export function TravelDialog({
     ]);
   };
   const wrong = refused[0] ?? refused[1];
+  const isFull = countries.length >= MOST;
   const readDay = (end: 0 | 1, text: string) => {
     const asked = text.trim();
     const day = parseDay(asked);
@@ -175,9 +183,10 @@ export function TravelDialog({
           onChange={tags => setCountries(tags.map(String))}
           onTyping={setTyped}
           onAdd={() => setTyped('')}
-          maxTags={12}
+          maxTags={MOST}
           maxlength={40}
           hasCounter={false}
+          message={isFull ? FULL.text : undefined}
         />
         {/* An Intl format makes each end plain text, read whole. The calendar
             opens from its button, since one that opened with the field would
@@ -218,7 +227,10 @@ export function TravelDialog({
             messageColor={wrong ? 'danger' : undefined}
             aria-invalid={wrong ? true : undefined}
           />
-          <StatusRegion items={said} describe={sayText} />
+          <StatusRegion
+            items={isFull ? [...said, FULL] : said}
+            describe={sayText}
+          />
         </Block>
         {covers && (
           <Paragraph textSize="7" textColor="grey">

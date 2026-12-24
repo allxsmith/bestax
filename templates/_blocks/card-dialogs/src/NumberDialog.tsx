@@ -37,11 +37,19 @@ export function NumberDialog({
    */
   onClose: () => void;
 }) {
+  // Counted from the time it ends, since a tab out of sight or a laptop asleep
+  // holds a timer back, and looked at again as the page comes back into sight.
+  const [ends] = useState(() => Date.now() + SECONDS * 1000);
   const [left, setLeft] = useState(SECONDS);
   useEffect(() => {
-    const timer = setInterval(() => setLeft(was => was - 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
+    const look = () => setLeft(Math.ceil((ends - Date.now()) / 1000));
+    const timer = setInterval(look, 1000);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, [ends]);
   useEffect(() => {
     if (left <= 0) onClose();
   }, [left, onClose]);

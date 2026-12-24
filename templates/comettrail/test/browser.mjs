@@ -1510,6 +1510,52 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  // The twelfth country is the last, and the field says why.
+  async 'a-trip-takes-twelve-countries'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    await page.getByRole('button', { name: 'Travel', exact: true }).click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    const where = trip.getByRole('combobox').first();
+    const why = "That's 12 countries, the most a notice takes.";
+    const add = async at => {
+      await where.fill(`Place ${at}`);
+      await where.press('Enter');
+    };
+    for (let at = 1; at < 12; at++) await add(at);
+    expect(
+      'eleven leave room for one more',
+      (await trip.getByText(why).count()) === 0
+    );
+    // Said once, and then gone from the page.
+    const aloud = trip
+      .getByRole('status')
+      .filter({ hasText: why })
+      .first()
+      .waitFor({ state: 'attached', timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
+    await add(12);
+    const line = trip.locator('.help').filter({ hasText: why });
+    await line.waitFor();
+    expect(
+      'at twelve it says why it takes no more, aloud too',
+      (await aloud) &&
+        (await where.getAttribute('aria-describedby'))?.includes(
+          (await line.getAttribute('id')) ?? 'none'
+        ),
+      await where.getAttribute('aria-describedby')
+    );
+    await where.press('Backspace');
+    expect(
+      'and with one gone it takes another',
+      await settles(async () => (await line.count()) === 0)
+    );
+    await page.close();
+  },
+
   async 'a-trip-can-be-taken-back'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await page.evaluate(async () => {
@@ -1632,19 +1678,93 @@ const SCENARIOS = {
     await dialog.getByRole('button', { name: 'Hide now' }).click();
     await dialog.waitFor({ state: 'detached' });
     expect('hiding it takes the number off the page', await isGone());
-    // The check still holds, so the number comes at once. Its seconds are cut
-    // to a twentieth here, so its minute takes three.
-    await page.evaluate(() => {
-      const real = window.setInterval;
-      window.setInterval = (run, every, ...rest) =>
-        real(run, every === 1000 ? 50 : every, ...rest);
-    });
+    // The check still holds, so the number comes at once.
     await show.click();
     await dialog.waitFor();
-    await dialog.getByText(/^Hides in 0:[0-3]\d$/).waitFor();
+    // The clock goes on while the timer is held back, as with a laptop asleep.
+    const later = seconds =>
+      page.evaluate(by => {
+        const real = Date.now;
+        Date.now = () => real() + by * 1000;
+      }, seconds);
+    await later(40);
+    await dialog.getByText(/^Hides in 0:[01]\d$/).waitFor();
     expect('it counts down with the number up', !(await isGone()));
+    await later(30);
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange'))
+    );
     await dialog.waitFor({ state: 'detached' });
     expect('then hides itself, number and all', await isGone());
+    await page.close();
+  },
+
+  // An order that fills loads the page again, under whatever is open on it.
+  async 'a-dialog-outlasts-an-order-that-fills'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    // Bid over the price there is, so it fills as soon as the page knows of it.
+    const bid = async () => {
+      const { id } = await page.evaluate(async () => {
+        const sent = await fetch('/api/exchange/orders', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            symbol: 'BMTH',
+            side: 'buy',
+            type: 'Limit',
+            amount: 0.01,
+            price: 900,
+            market: 1000,
+          }),
+        });
+        return (await sent.json()).order;
+      });
+      return id;
+    };
+    const filled = async id => {
+      const isFilled = await settles(
+        async () =>
+          (await account(page)).orders.find(order => order.id === id)
+            ?.status === 'filled'
+      );
+      // Time for the page to load again after it.
+      await page.waitForTimeout(1500);
+      return isFilled;
+    };
+    const password = page.getByLabel('Your password');
+    const number = page.getByRole('dialog', { name: 'The virtual card' });
+    await open(page, app, '/app/withdraw');
+    await amount(page).fill('100');
+    await page.getByRole('button', { name: 'Check it over' }).click();
+    let id = await bid();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Send it' })
+      .click();
+    await password.fill('half a pass');
+    expect(
+      'a withdrawal goes on asking who it is',
+      (await filled(id)) &&
+        (await password.count()) === 1 &&
+        (await password.inputValue()) === 'half a pass'
+    );
+    await open(page, app, '/app/card');
+    id = await bid();
+    await page.getByRole('button', { name: 'Show the virtual card' }).click();
+    await password.fill('half a pass');
+    expect(
+      'the check stays, with what was typed',
+      (await filled(id)) &&
+        (await password.count()) === 1 &&
+        (await password.inputValue()) === 'half a pass'
+    );
+    id = await bid();
+    await confirm(page);
+    await number.waitFor();
+    expect(
+      'and so does the number',
+      (await filled(id)) && (await number.count()) === 1
+    );
     await page.close();
   },
 

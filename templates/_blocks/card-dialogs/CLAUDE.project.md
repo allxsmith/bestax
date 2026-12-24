@@ -19,7 +19,7 @@ its holder is going and when, and `NumberDialog`, its number to copy.
   change them, each with at least one. With one speed it doesn't ask how fast. `newNumber` says
   the old number stops, which shows the warning and `moves`, the line on what else follows.
 - `TravelDialog` hands `onSave` the countries and the first and last day, as `YYYY-MM-DD`. A
-  notice names 12 countries at most, each in 40 letters. Give it the saved `notice` to change that one, and `onRemove` to offer to take it back. `covers` is the
+  notice names 12 countries at most, each in 40 letters, and the field says so at the twelfth. Give it the saved `notice` to change that one, and `onRemove` to offer to take it back. `covers` is the
   line that says which cards it's for. The page's own row says what the notice does, and the API
   checks the days again.
 - `NumberDialog` shows a number for a minute, each part with a copy button, and then calls
