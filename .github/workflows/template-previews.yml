@@ -24,9 +24,9 @@ name: Template previews
 #     project's newest 100, a quiet demo's only one included. So a template
 #     that fails here for a month loses its demo until it passes.
 #   workflow_dispatch: every template and demo, as weekly, on demand.
-#     Dispatch needs write access, and a ref other than main captures without uploading or
-#     deploying. Its `start-demo-index` input lets a run that can't read
-#     the demo index start it anew (see Demos, below).
+#     Dispatch needs write access, and a ref other than main captures
+#     without uploading or deploying. Its `start-demo-index` input lets a
+#     run that can't read the demo index start it anew (see Demos, below).
 #
 # The jobs are split so no credential shares a job with code a change
 # brought in. `capture` checks out the event's code, installs the templates
