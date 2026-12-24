@@ -15,13 +15,13 @@ import {
   Icon,
   IconButton,
   Input,
-  Notification,
   Paragraph,
   Span,
   Taginput,
   TextArea,
   type TaginputTag,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from '../blocks/pale-tones';
 import { isAddress } from '../api';
 import { savedAt as onDay } from '../dates';
 import { FileCard } from './Thread';
@@ -224,14 +224,14 @@ export function Composer({
       </Flex>
       <div className="composer-body">
         {failed && (
-          <Notification color="danger" isLight p="3" mb="3" role="alert">
+          <PaleNotice color="danger" p="3" mb="3" role="alert">
             <Icon name="triangle-exclamation" size="small" />{' '}
             <strong>Not sent.</strong> {failed} We kept it as a draft, and you
             can try again.
-          </Notification>
+          </PaleNotice>
         )}
         {!failed && found && (
-          <Notification color="primary" isLight p="3" mb="3">
+          <PaleNotice color="primary" p="3" mb="3">
             <Flex alignItems="center" flexWrap="wrap" gap="2">
               <Span flexGrow="1">
                 Picked up where you left off {onDay(found)}.
@@ -246,7 +246,7 @@ export function Composer({
                 Start over
               </Button>
             </Flex>
-          </Notification>
+          </PaleNotice>
         )}
         <Block className="to-field" mb="3">
           <People

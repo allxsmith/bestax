@@ -62,7 +62,7 @@
       "title": "Security"
     }
   ],
-  "blocks": ["auth-kit", "color-scheme", "scroll-memory"],
+  "blocks": ["auth-kit", "color-scheme", "pale-tones", "scroll-memory"],
   "scenes": ["skim-lake"],
   "dependencies": {
     "@fontsource/inter": "^5.3.1"

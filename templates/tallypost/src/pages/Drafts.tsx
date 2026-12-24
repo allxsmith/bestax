@@ -11,6 +11,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import type { Draft } from '../data/seed';
 import { when } from '../dates';
 import { howMany } from '../composites/Bits';
@@ -58,11 +59,7 @@ function DraftRow({ draft: d, isOpen }: { draft: Draft; isOpen: boolean }) {
         </Span>
         {(d.failed || one) && (
           <Flex gap="1" mt="2">
-            {d.failed && (
-              <Tag color="danger" isLight>
-                Not sent
-              </Tag>
-            )}
+            {d.failed && <PaleTag color="danger">Not sent</PaleTag>}
             {one && <Tag>Reply</Tag>}
           </Flex>
         )}

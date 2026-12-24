@@ -9,9 +9,9 @@ import {
   Span,
   Splitter,
   Tabs,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { useScrollPlace } from '../blocks/scroll-memory';
 import type { Conversation } from '../data/seed';
 import { About, Happened } from './About';
@@ -143,9 +143,9 @@ export function Reader({
             <Tabs.Tab index={1}>
               Team notes
               {one.notes.length > 0 && (
-                <Tag color="warning" isLight isRounded ml="1">
+                <PaleTag color="warning" isRounded ml="1">
                   {one.notes.length}
-                </Tag>
+                </PaleTag>
               )}
             </Tabs.Tab>
           </Tabs.List>

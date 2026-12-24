@@ -6,12 +6,12 @@ import {
   Button,
   Flex,
   Icon,
-  Notification,
   Paragraph,
   Span,
   Tabs,
   TextArea,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from '../blocks/pale-tones';
 import type { Conversation, Status } from '../data/seed';
 import { savedAt as onDay } from '../dates';
 import { SavedReplies } from './SavedReplies';
@@ -82,10 +82,10 @@ function ReplyForm({
       }}
     >
       {failed && (
-        <Notification color="danger" isLight p="3" mb="2" role="alert">
+        <PaleNotice color="danger" p="3" mb="2" role="alert">
           <strong>Not sent.</strong> {failed} We kept it as a draft, and you can
           try again.
-        </Notification>
+        </PaleNotice>
       )}
       <TextArea
         ref={boxRef}

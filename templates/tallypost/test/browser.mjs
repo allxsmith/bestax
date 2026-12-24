@@ -107,6 +107,41 @@ const heading = (page, name) => page.getByRole('heading', { name });
 const toast = (page, text) => page.locator('.toast').getByText(text);
 
 const SCENARIOS = {
+  async 'notices-turn-dark'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    // How light a color's background is, from 0 to 255.
+    const light = node => {
+      const [r, g, b] = window
+        .getComputedStyle(node)
+        .backgroundColor.match(/[\d.]+/g)
+        .map(Number);
+      return (r + g + b) / 3;
+    };
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const [name, path, part] of [
+        ['a failed draft', '/app/drafts/field-day', '.composer .notification'],
+        [
+          'a restored draft',
+          '/app/drafts/summer-help',
+          '.composer .notification',
+        ],
+        ['the Not sent tag', '/app/drafts', 'main .tag.is-danger'],
+      ]) {
+        await open(page, app, path);
+        const node = page.locator(part).first();
+        await node.waitFor();
+        expect(
+          `${name} is ${scheme} on a ${scheme} page`,
+          await comes(async () => {
+            const lit = await node.evaluate(light);
+            return scheme === 'dark' ? lit < 110 : lit > 190;
+          })
+        );
+      }
+    }
+    await page.context().close();
+  },
   async 'phone-menus-and-tabs-fit'({ browser, app, expect }) {
     for (const width of [320, 390]) {
       const page = await signedIn(browser, app, width, true);
