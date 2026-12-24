@@ -1127,6 +1127,16 @@ const SCENARIOS = {
       'the home page has the new limit',
       await page.getByText('$164 of $200', { exact: true }).isVisible()
     );
+    await page.setViewportSize({ width: 320, height: 640 });
+    const near = page.getByText('$238 of $250, nearly gone', { exact: true });
+    expect(
+      'a long amount stays on one line on a phone',
+      await near.evaluate(
+        span =>
+          span.offsetHeight <
+          1.5 * parseFloat(getComputedStyle(span).lineHeight)
+      )
+    );
     await page.close();
   },
 

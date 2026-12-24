@@ -333,7 +333,13 @@ function Budgets({ data }: { data: Overview }) {
         const near = status === 'near';
         return (
           <Block key={id} mb="4">
-            <Flex justifyContent="space-between" gap="2" mb="1">
+            {/* On a narrow screen a long amount goes under the name, whole. */}
+            <Flex
+              justifyContent="space-between"
+              flexWrap="wrap"
+              columnGap="2"
+              mb="1"
+            >
               <Span>
                 <Icon name={icon} size="small" textColor="grey" mr="2" />
                 {name}
@@ -342,6 +348,7 @@ function Budgets({ data }: { data: Overview }) {
                 textColor={over ? 'danger' : 'grey'}
                 colorShade={over ? 'on-scheme' : undefined}
                 textWeight={over ? 'semibold' : undefined}
+                style={{ whiteSpace: 'nowrap' }}
               >
                 {exact(spent)} of {dollars(limit)}
                 {over && ', over'}
