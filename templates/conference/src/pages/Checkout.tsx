@@ -178,7 +178,10 @@ export function Checkout() {
   // Each try that finds something to fix takes focus to the list, so a screen
   // reader starts there.
   useEffect(() => {
-    if (submitCount > 0) summaryRef.current?.focus();
+    if (submitCount === 0) return;
+    // A frame later, since Safari doesn't scroll to what was only just added.
+    const frame = requestAnimationFrame(() => summaryRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
   }, [submitCount]);
 
   const order = { tickets, workshops, code: applied };
@@ -483,11 +486,18 @@ export function Checkout() {
                 <FormField
                   name="card"
                   control={form.control}
-                  render={({ field: { value, onChange } }) => (
+                  render={({ field: { value } }) => (
                     <TestCardField
                       id="card"
                       value={value}
-                      onChange={onChange}
+                      // Checks the whole card again once it has been sent, so
+                      // fixing one part keeps what's wrong with the others.
+                      onChange={next =>
+                        form.setValue('card', next, {
+                          shouldDirty: true,
+                          shouldValidate: submitCount > 0,
+                        })
+                      }
                       problems={{
                         number: errors.card?.number?.message,
                         expiry: errors.card?.expiry?.message,

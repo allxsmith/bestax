@@ -161,10 +161,15 @@ export function Speak() {
   // Each send that finds something to fix takes focus to the list, so a screen
   // reader starts there, and a good one takes it to the thanks.
   useEffect(() => {
-    if (submitCount > 0) summaryRef.current?.focus();
+    if (submitCount === 0) return;
+    // A frame later, since Safari doesn't scroll to what was only just added.
+    const frame = requestAnimationFrame(() => summaryRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
   }, [submitCount]);
   useEffect(() => {
-    if (sent) sentRef.current?.focus();
+    if (!sent) return;
+    const frame = requestAnimationFrame(() => sentRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
   }, [sent]);
 
   return (

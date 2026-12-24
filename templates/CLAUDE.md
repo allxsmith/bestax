@@ -124,7 +124,9 @@ and the fix.
   field's problem and mark it invalid. Name `@allxsmith/bestax-forms`, `react-hook-form` and `zod`
   in the manifest's `dependencies`. Where a list of what to fix takes the focus on a failed send,
   pass `shouldFocusError: false` and move the focus in an effect on `formState.submitCount`, since
-  a send is checked after its event has gone. Trim an email before `z.email()`, since a phone can
+  a send is checked after its event has gone. Focus it inside `requestAnimationFrame`: Safari's
+  engine doesn't scroll to what was only just added. Where a good send leads to another page, pass
+  `isLoading` to `FormSubmit` from `formState.isSubmitSuccessful`, so a second press sends nothing. Trim an email before `z.email()`, since a phone can
   fill one in with a space after it. conference's `Speak.tsx` is the example, and its `Checkout.tsx`
   the one for rules between fields. One field on its own, such as a search or a newsletter's email,
   stays in `useState`, and a form a React Router action handles stays the router's.
