@@ -325,7 +325,12 @@ function RegisterForm({
   }, [checked, form, list]);
   // The summary takes focus, so a screen reader starts from it.
   useEffect(() => {
-    if (submitCount) document.getElementById(`${id}-summary`)?.focus();
+    if (submitCount === 0) return;
+    // A frame later, since Safari doesn't scroll to what was only just added.
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(`${id}-summary`)?.focus()
+    );
+    return () => cancelAnimationFrame(frame);
   }, [id, submitCount]);
 
   // Why a date was refused, said as its field is left, since the focus has gone
