@@ -1194,6 +1194,15 @@ const SCENARIOS = {
       'damaged, it keeps its number',
       (await account(page)).last4 === '0001'
     );
+    // What it says of the old one follows the switch.
+    const works = page.getByText('The old one works until it comes.');
+    const isFrozen = page.getByText('The old one stays frozen');
+    await works.waitFor();
+    await page.getByText('Freeze the card').click();
+    await isFrozen.waitFor();
+    expect('a frozen one is never said to work', !(await works.isVisible()));
+    await page.getByText('Freeze the card').click();
+    await works.waitFor();
     await replace("It's lost or stolen", 'By courier');
     await page.getByText('Ending 0002, in 2 days.').waitFor();
     await page.getByRole('img', { name: /ending 0002$/ }).waitFor();
