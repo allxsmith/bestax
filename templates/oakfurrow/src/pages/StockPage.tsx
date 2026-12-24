@@ -37,7 +37,7 @@ import { brokerApi, type BrokerState, type Side } from '../api';
 import { Sectors } from '../composites/Sectors';
 import { WatchButton } from '../composites/WatchButton';
 import { StockName } from '../composites/StockName';
-import { onMarketDays } from '../data/days';
+import { onMarketDays, onMarketTimes } from '../data/days';
 import { buyingPower, freeShares, isReached } from '../data/seed';
 import {
   INDEX,
@@ -118,7 +118,10 @@ function Price({ stock }: { stock: Stock }) {
   const [rangeId, setRangeId] = useState('3M');
   const range = RANGES.find(({ id }) => id === rangeId) ?? RANGES[2];
   const candles = useCandles(stock, range);
-  const points = range.minutes < 1440 ? candles : onMarketDays(candles);
+  const points =
+    range.minutes < 1440
+      ? onMarketTimes(candles, range)
+      : onMarketDays(candles);
   const market = useCandles(INDEX, range);
   const quote = useQuote(stock);
   const isIndex = stock.symbol === INDEX.symbol;

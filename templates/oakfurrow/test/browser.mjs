@@ -85,9 +85,19 @@ async function settles(read) {
   return false;
 }
 
-/** What the mock keeps, read back through its API. */
+/**
+ * What the mock keeps, read back through its API. It holds "Dec" and "18" on
+ * one line, and the tests write a plain space.
+ */
 const account = page =>
-  page.evaluate(async () => (await fetch('/api/broker/account')).json());
+  page.evaluate(async () =>
+    JSON.parse(
+      (await (await fetch('/api/broker/account')).text()).replaceAll(
+        '\u00a0',
+        ' '
+      )
+    )
+  );
 
 const amount = page => page.getByRole('textbox', { name: /^Amount/ });
 const submit = (page, side) =>
@@ -724,7 +734,7 @@ const SCENARIOS = {
     const form = page.locator('form');
     expect(
       'the form says so, and gives the same day',
-      /First one\s*Jun 7/.test(await form.innerText()) &&
+      /First one\s*Jun\s7/.test(await form.innerText()) &&
         (await form.getByText(/next day the market is open/).count()) === 1 &&
         (await form.getByText(/lands at once/).count()) === 0,
       await form.innerText()
@@ -1089,9 +1099,9 @@ const SCENARIOS = {
         );
         while (texts.nextNode())
           for (const day of texts.currentNode.data.match(
-            /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}\b/g
+            /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s\d{1,2}\b/g
           ) ?? [])
-            found.add(day);
+            found.add(day.replace(/\s/, ' '));
         return [...found];
       });
     const isShut = day => {
@@ -1164,6 +1174,65 @@ const SCENARIOS = {
       return reward.shares !== Math.round(bought * 1e4) / 1e4;
     });
     expect("every reward is at its day's close", !wrong.length, wrong);
+    await page.close();
+  },
+
+  // The market is open day and night on the days it opens, so a chart of one day
+  // ends now, or as its last open day did.
+  async 'a-day-ends-at-the-time-it-is'({ browser, app, expect }) {
+    for (const [where, now, first, last] of [
+      ['on a Tuesday', '2026-12-08T15:20:00Z', '3:30 PM', '3:15 PM'],
+      ['on a Sunday', '2026-12-13T15:20:00Z', '12 AM', '11:45 PM'],
+    ]) {
+      const context = await browser.newContext({
+        locale: 'en-US',
+        timezoneId: 'UTC',
+      });
+      await context.clock.setFixedTime(new Date(now));
+      const page = await signedIn(context, app);
+      await open(page, app, '/app/stocks/HRWG');
+      await page.getByRole('radio', { name: '1D' }).click();
+      const rows = page
+        .getByRole('table', { name: /its price over 1D/ })
+        .locator('tbody tr');
+      await rows.last().waitFor({ state: 'attached' });
+      const times = await rows.evaluateAll(all =>
+        all.map(row => row.cells[0].textContent)
+      );
+      expect(
+        `the times run up to now or the last close, ${where}`,
+        times[0] === first && times.at(-1) === last,
+        [times[0], times.at(-1)]
+      );
+      expect(
+        `and no two are the same, ${where}`,
+        times.length === 96 && new Set(times).size === 96,
+        times.length
+      );
+      await context.close();
+    }
+  },
+
+  // A trade of the market's latest day is news, and an older one isn't.
+  async 'only-todays-trades-are-news'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const bell = page.getByRole('button', { name: /^Notifications/ });
+    await open(page, app, '/app/stocks/HRWG');
+    const before = await bell.getAttribute('aria-label');
+    await amount(page).fill('100');
+    await submit(page, 'Buy').click();
+    await page
+      .getByText(/^Bought/)
+      .first()
+      .waitFor();
+    expect(
+      'the bell has one new',
+      !/\d/.test(before) &&
+        (await settles(async () =>
+          /\b1\b/.test((await bell.getAttribute('aria-label')) ?? '')
+        )),
+      [before, await bell.getAttribute('aria-label')]
+    );
     await page.close();
   },
 
