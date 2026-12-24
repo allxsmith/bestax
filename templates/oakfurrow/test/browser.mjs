@@ -1060,16 +1060,28 @@ const SCENARIOS = {
       viewport: { width: 1280, height: 900 },
     });
     await open(page, app, '/research');
-    const notes = page.locator('main a[href^="/research/"]');
-    const all = await notes.count();
+    const listed = page.locator('main h2 a[href^="/research/"]');
+    const all = await listed.count();
     await page.getByRole('radio', { name: 'Funds' }).click();
     expect(
       'a kind shows its own notes',
-      await settles(async () => (await notes.count()) < all)
+      await settles(async () => {
+        const shown = await listed.count();
+        return shown > 0 && shown < all;
+      })
+    );
+    await page.getByRole('radio', { name: 'Companies' }).click();
+    expect(
+      'the note the page opens with among them',
+      await settles(
+        async () =>
+          (await listed
+            .filter({ hasText: 'How Harrowgate sells an arm' })
+            .count()) === 1
+      )
     );
     await page.getByRole('radio', { name: 'All' }).click();
     // A note's name on the list is its page's heading.
-    const listed = page.locator('main h2 a[href^="/research/"]');
     const links = await listed.evaluateAll(list =>
       list.map(link => [link.getAttribute('href'), link.textContent])
     );
@@ -1105,7 +1117,6 @@ const SCENARIOS = {
           .getByRole('link', { name: 'What does So far mean?' })
           .count()) === 1
     );
-    await page.waitForURL('**/help?q=tax+documents');
     await page
       .locator('header, nav')
       .getByRole('link', { name: 'Help', exact: true })
@@ -1136,6 +1147,19 @@ const SCENARIOS = {
     await page.goBack();
     expect(
       'and Back has the search as it was',
+      await settles(
+        async () => (await search.inputValue()) === 'part of a share'
+      )
+    );
+    // The agreements say no server gets what's typed, and an address goes to one.
+    expect(
+      'with none of it in the address',
+      new URL(page.url()).search === '',
+      page.url()
+    );
+    await page.reload();
+    expect(
+      'and it outlives a reload',
       await settles(
         async () => (await search.inputValue()) === 'part of a share'
       )

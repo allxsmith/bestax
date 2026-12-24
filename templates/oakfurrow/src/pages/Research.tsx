@@ -24,7 +24,8 @@ import { KINDS, notes, type Note } from '../data/research';
 
 /** The notes: how the invented companies work, and what the words mean. */
 export function Research() {
-  const [first, ...rest] = notes();
+  const all = notes();
+  const [first] = all;
   return (
     <>
       <PageOpening
@@ -55,7 +56,7 @@ export function Research() {
       </PageOpening>
       <Section bgColor="scheme-main-bis">
         <Container>
-          <NoteList list={rest} />
+          <NoteList list={all} />
           <Block mt="6">
             <NoAdvice />
           </Block>
@@ -65,10 +66,14 @@ export function Research() {
   );
 }
 
-/** The notes to pick from, all of them or one kind. */
+/**
+ * The notes to pick from: every one of a kind, or all but the first, which the
+ * page opens with.
+ */
 function NoteList({ list }: { list: Note[] }) {
   const [kind, setKind] = useState('All');
-  const shown = list.filter(note => kind === 'All' || note.kind === kind);
+  const shown =
+    kind === 'All' ? list.slice(1) : list.filter(note => note.kind === kind);
   return (
     <>
       <SegmentedControl

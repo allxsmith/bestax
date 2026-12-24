@@ -1,10 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  Link,
-  useLocation,
-  useSearchParams,
-  type Location,
-} from 'react-router';
+import { Link, useLocation, useNavigate, type Location } from 'react-router';
 import {
   Block,
   Box,
@@ -22,16 +17,17 @@ import { ANSWERS, TOPICS } from '../data/help';
 
 /** The help center: a search over every answer, and the topics. */
 export function Help() {
-  // In the address too, so Back from an answer comes back to its results. The
-  // address changes a moment after the typing, so the field keeps its own copy.
-  const [params, setParams] = useSearchParams();
-  const { key, state } = useLocation() as Location<{ typed?: true } | null>;
-  const [query, setQuery] = useState(params.get('q') ?? '');
+  // Kept with the visit as well, so Back from an answer comes back to its
+  // results, and out of the address, which goes to a server on a reload.
+  const { key, state } = useLocation() as Location<{ query?: string } | null>;
+  const navigate = useNavigate();
+  const [query, setQuery] = useState(state?.query ?? '');
   const [visit, setVisit] = useState(key);
   if (visit !== key) {
     setVisit(key);
-    // Another visit, such as the header's Help link, brings its own search.
-    if (!state?.typed) setQuery(params.get('q') ?? '');
+    // Typing carries its search, and may be ahead of the visit. The header's
+    // Help link brings none, and starts over.
+    if (!state) setQuery('');
   }
   const typed = query.trim();
   const hits = useMemo(
@@ -56,10 +52,10 @@ export function Help() {
               value={query}
               onChange={({ target: { value } }) => {
                 setQuery(value);
-                setParams(value ? { q: value } : {}, {
+                void navigate('.', {
                   replace: true,
                   preventScrollReset: true,
-                  state: { typed: true },
+                  state: { query: value },
                 });
               }}
             />

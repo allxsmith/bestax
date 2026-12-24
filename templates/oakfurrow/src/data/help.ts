@@ -145,7 +145,7 @@ export const TOPICS: HelpTopic[] = [
       {
         question: 'What does So far mean?',
         answer:
-          "The year isn't over, so the figures can still change. They're final once it is.",
+          "The year is still open, so the figures can change. They're final once the market opens in the next one.",
       },
       {
         question: 'Can I file these?',
