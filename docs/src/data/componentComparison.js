@@ -146,6 +146,7 @@ const BESTAX = {
   DateRangeInput: 'form/datetime/daterangeinput',
   MultiDateInput: 'form/datetime/multidateinput',
   DateTimeInput: 'form/datetime/datetimeinput',
+  DateTimeRangeInput: 'form/datetime/datetimerangeinput',
   TimeInput: 'form/datetime/timeinput',
   TimeGrid: 'form/datetime/timegrid',
   TimeRangeInput: 'form/datetime/timerangeinput',
@@ -321,6 +322,7 @@ const MUI = {
   TimePicker: 'x/react-date-pickers/time-picker',
   DigitalClock: 'x/react-date-pickers/digital-clock',
   DateRangePicker: 'x/react-date-pickers/date-range-picker',
+  DateTimeRangePicker: 'x/react-date-pickers/date-time-range-picker',
   TimeRangePicker: 'x/react-date-pickers/time-range-picker',
   DateCalendar: 'x/react-date-pickers/date-calendar',
   MonthCalendar:
@@ -1312,6 +1314,17 @@ export const categories = [
         0,
         0,
         'TimePicker.RangePicker',
+      ],
+      [
+        'Date-time range picker',
+        'DateTimeRangeInput',
+        0,
+        0,
+        'DateTimeRangePicker',
+        0,
+        0,
+        0,
+        '~DatePicker.RangePicker',
       ],
       [
         'Calendar (inline)',

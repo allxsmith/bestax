@@ -67,6 +67,8 @@ function ControlledDays() {
 }
 ```
 
+A date you add to `value` after the picker mounts, such as one loaded from a server, turns the calendar to its month, and taking one away leaves it where it is. A form reset that puts dates back turns it to the first of them. The month doesn't move under someone using the calendar: a popover turns once it closes, and an inline calendar once focus leaves it, unless they've picked another by then. Safari gives a clicked button no focus, so there an inline calendar can turn while someone pages it with a mouse.
+
 ---
 
 ### A Limit
@@ -212,6 +214,28 @@ Like the other form inputs, `MultiDateInput` renders its own `Field` and `Contro
 
 Inside a `Control`, `MultiDateInput` renders no `Control` of its own, so the props it would hand one, such as `isLoading`, the icon props, `controlSize` and `controlClassName`, do nothing there and warn in development. Put them on your `Control` instead.
 
+### With bestax-forms
+
+[`FormMultiDateInput`](../../forms/formmultidateinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function TimeOffForm() {
+  const schema = z.object({
+    days: z.array(z.date()).min(1, 'Pick at least one day'),
+  });
+  const form = useForm({ schema, defaultValues: { days: [] } });
+
+  return (
+    <Form form={form} aria-label="Time off" onSubmit={() => {}}>
+      <FormMultiDateInput name="days" label="Days off" />
+      <FormSubmit>Request</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Keyboard Navigation
@@ -316,7 +340,7 @@ function DaysFormDemo() {
 
 | Prop                | Type                                                                             | Default          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------- | -------------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`             | `Date[]`                                                                         | —                | The picked dates when you hold the state, in any order. `[]` is empty. A date given twice counts once.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `value`             | `Date[]`                                                                         | —                | The picked dates when you hold the state, in any order. `[]` is empty. A date given twice counts once. The calendar turns to a date you add later, or once the user has left the calendar if they're in it then.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `defaultValue`      | `Date[]`                                                                         | —                | The dates picked to begin with, when the field holds its own state. A reset of the control's form puts the list back to these, and calls `onChange` with it when that changes the list. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `onChange`          | `(dates: Date[]) => void`                                                        | —                | Called with the whole new list after each pick, earliest first and each at local midnight. A pick of a date in the list takes it out.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `maxSelected`       | `number`                                                                         | —                | How many dates can be picked. Once that many are, the others show disabled and can't be picked, though the keys still move through them, until one is taken out. A `value` with more keeps them all. A picked date that `min`, `max` or a disabled-date prop rules out counts too, and can't be taken out here, so leave room for any your `value` starts with.                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -416,6 +440,7 @@ function DaysFormDemo() {
   - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
   - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
+  - `chooseDateTimeRange`: `string` — Date and time range picking: names the launcher and the popover.
   - `now`: `string`
   - `today`: `string`
   - `clear`: `string`

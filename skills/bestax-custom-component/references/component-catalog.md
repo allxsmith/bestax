@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-209 documented components. Generated from the API docs — every exported
+211 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -180,6 +180,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [DateInput](https://bestax.io/docs/api/form/datetime/dateinput) — The `DateInput` component is a form input that opens a popover calendar for date selection.
 - [DateRangeInput](https://bestax.io/docs/api/form/datetime/daterangeinput) — The `DateRangeInput` component is a form input for a start and end date, picked from one popover calendar or typed into two segmented inputs.
 - [DateTimeInput](https://bestax.io/docs/api/form/datetime/datetimeinput) — The `DateTimeInput` combines a calendar and a time **wheel spinner** in a single popover — an iOS-style layout.
+- [DateTimeRangeInput](https://bestax.io/docs/api/form/datetime/datetimerangeinput) — The `DateTimeRangeInput` component is a form input for a range from one date and time to another, picked on a calendar with a set of time wheels for each end…
 - [Dropzone](https://bestax.io/docs/api/form/dropzone) — The `Dropzone` component is an area to drop files on or click to pick them, which checks each file and lists the chosen ones with a way to remove each.
 - [Field](https://bestax.io/docs/api/form/field) — The `Field` component is a Bulma-styled form field container.
 - [Fieldset](https://bestax.io/docs/api/form/fieldset) — The `Fieldset` component groups a section of a form in a native `<fieldset>`, named by its `legend`, which a `disabled` switches off as a whole.
@@ -205,7 +206,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 
 ## Forms
 
-From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.94.0, and import from `@allxsmith/bestax-forms`.
+From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.95.0, and import from `@allxsmith/bestax-forms`.
 
 - [Form](https://bestax.io/docs/api/forms/form) — The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values…
 - [FormAutocomplete](https://bestax.io/docs/api/forms/formautocomplete) — The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field…
@@ -223,6 +224,7 @@ From `@allxsmith/bestax-forms`, a package of its own: install it with `npm insta
 - [FormField](https://bestax.io/docs/api/forms/formfield) — The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them.
 - [FormFile](https://bestax.io/docs/api/forms/formfile) — The `FormFile` component is a `File` bound to a field of a form: the form holds the picked files as an array…
 - [FormInput](https://bestax.io/docs/api/forms/forminput) — The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form…
+- [FormMultiDateInput](https://bestax.io/docs/api/forms/formmultidateinput) — The `FormMultiDateInput` component is a `MultiDateInput` bound to a field of a form: the form holds the picked dates as an array, earliest first…
 - [FormNumberinput](https://bestax.io/docs/api/forms/formnumberinput) — The `FormNumberinput` component is a `Numberinput` bound to a field of a form: the form holds a number, whether typed or stepped to…
 - [FormPasswordInput](https://bestax.io/docs/api/forms/formpasswordinput) — The `FormPasswordInput` component is a `PasswordInput` bound to a field of a form: it shows the field's value behind its show and hide toggle…
 - [FormPinInput](https://bestax.io/docs/api/forms/formpininput) — The `FormPinInput` component is a `PinInput` bound to a field of a form: it shows the field's code, reports each change and blur to the form…

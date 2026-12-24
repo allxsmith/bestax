@@ -25,6 +25,7 @@
     "FormDateRangeInput",
     "FormDateTimeInput",
     "FormField",
+    "FormMultiDateInput",
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formdateinput--default",
@@ -900,6 +901,13 @@
               "type": "string",
               "default": null,
               "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseDateTimeRange",
+              "type": "string",
+              "default": null,
+              "description": "Date and time range picking: names the launcher and the popover.",
               "required": false
             },
             {

@@ -41,15 +41,10 @@ import {
   clampDate,
   clampFocus,
   endOfPeriod,
-  fitPage,
   floorMin,
   isDayUnselectable,
   isPeriodUnselectable,
   isWithin,
-  monthFromIndex,
-  monthIndex,
-  pageHolding,
-  pageMonthCount,
   startOfDay,
   startOfPeriod,
   isPickRuledOut,
@@ -60,7 +55,9 @@ import {
   type PickerPreset,
 } from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useRangeCalendarPage } from './_pickerInternals/useRangeCalendarPage';
 import { useRangeField } from './_pickerInternals/useRangeField';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
@@ -103,15 +100,17 @@ export interface DateRangeInputBaseProps
     >,
     Omit<BulmaClassesProps, 'color'> {
   /**
-   * Controlled range, start first. Either end may be `null`, and
-   * `[null, null]` is empty. With `granularity`, an end anywhere in a week,
-   * month, quarter or year reads as that period. A typed change you turn
-   * down, by leaving `value` as it was, stays on show while the user is in
-   * that input, and the input shows its end of `value` again once they leave
-   * it. Moving to the other input counts as leaving it, though that isn't a
-   * blur of the range. When focus leaves the range from an input, the text
-   * is put right after `onBlur` has run, so the input still holds the typed
-   * text in a blur handler. Go by the `value` you hold there.
+   * Controlled range, start first. Either end may be `null`, and `[null,
+   * null]` is empty. With `granularity`, an end anywhere in a week, month,
+   * quarter or year reads as that period. A typed change you turn down, by
+   * leaving `value` as it was, stays on show while the user is in that input,
+   * and the input shows its end of `value` again once they leave it. Moving
+   * to the other input counts as leaving it, though that isn't a blur of the
+   * range. When focus leaves the range from an input, the text is put right
+   * after `onBlur` has run, so the input still holds the typed text in a blur
+   * handler. Go by the `value` you hold there. The calendar turns to an end
+   * of the range you set later, or once the user has left the calendar if
+   * they're in it then.
    */
   value?: DateRangeValue | undefined;
   /**
@@ -544,54 +543,19 @@ export const DateRangeInputBase = forwardRef<
     );
   }, [min, max, granularity, firstDayOfWeek]);
 
-  // With several months the picker holds the first month on show, as
-  // `Calendar` does. A move the calendar makes brings its page through
-  // `onMonthChange`. The page stays inside the bounds and the count as they
-  // change, and holds the focused day, brought in the way the calendar's keys
-  // bring it when focus moves off the page some other way.
+  // With several months the picker holds the first month on show. It starts
+  // with the range's start as the first month, or with an end that has no
+  // start as the last, so the range runs from or up to it. A calendar of
+  // months, quarters or years shows one page whatever `monthsToShow` asks.
   const showsDays = isDayGranularity || granularity === 'week';
-  const monthCount = showsDays ? pageMonthCount(monthsToShow) : 1;
-  // It starts with the range's start as the first month, or with an end
-  // that has no start as the last, so the range runs from or up to it.
-  const [pageStart, setPageStart] = useState(() =>
-    fitPage(
-      monthIndex(focusedDate) - (!start && end ? monthCount - 1 : 0),
-      monthCount,
-      periodMin,
-      periodMax
-    )
-  );
-  const shownPage = pageHolding(
-    focusedDate,
-    fitPage(pageStart, monthCount, periodMin, periodMax),
-    monthCount,
-    periodMin,
-    periodMax
-  );
-  if (monthCount > 1 && shownPage !== pageStart) setPageStart(shownPage);
-  const handleMonthChange = useCallback(
-    (month: Date) => setPageStart(monthIndex(month)),
-    []
-  );
-  // A day typed into the field that isn't on show brings in months with a
-  // start as the first, so the range runs on from it, and an end as the last,
-  // so the range runs up to it.
-  const showTypedDay = useCallback(
-    (d: Date, place: 'first' | 'last') => {
-      if (monthCount < 2) return;
-      setPageStart(page =>
-        pageHolding(
-          d,
-          fitPage(page, monthCount, periodMin, periodMax),
-          monthCount,
-          periodMin,
-          periodMax,
-          place
-        )
-      );
-    },
-    [monthCount, periodMin, periodMax]
-  );
+  const { monthCount, month, handleMonthChange, showTypedDay } =
+    useRangeCalendarPage({
+      monthsToShow: showsDays ? monthsToShow : 1,
+      focusedDate,
+      endsOnFocused: !start && !!end,
+      lowerBound: periodMin,
+      max: periodMax,
+    });
 
   const [open, setOpenState] = useState(false);
   const [presetPicks, setPresetPicks] = useState(0);
@@ -696,12 +660,30 @@ export const DateRangeInputBase = forwardRef<
     onFocusCapture,
   });
 
+  // The calendar turns to a date the user didn't pick or type, as typing one
+  // turns it: a start as the first month on show, and an end as the last.
+  const { noteOwn, noteStart, noteReset } = useFollowValue({
+    dates: range,
+    isRange: true,
+    unitOf,
+    inline,
+    open,
+    containerRef,
+    turnTo: (date, place) => {
+      const shown = clampDate(startOfDay(date), lowerBound, max);
+      setFocusedDate(shown);
+      showTypedDay(shown, place === 0 ? 'first' : 'last');
+      setPresetPicks(n => n + 1);
+    },
+  });
+
   const commitRange = useCallback(
     (next: DateRangeValue) => {
+      noteOwn(next);
       setOwnRange(next);
       onChange?.(next);
     },
-    [setOwnRange, onChange]
+    [setOwnRange, onChange, noteOwn]
   );
 
   // A reset of the form puts the range back to `defaultValue` and drops what
@@ -730,6 +712,7 @@ export const DateRangeInputBase = forwardRef<
         !Object.is(back[1]?.getTime(), end?.getTime())
       ) {
         commitRange(back);
+        noteReset([from, to]);
       }
     },
     { form }
@@ -1091,6 +1074,7 @@ export const DateRangeInputBase = forwardRef<
         granularity={granularity}
         range={range}
         onRangeSelect={handleRangeSelect}
+        onRangeStart={noteStart}
         allowDisabledInRange={allowDisabledInRange}
         focusedDate={focusedDate}
         onFocusedDateChange={setFocusedDate}
@@ -1104,8 +1088,7 @@ export const DateRangeInputBase = forwardRef<
         monthNames={monthNames}
         nearbyMonthDays={nearbyMonthDays}
         weekNumbers={weekNumbers}
-        // One month is the pickers' own calendar, which holds no month.
-        month={monthCount > 1 ? monthFromIndex(shownPage) : undefined}
+        month={month}
         monthsToShow={monthCount}
         onMonthChange={handleMonthChange}
         color={color}

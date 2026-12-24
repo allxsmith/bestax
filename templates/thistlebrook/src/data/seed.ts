@@ -2,6 +2,7 @@
 // accounts, card, payments and statements. The dates are fixed around the
 // demo's own "today", December 16, 2026, so every load shows the same bank.
 import type { CardDesign } from '../scenes/card-art';
+import { oneLine } from './days';
 import { seedMoney, type MoneyState } from './payees';
 import { seedPlans, type PlansState } from './plans';
 
@@ -229,7 +230,7 @@ export const ACTIVITY: Payment[] = [
     title: 'Marrow & Vine Market',
     category: 'Groceries',
     icon: 'basket-shopping',
-    when: 'Today, 9:41',
+    when: oneLine('Today, 9:41 AM'),
     account: 'Everyday ••0001',
     amount: -64.18,
     card: true,
@@ -239,7 +240,7 @@ export const ACTIVITY: Payment[] = [
     title: 'Tinplate Coffee',
     category: 'Dining',
     icon: 'mug-saucer',
-    when: 'Today, 8:05',
+    when: oneLine('Today, 8:05 AM'),
     account: 'Everyday ••0001',
     amount: -5.4,
     card: true,

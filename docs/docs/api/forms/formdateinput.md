@@ -177,6 +177,7 @@ With `control={form.control}`, `name` is held to the form's date fields, as
 - [`Form`](./form.md): The form a field binds to.
 - [`useForm`](./useform.md): Holds the values and validates them.
 - [`FormDateRangeInput`](./formdaterangeinput.md): Two dates as one field.
+- [`FormMultiDateInput`](./formmultidateinput.md): A list of separate dates.
 - [`FormDateTimeInput`](./formdatetimeinput.md): A date with a time.
 - [`FormField`](./formfield.md): Binds a control that has no bound component.
 
@@ -301,6 +302,7 @@ With `control={form.control}`, `name` is held to the form's date fields, as
   - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
   - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
+  - `chooseDateTimeRange`: `string` — Date and time range picking: names the launcher and the popover.
   - `now`: `string`
   - `today`: `string`
   - `clear`: `string`

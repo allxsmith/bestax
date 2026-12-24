@@ -13136,6 +13136,7 @@
     "context-menu": "ContextMenu",
     "data-table": "DataTable",
     "daterangeinput": "DateRangeInput",
+    "datetimerangeinput": "DateTimeRangeInput",
     "description-list": "DescriptionList",
     "dialog": "Dialog",
     "dropzone": "Dropzone",

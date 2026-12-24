@@ -10,6 +10,7 @@ import { Combobox } from '../Combobox';
 import { DateInput } from '../DateInput';
 import { DateRangeInput } from '../DateRangeInput';
 import { DateTimeInput } from '../DateTimeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { MultiDateInput } from '../MultiDateInput';
 import { Numberinput } from '../Numberinput';
 import { PinInput } from '../PinInput';
@@ -423,6 +424,35 @@ const cases: Case[] = [
     render: p => (
       <TimeRangeInput
         aria-label="Hours"
+        mobileNative={false}
+        openOnFocus={false}
+        {...p}
+      />
+    ),
+    change: stepUp,
+    back: [null, null],
+    held: [at(10), at(11)],
+  },
+  {
+    name: 'DateTimeRangeInput',
+    render: p => (
+      <DateTimeRangeInput
+        aria-label="Stay"
+        mobileNative={false}
+        openOnFocus={false}
+        {...p}
+      />
+    ),
+    start: [at(9), at(17)],
+    change: stepUp,
+    back: [at(9), at(17)],
+    held: [at(10), at(11)],
+  },
+  {
+    name: 'DateTimeRangeInput with no default',
+    render: p => (
+      <DateTimeRangeInput
+        aria-label="Stay"
         mobileNative={false}
         openOnFocus={false}
         {...p}
@@ -1338,11 +1368,14 @@ describe('what a reset reports and forgets', () => {
     expect(to.getTime()).toBe(new Date(2030, 0, 1).getTime());
   });
 
-  it('forgets a start picked in an inline range calendar', async () => {
+  it.each([
+    ['DateRangeInput', DateRangeInput],
+    ['DateTimeRangeInput', DateTimeRangeInput],
+  ])('forgets a start picked in an inline %s', async (_name, Range) => {
     const onChange = vi.fn();
     render(
       <form>
-        <DateRangeInput
+        <Range
           aria-label="Stay"
           inline
           defaultValue={[new Date(2024, 5, 3), new Date(2024, 5, 5)]}

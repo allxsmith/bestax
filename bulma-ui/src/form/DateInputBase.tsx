@@ -46,6 +46,7 @@ import {
 } from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
   DEFAULT_FORMATS,
@@ -120,12 +121,13 @@ export interface DateInputBaseProps
     >,
     Omit<BulmaClassesProps, 'color'> {
   /**
-   * Controlled selected date. A typed change
-   * you turn down, by leaving `value` as it was, stays on show while the user
-   * is in the field, and the field shows `value` again once they leave it.
-   * That happens after `onBlur` has run, so in a blur handler
-   * `event.target.value` is still the typed text. Go by the `value` you hold
-   * there.
+   * Controlled selected date. A typed change you turn down, by leaving
+   * `value` as it was, stays on show while the user is in the field, and the
+   * field shows `value` again once they leave it. That happens after `onBlur`
+   * has run, so in a blur handler `event.target.value` is still the typed
+   * text. Go by the `value` you hold there. The calendar turns to a `value`
+   * you set later, or once the user has left the calendar if they're in it
+   * then.
    */
   value?: Date | null | undefined;
   /**
@@ -585,6 +587,20 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       [granularity, firstDayOfWeek]
     );
 
+    // The calendar turns to a value the user didn't pick or type, as a preset
+    // turns it.
+    const { noteOwn, noteReset } = useFollowValue({
+      dates: [ownValue],
+      unitOf: d => startOfPeriod(d, granularity, firstDayOfWeek),
+      inline,
+      open,
+      containerRef,
+      turnTo: date => {
+        setFocusedDate(clampDate(date, lowerBound, max));
+        setPresetPicks(n => n + 1);
+      },
+    });
+
     const commitValue = useCallback(
       (next: Date | null) => {
         // A week, month, quarter or year value is its period's first day,
@@ -593,6 +609,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
           next && !isDayGranularity
             ? startOfPeriod(next, granularity, firstDayOfWeek)
             : next;
+        noteOwn([committed]);
         setOwnValue(committed);
         // Keep the calendar's focused cell tracking typed / parsed values.
         // A week's focus goes to the date given, in the month it names.
@@ -608,6 +625,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         granularity,
         firstDayOfWeek,
         focusOn,
+        noteOwn,
       ]
     );
 
@@ -627,7 +645,10 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
             ? date
             : startOfPeriod(date, granularity, firstDayOfWeek)
           ).getTime();
-        if (!Object.is(periodOf(back), periodOf(value))) commitValue(back);
+        if (!Object.is(periodOf(back), periodOf(value))) {
+          commitValue(back);
+          noteReset([back]);
+        }
       },
       { otherRef: inputRef, form }
     );

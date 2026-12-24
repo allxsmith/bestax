@@ -1,5 +1,6 @@
 // The demo's own terms and notices. They say what this is, in plain words: a
 // template with real customers replaces them with ones a lawyer wrote.
+import { CARD_TERMS } from './cards';
 import { FEE_TEXT } from './costs';
 import { SEND_FEE_TEXT } from './moves';
 
@@ -64,22 +65,8 @@ export const LEGAL: LegalPage[] = [
     path: '/legal/card',
     tab: 'Card',
     title: 'Card terms',
-    lead: 'Terms for a card that is only a drawing. Nobody can apply for one that works.',
-    sections: [
-      [
-        'What it spends',
-        'Demo dollars. No bank issues it, no shop takes it, and it carries no credit.',
-      ],
-      [
-        'What it pays back',
-        '2% of each invented purchase, in the coin you pick, at that day’s invented price. A new pick counts from the next purchase on.',
-      ],
-      ['What it costs', 'Nothing: no yearly fee, and no charge to freeze it.'],
-      [
-        'If you lose it',
-        'Freeze it on the Card page. A frozen card stays frozen until you turn the switch off.',
-      ],
-    ],
+    lead: 'Terms for cards that are only drawings. Nobody can apply for one that works.',
+    sections: CARD_TERMS.map(({ title, full }) => [title, full]),
   },
   {
     path: '/legal/risk',

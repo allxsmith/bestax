@@ -18,6 +18,9 @@ const PUBLIC = [
   '/coins/BMTH',
   '/coins/FNNL',
   '/fees',
+  '/card',
+  '/card/compare',
+  '/card/apply',
   '/security',
   '/help',
   '/help/market-and-limit-orders',
@@ -94,6 +97,17 @@ const account = page =>
 const amount = page => page.getByRole('textbox', { name: /^Amount/ });
 /** What a form answers, which is on the page twice while it's read out. */
 const words = (page, text) => page.getByText(text).first();
+/** Answers the check that it's the owner, with the demo's password. */
+async function confirm(page) {
+  const password = await page.evaluate(
+    async () =>
+      (await (await fetch('/api/demo/accounts')).json()).accounts[0].password
+  );
+  await page.getByLabel('Your password').fill(password);
+  await page
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+}
 const submit = (page, side) =>
   page.getByRole('button', { name: new RegExp(`^${side} .*BMTH$`) });
 
@@ -751,6 +765,7 @@ const SCENARIOS = {
     await amount(page).fill('100');
     await check.click();
     await page.getByRole('button', { name: 'Send it' }).click();
+    await confirm(page);
     const sent = page.getByText('100 BMTH is on its way.');
     await sent.waitFor();
     expect('and so is the word that it went', await settles(() => shown(sent)));
@@ -763,6 +778,110 @@ const SCENARIOS = {
     expect(
       'and the field says it is wrong',
       (await amount(page).getAttribute('aria-invalid')) === 'true'
+    );
+    await page.close();
+  },
+
+  async 'a-withdrawal-waits-for-slow-figures'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/app/withdraw?coin=BMTH');
+    const check = page.getByRole('button', { name: 'Check it over' });
+    const dialog = page.getByRole('dialog');
+    const send = dialog.getByRole('button', { name: 'Send it' });
+    await amount(page).fill('100');
+    await check.click();
+    await send.click();
+    await page.getByLabel('Your password').waitFor();
+    // From here the page's own figures take two seconds to come back.
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = async (...asked) => {
+        const isAfter = Boolean(window.shown);
+        const answer = await real(...asked);
+        if (String(asked[0].url ?? asked[0]).endsWith('/exchange/account')) {
+          await new Promise(done => setTimeout(done, 2000));
+          window.landed = isAfter;
+        }
+        return answer;
+      };
+    });
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await amount(page).fill('10');
+    await check.click();
+    await dialog.waitFor();
+    expect(
+      'a canceled check never comes back for the old amount',
+      (await dialog.innerText()).includes('Send 10 BMTH?'),
+      await dialog.innerText()
+    );
+    expect(
+      'nor does the next one look sent before it is',
+      await dialog.getByRole('button', { name: 'Cancel' }).isVisible()
+    );
+    await send.click();
+    await page.getByLabel('Your password').waitFor();
+    // Every dialog shown from here on, by its words.
+    await page.evaluate(() => {
+      window.shown = [];
+      window.frees = [];
+      new window.MutationObserver(() => {
+        const words = document.querySelector('[role="dialog"]')?.textContent;
+        if (words) window.shown.push(words);
+        const [free] =
+          /Free [\d,.]+ BMTH/.exec(document.body.textContent) ?? [];
+        if (free !== window.frees.at(-1)) window.frees.push(free);
+      }).observe(document.body, { subtree: true, childList: true });
+    });
+    await confirm(page);
+    await page.getByText('10 BMTH is on its way.').waitFor();
+    expect('the form is clear', (await amount(page).inputValue()) === '');
+    const free = await page.getByText(/^Free .* BMTH/).innerText();
+    expect(
+      'over what is left, before the figures have loaded',
+      free === 'Free 830 BMTH' && !(await page.evaluate(() => window.landed)),
+      free
+    );
+    // What is typed while the figures load is the next one's.
+    await amount(page).fill('50');
+    await settles(() => page.evaluate(() => window.landed === true));
+    await page.getByText(/^Free 830 BMTH/).waitFor();
+    expect(
+      'and what is typed next is kept',
+      (await amount(page).inputValue()) === '50',
+      await amount(page).inputValue()
+    );
+    // Two sent before the figures have loaded count from each other.
+    await page.evaluate(() => {
+      window.landed = false;
+      window.frees = [];
+    });
+    await check.click();
+    await send.click();
+    await page.getByText('50 BMTH is on its way.').waitFor();
+    await amount(page).fill('20');
+    await check.click();
+    await send.click();
+    await page.getByText('20 BMTH is on its way.').waitFor();
+    await settles(() => page.evaluate(() => window.landed === true));
+    await page.getByText(/^Free 760 BMTH/).waitFor();
+    const frees = await page.evaluate(() => window.frees);
+    expect(
+      'the balance only ever goes down as they go',
+      frees.join() === 'Free 830 BMTH,Free 780 BMTH,Free 760 BMTH' ||
+        frees.join() === 'Free 780 BMTH,Free 760 BMTH',
+      frees
+    );
+    const shown = await page.evaluate(() => window.shown);
+    expect(
+      'a passed check never asks to send it again',
+      !shown.some(words => words.includes('Send 10 BMTH?')),
+      shown
+    );
+    expect(
+      'and what goes is the amount on the page',
+      (await account(page)).coins.BMTH === before.coins.BMTH - 80
     );
     await page.close();
   },
@@ -788,6 +907,32 @@ const SCENARIOS = {
     const dialog = page.getByRole('dialog');
     await dialog.getByText('99.75 BMTH').waitFor();
     await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByLabel('Your password').waitFor();
+    // Turned away at the check, it goes back to the form as it was.
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    expect(
+      'nothing leaves without the check',
+      JSON.stringify(await account(page)) === JSON.stringify(before)
+    );
+    expect(
+      'and the form keeps what it had',
+      page.url().endsWith('/app/withdraw?coin=BMTH') &&
+        (await amount(page).inputValue()) === '100' &&
+        (await to.inputValue()) === 'demo-bmth-a-friend-of-mine'
+    );
+    await check.click();
+    await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByLabel('Your password').fill('not-the-password');
+    await page
+      .getByRole('button', { name: 'Confirm with your password' })
+      .click();
+    await dialog.getByRole('alert').waitFor();
+    expect(
+      'nor with the wrong password',
+      JSON.stringify(await account(page)) === JSON.stringify(before)
+    );
+    await confirm(page);
     await page.getByText('100 BMTH is on its way.').waitFor();
     const after = await account(page);
     expect(
@@ -800,8 +945,10 @@ const SCENARIOS = {
     const { worth } = after.moves[0];
     expect(
       "today's limit counts all of it",
-      (await page.getByText(/ sent today$/).innerText()).startsWith(
-        `$${worth.toFixed(2)} of $5,000`
+      await settles(async () =>
+        (await page.getByText(/ sent today$/).innerText()).startsWith(
+          `$${worth.toFixed(2)} of $5,000`
+        )
       ),
       worth
     );
@@ -936,6 +1083,11 @@ const SCENARIOS = {
     ])
       expect(`${what} is refused`, (await send(path, move)) === 400);
     expect(
+      'and so is one with no check that it is the owner',
+      (await send('withdraw', { symbol: 'BMTH', amount: 1, to, price: 1 })) ===
+        403
+    );
+    expect(
       'and nothing moved',
       JSON.stringify(await account(page)) === JSON.stringify(before)
     );
@@ -979,6 +1131,327 @@ const SCENARIOS = {
     );
     await page.getByLabel('What', { exact: true }).selectOption('Cashback');
     await page.getByText(/Nothing like that here/).waitFor();
+    await page.close();
+  },
+
+  async 'the-card-comparison-works-out-a-year'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/card/compare');
+    const card = name => page.getByRole('article', { name, exact: true });
+    const names = ['Comettrail card', 'Short Tail', 'Long Tail'];
+    const read = async () =>
+      Object.fromEntries(
+        await Promise.all(
+          names.map(async name => [
+            name,
+            (await card(name).innerText()).replace(/\s+/g, ' '),
+          ])
+        )
+      );
+    const first = await read();
+    // $300 of groceries, $200 out and $400 on the rest, twelve times over.
+    expect('2% on all of it', first['Comettrail card'].includes('$216.00'));
+    expect(
+      '4% on two and 1% on the rest',
+      first['Short Tail'].includes('$288.00')
+    );
+    expect('3% less twelve fees', first['Long Tail'].includes('$252.00'));
+    expect(
+      'the most back is marked, once',
+      names.filter(name => first[name].includes('ost back')).join() ===
+        'Short Tail',
+      first
+    );
+    for (const name of ['Groceries', 'Going out'])
+      await page.getByRole('slider', { name }).press('Home');
+    const rest = page.getByRole('slider', { name: 'Everything else' });
+    for (let at = 0; at < 20; at++) await rest.press('ArrowRight');
+    const tied = await read();
+    expect(
+      'two that come out the same share the mark',
+      ['Comettrail card', 'Long Tail'].every(
+        name =>
+          tied[name].includes('$144.00') &&
+          tied[name].includes('Joint most back')
+      ) && !tied['Short Tail'].includes('ost back'),
+      tied
+    );
+    await open(page, app, '/fees');
+    for (const [name, fee] of [
+      ['Having the Comettrail card', 'Free'],
+      ['Having the Long Tail card', '$6\u00a0a\u00a0month'],
+    ])
+      expect(
+        `the fees page says what ${name} costs`,
+        (await page.getByRole('row', { name }).innerText()).includes(fee)
+      );
+    await page.close();
+  },
+
+  async 'a-card-is-applied-for'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/card/compare');
+    await page.getByRole('link', { name: 'Apply for Long Tail' }).click();
+    const next = page.getByRole('button', { name: 'Continue' });
+    // The card picked is the one chosen.
+    await page
+      .getByRole('radio', { name: /^Long Tail/, checked: true })
+      .waitFor({ state: 'attached' });
+    expect(
+      'and the address lets go of it',
+      await settles(() => !new URL(page.url()).search)
+    );
+    // Each time the page draws the form anew it writes the draft again.
+    const draws = await page.evaluate(async () => {
+      let count = 0;
+      const watch = new window.MutationObserver(() => count++);
+      watch.observe(document.querySelector('main'), {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (...entry) {
+        count++;
+        return write.apply(this, entry);
+      };
+      await new Promise(done => setTimeout(done, 500));
+      Storage.prototype.setItem = write;
+      watch.disconnect();
+      return count;
+    });
+    expect('then the page rests', draws < 5, draws);
+    await page.getByRole('link', { name: 'Card terms' }).click();
+    expect(
+      'and a link leaves it',
+      await settles(() => new URL(page.url()).pathname === '/legal/card')
+    );
+    await page.goBack();
+    await page.getByLabel('Pay me back in').selectOption('SRRL');
+    const holder = page.getByLabel('Name on the card');
+    await holder.fill('');
+    await next.click();
+    await page
+      .getByText('Enter the name to print on the card')
+      .first()
+      .waitFor();
+    await holder.fill('Casey Miller');
+    await next.click();
+    await page.getByRole('heading', { name: 'About you' }).waitFor();
+    await next.click();
+    await page.getByRole('heading', { name: 'Where should it go?' }).waitFor();
+    // A half-filled form waits for a reload.
+    await page.reload();
+    await page.getByRole('heading', { name: 'Where should it go?' }).waitFor();
+    await next.click();
+    const terms = page.getByRole('heading', { name: 'What you agree to' });
+    await terms.waitFor();
+    const facts = await page.locator('main').innerText();
+    expect(
+      'the terms are the picked card and coin',
+      facts.includes('3% on everything, in Sorrel') &&
+        facts.includes('6 demo dollars a month'),
+      facts
+    );
+    const agree = page.getByRole('checkbox', { name: /I agree/ });
+    // The box is drawn over the real one, so its words are what is pressed.
+    const tick = () => page.getByText('I agree to the card terms').click();
+    await next.click();
+    await page.getByText('Tick the box to agree').first().waitFor();
+    expect(
+      'the box says why it stops',
+      await agree.evaluate(
+        box =>
+          box.getAttribute('aria-invalid') === 'true' &&
+          /^Tick the box/.test(
+            document.getElementById(box.getAttribute('aria-describedby'))
+              .textContent
+          )
+      )
+    );
+    // Reading them in full loses nothing.
+    await page.getByRole('link', { name: 'Read the card terms' }).click();
+    await page.getByRole('heading', { name: 'Card terms' }).waitFor();
+    await page.goBack();
+    await terms.waitFor();
+    await tick();
+    await next.click();
+    await page.getByRole('heading', { name: 'Is this right?' }).waitFor();
+    const words = await page.locator('main').innerText();
+    expect(
+      'the last step has every answer',
+      ['Long Tail', 'Sorrel', 'Casey Miller', 'Pellbrook'].every(word =>
+        words.includes(word)
+      )
+    );
+    // Another card's link, with the draft still there, picks that card.
+    await open(page, app, '/card/apply?card=short-tail');
+    await terms.waitFor();
+    await page.locator('main').getByText('Short Tail').first().waitFor();
+    expect('whose terms it asks about again', !(await agree.isChecked()));
+    await open(page, app, '/card/apply?card=long-tail');
+    await terms.waitFor();
+    await page.locator('main').getByText('Long Tail').first().waitFor();
+    expect('and the first one is still agreed to', await agree.isChecked());
+    await next.click();
+    expect(
+      'the mock refuses one that has not agreed',
+      (await page.evaluate(
+        async () =>
+          (
+            await fetch('/api/exchange/apply', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                card: 'long-tail',
+                coin: 'SRRL',
+                name: 'Casey Miller',
+              }),
+            })
+          ).status
+      )) === 400
+    );
+    await page.getByRole('button', { name: 'Send the application' }).click();
+    await page
+      .getByRole('heading', { name: 'Your Long Tail is approved' })
+      .waitFor();
+    expect(
+      'and the account keeps the card it has',
+      JSON.stringify(await account(page)) === JSON.stringify(before)
+    );
+    await page.close();
+  },
+
+  async 'the-card-keeps-its-limits'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const dialog = page.getByRole('dialog', { name: 'Spending limits' });
+    const save = dialog.getByRole('button', { name: 'Save limits' });
+    await page.getByRole('button', { name: 'Change the limits' }).click();
+    await dialog.getByLabel('One purchase').fill('2500');
+    await save.click();
+    await dialog.getByText("That's over the month's limit").waitFor();
+    await dialog.getByLabel('One purchase').fill('750');
+    await dialog.getByLabel('Cash a day').fill('0');
+    await save.click();
+    await dialog.waitFor({ state: 'detached' });
+    const cash = page.getByRole('checkbox', { name: 'Cash machines' });
+    const saved = (await account(page)).limits;
+    expect(
+      'the limits are saved, and no cash turns cash machines off',
+      saved.perPurchase === 750 &&
+        saved.cashDay === 0 &&
+        !(await cash.isChecked()),
+      saved
+    );
+    await cash.press('Space');
+    await page.getByText('Up to $200').waitFor();
+    await page.getByRole('checkbox', { name: 'Online shops' }).press('Space');
+    expect(
+      'a switch is saved',
+      await settles(async () => !(await account(page)).works.online)
+    );
+    await page.getByText('In another country', { exact: true }).click();
+    expect(
+      'and so is one flipped by its words',
+      await settles(async () => (await account(page)).works.abroad)
+    );
+    const refused = await page.evaluate(async () => {
+      const send = (path, body) =>
+        fetch(`/api/exchange/card/${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }).then(({ status }) => status);
+      return [
+        await send('limits', { monthly: 300, perPurchase: 400, cashDay: 0 }),
+        await send('limits', { monthly: 9000, perPurchase: 400, cashDay: 0 }),
+        await send('works', { place: 'space', on: true }),
+        await send('replace', { reason: 'bored', speed: 'post' }),
+      ];
+    });
+    expect(
+      'and the mock refuses what the page would',
+      refused.every(status => status === 400),
+      refused
+    );
+    await page.close();
+  },
+
+  async 'a-card-is-replaced'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const replace = async (reason, speed) => {
+      await page.getByRole('button', { name: 'Replace the card' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Replace the card' });
+      await dialog.getByText(reason).click();
+      await dialog.getByText(speed).click();
+      await dialog.getByRole('button', { name: 'Replace card' }).click();
+      await dialog.waitFor({ state: 'detached' });
+    };
+    await replace("It's damaged", 'By post');
+    await page.getByText('Ending 0001, in 5 to 7 days.').waitFor();
+    expect(
+      'damaged, it keeps its number',
+      (await account(page)).last4 === '0001'
+    );
+    // What it says of the old one follows the switch.
+    const works = page.getByText('The old one works until it comes.');
+    const isFrozen = page.getByText('The old one stays frozen');
+    await works.waitFor();
+    await page.getByText('Freeze the card').click();
+    await isFrozen.waitFor();
+    expect('a frozen one is never said to work', !(await works.isVisible()));
+    await page.getByText('Freeze the card').click();
+    await works.waitFor();
+    await replace("It's lost or stolen", 'By courier');
+    await page.getByText('Ending 0002, in 2 days.').waitFor();
+    await page.getByRole('img', { name: /ending 0002$/ }).waitFor();
+    const { last4, limits } = await account(page);
+    expect(
+      'lost, it gets a new one and keeps its limits',
+      last4 === '0002' && limits.monthly === 2000,
+      last4
+    );
+    await page.close();
+  },
+
+  // The shop's name wraps, never the amount, and neither runs into the other.
+  async 'cashback-stays-on-one-line'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, app, '/app/card');
+      const amounts = page.getByText(/^\+[\d.]+ [A-Z]{4}$/);
+      await amounts.first().waitFor();
+      const rows = await amounts.evaluateAll(all =>
+        all.map(amount => {
+          let row = amount;
+          while (!row.querySelector('p')) row = row.parentElement;
+          const words = row.querySelector('p').parentElement;
+          return {
+            text: amount.textContent,
+            lines: Math.round(
+              amount.getBoundingClientRect().height /
+                parseFloat(getComputedStyle(amount).lineHeight)
+            ),
+            over: words.scrollWidth - words.clientWidth,
+          };
+        })
+      );
+      expect(
+        `each amount is on one line, ${width}`,
+        rows.length === 4 && rows.every(({ lines }) => lines === 1),
+        rows
+      );
+      expect(
+        `and clear of the shop's name, ${width}`,
+        rows.every(({ over }) => over <= 0),
+        rows
+      );
+    }
     await page.close();
   },
 

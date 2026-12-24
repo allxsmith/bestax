@@ -28,6 +28,9 @@ import {
   parseDate,
   DateFormatOption,
   DEFAULT_DATETIME_FORMAT,
+  defaultDateTimeFormat,
+  fromIsoDateTime,
+  toIsoDateTime,
 } from './_pickerInternals/formatters';
 import {
   isDayUnselectable,
@@ -35,10 +38,8 @@ import {
   isWithin,
   setTimeOfDay,
   clampDate,
-  FIRST_YEAR,
   floorMin,
   isSameDay,
-  makeDate,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import {
@@ -48,6 +49,7 @@ import {
 import { TimeWheels } from './_pickerInternals/TimeWheels';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
   hasOwnDayNames,
@@ -66,36 +68,6 @@ import {
 import { Icon } from '../elements/Icon';
 import { getActiveElementInTree } from '../helpers/shadowDom';
 import { inertProps } from '../helpers/inertProps';
-
-// The year is padded to four digits, as `datetime-local` requires. HTML has
-// no such shape for a year before 1, so a date then is empty, as that input
-// would make it.
-const toIsoDateTime = (d: Date, withSeconds: boolean): string => {
-  if (d.getFullYear() < FIRST_YEAR) return '';
-  const yyyy = String(d.getFullYear()).padStart(4, '0');
-  const mo = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  const ss = String(d.getSeconds()).padStart(2, '0');
-  return withSeconds
-    ? `${yyyy}-${mo}-${dd}T${hh}:${mm}:${ss}`
-    : `${yyyy}-${mo}-${dd}T${hh}:${mm}`;
-};
-
-const fromIsoDateTime = (s: string): Date | null => {
-  // The HTML datetime-local value may carry fractional seconds (the spec
-  // allows them and some engines normalize to `:ss.sss`); accept and drop.
-  // Its year is four or more digits, as `toIsoDateTime` writes one past 9999.
-  const m =
-    /^(\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/.exec(
-      s
-    );
-  if (!m) return null;
-  const d = makeDate(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  d.setHours(Number(m[4]), Number(m[5]), m[6] ? Number(m[6]) : 0, 0);
-  return d;
-};
 
 /**
  * Props for the raw DateTimeInput base. Use the higher-level `DateTimeInput`
@@ -139,12 +111,13 @@ export interface DateTimeInputBaseProps
     >,
     Omit<BulmaClassesProps, 'color'> {
   /**
-   * Controlled selected date-time. A typed change
-   * you turn down, by leaving `value` as it was, stays on show while the user
-   * is in the field, and the field shows `value` again once they leave it.
-   * That happens after `onBlur` has run, so in a blur handler
-   * `event.target.value` is still the typed text. Go by the `value` you hold
-   * there.
+   * Controlled selected date-time. A typed change you turn down, by leaving
+   * `value` as it was, stays on show while the user is in the field, and the
+   * field shows `value` again once they leave it. That happens after `onBlur`
+   * has run, so in a blur handler `event.target.value` is still the typed
+   * text. Go by the `value` you hold there. The calendar turns to a `value`
+   * you set later, or once the user has left the calendar if they're in it
+   * then.
    */
   value?: Date | null | undefined;
   /**
@@ -497,14 +470,7 @@ export const DateTimeInputBase = forwardRef<
   }, [lowerBound, max]);
 
   const defaultFormat: DateFormatOption =
-    format ??
-    (hourFormat === '12'
-      ? enableSeconds
-        ? 'YYYY-MM-DD hh:mm:ss A'
-        : 'YYYY-MM-DD hh:mm A'
-      : enableSeconds
-        ? 'YYYY-MM-DD HH:mm:ss'
-        : DEFAULT_DATETIME_FORMAT);
+    format ?? defaultDateTimeFormat(hourFormat, enableSeconds);
 
   // The displayed format is the source of truth for the hour cycle: an explicit
   // 12-hour `format` must drive a 12-hour wheel + pill even when `hourFormat`
@@ -669,15 +635,29 @@ export const DateTimeInputBase = forwardRef<
     setTimeOpen(false);
   }, []);
 
+  // The calendar turns to a value the user didn't pick or type, as a preset
+  // turns it.
+  const { noteOwn, noteReset } = useFollowValue({
+    dates: [value],
+    inline,
+    open,
+    containerRef,
+    turnTo: date => {
+      setFocusedDate(clampDate(date, lowerBound, max));
+      setPresetPicks(n => n + 1);
+    },
+  });
+
   const commitValue = useCallback(
     (next: Date | null) => {
+      noteOwn([next]);
       committedTimeRef.current = next ? next.getTime() : null;
       setOwnValue(next);
       // Keep the calendar's focused cell tracking typed / parsed values.
       if (next) setFocusedDate(next);
       onChange?.(next);
     },
-    [setOwnValue, onChange]
+    [setOwnValue, onChange, noteOwn]
   );
 
   // A reset of the form puts the value back to `defaultValue` and drops text
@@ -691,6 +671,7 @@ export const DateTimeInputBase = forwardRef<
       const back = defaultValue ?? null;
       if (!Object.is(back?.getTime(), value?.getTime())) {
         commitValue(back);
+        noteReset([back]);
       }
     },
     { otherRef: inputRef, form }

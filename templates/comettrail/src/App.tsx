@@ -14,6 +14,8 @@ import { page } from './blocks/page-viewer';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
+import { Apply } from './pages/Apply.tsx';
+import { Card, CompareCards } from './pages/Card.tsx';
 import { CardPage, cardLoader } from './pages/CardPage.tsx';
 import { CoinPage, coinLoader } from './pages/CoinPage.tsx';
 import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
@@ -29,7 +31,7 @@ import { Orders, ordersLoader } from './pages/Orders.tsx';
 import { Security } from './pages/Security.tsx';
 import { Trade, tradeLoader } from './pages/Trade.tsx';
 import { Wallets, walletsLoader } from './pages/Wallets.tsx';
-import { Withdraw, withdrawLoader } from './pages/Withdraw.tsx';
+import { Withdraw, withdrawAction, withdrawLoader } from './pages/Withdraw.tsx';
 
 // The lightness of the brand color as text, per scheme: Bulma's build works it out for
 // its own colors, and a new hue doesn't change it.
@@ -84,6 +86,17 @@ export function createAppRouter() {
               ...page('A coin', 'Public'),
             },
             { path: 'fees', Component: Fees, ...page('Fees', 'Public') },
+            { path: 'card', Component: Card, ...page('The card', 'Public') },
+            {
+              path: 'card/compare',
+              Component: CompareCards,
+              ...page('Compare the cards', 'Public'),
+            },
+            {
+              path: 'card/apply',
+              Component: Apply,
+              ...page('Apply for a card', 'Public'),
+            },
             {
               path: 'security',
               Component: Security,
@@ -168,6 +181,7 @@ export function createAppRouter() {
               path: 'withdraw',
               Component: Withdraw,
               loader: withdrawLoader,
+              action: withdrawAction,
               ...page('Withdraw', 'App'),
             },
             {
