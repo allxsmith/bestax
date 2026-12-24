@@ -18,6 +18,7 @@ import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useFocusWithin } from '../helpers/useFocusWithin';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useFormReset } from '../helpers/useFormReset';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { ColorSwatch } from '../elements/ColorSwatch';
 import {
@@ -823,6 +824,9 @@ export const ColorPickerInput = forwardRef<
   // What's been typed and not yet committed, or null while the field
   // shows the value.
   const [draft, setDraft] = useState<string | null>(null);
+  // A reset of the form drops what was typed, as it does a native field's.
+  const valueRef = useRef<HTMLInputElement>(null);
+  useFormReset(valueRef, () => setDraft(null));
   const invalid = draft !== null && !parseColor(draft);
   const inputClass = usePrefixedClassNames('input', {
     'is-small': true,
@@ -861,6 +865,7 @@ export const ColorPickerInput = forwardRef<
     >
       <ColorSwatch color={text} className={previewClass} aria-hidden="true" />
       <input
+        ref={valueRef}
         type="text"
         className={inputClass}
         value={draft ?? text}
@@ -933,7 +938,12 @@ export interface ColorPickerProps
    * thumbs, and a gray or black keeps the hue and saturation the user had.
    */
   value?: string | undefined;
-  /** The color to start with, uncontrolled. Black without one. */
+  /**
+   * The color to start with, uncontrolled. Black without one. A reset of the
+   * control's form puts the value back to this and calls `onChange` with it. A
+   * `value` you hold is left as it is, and `onChange` isn't called. A reset
+   * doesn't call `onChangeEnd`.
+   */
   defaultValue?: string | undefined;
   /**
    * Called with the color, in `format`, as it changes: on every step of a
@@ -1078,6 +1088,8 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
       props['aria-describedby']
     );
 
+    const pickerRef = useRef<HTMLDivElement>(null);
+    const setPickerRef = useMergedRef(pickerRef, ref);
     const context = useColorPicker({
       value,
       defaultValue,
@@ -1089,11 +1101,12 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
       swatches,
       eyeDropper,
       labels,
+      formRef: pickerRef,
     });
 
     const picker = (
       <div
-        ref={ref}
+        ref={setPickerRef}
         className={classNames(pickerClass, bulmaHelperClasses, className)}
         role="group"
         aria-labelledby={ariaLabelledBy}

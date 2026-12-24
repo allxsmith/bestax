@@ -87,10 +87,6 @@ const ISSUES = {
     title: 'a disabled DateRangeInput still posts, as documented (next major)',
     shows: /^disabled, it posts/,
   },
-  2920: {
-    title: "a form reset doesn't restore a control that keeps its own value",
-    shows: /reset/,
-  },
   2922: {
     title: 'a disabled inline picker still posts, as documented (next major)',
     shows: /^disabled, it posts/,
@@ -502,7 +498,7 @@ const pickers = (
       },
       clear: { drive: selectAllAndDelete, to: null },
       posts: [['f', shown[kind]]],
-      known: { empty: gap(2927), reset: gap(2920) },
+      known: { empty: gap(2927) },
     },
     {
       ...base('native'),
@@ -513,7 +509,6 @@ const pickers = (
       },
       clear: { drive: () => pickNative(0, ''), to: null },
       posts: [['f', iso[kind]]],
-      known: { reset: gap(2920) },
     },
     {
       ...base('inline'),
@@ -526,7 +521,6 @@ const pickers = (
       known: {
         ref: gap(2949),
         empty: na('inlineNoField'),
-        reset: gap(2920),
         disabled: gap(2922),
       },
     },
@@ -563,7 +557,6 @@ const ranges = (
     ] as [string, string][],
   });
   const shared = {
-    reset: gap(2920),
     disabled: gap(1531),
   };
   return [
@@ -642,7 +635,6 @@ const rows: Row[] = [
     change: { shape: 'value', drive: typeIn('3'), to: '123' },
     clear: { drive: emptyField(), to: '' },
     posts: [['f', '12']],
-    known: { reset: gap(2920) },
   },
   {
     control: 'Autocomplete',
@@ -671,7 +663,6 @@ const rows: Row[] = [
     known: {
       change: gap(2929),
       empty: gap(2929),
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -712,8 +703,6 @@ const rows: Row[] = [
     clear: { drive: press(field), to: [] },
     posts: [['f', 'a']],
     known: {
-      // The boxes go back, and the group's own state brings the change back.
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   })),
@@ -743,7 +732,6 @@ const rows: Row[] = [
     postsUnnamed: true,
     known: {
       empty: na('neverUnpicked'),
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   })),
@@ -816,7 +804,6 @@ const rows: Row[] = [
     clear: { drive: retype(''), to: null },
     posts: [['f', 'Apple']],
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -840,7 +827,6 @@ const rows: Row[] = [
     },
     posts: [['f', 'Apple']],
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -926,7 +912,7 @@ const rows: Row[] = [
       to: 6,
     },
     posts: [['f', '5']],
-    known: { empty: na('noEmptyValue'), reset: gap(2920) },
+    known: { empty: na('noEmptyValue') },
   },
   {
     control: 'Numberinput',
@@ -945,9 +931,7 @@ const rows: Row[] = [
     },
     clear: { drive: retype(''), to: null },
     posts: [['f', '5']],
-    known: {
-      reset: gap(2920),
-    },
+    known: {},
   },
   {
     control: 'Slider',
@@ -959,7 +943,6 @@ const rows: Row[] = [
     posts: [['f', '30']],
     known: {
       empty: na('noEmptyValue'),
-      reset: gap(2920),
       readOnly: na('nativeReadOnly'),
     },
   },
@@ -982,7 +965,6 @@ const rows: Row[] = [
     invalid: () => screen.getAllByRole('slider'),
     known: {
       empty: na('noEmptyValue'),
-      reset: gap(2920),
       readOnly: na('nativeReadOnly'),
     },
   },
@@ -1002,7 +984,6 @@ const rows: Row[] = [
     posts: [['f', '09:30']],
     moveInside: user => user.keyboard('{ArrowRight}'),
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -1021,7 +1002,6 @@ const rows: Row[] = [
     // A pressed star takes focus from the group, the one tab stop.
     moveInside: press(() => screen.getAllByRole('radio')[1]!),
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -1103,7 +1083,6 @@ const rows: Row[] = [
     moveInside: press(() =>
       screen.getByRole('button', { name: 'Choose color' })
     ),
-    known: { reset: gap(2920) },
   })),
   {
     control: 'ColorPicker',
@@ -1120,7 +1099,6 @@ const rows: Row[] = [
     posts: [['f', '#ff0000']],
     known: {
       empty: na('noEmptyValue'),
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -1136,7 +1114,6 @@ const rows: Row[] = [
     },
     posts: [['f', 'a']],
     known: {
-      reset: gap(2920),
       readOnly: na('ownReadonly'),
     },
   },

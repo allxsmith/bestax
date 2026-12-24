@@ -15,6 +15,7 @@ import { useIsHydrated } from '../helpers/useIsHydrated';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { flattenChildren } from '../helpers/flattenChildren';
 import { warnOnce } from '../helpers/devWarnings';
 import { useLocaleMatcher } from '../helpers/localeFormat';
@@ -262,7 +263,11 @@ export interface ComboboxSingleDataProps extends ComboboxDataBaseProps {
    * A field emptied and left like that clears the value.
    */
   value?: string | null | undefined;
-  /** The value to start with when uncontrolled, with `data`. */
+  /**
+   * The value to start with when uncontrolled, with `data`. A reset of the
+   * control's form puts the value back to this and calls `onChange` with it. A
+   * `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: string | null | undefined;
   /**
    * Called with the new value, with `data`, when a pick, a tag's button or
@@ -289,7 +294,11 @@ export interface ComboboxMultipleDataProps extends ComboboxDataBaseProps {
   multiple: true;
   /** The values, controlled: the picked items' `value`s. */
   value?: string[] | undefined;
-  /** The values to start with when uncontrolled. */
+  /**
+   * The values to start with when uncontrolled. A reset of the control's form
+   * puts the value back to this and calls `onChange` with it. A `value` you
+   * hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: string[] | undefined;
   /** Called with the new array when a pick or a tag's button changes it. */
   onChange?: ((value: string[]) => void) | undefined;
@@ -1265,6 +1274,20 @@ const ComboboxFromData = forwardRef<HTMLDivElement, ComboboxDataProps>(
         : labelOf(item).toLowerCase().includes(term)
     );
     const inputRef = useRef<HTMLInputElement>(null);
+
+    // A reset of the form puts the picks back to `defaultValue` and drops
+    // what was typed. Held picks stay as their owner has them.
+    useFormReset(inputRef, () => {
+      setQuery(null);
+      if (controlled) return;
+      const back = asList(defaultValue);
+      if (
+        back.length !== picked.length ||
+        back.some((pick, i) => pick !== picked[i])
+      ) {
+        change(back);
+      }
+    });
 
     const select = (pick: string) => {
       onSelect?.(pick);

@@ -1,8 +1,10 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useRef } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { viewportCountStyle, wholeCount } from '../helpers/viewportCounts';
 import {
   SegmentedControl,
@@ -92,7 +94,11 @@ export interface TimeGridProps
    * is nothing picked. The same type `TimeInput` takes, so the two swap.
    */
   value?: Date | null | undefined;
-  /** The time picked to begin with, when the grid holds its own state. */
+  /**
+   * The time picked to begin with, when the grid holds its own state. A reset
+   * of the control's form puts the value back to this and calls `onChange`
+   * with it. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: Date | null | undefined;
   /**
    * Called with the picked time: the slot's time of day on the date `value`
@@ -339,6 +345,20 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       onChange?.(next);
     };
 
+    // A reset of the form puts the time back to `defaultValue`. A held value
+    // stays as its owner has it.
+    const groupRef = useRef<HTMLDivElement>(null);
+    const setGroupRef = useMergedRef(groupRef, ref);
+    useFormReset(
+      groupRef,
+      () => {
+        if (controlledValue !== undefined) return;
+        const back = defaultValue ?? null;
+        if (back?.getTime() !== held?.getTime()) commit(back);
+      },
+      { form }
+    );
+
     // A slot's time on the date the value holds, or on today's.
     const dateFor = (seconds: number) =>
       setTimeOfDay(value ?? new Date(), timeParts(seconds));
@@ -455,7 +475,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
           {...localeScope.rootAttrs}
           {...props}
           {...focusWithin}
-          ref={ref}
+          ref={setGroupRef}
           aria-label={props['aria-label'] || (named ? undefined : t.chooseTime)}
           aria-describedby={describedBy}
           aria-disabled={disabled || undefined}

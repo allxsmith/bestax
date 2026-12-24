@@ -12,6 +12,7 @@ import { useConfig, useIconLibrary } from '../helpers/Config';
 import { DeleteTarget } from '../helpers/deleteTarget';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { getActiveElementInTree, isEventInside } from '../helpers/shadowDom';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import {
@@ -104,7 +105,11 @@ export interface TaginputProps
   id?: React.HTMLAttributes<HTMLElement>['id'];
   /** The current tags (controlled). */
   value?: TaginputTag[] | undefined;
-  /** Default tags (uncontrolled). */
+  /**
+   * Default tags (uncontrolled). A reset of the control's form puts the value
+   * back to this and calls `onChange` with it. A `value` you hold is left as
+   * it is, and `onChange` isn't called.
+   */
   defaultValue?: TaginputTag[] | undefined;
   /**
    * Autocomplete suggestions. With `data` set, even to an empty array, the
@@ -436,6 +441,23 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
         onChange?.(newTags);
       },
       [controlledValue, onChange]
+    );
+
+    // A reset of the form puts the tags back to `defaultValue` and drops what
+    // was typed toward the next one. Held tags stay as their owner has them.
+    // Tags are compared by what they hold, since a `defaultValue` written
+    // inline is new objects on each render.
+    useFormReset(
+      containerRef,
+      () => {
+        setInputValue('');
+        if (controlledValue !== undefined) return;
+        setInternalTags(defaultValue);
+        if (JSON.stringify(defaultValue) !== JSON.stringify(tags)) {
+          onChange?.(defaultValue);
+        }
+      },
+      { form }
     );
 
     // Add tags from text typed, pasted or picked from the list. Each one is

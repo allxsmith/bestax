@@ -11,6 +11,7 @@ import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -122,7 +123,11 @@ export interface DateInputBaseProps
    * there.
    */
   value?: Date | null | undefined;
-  /** Initial date for uncontrolled usage. */
+  /**
+   * Initial date for uncontrolled usage. A reset of the control's form puts
+   * the value back to this and calls `onChange` with it. A `value` you hold is
+   * left as it is, and `onChange` isn't called.
+   */
   defaultValue?: Date | null | undefined;
   /**
    * Fired when the value changes. A day picked in the calendar, by click or
@@ -584,6 +589,26 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         firstDayOfWeek,
         focusOn,
       ]
+    );
+
+    // A reset of the form puts the value back to `defaultValue` and drops text
+    // that was typed and not committed. A held value stays as its owner has it.
+    useFormReset(
+      containerRef,
+      () => {
+        setText(value ? formatValue(value, resolvedFormat, locale) : '');
+        if (controlledValue !== undefined) return;
+        // By the period each falls in, since a commit keeps its first day.
+        const back = defaultValue ?? null;
+        const periodOf = (date: Date | null) =>
+          date &&
+          (isDayGranularity
+            ? date
+            : startOfPeriod(date, granularity, firstDayOfWeek)
+          ).getTime();
+        if (periodOf(back) !== periodOf(value)) commitValue(back);
+      },
+      { otherRef: inputRef }
     );
 
     // The day, week, month, quarter or year containing `min` stays

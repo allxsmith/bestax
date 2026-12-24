@@ -11,6 +11,7 @@ import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -107,7 +108,11 @@ export interface DateRangeInputBaseProps
    * text in a blur handler. Go by the `value` you hold there.
    */
   value?: DateRangeValue | undefined;
-  /** Initial range for uncontrolled usage. */
+  /**
+   * Initial range for uncontrolled usage. A reset of the control's form puts
+   * the value back to this and calls `onChange` with it. A `value` you hold is
+   * left as it is, and `onChange` isn't called.
+   */
   defaultValue?: DateRangeValue | undefined;
   /**
    * Fired when the range changes, with the start first. Typing commits one
@@ -684,6 +689,28 @@ export const DateRangeInputBase = forwardRef<
     },
     [setOwnRange, onChange]
   );
+
+  // A reset of the form puts the range back to `defaultValue` and drops text
+  // that was typed and not committed. A held range stays as its owner has it.
+  useFormReset(containerRef, () => {
+    setStartText(start ? formatValue(start, resolvedFormat, locale) : '');
+    setEndText(end ? formatValue(end, resolvedFormat, locale) : '');
+    if (controlledValue !== undefined) return;
+    const back = defaultValue ?? EMPTY_RANGE;
+    // Against each period's first day, which is what the range shows.
+    const startOf = (date: Date | null) =>
+      date &&
+      (isDayGranularity
+        ? date
+        : startOfPeriod(date, granularity, firstDayOfWeek)
+      ).getTime();
+    if (
+      startOf(back[0]) !== (start?.getTime() ?? null) ||
+      startOf(back[1]) !== (end?.getTime() ?? null)
+    ) {
+      commitRange(back);
+    }
+  });
 
   const constraints = useMemo(
     () => ({ shouldDisableDate, unselectableDates }),

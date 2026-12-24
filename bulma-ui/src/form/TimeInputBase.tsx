@@ -11,6 +11,7 @@ import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -103,7 +104,11 @@ export interface TimeInputBaseProps
    * there.
    */
   value?: Date | null | undefined;
-  /** Initial value for uncontrolled usage. */
+  /**
+   * Initial value for uncontrolled usage. A reset of the control's form puts
+   * the value back to this and calls `onChange` with it. A `value` you hold is
+   * left as it is, and `onChange` isn't called.
+   */
   defaultValue?: Date | null | undefined;
   /** Fired when the value changes. */
   onChange?: ((d: Date | null) => void) | undefined;
@@ -457,6 +462,19 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
         onChange?.(next);
       },
       [setOwnValue, onChange]
+    );
+
+    // A reset of the form puts the value back to `defaultValue` and drops text
+    // that was typed and not committed. A held value stays as its owner has it.
+    useFormReset(
+      containerRef,
+      () => {
+        setText(value ? formatTime(value, defaultFormat, locale) : '');
+        if (controlledValue !== undefined) return;
+        const back = defaultValue ?? null;
+        if (back?.getTime() !== value?.getTime()) commitValue(back);
+      },
+      { otherRef: inputRef }
     );
 
     // An empty field starts from today, at the whole minute or second the

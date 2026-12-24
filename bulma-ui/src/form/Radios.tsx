@@ -3,11 +3,15 @@ import React, {
   useCallback,
   useId,
   useMemo,
+  useReducer,
+  useRef,
   useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
+import { useMergedRef } from '../helpers/mergeRefs';
+import { useFormReset } from '../helpers/useFormReset';
 import {
   useInsideField,
   useInsideControl,
@@ -63,7 +67,14 @@ export interface RadiosProps
   name?: string | undefined;
   /** Currently-selected value (controlled mode). */
   value?: string | undefined;
-  /** Initial selected value (uncontrolled mode). */
+  /**
+   * Initial selected value (uncontrolled mode). A reset of the group's form
+   * puts the choice back to this and calls `onChange` with it. With no
+   * `defaultValue` the radios go back to their own `defaultChecked`, and
+   * `onChange`, which takes a radio's value, isn't called unless a radio is
+   * picked again. A `value` you hold is left as it is, and `onChange` isn't
+   * called.
+   */
   defaultValue?: string | undefined;
   /**
    * Fires when the selection changes; receives the value picked. Passed
@@ -249,6 +260,29 @@ const RadiosComponent = forwardRef<
     const generatedName = useId();
     const groupName = name ?? generatedName;
 
+    // A reset of the form puts the choice back. The browser has by then put
+    // each radio back to how it rendered first, so the group goes back to
+    // `defaultValue`, and a group with none to holding no value, where the
+    // radios show their own `defaultChecked`. `onChange` takes a radio's
+    // value, so it's called only when the reset lands on one. A held value
+    // stays as its owner has it. Rendering again puts the radios back in step
+    // with the value either way.
+    const boxRef = useRef<HTMLDivElement | HTMLFieldSetElement>(null);
+    const groupRef = useMergedRef<HTMLDivElement | HTMLFieldSetElement>(
+      boxRef,
+      ref
+    );
+    const [resets, renderAgain] = useReducer((count: number) => count + 1, 0);
+    useFormReset(boxRef, () => {
+      if (!groupActive) return;
+      renderAgain();
+      if (isControlled) return;
+      setInternalValue(defaultValue);
+      if (typeof defaultValue === 'string' && defaultValue !== internalValue) {
+        onChange?.(defaultValue);
+      }
+    });
+
     const ctx = useMemo<RadiosGroupContextValue>(
       () => ({
         name: groupName,
@@ -256,7 +290,16 @@ const RadiosComponent = forwardRef<
           ? { value: currentValue, onChange: handleChange, pickWithoutValue }
           : {}),
       }),
-      [groupName, groupActive, currentValue, handleChange, pickWithoutValue]
+      // A new context after a reset, so every radio renders again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `resets`
+      [
+        groupName,
+        groupActive,
+        currentValue,
+        handleChange,
+        pickWithoutValue,
+        resets,
+      ]
     );
 
     // The group's own attributes, which go on the group element: the box of
@@ -279,11 +322,13 @@ const RadiosComponent = forwardRef<
     // ARIA in HTML allows `radiogroup` on a fieldset, so it keeps the role.
     const Group = asFieldset ? 'fieldset' : 'div';
     const radiosElement = fieldsetField ? (
-      <div className={wrapperClass}>{choices}</div>
+      <div ref={boxRef as React.Ref<HTMLDivElement>} className={wrapperClass}>
+        {choices}
+      </div>
     ) : (
       <Group
         // One ref for either element: the caller's holds whichever renders.
-        ref={ref as React.Ref<HTMLDivElement & HTMLFieldSetElement>}
+        ref={groupRef as React.Ref<HTMLDivElement & HTMLFieldSetElement>}
         className={wrapperClass}
         role="radiogroup"
         aria-labelledby={ariaLabelledBy}
