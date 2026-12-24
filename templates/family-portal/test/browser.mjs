@@ -2,8 +2,9 @@
  * The family portal in Chromium against a build of the project, by
  * docs/scripts/part-browser-test.mjs (`browser-test family-portal`), signed
  * in as the demo's first account: each page fits the window and cuts no
- * table, the switch shows the other child, an absence is reported, a message
- * is read and answered, homework is handed in, and the slip is signed.
+ * table, the child picked holds from page to page, a reset says so, an absence
+ * is reported, a message is read and answered, homework is handed in, and the
+ * slip is signed.
  *
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
  * WebKit too.
@@ -139,12 +140,60 @@ const SCENARIOS = {
       /child=mila/.test(page.url()),
       page.url()
     );
+    const goTo = async name => {
+      await page
+        .getByRole('link', { name: new RegExp(`^${name}`) })
+        .first()
+        .click();
+      await page.getByRole('heading', { level: 1, name }).waitFor();
+    };
+    const picked = name =>
+      shows(
+        page
+          .getByRole('radiogroup', { name: 'Show', exact: true })
+          .getByRole('radio', { name, checked: true })
+      );
+    await goTo('Progress');
+    expect('the child picked holds on the next page', await picked('Mila'));
+    await goTo('Homework');
+    expect('and on the one after', await picked('Mila'));
+    await page.reload();
+    expect('and through a reload', await picked('Mila'));
+    await page.getByRole('radio', { name: 'Ollie' }).click();
+    await goTo('Timetable');
+    expect('and so does picking the first again', await picked('Ollie'));
+    await open(page, app, '/app/timetable?child=mila');
+    expect('an address that names a child wins', await picked('Mila'));
+    await open(page, app, '/app/homework/diorama');
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Homework', exact: true })
+      .click();
+    expect(
+      'homework leads back to the list of its own child',
+      await picked('Ollie')
+    );
     await open(page, app, '/app/homework');
     expect(
       'a family can’t move homework',
       (await page.getByRole('button', { name: /^Actions for/ }).count()) === 0
     );
     await page.context().close();
+  },
+
+  async reset({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app');
+      if (width < 1024)
+        await page.getByRole('button', { name: /navigation|menu/i }).click();
+      await page.getByRole('button', { name: 'Reset the data' }).click();
+      const said = page
+        .getByRole('alert')
+        .filter({ hasText: 'The data is back as it started.' });
+      expect(`a reset says it’s done, ${width}`, await shows(said));
+      await page.context().close();
+    }
   },
 
   async absence({ browser, app, expect }) {
@@ -154,6 +203,10 @@ const SCENARIOS = {
     const form = page.getByRole('dialog');
     await form.getByRole('button', { name: 'Send to the office' }).click();
     expect('an absence asks who', await shows(form.getByRole('alert')));
+    expect(
+      'and says so beside the names',
+      await shows(form.getByText('Pick who’s away.'))
+    );
     await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
     const day = form.getByLabel('Day', { exact: true });
     await day.click();
@@ -187,6 +240,24 @@ const SCENARIOS = {
       )
     );
     await page.getByRole('button', { name: 'Message a teacher' }).click();
+    // A stop by the browser's own check never reaches the form.
+    await form.getByRole('button', { name: 'Send', exact: true }).click();
+    expect(
+      'an empty message says what it needs beside each field',
+      (await shows(form.getByText('Say in a few words what it’s about.'))) &&
+        (await shows(form.getByText('Write a few words first.')))
+    );
+    expect(
+      'and marks each for a screen reader',
+      (await form.locator('[aria-invalid="true"]').count()) === 2
+    );
+    expect(
+      'and takes focus to the count of them',
+      (await shows(form.getByRole('alert'))) &&
+        (await form
+          .getByRole('alert')
+          .evaluate(node => node === document.activeElement))
+    );
     await form.getByLabel('Subject').fill('Concert shoes');
     await form.getByLabel('Message').fill('Are sneakers all right?');
     await form.getByRole('button', { name: 'Send', exact: true }).click();
@@ -219,6 +290,23 @@ const SCENARIOS = {
   },
 
   async calendar({ browser, app, expect }) {
+    const phone = await signedIn(browser, app, 320);
+    await open(phone, app, '/app/calendar');
+    const out = await phone
+      .getByRole('list', { name: 'December 2026' })
+      .getByRole('listitem')
+      .evaluateAll(all =>
+        all
+          .filter(one => {
+            const card = one.firstElementChild.getBoundingClientRect();
+            return [...one.querySelectorAll('.tag')].some(
+              tag => tag.getBoundingClientRect().right > card.right
+            );
+          })
+          .map(one => one.textContent)
+      );
+    expect('each event’s tag stays in its card, 320', !out.length, out);
+    await phone.context().close();
     const page = await signedIn(browser, app, 1280);
     await open(page, app, '/app/calendar');
     const [file] = await Promise.all([
@@ -344,6 +432,10 @@ const SCENARIOS = {
     expect(
       'and takes focus there',
       await alert.evaluate(node => node === document.activeElement)
+    );
+    expect(
+      'and marks the two fields to type in for a screen reader',
+      (await page.locator('main input[aria-invalid="true"]').count()) === 2
     );
     const gap = await alert.evaluate(
       node =>

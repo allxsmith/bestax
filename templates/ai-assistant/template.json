@@ -26,7 +26,8 @@
     "faq",
     "pricing",
     "call-to-action",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["lighthouse"],
   "dependencies": {

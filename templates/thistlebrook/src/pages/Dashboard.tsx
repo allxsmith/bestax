@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useLoaderData, useLocation } from 'react-router';
+import { useState } from 'react';
+import { Link, useLoaderData } from 'react-router';
 import {
   Block,
   Button,
@@ -48,11 +48,6 @@ const RANGES = [
 export function Dashboard() {
   const data = useLoaderData<typeof dashboardLoader>();
   const session = useSession();
-  const { hash, key } = useLocation();
-  // The search's payments land on their row.
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
   const { card } = data;
   const first = session?.user.name.split(' ')[0];
   return (

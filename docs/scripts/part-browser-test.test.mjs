@@ -17,6 +17,7 @@ import {
   runFailed,
   summary,
   templatesWithBrowserTests,
+  withCheckedWebkit,
 } from './part-browser-test.mjs';
 import { Failure } from './template-build.mjs';
 
@@ -190,5 +191,60 @@ describe('the results', () => {
     expect(runFailed({ passed: 3, failed: 0 })).toBe(false);
     expect(runFailed({ passed: 3, failed: 1 })).toBe(true);
     expect(runFailed({ passed: 0, failed: 0 })).toBe(true);
+  });
+});
+
+describe('the WebKit it hands a test', () => {
+  // A stand-in for Playwright whose WebKit gets a press where `lands` says.
+  function fake(lands) {
+    const state = { closed: 0, pressed: null, launched: [] };
+    let point;
+    const page = {
+      evaluate: async () => state.pressed,
+      waitForTimeout: async () => {},
+      mouse: {
+        move: async (x, y) => (point = { x, y }),
+        down: async () => (state.pressed = lands(point)),
+        up: async () => {},
+      },
+    };
+    const browser = {
+      newContext: async () => ({
+        newPage: async () => page,
+        close: async () => {},
+      }),
+      close: async () => (state.closed += 1),
+    };
+    const type = {
+      executablePath: () => '/webkit',
+      launch: async options => {
+        state.launched.push(options);
+        return browser;
+      },
+    };
+    return { state, browser, playwright: { chromium: {}, webkit: type } };
+  }
+
+  it('is the browser as launched when a press lands where it was aimed', async () => {
+    const { state, browser, playwright } = fake(point => point);
+    const checked = withCheckedWebkit(playwright);
+    expect(await checked.webkit.launch({ slowMo: 1 })).toBe(browser);
+    expect(state).toMatchObject({ closed: 0, launched: [{ slowMo: 1 }] });
+    expect(checked.webkit.executablePath()).toBe('/webkit');
+    expect(checked.chromium).toBe(playwright.chromium);
+  });
+
+  it('fails with the reason, and closes it, when a press lands elsewhere', async () => {
+    const off = fake(({ x, y }) => ({ x: x - 1200, y: y + 1085 }));
+    await expect(
+      withCheckedWebkit(off.playwright).webkit.launch()
+    ).rejects.toThrow(/landed at -1000,1235.*lock screen/);
+    expect(off.state.closed).toBe(1);
+
+    const lost = fake(() => null);
+    await expect(
+      withCheckedWebkit(lost.playwright).webkit.launch()
+    ).rejects.toThrow(Failure);
+    expect(lost.state.closed).toBe(1);
   });
 });

@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Block, DateInput } from '@allxsmith/bestax-bulma';
+import { useRef, useState } from 'react';
+import { Block, DateInput, StatusRegion } from '@allxsmith/bestax-bulma';
+import type { FormProblem } from '../blocks/inquiry-form';
 
 /** The `format` that shows a day as `MM/DD/YYYY`, in `en-US`. */
 const FORMAT: Intl.DateTimeFormatOptions = {
@@ -54,6 +55,13 @@ export function dayProblem(value: string) {
   return undefined;
 }
 
+/** What the field says aloud, with a new `id` each time. */
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 interface DayFieldProps {
   id: string;
   label: string;
@@ -62,8 +70,8 @@ interface DayFieldProps {
   /** The day as `YYYY-MM-DD`, or empty. */
   value: string;
   onChange: (value: string) => void;
-  /** Whether the form found something wrong with it. */
-  isWrong?: boolean;
+  /** What the form found wrong when it was last sent, this field or others. */
+  problems: FormProblem[];
 }
 
 /**
@@ -77,20 +85,33 @@ export function DayField({
   icon,
   value,
   onChange,
-  isWrong = false,
+  problems,
 }: DayFieldProps) {
+  const isWrong = problems.some(({ field }) => field === id);
   const [typing, setTyping] = useState(false);
   // Whether something was typed as focus last left the field, so a day that
   // isn't one is named without waiting for the form.
   const [typed, setTyped] = useState(false);
   // Read from the day as it is now, so a new one clears the last one's.
   const problem = isWrong || typed ? dayProblem(value) : undefined;
+  // Why a day was refused, said as the field is left, since the focus has gone
+  // by then. Each new list of problems takes the focus and gives the reason
+  // itself, so it clears this.
+  const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
+  const [heard, setHeard] = useState(problems);
+  if (problems !== heard) {
+    setHeard(problems);
+    setSaid([]);
+  }
   // The field itself doesn't read its text when focus goes to the calendar's
   // button, so it's read here.
   const read = (text: string) => {
     const day = isoOf(parseDay(text));
     if (day !== value) onChange(day);
     setTyped(text.trim() !== '');
+    const why = text.trim() ? dayProblem(day) : undefined;
+    setSaid(why ? [{ id: String(++linesRef.current), text: why }] : []);
   };
   return (
     // An Intl format makes the field plain text, read whole as it's left. The
@@ -122,7 +143,10 @@ export function DayField({
         openOnFocus={false}
         min={typing ? undefined : (parseDay(dayFromNow(0)) ?? undefined)}
         value={parseDay(value)}
-        onChange={day => onChange(isoOf(day))}
+        onChange={day => {
+          setSaid([]);
+          onChange(isoOf(day));
+        }}
         // Always a line here: one that came as the field is left would move the
         // form's button out from under the click that left it.
         message={problem ?? 'Today or later.'}
@@ -130,6 +154,7 @@ export function DayField({
         color={problem ? 'danger' : undefined}
         aria-invalid={problem ? true : undefined}
       />
+      <StatusRegion items={said} describe={sayText} />
     </Block>
   );
 }

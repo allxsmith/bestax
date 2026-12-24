@@ -74,6 +74,29 @@ npm view @allxsmith/bestax-bulma versions
 
 To install a specific version, append `@<version>` to the package name (e.g. `pnpm add @allxsmith/bestax-bulma@<version>`).
 
+### Packages Built on Bestax
+
+Some of bestax comes in packages of its own, which you add beside bestax-bulma when your app needs
+them.
+
+For a form with validation, add `@allxsmith/bestax-forms`. It binds React Hook Form to
+bestax-bulma's form controls. Install it with React Hook Form, which it takes from your app, and
+the validator you write schemas with, zod here:
+
+<PackageManagerTabs>
+
+```bash
+pnpm add @allxsmith/bestax-forms react-hook-form zod
+```
+
+</PackageManagerTabs>
+
+It has no stylesheet to import. The [Forms guide](/docs/guides/library/forms) builds a first form
+with it.
+
+The [Charts guide](/docs/guides/library/charts) and the [AI kit guide](/docs/guides/library/ai)
+give the install steps for `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai`.
+
 ---
 
 ## Bulma CSS Setup

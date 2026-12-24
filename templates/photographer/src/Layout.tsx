@@ -1,6 +1,7 @@
-import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { Letters } from './composites/Letters';
 import { Navbar, Wordmark } from './composites/Navbar';
@@ -49,7 +50,7 @@ export function Layout() {
         ]}
         copyright="© 2026 Ines Halloran, an invented photographer. Every picture here is an illustration made for this template."
       />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

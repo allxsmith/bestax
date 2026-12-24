@@ -2,7 +2,7 @@
 // sums, and the dialog that asks before anything is placed. The dialog keeps
 // the price it opened with, and the order is filled at that price, so what it
 // says is what happens.
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Block,
@@ -38,6 +38,8 @@ import {
 } from '../data/orders.ts';
 import { titleOf, count, percent, play, price, sideName } from './format.ts';
 import { InSide, OutcomeTile, TopicTile, YesNo } from './marks.tsx';
+import { StartOver } from './StartOver.tsx';
+import { useNextFocus } from './useNextFocus.ts';
 import { useSay } from './useSay.tsx';
 
 const TYPES = ['Market', 'Limit'] as const;
@@ -166,6 +168,8 @@ export function Ticket({
   const signUp = useSignIn('sign-up');
   const [say, said] = useSay();
   const [asked, setAsked] = useState<Asked>();
+  const ticketRef = useRef<HTMLDivElement>(null);
+  const focusNext = useNextFocus();
   // Whether the amount was sent empty, which isn't wrong until then.
   const [sentEmpty, setSentEmpty] = useState(false);
   const { action, type, side, outcome, amount, limit } = draft;
@@ -223,7 +227,7 @@ export function Ticket({
   const verb = buying ? 'Buy' : 'Sell';
 
   return (
-    <>
+    <div ref={ticketRef}>
       <OrderTicket
         label={`Trade: ${market.title}`}
         side={action}
@@ -309,7 +313,20 @@ export function Ticket({
         </Block>
       </OrderTicket>
       {said}
-      {over && <StartOver say={say} />}
+      {over && (
+        <OutOfMoney
+          say={say}
+          onStart={() =>
+            focusNext(() =>
+              ticketRef.current?.querySelector('.start-over')
+                ? undefined
+                : ticketRef.current?.querySelector<HTMLElement>(
+                    'input[inputmode="decimal"]'
+                  )
+            )
+          }
+        />
+      )}
       {asked && (
         <Confirm
           asked={asked}
@@ -322,29 +339,49 @@ export function Ticket({
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 
 /** Under a ticket that asks for more than there is: the balance, put back. */
-function StartOver({ say }: { say: (text: string) => void }) {
+function OutOfMoney({
+  say,
+  onStart,
+}: {
+  say: (text: string) => void;
+  /** It has been asked for, and will take this off the page if it's enough. */
+  onStart: () => void;
+}) {
   const { busy, error, run } = useChange();
+  const [asking, setAsking] = useState(false);
   const startOver = async () => {
+    onStart();
     if (await run(() => marketApi.reset(true))) {
       say('Started over. Your play balance is $1,000.00.');
     }
   };
   return (
-    <Paragraph textSize="7" mt="3" textAlign="centered">
-      {error ? <Span role="alert">{error} </Span> : 'Out of play money? '}
-      <LinkButton
-        type="button"
-        disabled={busy}
-        onClick={() => void startOver()}
-      >
-        Start over with $1,000.00
-      </LinkButton>
-    </Paragraph>
+    <>
+      <Paragraph textSize="7" mt="3" textAlign="centered">
+        {error ? <Span role="alert">{error} </Span> : 'Out of play money? '}
+        <LinkButton
+          type="button"
+          className="start-over"
+          // `disabled` would take the focus off it.
+          aria-disabled={busy || undefined}
+          onClick={() => {
+            if (!busy) setAsking(true);
+          }}
+        >
+          Start over with $1,000.00
+        </LinkButton>
+      </Paragraph>
+      <StartOver
+        asking={asking}
+        onClose={() => setAsking(false)}
+        onStart={() => void startOver()}
+      />
+    </>
   );
 }
 
@@ -400,7 +437,7 @@ function Confirm({
   return (
     <Modal
       active
-      // The rail the ticket sits in has a z-index of its own.
+      // The rail the ticket sits in is sticky, so a layer of its own.
       portal
       type="card"
       onClose={onClose}

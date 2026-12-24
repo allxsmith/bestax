@@ -1,5 +1,6 @@
 import { Block, Link, Paragraph, Select } from '@allxsmith/bestax-bulma';
 
+/** Under the form: the links, each to give an href once its page is there, and the language. */
 function AccountLinks() {
   return (
     <>
@@ -10,8 +11,8 @@ function AccountLinks() {
         mb="2"
         className="on-scene"
       >
-        <Link href="#">Sign up</Link> · <Link href="#">Forgot password</Link> ·{' '}
-        <Link href="#">Need help?</Link>
+        <Link>Sign up</Link> · <Link>Forgot password</Link> ·{' '}
+        <Link>Need help?</Link>
       </Paragraph>
       {/* As in the original, picking a language changes nothing yet. */}
       <Block textAlign="centered">

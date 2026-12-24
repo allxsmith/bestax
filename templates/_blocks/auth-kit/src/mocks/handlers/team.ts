@@ -1,7 +1,8 @@
 import { http, HttpResponse } from 'msw/http';
 import type { Role } from '../../api/auth.ts';
-import { authConfig } from '../../config.ts';
-import { db, holdKey, type EmailHold } from '../db.ts';
+import { authConfig, teamName } from '../../config.ts';
+import { db } from '../db.ts';
+import { ACCOUNT_STORES, deleteAccount } from '../deleteAccount.ts';
 import {
   body,
   clearCookie,
@@ -10,6 +11,7 @@ import {
   logEvent,
   passkeyState,
   publicUser,
+  removedKey,
   send,
   SESSION_COOKIE,
   sessionLive,
@@ -100,6 +102,51 @@ export const teamHandlers = [
     return HttpResponse.json({ member: publicUser({ ...target!, role }) });
   }),
 
+  // An owner takes someone else off the team: their account goes, as if they
+  // had deleted it themselves, and so do the invitations they sent. Each
+  // session it had leaves a note behind, so its next request can say why it
+  // ended. The actor is an owner, read in the change's own transaction, and
+  // never the one who goes, so the team keeps an owner.
+  http.post('/api/team/remove', async ({ request, cookies }) => {
+    const current = await currentSession(cookies);
+    if (!current) return signedOut();
+    const { user } = current;
+    const id = text((await body(request)).id);
+    if (id === user.id)
+      return fail(
+        400,
+        'self',
+        'You can’t remove yourself. Delete your account in the security center instead.'
+      );
+    const tx = (await db()).transaction([...ACCOUNT_STORES], 'readwrite');
+    const users = tx.objectStore('users');
+    const actor = await users.get(user.id);
+    const target = id ? await users.get(id) : undefined;
+    // Personal accounts are nobody's to remove: they're on no team.
+    const allowed = actor?.role === 'owner' && !authConfig.personalAccounts;
+    if (allowed && target) {
+      const sessions = tx.objectStore('sessions').index('userId');
+      for (const session of await sessions.getAll(target.id))
+        await tx
+          .objectStore('meta')
+          .put({ key: removedKey(session.id), value: session.expiresAt });
+      await deleteAccount(tx, target.id);
+    }
+    await tx.done;
+    if (!allowed)
+      return fail(403, 'forbidden', 'Only an owner removes someone.');
+    if (!target)
+      return fail(404, 'no_member', 'That person isn’t on the team.');
+    await send({
+      channel: 'email',
+      to: target.email,
+      subject: `You're no longer on ${teamName()}`,
+      text: `${actor.name} removed you from ${teamName()} on ${authConfig.appName}, so your account there is gone and you're signed out everywhere. If that's a surprise, ask them to invite you again.`,
+    });
+    await logEvent(actor, 'Member removed', request, target.email);
+    return HttpResponse.json({ member: publicUser(target) });
+  }),
+
   // Deletes the account and everything the API keeps for it, in one
   // transaction, after a fresh check and the confirm phrase. Its emails
   // stay in the outbox: they were sent. The answer carries the account's
@@ -115,18 +162,7 @@ export const teamHandlers = [
       ...(await passkeyState(user, rpID())),
       credentialIDs: [],
     };
-    const tx = (await db()).transaction(
-      [
-        'users',
-        'credentials',
-        'sessions',
-        'tokens',
-        'events',
-        'challenges',
-        'meta',
-      ],
-      'readwrite'
-    );
+    const tx = (await db()).transaction([...ACCOUNT_STORES], 'readwrite');
     const users = tx.objectStore('users');
     const stored = await users.get(user.id);
     const asking = await tx.objectStore('sessions').get(session.id);
@@ -143,33 +179,7 @@ export const teamHandlers = [
       (await ownerCount(users)) <= 1
     )
       refused = 'last_owner';
-    else {
-      await users.delete(user.id);
-      for (const name of ['credentials', 'sessions', 'events'] as const) {
-        const store = tx.objectStore(name);
-        for (const key of await store.index('userId').getAllKeys(user.id))
-          await store.delete(key);
-      }
-      for (const name of ['tokens', 'challenges'] as const) {
-        let cursor = await tx.objectStore(name).openCursor();
-        while (cursor) {
-          if (cursor.value.userId === user.id) await cursor.delete();
-          cursor = await cursor.continue();
-        }
-      }
-      // Its lock counts, and the old addresses held for its undo links.
-      const meta = tx.objectStore('meta');
-      await meta.delete(`password-failures:account:${user.id}`);
-      await meta.delete(`mfa-failures:${user.id}`);
-      let cursor = await meta.openCursor(
-        IDBKeyRange.bound(holdKey(''), holdKey('￿'))
-      );
-      while (cursor) {
-        if ((cursor.value.value as EmailHold).userId === user.id)
-          await cursor.delete();
-        cursor = await cursor.continue();
-      }
-    }
+    else await deleteAccount(tx, user.id);
     await tx.done;
     if (refused === 'signed_out') return signedOut();
     if (refused === 'last_owner') return lastOwner();

@@ -12,6 +12,7 @@ import {
   Modal,
   Notification,
   Select,
+  StatusRegion,
 } from '@allxsmith/bestax-bulma';
 import { errorMessage } from '../blocks/auth-kit';
 import { OPEN_STAGES, REPS, TODAY, addDays } from '../data/seed';
@@ -55,6 +56,13 @@ const PRODUCTS = [
   'Payroll add-on',
 ];
 
+/** What the form says aloud, with a new `id` each time. */
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 export function AddDeal({
   open,
   onClose,
@@ -71,6 +79,13 @@ export function AddDeal({
   const [close, setClose] = useState<Date | null>(USUAL);
   const [typing, setTyping] = useState(false);
   const [closeProblem, setCloseProblem] = useState<string>();
+  // Why a date was refused, said as its field is left, since the focus has gone
+  // by then. A send that takes the focus to the day reads it out,
+  // so that clears this.
+  const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
+  const say = (text: string) =>
+    setSaid([{ id: String(++linesRef.current), text }]);
   const closeRef = useRef<HTMLInputElement>(null);
   // The modal stays mounted while it's closed, so each opening starts a
   // fresh form, with no last entry and no last error.
@@ -82,6 +97,7 @@ export function AddDeal({
       setOpening(n => n + 1);
       setClose(USUAL);
       setCloseProblem(undefined);
+      setSaid([]);
       setError(undefined);
     }
   }
@@ -94,6 +110,7 @@ export function AddDeal({
   const pickClose = (day: Date | null) => {
     setClose(day);
     setCloseProblem(undefined);
+    setSaid([]);
   };
   // The day as focus leaves its text, on the way to the calendar's button
   // too, which the field itself doesn't read.
@@ -101,11 +118,15 @@ export function AddDeal({
     const day = parseDay(typed);
     if (day && day.getTime() === close?.getTime()) return;
     pickClose(day);
-    if (typed.trim() && !day) setCloseProblem('Use MM/DD/YYYY');
+    if (typed.trim() && !day) {
+      setCloseProblem('Use MM/DD/YYYY');
+      say('Use MM/DD/YYYY');
+    }
   };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!close) return;
+    setSaid([]);
     if (close < EARLIEST) {
       setCloseProblem(
         `${EARLIEST.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} or later`
@@ -155,6 +176,7 @@ export function AddDeal({
       }
     >
       <form id="add-deal" key={opening} onSubmit={submit}>
+        <StatusRegion items={said} describe={sayText} />
         {error && (
           <Notification color="danger" isLight role="alert">
             {error}

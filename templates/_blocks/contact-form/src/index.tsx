@@ -27,6 +27,7 @@ import {
   SegmentedControl,
   Select,
   Span,
+  StatusRegion,
   Strong,
   TextArea,
   Title,
@@ -161,6 +162,14 @@ function Trouble({
   );
 }
 
+/** What the form says aloud, with a new `id` each time. */
+interface Said {
+  id: string;
+  field: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 export function ContactForm({
   onSend,
   topic,
@@ -237,8 +246,14 @@ export function ContactForm({
   // The date fields whose text wasn't a day. The field drops such text as it's
   // left, so the line under it says so, and the next try to send stops there.
   const [unread, setUnread] = useState<string[]>([]);
+  // Why a date was refused, said as its field is left, since the focus has gone
+  // by then. A send with things to fix doesn't clear it: the focus
+  // goes to a summary that only counts them.
+  const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
   const setExtra = (name: string, value: string) => {
     setUnread(now => now.filter(other => other !== name));
+    setSaid(now => now.filter(({ field }) => field !== name));
     setValues(now => ({ ...now, extras: { ...now.extras, [name]: value } }));
     setProblems(now =>
       Object.fromEntries(Object.entries(now).filter(([f]) => f !== name))
@@ -253,7 +268,11 @@ export function ContactForm({
     const same = next === (values.extras[name] ?? '');
     if (same && (next || !typed.trim()) && !unread.includes(name)) return;
     setExtra(name, next);
-    if (!day && typed.trim()) setUnread(now => [...now, name]);
+    if (!day && typed.trim()) {
+      setUnread(now => [...now, name]);
+      const id = String(++linesRef.current);
+      setSaid(now => [...now, { id, field: name, text: NOT_A_DAY }]);
+    }
   };
 
   const send = async (event: FormEvent) => {
@@ -543,6 +562,7 @@ export function ContactForm({
   ];
   const form = (
     <form ref={formRef} noValidate onSubmit={send}>
+      <StatusRegion items={said} describe={sayText} />
       {heading && <Block mb="5">{heading}</Block>}
       {status === 'failed' ? (
         <Trouble

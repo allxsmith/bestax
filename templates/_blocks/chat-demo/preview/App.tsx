@@ -156,7 +156,7 @@ function StepsPart({ part }: { part: ChatDataPart }) {
   if (part.name !== 'steps') return null;
   const steps = part.data as Steps;
   return (
-    <Tags mb="2" aria-label="Steps">
+    <Tags mb="2" role="group" aria-label="Steps">
       {steps.done.map(step => (
         <Tag key={step} color="success" isLight>
           <Icon name="circle-check" size="small" />

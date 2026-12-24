@@ -12,6 +12,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { CampaignProgress } from '../blocks/campaign-progress';
 import { AMOUNTS, CAMPAIGN } from '../content';
+import { daysLeft } from '../days';
 import { giveLink } from '../giving';
 
 /** The amounts the box offers, and `other` for one of the giver's own. */
@@ -20,6 +21,8 @@ const QUICK = AMOUNTS.once.slice(0, 3);
 /** How the season's campaign is going. */
 export function Campaign({ compact }: { compact?: boolean }) {
   const { title, raised, goal, facts } = CAMPAIGN;
+  const days = daysLeft();
+  const [donors, ...others] = facts;
   return (
     <CampaignProgress
       asTag
@@ -28,7 +31,15 @@ export function Campaign({ compact }: { compact?: boolean }) {
       title={`${title} campaign`}
       amount={raised}
       goal={goal}
-      facts={facts}
+      facts={[
+        donors,
+        {
+          icon: 'hourglass-half',
+          value: String(days),
+          label: days === 1 ? 'day left' : 'days left',
+        },
+        ...others,
+      ]}
       compact={compact}
       framed={Boolean(compact)}
     />

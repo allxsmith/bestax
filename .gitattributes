@@ -1,0 +1,3 @@
+# LF on every checkout. Git for Windows turns line endings into CRLF by default,
+# and the format check and some of the scripts/ tests read files as LF.
+* text=auto eol=lf

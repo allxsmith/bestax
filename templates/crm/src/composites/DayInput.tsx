@@ -38,6 +38,7 @@ export function DayInput({
         format="MM/DD/YYYY"
         locale="en-US"
         messageColor={props.color === 'danger' ? 'danger' : undefined}
+        aria-invalid={props.color === 'danger' ? true : undefined}
         appendToBody
       />
     </>

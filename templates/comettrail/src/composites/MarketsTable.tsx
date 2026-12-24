@@ -26,9 +26,12 @@ const WEEK = { count: 28, minutes: 360 };
 
 export function MarketsTable({
   watched,
+  coinPage = '/app/trade',
 }: {
   /** The coins the visitor watches, for a filter of their own. */
   watched?: string[];
+  /** Where a coin's name leads, its symbol after it. */
+  coinPage?: '/app/trade' | '/coins';
 }) {
   const { tick } = useLive();
   const [show, setShow] = useState('all');
@@ -98,7 +101,7 @@ export function MarketsTable({
                     <Span textColor="grey">{rank}</Span>
                   </Td>
                   <Th scope="row">
-                    <Link to={`/app/trade/${coin.symbol}`}>
+                    <Link to={`${coinPage}/${coin.symbol}`}>
                       <CoinName coin={coin} />
                     </Link>
                   </Th>

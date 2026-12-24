@@ -376,7 +376,7 @@ export const ARTICLES: Article[] = [
     ],
     updated: 'December 1, 2026',
     minutes: 4,
-    keywords: ['lost', 'missing', 'broken', 'claim'],
+    keywords: ['late', 'lost', 'missing', 'broken', 'claim'],
     parts: [
       {
         id: 'delayed',
@@ -483,7 +483,7 @@ export const ARTICLES: Article[] = [
     ],
     updated: 'November 30, 2026',
     minutes: 2,
-    keywords: ['refund'],
+    keywords: ['refund', 'ticket'],
     parts: [
       {
         id: 'after-a-day',
@@ -542,7 +542,7 @@ export const ARTICLES: Article[] = [
     ],
     updated: 'December 14, 2026',
     minutes: 3,
-    keywords: ['money back', 'canceled', 'cancelled', 'cancellation'],
+    keywords: ['money back', 'canceled', 'cancelled', 'cancellation', 'ticket'],
     parts: [
       {
         id: 'ask',

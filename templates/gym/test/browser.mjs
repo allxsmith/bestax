@@ -25,6 +25,7 @@ const SCENARIOS = [
   'clock',
   'lost',
   'widths',
+  'back-after-a-section-link',
 ];
 
 /** Wednesday, December 16, 2026, 11:40 AM. */
@@ -41,6 +42,16 @@ const PAGES = [
   'visit',
   'no/such/page',
 ];
+
+/** Presses a plain link to a section, as a visitor does. */
+const pressLink = (page, hash) =>
+  page.evaluate(to => {
+    const link = document.createElement('a');
+    link.href = to;
+    document.querySelector('main').append(link);
+    link.click();
+    link.remove();
+  }, hash);
 
 export async function run({
   playwright,
@@ -362,9 +373,7 @@ export async function run({
       await page.addInitScript(() => window.sessionStorage.clear());
       await page.goto(`${base}memberships`);
       await page.locator('#passes').waitFor();
-      await page.evaluate(() => {
-        window.location.hash = '#passes';
-      });
+      await pressLink(page, '#passes');
       await settled(() => window.scrollY > 0);
       await page.evaluate(() => window.scrollTo(0, 150));
       await settled(() => window.scrollY === 150);
@@ -394,9 +403,7 @@ export async function run({
       await page.goto('about:blank');
       await page.goto(`${base}memberships#passes`);
       await settled(() => window.scrollY > 0);
-      await page.evaluate(() => {
-        window.location.hash = '#main';
-      });
+      await pressLink(page, '#main');
       await settled(
         () => document.getElementById('main').getBoundingClientRect().top > -5
       );
@@ -425,9 +432,7 @@ export async function run({
       await page.goto(`${base}timetable`);
       await goTo('/memberships');
       await page.locator('#passes').waitFor();
-      await page.evaluate(() => {
-        window.location.hash = '#passes';
-      });
+      await pressLink(page, '#passes');
       await page.waitForFunction(() => window.scrollY > 0);
       await page.evaluate(() => window.scrollTo(0, 150));
       await page.waitForFunction(() => window.scrollY === 150);
@@ -777,9 +782,7 @@ export async function run({
         return place;
       });
       await page.waitForFunction(to => window.scrollY === to, away);
-      await page.evaluate(() => {
-        window.location.hash = '#main';
-      });
+      await pressLink(page, '#main');
       await page.waitForFunction(to => window.scrollY < to, away);
       await page.goBack();
       record(
@@ -871,6 +874,54 @@ export async function run({
         .evaluate(body => body.scrollWidth - body.clientWidth);
       record('the class dialog fits 320 px', wide <= 0, `${wide}`);
       await page.close();
+    }
+
+    // Each browser restores a page's place in its own way, so each is tried.
+    if (scenarios.includes('back-after-a-section-link')) {
+      const record = recorder('back-after-a-section-link');
+      for (const type of ['chromium', 'firefox', 'webkit']) {
+        const other = await playwright[type].launch();
+        try {
+          const page = await other.newPage({
+            viewport: { width: 1000, height: 400 },
+            reducedMotion: 'reduce',
+          });
+          /** Checks the window comes to `y` and is still there a moment later. */
+          const isAt = async (step, y) => {
+            const at = () => page.evaluate(() => window.scrollY);
+            const near = async () => Math.abs((await at()) - y) <= 2;
+            for (let i = 0; i < 100 && !(await near()); i++)
+              await page.waitForTimeout(50);
+            await page.waitForTimeout(300);
+            record(`${step} in ${type}`, await near(), `${await at()} / ${y}`);
+          };
+          const leaveAt = async (step, y) => {
+            await page.evaluate(top => window.scrollTo(0, top), y);
+            await isAt(step, y);
+          };
+          // Pressed where it is, since a mouse would scroll to it first.
+          const press = async (selector, address) => {
+            const found = page.locator(selector).first();
+            await found.waitFor({ state: 'attached' });
+            await found.evaluate(node => node.click());
+            await page.waitForURL(url => url.href.endsWith(address));
+            // Some browsers go to the section a moment after the address changes.
+            await page.waitForTimeout(300);
+          };
+          await page.goto(new URL('memberships', base).href);
+          await page.locator('a[href="#main"]').first().waitFor();
+          await leaveAt('the page scrolls', 150);
+          await press('a[href="#main"]', '#main');
+          await leaveAt('and so does its section', 500);
+          await page.goBack();
+          await isAt('Back returns to where the link was followed', 150);
+          await page.goForward();
+          await isAt('and Forward to where the section was left', 500);
+          await page.close();
+        } finally {
+          await other.close();
+        }
+      }
     }
   } finally {
     await browser.close();

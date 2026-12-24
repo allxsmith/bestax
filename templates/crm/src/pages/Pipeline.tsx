@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import {
   Avatar,
   Block,
@@ -32,6 +32,7 @@ import { AddDeal } from '../composites/AddDeal';
 import { PageHeader } from '../composites/PageHeader';
 import { Owner, ServiceTag, StageTag } from '../composites/Tags';
 import { KIND } from '../composites/Tags';
+import { tableInAddress, useAddress } from '../composites/useAddress';
 import { isOpen, total, useCrm, weighted } from '../composites/useCrm';
 import { useNarrow } from '../composites/useNarrow';
 import { useSend } from '../composites/useSend';
@@ -156,7 +157,16 @@ function DealBoard({ deals, filtered }: { deals: Deal[]; filtered: boolean }) {
   );
 }
 
-function DealTable({ deals }: { deals: Deal[] }) {
+function DealTable({
+  deals,
+  held,
+  change,
+}: {
+  deals: Deal[];
+  /** The search, sort and page the address holds, and a way to change them. */
+  held: Parameters<typeof tableInAddress>[0];
+  change: Parameters<typeof tableInAddress>[1];
+}) {
   const { companyName, person } = useCrm();
   const narrow = useNarrow();
   const columns = useMemo<DataTableColumn<Deal>[]>(() => {
@@ -215,7 +225,12 @@ function DealTable({ deals }: { deals: Deal[] }) {
     ];
     return all.filter(column => !(narrow && column.wide));
   }, [companyName, narrow, person]);
-  const table = useDataTable({ columns, data: deals, pageSize: 10 });
+  const table = useDataTable({
+    ...tableInAddress(held, change, columns),
+    columns,
+    data: deals,
+    pageSize: 10,
+  });
   return (
     <DataTablePanel
       table={table}
@@ -229,14 +244,22 @@ function DealTable({ deals }: { deals: Deal[] }) {
 
 export function Pipeline() {
   const { deals: every, person, refresh } = useCrm();
-  const [params, setParams] = useSearchParams();
-  const [service, setService] = useState('');
-  const [owner, setOwner] = useState('');
+  const [held, change] = useAddress(
+    'view',
+    'owner',
+    'service',
+    'q',
+    'sort',
+    'page',
+    'add'
+  );
+  const owner = Object.hasOwn(TEAM, held.owner) ? held.owner : '';
+  const service = SERVICES.find(name => name === held.service) ?? '';
   const [pressed, setPressed] = useState(false);
-  const list = params.get('view') === 'list';
+  const list = held.view === 'list';
   // Open after the button, or while the address asks for it, as the header's
   // search and the home page link to.
-  const adding = pressed || params.get('add') === '1';
+  const adding = pressed || held.add === '1';
   const deals = every.filter(
     d =>
       !d.lost &&
@@ -244,15 +267,6 @@ export function Pipeline() {
       (!owner || d.owner === owner)
   );
   const open = deals.filter(isOpen);
-  const change = (key: string, value: string | null) =>
-    setParams(
-      now => {
-        if (value) now.set(key, value);
-        else now.delete(key);
-        return now;
-      },
-      { replace: true, preventScrollReset: true }
-    );
   return (
     <>
       <PageHeader
@@ -269,7 +283,7 @@ export function Pipeline() {
         <SegmentedControl
           aria-label="Show the deals as"
           value={list ? 'list' : 'board'}
-          onChange={value => change('view', value === 'list' ? 'list' : null)}
+          onChange={value => change({ view: value === 'list' ? 'list' : '' })}
           mb="0"
         >
           <SegmentedControl.Segment value="board">
@@ -280,7 +294,7 @@ export function Pipeline() {
         <Select
           aria-label="Owner"
           value={owner}
-          onChange={event => setOwner(event.target.value)}
+          onChange={event => change({ owner: event.target.value, page: '' })}
         >
           <option value="">Everyone</option>
           {(Object.keys(TEAM) as PersonId[]).map(id => (
@@ -292,7 +306,7 @@ export function Pipeline() {
         <Select
           aria-label="Service"
           value={service}
-          onChange={event => setService(event.target.value)}
+          onChange={event => change({ service: event.target.value, page: '' })}
         >
           <option value="">All services</option>
           {SERVICES.map(name => (
@@ -302,7 +316,7 @@ export function Pipeline() {
       </Flex>
       <Block mb="0">
         {list ? (
-          <DealTable deals={deals} />
+          <DealTable deals={deals} held={held} change={change} />
         ) : (
           <DealBoard deals={deals} filtered={Boolean(service || owner)} />
         )}
@@ -311,7 +325,7 @@ export function Pipeline() {
         open={adding}
         onClose={() => {
           setPressed(false);
-          if (params.has('add')) change('add', null);
+          if (held.add) change({ add: '' });
         }}
         onAdded={() => void refresh()}
       />

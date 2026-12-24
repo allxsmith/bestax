@@ -405,32 +405,39 @@ function RevealImpl(revealProps: RevealProps) {
     className
   );
 
-  const wrapperStyle: React.CSSProperties = cascade
-    ? { ...style }
-    : {
-        ...style,
-        transitionDelay: `${delay}ms`,
-        transitionDuration: `${duration}ms`,
-      };
+  const wrapperStyle: React.CSSProperties =
+    cascade || (!isAnimated && !style?.transition)
+      ? { ...style }
+      : {
+          ...style,
+          transitionDelay: `${delay}ms`,
+          transitionDuration: `${duration}ms`,
+        };
 
   const content = cascade
     ? Children.toArray(children).map((child, index) => {
-        const itemStyle: React.CSSProperties = {
-          transitionDelay: `${delay + index * cascadeInterval}ms`,
-          transitionDuration: `${duration}ms`,
-        };
+        const itemStyle: React.CSSProperties = isAnimated
+          ? {
+              transitionDelay: `${delay + index * cascadeInterval}ms`,
+              transitionDuration: `${duration}ms`,
+            }
+          : {};
 
         if (
           isValidElement<{ className?: string; style?: React.CSSProperties }>(
             child
           )
         ) {
+          const childStyle = child.props.style;
           return cloneElement(child, {
             // Children.toArray always assigns a key, generating one from
             // the position when the element doesn't already have one.
             key: child.key,
             className: classNames(itemAnimationClasses, child.props.className),
-            style: { ...itemStyle, ...child.props.style },
+            style:
+              isAnimated && childStyle?.transition === undefined
+                ? { ...itemStyle, ...childStyle }
+                : childStyle,
           });
         }
 

@@ -1,3 +1,40 @@
+# [5.94.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.5...@allxsmith/bestax-bulma@5.94.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ask TimeRangeInput's wheels about times on the range's own date ([6c9dc43](https://github.com/allxsmith/bestax/commit/6c9dc431faa4bd218b5635a848171c0f11f941f5)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** hold TimeRangeInput's wheels, native inputs and held end to its rules ([b03a935](https://github.com/allxsmith/bestax/commit/b03a93595278bc2a55df1e0ee0d8e9dcae54b682)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** keep a time wheel's skip on its step, and send a refused turn back ([4d24cd3](https://github.com/allxsmith/bestax/commit/4d24cd3c01cd8056607cfff4e350d1ab2fafb17d)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** post nothing from a disabled TimeRangeInput ([921eed7](https://github.com/allxsmith/bestax/commit/921eed76639e1f1187981a7373290f3e48c5483e)), closes [#2921](https://github.com/allxsmith/bestax/issues/2921) [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
+
+### Features
+
+* **bulma-ui:** add TimeRangeInput ([51a7f76](https://github.com/allxsmith/bestax/commit/51a7f7636e92d8ac7a956c107e3eaccef5aa34a3)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
+## [5.93.5](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.4...@allxsmith/bestax-bulma@5.93.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** send a range Slider's form and state attributes to both thumbs ([#3233](https://github.com/allxsmith/bestax/issues/3233)) ([76a5917](https://github.com/allxsmith/bestax/commit/76a591798ee8a4480a986b2646e0d5f1fb33a294))
+
+## [5.93.4](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.3...@allxsmith/bestax-bulma@5.93.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** omit Reveal inline transition styles when animation is off ([#3139](https://github.com/allxsmith/bestax/issues/3139)) ([977d5e3](https://github.com/allxsmith/bestax/commit/977d5e3a69fc14344105e3a5b54ed6fe49fdd441))
+
+## [5.93.3](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.2...@allxsmith/bestax-bulma@5.93.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ignore separator right after auto-advancing a date segment ([#3160](https://github.com/allxsmith/bestax/issues/3160)) ([da9f786](https://github.com/allxsmith/bestax/commit/da9f786403a36213ba113b9bef0465e653f37e5a))
+* **bulma-ui:** keep picker trigger icon color when a left icon is present ([#3161](https://github.com/allxsmith/bestax/issues/3161)) ([9ad50eb](https://github.com/allxsmith/bestax/commit/9ad50eb055e5333bea85dc97af8e9975b864e1b0))
+
 ## [5.93.2](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.1...@allxsmith/bestax-bulma@5.93.2) (2026-12-23)
 
 

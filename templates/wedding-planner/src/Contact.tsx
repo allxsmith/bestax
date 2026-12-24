@@ -9,7 +9,6 @@ import {
   Control,
   Field,
   Input,
-  Link,
   Paragraph,
   Section,
   TextArea,
@@ -81,8 +80,10 @@ function Contact() {
                 />
                 <Field>
                   <Control>
+                    {/* Plain words until the site has a terms page to link: a press
+                        on a link with no href would tick the box. */}
                     <Checkbox name="terms">
-                      I agree to the <Link href="#">terms and conditions</Link>
+                      I agree to the terms and conditions
                     </Checkbox>
                   </Control>
                 </Field>

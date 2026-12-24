@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { Fieldset } from '../Fieldset';
 import { Rate } from '../Rate';
 import { Taginput } from '../Taginput';
+import { TimeRangeInput } from '../TimeRangeInput';
 
 // A disabled field posts nothing. These controls post through hidden inputs,
 // which have to be disabled with the control for that to hold (#2921).
@@ -17,6 +18,31 @@ const controls: [
     props => <Taginput name="field" defaultValue={['a', 'b']} {...props} />,
     ['a', 'b'],
   ],
+  ...(['popover', 'inline', 'native'] as const).map(
+    (
+      mode
+    ): [
+      string,
+      (props: { disabled?: boolean }) => React.ReactElement,
+      string[],
+    ] => [
+      `TimeRangeInput (${mode})`,
+      props => (
+        <TimeRangeInput
+          startName="field"
+          endName="field"
+          defaultValue={[
+            new Date(2024, 5, 10, 9, 0),
+            new Date(2024, 5, 10, 17, 30),
+          ]}
+          inline={mode === 'inline'}
+          mobileNative={mode === 'native'}
+          {...props}
+        />
+      ),
+      ['09:00', '17:30'],
+    ]
+  ),
 ];
 
 const posted = () =>

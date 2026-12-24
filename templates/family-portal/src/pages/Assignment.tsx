@@ -150,11 +150,7 @@ export function Assignment() {
     <>
       <Breadcrumb mb="4">
         <li>
-          <Link
-            to={`/app/homework${w.kid === 'ollie' ? '' : `?child=${w.kid}`}`}
-          >
-            Homework
-          </Link>
+          <Link to={`/app/homework?child=${w.kid}`}>Homework</Link>
         </li>
         <li className="is-active">
           <a aria-current="page">{w.title}</a>

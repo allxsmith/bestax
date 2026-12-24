@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   Avatar,
@@ -25,6 +25,7 @@ import {
   SegmentedControl,
   Select,
   Span,
+  StatusRegion,
   Strong,
   Tag,
   TextArea,
@@ -259,6 +260,13 @@ export function RegisterCheck() {
   return <RegisterForm player="iris" checked />;
 }
 
+/** What the form says aloud, with a new `id` each time. */
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 function RegisterForm({
   player,
   checked = false,
@@ -296,18 +304,30 @@ function RegisterForm({
     'aria-invalid': problems[key] ? (true as const) : undefined,
   });
 
+  // Why a date was refused, said as its field is left, since the focus has gone
+  // by then. A send with things to fix doesn't clear it: the summary
+  // that takes the focus says to check the date, and not how to write it.
+  const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
+  const say = (text: string) =>
+    setSaid([{ id: String(++linesRef.current), text }]);
+
+  const setBorn = (born: string) => {
+    set('born', born);
+    setSaid([]);
+  };
+
   // The birth date as focus leaves its text, on the way to the calendar's
   // button too, which the field itself doesn't read.
   const readBorn = (typed: string) => {
     const day = parseDay(typed);
     const born = day ? toField(day) : '';
     if (born === form.born && (born || !typed.trim())) return;
-    set('born', born);
-    if (!born && typed.trim())
-      setProblems(current => ({
-        ...current,
-        born: ENTER_BORN,
-      }));
+    setBorn(born);
+    if (!born && typed.trim()) {
+      setProblems(current => ({ ...current, born: ENTER_BORN }));
+      say(ENTER_BORN);
+    }
   };
 
   const program = programFor(form.born);
@@ -455,7 +475,7 @@ function RegisterForm({
                       mobileNative={false}
                       required
                       value={parseDay(form.born)}
-                      onChange={day => set('born', day ? toField(day) : '')}
+                      onChange={day => setBorn(day ? toField(day) : '')}
                       onBlur={event => readBorn(event.target.value)}
                       {...field('born')}
                       // Always a line here: one that came as the field is
@@ -470,6 +490,7 @@ function RegisterForm({
                             : undefined
                       }
                     />
+                    <StatusRegion items={said} describe={sayText} />
                     <Span className="is-sr-only" role="status">
                       {!problems.born && placed}
                     </Span>

@@ -20,11 +20,9 @@ import {
   Strong,
   Tabs,
 } from '@allxsmith/bestax-bulma';
-import { marketApi } from '../api.ts';
 import { useAccount, useSummary } from '../account.ts';
 import { useSession } from '../blocks/auth-kit';
 import { SchemeToggle } from '../blocks/color-scheme';
-import { useChange } from '../blocks/fintech-kit';
 import { useLive } from '../blocks/live-data';
 import type { Summary } from '../data/account.ts';
 import { until } from '../data/dates.ts';
@@ -33,7 +31,7 @@ import { MARKETS, TOPICS, TOPIC_IDS, marketOf } from '../data/markets.ts';
 import { Brand } from './Brand.tsx';
 import { play } from './format.ts';
 import { marketPath } from './marks.tsx';
-import { ResetFailed } from './ResetFailed.tsx';
+import { useReset } from './useReset.tsx';
 
 const PAGES = [
   { to: '/', label: 'Markets', icon: 'chart-simple' },
@@ -219,7 +217,7 @@ function Bell() {
 function AccountMenu({ name }: { name: string }) {
   const navigate = useNavigate();
   const submit = useSubmit();
-  const { error, run } = useChange();
+  const { reset, notice } = useReset();
   const items = [
     { label: 'Portfolio', icon: 'wallet', go: () => navigate('/portfolio') },
     {
@@ -235,7 +233,7 @@ function AccountMenu({ name }: { name: string }) {
     {
       label: 'Reset the demo',
       icon: 'rotate-left',
-      go: () => run(() => marketApi.reset()),
+      go: reset,
     },
     {
       label: 'Sign out',
@@ -261,7 +259,7 @@ function AccountMenu({ name }: { name: string }) {
           </Dropdown.Item>
         ))}
       </Dropdown>
-      <ResetFailed why={error} />
+      {notice}
     </>
   );
 }
@@ -402,7 +400,7 @@ function TopicStrip() {
     <Block role="navigation" aria-label="Topics" mb="0">
       <Container>
         <Tabs mb="0">
-          <Tabs.List>
+          <ul>
             {TOPIC_LINKS.map(({ to, label, icon }) => (
               <Tabs.Item key={to} active={here === to}>
                 <Link to={to} aria-current={here === to ? 'page' : undefined}>
@@ -411,7 +409,7 @@ function TopicStrip() {
                 </Link>
               </Tabs.Item>
             ))}
-          </Tabs.List>
+          </ul>
         </Tabs>
       </Container>
     </Block>

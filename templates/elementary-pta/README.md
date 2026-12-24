@@ -5,7 +5,8 @@ built with [bestax](https://bestax.io), React components for Bulma v1.
 
 - **Home:** the Read-a-thon's progress, the next events, three ways to help and the next meeting.
 - **Events:** the year's events by month, by kind, with a calendar file of any one or all of them.
-- **Volunteer:** the open shifts, each with the spots it has left, and a dialog to sign up.
+- **Volunteer:** the open shifts, each with the spots it has left, and a dialog to sign up. A shift
+  you're on says so, and takes somebody else while it has a spot.
 - **Join:** three memberships and a short form, with its errors and its welcome.
 - **Fundraisers:** the Read-a-thon, a gift form, and where the money goes.
 - **Meetings and minutes:** the next agenda, the minutes, the budget and the bylaws.

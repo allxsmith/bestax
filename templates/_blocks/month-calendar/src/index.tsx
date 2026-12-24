@@ -565,40 +565,49 @@ export function MonthCalendar({
                             {Number(event.date.slice(8))}
                           </Span>
                         </Flex>
-                        <Block mb="0" flexGrow="1">
-                          <Strong display="block">
-                            <EventWords event={event} />
-                          </Strong>
-                          <Paragraph textSize="7">
-                            {days}
-                            {event.time && (
-                              <>
-                                {', '}
-                                {event.status === 'moved' ? (
-                                  <>
-                                    <Span visibility="sr-only">was </Span>
-                                    <s>{event.time}</s>
-                                  </>
-                                ) : (
-                                  event.time
-                                )}
-                              </>
-                            )}
-                            {event.place && ` · ${event.place}`}
-                          </Paragraph>
-                        </Block>
-                        {changed ? (
-                          <Tag
-                            backgroundColor="warning"
-                            backgroundColorShade="soft"
-                          >
-                            <Span textColor="warning" colorShade="on-scheme">
-                              {changed}
-                            </Span>
-                          </Tag>
-                        ) : (
-                          <Tag>{kind.label}</Tag>
-                        )}
+                        {/* The words and the tag share a line, and the tag
+                            drops under them where the two won't fit. */}
+                        <Flex
+                          alignItems="center"
+                          flexWrap="wrap"
+                          flexGrow="1"
+                          gap="2"
+                        >
+                          <Block mb="0" className="month-calendar-words">
+                            <Strong display="block">
+                              <EventWords event={event} />
+                            </Strong>
+                            <Paragraph textSize="7">
+                              {days}
+                              {event.time && (
+                                <>
+                                  {', '}
+                                  {event.status === 'moved' ? (
+                                    <>
+                                      <Span visibility="sr-only">was </Span>
+                                      <s>{event.time}</s>
+                                    </>
+                                  ) : (
+                                    event.time
+                                  )}
+                                </>
+                              )}
+                              {event.place && ` · ${event.place}`}
+                            </Paragraph>
+                          </Block>
+                          {changed ? (
+                            <Tag
+                              backgroundColor="warning"
+                              backgroundColorShade="soft"
+                            >
+                              <Span textColor="warning" colorShade="on-scheme">
+                                {changed}
+                              </Span>
+                            </Tag>
+                          ) : (
+                            <Tag>{kind.label}</Tag>
+                          )}
+                        </Flex>
                       </Flex>
                     </Box>
                   </li>

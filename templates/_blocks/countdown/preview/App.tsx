@@ -66,7 +66,7 @@ export default function App() {
               <Countdown
                 to={WAVE}
                 units={['days', 'hours', 'minutes', 'seconds']}
-                labels={{ hours: 'hrs', minutes: 'min', seconds: 'sec' }}
+                labels={{ minutes: 'min', seconds: 'sec' }}
                 size="large"
                 tiles="raised"
                 mono

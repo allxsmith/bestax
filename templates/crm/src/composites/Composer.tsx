@@ -137,6 +137,7 @@ export function Composer({ contact }: { contact: Contact }) {
           rows={3}
           placeholder="And what happens next"
           color={missing ? 'danger' : undefined}
+          aria-invalid={missing ? true : undefined}
           message={
             missing
               ? 'Write a line, so the team knows what was said.'
@@ -169,6 +170,9 @@ export function Composer({ contact }: { contact: Contact }) {
           actionText="Undo"
           onAction={() => {
             void send(() => crmApi.undoLog(logged.undo));
+            // The button goes with the toast, so focus moves to the box, to
+            // log it again.
+            words.current?.focus();
             setLogged(undefined);
           }}
           onClose={() => setLogged(undefined)}

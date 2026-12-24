@@ -1752,6 +1752,7 @@ describe('EventCalendar', () => {
       vi.setSystemTime(at(20, 10));
       const ui = (
         <EventCalendar
+          locale="en-US"
           defaultDate={OCT_20}
           events={[standup, offsite]}
           maxEventsPerDay={0}

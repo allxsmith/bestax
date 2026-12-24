@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Outlet, useRevalidator } from 'react-router';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Outlet, useLocation, useRevalidator } from 'react-router';
 import {
   Block,
   Container,
@@ -9,12 +9,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { marketApi } from './api.ts';
 import { useAccount } from './account.ts';
-import { DemoBand, NotReal, useChange } from './blocks/fintech-kit';
+import { DemoBand, NotReal } from './blocks/fintech-kit';
 import { LiveToggle, useLive } from './blocks/live-data';
 import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand.tsx';
-import { ResetFailed } from './composites/ResetFailed.tsx';
 import { SiteNav } from './composites/SiteNav.tsx';
+import { useReset } from './composites/useReset.tsx';
 import { crossing } from './data/orders.ts';
 
 /**
@@ -41,31 +41,46 @@ function useOpenOrders() {
   }, [account, tick, revalidate]);
 }
 
-/** Puts the demo's account back as it was. */
-function ResetLink() {
-  const { busy, error, run } = useChange();
-  return (
-    <>
-      <LinkButton
-        type="button"
-        variant="underline"
-        textColor="warning"
-        colorShade="bold"
-        textSize="7"
-        disabled={busy}
-        onClick={() => void run(() => marketApi.reset())}
-      >
-        Reset the demo
-      </LinkButton>
-      <ResetFailed why={error} />
-    </>
-  );
+/**
+ * Reads the account again when the tab is shown, since another may have
+ * changed it. Loading the page's data again drops a form's answer, such as the
+ * security page's recovery codes, so it waits for the account's own pages to
+ * be left, and happens only for an account that did change.
+ */
+function useFreshAccount() {
+  const account = useAccount();
+  const { pathname } = useLocation();
+  const { revalidate } = useRevalidator();
+  const waits = pathname.startsWith('/account/');
+  const seenRef = useRef(account);
+  useEffect(() => {
+    seenRef.current = account;
+  }, [account]);
+  useEffect(() => {
+    if (waits) return;
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return;
+      // Offline, say: the page keeps what it has.
+      const now = await marketApi.account().catch(() => undefined);
+      if (
+        now &&
+        JSON.stringify(now.account) !== JSON.stringify(seenRef.current)
+      )
+        await revalidate();
+    };
+    void check();
+    const shown = () => void check();
+    document.addEventListener('visibilitychange', shown);
+    return () => document.removeEventListener('visibilitychange', shown);
+  }, [waits, revalidate]);
 }
 
 /** Every page: the demo band, which stays in view, the navbar, and the footer. */
 export function SiteLayout() {
   useOpenOrders();
+  useFreshAccount();
   const account = useAccount();
+  const { busy, reset, notice } = useReset();
   return (
     <>
       <Block mb="0" className="demo-band">
@@ -74,12 +89,28 @@ export function SiteLayout() {
             Every market, price and trader here is invented, and your balance is
             play money.
           </Span>{' '}
-          {account && <ResetLink />}{' '}
+          {account && (
+            <LinkButton
+              type="button"
+              variant="underline"
+              textColor="warning"
+              colorShade="bold"
+              textSize="7"
+              // `disabled` would take the focus off it.
+              aria-disabled={busy || undefined}
+              onClick={() => {
+                if (!busy) void reset();
+              }}
+            >
+              Reset the demo
+            </LinkButton>
+          )}{' '}
           <Span ml="2">
             <LiveToggle />
           </Span>
         </DemoBand>
       </Block>
+      {notice}
       <SiteNav />
       <main id="main" style={{ background: 'var(--bulma-scheme-main-bis)' }}>
         <Outlet />

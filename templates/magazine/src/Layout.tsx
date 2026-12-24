@@ -1,12 +1,8 @@
 import { useEffect } from 'react';
-import {
-  Outlet,
-  ScrollRestoration,
-  useMatches,
-  useNavigate,
-} from 'react-router';
+import { Outlet, useMatches, useNavigate } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { Masthead } from './composites/Masthead';
 import { Wordmark } from './composites/Wordmark';
@@ -106,7 +102,7 @@ export function Layout() {
         ]}
         copyright={`© 2026 ${SITE.name}. An invented magazine, made for a bestax template.`}
       />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

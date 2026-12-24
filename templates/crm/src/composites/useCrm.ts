@@ -1,7 +1,11 @@
 // The book of business the layout loaded, and what every page works out from
 // it the same way: who a person is, a deal's next step, and who's gone quiet.
 import { useMemo } from 'react';
-import { useRevalidator, useRouteLoaderData } from 'react-router';
+import {
+  useRevalidator,
+  useRouteLoaderData,
+  type ShouldRevalidateFunctionArgs,
+} from 'react-router';
 import { useSession } from '../blocks/auth-kit';
 import {
   STAGE,
@@ -15,6 +19,27 @@ import {
 import { daysBetween } from '../dates';
 
 export const CRM_ROUTE = 'crm';
+
+/** How many reloads a change to the book has asked for that aren't done. */
+let reloads = 0;
+
+/**
+ * Whether an address that changes loads the book again. What a list shows, its
+ * search or its view, is in the query, and the book is the same for all of it.
+ * One already being loaded still is, since the new address cuts it short.
+ */
+export const bookReloads = ({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) =>
+  !formMethod &&
+  !reloads &&
+  currentUrl.pathname === nextUrl.pathname &&
+  currentUrl.search !== nextUrl.search
+    ? false
+    : defaultShouldRevalidate;
 
 /** Two weeks without a word, and a contact has gone quiet. */
 const QUIET_DAYS = 14;
@@ -47,7 +72,14 @@ export function useCrm() {
     return {
       ...crm,
       tasks: byDue,
-      refresh: revalidate,
+      refresh: async () => {
+        reloads += 1;
+        try {
+          await revalidate();
+        } finally {
+          reloads -= 1;
+        }
+      },
       me,
       person: (id: PersonId) => (id === 'me' ? me : TEAM[id].name),
       companyName: (id: string) => companies.get(id)?.name ?? '',

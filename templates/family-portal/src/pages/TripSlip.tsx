@@ -163,6 +163,7 @@ function SlipForm() {
           autoComplete="tel"
           iconLeftName="phone"
           color={wrong.phone ? 'danger' : undefined}
+          aria-invalid={wrong.phone ? true : undefined}
           message={wrong.phone}
           messageColor="danger"
         />
@@ -172,6 +173,7 @@ function SlipForm() {
           autoComplete="name"
           iconLeftName="pen-nib"
           color={wrong.name ? 'danger' : undefined}
+          aria-invalid={wrong.name ? true : undefined}
           message={wrong.name}
           messageColor="danger"
         />

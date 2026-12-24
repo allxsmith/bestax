@@ -485,6 +485,25 @@ describe('the repo', () => {
       assert.equal(source, '.gitignore', `${path} is ignored at the root`);
     }
   });
+
+  it('links to no bare #, which goes to the top and not to a section', () => {
+    const bare = trackedTemplates(REPO)
+      .filter(path => /\.(?:[jt]sx?|html)$/.test(path))
+      .flatMap(path =>
+        readFileSync(join(REPO, path), 'utf8')
+          .split('\n')
+          .flatMap((line, i) =>
+            /\b(?:href|to)\s*[=:]\s*\{?\s*["'`]#["'`]/.test(line)
+              ? [`${path}:${i + 1}`]
+              : []
+          )
+      );
+    assert.deepEqual(
+      bare,
+      [],
+      'link to a section or a page, and leave the href off until there is one'
+    );
+  });
 });
 
 describe('a tree of templates', () => {
@@ -1101,6 +1120,18 @@ describe("the repo's templates on the base", () => {
         );
       }
     }
+  });
+});
+
+describe("the repo's templates and parts on React Router", () => {
+  it("keep scroll places with the scroll-memory block, not the router's ScrollRestoration", () => {
+    const BLOCK = 'templates/_blocks/scroll-memory/';
+    const own = trackedTemplates(REPO)
+      .filter(path => /\.[jt]sx?$/.test(path) && !path.startsWith(BLOCK))
+      .filter(path =>
+        /\bScrollRestoration\b/.test(readFileSync(join(REPO, path), 'utf8'))
+      );
+    assert.deepEqual(own, []);
   });
 });
 

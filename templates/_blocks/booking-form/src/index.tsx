@@ -8,7 +8,7 @@
  * use on their own.
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Block,
   Checkbox,
@@ -153,8 +153,12 @@ export function BookingForm({
   const [problems, setProblems] = useState<Problems>({});
 
   // What the form says when it's sent with something to fix. Enter leaves focus
-  // in the field, and one that has it already gives a screen reader no news.
+  // in the field, and one that has it already gives a screen reader no news. It
+  // says why a birthday was refused too, since the focus has left it by then.
   const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
+  const say = (text: string) =>
+    setSaid([{ id: String(++linesRef.current), text }]);
 
   const reason = reasons.find(r => r.value === reasonValue) ?? null;
   const provider = providers.find(p => p.value === providerValue) ?? null;
@@ -172,6 +176,7 @@ export function BookingForm({
   const setBirthday = (birthday: string) => {
     set('birthday', birthday);
     setUnread('');
+    setSaid([]);
   };
   // The birthday as focus leaves its text, emptied or on the way to the
   // calendar's button too, which the field itself doesn't read.
@@ -185,6 +190,7 @@ export function BookingForm({
         ...current,
         birthday: notADate(typed.trim()),
       }));
+      say(notADate(typed.trim()));
     }
   };
 
@@ -209,13 +215,8 @@ export function BookingForm({
       const target = document.getElementById(`${id}-${firstProblem}`);
       // Focus moving there reads the problem out. Where it is already, the
       // region does, with a new id so the same words are said again.
-      if (target === document.activeElement)
-        setSaid(([last]) => [
-          {
-            id: String(Number(last?.id ?? 0) + 1),
-            text: found[firstProblem] ?? '',
-          },
-        ]);
+      if (target === document.activeElement) say(found[firstProblem] ?? '');
+      else if (firstProblem === 'birthday') setSaid([]);
       target?.focus();
       return;
     }

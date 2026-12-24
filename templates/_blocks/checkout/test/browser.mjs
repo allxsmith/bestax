@@ -542,6 +542,62 @@ const SCENARIOS = {
     );
     await page.context().close();
   },
+
+  async 'a-reset-while-an-order-is-sent'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await fill(page);
+    await place(page).click();
+    // Reset while the mock order delay (700ms) is still in flight.
+    await page.evaluate(() =>
+      window.fetch('/api/demo/reset', { method: 'POST' })
+    );
+    await problems(page).waitFor();
+    expect(
+      'the in-flight order reports the reset',
+      (await problems(page).textContent()).includes(
+        'The demo was reset before this order finished.'
+      ),
+      await problems(page).textContent()
+    );
+    const saved = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('checkout-preview-orders') || '[]')
+    );
+    expect('no order was saved after the reset', saved.length === 0, saved);
+    expect('no receipt was sent', (await inbox(page)).length === 0);
+    await page.context().close();
+  },
+
+  async 'order-numbers-do-not-repeat-after-a-reset'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await fill(page);
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    const first = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('checkout-preview-orders') || '[]')
+    );
+    expect(
+      'the first order is TK-1042',
+      first.length === 1 && first[0].id === 'TK-1042',
+      first
+    );
+    await page.evaluate(() =>
+      window.fetch('/api/demo/reset', { method: 'POST' })
+    );
+    await page.reload();
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    await fill(page);
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    const second = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('checkout-preview-orders') || '[]')
+    );
+    expect(
+      'the next order after reset does not reuse TK-1042',
+      second.length === 1 && second[0].id === 'TK-1043',
+      second
+    );
+    await page.context().close();
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {

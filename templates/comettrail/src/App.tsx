@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
+import { createBrowserRouter, Outlet } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
 import {
@@ -11,10 +11,13 @@ import {
 } from './blocks/auth-kit';
 import { LiveProvider } from './blocks/live-data';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { CardPage, cardLoader } from './pages/CardPage.tsx';
+import { CoinPage, coinLoader } from './pages/CoinPage.tsx';
 import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
+import { Fees } from './pages/Fees.tsx';
 import { Home } from './pages/Home.tsx';
 import { Markets, marketsLoader } from './pages/Markets.tsx';
 import { Orders, ordersLoader } from './pages/Orders.tsx';
@@ -46,13 +49,13 @@ function Root() {
       <LiveProvider>
         <PageTitle />
         <Outlet />
-        <ScrollRestoration />
+        <ScrollMemory />
       </LiveProvider>
     </Theme>
   );
 }
 
-// The app is its routes: the public home, the auth kit's account pages, and
+// The app is its routes: the public pages, the auth kit's account pages, and
 // the signed-in exchange under /app. main.tsx hands this to the kit's
 // startApp.
 export function createAppRouter() {
@@ -63,6 +66,13 @@ export function createAppRouter() {
           Component: SiteLayout,
           children: [
             { index: true, Component: Home, ...page('Home', 'Public') },
+            {
+              path: 'coins/:symbol',
+              Component: CoinPage,
+              loader: coinLoader,
+              ...page('A coin', 'Public'),
+            },
+            { path: 'fees', Component: Fees, ...page('Fees', 'Public') },
           ],
         },
         ...authRoutes,
