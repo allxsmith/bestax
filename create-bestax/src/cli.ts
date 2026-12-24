@@ -112,6 +112,11 @@ export function createCLI(): Command {
       '-i, --icon <library>',
       'icon library (none, fontawesome, mdi, ionicons, material-icons, material-symbols)'
     )
+    .option(
+      '--forms',
+      'add a form example built with @allxsmith/bestax-forms, React Hook Form and zod'
+    )
+    .option('--no-forms', 'do not add the form example')
     .option('--skills', 'install the bestax AI skills into .claude/skills')
     .option('--no-skills', 'do not install the bestax AI skills')
     .option(

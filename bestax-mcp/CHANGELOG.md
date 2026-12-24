@@ -1,3 +1,10 @@
+## [1.21.7](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.6...bestax-mcp@1.21.7) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** commit free text typed into a picker as focus reaches its button ([7fb93ff](https://github.com/allxsmith/bestax/commit/7fb93ffa234d87648aaf25c4ee04d7e039e11f13)), closes [#3095](https://github.com/allxsmith/bestax/issues/3095)
+
 ## [1.21.6](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.5...bestax-mcp@1.21.6) (2026-12-24)
 
 

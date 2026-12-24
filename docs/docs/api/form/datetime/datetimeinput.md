@@ -826,7 +826,7 @@ A single field spans year → month → day → hours → minutes (→ seconds �
 
 Paste a whole date and time and it replaces the field and commits at once, when it reads in a token `format` or through your `parse` and the picker allows it. A date and time the browser writes into the field itself, as autofill does, commits the same way, with focus or without. Either keeps the parts of the value the format doesn't show, as typing does. Anything else commits nothing, and a paste that isn't a whole date and time changes nothing. In free-form entry, a paste or a write into the focused field is typed text, committed on blur or `Enter`, and a write into a field without focus commits as the parse reads it.
 
-In free-form entry there is no segment to step, so a plain `↓` opens the popover as well.
+In free-form entry there is no segment to step, so a plain `↓` opens the popover as well. Moving from the field to the picker's button, or opening the popover from the keyboard, commits a typed date and time the picker can read, so the popover opens on them.
 
 ### On the popover
 

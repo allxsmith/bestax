@@ -34,7 +34,7 @@ function ContactForm() {
   });
   const form = useForm({
     schema,
-    defaultValues: { name: '', email: '', message: '' },
+    defaultValues: { name: '', email: '', topic: undefined, message: '' },
   });
   const [sent, setSent] = useState('');
 
@@ -95,6 +95,9 @@ pnpm add @allxsmith/bestax-forms react-hook-form zod
 
 </PackageManagerTabs>
 
+Starting a new app? `pnpm create bestax@latest my-app --forms` adds the forms package, React
+Hook Form and zod, with a working form on the starter page to change into your own.
+
 There's no stylesheet to import. An error is drawn with the control's own `color` and `message`,
 which Bulma already styles. In a Next.js App Router app, a file that calls `useForm` starts with
 `'use client'`.
@@ -149,7 +152,9 @@ function Subscribe() {
   and drops a second click, while `onSubmit` is waiting on a promise.
 
 Give every field a value in `defaultValues`. A text field starts as `''`, a checkbox as `false`.
-A select or a radio group that should start with nothing picked can be left out.
+A select or a radio group that should start with nothing picked takes `undefined`, written out,
+when `''` isn't one of the values its schema allows. A field with no entry at all keeps the form
+dirty after a reset, as [Resetting a Form](#resetting-a-form) explains.
 
 ---
 
@@ -566,7 +571,10 @@ function TicketForm() {
     subject: z.string().min(1, 'Say what went wrong, in a few words'),
     priority: z.enum(['low', 'normal', 'urgent'], 'Pick a priority'),
   });
-  const form = useForm({ schema, defaultValues: { subject: '' } });
+  const form = useForm({
+    schema,
+    defaultValues: { subject: '', priority: undefined },
+  });
   const [filed, setFiled] = useState('');
   const id = React.useId();
 
@@ -794,6 +802,11 @@ as above.
 `form.reset()` puts every field back to its default and clears the errors, the touched and dirty
 state, and the submit count. Pass values, in the shape the fields hold, to make them the new defaults,
 which is what you want after a save: the form then holds what was saved, and `formState.isDirty` is false again.
+
+That holds for the fields `defaultValues` names. A field with no entry there leaves
+`formState.isDirty` true after `form.reset()`, though it shows as empty again. So give every field
+a default: `''` for text, `false` for a checkbox, `[]` for a `FormFile` or a `FormDropzone`, and
+`undefined`, written out, for a select or a radio group with nothing picked.
 
 ```tsx
 <Form

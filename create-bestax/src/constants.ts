@@ -203,6 +203,45 @@ to it from the navbar.
   },
 };
 
+/** The forms package `--forms` adds, at the range `formsRange()` reads. */
+export const FORMS_PACKAGE = '@allxsmith/bestax-forms';
+
+// What `--forms` adds beside FORMS_PACKAGE: React Hook Form, its peer, and
+// zod, the validator the example's schema is written in. Each is floored at
+// a release past the cooldown, and installs still take the newest in range.
+// React Hook Form's has to sit inside the peer range bestax-forms asks for,
+// and zod's on the major its examples are written for. The manifest test
+// holds both.
+export const FORMS_DEPENDENCIES: Record<string, string> = {
+  'react-hook-form': '^7.94.0',
+  zod: '^4.6.7',
+};
+
+/** The file `--forms` writes into `src`, without its extension. */
+export const FORMS_COMPONENT = 'ContactForm';
+
+// Appended to the README of a scaffold made with `--forms`.
+export const FORMS_README = (ext: 'jsx' | 'tsx'): string => `
+## Forms
+
+\`src/${FORMS_COMPONENT}.${ext}\` is a working form, shown on the starter page. It's built
+with [\`@allxsmith/bestax-forms\`](https://bestax.io/docs/guides/library/forms),
+which binds [React Hook Form](https://react-hook-form.com) to the bestax form
+controls: \`useForm\` takes a [zod](https://zod.dev) schema, each \`Form*\` control
+is bound by its \`name\`, and a field's error shows on the control. Change the
+schema and the fields to make it yours, and send the values to your server in
+\`onSubmit\`.
+`;
+
+// The forms line in the scaffold's CLAUDE.md.
+export const FORMS_CLAUDE_MD =
+  `- Forms: \`@allxsmith/bestax-forms\`, React Hook Form bound to the bestax form controls, ` +
+  `with a zod schema. \`src/${FORMS_COMPONENT}\` is the example to follow: \`useForm({ schema, ` +
+  `defaultValues })\`, a \`<Form form={form} onSubmit={...}>\`, a \`Form*\` control per field ` +
+  `(\`FormInput\`, \`FormSelect\`, \`FormCheckbox\`, ...) bound by \`name\`, and \`FormSubmit\`. ` +
+  `Don't hold a form's values in \`useState\` or wire \`color="danger"\` and \`message\` by hand ` +
+  `(https://bestax.io/docs/guides/library/forms).`;
+
 // The packages create-vite's react-compiler starters add to its react ones.
 // When create-vite moves them, these follow (create-bestax/CLAUDE.md).
 export const REACT_COMPILER_DEV_DEPENDENCIES: Record<string, string> = {
@@ -304,6 +343,9 @@ export const MESSAGES = {
   STARTER_NOT_ADAPTED: (starter: string, pattern: string) =>
     `templates/${starter}'s starter page no longer matches ${pattern}, so the Next.js starter can't be made from it. ` +
     'This is a bug in create-bestax: https://github.com/allxsmith/bestax/issues',
+  FORMS_NOT_ADDED: (file: string, pattern: string) =>
+    `${file} no longer matches ${pattern}, so the form example can't be added to the starter page. ` +
+    'This is a bug in create-bestax: https://github.com/allxsmith/bestax/issues',
   REACT_ROUTER_NOT_ADDED: (file: string, providerModule: string) =>
     `  Warning: ${file} is not shaped the way the scaffolder expects, so it still renders App rather than the router. ` +
     `Import RouterProvider from ${providerModule} and router from ./router, and render <RouterProvider router={router} /> there by hand.`,
@@ -377,6 +419,8 @@ export const PROMPTS = {
   IMMEDIATE: (pm: string) => `Install with ${pm} and start the dev server now?`,
   SELECT_ICON_LIBRARY: 'Would you like to add an icon library?',
   SELECT_BULMA_FLAVOR: 'Which Bulma CSS flavor would you like to use?',
+  ADD_FORMS:
+    'Add a form example with @allxsmith/bestax-forms (React Hook Form and zod)?',
   INSTALL_SKILLS:
     'Install the bestax AI skills (.claude/skills) for Claude Code and other agents?',
   TELEMETRY_CONSENT: 'Share anonymous usage stats?',
@@ -404,6 +448,8 @@ export interface ClaudeMdOptions {
   router?: RouterName;
   // What builds the app, `vite` when left out.
   framework?: 'vite' | 'next';
+  // Whether the app started with the forms example (`--forms`).
+  forms?: boolean;
 }
 
 // The house style opens with the inline-style table for a flavor that has the
@@ -445,7 +491,13 @@ render nothing. Write a named class in ${stylesheet}, which loads after Bulma's 
 
 export const CLAUDE_MD = (
   projectName: string,
-  { bulmaFlavor, iconLibrary, router, framework = 'vite' }: ClaudeMdOptions
+  {
+    bulmaFlavor,
+    iconLibrary,
+    router,
+    framework = 'vite',
+    forms = false,
+  }: ClaudeMdOptions
 ): string => {
   const next = framework === 'next';
   // Where the app's <html> and <body> are, and its title.
@@ -495,6 +547,9 @@ export const CLAUDE_MD = (
   );
   if (router) {
     setupLines.push(ROUTER_SETUPS[router].claudeMd);
+  }
+  if (forms) {
+    setupLines.push(FORMS_CLAUDE_MD);
   }
   if (next) {
     setupLines.push(

@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { FORMS_PACKAGE } from './constants.js';
 
 /** The library every template is built on. */
 export const LIBRARY = '@allxsmith/bestax-bulma';
@@ -16,6 +17,7 @@ const PACKAGE_ROOT = path.resolve(
 interface Manifest {
   version: string;
   dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
 }
 
 function readManifest(dir: string): Manifest {
@@ -37,16 +39,38 @@ function readManifest(dir: string): Manifest {
  * gets that checkout's release.
  */
 export function libraryRange(packageRoot: string = PACKAGE_ROOT): string {
-  const declared = readManifest(packageRoot).dependencies?.[LIBRARY];
+  return declaredRange(packageRoot, 'dependencies', LIBRARY);
+}
+
+/**
+ * The range a scaffold made with `--forms` gives @allxsmith/bestax-forms,
+ * read the way the library's is, but from this manifest's devDependencies.
+ * The scaffolder doesn't need the forms package to run, so `npm create
+ * bestax` doesn't install it, and `pnpm publish` rewrites a `workspace:`
+ * devDependency all the same. The app is floored at the forms release the
+ * checkout held when the CLI was packed.
+ */
+export function formsRange(packageRoot: string = PACKAGE_ROOT): string {
+  return declaredRange(packageRoot, 'devDependencies', FORMS_PACKAGE);
+}
+
+function declaredRange(
+  packageRoot: string,
+  section: 'dependencies' | 'devDependencies',
+  name: string
+): string {
+  const declared = readManifest(packageRoot)[section]?.[name];
   if (declared === undefined) {
     throw new Error(
-      `${path.join(packageRoot, 'package.json')} declares no ${LIBRARY} dependency.`
+      `${path.join(packageRoot, 'package.json')} declares no ${name} ${
+        section === 'dependencies' ? 'dependency' : 'devDependency'
+      }.`
     );
   }
   if (!declared.startsWith(WORKSPACE)) return declared;
 
   const { version } = readManifest(
-    path.join(packageRoot, 'node_modules', LIBRARY)
+    path.join(packageRoot, 'node_modules', name)
   );
   // What pnpm publish writes for each form: `*` the version itself, `^` and
   // `~` that operator on it, and a range as written.
