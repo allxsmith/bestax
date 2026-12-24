@@ -169,19 +169,13 @@ export function CardPage() {
             {PLACES.map(({ place, title }, at) => (
               <Block key={place} mb="0">
                 {at > 0 && <Divider my="3" />}
-                <Flex
-                  alignItems="center"
-                  justifyContent="space-between"
-                  gap="3"
+                <SavedSwitch
+                  checked={isOn[place]}
+                  disabled={frozen}
+                  onSave={on => exchangeApi.works(place, on)}
                 >
-                  <Span>{title}</Span>
-                  <SavedSwitch
-                    label={title}
-                    checked={isOn[place]}
-                    disabled={frozen}
-                    onSave={on => exchangeApi.works(place, on)}
-                  />
-                </Flex>
+                  {title}
+                </SavedSwitch>
               </Block>
             ))}
           </SectionBox>

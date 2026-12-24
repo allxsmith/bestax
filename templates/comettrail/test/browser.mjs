@@ -1119,6 +1119,11 @@ const SCENARIOS = {
       'a switch is saved',
       await settles(async () => !(await account(page)).works.online)
     );
+    await page.getByText('In another country', { exact: true }).click();
+    expect(
+      'and so is one flipped by its words',
+      await settles(async () => (await account(page)).works.abroad)
+    );
     const refused = await page.evaluate(async () => {
       const send = (path, body) =>
         fetch(`/api/exchange/card/${path}`, {
