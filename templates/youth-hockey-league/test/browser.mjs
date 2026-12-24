@@ -501,6 +501,8 @@ const SCENARIOS = {
     await signIn(page, app);
     await open(page, app, '/register/check');
     const alert = page.getByTestId('error-summary');
+    // The form checks itself just after it opens.
+    await alert.waitFor({ timeout: 5000 }).catch(() => {});
     expect(
       'the form with things to fix names all three',
       (await alert.getByRole('listitem').count()) === 3,
