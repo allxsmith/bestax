@@ -8,6 +8,7 @@ export function AmountField({
   onChange,
   hint,
   problem,
+  placeholder = '0.00',
 }: {
   id: string;
   label: string;
@@ -15,6 +16,7 @@ export function AmountField({
   onChange: (text: string) => void;
   hint?: string;
   problem?: string;
+  placeholder?: string;
 }) {
   return (
     <Input
@@ -23,7 +25,7 @@ export function AmountField({
       inputMode="decimal"
       autoComplete="off"
       iconLeftName="dollar-sign"
-      placeholder="0.00"
+      placeholder={placeholder}
       value={value}
       onChange={event => onChange(event.target.value)}
       message={problem ?? hint}

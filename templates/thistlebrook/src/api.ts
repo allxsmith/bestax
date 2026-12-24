@@ -15,6 +15,8 @@ import type {
 } from './data/seed';
 import type { NextPayment } from './data/autopay';
 import type { AccountId, Bill, Coming, Entry, Move, Payee } from './data/moves';
+import type { AlertId, AlertRules, Notice, Way } from './data/alerts';
+import type { Budget } from './data/plans';
 
 export type {
   AutopayState,
@@ -53,6 +55,35 @@ export interface Account {
   trend: number[];
 }
 
+/** A category's budget this month, and how it stands. */
+export interface BudgetLine extends Budget {
+  name: string;
+  icon: string;
+  spent: number;
+  /** What a full month came to lately, on average. */
+  usual: number;
+  status: 'fine' | 'near' | 'over';
+}
+
+export interface BudgetsData {
+  /** The month's name, the days left, and the share of it that's gone. */
+  month: string;
+  daysLeft: number;
+  gone: number;
+  budgets: BudgetLine[];
+  /** The categories without a budget. */
+  free: Pick<BudgetLine, 'id' | 'name' | 'icon' | 'usual'>[];
+  /** What the budgets' categories came to each month, this one last. */
+  months: { month: string; spent: number }[];
+  /** The alert for one that's nearly gone: its percent, and if it's on. */
+  alert: { at: number; on: boolean };
+}
+
+export interface AlertsData {
+  rules: AlertRules;
+  notices: Notice[];
+}
+
 export interface Overview {
   accounts: Account[];
   card: Card;
@@ -64,13 +95,7 @@ export interface Overview {
     days: string[];
     weeks: string[];
   };
-  budgets: {
-    id: CategoryId;
-    name: string;
-    icon: string;
-    spent: number;
-    limit: number;
-  }[];
+  budgets: BudgetLine[];
   activity: Payment[];
   upcoming: {
     id: string;
@@ -141,14 +166,7 @@ export interface Layout {
   cards: number;
   frozen: boolean;
   payees: { id: string; title: string }[];
-  notices: {
-    id: string;
-    icon: string;
-    color: 'primary' | 'info' | 'success' | 'warning' | 'danger';
-    text: string;
-    when: string;
-    unread?: boolean;
-  }[];
+  notices: Notice[];
 }
 
 /** One of the bank's two accounts, as a form offers it. */
@@ -272,6 +290,17 @@ export const bankApi = {
     amount: number;
     due: string;
   }) => post<{ biller: string }>('/api/bank/billers', biller),
+  budgets: () => get<BudgetsData>('/api/bank/budgets'),
+  setBudget: (budget: Budget) =>
+    post<{ ok: true }>('/api/bank/budgets', budget),
+  removeBudget: (id: CategoryId) =>
+    post<{ ok: true }>('/api/bank/budgets/remove', { id }),
+  alerts: () => get<AlertsData>('/api/bank/alerts'),
+  setAlertWay: (change: { id: AlertId; way: Way; on: boolean }) =>
+    post<{ ok: true }>('/api/bank/alerts/way', change),
+  setAlertFigure: (change: { id: AlertId; at: number }) =>
+    post<{ ok: true }>('/api/bank/alerts/figure', change),
+  markRead: () => post<{ ok: true }>('/api/bank/alerts/read'),
   /** The application's mock decision, from the income it gives. */
   decide: (application: { name: string; income: number }) =>
     post<Application>('/api/bank/applications', application),

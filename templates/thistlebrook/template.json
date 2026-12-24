@@ -30,6 +30,8 @@
     { "path": "/app/cards/autopay", "title": "Autopay" },
     { "path": "/app/rewards", "title": "Rewards" },
     { "path": "/app/statements", "title": "Statements" },
+    { "path": "/app/budgets", "title": "Budgets" },
+    { "path": "/app/alerts", "title": "Alerts" },
     { "path": "/app/account/security", "title": "Security" }
   ],
   "card": "/app",
@@ -74,6 +76,8 @@
     "autopay",
     "bill-pay",
     "transfers",
+    "budgets",
+    "alerts",
     "branch-finder",
     "savings-calculator",
     "help-center",

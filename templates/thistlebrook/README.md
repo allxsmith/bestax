@@ -34,6 +34,8 @@ network issues from.
   itself a minute later.
 - **Rewards**, **Statements** and **Autopay:** points to redeem, where each month went, and how
   the card is paid.
+- **Budgets** and **Alerts:** monthly limits by category with how each stands against the month,
+  and what the bank tells you about in the app, by email or by text. No real message is sent.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
@@ -56,8 +58,8 @@ The sign-in page offers the demo's accounts.
 ## A real backend
 
 The app calls `/api/...` with `fetch`, through `src/api.ts`, and a mock answers in the browser:
-the auth kit's handlers for accounts, `src/mocks/handlers.ts` for the bank and `src/mocks/money.ts`
-for moving money. To use a server,
+the auth kit's handlers for accounts, `src/mocks/handlers.ts` for the bank, `src/mocks/money.ts`
+for moving money and `src/mocks/plans.ts` for budgets and alerts. To use a server,
 answer the same paths there, check the session on each, and set `VITE_API_MOCK=off` in a `.env`
 file, which leaves the mock out of the build. The paths for the card's number, a new payee
 and a new biller answer `step_up` until the session has confirmed it's its owner, as the auth kit's README, in `src/blocks/auth-kit/`,
