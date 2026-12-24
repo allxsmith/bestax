@@ -45,7 +45,8 @@ keeps them paused after a reload. What you change stays in your browser, in Inde
 **Reset the data** in the app's sidebar puts it back.
 
 The market's calendar, in `src/data/days.ts`, runs up to the visitor's own today and skips the days
-it's shut, so nothing in the demo is dated in the future.
+it's shut, so nothing in the demo is dated in the future. A chart of one day ends at the time it is
+now, or at the end of the last day the market opened.
 
 ## Run it
 
