@@ -907,9 +907,28 @@ const SCENARIOS = {
       .click({ position: { x: 8, y: 10 } });
     await page.getByRole('button', { name: 'Open the account' }).click();
     await page.getByText('Your demo account is open').waitFor();
-    await page.getByRole('link', { name: 'Make a sign-in' }).waitFor();
-    const inside = await signedIn(context, app);
-    await open(inside, app, '/app');
+    // The sign-in is made with the name and email given already.
+    await page.getByRole('button', { name: 'Make a sign-in' }).click();
+    await page.waitForURL('**/sign-up/verify');
+    const code = await page.getByTestId('demo-code').first().textContent();
+    await page.getByLabel('Verification code').fill(code.trim());
+    await page.getByRole('button', { name: 'Verify email' }).click();
+    await page.waitForURL('**/sign-up/finish');
+    await page
+      .getByLabel('Password', { exact: true })
+      .fill('a-made-up-password');
+    await page.getByTestId('sign-up-password').click();
+    await page.waitForURL(url => url.pathname === '/app');
+    const inside = page;
+    await page.getByRole('button', { name: /Wren Tolliver/ }).waitFor();
+    const bell = page.getByRole('button', { name: 'Notifications' });
+    await bell.click();
+    await page.getByText(/^Nothing yet\./).waitFor();
+    expect(
+      'the bell tells of no trade',
+      !(await page.getByText(/^(Bought|Sold) /).count())
+    );
+    await page.keyboard.press('Escape');
     const state = await account(inside);
     expect(
       'the account is the one asked for',
@@ -922,10 +941,43 @@ const SCENARIOS = {
     );
     // A new account has nothing in it, and no page trips over that.
     for (const path of SIGNED_IN) await open(inside, app, path);
-    await open(inside, app, '/app/tax');
+    const { years } = await inside.evaluate(async () =>
+      (await fetch('/api/broker/tax')).json()
+    );
     expect(
-      'and no years it never had',
-      (await inside.getByRole('radio').count()) <= 1
+      'no tax year has anything in it, or was before the account',
+      years.length === 1 &&
+        years[0].isOpen &&
+        ['sales', 'dividends', 'rewards'].every(kind => !years[0][kind].length),
+      years
+    );
+    await open(inside, app, '/app/tax');
+    const papers = inside.getByRole('button', { name: /^Save / });
+    expect(
+      'so there is no file to save',
+      (await papers.count()) > 0 &&
+        (await papers.evaluateAll(all => all.every(one => one.disabled)))
+    );
+    const card = await inside.evaluate(async () =>
+      (await fetch('/api/broker/card')).json()
+    );
+    expect(
+      'the card has bought nothing',
+      card.spent === 0 && !card.rewards.length,
+      card
+    );
+    await open(inside, app, '/app/card');
+    expect(
+      'and has its owner on it',
+      (await inside.getByText('WREN TOLLIVER').count()) > 0
+    );
+    expect(
+      'the first list is empty, and nothing waits or repeats',
+      state.lists.length === 1 &&
+        !state.lists[0].symbols.length &&
+        !state.waiting.length &&
+        !state.monthly,
+      state
     );
     await context.close();
   },

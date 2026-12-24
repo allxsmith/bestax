@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Form, Link, useNavigation, useSearchParams } from 'react-router';
 import {
   Block,
   Box,
@@ -215,6 +215,10 @@ export function Apply() {
           I agree to the{' '}
           <TextLink as={Link} to="/legal/terms" textTransform="underlined">
             terms of service
+          </TextLink>{' '}
+          and the{' '}
+          <TextLink as={Link} to="/legal/privacy" textTransform="underlined">
+            privacy policy
           </TextLink>
           , for the account and the card that comes with it.
         </>
@@ -284,7 +288,12 @@ export function Apply() {
   );
 }
 
+/**
+ * The account is open, and its holder signs up with what they've already
+ * said: the auth kit's own first step takes it, and emails the code.
+ */
 function Opened({ answers }: { answers: Answers }) {
+  const isSending = useNavigation().formData !== undefined;
   return (
     <Box p="5">
       <Callout color="success" icon="check" title="Your demo account is open">
@@ -292,18 +301,28 @@ function Opened({ answers }: { answers: Answers }) {
         {money(typedAmount(answers.deposit))} to invest.
       </Callout>
       <Paragraph mb="5">
-        One thing is left: a way to sign in. Make up a password, since it stays
-        in this browser too.
+        One thing is left, {answers.firstName.trim()}: a way to sign in. Make up
+        a password, since it stays in this browser too.
       </Paragraph>
-      <Buttons>
-        <Button as={Link} to="/sign-up" color="primary" size="medium">
-          <Span>Make a sign-in</Span>
-          <Icon name="arrow-right" />
-        </Button>
-        <Button as={Link} to="/" size="medium">
-          Back to Oakfurrow
-        </Button>
-      </Buttons>
+      <Form method="post" action="/sign-up">
+        <input type="hidden" name="name" value={holderOf(answers)} />
+        <input type="hidden" name="email" value={answers.email.trim()} />
+        <input type="hidden" name="terms" value="on" />
+        <Buttons>
+          <Button
+            type="submit"
+            color="primary"
+            size="medium"
+            isLoading={isSending}
+          >
+            <Span>Make a sign-in</Span>
+            <Icon name="arrow-right" />
+          </Button>
+          <Button as={Link} to="/" size="medium">
+            Back to Oakfurrow
+          </Button>
+        </Buttons>
+      </Form>
     </Box>
   );
 }

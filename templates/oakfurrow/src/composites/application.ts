@@ -29,7 +29,7 @@ export const holderOf = ({
   firstName,
   lastName,
 }: Pick<Answers, 'firstName' | 'lastName'>) =>
-  `${firstName.trim()} ${lastName.trim()}`.trim().slice(0, 24) || 'Your name';
+  `${firstName.trim()} ${lastName.trim()}`.trim() || 'Your name';
 
 /** Kept in this tab only, and cleared by finishing. */
 export const APPLICATION_DRAFT: Draft = {
