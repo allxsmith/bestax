@@ -11,6 +11,7 @@ import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -140,7 +141,11 @@ export interface DateTimeInputBaseProps
    * there.
    */
   value?: Date | null | undefined;
-  /** Initial value for uncontrolled usage. */
+  /**
+   * Initial value for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: Date | null | undefined;
   /**
    * Fired when either the date or time portion changes. Picking a day keeps
@@ -655,6 +660,22 @@ export const DateTimeInputBase = forwardRef<
     [setOwnValue, onChange]
   );
 
+  // A reset of the form puts the value back to `defaultValue` and drops text
+  // that was typed and not committed. A held value stays as its owner has it.
+  useFormReset(
+    containerRef,
+    () => {
+      setText(value ? formatDateTime(value, defaultFormat, locale) : '');
+      dropTyped();
+      if (controlledValue !== undefined) return;
+      const back = defaultValue ?? null;
+      if (!Object.is(back?.getTime(), value?.getTime())) {
+        commitValue(back);
+      }
+    },
+    { otherRef: inputRef, form }
+  );
+
   // A picked day takes the value's whole time of day, seconds and all, or
   // midnight in an empty field, moved up to `min` where that comes before it
   // on the day `min` falls on, which the calendar leaves enabled. The day
@@ -733,7 +754,7 @@ export const DateTimeInputBase = forwardRef<
       !!unselectableTimes?.(d);
   }, [shouldDisableDate, unselectableDates, unselectableTimes]);
 
-  const { inputHandlers, leave } = useSegmentedEntry({
+  const { inputHandlers, leave, dropTyped } = useSegmentedEntry({
     format: defaultFormat,
     value,
     commitValue,

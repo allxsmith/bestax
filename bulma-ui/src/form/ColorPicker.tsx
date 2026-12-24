@@ -18,6 +18,7 @@ import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useFocusWithin } from '../helpers/useFocusWithin';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useFormReset } from '../helpers/useFormReset';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { ColorSwatch } from '../elements/ColorSwatch';
 import {
@@ -776,6 +777,10 @@ const CheckIcon = ({ haloClass }: { haloClass: string }) => (
 // one too and has its own field for them.
 const PickerStateContext = createContext<ControlStateProps>({});
 
+// The ColorPicker's `form`, which only its hidden input carries, so the value
+// field follows the same form's reset.
+const PickerFormContext = createContext<string | undefined>(undefined);
+
 /**
  * Props for ColorPicker.Input. The helper props, the other attributes and
  * the `ref` land on the row's `<div>`, except `aria-invalid` and
@@ -823,6 +828,10 @@ export const ColorPickerInput = forwardRef<
   // What's been typed and not yet committed, or null while the field
   // shows the value.
   const [draft, setDraft] = useState<string | null>(null);
+  // A reset of the form drops what was typed, as it does a native field's.
+  const valueRef = useRef<HTMLInputElement>(null);
+  const form = useContext(PickerFormContext);
+  useFormReset(valueRef, () => setDraft(null), { form });
   const invalid = draft !== null && !parseColor(draft);
   const inputClass = usePrefixedClassNames('input', {
     'is-small': true,
@@ -861,6 +870,7 @@ export const ColorPickerInput = forwardRef<
     >
       <ColorSwatch color={text} className={previewClass} aria-hidden="true" />
       <input
+        ref={valueRef}
         type="text"
         className={inputClass}
         value={draft ?? text}
@@ -933,7 +943,12 @@ export interface ColorPickerProps
    * thumbs, and a gray or black keeps the hue and saturation the user had.
    */
   value?: string | undefined;
-  /** The color to start with, uncontrolled. Black without one. */
+  /**
+   * The color to start with, uncontrolled. Black without one. A reset of the
+   * control's form puts the value back to this, and calls `onChange` with it
+   * when that changes the value. A `value` you hold is left as it is, and
+   * `onChange` isn't called. A reset doesn't call `onChangeEnd`.
+   */
   defaultValue?: string | undefined;
   /**
    * Called with the color, in `format`, as it changes: on every step of a
@@ -1078,6 +1093,8 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
       props['aria-describedby']
     );
 
+    const pickerRef = useRef<HTMLDivElement>(null);
+    const setPickerRef = useMergedRef(pickerRef, ref);
     const context = useColorPicker({
       value,
       defaultValue,
@@ -1089,11 +1106,12 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
       swatches,
       eyeDropper,
       labels,
+      formRef: pickerRef,
     });
 
     const picker = (
       <div
-        ref={ref}
+        ref={setPickerRef}
         className={classNames(pickerClass, bulmaHelperClasses, className)}
         role="group"
         aria-labelledby={ariaLabelledBy}
@@ -1103,15 +1121,17 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
       >
         <ColorPickerContext.Provider value={context}>
           <PickerStateContext.Provider value={pickerState}>
-            {children ?? (
-              <>
-                <ColorPickerArea />
-                <ColorPickerHueSlider />
-                {alpha && <ColorPickerAlphaSlider />}
-                <ColorPickerInput />
-                {swatches && <ColorPickerSwatches />}
-              </>
-            )}
+            <PickerFormContext.Provider value={form}>
+              {children ?? (
+                <>
+                  <ColorPickerArea />
+                  <ColorPickerHueSlider />
+                  {alpha && <ColorPickerAlphaSlider />}
+                  <ColorPickerInput />
+                  {swatches && <ColorPickerSwatches />}
+                </>
+              )}
+            </PickerFormContext.Provider>
           </PickerStateContext.Provider>
         </ColorPickerContext.Provider>
         {name && (
