@@ -11,6 +11,7 @@ import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -103,7 +104,11 @@ export interface TimeInputBaseProps
    * there.
    */
   value?: Date | null | undefined;
-  /** Initial value for uncontrolled usage. */
+  /**
+   * Initial value for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: Date | null | undefined;
   /** Fired when the value changes. */
   onChange?: ((d: Date | null) => void) | undefined;
@@ -452,6 +457,22 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
       [setOwnValue, onChange]
     );
 
+    // A reset of the form puts the value back to `defaultValue` and drops text
+    // that was typed and not committed. A held value stays as its owner has it.
+    useFormReset(
+      containerRef,
+      () => {
+        setText(value ? formatTime(value, defaultFormat, locale) : '');
+        dropTyped();
+        if (controlledValue !== undefined) return;
+        const back = defaultValue ?? null;
+        if (!Object.is(back?.getTime(), value?.getTime())) {
+          commitValue(back);
+        }
+      },
+      { otherRef: inputRef, form }
+    );
+
     // An empty field starts from today, at the whole minute or second the
     // wheels show.
     const handleSpinnerChange = useCallback(
@@ -501,7 +522,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     const inputReadOnlyAttr = !!readOnly || !editable;
     const canOpen = !!popover && !disabled && !readOnly;
 
-    const { inputHandlers, leave } = useSegmentedEntry({
+    const { inputHandlers, leave, dropTyped } = useSegmentedEntry({
       format: defaultFormat,
       value,
       commitValue,

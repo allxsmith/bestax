@@ -18,7 +18,6 @@ import {
   Grid,
   Group,
   Icon,
-  Notification,
   Paragraph,
   Select,
   Span,
@@ -33,6 +32,7 @@ import {
   inviteAction,
   InviteButton,
   InviteDialog,
+  PageResult,
   PendingInvitations,
   removeAction,
   RemoveButton,
@@ -103,8 +103,8 @@ export function Team() {
   const problem =
     result && 'error' in result
       ? result.error
-      : // The dialog shows this one while it's open.
-        result && 'removeError' in result && !removing
+      : // Someone else removed them first, so the dialog is gone too.
+        result && 'removeError' in result && removingId && !removing
         ? result.removeError
         : undefined;
 
@@ -115,16 +115,7 @@ export function Team() {
         description="The people who can sign in to the admin, and what each may do."
         actions={<InviteButton onClick={invite} />}
       />
-      {problem && (
-        <Notification color="danger" isLight role="alert">
-          {problem}
-        </Notification>
-      )}
-      {notice && (
-        <Notification color="success" isLight role="status">
-          {notice}
-        </Notification>
-      )}
+      <PageResult answer={result} error={problem} notice={notice} />
       <SectionBox
         icon="users"
         title={

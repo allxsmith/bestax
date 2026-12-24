@@ -158,6 +158,8 @@ describe('cli', () => {
       for (const flags of [
         '--immediate',
         '--no-immediate',
+        '--forms',
+        '--no-forms',
         '--no-interactive',
       ]) {
         expect(options).toContainEqual(expect.objectContaining({ flags }));
@@ -329,6 +331,8 @@ describe('cli', () => {
       [['--no-interactive'], { yes: true }],
       [['--immediate'], { immediate: true }],
       [['--no-immediate'], { immediate: false }],
+      [['--forms'], { forms: true }],
+      [['--no-forms'], { forms: false }],
       [['-y', '--no-interactive'], { yes: true }],
     ])('passes %j to create as %j', async (flags, expected) => {
       mockProjectCreator.create.mockResolvedValue(undefined);

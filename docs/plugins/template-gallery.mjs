@@ -763,7 +763,8 @@ export function buildGallery({
 /**
  * The gallery for the repo at `root`, read through the reader, with the
  * generated indexes the docs folder `docs` holds, or a thrown error naming
- * every problem and its fix.
+ * every problem and its fix. Beside buildGallery's pages it gives `source`,
+ * what they were read from, for the templates' texts (template-text.mjs).
  */
 export async function loadGallery(
   root,
@@ -793,7 +794,7 @@ export async function loadGallery(
     usage.set(record.slug, await usageOf(root, record.slug, context));
     scans.set(record.slug, a11yScanOf(root, record.slug));
   }
-  return buildGallery({
+  const gallery = buildGallery({
     taxonomy,
     templates,
     collections,
@@ -806,4 +807,8 @@ export async function loadGallery(
     demos: readIndex(join(docs, DEMO_INDEX), checkDemoIndex),
     today,
   });
+  return {
+    ...gallery,
+    source: { templates, parts: shared.parts, tracked, usage },
+  };
 }

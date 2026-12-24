@@ -9,6 +9,7 @@ import React, {
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import { Icon } from '../elements/Icon';
@@ -75,7 +76,12 @@ export interface ColorInputBaseProps
    * `hsl()` or a color name), or `''` for none.
    */
   value?: string | undefined;
-  /** The color to start with, uncontrolled; empty without one. */
+  /**
+   * The color to start with, uncontrolled; empty without one. A reset of the
+   * control's form puts the value back to this, and calls `onChange` with it
+   * when that changes the value. A `value` you hold is left as it is, and
+   * `onChange` isn't called. A reset doesn't call `onChangeEnd`.
+   */
   defaultValue?: string | undefined;
   /**
    * Called with the color, in `format`, as it changes: on every step of a
@@ -279,6 +285,24 @@ export const ColorInputBase = forwardRef<HTMLInputElement, ColorInputBaseProps>(
       // Empty, the panel shows the last color the field held, or black, and
       // choosing that same color still fills the field.
       empty: value === '',
+    });
+
+    // A reset of the form puts the color back to `defaultValue` and drops
+    // what was typed. A held value stays as its owner has it. A reset isn't
+    // the end of a change to save, so `onChangeEnd` stays out of it.
+    useFormReset(inputRef, () => {
+      setDraft(null);
+      if (controlledValue !== undefined) return;
+      const back = defaultValue ?? '';
+      setOwnValue(back);
+      // In `format`, as every other call gives it, and compared that way.
+      const written = (color: string) => {
+        const parsed = parseColor(color);
+        return parsed
+          ? formatColor(alpha ? parsed : { ...parsed, a: 1 }, format, alpha)
+          : color;
+      };
+      if (written(back) !== written(value)) onChange?.(written(back));
     });
 
     const commit = () => {
