@@ -1081,6 +1081,10 @@ DateRangeInput's with `monthsToShow`, past which the months wrap to a column.
 `--bulma-picker-trigger-color`, `--bulma-picker-trigger-disabled-opacity`,
 `--bulma-picker-trigger-hover-color`, `--bulma-picker-trigger-width`
 
+`--bulma-picker-trigger-color` is a soft gray in the light scheme, as light as it can be at 3:1 on
+the default theme's field, and as light as the field's left icon in the dark one. The launcher's icon takes it even
+beside a left icon, whose own `--bulma-input-icon-color` the launcher sets to its own color.
+
 In forced colors `--bulma-picker-trigger-disabled-opacity` doesn't apply: a disabled launcher
 draws at full strength in the system's color for a disabled control, as PasswordInput's toggle
 does.
