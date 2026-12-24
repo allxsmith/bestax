@@ -10,6 +10,7 @@ import { Combobox } from '../Combobox';
 import { DateInput } from '../DateInput';
 import { DateRangeInput } from '../DateRangeInput';
 import { DateTimeInput } from '../DateTimeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { PasswordInput } from '../PasswordInput';
 import { Rate } from '../Rate';
 import { Slider } from '../Slider';
@@ -205,6 +206,10 @@ const cases: Case[] = [
       render: h => (
         <DateRangeInput label="Quarter" granularity="month" {...props} {...h} />
       ),
+    },
+    {
+      name: `DateTimeRangeInput ${mode}`,
+      render: h => <DateTimeRangeInput label="Booking" {...props} {...h} />,
     },
     {
       name: `TimeRangeInput ${mode}`,
