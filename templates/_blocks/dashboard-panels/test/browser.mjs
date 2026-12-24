@@ -266,6 +266,13 @@ export async function run({
         (await line.getAttribute('aria-expanded')) === 'true' &&
           (await page.locator('#log').getByText('4410').count()) === 1
       );
+      record(
+        'and what to do with it',
+        (await page
+          .locator('#log')
+          .getByRole('button', { name: 'Copy' })
+          .count()) === 1
+      );
       const rules = await page.locator('#alerts li').allInnerTexts();
       record(
         'alerts list the firing rule first and the healthy one last',
