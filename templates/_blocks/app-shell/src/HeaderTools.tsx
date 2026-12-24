@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import {
   Avatar,
   Badge,
@@ -154,11 +155,15 @@ export interface NotificationsProps {
   notices: Notice[];
   /** Marks every notice read. */
   onMarkAllRead?: () => void;
-  /** What sits under the list, such as a link to all of them. */
+  /** What sits under the list, such as a link to all of them, which closes the list. */
   footer?: ReactNode;
 }
 
-/** The bell: a button with a dot while anything is unread, and the list in a popover. */
+/**
+ * The bell: a button with a dot while anything is unread, and the list in a
+ * popover. A link followed in the list closes it and takes focus on to the
+ * page it opens.
+ */
 export function Notifications({
   notices,
   onMarkAllRead,
@@ -166,12 +171,36 @@ export function Notifications({
 }: NotificationsProps) {
   const unread = notices.filter(n => n.unread).length;
   const name = unread ? `Notifications, ${unread} new` : 'Notifications';
+  const [open, setOpen] = useState(false);
+  const bellRef = useRef<HTMLButtonElement>(null);
+  // The header outlives the page under it, so the list is closed here as the
+  // address changes. The key is new even for a link to the page already open.
+  const { key } = useLocation();
+  const [at, setAt] = useState(key);
+  const [followed, setFollowed] = useState<string>();
+  if (at !== key) {
+    setAt(key);
+    if (open) {
+      setOpen(false);
+      setFollowed(key);
+    }
+  }
+  // The popover hands focus back to the bell in an effect's cleanup, which
+  // React runs before this effect. Focus the page took for itself stays.
+  useEffect(() => {
+    const bell = bellRef.current;
+    if (!followed || !bell || document.activeElement !== bell) return;
+    document.querySelector('main')?.focus({ preventScroll: true });
+  }, [followed]);
   return (
     <Popover
+      open={open}
+      onOpenChange={setOpen}
       position="bottom-right"
       ariaLabel="Notifications"
       trigger={
         <IconButton
+          ref={bellRef}
           icon={
             <Badge dot color="danger" invisible={unread === 0}>
               <Icon name="bell" />

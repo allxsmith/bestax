@@ -151,6 +151,7 @@ function Shell() {
               },
             ]}
             onMarkAllRead={() => {}}
+            footer={<Link to="/orders">See every order</Link>}
           />
           <IconButton
             as="a"

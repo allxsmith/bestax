@@ -235,6 +235,49 @@ export async function run({
         );
       });
     }
+    // The header outlives the page, so a link followed in the bell's list
+    // closes it, on a new page and on the one already open, and the next Tab
+    // goes on from the page.
+    if (scenarios.includes('desktop'))
+      await guarded('desktop', async () => {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 800 },
+        });
+        await page.goto(`${app}/`);
+        const list = page.getByRole('dialog', { name: 'Notifications' });
+        const follow = async () => {
+          await page.getByRole('button', { name: /^Notifications, / }).click();
+          const link = list.getByRole('link', { name: 'See every order' });
+          await link.focus();
+          await page.keyboard.press('Enter');
+          await page.waitForURL('**/orders');
+          // What follows a moment later, not what a slow machine shows first.
+          await list
+            .waitFor({ state: 'hidden', timeout: 5000 })
+            .catch(() => {});
+          return {
+            open: await list.count(),
+            focus: await page.evaluate(() => document.activeElement.localName),
+          };
+        };
+        for (const where of ['a new page', 'the page already open']) {
+          const after = await follow();
+          record(
+            'desktop',
+            `a link in the bell's list closes it on ${where}, and focus goes to the page`,
+            after.open === 0 && after.focus === 'main',
+            JSON.stringify(after)
+          );
+        }
+        await page.goBack();
+        await page.waitForURL(`${app}/`);
+        record(
+          'desktop',
+          'and going back leaves it shut',
+          !(await list.count())
+        );
+        await page.close();
+      });
     // The bell's list stays in the window, and its heading, the count and
     // "Mark all read" stay in the list, on the narrowest phone too.
     if (scenarios.includes('phone'))
