@@ -5,12 +5,15 @@ import { DemoBand, NotReal } from './blocks/fintech-kit';
 import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
+import { DOCUMENTS } from './data/legal';
 
 const NAV = [
-  { label: 'Cards', to: '/#cards' },
-  { label: 'The Everyday card', to: '/card' },
-  { label: 'Card controls', to: '/#controls' },
-  { label: 'Apply', to: '/apply' },
+  { label: 'Checking', to: '/checking' },
+  { label: 'Savings', to: '/savings' },
+  { label: 'Cards', to: '/card', within: '/apply' },
+  { label: 'Rates', to: '/rates' },
+  { label: 'Branches', to: '/branches' },
+  { label: 'Help', to: '/help' },
 ];
 
 /** Every public page: the demo band, the navbar, the page, and the footer. */
@@ -45,25 +48,39 @@ export function SiteLayout() {
         about="Everyday banking, in plain view. An invented bank in a bestax template."
         columns={[
           {
+            title: 'Bank',
+            items: [
+              { label: 'Checking', to: '/checking' },
+              { label: 'Savings', to: '/savings' },
+              { label: 'Rates and fees', to: '/rates' },
+              { label: 'Branches and ATMs', to: '/branches' },
+            ],
+          },
+          {
             title: 'Cards',
             items: [
               { label: 'Everyday card', to: '/card' },
               { label: 'Compare cards', to: '/card#compare' },
               { label: 'Card controls', to: '/#controls' },
-            ],
-          },
-          {
-            title: 'Get started',
-            items: [
               { label: 'Apply for a card', to: '/apply' },
-              { label: 'Sign in', to: '/sign-in' },
-              { label: 'Open an account', to: '/sign-up' },
             ],
           },
           {
             title: 'Help',
             items: [
-              { label: 'Questions about the card', to: '/card#questions' },
+              { label: 'Help center', to: '/help' },
+              { label: 'Security', to: '/security' },
+              { label: 'Open an account', to: '/sign-up' },
+              { label: 'Sign in', to: '/sign-in' },
+            ],
+          },
+          {
+            title: 'Legal',
+            items: [
+              ...DOCUMENTS.map(({ slug, title }) => ({
+                label: title,
+                to: `/legal/${slug}`,
+              })),
               { label: 'Terms of service', to: '/legal/terms' },
             ],
           },

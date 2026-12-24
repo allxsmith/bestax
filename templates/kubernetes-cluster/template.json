@@ -19,7 +19,8 @@
     "dashboard-frame",
     "dashboard-panels",
     "dashboard-shell",
-    "live-data"
+    "live-data",
+    "pale-tones"
   ],
   "dependencies": {
     "@fontsource/inter": "^5.3.1"

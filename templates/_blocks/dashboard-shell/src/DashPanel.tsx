@@ -27,6 +27,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { saveFile } from '../file-save';
+import { PaleTag } from '../pale-tones';
 import { useLine, useRow } from './DashRow.tsx';
 import { useDashboard } from './state.tsx';
 import { useWide } from './useWide.ts';
@@ -156,6 +157,8 @@ export function DashPanel({
   const titleId = `${id}-title`;
   const side = compact ? '3' : '4';
   const shown = compact && editing ? undefined : status;
+  // On the panel's own red tint a pale tag wouldn't stand out.
+  const FiringTag = tone === 'danger' ? Tag : PaleTag;
   // Under the title and the tools on the narrowest phones, so it comes after
   // them there, and the focus moves the way the heading reads.
   const roomy = useWide('phone');
@@ -193,10 +196,16 @@ export function DashPanel({
         pl={side}
         pr="1"
         pt="1"
+        flexWrap={compact && editing ? 'wrap' : undefined}
         className={extra ? 'has-extra' : undefined}
       >
         {editing && line && (
-          <Flex displayTouch="none">
+          // On a small tile the arrows take a line of their own, so the title
+          // keeps its words whole.
+          <Flex
+            displayTouch="none"
+            style={compact ? { flexBasis: '100%' } : undefined}
+          >
             <IconButton
               icon="arrow-left"
               aria-label={`Move ${title} earlier`}
@@ -237,16 +246,16 @@ export function DashPanel({
         )}
         {/* A tile being edited keeps its room for the title and the arrows. */}
         {shown === 'firing' && (
-          <Tag color="danger" isLight={tone !== 'danger'} isRounded>
+          <FiringTag color="danger" isRounded>
             <Icon name="bell" size="small" />
             <Span visibility={compact ? 'sr-only' : undefined}>Firing</Span>
-          </Tag>
+          </FiringTag>
         )}
         {shown === 'pending' && (
-          <Tag color="warning" isLight isRounded>
+          <PaleTag color="warning" isRounded>
             <Icon name="hourglass-half" size="small" />
             <Span visibility={compact ? 'sr-only' : undefined}>Pending</Span>
-          </Tag>
+          </PaleTag>
         )}
         {/* On the page before it has anything to say, since a screen reader
             can miss a region that arrives with its text. */}
@@ -254,9 +263,9 @@ export function DashPanel({
           {copied ? `Link to ${title} copied` : ''}
         </Span>
         {copied && (
-          <Tag color="success" isLight isRounded aria-hidden="true">
+          <PaleTag color="success" isRounded aria-hidden="true">
             Link copied
-          </Tag>
+          </PaleTag>
         )}
         <Flex flexGrow="1" />
         {roomy && added}

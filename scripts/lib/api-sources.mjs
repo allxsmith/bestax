@@ -282,6 +282,7 @@ export const SCSS_SOURCES = {
   FormTextArea: [],
   FormTimeGrid: [],
   FormTimeInput: [],
+  FormTimeRangeInput: [],
   FormTreeSelect: [],
   FunnelChart: [],
   Grid: [{ pkg: 'bulma', path: 'sass/grid/grid.scss' }],

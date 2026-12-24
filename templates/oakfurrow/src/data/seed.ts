@@ -1,9 +1,10 @@
 // What Oakfurrow's demo starts from: one invented customer's shares, trades
-// and card, on the demo's own "today", the last day of
-// the market-data block's invented year, where its charts end. Shares are
-// bought and sold on the days data/days.ts has the market open, at prices each
-// day's chart shows: a new seed or price in stocks.ts means new ones here.
-export const TODAY = 'Dec 31';
+// and card. Shares are bought and sold a number of trading days back from
+// today, at prices the charts show for those days: a new seed or price in
+// stocks.ts means new ones here.
+import { dateBack, daysBack, writeDate } from './days';
+
+/** The latest day the market opened: today, or the Friday before a weekend. */
 
 export type Side = 'buy' | 'sell';
 
@@ -32,7 +33,7 @@ export interface Reward {
   symbol: string;
 }
 
-/** What the mock keeps and a visitor can change. */
+/** What the account holds, as a page gets it. */
 export interface BrokerState {
   /** Demo dollars not in shares: the buying power. */
   cash: number;
@@ -45,7 +46,34 @@ export interface BrokerState {
   rewardsBuy: string;
 }
 
-export const seedState = (): BrokerState => ({
+/** A trade as the mock keeps it. */
+interface KeptTrade extends Omit<Trade, 'when'> {
+  /**
+   * The seed's are a number of trading days back, so they stay at the prices
+   * the charts show however long ago the demo was first opened. A visitor's
+   * own have their date, "2026-12-18".
+   */
+  day: number | string;
+}
+
+/** What the mock keeps, and a visitor can change. */
+export interface KeptState extends Omit<BrokerState, 'trades'> {
+  trades: KeptTrade[];
+}
+
+/** The account with its trades dated, the newest first. */
+export const dated = ({ trades, ...rest }: KeptState): BrokerState => ({
+  ...rest,
+  trades: trades
+    .map(({ day, ...trade }) => ({
+      trade,
+      date: typeof day === 'number' ? dateBack(day) : day,
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map(({ trade, date }) => ({ ...trade, when: writeDate(date) })),
+});
+
+export const seedState = (): KeptState => ({
   cash: 8412.5,
   holdings: {
     BMDX: { shares: 6.4, cost: 2480.1 },
@@ -60,7 +88,7 @@ export const seedState = (): BrokerState => ({
       side: 'buy',
       shares: 2.5,
       price: 174.4,
-      when: 'Dec 28',
+      day: 3,
     },
     {
       id: 't4',
@@ -68,7 +96,7 @@ export const seedState = (): BrokerState => ({
       side: 'buy',
       shares: 40,
       price: 46,
-      when: 'Dec 18',
+      day: 8,
     },
     {
       id: 't3',
@@ -76,7 +104,7 @@ export const seedState = (): BrokerState => ({
       side: 'sell',
       shares: 30,
       price: 25.4,
-      when: 'Dec 9',
+      day: 15,
     },
     {
       id: 't2',
@@ -84,7 +112,7 @@ export const seedState = (): BrokerState => ({
       side: 'buy',
       shares: 18,
       price: 75.25,
-      when: 'Nov 25',
+      day: 25,
     },
     {
       id: 't1',
@@ -92,7 +120,7 @@ export const seedState = (): BrokerState => ({
       side: 'buy',
       shares: 10,
       price: 178.6,
-      when: 'Nov 13',
+      day: 33,
     },
   ],
   watched: ['OLSW', 'LRWY', 'TZBT'],
@@ -102,11 +130,11 @@ export const seedState = (): BrokerState => ({
 
 export const CARD = { last4: '0001', rate: 1.5, spent: 918.4 };
 
-export const REWARDS: Reward[] = [
+export const rewards = (): Reward[] => [
   {
     id: 'r1',
     title: 'Marrow & Vine Market',
-    when: 'Dec 30',
+    when: daysBack(1),
     spent: 64.18,
     shares: 0.0023,
     symbol: 'BMDX',
@@ -114,7 +142,7 @@ export const REWARDS: Reward[] = [
   {
     id: 'r2',
     title: 'Thornbury Books',
-    when: 'Dec 28',
+    when: daysBack(3),
     spent: 38.5,
     shares: 0.0014,
     symbol: 'BMDX',
@@ -122,7 +150,7 @@ export const REWARDS: Reward[] = [
   {
     id: 'r3',
     title: 'Northwick Power & Light',
-    when: 'Dec 23',
+    when: daysBack(5),
     spent: 92.6,
     shares: 0.0035,
     symbol: 'BMDX',
@@ -130,7 +158,7 @@ export const REWARDS: Reward[] = [
   {
     id: 'r4',
     title: 'Tinplate Coffee',
-    when: 'Dec 21',
+    when: daysBack(7),
     spent: 5.4,
     shares: 0.0018,
     symbol: 'SNML',

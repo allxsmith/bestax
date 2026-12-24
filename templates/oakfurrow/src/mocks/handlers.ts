@@ -7,17 +7,20 @@ import { authConfig } from '../blocks/auth-kit';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
-  REWARDS,
-  TODAY,
+  dated,
+  rewards,
   seedState,
-  type BrokerState,
+  type KeptState,
   type Trade,
 } from '../data/seed';
+import { dateBack, writeDate } from '../data/days';
 import { stockOf } from '../data/stocks';
 import type { CardData, OrderRequest } from '../api';
 
+// The key changes with what's kept: an account an older build saved, whose
+// trades had the days of an invented year, starts over on real ones.
 const store = () =>
-  demoStore<BrokerState>(`${authConfig.appId}-data`, 'broker', seedState);
+  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-2', seedState);
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -36,7 +39,10 @@ const round = (value: number, scale: number) =>
   Math.round(value * scale) / scale;
 
 /** The account once a trade is made, or why it can't be. */
-function traded(data: BrokerState, trade: Trade): BrokerState | string {
+function traded(
+  data: KeptState,
+  trade: Omit<Trade, 'when'>
+): KeptState | string {
   const { symbol, side, shares, price } = trade;
   const comes = round(shares * price, 100);
   if (comes < 0.01) return 'That comes to less than a cent.';
@@ -63,12 +69,14 @@ function traded(data: BrokerState, trade: Trade): BrokerState | string {
     ...data,
     cash: round(data.cash + (side === 'buy' ? -comes : comes), 100),
     holdings,
-    trades: [trade, ...data.trades],
+    trades: [{ ...trade, day: dateBack(0) }, ...data.trades],
   };
 }
 
 export const brokerHandlers = [
-  http.get('/api/broker/account', async () => json(await store().read())),
+  http.get('/api/broker/account', async () =>
+    json(dated(await store().read()))
+  ),
 
   http.post('/api/broker/trades', async ({ request }) => {
     const asked = await body<OrderRequest>(request);
@@ -79,15 +87,14 @@ export const brokerHandlers = [
     if (!shares) return fail(400, 'Give an amount over zero.');
     if (!positive(price)) return fail(400, 'Give a price over zero.');
     let refused = '';
-    let made: Trade | undefined;
+    let made: Omit<Trade, 'when'> | undefined;
     await store().update(data => {
-      const trade: Trade = {
+      const trade = {
         id: `t${data.trades.length + 1}`,
         symbol: stock.symbol,
-        side: asked.side === 'sell' ? 'sell' : 'buy',
+        side: asked.side === 'sell' ? ('sell' as const) : ('buy' as const),
         shares,
         price,
-        when: TODAY,
       };
       const next = traded(data, trade);
       if (typeof next === 'string') {
@@ -97,7 +104,9 @@ export const brokerHandlers = [
       made = trade;
       return next;
     });
-    return made ? json({ trade: made }) : fail(400, refused);
+    return made
+      ? json({ trade: { ...made, when: writeDate(dateBack(0)) } })
+      : fail(400, refused);
   }),
 
   http.post('/api/broker/watch', async ({ request }) => {
@@ -113,10 +122,10 @@ export const brokerHandlers = [
 
   http.get('/api/broker/card', async () => {
     const data: CardData = {
-      state: await store().read(),
+      state: dated(await store().read()),
       rate: CARD.rate,
       spent: CARD.spent,
-      rewards: REWARDS,
+      rewards: rewards(),
     };
     return json(data);
   }),

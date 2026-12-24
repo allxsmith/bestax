@@ -12,6 +12,12 @@ network issues from.
 
 - **Home**, **the Everyday card** and **Apply:** what the bank offers, the card's demo rates beside
   a calculator of what it earns, and the three cards compared.
+- **Checking**, **Savings** and **Rates:** what each account pays and costs, a calculator of what
+  savings grow to, and how every rate moved this year.
+- **Branches and ATMs:** a search over places in an invented town, on a drawn map. A real bank puts
+  its map service's component in place of the drawing.
+- **Security**, **Help** and the **legal pages:** what the bank does and never does, answers to
+  search, and five sample documents that bind no one.
 - **The application:** five steps, from a name to a card design. A mock decides from the income
   alone: under $15,000 is declined, $15,000 up to $30,000 gets a closer look, and anything from
   there is approved. A half-filled application waits in the tab.
@@ -53,7 +59,7 @@ describes. A real card form is a payment provider's: don't turn this one into it
 ## Images
 
 The cards are the card-art scene and the sign-in's picture is the shine-card scene, both from the
-bestax scene library and drawn as code. The favicon is a hand-written SVG drawn for this template.
+bestax scene library and drawn as code, as is the branch finder's town, the town-map scene. The favicon is a hand-written SVG drawn for this template.
 `image-provenance.json` records them. The charts are drawn by bestax-charts from the data, and the
 icons are Font Awesome's free set.
 
