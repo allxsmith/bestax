@@ -12,9 +12,9 @@ import {
   Paragraph,
   Progress,
   Section,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { useSession } from '../blocks/auth-kit';
 import { SectionBox } from '../blocks/section-box';
 import { Jersey } from '../composites/Jersey.tsx';
@@ -130,13 +130,13 @@ export function Family() {
                         <Link to={`/teams/${team.id}`}>{team.name}</Link>
                       </Paragraph>
                     </Block>
-                    <Tag color={done ? 'success' : 'warning'} isLight>
+                    <PaleTag color={done ? 'success' : 'warning'}>
                       <Icon name={done ? 'check' : 'clock'} size="small" />
                       <span>
                         {done ? 'Registered' : 'Not registered'} for{' '}
                         {NEXT_SEASON}
                       </span>
-                    </Tag>
+                    </PaleTag>
                   </Flex>
                   <Flex
                     justifyContent="space-between"
@@ -218,10 +218,10 @@ export function Family() {
                       after the evaluation skate
                     </Paragraph>
                   </Block>
-                  <Tag color="success" isLight>
+                  <PaleTag color="success">
                     <Icon name="check" size="small" />
                     <span>Registered for {NEXT_SEASON}</span>
-                  </Tag>
+                  </PaleTag>
                   <Button
                     as={Link}
                     to={`/register?player=${one.child}`}

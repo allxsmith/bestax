@@ -9,6 +9,7 @@ import {
   Select,
   Tag,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { saveFile } from '../blocks/file-save';
 import { Fixtures } from '../blocks/fixtures';
 import { GameDays } from '../composites/Games.tsx';
@@ -157,10 +158,10 @@ export function Schedule() {
             mt="5"
             title={`${longDay(HOLIDAY_CUP.first)} to ${longDay(HOLIDAY_CUP.last)}`}
             tag={
-              <Tag color="warning" isLight>
+              <PaleTag color="warning">
                 <Icon name="trophy" size="small" />
                 <span>Holiday Cup</span>
-              </Tag>
+              </PaleTag>
             }
             note={
               <>

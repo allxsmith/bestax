@@ -18,6 +18,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../../blocks/pale-tones';
 import {
   AddDialog,
   BreakDialog,
@@ -585,6 +586,7 @@ function Details({
   const client = clientOf(salon, visit.client);
   const service = serviceOf(visit.service);
   const look = LOOK[visit.status];
+  const Look = look.color ? PaleTag : Tag;
   const next = NEXT[visit.status];
   const before = client
     ? historyOf(salon, client.id).length - (visit.status === 'done' ? 1 : 0)
@@ -625,10 +627,10 @@ function Details({
         {span(visit.at, visit.slots)} with {personOf(visit.who).first}
       </Paragraph>
       {client && (
-        <Tag color={look.color} isLight={Boolean(look.color)} mb="3">
+        <Look color={look.color} mb="3">
           <Icon name={look.icon} size="small" />
           <span>{look.word}</span>
-        </Tag>
+        </Look>
       )}
       {notes.map(([label, text]) => (
         <Paragraph
@@ -679,13 +681,14 @@ function List({
   empty: string;
   children: ReactNode;
 }) {
+  const Count = color ? PaleTag : Tag;
   return (
     <Box p="4">
       <Title as="h2" textSize="5" mb="2">
         {title}{' '}
-        <Tag color={color} isLight={Boolean(color)} isRounded>
+        <Count color={color} isRounded>
           {count}
-        </Tag>
+        </Count>
       </Title>
       {count ? (
         <ul>{children}</ul>
