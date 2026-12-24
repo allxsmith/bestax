@@ -25,6 +25,7 @@ import {
 } from '../../scripts/lib/templates.mjs';
 import {
   MAX_CODE,
+  bestaxImports,
   blockText,
   readingOrder,
   siteOf,
@@ -142,6 +143,21 @@ describe('readingOrder', () => {
   });
 });
 
+describe('bestaxImports', () => {
+  it('counts the names a file takes from the bestax packages, once each', () => {
+    assert.equal(
+      bestaxImports(
+        "import { useState } from 'react';\n" +
+          'import {\n  Box,\n  Card as Panel,\n  type BoxProps,\n' +
+          "} from '@allxsmith/bestax-bulma';\n" +
+          "import { Box, LineChart } from '@allxsmith/bestax-charts';\n" +
+          "import type { CardProps } from '@allxsmith/bestax-bulma';\n"
+      ),
+      3
+    );
+  });
+});
+
 describe("a template's text", () => {
   it('holds its links, its blocks, its code and its license', async () => {
     const root = inn();
@@ -214,6 +230,36 @@ describe("a template's text", () => {
       /- \[src\/Big\.tsx\]\(https:\/\/raw\.githubusercontent\.com\/allxsmith\/bestax\/main\/templates\/_blocks\/x\/src\/Big\.tsx\)/
     );
     assert.match(blockText(block, { ...options, max: 1 }), /### src\/index/);
+  });
+
+  it('gives the room to the layouts, the first page, then what uses bestax most', () => {
+    const uses = (names, length) =>
+      `import { ${names} } from '@allxsmith/bestax-bulma';\n`.padEnd(length);
+    const sources = new Map([
+      ['src/main.tsx', "import App from './App';"],
+      ['src/App.tsx', ''],
+      ['src/Layout.tsx', 'l'.repeat(100)],
+      ['src/pages/About.tsx', uses('Box', 100)],
+      ['src/pages/Home.tsx', 'h'.repeat(100)],
+      ['src/pages/Shop.tsx', uses('Box, Card, Tag', 100)],
+    ]);
+    const text = templateText(
+      {
+        slug: 'shop',
+        dir: 'templates/shop',
+        title: 'Shop',
+        description: 'A shop.',
+        license: 'MIT',
+        origin: { type: 'original', author: { name: 'bestax' } },
+        parts: [],
+      },
+      { site: SITE, parts: new Map(), sources, license: 'MIT', max: 350 }
+    );
+    assert.deepEqual(
+      [...text.matchAll(/^### src\/(\S+)/gm)].map(([, path]) => path),
+      ['main.tsx', 'App.tsx', 'Layout.tsx', 'pages/Home.tsx', 'pages/Shop.tsx']
+    );
+    assert.match(text, /- \[src\/pages\/About\.tsx\]\(/);
   });
 
   it('fences code that holds a fence of its own', () => {

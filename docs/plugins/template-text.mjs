@@ -17,9 +17,10 @@
  *
  * The code is what teaches how a template is composed: its components and
  * its stylesheets (isShown), in the order its imports reach them with the
- * stylesheets last, up to MAX_CODE. Its data, its mock APIs and whatever does
- * not fit are listed with links to GitHub instead, and a scene, which is a
- * drawing, with a link to its folder.
+ * stylesheets last, up to MAX_CODE, which its layouts, its first page and
+ * then the files that use the most of bestax fill first (shownOf). Its data, its mock APIs and whatever does not fit are
+ * listed with links to GitHub instead, and a scene, which is a drawing, with
+ * a link to its folder.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
@@ -116,23 +117,66 @@ export function readingOrder(sources, entry) {
 }
 
 /**
- * The `## Code` section for a project's `sources` (path to text) read from
- * `entry`, and a `## The rest of the code` one listing what it leaves out,
- * whose files are at `raw`. The entry is always shown, whatever kind of file
- * it is, since it says what the project or the block is made of.
+ * A template's layouts and its first page, by the names the templates give
+ * them, which show how the whole of it goes together.
  */
-function codeSections(sources, entry, raw, max) {
+const isFrame = path => /(?:Layout|\/Home|\/Overview)\.tsx$/.test(path);
+
+/** How many of the bestax packages' exports `text` imports, by name. */
+export function bestaxImports(text) {
+  const names = new Set();
+  const imports =
+    /^import\s+\{([^}]*)\}\s*from\s*['"]@allxsmith\/bestax-[^'"]+['"]/gm;
+  for (const [, list] of text.matchAll(imports)) {
+    for (const item of list.split(',')) {
+      const name = item.trim().split(/\s+as\s+/)[0];
+      if (name && !name.startsWith('type ')) names.add(name);
+    }
+  }
+  return names.size;
+}
+
+/**
+ * Which of `sources` (path to text) to show, as a set of paths: each of
+ * `always`, which say what the project or the block is made of, then the
+ * code worth showing (isShown) as long as each fits in `max` characters: the
+ * frame (isFrame) first, then the files that use the most of bestax.
+ */
+function shownOf(sources, always, max) {
+  const shown = new Set(always.filter(path => sources.has(path)));
+  let size = [...shown].reduce(
+    (sum, path) => sum + sources.get(path).length,
+    0
+  );
+  const ranked = [...sources]
+    .filter(([path, text]) => isShown(path) && !shown.has(path) && text.trim())
+    .map(([path, text]) => ({
+      path,
+      text,
+      rank: isFrame(path) ? Infinity : bestaxImports(text),
+    }))
+    .sort((a, b) => (a.rank === b.rank ? 0 : b.rank - a.rank));
+  for (const { path, text } of ranked) {
+    if (size + text.length > max) continue;
+    size += text.length;
+    shown.add(path);
+  }
+  return shown;
+}
+
+/**
+ * The `## Code` section for a project's `sources` (path to text) read from
+ * the first of `always`, the files shown whatever their size, and a `## The
+ * rest of the code` one listing what it leaves out, whose files are at `raw`.
+ */
+function codeSections(sources, always, raw, max) {
+  const picked = shownOf(sources, always, max);
   const shown = [];
   const rest = [];
-  let size = 0;
-  for (const path of readingOrder(sources, entry)) {
-    const text = sources.get(path);
-    if (
-      path === entry ||
-      (isShown(path) && text.trim() && size + text.length <= max)
-    ) {
-      size += text.length;
-      shown.push(`### ${path}\n\n${fence(text, posix.extname(path).slice(1))}`);
+  for (const path of readingOrder(sources, always[0])) {
+    if (picked.has(path)) {
+      const language = posix.extname(path).slice(1);
+      shown.push(`### ${path}\n\n${fence(sources.get(path), language)}`);
     } else {
       rest.push(`- ${link(path, `${raw}/${path}`)}`);
     }
@@ -206,7 +250,12 @@ export function templateText(
             .join('\n'),
         ]
       : []),
-    ...codeSections(sources, 'src/main.tsx', `${RAW}/${record.dir}`, max),
+    ...codeSections(
+      sources,
+      ['src/main.tsx', 'src/App.tsx'],
+      `${RAW}/${record.dir}`,
+      max
+    ),
     '## License',
     fence(license, 'text'),
   ].join('\n\n')}\n`;
@@ -247,7 +296,7 @@ export function blockText(
           uses.map(other => blockLine(other, site)).join('\n'),
         ]
       : []),
-    ...codeSections(sources, entry, `${RAW}/${block.dir}`, max),
+    ...codeSections(sources, [entry], `${RAW}/${block.dir}`, max),
   ].join('\n\n')}\n`;
 }
 
