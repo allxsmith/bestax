@@ -107,6 +107,11 @@ with or without it.
   - `material-icons` - Material Icons
   - `material-symbols` - Material Symbols  
     **Default:** `none`
+- `--forms` / `--no-forms` - Add (or leave out) a working form built with
+  [`@allxsmith/bestax-forms`](https://bestax.io/docs/guides/library/forms): `src/ContactForm`,
+  shown on the starter page, with a zod schema, plus the forms package, React Hook Form and zod
+  in the dependencies. It works with every template, flavor and icon library. When omitted
+  you're asked, and the answer defaults to no. With `-y`, or without a terminal, it's left out.
 - `--skills` / `--no-skills` - Install (or skip) the bestax AI skills into
   `.claude/skills/` (with a `CLAUDE.md`) so a Claude Code session picks them up
   automatically. When omitted you're prompted; with `-y` the default is to install.
@@ -116,6 +121,7 @@ with or without it.
   - Linter: `oxlint`
   - Bulma flavor: `complete`
   - Icon library: `none`
+  - Forms example: left out (pass `--forms` to opt in)
   - AI skills: installed (pass `--no-skills` to opt out)
   - Install and start: no (pass `--immediate` to opt in)
 
@@ -164,6 +170,9 @@ npm create bestax@latest my-app -- -t tanstack-router-ts -y
 # A Next.js App Router app
 npm create bestax@latest my-app -- -t next-ts -y
 
+# Start with a validated form (bestax-forms, React Hook Form and zod)
+npm create bestax@latest my-app -- -t vite-ts --forms -y
+
 # The same with bun
 bun create bestax@latest my-app -- -y
 ```
@@ -208,6 +217,13 @@ Server Component: bestax-bulma marks its components `'use client'`, so they rend
 `--lint` works as it does for the Vite templates: Oxlint by default, with TypeScript 7, and
 `--lint eslint` for create-next-app's `eslint-config-next`, which keeps TypeScript 6. The
 `.claude/launch.json` they get runs `next dev` on port 3000.
+
+`--forms` adds the same form to any of them: `src/ContactForm`, a contact form the starter page
+shows under its other examples. It's written with
+[`@allxsmith/bestax-forms`](https://bestax.io/docs/guides/library/forms), so the fields are
+bound by name, a zod schema checks them, and each field shows its own error. The app gets the
+forms package at the release the CLI was built with, the way it gets bestax-bulma, along with
+React Hook Form and zod. In a Next.js app the file is a client component.
 
 Each template includes:
 

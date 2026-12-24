@@ -70,6 +70,22 @@ export async function promptInstallSkills(): Promise<boolean | null> {
   return typeof response.skills === 'boolean' ? response.skills : null;
 }
 
+/**
+ * Whether to add the forms example and its packages. Returns null when the
+ * user cancels (Ctrl+C).
+ */
+export async function promptForms(): Promise<boolean | null> {
+  ensureInteractive();
+  const response = await prompts({
+    type: 'confirm',
+    name: 'forms',
+    message: PROMPT_MESSAGES.ADD_FORMS,
+    initial: false,
+  });
+
+  return typeof response.forms === 'boolean' ? response.forms : null;
+}
+
 export async function promptTemplate(): Promise<string | null> {
   ensureInteractive();
   const response = await prompts({
