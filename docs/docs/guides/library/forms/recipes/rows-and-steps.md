@@ -181,6 +181,7 @@ function OnboardingForm() {
       email: '',
       password: '',
       name: '',
+      role: undefined,
       updates: true,
       terms: false,
     },

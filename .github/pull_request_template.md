@@ -9,6 +9,14 @@ Please provide a summary of the changes and which package(s) are affected.
 - [ ] docs (`@allxsmith/bestax-docs`)
 - [ ] Other (please specify):
 
+## Screenshots / Demos
+
+If your change looks different, show it before and after, in light and dark, and on a phone if the layout changes. For something new, "after" pictures are enough. If nothing looks different, write "None".
+
+| Before | After |
+| ------ | ----- |
+|        |       |
+
 ## Related Issue(s)
 
 Closes #
@@ -31,13 +39,13 @@ Related to #
 
 ## Checklist
 
-- [ ] My code follows the project style guidelines
+- [ ] I set up the project and ran my change on my own machine
+- [ ] `pnpm format` and then `pnpm all` pass, or I say below which checks I ran
 - [ ] I have performed a self-review of my code
-- [ ] I have added tests that prove my fix is effective or that my feature works
+- [ ] I have added tests that prove my fix is effective or that my feature works, and a fix's test fails without the fix
 - [ ] I have added/updated documentation as needed
 - [ ] I have updated Storybook stories as needed (bulma-ui)
-- [ ] My changes require a change to the documentation
-- [ ] All new and existing tests passed
+- [ ] The PR title and each commit have a type, and a scope when they change a package, such as `fix(bulma-ui): …`
 - [ ] Any relevant dependencies are updated
 - [ ] If this PR changes commands, conventions, or package structure, the affected `CLAUDE.md` files are updated
 
@@ -50,10 +58,6 @@ Related to #
 - [ ] I have the right to contribute it under this project's MIT license
 
 References used and code copied (libraries, docs or specs, each with its license and, for a copy into shipped code, a link to the approval; or "none"):
-
-## Screenshots / Demos
-
-If applicable, add screenshots or code examples to help explain your changes.
 
 ## Additional Context
 
