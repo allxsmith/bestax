@@ -302,6 +302,7 @@ With `control={form.control}`, `name` is held to the form's date fields, as
   - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
   - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
+  - `chooseDateTimeRange`: `string` — Date and time range picking: names the launcher and the popover.
   - `now`: `string`
   - `today`: `string`
   - `clear`: `string`

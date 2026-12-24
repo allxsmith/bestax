@@ -31,7 +31,7 @@ export function SiteLayout() {
             <Button as={Link} to="/sign-in" color="ghost">
               Sign in
             </Button>
-            <Button as={Link} to="/sign-up" color="primary">
+            <Button as={Link} to="/apply" color="primary">
               Open an account
             </Button>
           </>

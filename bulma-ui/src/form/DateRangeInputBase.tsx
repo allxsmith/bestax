@@ -41,15 +41,10 @@ import {
   clampDate,
   clampFocus,
   endOfPeriod,
-  fitPage,
   floorMin,
   isDayUnselectable,
   isPeriodUnselectable,
   isWithin,
-  monthFromIndex,
-  monthIndex,
-  pageHolding,
-  pageMonthCount,
   startOfDay,
   startOfPeriod,
   isPickRuledOut,
@@ -61,6 +56,7 @@ import {
 } from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useRangeCalendarPage } from './_pickerInternals/useRangeCalendarPage';
 import { useRangeField } from './_pickerInternals/useRangeField';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
@@ -544,54 +540,19 @@ export const DateRangeInputBase = forwardRef<
     );
   }, [min, max, granularity, firstDayOfWeek]);
 
-  // With several months the picker holds the first month on show, as
-  // `Calendar` does. A move the calendar makes brings its page through
-  // `onMonthChange`. The page stays inside the bounds and the count as they
-  // change, and holds the focused day, brought in the way the calendar's keys
-  // bring it when focus moves off the page some other way.
+  // With several months the picker holds the first month on show. It starts
+  // with the range's start as the first month, or with an end that has no
+  // start as the last, so the range runs from or up to it. A calendar of
+  // months, quarters or years shows one page whatever `monthsToShow` asks.
   const showsDays = isDayGranularity || granularity === 'week';
-  const monthCount = showsDays ? pageMonthCount(monthsToShow) : 1;
-  // It starts with the range's start as the first month, or with an end
-  // that has no start as the last, so the range runs from or up to it.
-  const [pageStart, setPageStart] = useState(() =>
-    fitPage(
-      monthIndex(focusedDate) - (!start && end ? monthCount - 1 : 0),
-      monthCount,
-      periodMin,
-      periodMax
-    )
-  );
-  const shownPage = pageHolding(
-    focusedDate,
-    fitPage(pageStart, monthCount, periodMin, periodMax),
-    monthCount,
-    periodMin,
-    periodMax
-  );
-  if (monthCount > 1 && shownPage !== pageStart) setPageStart(shownPage);
-  const handleMonthChange = useCallback(
-    (month: Date) => setPageStart(monthIndex(month)),
-    []
-  );
-  // A day typed into the field that isn't on show brings in months with a
-  // start as the first, so the range runs on from it, and an end as the last,
-  // so the range runs up to it.
-  const showTypedDay = useCallback(
-    (d: Date, place: 'first' | 'last') => {
-      if (monthCount < 2) return;
-      setPageStart(page =>
-        pageHolding(
-          d,
-          fitPage(page, monthCount, periodMin, periodMax),
-          monthCount,
-          periodMin,
-          periodMax,
-          place
-        )
-      );
-    },
-    [monthCount, periodMin, periodMax]
-  );
+  const { monthCount, month, handleMonthChange, showTypedDay } =
+    useRangeCalendarPage({
+      monthsToShow: showsDays ? monthsToShow : 1,
+      focusedDate,
+      endsOnFocused: !start && !!end,
+      lowerBound: periodMin,
+      max: periodMax,
+    });
 
   const [open, setOpenState] = useState(false);
   const [presetPicks, setPresetPicks] = useState(0);
@@ -1104,8 +1065,7 @@ export const DateRangeInputBase = forwardRef<
         monthNames={monthNames}
         nearbyMonthDays={nearbyMonthDays}
         weekNumbers={weekNumbers}
-        // One month is the pickers' own calendar, which holds no month.
-        month={monthCount > 1 ? monthFromIndex(shownPage) : undefined}
+        month={month}
         monthsToShow={monthCount}
         onMonthChange={handleMonthChange}
         color={color}

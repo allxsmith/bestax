@@ -45,7 +45,7 @@ const always: Day[] = Array.from({ length: 7 }, () => [0, 24]);
 const daily = (from: number, to: number): Day[] =>
   Array.from({ length: 7 }, () => [from, to]);
 
-const BRANCH_TEXT = 'Mon to Fri 9 to 5, Sat 9 to 1';
+const BRANCH_TEXT = 'Mon to Fri 9 AM to 5 PM, Sat 9 AM to 1 PM';
 
 export const PLACES: Place[] = [
   {
@@ -81,7 +81,7 @@ export const PLACES: Place[] = [
     street: '9 Cobble Lane',
     hood: 'Copper Weir',
     hours: daily(10, 20),
-    hoursText: 'Every day 10 am to 8 pm',
+    hoursText: 'Every day 10 AM to 8 PM',
     services: ['step-free'],
     miles: 0.5,
     x: 40,
@@ -94,7 +94,7 @@ export const PLACES: Place[] = [
     street: '3 Bridge Street',
     hood: 'Copper Weir',
     hours: daily(7, 18),
-    hoursText: 'Every day 7 am to 6 pm',
+    hoursText: 'Every day 7 AM to 6 PM',
     services: [],
     miles: 0.6,
     x: 27,
@@ -107,7 +107,7 @@ export const PLACES: Place[] = [
     street: '77 Station Road',
     hood: 'Larkmere',
     hours: daily(12, 23),
-    hoursText: 'Every day noon to 11 pm',
+    hoursText: 'Every day noon to 11 PM',
     services: ['step-free'],
     miles: 0.9,
     x: 66,
@@ -133,7 +133,7 @@ export const PLACES: Place[] = [
     street: '18 Orchard Avenue',
     hood: 'Larkmere',
     hours: daily(5, 22),
-    hoursText: 'Every day 5 am to 10 pm',
+    hoursText: 'Every day 5 AM to 10 PM',
     services: ['deposit', 'step-free'],
     miles: 1.2,
     x: 86,
@@ -160,7 +160,7 @@ export const PLACES: Place[] = [
     hood: 'Tannery Reach',
     // The small branch, shut on Wednesdays, which the demo's today is.
     hours: BRANCH_WEEK.map((day, k) => (k === 3 ? null : day)),
-    hoursText: 'Mon, Tue, Thu, Fri 9 to 5, Sat 9 to 1',
+    hoursText: 'Mon, Tue, Thu, Fri 9 AM to 5 PM, Sat 9 AM to 1 PM',
     services: ['deposit', 'step-free', 'coins'],
     miles: 1.6,
     x: 62,
@@ -193,7 +193,7 @@ const NOW = { day: new Date(`${TODAY}T12:00:00Z`).getUTCDay(), hour: 10 };
 const clock = (hour: number) =>
   hour === 12
     ? 'noon'
-    : `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? 'am' : 'pm'}`;
+    : `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? 'AM' : 'PM'}`;
 
 /** Whether a place is open at the demo's now, and the words for it. */
 export function openNow({ hours }: Place): { open: boolean; text: string } {
