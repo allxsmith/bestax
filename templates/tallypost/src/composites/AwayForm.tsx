@@ -41,8 +41,12 @@ const fromPicker = (date: Date | null) =>
   date &&
   `${String(date.getFullYear()).padStart(4, '0')}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`;
 
-/** What's typed, as 3/17/2026, 9:00 AM, or 9 am, or 21:00. Null if it's none. */
-function parse(typed: string): Date | null {
+/**
+ * What's typed, as 3/17/2026, 9:00 AM, or 9 am, or 21:00. Null if it's none.
+ * In spring the visitor's clocks can skip an hour, and a time in it, which the
+ * picker can't hold, comes back as `isSkipped`.
+ */
+function readTyped(typed: string): { date: Date; isSkipped: boolean } | null {
   const parts =
     /^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2})(?::(\d{2}))?\s*([ap]m)?$/i.exec(
       typed.trim()
@@ -56,14 +60,18 @@ function parse(typed: string): Date | null {
   if (half ? hour < 1 || hour > 12 : hour < 13 || hour > 23 || !parts[5])
     return null;
   if (minute > 59) return null;
-  const date = new Date(
-    year,
-    month - 1,
-    day,
-    half ? (hour % 12) + (half === 'pm' ? 12 : 0) : hour,
-    minute
-  );
-  return date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+  const at = half ? (hour % 12) + (half === 'pm' ? 12 : 0) : hour;
+  const date = new Date(year, month - 1, day, at, minute);
+  if (date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  return {
+    date,
+    isSkipped: date.getHours() !== at || date.getMinutes() !== minute,
+  };
+}
+
+function parse(typed: string) {
+  const read = readTyped(typed);
+  return read && !read.isSkipped ? read.date : null;
 }
 
 /**
@@ -75,13 +83,20 @@ function nextQuarter(now: string) {
   return next.startsWith(TODAY) ? next : now;
 }
 
+interface Wrong {
+  end: number;
+  words: string;
+  /** For words with the time in them, so they aren't said again as it goes on. */
+  id?: string;
+}
+
 /** What's wrong with a time away, and which end of it. */
 function wrongWith(
   [from, to]: [string | null, string | null],
   now: string,
   since: string,
   before?: string
-): { end: 0 | 1; words: string } | undefined {
+): Wrong | undefined {
   if (!from && !to)
     return { end: 0, words: 'Say when it starts and when it ends.' };
   if (!from) return { end: 0, words: 'Say when it starts.' };
@@ -91,11 +106,16 @@ function wrongWith(
   if (from < since && from !== before)
     return {
       end: 0,
+      id: 'start-passed',
       words: `That start has passed. It’s ${time(now)} now.`,
     };
   if (to <= from) return { end: 1, words: 'It has to end after it starts.' };
   if (to <= now)
-    return { end: 1, words: `That end has passed. It’s ${time(now)} now.` };
+    return {
+      end: 1,
+      id: 'end-passed',
+      words: `That end has passed. It’s ${time(now)} now.`,
+    };
   if (to > LAST) return { end: 1, words: 'It has to end within six months.' };
   return undefined;
 }
@@ -114,7 +134,10 @@ export function AwayForm({
   const { send } = useApp();
   // What it opened with. The time away may end meanwhile, and what's being
   // typed stays.
-  const [{ before, since }] = useState({ before: was?.from, since: now });
+  const [before] = useState(was?.from);
+  const [since, setSince] = useState(now);
+  // Resetting the demo's mail takes its clock back.
+  if (now < since) setSince(now);
   const [range, setRange] = useState<Range>(() => [
     toPicker(was?.from ?? nextQuarter(now)),
     // Tomorrow morning.
@@ -129,14 +152,19 @@ export function AwayForm({
   const inputs = () => [...(fieldRef.current?.querySelectorAll('input') ?? [])];
   useEffect(() => fieldRef.current?.querySelector('input')?.focus(), []);
 
-  const check = (dates: Range, typed: (string | undefined)[]) => {
+  const check = (
+    dates: Range,
+    typed: (string | undefined)[]
+  ): Wrong | undefined => {
     const end = typed.findIndex(Boolean);
     if (end >= 0) {
       const text = typed[end]!;
       const shown = text.length > 24 ? `${text.slice(0, 23)}…` : text;
       return {
         end,
-        words: `“${shown}” isn’t a date and time, like 03/17/2026, 9:00 AM.`,
+        words: readTyped(text)
+          ? `“${shown}” is skipped where you are. The clocks go forward then.`
+          : `“${shown}” isn’t a date and time, like 03/17/2026, 9:00 AM.`,
       };
     }
     const [from, to] = dates.map(fromPicker);
@@ -216,7 +244,6 @@ export function AwayForm({
           parse={parse}
           locale="en-US"
           hourFormat="12"
-          incrementMinutes={15}
           openOnFocus={false}
           mobileNative={false}
           iconLeftName=""
@@ -226,7 +253,7 @@ export function AwayForm({
         />
       </div>
       <StatusRegion
-        items={problem ? [{ id: problem, text: problem }] : []}
+        items={problem ? [{ id: wrong?.id ?? problem, text: problem }] : []}
         describe={sayText}
       />
       <Buttons mt="3" mb="0">

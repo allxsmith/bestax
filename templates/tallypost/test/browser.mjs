@@ -33,12 +33,13 @@ const PAGES = [
 ];
 
 /** A signed-in page, with the mock API's worker in charge. */
-async function signedIn(browser, app, width, isPhone = false) {
+async function signedIn(browser, app, width, isPhone = false, more = {}) {
   const isFirefox = browser.browserType().name() === 'firefox';
   const context = await browser.newContext({
     viewport: { width, height: isPhone ? 780 : 800 },
     // Firefox has no mobile mode.
     ...(isPhone && !isFirefox ? { isMobile: true, hasTouch: true } : {}),
+    ...more,
   });
   const page = await context.newPage();
   await page.goto(`${app}/`);
@@ -896,12 +897,212 @@ const SCENARIOS = {
         await timeAway(browser, app, (step, ...rest) =>
           expect(`${step}, ${type}`, ...rest)
         );
+        await skippedHour(browser, app, (step, ...rest) =>
+          expect(`${step}, ${type}`, ...rest)
+        );
+      } finally {
+        await browser.close();
+      }
+    }
+  },
+
+  async 'a-tab-does-nothing-for-another'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        await twoTabs(browser, app, (step, ...rest) =>
+          expect(`${step}, ${type}`, ...rest)
+        );
       } finally {
         await browser.close();
       }
     }
   },
 };
+
+/** Has the demo's day start that many minutes sooner, so more of it is gone. */
+const startEarlier = (page, minutes) =>
+  page.evaluate(
+    ms =>
+      new Promise((done, fail) => {
+        const opening = window.indexedDB.open('tallypost-data');
+        opening.onerror = () => fail(opening.error);
+        opening.onsuccess = () => {
+          const tx = opening.result.transaction('kv', 'readwrite');
+          const store = tx.objectStore('kv');
+          store.get('mail').onsuccess = ({ target }) =>
+            store.put(
+              { ...target.result, started: target.result.started - ms },
+              'mail'
+            );
+          tx.oncomplete = () => done(opening.result.close());
+          tx.onabort = () => fail(tx.error);
+        };
+      }),
+    minutes * 60_000
+  );
+
+/** Moves the page's own clock on, as leaving it open would. */
+const pass = (page, minutes) =>
+  page.evaluate(more => {
+    const real = Date.now.bind(Date);
+    Date.now = () => real() + more * 60_000;
+  }, minutes);
+
+/** Two tabs of one browser: what one does, the other shows and no more. */
+async function twoTabs(browser, app, expect) {
+  const page = await signedIn(browser, app, 1280);
+  const tab = await page.context().newPage();
+  const box = one => one.getByRole('textbox', { name: /^Reply to/ });
+  const isAt = (one, id) => one.url().endsWith(`/${id}`);
+  const isUnread = id =>
+    tab.evaluate(async one => {
+      const mail = await (await fetch('/api/mail')).json();
+      return mail.conversations.find(m => m.id === one).unread;
+    }, id);
+  /** From a search, where marking one done or deleting it opens no other. */
+  const fromSearch = async (id, press) => {
+    await open(page, app, `/app/search/${id}`);
+    await press();
+  };
+
+  await open(tab, app, '/app/inbox');
+  await box(tab).fill('On our way');
+  await page.waitForTimeout(800);
+  await open(page, app, '/app/search');
+  await page.evaluate(() =>
+    fetch('/api/mail/change', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        ids: ['saturday-to-sunday'],
+        change: { status: 'done' },
+      }),
+    }).then(() => new BroadcastChannel('tallypost-mail').postMessage('changed'))
+  );
+  await goes(row(tab, 'saturday-to-sunday'));
+  await tab.waitForTimeout(300);
+  expect(
+    'a reply being written with nothing picked stays put',
+    (await box(tab).inputValue()) === 'On our way' &&
+      (await isFocused(box(tab))),
+    await box(tab).inputValue()
+  );
+  await tab.reload();
+  await open(tab, app, '/app/inbox/rained-out');
+  await box(tab).focus();
+  await fromSearch('rained-out', () => page.keyboard.press('e'));
+  await shows(toast(page, 'Marked done'));
+  await goes(row(tab, 'rained-out'));
+  await tab.waitForTimeout(500);
+  expect(
+    'one marked done in another tab stays open here',
+    isAt(tab, 'rained-out') &&
+      (await isFocused(box(tab))) &&
+      !(await tab.locator('.toast').count()),
+    tab.url()
+  );
+  const list = tab.locator('[data-mail]');
+  const ids = await list.evaluateAll(all => all.map(one => one.dataset.mail));
+  await open(tab, app, '/app/inbox/dog-aboard');
+  // The one after it is unread, and nobody has looked at it.
+  const next = ids[ids.indexOf('dog-aboard') + 1];
+  await page.evaluate(
+    id =>
+      fetch('/api/mail/change', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ids: [id], change: { unread: true } }),
+      }).then(() => undefined),
+    next
+  );
+  await fromSearch('dog-aboard', () => page.keyboard.press('e'));
+  await goes(row(tab, 'dog-aboard'));
+  await tab.waitForTimeout(500);
+  expect('and the next one stays unread', await isUnread(next), {
+    next,
+    url: tab.url(),
+  });
+  await open(tab, app, `/app/inbox/${next}`);
+  await fromSearch(next, async () => {
+    await page.getByRole('button', { name: /^More/ }).last().click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+  });
+  expect(
+    'one deleted there says so here',
+    (await shows(tab.getByText('That conversation is gone'))) &&
+      isAt(tab, next),
+    tab.url()
+  );
+  await open(tab, app, '/app/inbox/sunglasses');
+  await row(tab, 'sunglasses').waitFor();
+  await tab.locator('.mail-link').first().focus();
+  await tab.keyboard.press('e');
+  expect(
+    'its own change still moves on to the next',
+    await comes(async () => !isAt(tab, 'sunglasses')),
+    tab.url()
+  );
+
+  // ---- a reply that fails in one
+  await open(page, app, '/app/inbox/kid-size-paddles?view=full');
+  await open(tab, app, '/app/drafts');
+  await box(page).fill('See you there');
+  await shows(tab.getByText('See you there'));
+  const third = await page.context().newPage();
+  await open(third, app, '/app/inbox/kid-size-paddles?view=full');
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, 'onLine', { get: () => false })
+  );
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await shows(page.getByRole('alert').getByText(/You’re offline/));
+  expect(
+    'a reply that fails says so in the other tab',
+    await shows(
+      tab
+        .getByRole('listitem')
+        .filter({ hasText: 'See you there' })
+        .getByText('Not sent')
+    )
+  );
+  expect(
+    'and is announced only where it was sent',
+    (await shows(third.getByText(/You’re offline/))) &&
+      !(await third.getByRole('alert').count())
+  );
+  await page.context().close();
+}
+
+/** The hour the clocks skip in spring, for a visitor who has one that month. */
+async function skippedHour(browser, app, expect) {
+  const page = await signedIn(browser, app, 1280, false, {
+    timezoneId: 'Europe/Berlin',
+  });
+  const form = page.getByRole('form', { name: 'Your time away' });
+  const to = form.getByRole('combobox', { name: 'Away until' });
+  await open(page, app, '/app/settings/team');
+  await page.locator('#set-time-away').click();
+  const type = async text => {
+    await to.focus();
+    await to.press('ControlOrMeta+a');
+    await page.keyboard.type(text);
+    await form.getByRole('button', { name: 'Save' }).focus();
+  };
+  await type('03/29/2026, 2:30 AM');
+  expect(
+    'an hour the clocks skip is refused, with why',
+    await shows(form.locator('.help').getByText(/clocks go forward/)),
+    [await to.inputValue(), await form.locator('.help').innerText()]
+  );
+  await type('03/29/2026, 3:30 AM');
+  expect(
+    'and the one after it is taken',
+    (await goes(form.locator('.help').getByText(/clocks go forward/))) &&
+      (await to.inputValue()) === '03/29/2026, 3:30 AM',
+    await to.inputValue()
+  );
+  await page.context().close();
+}
 
 /** Time away, in one browser. */
 async function timeAway(browser, app, expect) {
@@ -1004,6 +1205,40 @@ async function timeAway(browser, app, expect) {
       (await holds(from, '03/13/2026, 9:00 AM')),
     await from.inputValue()
   );
+  // The words have the time in them, which goes on.
+  await page.waitForTimeout(1500);
+  await form.evaluate(node => {
+    window.said = [];
+    new window.MutationObserver(() => {
+      const text = node.querySelector('[role="status"]')?.textContent;
+      if (text) window.said.push(text);
+    }).observe(node, { subtree: true, childList: true, characterData: true });
+  });
+  const help = await form.locator('.help').innerText();
+  await pass(page, 1);
+  await comes(async () => (await form.locator('.help').innerText()) !== help);
+  await page.waitForTimeout(500);
+  const said = await page.evaluate(() => window.said);
+  expect('which isn’t said again each minute', said.length === 0, said);
+  await type(from, '03/18/2026, 9:00 AM');
+  await type(to, '03/20/2026, 9:10 AM');
+  await save.focus();
+  await form.getByRole('button', { name: /^Choose/ }).click();
+  const wheels = form.getByRole('spinbutton', { name: /minute/i });
+  await form.locator('button[aria-expanded="false"]').last().click();
+  await shows(wheels);
+  const minutes = await wheels.evaluateAll(all =>
+    all.map(one => one.getAttribute('aria-valuetext'))
+  );
+  expect(
+    'the wheels have the minute that was typed',
+    minutes.some(text => /\b10\b/.test(text)),
+    minutes
+  );
+  await page.keyboard.press('Escape');
+  await goes(wheels);
+  await page.keyboard.press('Escape');
+  await goes(grid);
   await type(from, '');
   await save.focus();
   expect(
@@ -1070,6 +1305,14 @@ async function timeAway(browser, app, expect) {
     'the rule that gives them mail says so',
     await shows(page.locator('main').getByText(/^Away until Tue, 9:00\sAM$/))
   );
+  const toggle = page.getByRole('checkbox', { name: 'Schools' });
+  await toggle.press('Space');
+  expect(
+    'but not one that’s off',
+    await goes(page.getByText('Its mail is left for the team'))
+  );
+  await toggle.press('Space');
+  await shows(page.getByText('Its mail is left for the team'));
   await open(page, app, '/app/inbox');
   await page.getByRole('button', { name: 'Look for new mail' }).click();
   await shows(row(page, 'sixth-graders'));
@@ -1118,7 +1361,7 @@ async function timeAway(browser, app, expect) {
   await open(tab, app, '/app/inbox');
   await shows(row(tab, 'rained-out'));
   await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await shows(toast(page, /sent/i));
+  expect('sending says so', await shows(toast(page, /^Sent to/)));
   await tab.getByRole('link', { name: /^Drafts/ }).waitFor();
   expect(
     'a sent reply reaches the other tab',
@@ -1131,24 +1374,7 @@ async function timeAway(browser, app, expect) {
   );
 
   // ---- a visit the day after, when the demo's clock has stopped at 11:59 PM
-  await page.evaluate(
-    () =>
-      new Promise((done, fail) => {
-        const opening = window.indexedDB.open('tallypost-data');
-        opening.onerror = () => fail(opening.error);
-        opening.onsuccess = () => {
-          const tx = opening.result.transaction('kv', 'readwrite');
-          const store = tx.objectStore('kv');
-          store.get('mail').onsuccess = ({ target }) =>
-            store.put(
-              { ...target.result, started: target.result.started - 86_400_000 },
-              'mail'
-            );
-          tx.oncomplete = () => done(opening.result.close());
-          tx.onerror = () => fail(tx.error);
-        };
-      })
-  );
+  await startEarlier(page, 24 * 60);
   await open(page, app, team);
   await set.press('Enter');
   expect(
@@ -1166,11 +1392,14 @@ async function timeAway(browser, app, expect) {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ time }),
         }).then(() => undefined),
-      { from: `2026-03-16T${from}`, to: `2026-03-16T${to}` }
+      { from: `2026-03-${from}`, to: `2026-03-${to}` }
     );
-  await setAway('15:00', '16:00');
+  await setAway('17T15:00', '17T16:00');
   await open(tab, app, team);
-  await shows(tab.getByRole('button', { name: 'Remove' }));
+  expect(
+    'one to come can be taken off',
+    await shows(tab.getByRole('button', { name: 'Remove' }))
+  );
   await open(page, app, team);
   await page
     .locator('nav')
@@ -1183,21 +1412,35 @@ async function timeAway(browser, app, expect) {
       (await shows(tab.getByText('Going to be away?')))
   );
 
+  // ---- and with the form open, where the clock goes back
+  await setAway('16T15:00', '16T16:00');
+  await startEarlier(page, 60);
+  await open(page, app, team);
+  await set.press('Enter');
+  await page
+    .locator('nav')
+    .getByRole('button', { name: /Casey Miller/ })
+    .click();
+  await page.getByRole('menuitem', { name: 'Reset the demo’s mail' }).click();
+  await shows(toast(page, /back as it started/));
+  await type(from, '03/16/2026, 10:20 AM');
+  await save.focus();
+  await page.waitForTimeout(300);
+  expect(
+    'after a reset, a start still to come is fine',
+    !(await form.getByText(/^That start has passed/).count()),
+    await form.locator('.help').innerText()
+  );
+
   // ---- it starts, and ends, with the page open. This goes last: moved
   // on far enough, the clock ends the session too.
-  /** Moves the page's own clock on, as leaving it open would. */
-  const pass = minutes =>
-    page.evaluate(more => {
-      const real = Date.now.bind(Date);
-      Date.now = () => real() + more * 60_000;
-    }, minutes);
-  await setAway('10:01', '10:06');
+  await setAway('16T10:01', '16T10:06');
   await open(page, app, team);
   expect(
     'one to come says when',
     await shows(page.getByText(/^You’re away from today, 10:01\sAM$/))
   );
-  await pass(12);
+  await pass(page, 12);
   expect(
     'it starts in a page left open',
     (await shows(toast(page, /^You’re away now, until 10:06\sAM$/))) &&
@@ -1205,7 +1448,7 @@ async function timeAway(browser, app, expect) {
   );
   await set.click();
   await type(to, '03/19/2026, 4:15 PM');
-  await pass(6);
+  await pass(page, 6);
   expect(
     'it ends with the form open, which keeps what’s typed',
     (await shows(toast(page, /^Your time away is over/))) &&

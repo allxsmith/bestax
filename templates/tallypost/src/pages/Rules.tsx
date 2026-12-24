@@ -302,7 +302,7 @@ export function RuleSettings() {
                     <Span className="quiet">Then</Span>{' '}
                     {sayThen(rule, labels, me)}
                   </Span>
-                  {rule.who && awayOf(rule.who)?.isNow && (
+                  {rule.on && rule.who && awayOf(rule.who)?.isNow && (
                     <Span display="block" className="mail-line">
                       <AwayTag>{awayOf(rule.who)!.words}</AwayTag>{' '}
                       <Span className="quiet">
