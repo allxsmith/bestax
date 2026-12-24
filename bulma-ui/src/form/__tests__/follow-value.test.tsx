@@ -3,7 +3,9 @@ import { useState, type ReactElement } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DateInput } from '../DateInput';
+import { DateRangeInput } from '../DateRangeInput';
 import { DateTimeInput } from '../DateTimeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { MultiDateInput } from '../MultiDateInput';
 
 type Props = Record<string, unknown>;
@@ -13,6 +15,8 @@ interface Picker {
   show: (day: Date | null, props?: Props) => ReactElement;
   /** Renders it holding its own value, starting from `day`. */
   own: (day: Date | null, props?: Props) => ReactElement;
+  /** Whether a pick takes two clicks, a start and an end. */
+  isRange?: boolean;
 }
 
 const PICKERS: Picker[] = [
@@ -34,6 +38,22 @@ const PICKERS: Picker[] = [
     own: (day, props) => (
       <MultiDateInput defaultValue={day ? [day] : []} {...props} />
     ),
+  },
+  {
+    name: 'DateRangeInput',
+    show: (day, props) => <DateRangeInput value={[day, day]} {...props} />,
+    own: (day, props) => (
+      <DateRangeInput defaultValue={[day, day]} {...props} />
+    ),
+    isRange: true,
+  },
+  {
+    name: 'DateTimeRangeInput',
+    show: (day, props) => <DateTimeRangeInput value={[day, day]} {...props} />,
+    own: (day, props) => (
+      <DateTimeRangeInput defaultValue={[day, day]} {...props} />
+    ),
+    isRange: true,
   },
 ];
 
@@ -71,7 +91,12 @@ beforeAll(() => {
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 
-describe.each(PICKERS)('$name', ({ show, own }) => {
+describe.each(PICKERS)('$name', ({ show, own, isRange }) => {
+  const pick = (n: number) => {
+    fireEvent.click(day(n));
+    if (isRange) fireEvent.click(day(n));
+  };
+
   it('opens its popover on a value set after it mounts', () => {
     const { rerender } = render(show(MARCH));
     rerender(show(JUNE));
@@ -195,7 +220,7 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
     vi.useFakeTimers();
     try {
       render(<AnswersLate show={show} />);
-      fireEvent.click(day(20));
+      pick(20);
       // Paged on before the app answers.
       fireEvent.click(nextMonth());
       shows('April 2026');
@@ -211,7 +236,7 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
     const props = { ...inline, onChange: (d: unknown) => dates.push(d) };
     const { rerender } = render(show(null, props));
     rerender(show(MARCH, props));
-    fireEvent.click(day(20));
+    pick(20);
     const picked = new Date(2026, 2, 20);
     rerender(show(picked, props));
     rerender(show(JUNE, props));
@@ -224,7 +249,7 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
   it('turns to a date it once turned down', () => {
     const { rerender } = render(show(MARCH));
     toggle();
-    fireEvent.click(day(20));
+    pick(20);
     if (!screen.queryByRole('grid')) toggle();
     fireEvent.click(nextMonth());
     fireEvent.click(nextMonth());
@@ -237,7 +262,7 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
   it('turns an inline calendar to a date it once turned down', async () => {
     const { rerender } = render(show(MARCH, inline));
     act(() => day(20).focus());
-    fireEvent.click(day(20));
+    pick(20);
     act(() => nextMonth().focus());
     fireEvent.click(nextMonth());
     act(() => nextMonth().blur());
@@ -249,7 +274,7 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
   it('counts a date it turned down as its own once it has set another', async () => {
     const { rerender } = render(show(MARCH, inline));
     act(() => day(20).focus());
-    fireEvent.click(day(20));
+    pick(20);
     act(() => nextMonth().focus());
     fireEvent.click(nextMonth());
     rerender(show(JUNE, inline));
@@ -264,7 +289,7 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
     const { rerender } = render(show(MARCH, inline));
     act(() => day(20).focus());
     rerender(show(JUNE, inline));
-    fireEvent.click(day(20));
+    pick(20);
     act(() => (document.activeElement as HTMLElement).blur());
     await settle();
     shows('March 2026');
@@ -275,7 +300,7 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
     try {
       render(<form>{own(MARCH, inline)}</form>);
       fireEvent.click(nextMonth());
-      fireEvent.click(day(20));
+      pick(20);
       shows('April 2026');
       act(() => document.querySelector('form')!.reset());
       act(() => void vi.runAllTimers());
@@ -323,6 +348,69 @@ it('takes late answers to two picks as the picks they are', () => {
   rerender(<DateInput inline value={new Date(2026, 2, 20)} />);
   rerender(<DateInput inline value={new Date(2026, 3, 10)} />);
   shows('May 2026');
+});
+
+it('keeps a range of weeks on its month for the same week by its first day', () => {
+  // Friday 1 May 2026 is in the week of Sunday 26 April.
+  const friday = new Date(2026, 4, 1);
+  const { rerender } = render(
+    <DateRangeInput inline granularity="week" value={[friday, friday]} />
+  );
+  shows('May 2026');
+  const sunday = new Date(2026, 3, 26);
+  rerender(
+    <DateRangeInput inline granularity="week" value={[sunday, sunday]} />
+  );
+  shows('May 2026');
+});
+
+describe.each([
+  ['DateRangeInput', DateRangeInput],
+  ['DateTimeRangeInput', DateTimeRangeInput],
+] as const)('%s, by its two ends', (_name, Picker) => {
+  const at = (month: number, n: number) => new Date(2026, month, n);
+  const months = () =>
+    screen
+      .getAllByRole('grid')
+      .map(el => document.getElementById(el.getAttribute('aria-labelledby')!))
+      .map(el => el?.textContent);
+  const range = (from: Date | null, to: Date | null, monthsToShow = 1) => (
+    <Picker inline value={[from, to]} monthsToShow={monthsToShow} />
+  );
+
+  it('turns to the start, or to an end that alone is new', () => {
+    const { rerender } = render(range(at(0, 5), at(0, 8)));
+    rerender(range(at(4, 5), at(7, 8)));
+    shows('May 2026');
+    rerender(range(at(4, 5), at(9, 8)));
+    shows('October 2026');
+    rerender(range(at(4, 5), null));
+    shows('October 2026');
+  });
+
+  it('shows a start as the first of several months, and an end as the last', () => {
+    const { rerender } = render(range(at(0, 5), at(0, 8), 2));
+    const [first] = months();
+    rerender(range(at(4, 5), at(4, 8), 2));
+    expect(months()).not.toContain(first);
+    expect(months()).toEqual(['May 2026', 'June 2026']);
+    rerender(range(at(4, 5), at(9, 8), 2));
+    expect(months()).toEqual(['September 2026', 'October 2026']);
+  });
+
+  it('leaves several months alone where they show the date already', () => {
+    const { rerender } = render(range(at(0, 5), at(0, 8), 2));
+    rerender(range(at(1, 5), at(1, 8), 2));
+    expect(months()).toEqual(['January 2026', 'February 2026']);
+  });
+
+  it('closes the year list opened from the header', () => {
+    const { rerender } = render(range(at(0, 5), at(0, 8)));
+    fireEvent.click(screen.getByRole('button', { name: /January 2026/ }));
+    act(() => (document.activeElement as HTMLElement).blur());
+    rerender(range(at(4, 5), at(4, 8)));
+    shows('May 2026');
+  });
 });
 
 it('turns a year list to a year it does not hold', () => {
