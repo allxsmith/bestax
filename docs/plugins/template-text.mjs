@@ -121,9 +121,10 @@ const APP = 'src/App.tsx';
 
 /**
  * The files of a template's first pages: the component each index route in
- * its App shows, and that of a route at `/`, found in the file App imports it
- * from. A template that signs a visitor in has two, the site's and the app's.
- * None for a template with no routes, or a block.
+ * its App shows, at any depth, and that of a route at `/`, found in the file
+ * App imports it from. So the site's home page, and in a template that signs
+ * a visitor in the app's too, with the first page of any section that has
+ * routes of its own. None for a template with no routes, or a block.
  */
 export function firstPages(sources) {
   const app = sources.get(APP) ?? '';
