@@ -813,6 +813,10 @@ const SCENARIOS = {
       (await dialog.innerText()).includes('Send 10 BMTH?'),
       await dialog.innerText()
     );
+    expect(
+      'nor does the next one look sent before it is',
+      await dialog.getByRole('button', { name: 'Cancel' }).isVisible()
+    );
     await send.click();
     await page.getByLabel('Your password').waitFor();
     // Every dialog shown from here on, by its words.
@@ -825,6 +829,15 @@ const SCENARIOS = {
     });
     await confirm(page);
     await page.getByText('10 BMTH is on its way.').waitFor();
+    expect('the form is clear', (await amount(page).inputValue()) === '');
+    // What is typed while the figures load is the next one's.
+    await amount(page).fill('50');
+    await page.getByText(/^Free 830 BMTH/).waitFor();
+    expect(
+      'and what is typed next is kept',
+      (await amount(page).inputValue()) === '50',
+      await amount(page).inputValue()
+    );
     const shown = await page.evaluate(() => window.shown);
     expect(
       'a passed check never asks to send it again',
@@ -897,8 +910,10 @@ const SCENARIOS = {
     const { worth } = after.moves[0];
     expect(
       "today's limit counts all of it",
-      (await page.getByText(/ sent today$/).innerText()).startsWith(
-        `$${worth.toFixed(2)} of $5,000`
+      await settles(async () =>
+        (await page.getByText(/ sent today$/).innerText()).startsWith(
+          `$${worth.toFixed(2)} of $5,000`
+        )
       ),
       worth
     );

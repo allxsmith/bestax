@@ -167,11 +167,10 @@ function Send({
     isCash || where === 'other' ? undefined : addressProblem(coin, typed);
   const share = Math.min(100, ((sent + worth) / DAY_LIMIT) * 100);
 
-  // It is said to have gone once the page has the account's new figures too,
-  // and until then no dialog is up.
+  // Said as soon as it's sent, while the form still holds what went. The
+  // account's new figures may take a moment more.
   const [heard, setHeard] = useState(answer);
-  const isLanding = answer !== heard && answer && 'done' in answer;
-  if (answer !== heard && navigation.state === 'idle') {
+  if (answer !== heard) {
     setHeard(answer);
     if (answer && 'done' in answer) {
       setSaid(`${write(amount)} is on its way.`);
@@ -350,7 +349,6 @@ function Send({
       </Columns>
       {region}
       {confirming &&
-        !isLanding &&
         (answer && 'stepUp' in answer ? (
           <StepUpDialog
             {...answer.stepUp}
@@ -364,7 +362,7 @@ function Send({
             to={to}
             fee={isCash ? 'Free' : write(fee)}
             arrives={write(left)}
-            busy={navigation.state !== 'idle'}
+            busy={navigation.state === 'submitting'}
             error={answer && 'error' in answer ? answer.error : undefined}
             onSend={() =>
               void submit(
