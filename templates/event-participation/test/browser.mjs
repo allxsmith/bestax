@@ -1,6 +1,7 @@
 /**
  * The event page's confirm button: pressing it again with the same result is
  * read out again, and on a phone it fits the screen, with room on both sides.
+ * In the program, "Select All" sits beside its box and the talks stay centered.
  *
  * docs/scripts/part-browser-test.mjs (`browser-test event-participation`) runs it in
  * Chromium against a build of the project, and hands in Playwright and the
@@ -57,7 +58,45 @@ const confirmAndCount = async page => {
   }));
 };
 
+/** How far each talk is off its cell's center, and "Select All" from its box's cell. */
+const labels = page =>
+  page.evaluate(() => {
+    const words = cell => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return range.getBoundingClientRect();
+    };
+    const rows = [...document.querySelectorAll('.event-program tbody tr')];
+    const last = rows.pop();
+    return {
+      talks: rows.map(({ cells: [, talk] }) => {
+        const text = words(talk);
+        const cell = talk.getBoundingClientRect();
+        return Math.abs(text.left + text.right - cell.left - cell.right) / 2;
+      }),
+      all:
+        last.cells[2].getBoundingClientRect().left - words(last.cells[1]).right,
+    };
+  });
+
 const SCENARIOS = {
+  async 'select-all-sits-by-its-box'({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 } });
+      await page.goto(`${app}/`);
+      await page.locator('.event-program tbody').waitFor();
+      const { talks, all } = await labels(page);
+      // The cell's own padding, and no more, is between the label and the box.
+      expect(`the label ends at its box's cell at ${width}px`, all <= 20, all);
+      expect(
+        `the talks stay centered at ${width}px`,
+        talks.length > 1 && talks.every(off => off < 1),
+        talks
+      );
+      await page.close();
+    }
+  },
+
   async 'confirming-again-is-read-again'({ browser, app, expect }) {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     await page.goto(`${app}/`);
