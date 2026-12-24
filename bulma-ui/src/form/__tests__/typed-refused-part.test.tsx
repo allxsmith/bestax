@@ -263,6 +263,113 @@ describe('an entry the picker refuses as a whole', () => {
     }
   );
 
+  it.each<[string, unknown, Props, string, string[]]>([
+    [
+      'DateRangeInput',
+      DateRangeInput,
+      {
+        defaultValue: [day(6, 10), day(6, 20)],
+        unselectableDates: [day(7, 5)],
+      },
+      '20240705',
+      ['2024-06-10', '2024-06-20'],
+    ],
+    [
+      'TimeRangeInput',
+      TimeRangeInput,
+      {
+        defaultValue: [at(9), at(11)],
+        unselectableTimes: d => d.getHours() === 12 && d.getMinutes() === 15,
+      },
+      '1215',
+      ['09:00', '11:00'],
+    ],
+    [
+      'TimeRangeInput with no start',
+      TimeRangeInput,
+      {
+        defaultValue: [null, at(11)],
+        unselectableTimes: d => d.getHours() === 14 && d.getMinutes() === 15,
+      },
+      '1415',
+      ['', '11:00'],
+    ],
+    [
+      'DateTimeRangeInput',
+      DateTimeRangeInput,
+      {
+        defaultValue: [at(9), at(11)],
+        unselectableTimes: d => d.getHours() === 12 && d.getMinutes() === 15,
+      },
+      '202406101215',
+      ['2024-06-10 09:00', '2024-06-10 11:00'],
+    ],
+    [
+      'DateTimeRangeInput with no start',
+      DateTimeRangeInput,
+      {
+        defaultValue: [null, at(11)],
+        unselectableTimes: d => d.getHours() === 14 && d.getMinutes() === 15,
+      },
+      '202406101415',
+      ['', '2024-06-10 11:00'],
+    ],
+  ])(
+    'brings back the end a start of %s passed on the way',
+    (_name, Control, props, typed, shown) => {
+      const { onChange } = setUp(Control, props);
+      typeInto(fields()[0]!, typed);
+      // The start did pass the end, which clears it.
+      expect(onChange).toHaveBeenCalledWith([expect.any(Date), null]);
+      expect(onChange).toHaveBeenLastCalledWith(props.defaultValue);
+      act(() => fields()[0]!.blur());
+      expect(fields().map(field => field.value)).toEqual(shown);
+    }
+  );
+
+  it('brings back no end the owner cleared meanwhile', () => {
+    const onChange = vi.fn();
+    let clearEnd = () => {};
+    const Owner = () => {
+      const [range, setRange] = useState<[Date | null, Date | null]>([
+        day(8, 10),
+        day(8, 20),
+      ]);
+      clearEnd = () => setRange(([start]) => [start, null]);
+      return (
+        <DateRangeInput
+          openOnFocus={false}
+          value={range}
+          unselectableDates={[day(7, 5)]}
+          onChange={next => {
+            onChange(next);
+            setRange(next);
+          }}
+        />
+      );
+    };
+    render(<Owner />);
+    typeInto(fields()[0]!, '202407');
+    expect(onChange).toHaveBeenLastCalledWith([day(7, 10), day(8, 20)]);
+    act(() => clearEnd());
+    press(fields()[0]!, '0', '5');
+    expect(onChange).toHaveBeenLastCalledWith([day(7, 10), null]);
+    expect(fields().map(field => field.value)).toEqual(['2024-07-10', '']);
+  });
+
+  it('leaves no typed day for the entry after it', () => {
+    vi.setSystemTime(new Date(2026, 5, 10, 12));
+    const { onChange } = setUp(DateInput, {
+      defaultValue: new Date(2026, 1, 28),
+      min: new Date(2026, 1, 1),
+      format: 'DD/MM/YYYY',
+    });
+    typeInto(fields()[0]!, '31032025');
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 1, 28));
+    press(fields()[0]!, '2', '0', '2', '8');
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2028, 1, 28));
+  });
+
   it('keeps an entry finished before it', () => {
     const { onChange } = setUp(TimeInput, {
       defaultValue: at(14, 30),

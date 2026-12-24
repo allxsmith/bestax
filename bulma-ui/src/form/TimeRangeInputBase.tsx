@@ -593,8 +593,11 @@ export const TimeRangeInputBase = forwardRef<
   useEffect(() => {
     if (!open) forgetHeldEnd();
   }, [open, forgetHeldEnd]);
+  // A typed start refused as a whole comes back with the end from before it,
+  // `endBefore`, which a part typed on the way may have cleared.
   const commitStart = useCallback(
-    (next: Date | null) => commitRange([next, endFor(next)]),
+    (next: Date | null, endBefore: Date | null = null) =>
+      commitRange([next, endFor(next) ?? endBefore]),
     [endFor, commitRange]
   );
   // Every digit typed into the start commits, so a start passes through
@@ -714,6 +717,7 @@ export const TimeRangeInputBase = forwardRef<
       ...shared,
       value: start,
       commitValue: commitStart,
+      otherEnd: end,
       tryParse: tryParseStart,
       onBlur: forgetHeldEnd,
       text: startText,
