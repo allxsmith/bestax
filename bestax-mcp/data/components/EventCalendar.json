@@ -221,7 +221,7 @@
           "name": "maxHeight",
           "type": "number | string",
           "default": null,
-          "description": "The tallest the week and day views get, under the calendar's header. Past it the hours scroll inside the calendar, with the day heads and the all-day row in view above them. A number is pixels, and a string is any CSS length (`\"30rem\"`, `\"60vh\"`). Unset, the views are as tall as their hours and the page scrolls. An all-day row that would leave the hours less than half of the height scrolls away with them. The month view isn't affected.",
+          "description": "The tallest the week and day views get, under the calendar's header. Past it the hours scroll inside the calendar, with the day heads and the all-day row in view above them. A number is pixels, and a string is any CSS length (`\"30rem\"`, `\"60vh\"`). Unset, the views are as tall as their hours and the page scrolls. An all-day row that would leave the hours less than half of the height scrolls away with them. The month view isn't affected. To lift the cap while the calendar is on show, as on a phone, pass `\"none\"`: going between a height and unset builds the view again, and focus in it is lost.",
           "required": false,
           "inherited": false,
           "deprecated": false
