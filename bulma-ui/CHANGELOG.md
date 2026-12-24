@@ -1,3 +1,33 @@
+# [5.97.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.96.0...@allxsmith/bestax-bulma@5.97.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** have a preset replace a half-picked range, typed text and an open year list ([43f5b14](https://github.com/allxsmith/bestax/commit/43f5b142f6d772d3380c1460d7246bf6a29c8557))
+* **bulma-ui:** keep Escape, seeded text, the year list and disabled days right around presets ([91221c5](https://github.com/allxsmith/bestax/commit/91221c51883c0c82957472a309303a21fbe20929))
+* **bulma-ui:** keep focus on a preset, and judge a DateTimeInput preset as its calendar does ([81bc95f](https://github.com/allxsmith/bestax/commit/81bc95f856609d3f6a7385d98fc6f01997d5a1fb))
+* **bulma-ui:** keep the year list in place when it already holds a preset's year ([c66420d](https://github.com/allxsmith/bestax/commit/c66420d7df1a9e2558dc9f6084090094c1729ee2))
+* **bulma-ui:** list a far preset's year, and rule out half a range on Calendar ([2628c93](https://github.com/allxsmith/bestax/commit/2628c93db8ca5a410975b875b810479c1c52ecea))
+
+
+### Features
+
+* **bulma-ui:** cap EventCalendar's height and open it at a chosen time ([8511671](https://github.com/allxsmith/bestax/commit/8511671d08bb6b65c0465d81ef77c0ee4f28f12d)), closes [#2980](https://github.com/allxsmith/bestax/issues/2980)
+* **bulma-ui:** offer ready-made values beside a picker's calendar with presets ([cbb4d1a](https://github.com/allxsmith/bestax/commit/cbb4d1afa4c5e2f1748ec915e21925cb59952654))
+
+# [5.96.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.95.0...@allxsmith/bestax-bulma@5.96.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** leave a Rate's icon color out of what marks it invalid ([b58c612](https://github.com/allxsmith/bestax/commit/b58c612382e604c52a2ce786aae27d33e75fde54)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+
+
+### Features
+
+* **bulma-ui:** announce a red form control with a message as invalid ([471f31e](https://github.com/allxsmith/bestax/commit/471f31eaa4738abf3743162a93958c8a46cf71d8)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+* **bulma-ui:** announce a red MultiDateInput with a message as invalid ([98d7bdd](https://github.com/allxsmith/bestax/commit/98d7bdd05c97eb7ba6a6edd75b08a957807b63af)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+
 # [5.95.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.94.1...@allxsmith/bestax-bulma@5.95.0) (2026-12-24)
 
 

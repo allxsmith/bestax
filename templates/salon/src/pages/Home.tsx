@@ -18,6 +18,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import {
   Band,
   Face,
@@ -203,15 +204,14 @@ export function Home() {
                   <tr key={WEEKDAYS[day]}>
                     <th scope="row">
                       {WEEKDAYS[day]}
-                      {day === today && (
-                        <Tag
-                          color={nowOpen ? 'success' : undefined}
-                          isLight={nowOpen}
-                          ml="2"
-                        >
-                          {nowOpen ? 'Open now' : 'Today'}
-                        </Tag>
-                      )}
+                      {day === today &&
+                        (nowOpen ? (
+                          <PaleTag color="success" ml="2">
+                            Open now
+                          </PaleTag>
+                        ) : (
+                          <Tag ml="2">Today</Tag>
+                        ))}
                     </th>
                     <td
                       className="has-text-right"

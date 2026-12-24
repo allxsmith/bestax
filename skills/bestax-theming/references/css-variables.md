@@ -731,6 +731,14 @@ built from `useDataTable`'s props looks the same with no `.data-table` around it
 `--bulma-dateinput-header-padding`, `--bulma-dateinput-min-width`,
 `--bulma-dateinput-nav-button-size`
 
+The list of `presets` beside a picker's calendar, or a `Calendar`'s, sits outside `.dateinput`, so
+it declares its own on `.dateinput-with-presets`, which holds both:
+
+`--bulma-dateinput-preset-color`, `--bulma-dateinput-preset-disabled-color`,
+`--bulma-dateinput-preset-focus-ring-color`, `--bulma-dateinput-preset-hover-bg`,
+`--bulma-dateinput-preset-padding`, `--bulma-dateinput-preset-radius`,
+`--bulma-dateinput-presets-gap`
+
 `MultiDateInput` registers no variables of its own: its calendar is this one, and its field is
 Bulma's `.input`.
 
@@ -830,8 +838,8 @@ one of Bulma's scheme tokens, so events follow dark mode with no override. The r
 class and an event's own set those from that Bulma color, so retheme a color through Bulma's
 (`--bulma-primary-h` and the rest) and not here. Sizes are in `em`, so `textSize` scales them.
 `--bulma-event-calendar-slot-height` is the height of one slot of the time grid, and with the
-number of slots it sets the grid's height. `--bulma-event-calendar-day-min-height` is a month
-view day's.
+number of slots it sets the grid's height, which scrolls inside the calendar's `maxHeight` when it
+has one. `--bulma-event-calendar-day-min-height` is a month view day's.
 
 `--bulma-event-calendar-background-color`, `--bulma-event-calendar-border-color`,
 `--bulma-event-calendar-border-width`, `--bulma-event-calendar-day-min-height`,

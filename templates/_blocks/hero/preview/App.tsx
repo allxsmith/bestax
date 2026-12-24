@@ -5,9 +5,9 @@ import {
   Stat,
   Stats,
   SubTitle,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import { BackdropHero, SplitHero } from './blocks/hero';
 
 // The block on its own: the split hero, with a box of figures where a scene
@@ -17,10 +17,10 @@ export default function App() {
     <>
       <SplitHero
         eyebrow={
-          <Tag isRounded color="primary" isLight>
+          <PaleTag isRounded color="primary">
             <Icon name="leaf" size="small" />
             <span>Open late on Thursdays</span>
-          </Tag>
+          </PaleTag>
         }
         title="Books for every kind of reader."
         text="An invented bookshop on a quiet corner, with a reading room, a café and an event most weeks."

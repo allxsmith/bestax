@@ -9,6 +9,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import type { Article } from '../data/content.ts';
 import { fullMonthDay } from '../data/dates.ts';
 import { NewsArt } from './NewsArt.tsx';
@@ -18,9 +19,7 @@ export function CategoryTag({ article }: { article: Article }) {
   return article.tone === 'grey' ? (
     <Tag>{article.category}</Tag>
   ) : (
-    <Tag color={article.tone} isLight>
-      {article.category}
-    </Tag>
+    <PaleTag color={article.tone}>{article.category}</PaleTag>
   );
 }
 

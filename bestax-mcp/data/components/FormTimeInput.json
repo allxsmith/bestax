@@ -229,7 +229,7 @@
           "name": "message",
           "type": "React.ReactNode",
           "default": null,
-          "description": "Help or validation text under the input. It describes the input through `aria-describedby`; inline, with no input, it describes the picker's group when something names it.",
+          "description": "Help or validation text under the input. It describes the input through `aria-describedby`; inline, with no input, it describes the picker's group when something names it. With `color=\"danger\"`, or `messageColor=\"danger\"` and no `color`, it's an error, so the input is also marked `aria-invalid`. Inline there's nothing to mark. Pass `aria-invalid={false}` for a red field that isn't invalid.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -755,6 +755,13 @@
               "type": "string",
               "default": "', '",
               "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
               "required": false
             },
             {

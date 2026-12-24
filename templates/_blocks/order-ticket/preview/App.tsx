@@ -4,9 +4,9 @@ import {
   Columns,
   Container,
   Input,
-  Notification,
   Section,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from './blocks/pale-tones';
 import { OrderTicket } from './blocks/order-ticket';
 
 // The block on its own: a ticket for an invented coin, Brightmoth, priced in
@@ -45,9 +45,9 @@ export default function App() {
         <Columns isCentered>
           <Column sizeTablet="half" sizeDesktop="one-third">
             {placed && (
-              <Notification color="success" isLight role="status">
+              <PaleNotice color="success" role="status">
                 {placed}
-              </Notification>
+              </PaleNotice>
             )}
             <OrderTicket
               label="Trade Brightmoth"

@@ -15,10 +15,10 @@ import {
   Span,
   Strong,
   Switch,
-  Tag,
   TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { useSession } from '../blocks/auth-kit';
 import { saveToCalendar } from '../composites/calendar';
 import { Band, Heading, Line, PageHead, bookPath } from '../composites/Parts';
@@ -274,10 +274,10 @@ function VisitCard({
             With {person.name}, until {time(visit.at + visit.slots)}. $
             {service.price}, paid at the salon.
           </Paragraph>
-          <Tag color="success" isLight>
+          <PaleTag color="success">
             <Icon name="circle-check" size="small" />
             <span>Booked</span>
-          </Tag>
+          </PaleTag>
         </Block>
         <Button size="small" onClick={() => saveToCalendar(visit)}>
           <Icon name="calendar-plus" />

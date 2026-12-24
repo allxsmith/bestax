@@ -1,3 +1,10 @@
+## [1.5.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.5.0...@allxsmith/bestax-forms@1.5.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bestax-forms:** keep a valid field with red of its own from reading as invalid ([5a1164a](https://github.com/allxsmith/bestax/commit/5a1164a3a6352008203d69c99e18d1d1f777e12c)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+
 # [1.5.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.4.0...@allxsmith/bestax-forms@1.5.0) (2026-12-24)
 
 

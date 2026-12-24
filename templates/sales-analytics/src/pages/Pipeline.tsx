@@ -12,9 +12,9 @@ import {
   Span,
   Strong,
   Table,
-  Tag,
 } from '@allxsmith/bestax-bulma';
 import { BarChart, Heatmap, Sankey } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { ChartPanel } from '../blocks/chart-panel';
 import { KpiTile } from '../blocks/kpi-tile';
 import { SectionBox } from '../blocks/section-box';
@@ -144,9 +144,9 @@ function Flow({ data, loading }: { data: Data; loading: boolean }) {
       title="How the period's deals moved"
       note={`${qualified} qualified deals, by the stage each reached and where it went next`}
       actions={
-        <Tag color="success" isLight isRounded>
+        <PaleTag color="success" isRounded>
           {won} won
-        </Tag>
+        </PaleTag>
       }
       mb="5"
     >
@@ -233,10 +233,10 @@ function Stalled({ data, loading }: { data: Data; loading: boolean }) {
                   </Flex>
                 </Table.Td>
                 <Table.Td isVcentered>
-                  <Tag color="warning" isLight isRounded>
+                  <PaleTag color="warning" isRounded>
                     <Icon name="clock" />
                     <Span>{deal.daysInStage} days</Span>
-                  </Tag>
+                  </PaleTag>
                 </Table.Td>
                 <Table.Td
                   isVcentered

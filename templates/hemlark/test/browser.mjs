@@ -25,9 +25,10 @@
  *   alerts    a sold-out size takes an email, once
  *   focus     a button that goes once it's pressed hands the keyboard on
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
 /* global document, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const PIECE = '/products/fieldwork-overshirt';
 const PUBLIC = [
@@ -57,7 +58,7 @@ const SIGNED_IN = [
 
 async function signIn(page, app) {
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const signed = await fetch('/api/demo/sign-in-as', {
       method: 'POST',

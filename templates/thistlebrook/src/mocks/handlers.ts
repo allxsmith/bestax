@@ -22,10 +22,10 @@ import {
   type Entry,
 } from '../data/moves';
 import { seedMoney } from '../data/payees';
+import { seedPlans } from '../data/plans';
 import {
   ACCOUNTS,
   ACTIVITY,
-  BUDGETS,
   CARD,
   CATEGORIES,
   CONTROLS,
@@ -39,6 +39,7 @@ import {
   type BankState,
 } from '../data/seed';
 import { moneyHandlers } from './money';
+import { budgetsOf, noticesOf, planHandlers } from './plans';
 import type {
   Application,
   AutopayData,
@@ -50,10 +51,11 @@ import type {
   StatementsData,
 } from '../api';
 
-// What a visitor's browser kept before the bank could move money has none of
-// its data, so the seed's stands in until something changes it.
-const withMoney = (state: BankState): BankState => ({
+// What a visitor's browser kept before the bank had these pages has none of
+// their data, so the seed's stands in until something changes it.
+const withNew = (state: BankState): BankState => ({
   ...seedMoney(),
+  ...seedPlans(),
   ...state,
 });
 
@@ -64,9 +66,9 @@ const store = () => {
     seedState
   );
   return {
-    read: async () => withMoney(await kept.read()),
+    read: async () => withNew(await kept.read()),
     update: (change: (state: BankState) => BankState) =>
-      kept.update(state => change(withMoney(state))),
+      kept.update(state => change(withNew(state))),
     reset: () => kept.reset(),
   };
 };
@@ -216,6 +218,19 @@ function comingOf(state: BankState): Coming[] {
 const activityOf = (state: BankState) =>
   [...movedToday(state), ...ACTIVITY].slice(0, 6);
 
+/** What the bank has said lately, and what the card's statement waits for. */
+function noticesFor(state: BankState) {
+  const { next } = cardOf(state);
+  return noticesOf(
+    state,
+    state.paid !== null
+      ? "It's paid."
+      : next
+        ? `Autopay pays ${money(next.amount)} on ${shortDay(next.date)}.`
+        : `It's due ${shortDay(CARD.due)}.`
+  );
+}
+
 export const bankHandlers = [
   ...moneyHandlers<BankState>({
     read: () => store().read(),
@@ -225,44 +240,19 @@ export const bankHandlers = [
     others: cardEntries,
   }),
 
+  ...planHandlers<BankState>({
+    read: () => store().read(),
+    update: change => store().update(change),
+    notices: noticesFor,
+  }),
+
   http.get('/api/bank/layout', async () => {
     const state = await store().read();
-    const { next } = cardOf(state);
     const layout: Layout = {
       cards: 2,
       frozen: state.frozen,
       payees: activityOf(state).map(({ id, title }) => ({ id, title })),
-      notices: [
-        {
-          id: 'n1',
-          icon: 'basket-shopping',
-          color: 'info',
-          text: 'Marrow & Vine Market charged $64.18 to Everyday ••0001.',
-          when: 'Today, 9:41',
-          unread: true,
-        },
-        {
-          id: 'n2',
-          icon: 'building',
-          color: 'success',
-          text: 'Payday: $2,650.00 landed in Checking ••0003.',
-          when: 'Yesterday',
-          unread: true,
-        },
-        {
-          id: 'n3',
-          icon: 'calendar-check',
-          color: 'primary',
-          text: `December's statement is ready. ${
-            state.paid !== null
-              ? "It's paid."
-              : next
-                ? `Autopay pays ${money(next.amount)} on ${shortDay(next.date)}.`
-                : `It's due ${shortDay(CARD.due)}.`
-          }`,
-          when: 'Dec 9',
-        },
-      ],
+      notices: noticesFor(state),
     };
     return json(layout);
   }),
@@ -287,10 +277,7 @@ export const bankHandlers = [
       creditTrend: trend(9, card.available, 160),
       balances: days,
       spend: SPEND_GRID,
-      budgets: BUDGETS.map(budget => {
-        const category = CATEGORIES.find(c => c.id === budget.id)!;
-        return { ...budget, name: category.name, icon: category.icon };
-      }),
+      budgets: budgetsOf(state),
       activity: activityOf(state),
       upcoming: comingOf(state),
     };

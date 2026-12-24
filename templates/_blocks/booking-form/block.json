@@ -5,5 +5,8 @@
   "blocks": ["file-save"],
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0"
+  },
+  "preview": {
+    "blocks": ["pale-tones"]
   }
 }

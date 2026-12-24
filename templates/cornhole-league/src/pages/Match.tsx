@@ -12,7 +12,6 @@ import {
   Span,
   Table,
   Tabs,
-  Tag,
   Tbody,
   Td,
   Th,
@@ -20,6 +19,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { LineChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { ColumnHead } from '../blocks/standings';
 import { ChartPanel } from '../blocks/chart-panel';
 import { Scoreboard } from '../blocks/scoreboard';
@@ -97,25 +97,21 @@ export function Match() {
         scoreLabel="Games"
         homeNote={
           <Flex gap="2" alignItems="center" justifyContent="center">
-            <Tag color="danger" isLight>
-              Red bags
-            </Tag>
+            <PaleTag color="danger">Red bags</PaleTag>
             <span>{record(home)}</span>
           </Flex>
         }
         awayNote={
           <Flex gap="2" alignItems="center" justifyContent="center">
-            <Tag color="link" isLight>
-              Blue bags
-            </Tag>
+            <PaleTag color="link">Blue bags</PaleTag>
             <span>{record(away)}</span>
           </Flex>
         }
         status={
-          <Tag color="success" isLight isRounded>
+          <PaleTag color="success" isRounded>
             <Icon name="check" size="small" />
             <span>Final</span>
-          </Tag>
+          </PaleTag>
         }
         facts={[
           {
@@ -153,14 +149,13 @@ export function Match() {
           {match.games.map((g, k) => (
             <Tabs.Tab key={k} index={k}>
               <span>Game {k + 1}</span>
-              <Tag
+              <PaleTag
                 ml="2"
                 isRounded
-                isLight
                 color={gameWinner(g) === 'red' ? 'danger' : 'link'}
               >
                 {gameScore(g)}
-              </Tag>
+              </PaleTag>
             </Tabs.Tab>
           ))}
         </Tabs.List>

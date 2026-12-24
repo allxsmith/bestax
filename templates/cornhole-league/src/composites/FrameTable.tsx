@@ -1,13 +1,5 @@
-import {
-  Span,
-  Table,
-  Tag,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-} from '@allxsmith/bestax-bulma';
+import { Span, Table, Tbody, Td, Th, Thead, Tr } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { playerById } from '../data/league';
 import type { Frame } from '../data/season';
 import { BagDots, SIDE_COLOR, SIDE_NAME } from './Bags';
@@ -19,13 +11,13 @@ const firstName = (id: string) => playerById(id)?.name.split(' ')[0] ?? '';
 export function FramePoints({ frame }: { frame: Pick<Frame, 'side' | 'pts'> }) {
   if (!frame.side) return <Span textColor="grey">Wash</Span>;
   return (
-    <Tag color={SIDE_COLOR[frame.side]} isLight>
+    <PaleTag color={SIDE_COLOR[frame.side]}>
       <Span displayTablet="none" visibility="sr-only">
         {SIDE_NAME[frame.side]}{' '}
       </Span>
       <Span displayMobile="none">{SIDE_NAME[frame.side]}&nbsp;</Span>+
       {frame.pts}
-    </Tag>
+    </PaleTag>
   );
 }
 

@@ -1,4 +1,12 @@
-import { Outlet, useLoaderData, useNavigate, useSubmit } from 'react-router';
+import { useState } from 'react';
+import {
+  Link,
+  Outlet,
+  useLocation,
+  useLoaderData,
+  useNavigate,
+  useSubmit,
+} from 'react-router';
 import { Block, Dropdown, Icon } from '@allxsmith/bestax-bulma';
 import {
   AccountMenu,
@@ -21,8 +29,9 @@ export async function layoutLoader() {
   return bankApi.layout();
 }
 
-// Puts the bank back as it started: the card, its limits, the points, what
-// was moved or paid, and any half-filled application. The accounts stay, so a visitor stays signed in.
+// Puts the bank back as it started: the card, the points, what was moved or
+// paid, the budgets, the alerts and any half-filled application. The accounts
+// stay, so a visitor stays signed in.
 async function resetBank() {
   await bankApi.resetData();
   clearDraft(APPLICATION_DRAFT);
@@ -32,7 +41,14 @@ export function AppLayout() {
   const { cards, payees, notices } = useLoaderData<typeof layoutLoader>();
   const session = useSession();
   const navigate = useNavigate();
+  const { key } = useLocation();
+  const [resets, setResets] = useState(0);
   const submit = useSubmit();
+  const reset = async () => {
+    await resetBank();
+    setResets(count => count + 1);
+  };
+  const unread = notices.filter(notice => notice.unread).length;
 
   const nav: NavGroup[] = [
     {
@@ -76,6 +92,18 @@ export function AppLayout() {
       ],
     },
     {
+      label: 'Insights',
+      items: [
+        { to: '/app/budgets', label: 'Budgets', icon: 'chart-pie' },
+        {
+          to: '/app/alerts',
+          label: 'Alerts',
+          icon: 'bell',
+          count: unread || undefined,
+        },
+      ],
+    },
+    {
       label: 'Account',
       items: [
         {
@@ -93,7 +121,7 @@ export function AppLayout() {
       home="/app"
       nav={nav}
       navFooter={
-        <DemoNote action={<ResetButton onReset={resetBank} />}>
+        <DemoNote action={<ResetButton onReset={reset} />}>
           Every account, card and figure is made up in your browser.
         </DemoNote>
       }
@@ -124,7 +152,12 @@ export function AppLayout() {
           <Block mb="0" mr="2" displayMobile="none">
             <DemoTag />
           </Block>
-          <Notifications notices={notices} />
+          {/* Following a link closes the bell's list, to this page too. */}
+          <Notifications
+            key={key}
+            notices={notices.slice(0, 4)}
+            footer={<Link to="/app/alerts">All alerts</Link>}
+          />
           <Block mb="0" displayMobile="none">
             <SchemeToggle />
           </Block>
@@ -153,7 +186,8 @@ export function AppLayout() {
         </>
       }
     >
-      <Outlet />
+      {/* A page starts over after a reset, with what it last said gone. */}
+      <Outlet key={resets} />
     </AppShell>
   );
 }
