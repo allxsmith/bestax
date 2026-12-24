@@ -76,7 +76,13 @@ export function QueryBar() {
       {terms.length > 0 && (
         <Flex ref={chips} flexWrap="wrap" alignItems="center" gap="2">
           {terms.map(term => (
-            <Tags key={write([term])} hasAddons flexWrap="nowrap" mb="0">
+            <Tags
+              key={write([term])}
+              hasAddons
+              display="flex"
+              flexWrap="nowrap"
+              mb="0"
+            >
               <Tag
                 color="link"
                 isLight
@@ -93,6 +99,7 @@ export function QueryBar() {
               </Tag>
               <Tag
                 isDelete
+                flexShrink="0"
                 aria-label={`Remove: ${describe(term)}`}
                 onDelete={() => remove(term)}
                 style={{ height: 'auto', minHeight: '2em' }}

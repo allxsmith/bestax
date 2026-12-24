@@ -387,6 +387,16 @@ export async function run({
           chip.x >= 0 && chip.x + chip.width < width && chip.height > 30,
           `${Math.round(chip.x + chip.width)} by ${Math.round(chip.height)}`
         );
+        const cross = await page
+          .getByRole('button', { name: /^Remove: service is checkout-api or/ })
+          .boundingBox();
+        record(
+          'with its X whole and beside it',
+          cross.width >= 24 &&
+            cross.x >= chip.x + chip.width - 1 &&
+            Math.abs(cross.y - chip.y) <= 1,
+          JSON.stringify({ chip, cross })
+        );
         const broken = await brokenWords(page);
         record(
           "and no panel's title breaks inside a word there",
