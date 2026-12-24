@@ -187,7 +187,7 @@ const SCENARIOS = {
     // A clock time or an hour range with no AM or PM, or a small one.
     const bare = async () =>
       (await page.locator('body').innerText()).match(
-        /\b\d{1,2}:\d{2}\b(?! [AP]M)|\b\d{1,2} [ap]\.?m\b|\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} to \d/g
+        /\b\d{1,2}:\d{2}\b(?!\s[AP]M)|\b\d{1,2} [ap]\.?m\b|\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} to \d/g
       );
     for (const path of [...PUBLIC, ...SIGNED_IN]) {
       await open(page, app, path);
@@ -197,8 +197,10 @@ const SCENARIOS = {
     await open(page, app, '/app');
     const activity = await page.locator('body').innerText();
     expect(
-      "today's payments have their times",
-      activity.includes('Today, 9:41 AM') && activity.includes('Today, 8:05 AM')
+      "today's payments have their times, which no line breaks",
+      ['9:41', '8:05'].every(time =>
+        activity.includes(`Today, ${time}\u00a0AM`)
+      )
     );
     await page.getByRole('button', { name: /^Notifications/ }).click();
     await page.getByRole('link', { name: 'All alerts' }).waitFor();
