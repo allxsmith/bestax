@@ -936,7 +936,6 @@ const SCENARIOS = {
     await page.close();
   },
 
-  // A bill set for later has still to go out, and a part paid is off it.
   async 'a-calendar-marks-only-the-demo-day'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     // A day of the visitor's own, in the month the demo opens on.
@@ -967,6 +966,7 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // A bill set for later has still to go out, and a part paid is off it.
   async 'a-bill-in-parts-adds-up'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app/bills');
