@@ -89,7 +89,14 @@ async function newPage(browser, width = 1280, phone = false) {
 async function signedIn(browser, app, width, phone) {
   const page = await newPage(browser, width, phone);
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock answers a moment after its worker takes the page over. Until then
+  // a path of its own gets the site's HTML.
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return Boolean(headers.get('content-type')?.includes('json'));
+    });
+  if (!(await settles(answers))) throw new Error('The mock never answered.');
   const password = await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();
     await fetch('/api/demo/sign-in-as', {
