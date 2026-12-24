@@ -295,7 +295,8 @@ render, prop→class mapping, helper-prop passthrough (`m="3"` → `m-3`), and t
 
 - [ ] Inventory checked (catalog + bestax.io/docs/api) and the decision surfaced to the user.
 - [ ] All imports from a package root: `@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts`
-      for a chart, or `@allxsmith/bestax-ai` for a chat (no deep/internal paths).
+      for a chart, `@allxsmith/bestax-ai` for a chat, or `@allxsmith/bestax-forms` for a control
+      bound to React Hook Form (no deep/internal paths).
 - [ ] Composition first — existing components + helper props before any CSS; every reusable component gets the spine.
 - [ ] No inline `style={{}}` anywhere — translate via the rung-1 mapping table; values with
       no helper equivalent get a named class (rung 2).
