@@ -244,8 +244,9 @@ export function GiftCards() {
             <FormRadios
               name="amount"
               control={form.control}
-              // The other amount goes with a pick of one of these.
-              rules={{ deps: ['other'] }}
+              // A pick clears the other amount's problem, so its box opens
+              // with nothing wrong yet.
+              onChange={() => form.clearErrors('other')}
               label="Amount"
             >
               <Columns isMobile isMultiline gap="2" flexGrow="1">
