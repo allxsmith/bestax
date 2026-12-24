@@ -575,6 +575,57 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // Fennelcoin has the widest prices.
+  async 'a-coin-chart-reads-whole'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/coins/FNNL');
+    const chart = page.locator('figure').filter({
+      has: page.getByRole('table', { name: /^Fennelcoin price/ }),
+    });
+    const prices = chart.locator('svg text').filter({ hasText: /^[\d,.]+$/ });
+    for (const range of ['1D', '1W', '1M', '3M', '1Y']) {
+      await page
+        .getByRole('radio', { name: range, exact: true })
+        .check({ force: true });
+      await prices.first().waitFor();
+      const over = await prices.evaluateAll(texts =>
+        texts
+          .filter(
+            text =>
+              text.getBoundingClientRect().right >
+              text.closest('svg').getBoundingClientRect().right + 0.5
+          )
+          .map(text => text.textContent)
+      );
+      expect(`${range} cuts no price`, !over.length, over);
+    }
+    await page
+      .getByRole('radio', { name: '1W', exact: true })
+      .check({ force: true });
+    const times = await chart
+      .locator('table tbody tr')
+      .evaluateAll(rows => rows.map(row => row.cells[0].textContent));
+    expect(
+      'no two points in a week share a time',
+      times.length === 84 && new Set(times).size === 84,
+      times.slice(0, 14)
+    );
+    await open(page, app, '/app/trade/FNNL');
+    await page
+      .getByRole('radio', { name: '4h', exact: true })
+      .check({ force: true });
+    const candles = await page
+      .getByRole('table', { name: /^Fennelcoin price/ })
+      .locator('tbody tr')
+      .evaluateAll(rows => rows.map(row => row.cells[0].textContent));
+    expect(
+      "nor in the market's four-hour candles",
+      candles.length === 42 && new Set(candles).size === 42,
+      candles.slice(0, 7)
+    );
+    await page.close();
+  },
+
   async 'the-fees-page-does-the-sum'({ browser, app, expect }) {
     const page = await browser.newPage();
     await open(page, app, '/fees');

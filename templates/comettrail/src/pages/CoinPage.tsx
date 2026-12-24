@@ -41,6 +41,7 @@ import { Band, IconTile, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { OrderTicket } from '../blocks/order-ticket';
 import { PriceHistory } from '../blocks/price-history';
 import { CoinMark, CoinName } from '../composites/CoinMark';
+import { useDatedCandles } from '../composites/useDatedCandles';
 import { COINS, coinOf, type Coin } from '../data/coins';
 import { FEE_TEXT, buying, selling } from '../data/costs';
 import { storyOf } from '../data/stories';
@@ -215,19 +216,20 @@ const RANGES = [
 function Price({ coin }: { coin: Coin }) {
   const [rangeId, setRangeId] = useState('3M');
   const range = RANGES.find(({ id }) => id === rangeId) ?? RANGES[0];
-  const points = useCandles(coin, range);
+  const points = useDatedCandles(coin, range);
   const quote = useQuote(coin);
   const dollars = (price: number) => `$${formatPrice(coin, price)}`;
   return (
     <PriceHistory
       label={`${coin.name} price in Demo Dollars`}
-      note={range.note}
+      note={`${range.note}, in Demo Dollars`}
       type="line"
       points={points}
       ranges={RANGES}
       range={rangeId}
       onRange={setRangeId}
-      formatPrice={dollars}
+      // The axis has room for a price of four figures without its sign.
+      formatPrice={price => formatPrice(coin, price)}
       figure
       height={340}
     >
