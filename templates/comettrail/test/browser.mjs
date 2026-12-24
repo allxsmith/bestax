@@ -1712,7 +1712,8 @@ const SCENARIOS = {
       .first()
       .click();
     await page.waitForURL(/\/app\/withdraw$/);
-    const first = await page.getByText(/^Free /).innerText();
+    // The first coin on the list, once the page has moved to it.
+    await page.getByText(/^Free .* BMTH/).waitFor();
     const check = page.getByRole('button', { name: 'Check it over' });
     const dialog = page.getByRole('dialog');
     await amount(page).fill('0.01');
@@ -1721,8 +1722,7 @@ const SCENARIOS = {
     await page.getByLabel('Your password').waitFor();
     await page.goBack();
     await page.waitForURL(/coin=SRRL$/);
-    const second = await page.getByText(/^Free .* SRRL/).innerText();
-    expect('the coin is another', first !== second, { first, second });
+    await page.getByText(/^Free .* SRRL/).waitFor();
     await dialog.waitFor({ state: 'detached' });
     await amount(page).fill('7');
     await check.click();
