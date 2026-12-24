@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLoaderData } from 'react-router';
 import {
   Block,
@@ -53,16 +53,16 @@ export function Budgets() {
     setSaid('');
     setOpen({ id });
   };
+  // The button that opened the dialog can be gone once it has saved: the last
+  // category to add, or a budget taken away. The list takes the focus then.
+  useEffect(() => {
+    if (said && document.activeElement === document.body) {
+      document.getElementById('by-category')?.focus();
+    }
+  }, [said, data]);
   const done = (words: string) => {
     setOpen(undefined);
     setSaid(words);
-    // The button that opened the dialog can be gone: the last category to
-    // add, or a budget taken away. The list takes the focus then.
-    requestAnimationFrame(() => {
-      if (document.activeElement === document.body) {
-        document.getElementById('by-category')?.focus();
-      }
-    });
   };
   return (
     <>
