@@ -1,0 +1,46 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Database",
+  "description": "A dashboard for one database: queries by kind, connections, replica lag, the slowest statements, and each table's size and dead rows.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/developer-tools"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Database"
+    }
+  ],
+  "blocks": [
+    "chart-panel",
+    "color-scheme",
+    "dashboard-frame",
+    "dashboard-panels",
+    "dashboard-shell",
+    "live-data"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "monitoring",
+    "database",
+    "queries",
+    "replication",
+    "observability",
+    "alerts",
+    "live-data"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22"
+}

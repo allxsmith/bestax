@@ -154,6 +154,23 @@ export async function run({
           return text.getBoundingClientRect().right < box.left + box.width / 2;
         })
       );
+      // 9% is over 15% of either series, and under it of the two stacked.
+      const low = await page.locator('#low').evaluate(async node => {
+        const texts = [...node.querySelectorAll('svg text')];
+        const label = texts.find(
+          ({ textContent }) => textContent === 'Idle under 9%'
+        );
+        const line = node.querySelector('.recharts-reference-line line');
+        return {
+          label: label.getBoundingClientRect().bottom,
+          line: line.getBoundingClientRect().top,
+        };
+      });
+      record(
+        'a line low on a stack has its label above it',
+        low.label <= low.line + 1,
+        JSON.stringify(low)
+      );
       const legend = cpu.getByRole('columnheader', { name: 'Mean' });
       record(
         'its legend table gives each series a row',

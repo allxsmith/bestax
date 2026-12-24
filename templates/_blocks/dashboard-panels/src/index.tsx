@@ -224,6 +224,8 @@ export interface TimeSeriesProps {
   height?: number;
   /** The value axis's range, where it shouldn't start from zero. */
   domain?: [number | string, number | string];
+  /** The value axis's marks, where the chart's own steps wouldn't read evenly. It runs from the first to the last. */
+  ticks?: number[];
 }
 
 /** A chart's margins, with room at the right for half of its last time, which stands under the plot's edge. */
@@ -236,6 +238,31 @@ const roomFor = (last: string) => ({
 
 const mean = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1);
+
+/**
+ * Where the value axis starts and ends: at the marks or the range it was
+ * given, and otherwise around the values, with a stack counted whole.
+ */
+const rangeOf = (
+  rows: readonly Record<string, string | number>[],
+  series: readonly TimeSeriesLine[],
+  given?: readonly (number | string)[]
+): [number, number] => {
+  const heights = rows.flatMap(row => {
+    const stacks: Record<string, number> = {};
+    for (const { name, stackId } of series) {
+      const key = stackId === undefined ? `line ${name}` : `stack ${stackId}`;
+      stacks[key] = (stacks[key] ?? 0) + Number(row[name] ?? 0);
+    }
+    return Object.values(stacks);
+  });
+  const first = given?.[0];
+  const last = given?.[given.length - 1];
+  return [
+    typeof first === 'number' ? first : Math.min(0, ...heights),
+    typeof last === 'number' ? last : Math.max(0, ...heights),
+  ];
+};
 
 /**
  * Series over the dashboard's time range, with a table under them of each
@@ -251,6 +278,7 @@ export function TimeSeries({
   marks = [],
   height = 220,
   domain,
+  ticks,
 }: TimeSeriesProps) {
   const { fullScreen, legend } = usePanel();
   const [chart, width] = useWidth();
@@ -276,6 +304,11 @@ export function TimeSeries({
     width,
     margin.right
   );
+  const [lowest, highest] = rangeOf(drawn, series, ticks ?? domain);
+  // A line this near the bottom has the axis's times right under it.
+  const isLow =
+    threshold !== undefined &&
+    threshold.value - lowest < 0.15 * (highest - lowest);
   const lines: ChartReferenceLine[] = [
     ...(threshold
       ? [
@@ -284,9 +317,11 @@ export function TimeSeries({
             label: threshold.label,
             color: threshold.tone ?? 'danger',
             // Clear of a late mark, where the lines often jump.
-            labelPosition: placed.some(mark => mark.side === 'before')
-              ? ('insideTopLeft' as const)
-              : ('insideTopRight' as const),
+            labelPosition: isLow
+              ? ('insideBottomLeft' as const)
+              : placed.some(mark => mark.side === 'before')
+                ? ('insideTopLeft' as const)
+                : ('insideTopRight' as const),
           },
         ]
       : []),
@@ -326,7 +361,11 @@ export function TimeSeries({
         xAxisProps={{ minTickGap: 32 }}
         chartProps={{ margin }}
         // As wide as its figures are, so one with its unit stays on a line.
-        yAxisProps={{ width: 'auto', ...(domain && { domain }) }}
+        yAxisProps={{
+          width: 'auto',
+          ...(domain && { domain }),
+          ...(ticks && { ticks, domain: [ticks[0], ticks[ticks.length - 1]] }),
+        }}
       />
       {legend && (
         <Table isFullwidth isNarrow textSize="7" mt="2" mb="0">
@@ -434,7 +473,11 @@ export function BarGauge({
         return (
           <Flex key={row.label} alignItems="center" gap="3" textSize="7">
             {/* The labels share one width, so the bars start level. */}
-            <Block mb="0" flexShrink="0" style={{ width: '32%' }}>
+            <Block
+              mb="0"
+              flexShrink="0"
+              style={{ width: '32%', minWidth: 'min(5.25rem, 36%)' }}
+            >
               <Span
                 display="block"
                 fontFamily="monospace"

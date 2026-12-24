@@ -196,10 +196,16 @@ export function DashPanel({
         pl={side}
         pr="1"
         pt="1"
+        flexWrap={compact && editing ? 'wrap' : undefined}
         className={extra ? 'has-extra' : undefined}
       >
         {editing && line && (
-          <Flex displayTouch="none">
+          // On a small tile the arrows take a line of their own, so the title
+          // keeps its words whole.
+          <Flex
+            displayTouch="none"
+            style={compact ? { flexBasis: '100%' } : undefined}
+          >
             <IconButton
               icon="arrow-left"
               aria-label={`Move ${title} earlier`}
