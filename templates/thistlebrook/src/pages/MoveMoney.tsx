@@ -93,12 +93,17 @@ export function MoveMoney() {
     setSaid('');
     setDraft(was => ({ ...was, ...more }));
   };
-  // Someone just added is who the money goes to.
   const [heard, setHeard] = useState(answer);
   if (answer !== heard) {
     setHeard(answer);
+    if (answer && 'done' in answer) setAdding(false);
+  }
+  // Someone just added is who the money goes to, once they're on the list,
+  // which loads after the answer.
+  const [told, setTold] = useState(answer);
+  if (answer !== told && !sending) {
+    setTold(answer);
     if (answer && 'done' in answer) {
-      setAdding(false);
       setDraft(was => ({ ...was, payee: answer.done.payee.id }));
       setSaid(`${answer.done.payee.name} is on your list.`);
     }

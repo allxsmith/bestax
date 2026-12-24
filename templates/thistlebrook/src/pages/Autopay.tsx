@@ -120,8 +120,14 @@ export function Autopay() {
     if (answer && 'done' in answer) {
       setAdding(false);
       setPlan(was => ({ ...was, from: 'debit' }));
-      setSaid('Card added. Autopay pays from it now.');
     }
+  }
+  // The answer comes before the card does, so its words wait for it.
+  const [told, setTold] = useState(answer);
+  if (answer !== told && !sending) {
+    setTold(answer);
+    if (answer && 'done' in answer)
+      setSaid('Card added. Autopay pays from it now.');
   }
   // Going to the page again forgets what the action answered.
   const close = () => {

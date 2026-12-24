@@ -106,10 +106,14 @@ export function Bills() {
   const [heard, setHeard] = useState(answer);
   if (answer !== heard) {
     setHeard(answer);
-    if (answer && 'done' in answer) {
-      setAdding(false);
+    if (answer && 'done' in answer) setAdding(false);
+  }
+  // The answer comes before the new list does, so its words wait for it.
+  const [told, setTold] = useState(answer);
+  if (answer !== told && !sending) {
+    setTold(answer);
+    if (answer && 'done' in answer)
       setSaid(`${answer.done.biller} is on your list.`);
-    }
   }
   const stopAdding = () => {
     setAdding(false);
