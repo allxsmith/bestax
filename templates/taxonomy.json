@@ -290,7 +290,8 @@
         {
           "id": "inbox",
           "label": "Inbox",
-          "description": "A list of messages beside the one that is open."
+          "description": "A list of messages beside the one that is open.",
+          "intro": "A list of messages beside the one that's open: email, support requests, a team's shared address. A Splitter holds the two on a wide window, and a phone shows one at a time. What makes or breaks it is the small things: the list stays where it was, a draft is never lost, and every action can be undone."
         },
         {
           "id": "ai-chat",
@@ -621,7 +622,8 @@
         {
           "id": "rentals",
           "label": "Rentals",
-          "description": "Holiday homes, cars and gear to rent for a trip."
+          "description": "Holiday homes, cars and gear to rent for a trip.",
+          "intro": "Homes, cars and gear to rent for a trip, and the desks that run them. Most of the work is dates and questions: what's free, what it costs and what happens if the weather turns. Pages lead with a Card for each thing to rent, and a team's screens keep the list of who has asked beside the answer."
         },
         {
           "id": "airlines",
