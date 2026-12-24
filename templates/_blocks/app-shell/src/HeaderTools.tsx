@@ -13,9 +13,9 @@ import {
   Paragraph,
   Popover,
   Span,
-  Tag,
   type CommandAction,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../pale-tones';
 
 // ---------------------------------------------------------------- search
 
@@ -187,9 +187,9 @@ export function Notifications({
           <Span display="flex" alignItems="center">
             Notifications
             {unread > 0 && (
-              <Tag color="danger" isLight isRounded ml="2">
+              <PaleTag color="danger" isRounded ml="2">
                 {unread} new
-              </Tag>
+              </PaleTag>
             )}
           </Span>
           {onMarkAllRead && unread > 0 && (

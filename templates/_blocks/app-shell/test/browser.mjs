@@ -14,6 +14,9 @@
  * window, the width comes back on the next visit, and the rail and the
  * drawer keep their own. A shell that doesn't ask for it has no handle.
  *
+ * `dark` is a dark page, where a row's alert and the bell's count are dark
+ * and read.
+ *
  * Across the widths, the header's row fits the window: on the narrowest
  * phone, either side of the tablet breakpoint, at the desktop one and on a
  * wide screen, with the brand's name whole and on one line, and a name too
@@ -22,9 +25,43 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document, window */
+/* global document, window, getComputedStyle */
 
-export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows', 'resize'];
+/**
+ * Each pale tag and notice on the page once it is dark: its words, how light
+ * its background is, and how its text reads on it.
+ */
+const paleOnDark = async page => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  return page.evaluate(() => {
+    const light = color => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)
+        .map(value => value / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [
+      ...document.querySelectorAll(':is(.tag, .notification).is-light'),
+    ].map(node => {
+      const { color, backgroundColor } = getComputedStyle(node);
+      const [low, high] = [light(color), light(backgroundColor)].sort(
+        (a, b) => a - b
+      );
+      return {
+        text: node.textContent.trim().slice(0, 30),
+        ground: light(backgroundColor),
+        contrast: (high + 0.05) / (low + 0.05),
+      };
+    });
+  });
+};
+/** Whether they include `words`, and are all dark and read there. */
+const allDark = (found, words) =>
+  found.some(({ text }) => text.includes(words)) &&
+  found.every(({ ground, contrast }) => ground < 0.12 && contrast >= 4.5);
+
+export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows', 'resize', 'dark'];
 
 export async function run({
   playwright,
@@ -592,6 +629,32 @@ export async function run({
             Math.round((await plain.boundingBox()).width) === 256
         );
         await context.close();
+      });
+    if (scenarios.includes('dark'))
+      await guarded('dark', async () => {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 800 },
+        });
+        await page.goto(`${app}/rows`);
+        await page.getByText('1 firing').first().waitFor();
+        const rows = await paleOnDark(page);
+        record(
+          'dark',
+          "a row's alert is dark on a dark page, and reads",
+          allDark(rows, '1 firing'),
+          JSON.stringify(rows)
+        );
+        await page.goto(`${app}/`);
+        await page.getByRole('button', { name: /^Notifications, / }).click();
+        await page.getByText('Mark all read').waitFor();
+        const bell = await paleOnDark(page);
+        record(
+          'dark',
+          "so is the bell's count",
+          allDark(bell, 'new'),
+          JSON.stringify(bell)
+        );
+        await page.close();
       });
   } finally {
     await browser.close();

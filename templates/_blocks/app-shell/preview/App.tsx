@@ -20,6 +20,7 @@ import {
   Title,
   useAppFrame,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import {
   AccountMenu,
   AppShell,
@@ -128,9 +129,9 @@ function Shell() {
       // account, so the preview shows the row fitting at every width.
       actions={
         <>
-          <Tag color="success" isLight isRounded displayTouch="none" mr="2">
+          <PaleTag color="success" isRounded displayTouch="none" mr="2">
             Live
-          </Tag>
+          </PaleTag>
           <Notifications
             notices={[
               {
