@@ -107,7 +107,7 @@ A form library that focuses a field calls `focus()` on what you register as its 
 
 It returns `true` when focus is on the control: something took it, or had it already. It returns `false`, and leaves focus where it was, when the element is `null` (an unmounted control's ref) or nothing in it can take focus, as in a disabled control. An element marked `aria-disabled="true"`, as a disabled [`Rate`](../form/rate.md) is, counts as disabled.
 
-An `inline` [`DateInput`](../form/datetime/dateinput.md), [`TimeInput`](../form/datetime/timeinput.md), [`DateTimeInput`](../form/datetime/datetimeinput.md), [`DateRangeInput`](../form/datetime/daterangeinput.md) or [`TimeRangeInput`](../form/datetime/timerangeinput.md) has no input for its ref, so the ref stays `null`. `focusControl` takes any element, so wrap an inline picker in an element of your own and pass that.
+An `inline` [`DateInput`](../form/datetime/dateinput.md), [`TimeInput`](../form/datetime/timeinput.md), [`DateTimeInput`](../form/datetime/datetimeinput.md), [`DateRangeInput`](../form/datetime/daterangeinput.md), [`DateTimeRangeInput`](../form/datetime/datetimerangeinput.md) or [`TimeRangeInput`](../form/datetime/timerangeinput.md) has no input for its ref, so the ref stays `null`. `focusControl` takes any element, so wrap an inline picker in an element of your own and pass that.
 
 ---
 
