@@ -132,32 +132,33 @@ $picker-trigger-disabled-opacity: 0.5 !default;
   }
 }
 
-// Bulma sizes the Control's icon via `.input.is-small ~ .icon { font-size }`
-// — a sibling selector. The picker bases wrap their input in a *-container
-// div, so the input is no longer a direct sibling of the icon and that
-// cascade is broken: the icon stays at the default font-size, leaving it
-// vertically off-center inside a sized control. Restore the cascade by
-// matching the icon as a sibling of the picker container instead.
+// Bulma sizes the Control's icon from the input beside it
+// (`.input.is-small ~ .icon`). A picker's input sits one level down, in the
+// picker's container, so these say the same from the container, as
+// PasswordInput's do. A size on the Control alone (`controlSize`) sizes the
+// icon too, and the input's own size wins over it.
 $picker-containers: (
   '#{iv.$class-prefix}dateinput-container',
   '#{iv.$class-prefix}timeinput-container',
   '#{iv.$class-prefix}datetimeinput-container'
 );
 @each $container in $picker-containers {
-  .#{iv.$class-prefix}control.#{iv.$class-prefix}is-small
-    .#{$container}
-    ~ .#{iv.$class-prefix}icon {
-    font-size: cv.getVar('size-small');
-  }
-  .#{iv.$class-prefix}control.#{iv.$class-prefix}is-medium
-    .#{$container}
-    ~ .#{iv.$class-prefix}icon {
-    font-size: cv.getVar('size-medium');
-  }
-  .#{iv.$class-prefix}control.#{iv.$class-prefix}is-large
-    .#{$container}
-    ~ .#{iv.$class-prefix}icon {
-    font-size: cv.getVar('size-large');
+  @each $size in 'small', 'medium', 'large' {
+    .#{iv.$class-prefix}control.#{iv.$class-prefix}is-#{$size}
+      .#{$container}
+      ~ .#{iv.$class-prefix}icon {
+      font-size: cv.getVar('size-#{$size}');
+    }
+
+    // A rule of its own, so a browser without `:has()` still applies the one
+    // above.
+    .#{iv.$class-prefix}control
+      > .#{$container}:has(
+        > .#{iv.$class-prefix}input.#{iv.$class-prefix}is-#{$size}
+      )
+      ~ .#{iv.$class-prefix}icon {
+      font-size: cv.getVar('size-#{$size}');
+    }
   }
 }
 
