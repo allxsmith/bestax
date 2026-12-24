@@ -115,7 +115,7 @@
           "name": "defaultValue",
           "type": "number | null",
           "default": null,
-          "description": "* Default value for uncontrolled usage. With `allowEmpty`, `null` is an empty field. A reset of the control's form puts the value back to this and calls `onChange` with it. Without `allowEmpty`, `onChange` only takes a number, so a reset that empties the field isn't reported. A `value` you hold is left as it is, and `onChange` isn't called.",
+          "description": "Default value for uncontrolled usage. With `allowEmpty`, `null` is an empty field. A reset of the control's form puts the value back to this and calls `onChange` with it. Without `allowEmpty`, `onChange` only takes a number, so a reset that empties the field isn't reported. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": true,
           "deprecated": false
