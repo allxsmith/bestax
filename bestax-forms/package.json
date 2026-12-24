@@ -29,7 +29,7 @@
     "prepublishOnly": "node ../scripts/require-pnpm-publish.mjs"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.22",
+    "@hookform/resolvers": "^7.0.24",
     "@standard-schema/spec": "^1.1.0"
   },
   "peerDependencies": {
