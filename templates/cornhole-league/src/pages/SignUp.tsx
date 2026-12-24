@@ -222,8 +222,15 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 role="alert"
                 mb="5"
               >
-                <IconText mb="2">
-                  <Icon name="circle-exclamation" textColor="danger" />
+                <IconText
+                  mb="2"
+                  iconProps={{
+                    name: 'circle-exclamation',
+                    textColor: 'danger',
+                  }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                >
                   <Strong textColor="danger" colorShade="on-scheme">
                     {COUNT[fields.length]}{' '}
                     {fields.length === 1 ? 'thing' : 'things'} to fix before we
@@ -267,8 +274,11 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                         value={key}
                         color="primary"
                         title={
-                          <IconText>
-                            <Icon name={NIGHTS[key].icon} />
+                          <IconText
+                            iconProps={{ name: NIGHTS[key].icon }}
+                            display="inline-flex"
+                            flexWrap="nowrap"
+                          >
                             <span>{NIGHTS[key].title}</span>
                           </IconText>
                         }
@@ -511,12 +521,16 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 ['shirt', 'A league shirt each'],
                 ['trophy', 'A shot at the playoff night'],
               ].map(([icon, label]) => (
-                <IconText key={label}>
-                  <Icon
-                    name={icon}
-                    textColor="primary"
-                    colorShade="on-scheme"
-                  />
+                <IconText
+                  key={label}
+                  iconProps={{
+                    name: icon,
+                    textColor: 'primary',
+                    colorShade: 'on-scheme',
+                  }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                >
                   <span>{label}</span>
                 </IconText>
               ))}

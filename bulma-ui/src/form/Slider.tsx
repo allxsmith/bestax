@@ -18,6 +18,7 @@ import { warnIfUnnamed, warnOnce } from '../helpers/devWarnings';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { isEventInside } from '../helpers/shadowDom';
@@ -151,10 +152,13 @@ export interface SliderSingleProps extends SliderBaseProps {
   /** Controlled value. */
   value?: number | undefined;
   /**
-   * Default value for uncontrolled usage. Without it a single Slider starts
-   * at the value it holds nearest 0: 0 itself when 0 is one of its steps,
-   * `min` when 0 is below it, or the highest value it holds when 0 is above
-   * that. A range Slider starts at `min` and that highest value.
+   * Default value for uncontrolled usage. Without it a single Slider starts at
+   * the value it holds nearest 0: 0 itself when 0 is one of its steps, `min`
+   * when 0 is below it, or the highest value it holds when 0 is above that. A
+   * range Slider starts at `min` and that highest value. A reset of the
+   * control's form puts the value back to this, and calls `onChange` with it
+   * when that changes the value. A `value` you hold is left as it is, and
+   * `onChange` isn't called.
    */
   defaultValue?: number | undefined;
   /** Callback when value changes. */
@@ -182,7 +186,10 @@ export interface SliderRangeProps extends SliderBaseProps {
   /**
    * Default value for uncontrolled usage. Without it the low thumb starts at
    * `min` and the high one at the highest value the slider holds, which is
-   * `max` unless `max` falls between two steps.
+   * `max` unless `max` falls between two steps. A reset of the control's form
+   * puts the value back to this, and calls `onChange` with it when that changes
+   * the value. A `value` you hold is left as it is, and `onChange` isn't
+   * called.
    * @defaultValue [min, the highest step]
    */
   defaultValue?: [number, number] | undefined;
@@ -215,7 +222,8 @@ export interface SliderRangeProps extends SliderBaseProps {
  * `Field`.
  * @helperProps Helper props go on the `.slider` wrapper `<div>`, with
  * `className`. The other attributes go on the `<input>`, the low thumb's in
- * range mode, where `aria-invalid` and `aria-errormessage` go on both thumbs.
+ * range mode, where `form`, `aria-invalid`, `aria-errormessage`,
+ * `aria-readonly` and `aria-disabled` go on both thumbs.
  * @extraProp {boolean} [disabled=false] - Whether the slider is disabled.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the `<input>`, the low thumb's in range mode.
@@ -642,6 +650,30 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       },
       [formatOutput, scaleValue, writeNumber]
     );
+
+    // A reset of the form puts the thumbs back where `defaultValue` has them,
+    // or where a Slider with none starts. A held value stays as its owner has
+    // it.
+    useFormReset(inputRef, () => {
+      if (isControlled) return;
+      if (range) {
+        const back = (defaultValue as [number, number] | undefined) ?? [
+          min,
+          highestStep(min, max, step),
+        ];
+        setInternalRange(back);
+        if (back[0] !== currentRange[0] || back[1] !== currentRange[1]) {
+          (onChange as ((v: [number, number]) => void) | undefined)?.(back);
+        }
+        return;
+      }
+      const back =
+        (defaultValue as number | undefined) ?? startInRange(min, max, step);
+      setInternalSingle(back);
+      if (back !== currentSingle) {
+        (onChange as ((v: number) => void) | undefined)?.(back);
+      }
+    });
 
     // --- Handlers ---
     const handleSingleChange = useCallback(
@@ -1204,9 +1236,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           aria-orientation={isVertical ? 'vertical' : undefined}
           {...highThumb.aria}
           {...getAriaProps(currentRange[1])}
-          // The state a caller reports is the whole range's, so the high
-          // thumb says it too (#2930).
+          // The state a caller reports is the whole range's (#2930), and so is
+          // the form it posts to (#3145), so the high thumb takes them too.
           {...splitControlState(thumbRest).control}
+          form={thumbRest.form}
+          aria-readonly={thumbRest['aria-readonly']}
+          aria-disabled={thumbRest['aria-disabled']}
           aria-describedby={messageId}
           name={nameHigh}
         />

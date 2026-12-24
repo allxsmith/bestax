@@ -95,7 +95,7 @@ export function Home() {
           eyebrow="Markets"
           title="Today's invented markets"
         />
-        <MarketsTable />
+        <MarketsTable coinPage="/coins" />
       </Band>
 
       <Section id="card" pt="0" aria-labelledby="card-title">

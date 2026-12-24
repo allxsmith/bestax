@@ -6,6 +6,7 @@ import {
   Column,
   Columns,
   Container,
+  Flex,
   Grid,
   Icon,
   IconText,
@@ -43,8 +44,13 @@ const TRUST: [icon: string, label: string][] = [
 /** Five stars, a picture of the practice's rating. */
 function Rating() {
   return (
-    <IconText>
-      <Span role="img" aria-label="Rated 4.9 out of 5" textColor="warning">
+    <Flex display="inline-flex" gap="0.5">
+      <Span
+        role="img"
+        aria-label="Rated 4.9 out of 5"
+        textColor="warning"
+        flexShrink="0"
+      >
         {[1, 2, 3, 4, 5].map(star => (
           <Icon key={star} name="star" />
         ))}
@@ -52,7 +58,7 @@ function Rating() {
       <span>
         <Strong>4.9</Strong> from 1,240 patient reviews
       </span>
-    </IconText>
+    </Flex>
   );
 }
 
@@ -100,13 +106,17 @@ export function Home() {
           <Grid isFixed fixedCols={1} fixedColsTablet={3} gap={3}>
             {TRUST.map(([icon, label]) => (
               <Cell key={label} textAlign="centered">
-                <IconText textWeight="semibold">
-                  <Icon
-                    name={icon}
-                    textColor="primary"
-                    colorShade="on-scheme"
-                  />
-                  <span>{label}</span>
+                <IconText
+                  iconProps={{
+                    name: icon,
+                    textColor: 'primary',
+                    colorShade: 'on-scheme',
+                  }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                  textWeight="semibold"
+                >
+                  {label}
                 </IconText>
               </Cell>
             ))}

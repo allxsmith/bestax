@@ -1062,7 +1062,7 @@ in `em`, so they follow the size of the boxes, and the caret is `currentColor`, 
 `--bulma-pin-input-caret-color`, `--bulma-pin-input-caret-height`, `--bulma-pin-input-caret-width`,
 `--bulma-pin-input-gap`
 
-### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / ColorInput / TreeSelect / Cascader)
+### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / TimeRangeInput / ColorInput / TreeSelect / Cascader)
 
 ColorInput's, TreeSelect's and Cascader's panels take the `--bulma-picker-popover-*` variables here. The `--bulma-picker-trigger-*`
 ones are the date and time pickers' launcher, which sits at the inline end, with the calendar or
@@ -1082,7 +1082,7 @@ DateRangeInput's with `monthsToShow`, past which the months wrap to a column.
 `--bulma-picker-trigger-hover-color`, `--bulma-picker-trigger-width`
 
 `--bulma-picker-trigger-color` is a soft gray in the light scheme, as light as it can be at 3:1 on
-the field, and as light as the field's left icon in the dark one. The launcher's icon takes it even
+the default theme's field, and as light as the field's left icon in the dark one. The launcher's icon takes it even
 beside a left icon, whose own `--bulma-input-icon-color` the launcher sets to its own color.
 
 In forced colors `--bulma-picker-trigger-disabled-opacity` doesn't apply: a disabled launcher
@@ -1395,6 +1395,21 @@ focus ring in the color made to read on it, whatever `--bulma-timeinput-wheel-se
 `--bulma-timeinput-wheel-selected-color` say, and the values take the system's text color. On a
 disabled picker the band and the values take its color for a disabled control, and so does a
 value the picker blocks. The wheels in `DateTimeInput` are these.
+
+### TimeRangeInput
+
+The panel's two sets of wheels and their headings. Its field is `DateRangeInput`'s, with
+`--bulma-daterangeinput-gap` and `--bulma-daterangeinput-separator-color`, and its wheels are
+`TimeInput`'s, with the variables above.
+
+These are declared on `.timerangeinput` and again on `.timerangeinput-panel.is-portal`, the panel
+`appendToBody` moves out of the root. A panel in place inherits the root's, so a value set on
+`.timerangeinput` reaches it. For a portaled one, set it on `.timerangeinput-panel.is-portal` as
+well, in a rule that loads after the library styles.
+
+`--bulma-timerangeinput-ends-gap`, `--bulma-timerangeinput-heading-color`,
+`--bulma-timerangeinput-heading-gap`, `--bulma-timerangeinput-heading-size`,
+`--bulma-timerangeinput-heading-weight`
 
 ### Timeline
 

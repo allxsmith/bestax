@@ -342,13 +342,17 @@ export function InquirySent({ inquiry }: { inquiry: Inquiry }) {
               ['utensils', inquiry.menu],
             ].map(([icon, text]) => (
               <Column sizeTablet="half" key={icon}>
-                <IconText textWeight="semibold">
-                  <Icon
-                    name={icon}
-                    textColor="primary"
-                    colorShade="on-scheme"
-                  />
-                  <span>{text}</span>
+                <IconText
+                  iconProps={{
+                    name: icon,
+                    textColor: 'primary',
+                    colorShade: 'on-scheme',
+                  }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                  textWeight="semibold"
+                >
+                  {text}
                 </IconText>
               </Column>
             ))}

@@ -123,6 +123,9 @@ and the fix.
   own patterns (`bulma-ui/src/scss/CLAUDE.md`): colors from Bulma's variables (`--bulma-*`, which
   follow the color scheme), never a hard-coded hex for the UI, Bulma's class prefix, and the
   library's shared mixins, such as its focus outline, for Sass.
+- **Write `backdrop-filter` alone,** and the build adds `-webkit-backdrop-filter`. With the prefixed
+  one written after it, as an original's CSS often has it, the build keeps only that one, and Chrome
+  and Firefox lose the blur. `scripts/template-blur.test.mjs` builds each stylesheet to check.
 - **Each custom piece is reviewed for whether it converts:** a composite, a CSS rule, or a
   hand-built control (a `<button>`, `<input>`, `<select>` or `<textarea>` written directly, or an
   `<a>` styled as a button). The PR that adds one says what it is and why no bestax component
@@ -727,6 +730,10 @@ A form that takes a typed day follows this rule, so a refusal is neither missed 
   `saveFile` clicks its link in the page and keeps the file's address a minute, and no other
   template or part sets a link's `download` in its code. So every file a template saves goes
   through the block, and a fix to how files are saved lands in all of them.
+- **`scripts/template-icon-text.test.mjs`**, in `pnpm test:scripts`: an `IconText` takes a leading
+  icon through `iconProps`, never as an `<Icon>` child, since its children share one span and a
+  wrapped line then starts under the icon. Add `display="inline-flex"` and `flexWrap="nowrap"`
+  where the words can wrap.
 - **`scripts/template-coverage.test.mjs`**, in `pnpm test:scripts`: which bestax components each
   template uses, read from its imports by `scripts/lib/template-imports.mjs`, whose header says
   what counts. `scripts/template-coverage.json` lists the components the gallery uses, and the

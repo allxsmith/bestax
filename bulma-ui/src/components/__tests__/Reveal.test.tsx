@@ -1170,6 +1170,97 @@ describe('Reveal', () => {
 
       expect(container.querySelector('.reveal')).not.toHaveClass('reveal-fade');
     });
+
+    it('omits inline transition delay and duration on the wrapper while preserving caller style', () => {
+      mockMatchMedia(true);
+
+      const { container } = render(
+        <Reveal delay={200} duration={1000} style={{ color: 'red' }}>
+          Content
+        </Reveal>
+      );
+      const el = container.querySelector('.reveal') as HTMLElement;
+
+      expect(el.style.transitionDelay).toBe('');
+      expect(el.style.transitionDuration).toBe('');
+      expect(el.style.color).toBe('red');
+    });
+
+    it('omits inline transition delay and duration on cascaded children while preserving child style', () => {
+      mockMatchMedia(true);
+
+      const { container } = render(
+        <Reveal cascade delay={100} cascadeInterval={80} duration={1000}>
+          <p data-testid="child-0" style={{ color: 'blue' }}>
+            One
+          </p>
+          Plain text
+        </Reveal>
+      );
+      const child0 = screen.getByTestId('child-0');
+      const wrapped = container.querySelector('span') as HTMLElement;
+
+      expect(child0.style.transitionDelay).toBe('');
+      expect(child0.style.transitionDuration).toBe('');
+      expect(child0.style.color).toBe('blue');
+      expect(wrapped.style.transitionDelay).toBe('');
+      expect(wrapped.style.transitionDuration).toBe('');
+    });
+
+    it('keeps a cascaded child transition shorthand with motion on', () => {
+      mockMatchMedia(false);
+
+      render(
+        <Reveal cascade delay={100} cascadeInterval={80} duration={1000}>
+          <p data-testid="child-0" style={{ transition: 'transform 0.2s' }}>
+            One
+          </p>
+        </Reveal>
+      );
+      const child0 = screen.getByTestId('child-0');
+
+      expect(child0.style.transition).toBe('transform 0.2s');
+      expect(child0.style.transitionDelay).not.toBe('100ms');
+      expect(child0.style.transitionDuration).not.toBe('1000ms');
+    });
+
+    it('clears timing styles and keeps caller transition when reduced motion turns on after mount', () => {
+      const { listeners } = mockMatchMedia(false);
+
+      const { container } = render(
+        <Reveal delay={200} duration={1000}>
+          <span className="inner">Content</span>
+        </Reveal>
+      );
+      const el = container.querySelector('.reveal') as HTMLElement;
+      expect(el.style.transitionDelay).toBe('200ms');
+      expect(el.style.transitionDuration).toBe('1000ms');
+
+      act(() => {
+        listeners.forEach(listener => listener({ matches: true }));
+      });
+
+      expect(el.style.transitionDelay).toBe('');
+      expect(el.style.transitionDuration).toBe('');
+
+      const { container: customContainer } = render(
+        <Reveal delay={200} duration={1000} style={{ transition: 'color 2s' }}>
+          Custom
+        </Reveal>
+      );
+      const customEl = customContainer.querySelector('.reveal') as HTMLElement;
+      expect(customEl.style.transition).toBe('color 2s');
+      expect(customEl.style.transitionDelay).toBe('200ms');
+      expect(customEl.style.transitionDuration).toBe('1000ms');
+
+      act(() => {
+        listeners.forEach(listener => listener({ matches: true }));
+      });
+
+      expect(customEl.style.transition).toBe('color 2s');
+      expect(customEl.style.transitionDelay).toBe('200ms');
+      expect(customEl.style.transitionDuration).toBe('1000ms');
+    });
   });
 
   describe('cascade', () => {

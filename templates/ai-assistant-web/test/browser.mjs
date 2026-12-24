@@ -1326,6 +1326,29 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // The files a reply read and the prompts under it each say what they are.
+  async 'groups-have-names'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    for (const [chat, name] of [
+      ['spending', 'Read from'],
+      ['sourdough', 'Follow-ups the demo can answer'],
+    ]) {
+      await page.goto(`${app}/app/chats/${chat}`);
+      expect(
+        `"${name}" is a group`,
+        await page
+          .getByRole('group', { name })
+          .first()
+          .waitFor({ timeout: 5000 })
+          .then(
+            () => true,
+            () => false
+          )
+      );
+    }
+    await page.close();
+  },
+
   // Where the focus goes when a press takes its own button away, on the
   // public pages and in a chat.
   async 'focus-goes-to-what-changed'({ browser, app, expect }) {

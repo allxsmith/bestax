@@ -127,13 +127,13 @@ const PARTNERS: Person[] = [
   bio: area,
   footer: (
     <IconText
-      textSize="7"
-      textColor="grey"
+      iconProps={{ name: 'location-dot' }}
       display="inline-flex"
       flexWrap="nowrap"
+      textSize="7"
+      textColor="grey"
     >
-      <Icon name="location-dot" />
-      <span>{office} office</span>
+      {office} office
     </IconText>
   ),
 }));

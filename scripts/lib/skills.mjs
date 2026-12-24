@@ -10,7 +10,7 @@
 
 import { lstat, readdir, stat } from 'node:fs/promises';
 import { realpathSync } from 'node:fs';
-import { join, dirname, resolve } from 'node:path';
+import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 /**
@@ -281,7 +281,9 @@ export function rootGit(cwd, root, args) {
   let same;
   try {
     // realpath both sides: git prints physical paths (macOS /tmp → /private/tmp).
-    same = realpathSync(toplevel) === realpathSync(resolve(root));
+    // The native one, because on Windows node's own keeps a short name
+    // (RUNNER~1) where git prints the long one.
+    same = realpathSync.native(toplevel) === realpathSync.native(root);
   } catch (err) {
     throw skillRefusal(`cannot resolve ${root}: ${err.message}`, {
       cause: err,

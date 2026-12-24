@@ -757,6 +757,78 @@ test('rootGit names a failed command and a root it cannot resolve', async t => {
   );
 });
 
+// On Windows a directory can have a short name beside its long one. Git prints
+// the long one, and node's own realpathSync leaves a short one as it is. A link
+// stands in for the short name here, with a realpathSync that keeps it.
+test('rootGit takes a root given by its short name', async t => {
+  const { default: fs } = await import('node:fs');
+  const { syncBuiltinESMExports } = await import('node:module');
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const path = await import('node:path');
+
+  const dir = fs.realpathSync.native(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'bestax-short-'))
+  );
+  t.onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const long = path.join(dir, 'long-name');
+  const short = path.join(dir, 'LONG-N~1');
+  fs.mkdirSync(long);
+  fs.symlinkSync(long, short, 'junction');
+  execFileSync('git', ['-C', long, 'init', '-q'], { stdio: 'ignore' });
+
+  const saved = fs.realpathSync;
+  fs.realpathSync = Object.assign(p => path.resolve(p), {
+    native: saved.native,
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.match(
+      rootGit(short, short, ['rev-parse', '--is-inside-work-tree']),
+      /^true/
+    );
+  } finally {
+    fs.realpathSync = saved;
+    syncBuiltinESMExports();
+  }
+});
+
+test('rootGit refuses a root when GIT_DIR points git at another repository', async t => {
+  const { mkdtempSync, mkdirSync, rmSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const path = await import('node:path');
+
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'bestax-gitdir-'));
+  t.onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  const [asked, other] = ['asked', 'other'].map(name => path.join(dir, name));
+  for (const repo of [asked, other]) {
+    mkdirSync(repo);
+    execFileSync('git', ['-C', repo, 'init', '-q'], { stdio: 'ignore' });
+  }
+
+  const { GIT_DIR, GIT_WORK_TREE } = process.env;
+  const restore = (name, value) => {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  };
+  process.env.GIT_DIR = path.join(other, '.git');
+  process.env.GIT_WORK_TREE = other;
+  try {
+    assert.throws(
+      () => rootGit(asked, asked, ['ls-files']),
+      err =>
+        isSkillRefusal(err) &&
+        /^git reads .*asked as part of the repository at .*other, not .*asked$/.test(
+          err.message
+        )
+    );
+  } finally {
+    restore('GIT_DIR', GIT_DIR);
+    restore('GIT_WORK_TREE', GIT_WORK_TREE);
+  }
+});
+
 test('an adjacent fence with no blank line cannot merge into the scope', () => {
   // fenceMask marks delimiters and interiors alike, so back-to-back fences
   // form one continuous masked run; the close-scan must stop at the tree

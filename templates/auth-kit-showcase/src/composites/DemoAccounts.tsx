@@ -296,9 +296,13 @@ export function DemoAccounts({
           </Paragraph>
           <Stack gap="2" mb="3">
             {resets(accounts).map(([icon, text]) => (
-              <IconText key={icon}>
-                <Icon name={icon} textColor="grey" />
-                <span>{text}</span>
+              <IconText
+                key={icon}
+                iconProps={{ name: icon, textColor: 'grey' }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
+                {text}
               </IconText>
             ))}
           </Stack>

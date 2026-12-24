@@ -287,6 +287,30 @@ function DayAndTime() {
 
 ---
 
+### With bestax-forms
+
+[`FormTimeGrid`](../../forms/formtimegrid.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function VisitForm() {
+  const schema = z.object({
+    at: z.date('Pick a time'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Visit" onSubmit={() => {}}>
+      <FormTimeGrid name="at" label="Time" min="09:00" max="11:00" />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 | Key                         | What it does                                                                                  |
@@ -341,7 +365,7 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
 | `label`             | `React.ReactNode`                                                               | —           | Field label naming the whole group. Automatically associated via `aria-labelledby` on the `role="radiogroup"` grid: uses your `labelProps.id` when provided, otherwise a generated one. Dropped inside an outer `Field`, whose own label names the group instead through `aria-labelledby` when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`). An `aria-label` or `aria-labelledby` you set on the group wins over either label, which still renders but no longer names it. |
 | `labelProps`        | `React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }`     | —           | Props for the label element. An explicit `id` here is used as the `aria-labelledby` target instead of a generated one; any `htmlFor` is ignored (a group label names the group, never a single slot).                                                                                                                                                                                                                                                                                                                           |
 | `value`             | `Date` \| `null`                                                                | —           | The picked time, when you hold the state. The slot with its time of day is the checked one, and a time that matches no slot checks none. `null` is nothing picked. The same type `TimeInput` takes, so the two swap.                                                                                                                                                                                                                                                                                                            |
-| `defaultValue`      | `Date` \| `null`                                                                | —           | The time picked to begin with, when the grid holds its own state.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `defaultValue`      | `Date` \| `null`                                                                | —           | The time picked to begin with, when the grid holds its own state. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                        |
 | `onChange`          | `(d: Date \| null) => void`                                                     | —           | Called with the picked time: the slot's time of day on the date `value` holds, or on today's when nothing was picked before. The arrow keys, Home and End pick the slot they move to, so each of those calls it too: the check follows focus, as in a native radio group. With `allowDeselect`, picking the checked slot again calls it with `null`, and the date goes with it: the next pick is on today's date unless `value` is given one again.                                                                             |
 | `data`              | `readonly TimeSlot[]`                                                           | —           | The slots to show, in this order, each a 24-hour `'HH:mm'` or `'HH:mm:ss'` string or a `Date`, of which only the time of day is read. Left out, the grid shows `getTimeSlots({ min, max, step })`. An entry that isn't a time is left out, and so is a repeat of an earlier one. Without `enableSeconds` a slot's seconds are dropped, so `'09:00:30'` is `'09:00'`. A slot at a time the clocks skip on the value's date, when daylight saving time starts, shows disabled.                                                    |
 | `min`               | `TimeSlot`                                                                      | —           | The earliest time that can be picked: a `Date`, as on `TimeInput`, or an `'HH:mm'` string. Only the time of day is read, where `TimeInput` compares the date as well, and its seconds are dropped without `enableSeconds`. Without `data` it's the first slot, midnight when unset. With `data`, the slots before it show disabled.                                                                                                                                                                                             |
@@ -379,7 +403,7 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
 
 **Types:**
 
-- `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
+- `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`
   - `prevYear`: `string` — Month grid header: steps back a year.
@@ -408,6 +432,9 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
   - `decreaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `toggleAmPm`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `chooseTime`: `string`
+  - `timeRangeStart`: `string` — Time range picking: names the start input and the start's wheels.
+  - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
+  - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
   - `now`: `string`
   - `today`: `string`
