@@ -20,6 +20,11 @@ const PUBLIC = {
   '/pricing': 'Trading is free. Pay only for more room around it.',
   '/card': 'Buy a coffee. Plant a sliver of a share.',
   '/apply': 'Open an account',
+  '/research': 'Read about a company before you press Buy.',
+  '/research/how-harrowgate-sells-an-arm': 'How Harrowgate sells an arm',
+  '/help': 'How can we help?',
+  '/help/buying-and-selling': 'Buying and selling',
+  '/agreements': 'Agreements and disclosures',
 };
 const SIGNED_IN = {
   '/app': 'Portfolio',
@@ -65,11 +70,11 @@ async function signedIn(browser, app, width = 1280) {
 }
 
 /** Goes to a page and waits for it, and not for one it was sent on to. */
-async function open(page, app, path) {
+async function open(page, app, path, heading = HEADINGS[path]) {
   await page.goto(`${app}${path}`);
   const [, symbol] = path.match(/^\/app\/stocks\/(\w+)$/) ?? [];
-  const own = HEADINGS[path]
-    ? page.getByRole('heading', { level: 1, name: HEADINGS[path], exact: true })
+  const own = heading
+    ? page.getByRole('heading', { level: 1, name: heading, exact: true })
     : page.locator('.breadcrumb [aria-current="page"]', { hasText: symbol });
   await own.first().waitFor();
   const { pathname } = new URL(page.url());
@@ -1058,6 +1063,132 @@ const SCENARIOS = {
       after.plan === before.plan && after.trades.length === before.trades.length
     );
     await context.close();
+  },
+
+  async 'research-explains-and-rates-nothing'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await open(page, app, '/research');
+    const listed = page.locator('main h2 a[href^="/research/"]');
+    const all = await listed.count();
+    await page.getByRole('radio', { name: 'Funds' }).click();
+    expect(
+      'a kind shows its own notes',
+      await settles(async () => {
+        const shown = await listed.count();
+        return shown > 0 && shown < all;
+      })
+    );
+    await page.getByRole('radio', { name: 'Companies' }).click();
+    expect(
+      'the note the page opens with among them',
+      await settles(
+        async () =>
+          (await listed
+            .filter({ hasText: 'How Harrowgate sells an arm' })
+            .count()) === 1
+      )
+    );
+    await page.getByRole('radio', { name: 'All' }).click();
+    // A note's name on the list is its page's heading.
+    const links = await listed.evaluateAll(list =>
+      list.map(link => [link.getAttribute('href'), link.textContent])
+    );
+    expect('there is more than one note', links.length > 3, links);
+    const first = '/research/how-harrowgate-sells-an-arm';
+    for (const [path, title] of [[first, HEADINGS[first]], ...links]) {
+      await open(page, app, path, title);
+      expect(
+        `${path} says it is not advice`,
+        (await page.getByText('Not advice', { exact: true }).count()) === 1
+      );
+    }
+    // Neither a note nor a topic that isn't there breaks the site.
+    for (const path of ['/research/no-such-note', '/help/no-such-topic'])
+      await open(page, app, path, 'Page not found');
+    await page.close();
+  },
+
+  async 'help-finds-an-answer'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await open(page, app, '/help');
+    const search = page.getByRole('searchbox', {
+      name: 'Search the help center',
+    });
+    // A key at a time, faster than the address follows.
+    await search.pressSequentially('tax documents');
+    expect(
+      'every letter typed stays, and a topic finds its answers',
+      (await search.inputValue()) === 'tax documents' &&
+        (await page
+          .getByRole('link', { name: 'What does So far mean?' })
+          .count()) === 1
+    );
+    await page
+      .locator('header, nav')
+      .getByRole('link', { name: 'Help', exact: true })
+      .first()
+      .click();
+    expect(
+      "and the header's Help link clears it",
+      await settles(async () => (await search.inputValue()) === '')
+    );
+    await search.fill('zephyrine');
+    await page.getByText(/^Nothing about "zephyrine"/).waitFor();
+    await search.fill('part of a share');
+    const hit = page.getByRole('link', { name: 'Can I buy part of a share?' });
+    await hit.click();
+    await page.waitForURL(
+      '**/help/buying-and-selling#can-i-buy-part-of-a-share'
+    );
+    const answer = page.getByRole('heading', {
+      name: 'Can I buy part of a share?',
+    });
+    expect(
+      'the answer is in view, under the header',
+      await settles(async () => {
+        const { y } = await answer.boundingBox();
+        return y >= 40 && y < 850;
+      })
+    );
+    await page.goBack();
+    expect(
+      'and Back has the search as it was',
+      await settles(
+        async () => (await search.inputValue()) === 'part of a share'
+      )
+    );
+    // The agreements say no server gets what's typed, and an address goes to one.
+    expect(
+      'with none of it in the address',
+      new URL(page.url()).search === '',
+      page.url()
+    );
+    await page.reload();
+    expect(
+      'and it outlives a reload',
+      await settles(
+        async () => (await search.inputValue()) === 'part of a share'
+      )
+    );
+    await page.close();
+  },
+
+  async 'agreements-list-their-parts'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await open(page, app, '/agreements');
+    const parts = await page.locator('main h2[id]').count();
+    const listed = await page.locator('main nav a[href^="#"]').count();
+    expect('each part is in the list', parts > 0 && parts === listed, {
+      parts,
+      listed,
+    });
+    await page.close();
   },
 
   async 'the-clock-pauses'({ browser, app, expect }) {

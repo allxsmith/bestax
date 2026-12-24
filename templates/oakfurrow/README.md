@@ -16,8 +16,11 @@ and nothing you type leaves your browser.
 - **Card:** how a purchase buys a sliver of a share, a year of them, and the terms.
 - **Open an account:** a form in steps, from a name to a first deposit. It starts the demo over with
   the account it opens, and it never asks for a number that opens a real one.
-  The card comes with the account,
-  and the sign-in is made in the name you gave.
+  The card comes with the account, and the sign-in is made in the name you gave.
+- **Research:** notes on how the invented companies and funds work, with charts, and on the words
+  brokers use. None rates a share.
+- **Help and agreements:** answers by topic with a search over all of them, and what the account and
+  the card agree to.
 - **Portfolio:** what the shares are worth now and were worth over the last months, how they're
   split, what each cost, and your first watchlist.
 - **Stocks in the app:** every company and fund, or only the funds, or the ones you watch or hold.

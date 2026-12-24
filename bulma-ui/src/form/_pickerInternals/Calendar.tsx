@@ -175,6 +175,7 @@ interface CalendarSingleProps {
   maxSelected?: never;
   range?: never;
   onRangeSelect?: never;
+  onRangeStart?: never;
   allowDisabledInRange?: never;
 }
 
@@ -195,6 +196,7 @@ interface CalendarMultipleProps {
   value?: never;
   range?: never;
   onRangeSelect?: never;
+  onRangeStart?: never;
   allowDisabledInRange?: never;
 }
 
@@ -221,6 +223,8 @@ interface CalendarRangeProps {
    * last month.
    */
   onRangeSelect: (start: Date, end: Date) => void;
+  /** Called as a range's first pick is made, which waits for its second. */
+  onRangeStart?: () => void;
   /**
    * Let a range include days that `shouldDisableDate` or `unselectableDates`
    * disable, or periods whose every day they do. Its ends can still not be.
@@ -513,6 +517,7 @@ export const Calendar: React.FC<CalendarProps> = ({
   granularity = 'day',
   range,
   onRangeSelect,
+  onRangeStart,
   allowDisabledInRange = false,
   disabled: calendarDisabled = false,
   readOnly = false,
@@ -935,9 +940,10 @@ export const Calendar: React.FC<CalendarProps> = ({
         onRangeSelect?.(anchor, day);
       } else {
         setAnchor(picked);
+        onRangeStart?.();
       }
     },
-    [canPick, unitOf, anchor, canEndAt, onRangeSelect]
+    [canPick, unitOf, anchor, canEndAt, onRangeSelect, onRangeStart]
   );
 
   // Takes back a pending pick on Escape, and stops the key there so a popover
