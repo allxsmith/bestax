@@ -6,8 +6,9 @@ name: Template previews
 # manifest lists, and writes WebP images named by their content's hash, with
 # an index of them (scripts/lib/template-shots.mjs holds its shape). The
 # images live in Cloudflare R2, never in git. The same build is the
-# template's demo, which `deploy-demos` publishes to a Cloudflare Pages
-# branch of its own (scripts/lib/template-demos.mjs says where).
+# template's demo, which `deploy-demos` publishes to a second R2 bucket that
+# the Worker in demos-worker/ serves (scripts/lib/template-demos.mjs says
+# where).
 #
 # Triggers.
 #
@@ -32,13 +33,14 @@ name: Template previews
 # in the `template-shots` environment, which admits main only, checks out
 # nothing, runs no repository code, checks the artifact's names, and copies
 # it to the bucket with the runner's own AWS CLI. `deploy-demos` holds the
-# Pages token in the `template-demos` environment, which admits main only,
-# checks out main for wrangler from the lockfile, as deploy.yml's wrangler
-# is, and publishes each demo the run built to the branch named by its slug.
+# demo bucket's credential and the Pages token in the `template-demos`
+# environment, which admits main only, checks out main for wrangler from the
+# lockfile, as deploy.yml's wrangler is, and publishes each demo the run built
+# to the folder of the bucket named by its slug, then the index to Pages.
 #
 # A template that fails turns the run red without holding back the rest:
 # the script writes the merged index, and the demos it built, before it
-# exits, and what it wrote still goes on to the bucket and to Pages.
+# exits, and what it wrote still goes on to the buckets and to Pages.
 #
 # Storage. The images go to an R2 bucket that serves them publicly at its
 # custom domain. What this file reads:
@@ -57,13 +59,19 @@ name: Template previews
 # content's hash, and one the index stops naming stays until a lifecycle
 # rule on the bucket removes it. index.json is the one object rewritten.
 #
-# Demos. Each demo is a branch of the Pages project DEMO_PROJECT in
-# scripts/lib/template-demos.mjs names (bestax-demos), for direct upload,
-# with production branch main, whose custom domain, demo.bestax.io, serves
-# the demo index and the landing. What this file reads:
+# Demos. Each demo is a folder of the bucket demos-worker/wrangler.toml
+# binds (bestax-template-demos), which has no public address of its own: the
+# Worker there serves it at a subdomain of DEMO_DOMAIN in
+# scripts/lib/template-demos.mjs. The demo index and the landing stay on the
+# production branch, main, of the Pages project DEMO_PROJECT there names
+# (bestax-demos), for direct upload, at its custom domain, demo.bestax.io.
+# What this file reads:
 #   - An environment `template-demos`, deployment branches main only, with
-#     secret CLOUDFLARE_PAGES_DEMOS_TOKEN: an API token with Cloudflare
-#     Pages Edit on the account.
+#     secrets
+#       CLOUDFLARE_PAGES_DEMOS_TOKEN: an API token with Cloudflare Pages Edit
+#         on the account.
+#       DEMOS_R2_ACCESS_KEY_ID and DEMOS_R2_SECRET_ACCESS_KEY: an R2 API
+#         token with Object Read & Write on that bucket and no other.
 #   - The repository variable TEMPLATE_DEMOS_ENABLED. Anything but `true`,
 #     `false` or unset included, keeps every demo step off, so `capture`
 #     builds no demo and `deploy-demos` skips.
@@ -77,13 +85,16 @@ name: Template previews
 # the index anew and drop every demo it doesn't build, hands its screenshots
 # on as usual, and then fails, except on a pull request, which deploys
 # nothing.
-# Each demo is a preview deployment of its own branch, which Pages serves
-# with X-Robots-Tag: noindex, so search engines index the gallery's pages
-# rather than the demos. A deploy supersedes the branch's last one without
-# deleting it; an old deployment stays at its own address until someone
-# deletes it. So does the last demo of a template that leaves templates/:
-# it drops out of the index, but its branch serves it until its
-# deployments are deleted.
+# The Worker serves each demo with X-Robots-Tag: noindex, so search engines
+# index the gallery's pages rather than the demos. The last demo of a
+# template that leaves templates/ drops out of the index, but the Worker
+# serves it until someone deletes its folder from the bucket.
+# Before #3178 each demo was a branch of the Pages project, and Pages deletes
+# a deployment older than 30 days that isn't among the project's newest 100
+# or its production one, so a demo nothing changed could vanish. One the
+# index gives no `domain` is still there. A run that builds it moves it, and
+# the weekly run, or a dispatch, builds them all. The branch it leaves is
+# never deployed again and goes when Pages deletes it.
 
 on:
   pull_request:
@@ -484,7 +495,7 @@ jobs:
             --cache-control 'no-cache'
 
   deploy-demos:
-    name: Deploy the demos to Cloudflare Pages
+    name: Deploy the demos
     needs: capture
     # After a failed capture too, when it handed on demos (see the header).
     if: >-
@@ -501,8 +512,13 @@ jobs:
     steps:
       # Rule 10: a new job ships at `block`, asserted in the default position.
       # The same list as deploy-worker's `deploy`, which installs the
-      # workspace with pnpm and runs wrangler the same way, and the same
-      # REASONED, NOT MEASURED caveat until a run exists.
+      # workspace with pnpm and runs wrangler the same way, and two hosts
+      # that are REASONED, NOT MEASURED until a run exists:
+      #
+      #   <account>.r2.cloudflarestorage.com:443: R2's S3 endpoint, for the
+      #     copy, as in `upload`.
+      #   *.bestax-demos.bestax.io:443: the demos themselves, which the
+      #     deploy reads back before the index names them.
       - name: Harden runner
         timeout-minutes: 2
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -517,6 +533,8 @@ jobs:
             release-assets.githubusercontent.com:443
             nodejs.org:443
             registry.npmjs.org:443
+            ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com:443
+            *.bestax-demos.bestax.io:443
 
       # Copied from templates-publish's `publish`, as rule 10 asks.
       - name: Assert egress policy is enforced
@@ -592,14 +610,15 @@ jobs:
           name: template-demos-${{ github.run_attempt }}
           path: ${{ runner.temp }}/template-demos
 
-      # The builds are data, so they are checked before wrangler reads them:
+      # The builds are data, so they are checked before anything reads them:
       # demos.json at the top, every other entry under a folder named by a
-      # slug a demo branch takes (demoSlugProblem in
-      # scripts/lib/template-demos.mjs), regular files and folders only. The
-      # Pages project comes from main's reviewed code, DEMO_PROJECT, never
-      # from the artifact: the token can deploy to every project in the
-      # account, the docs site's among them, and `capture` runs the
-      # templates' dependencies, which write what the artifact holds.
+      # slug a demo takes (demoSlugProblem in scripts/lib/template-demos.mjs),
+      # regular files and folders only. Where they go comes from main's
+      # reviewed code, never from the artifact: the Pages token can deploy to
+      # every project in the account, the docs site's among them, and
+      # `capture` runs the templates' dependencies, which write what the
+      # artifact holds. The index may name main's DEMO_DOMAIN and no other,
+      # since the docs site links what it names.
       - name: Check the demos
         id: checked
         timeout-minutes: 2
@@ -619,23 +638,64 @@ jobs:
             [ "$name" = demos.json ] && continue
             [ -d "$path" ] || refuse "$(printf '%q' "$name") is not a folder."
             [[ "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ && ${#name} -le 28 && "$name" != main ]] \
-              || refuse "$(printf '%q' "$name") is not a slug a demo branch takes."
+              || refuse "$(printf '%q' "$name") is not a slug a demo takes."
             [ -f "$path/index.html" ] || refuse "$name has no index.html."
           done
-          project=$(node --input-type=module -e "import('./scripts/lib/template-demos.mjs').then(m => console.log(m.DEMO_PROJECT))")
+          read -r project domain bucket < <(node --input-type=module -e "import('./scripts/lib/template-demos.mjs').then(m => console.log(m.DEMO_PROJECT, m.DEMO_DOMAIN, m.DEMO_BUCKET))")
           [[ "$project" =~ ^[a-z0-9]([a-z0-9-]{0,56}[a-z0-9])?$ ]] \
             || refuse "main's DEMO_PROJECT is not a Pages project's name."
-          jq -e --arg project "$project" '.version == 1 and .project == $project and (.templates | type == "object")' "$DIR/demos.json" > /dev/null \
-            || refuse "demos.json is not a demo index of version 1 for the $project project."
-          echo "project=$project" >> "$GITHUB_OUTPUT"
+          [[ "$domain" =~ ^[a-z0-9-]+\.bestax\.io$ ]] \
+            || refuse "main's DEMO_DOMAIN is not a subdomain of bestax.io."
+          [[ "$bucket" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]] \
+            || refuse "main's DEMO_BUCKET is not a bucket's name."
+          jq -e --arg project "$project" --arg domain "$domain" \
+            '.version == 1 and .project == $project and (.templates | type == "object") and all(.templates[]; .domain == null or .domain == $domain)' \
+            "$DIR/demos.json" > /dev/null \
+            || refuse "demos.json is not a demo index of version 1 for the $project project and $domain."
+          {
+            echo "project=$project"
+            echo "domain=$domain"
+            echo "bucket=$bucket"
+          } >> "$GITHUB_OUTPUT"
 
-      # deploy_demo is the one place that knows where a demo is served: the
-      # branch named by the slug, whose alias Pages reports and the step
-      # holds to demoUrl's https://<slug>.<project>.pages.dev/. The index
-      # goes last, to the production branch, only once every demo is up, so
-      # it never names a demo that failed.
-      - name: Deploy
-        timeout-minutes: 25
+      # Each demo's files go up before the pages that name them, and what the
+      # new build lacks goes last, so a visitor meanwhile gets the old demo or
+      # the new one. Then the demo is read back at its own address, so one the
+      # Worker, its certificate or the bucket can't serve stops the job here.
+      - name: Copy the demos to the bucket
+        timeout-minutes: 20
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.DEMOS_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.DEMOS_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BUCKET: ${{ steps.checked.outputs.bucket }}
+          DOMAIN: ${{ steps.checked.outputs.domain }}
+          DIR: ${{ runner.temp }}/template-demos
+        run: |
+          set -euo pipefail
+          publish_demo() {
+            local slug=$1 head
+            local sync=(aws s3 sync "$DIR/$slug" "s3://$BUCKET/$slug/"
+              --endpoint-url "https://$ACCOUNT.r2.cloudflarestorage.com" --no-progress)
+            "${sync[@]}" --exclude '*.html'
+            "${sync[@]}"
+            "${sync[@]}" --delete
+            head=$(curl -sSI --retry 5 --retry-all-errors --max-time 30 "https://$slug.$DOMAIN/")
+            if ! grep -qE '^HTTP/[0-9.]+ 200' <<< "$head" || ! grep -qi '^x-robots-tag: noindex' <<< "$head"; then
+              echo "::error::https://$slug.$DOMAIN/ doesn't serve $slug's demo: $(head -n 1 <<< "$head")"
+              return 1
+            fi
+          }
+          shopt -s nullglob
+          for path in "$DIR"/*/; do
+            publish_demo "$(basename "$path")"
+          done
+
+      # The index goes last, to the project's production branch, only once
+      # every demo is up, so it never names a demo that failed.
+      - name: Deploy the index
+        timeout-minutes: 5
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_DEMOS_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -646,26 +706,11 @@ jobs:
           PROJECT: ${{ steps.checked.outputs.project }}
         run: |
           set -euo pipefail
-          project=$PROJECT
-          deploy_demo() {
-            local slug=$1 out="$WORK/wrangler-$1.json"
-            WRANGLER_OUTPUT_FILE_PATH="$out" pnpm exec wrangler pages deploy "$DIR/$slug" \
-              --project-name "$project" --branch "$slug" --commit-hash "$SHA" --commit-dirty=true
-            alias=$(jq -r 'select(.type == "pages-deploy-detailed") | .alias // empty' "$out")
-            if [ "${alias%/}" != "https://$slug.$project.pages.dev" ]; then
-              echo "::error::Pages serves $slug's demo at '${alias:-no alias it reported}', not https://$slug.$project.pages.dev/."
-              return 1
-            fi
-          }
-          shopt -s nullglob
-          for path in "$DIR"/*/; do
-            deploy_demo "$(basename "$path")"
-          done
           site="$WORK/template-demos-index"
           mkdir "$site"
           cp "$DIR/demos.json" "$site/"
           # The production branch's root, demo.bestax.io, sends a visitor to
           # the gallery.
           printf '/ https://bestax.io/templates 302\n' > "$site/_redirects"
-          pnpm exec wrangler pages deploy "$site" --project-name "$project" \
+          pnpm exec wrangler pages deploy "$site" --project-name "$PROJECT" \
             --branch main --commit-hash "$SHA" --commit-dirty=true

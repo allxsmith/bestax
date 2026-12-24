@@ -151,6 +151,7 @@ import {
   trackedTemplates,
 } from '../../scripts/lib/templates.mjs';
 import {
+  DEMO_DOMAIN,
   DEMO_INDEX_FILE,
   DEMO_PROJECT,
   checkDemoIndex,
@@ -667,7 +668,9 @@ async function shootTemplate(
       if (change.copy) {
         copyBuild(dist, join(demos, record.slug));
       }
-      if (change.record) demo = { source, build, commit, bestax };
+      if (change.record) {
+        demo = { domain: DEMO_DOMAIN, source, build, commit, bestax };
+      }
     }
     return { shots: templateEntry({ commit, bestax, source }, shots), demo };
   } finally {

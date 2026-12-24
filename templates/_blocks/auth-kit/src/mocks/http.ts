@@ -42,8 +42,8 @@ export function isEmail(value: unknown): value is string {
 export const text = (value: unknown) =>
   typeof value === 'string' ? value.trim() : '';
 
-// Cookies are host-only: no Domain attribute, so a demo on a subdomain of a
-// shared host (pages.dev is a public suffix) keeps its session to itself.
+// Cookies are host-only: no Domain attribute, so a demo on a subdomain keeps
+// its session to itself, apart from the site's other subdomains.
 export function cookie(name: string, value: string, maxAgeMs: number) {
   return `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(maxAgeMs / 1000)}`;
 }

@@ -9,6 +9,7 @@ packages:
   - bestax-ai
   - bestax-forms
   - telemetry-worker
+  - demos-worker
 
 # --- Supply-chain hardening ---
 

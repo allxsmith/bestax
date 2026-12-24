@@ -6,10 +6,13 @@
  * checkout to a slug its demo can take.
  */
 import assert from 'node:assert/strict';
-import { dirname } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'vitest';
 import {
+  DEMO_BUCKET,
+  DEMO_DOMAIN,
   DEMO_INDEX_URL,
   DEMO_INDEX_VERSION,
   DEMO_PRODUCTION_BRANCH,
@@ -29,11 +32,18 @@ import { templatePaths, trackedTemplates } from './lib/templates.mjs';
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const entry = (n = 1) => ({
+  domain: DEMO_DOMAIN,
   source: String(n).padStart(16, '0'),
   build: String(n + 1).padStart(16, '0'),
   commit: 'a'.repeat(40),
   bestax: '5.88.0',
 });
+
+/** An entry from before the demos moved to DEMO_DOMAIN (#3178). */
+const unmoved = (n = 1) => {
+  const { domain: _, ...rest } = entry(n);
+  return rest;
+};
 
 const index = templates => ({ ...emptyDemoIndex(), templates });
 
@@ -42,6 +52,41 @@ describe('the templates in this checkout', () => {
     const slugs = templatePaths(trackedTemplates(REPO)).slugs;
     assert.ok(slugs.length > 0);
     assert.deepEqual(slugs.map(demoSlugProblem).filter(Boolean), []);
+  });
+});
+
+describe('what a template keeps to its own host', () => {
+  /** What in `text` names a domain for a cookie or a passkey. */
+  const named = text =>
+    text.match(
+      /;\s*domain=[^;`'"]*|\brp_?id['"]?\s*[:=]\s*['"`][^'"`]*|\bdocument\.domain\b/gi
+    ) ?? [];
+
+  it('names no domain for a cookie or a passkey, which bestax.io would share', () => {
+    const files = trackedTemplates(REPO).filter(path =>
+      /\.(?:[cm]?[jt]sx?|html)$/.test(path)
+    );
+    assert.ok(files.length > 0);
+    assert.deepEqual(
+      files.flatMap(path =>
+        named(readFileSync(join(REPO, path), 'utf8')).map(
+          found => `${path}: ${found}`
+        )
+      ),
+      []
+    );
+  });
+
+  it('knows one when it sees it', () => {
+    for (const text of [
+      'document.cookie = `sid=1; Path=/; Domain=bestax.io`',
+      "publicKey: { rpId: 'bestax.io' }",
+      "const rpID = 'bestax.io';",
+      "document.domain = 'bestax.io'",
+    ]) {
+      assert.equal(named(text).length, 1, text);
+    }
+    assert.deepEqual(named('rpID: rpID(), rpId: options.rpId'), []);
   });
 });
 
@@ -66,29 +111,49 @@ describe('demoSlugProblem', () => {
   });
 });
 
+describe('the demos Worker', () => {
+  it("answers for DEMO_DOMAIN's subdomains and no other host", () => {
+    const config = readFileSync(join(REPO, 'demos-worker/wrangler.toml'), 'utf8');
+    assert.equal(/^DEMO_DOMAIN = "(.+)"$/m.exec(config)?.[1], DEMO_DOMAIN);
+    assert.deepEqual(
+      [...config.matchAll(/pattern = "([^"]+)"/g)].map(match => match[1]),
+      [`*.${DEMO_DOMAIN}/*`]
+    );
+    assert.equal(/^bucket_name = "(.+)"$/m.exec(config)?.[1], DEMO_BUCKET);
+  });
+});
+
 describe('the demo project', () => {
-  it('is the Pages project the demos deploy to, with the index on its domain', () => {
+  it('is the Pages project the index deploys to, with the index on its domain', () => {
     assert.equal(DEMO_PROJECT, 'bestax-demos');
     assert.equal(DEMO_INDEX_URL, 'https://demo.bestax.io/demos.json');
   });
 });
 
 describe('demoUrl', () => {
-  it("gives a deployed template its branch's root, and others none", () => {
+  it('gives a deployed template its subdomain, and others none', () => {
     const deployed = index({ hotel: entry() });
-    assert.equal(
-      demoUrl(deployed, 'hotel'),
-      `https://hotel.${DEMO_PROJECT}.pages.dev/`
-    );
+    assert.equal(demoUrl(deployed, 'hotel'), `https://hotel.${DEMO_DOMAIN}/`);
     assert.equal(demoUrl(deployed, 'cv'), null);
     assert.equal(demoUrl(null, 'hotel'), null);
-    assert.equal(demoAddress('demos', 'cv'), 'https://cv.demos.pages.dev/');
+  });
+
+  it("keeps a demo that hasn't moved at its branch of the Pages project", () => {
+    assert.equal(
+      demoUrl(index({ hotel: unmoved() }), 'hotel'),
+      `https://hotel.${DEMO_PROJECT}.pages.dev/`
+    );
+    assert.equal(
+      demoAddress('cv', { project: 'demos' }),
+      'https://cv.demos.pages.dev/'
+    );
   });
 });
 
 describe('checkDemoIndex', () => {
   it('passes an index this module writes', () => {
     assert.deepEqual(checkDemoIndex(index({ hotel: entry() })), []);
+    assert.deepEqual(checkDemoIndex(index({ hotel: unmoved() })), []);
   });
 
   it('refuses what is not an index', () => {
@@ -109,7 +174,12 @@ describe('checkDemoIndex', () => {
         templates: {
           main: entry(),
           cv: 'x',
-          hotel: { ...entry(), source: 'ABC', commit: 7 },
+          hotel: {
+            ...entry(),
+            domain: 'example.com',
+            source: 'ABC',
+            commit: 7,
+          },
         },
       }),
       [
@@ -117,6 +187,7 @@ describe('checkDemoIndex', () => {
         "the demo index's project is not a Pages project's name",
         'templates.main: "main" is the demo project\'s production branch, which serves the index; give the template another slug',
         'templates.cv is not an object',
+        `templates.hotel.domain is not ${DEMO_DOMAIN}`,
         'templates.hotel.source is not 16 hex digits',
         'templates.hotel.commit is not a string',
       ]
@@ -172,6 +243,13 @@ describe('demoChange', () => {
 
   it('copies and records new files', () => {
     assert.deepEqual(demoChange(entry(1), { ...made, build: 'f'.repeat(16) }), {
+      copy: true,
+      record: true,
+    });
+  });
+
+  it("copies and records a demo that hasn't moved, though its files are the same", () => {
+    assert.deepEqual(demoChange(unmoved(1), made), {
       copy: true,
       record: true,
     });

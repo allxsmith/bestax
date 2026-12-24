@@ -1,0 +1,17 @@
+name = "bestax-demos"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+# Every host one level under DEMO_DOMAIN, which scripts/template-demos.test.mjs
+# holds to the DEMO_DOMAIN in scripts/lib/template-demos.mjs.
+routes = [{ pattern = "*.bestax-demos.bestax.io/*", zone_name = "bestax.io" }]
+
+[vars]
+DEMO_DOMAIN = "bestax-demos.bestax.io"
+
+# Private: it has no public address of its own, so this Worker, and the cache
+# in front of its reads, is the only way in.
+[[r2_buckets]]
+binding = "DEMOS"
+bucket_name = "bestax-template-demos"
