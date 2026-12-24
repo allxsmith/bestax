@@ -86,6 +86,12 @@ interface CalendarBaseProps {
    * focus, focus follows its tab stop from cell to cell.
    */
   autoFocusCell?: boolean;
+  /**
+   * Counts the picks made beside the calendar, by a preset. Each one drops a
+   * range half picked and closes the year list opened from the header, so the
+   * calendar shows what was picked, even where that was the value already.
+   */
+  outsidePicks?: number;
   /** Optional translatable string overrides. */
   labels?: PickerLabels;
   /**
@@ -359,6 +365,9 @@ const MONTH_YEAR: Intl.DateTimeFormatOptions = {
   month: 'long',
 };
 
+/** How many years the year list runs either way where no bound ends it. */
+const YEARS_EACH_WAY = 100;
+
 /**
  * The heading with no locale, in plain digits like the calendar's other
  * numbers then, rather than the runtime's, which a server and a browser can
@@ -463,6 +472,19 @@ function yearStep(
   }
 }
 
+/** Scrolls a year list so its focused year is in the middle, and returns it. */
+function centreFocusedYear(list: HTMLElement): HTMLElement | null {
+  const target = list.querySelector<HTMLElement>('[data-focused-year="true"]');
+  if (target) {
+    const rect = target.getBoundingClientRect();
+    list.scrollTop +=
+      rect.top -
+      list.getBoundingClientRect().top -
+      (list.clientHeight - rect.height) / 2;
+  }
+  return target;
+}
+
 export const Calendar: React.FC<CalendarProps> = ({
   value,
   values,
@@ -485,6 +507,7 @@ export const Calendar: React.FC<CalendarProps> = ({
   className,
   id,
   autoFocusCell = false,
+  outsidePicks = 0,
   labels,
   yearsRange,
   granularity = 'day',
@@ -848,6 +871,14 @@ export const Calendar: React.FC<CalendarProps> = ({
   // The cell under the pointer while a start is pending, by its first day,
   // which the preview runs to ahead of the focused day.
   const [hoverDate, setHoverDate] = useState<Date | null>(null);
+
+  const [seenOutsidePicks, setSeenOutsidePicks] = useState(outsidePicks);
+  if (seenOutsidePicks !== outsidePicks) {
+    setSeenOutsidePicks(outsidePicks);
+    setAnchor(valuePending);
+    setHoverDate(null);
+    setView(baseView);
+  }
 
   // Whether what a pick of `d` takes is out of reach.
   const isUnitUnselectable = useCallback(
@@ -1349,15 +1380,16 @@ export const Calendar: React.FC<CalendarProps> = ({
 
   // As the selection surface the year list is where focus moves, so its
   // window stays centred on the year focused at mount: re-centring on every
-  // move would reflow the list under the keyboard.
-  const [mountYear] = useState(focusedYear);
-  const windowYear = isYearGranularity ? mountYear : shownYear;
+  // move would reflow the list under the keyboard. A pick made beside the
+  // calendar centres it again, below, where the list doesn't hold the year.
+  const [centreYear, setCentreYear] = useState(focusedYear);
+  const windowYear = isYearGranularity ? centreYear : shownYear;
 
   const yearList = useMemo<number[]>(() => {
     const minYear = minProp
       ? min.getFullYear()
-      : Math.max(FIRST_YEAR, windowYear - 100);
-    const maxYear = max ? max.getFullYear() : windowYear + 100;
+      : Math.max(FIRST_YEAR, windowYear - YEARS_EACH_WAY);
+    const maxYear = max ? max.getFullYear() : windowYear + YEARS_EACH_WAY;
     const [lo, hi] = yearsRange ?? [minYear, maxYear];
     const start = Math.max(lo, minYear);
     const end = Math.min(hi, maxYear);
@@ -1365,6 +1397,11 @@ export const Calendar: React.FC<CalendarProps> = ({
     for (let y = start; y <= end; y++) out.push(y);
     return out;
   }, [windowYear, minProp, min, max, yearsRange]);
+  const [centredPicks, setCentredPicks] = useState(outsidePicks);
+  if (centredPicks !== outsidePicks) {
+    setCentredPicks(outsidePicks);
+    if (!yearList.includes(focusedYear)) setCentreYear(focusedYear);
+  }
 
   // Only the selection surface disables years; as navigation every listed
   // year can be visited.
@@ -1545,9 +1582,13 @@ export const Calendar: React.FC<CalendarProps> = ({
   );
 
   // The day or month grid takes focus as the popover opens on it, or comes
-  // back to it from the year list.
+  // back to it from the year list. A pick made beside the calendar closes the
+  // list too, and leaves focus on the button that made it.
+  const focusedPicksRef = useRef(outsidePicks);
   useEffect(() => {
-    if (!autoFocusCell) return;
+    const pickedBeside = focusedPicksRef.current !== outsidePicks;
+    focusedPicksRef.current = outsidePicks;
+    if (!autoFocusCell || pickedBeside) return;
     const grids =
       view === 'days'
         ? dayGridsRef.current
@@ -1555,7 +1596,7 @@ export const Calendar: React.FC<CalendarProps> = ({
           ? [monthGridRef.current]
           : [];
     focusTabStop(grids);
-  }, [autoFocusCell, view]);
+  }, [autoFocusCell, view, outsidePicks]);
 
   // From then on focus follows the tab stop only while the grid has it, or
   // has just lost it, so focus on a header button or a time wheel stays put.
@@ -1604,17 +1645,16 @@ export const Calendar: React.FC<CalendarProps> = ({
   useEffect(() => {
     const list = yearGridRef.current;
     if (!isYearGranularity || !list) return;
-    const target = list.querySelector<HTMLElement>(
-      '[data-focused-year="true"]'
-    );
-    if (!target) return;
-    const rect = target.getBoundingClientRect();
-    list.scrollTop +=
-      rect.top -
-      list.getBoundingClientRect().top -
-      (list.clientHeight - rect.height) / 2;
-    if (autoFocusCell) target.focus({ preventScroll: true });
+    const target = centreFocusedYear(list);
+    if (autoFocusCell) target?.focus({ preventScroll: true });
   }, [isYearGranularity, autoFocusCell]);
+
+  // A pick made beside the calendar scrolls the list to its year, and leaves
+  // focus on the button that made it.
+  useEffect(() => {
+    const list = yearGridRef.current;
+    if (isYearGranularity && list && outsidePicks) centreFocusedYear(list);
+  }, [isYearGranularity, outsidePicks]);
 
   // Keyboard moves keep DOM focus on the focused year while the list has it.
   useEffect(() => {

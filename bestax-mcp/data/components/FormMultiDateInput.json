@@ -183,6 +183,15 @@
           "deprecated": false
         },
         {
+          "name": "presets",
+          "type": "PickerPreset<Date[]>[]",
+          "default": null,
+          "description": "Ready-made lists of dates to pick from a list of buttons, such as \"Every Monday this month\". A click takes the place of what is picked rather than adding to it: it goes through `onChange` and follows `closeOnSelect`. `[]` clears the field. One with a date the calendar can't pick, or more than `maxSelected`, counted by period, is disabled. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen. Give `value` a function for dates that move, so they're worked out on the click.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "color",
           "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
           "default": null,
@@ -721,6 +730,13 @@
               "type": "string",
               "default": "', '",
               "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
               "required": false
             },
             {

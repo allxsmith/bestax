@@ -106,6 +106,7 @@ describe.each([
             loading
             onEventClick={() => {}}
             onSlotClick={() => {}}
+            maxHeight={300}
           />
         </ConfigProvider>
       );
@@ -138,6 +139,43 @@ describe.each([
     if (prefix) {
       expect([...styled].filter(name => !name.startsWith(prefix))).toEqual([]);
     }
+  });
+
+  it('keeps the rows above the hours in view under a maxHeight', () => {
+    const css = compile(prefix);
+    const view = `${p('event-calendar-time')}${p('has-max-height')}`;
+    expect(declarations(css, view)).toMatchObject({
+      isolation: 'isolate',
+      overflow: 'hidden auto',
+      'overflow-anchor': 'none',
+      'scroll-padding-top': 'var(--event-calendar-stuck-size, 0px)',
+    });
+    expect(
+      declarations(css, `${view} > ${p('event-calendar-day-heads')}`)
+    ).toMatchObject({ position: 'sticky', top: '0px' });
+    // The rows would cover the top of a ring drawn inside the box.
+    expect(declarations(css, `${view}:focus-visible`)).toMatchObject({
+      'outline-offset': '0px',
+    });
+    // A too tall all-day row, which the component marks, isn't kept.
+    expect(
+      declarations(
+        css,
+        `${view}:not([data-all-day-scrolls]) > ${p('event-calendar-all-day')}`
+      )
+    ).toMatchObject({ position: 'sticky' });
+    expect(
+      declarations(css, `${view} > ${p('event-calendar-all-day')}`)
+    ).not.toHaveProperty('position');
+    // Focus on one of the row's own events scrolls nothing while it's kept.
+    expect(
+      declarations(
+        css,
+        `${view}:not([data-all-day-scrolls]):has(> ${p('event-calendar-all-day')} :focus)`
+      )
+    ).toEqual({
+      'scroll-padding-top': 'var(--event-calendar-heads-size, 0px)',
+    });
   });
 
   it('registers its variables on the calendar, from Bulma’s tokens', () => {

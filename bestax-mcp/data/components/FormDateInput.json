@@ -419,6 +419,15 @@
           "deprecated": false
         },
         {
+          "name": "presets",
+          "type": "PickerPreset<Date | null>[]",
+          "default": null,
+          "description": "Ready-made dates to pick from a list of buttons, such as \"Today\". They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen, so a native input (`mobileNative`) has none. A click picks as a click on the calendar does: it goes through `onChange` and follows `closeOnSelect`. `null` clears the field. One the calendar can't pick, outside `min` and `max` or disabled, is disabled. Give `value` a function for a date that moves, so it's worked out on the click.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "position",
           "type": "'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'auto'",
           "default": "'bottom-left'",
@@ -759,6 +768,13 @@
               "type": "string",
               "default": "', '",
               "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
               "required": false
             },
             {

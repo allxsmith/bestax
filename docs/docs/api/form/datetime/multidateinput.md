@@ -129,6 +129,39 @@ function Weekdays() {
 
 ---
 
+### Presets
+
+`presets` lists ready-made sets of dates beside the calendar, above it on a narrow screen. A click takes the place of what's picked rather than adding to it, and `[]` clears the field. One with a date that can't be picked, or with more than `maxSelected`, is disabled. With `granularity`, that counts periods: two dates in one month are one month.
+
+Give `value` a function for dates that move. It runs on each render and again on the click, so keep it quick, with no side effects.
+
+```tsx live
+function Shifts() {
+  const thisMonth = (weekday: number) => () => {
+    const now = new Date();
+    const days: Date[] = [];
+    const day = new Date(now.getFullYear(), now.getMonth(), 1);
+    while (day.getMonth() === now.getMonth()) {
+      if (day.getDay() === weekday) days.push(new Date(day));
+      day.setDate(day.getDate() + 1);
+    }
+    return days;
+  };
+  return (
+    <MultiDateInput
+      label="Shifts"
+      presets={[
+        { label: 'Mondays this month', value: thisMonth(1) },
+        { label: 'Fridays this month', value: thisMonth(5) },
+        { label: 'None', value: [] },
+      ]}
+    />
+  );
+}
+```
+
+---
+
 ### Format and Locale
 
 `format` writes each date, as a token string or `Intl.DateTimeFormat` options, and `locale`, or a [`LocaleProvider`](../../helpers/localeprovider.md) around it, sets the language and the first day of the week. `labels.dateSeparator` goes between the dates, so change it for a format with commas of its own. `labels.chooseDates` names the launcher and the popover, and `labels.selectedDates` goes before the count a screen reader hears.
@@ -280,6 +313,7 @@ function DaysFormDemo() {
 - The `message` describes the field through `aria-describedby`, or the group when `inline`.
 - **Errors:** with a `message`, `color="danger"` marks the input `aria-invalid`, and so does `messageColor="danger"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.
 - Everything else is the calendar [`DateInput`](./dateinput.md#accessibility) uses.
+- `presets` are a list named "Presets" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order, though opening the popover still puts focus on the calendar. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.
 
 ---
 
@@ -317,6 +351,7 @@ function DaysFormDemo() {
 | `placeholder`       | `string`                                                                         | —                | What the field shows while nothing is picked.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `openOnFocus`       | `boolean`                                                                        | `true`           | Open the popover when focus arrives in the field. Focus that a closing popover hands back to the field leaves it closed. With it off, the launcher or ArrowDown opens it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `closeOnSelect`     | `boolean`                                                                        | `false`          | Close the popover after each pick. Off by default, unlike on `DateInput`, so several dates can be picked in one go.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `presets`           | `PickerPreset<Date[]>[]`                                                         | —                | Ready-made lists of dates to pick from a list of buttons, such as "Every Monday this month". A click takes the place of what is picked rather than adding to it: it goes through `onChange` and follows `closeOnSelect`. `[]` clears the field. One with a date the calendar can't pick, or more than `maxSelected`, counted by period, is disabled. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen. Give `value` a function for dates that move, so they're worked out on the click.                                                                                                                                                                                                                                                                                        |
 | `color`             | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Bulma color modifier for the field, also carried by the calendar, where it colors the picked dates. Forced colors (Windows' contrast themes) replaces the fill, so there they are drawn in the system's highlight colors instead, whatever the color, which needs bestax's CSS.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `shouldDisableDate` | `(d: Date) => boolean`                                                           | —                | Rules dates out, such as weekends. They show disabled and can't be picked.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `unselectableDates` | `Date[]`                                                                         | —                | Dates that can't be picked, matched by calendar day. Merged with `shouldDisableDate`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -386,6 +421,7 @@ function DaysFormDemo() {
   - `chooseDates`: `string` — Picking several dates: names the launcher and the popover.
   - `selectedDates`: `string` — Picking several dates: goes before how many are picked, which a screen reader hears after each pick, "Selected dates: 3".
   - `dateSeparator`: `string` — Picking several dates: written between the dates in the field. Default `', '`.
+  - `presets`: `string` — Names the list of `presets` beside the calendar. Default `'Presets'`.
   - `hours`: `string`
   - `minutes`: `string`
   - `seconds`: `string`
@@ -443,6 +479,13 @@ function DaysFormDemo() {
 | `--bulma-dateinput-cell-content-color`           | `$dateinput-cell-content-color`           | `color-mix(in srgb, var(--bulma-text-weak), var(--bulma-text))`                                                          |
 | `--bulma-dateinput-cell-content-size`            | `$dateinput-cell-content-size`            | `var(--bulma-size-7)`                                                                                                    |
 | `--bulma-dateinput-cell-content-loading-opacity` | `$dateinput-cell-content-loading-opacity` | `0.4`                                                                                                                    |
+| `--bulma-dateinput-presets-gap`                  | `$dateinput-presets-gap`                  | `0.75rem`                                                                                                                |
+| `--bulma-dateinput-preset-color`                 | `$dateinput-preset-color`                 | `var(--bulma-text)`                                                                                                      |
+| `--bulma-dateinput-preset-hover-bg`              | `$dateinput-preset-hover-bg`              | `$dateinput-cell-hover-bg`                                                                                               |
+| `--bulma-dateinput-preset-padding`               | `$dateinput-preset-padding`               | `0.375em 0.75em`                                                                                                         |
+| `--bulma-dateinput-preset-radius`                | `$dateinput-preset-radius`                | `var(--bulma-radius-small)`                                                                                              |
+| `--bulma-dateinput-preset-disabled-color`        | `$dateinput-preset-disabled-color`        | `var(--bulma-text-weak)`                                                                                                 |
+| `--bulma-dateinput-preset-focus-ring-color`      | `$dateinput-preset-focus-ring-color`      | `var(--bulma-primary-on-scheme)`                                                                                         |
 | `--bulma-picker-popover-z-index`                 | `$picker-popover-z-index`                 | `30`                                                                                                                     |
 | `--bulma-picker-popover-background`              | `$picker-popover-background`              | `var(--bulma-scheme-main)`                                                                                               |
 | `--bulma-picker-popover-radius`                  | `$picker-popover-radius`                  | `var(--bulma-radius-large)`                                                                                              |

@@ -145,6 +145,11 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `Calendar`                                              | Months on the page: pick a day, several or a range; content in each day.   |
 | `TimeGrid` (+ `getTimeSlots`)                           | A grid of time slots where one is picked, for a booking flow's free times. |
 
+The date pickers and `Calendar` take `presets`, a `{ label, value }[]` of buttons beside the calendar
+("Today", "Last 7 days"). `value` has the picker's own value type. Pass a function for one that moves
+with the clock (`value: () => new Date()`), so it's right when it's clicked. It runs on each render
+too, so keep it quick, with no side effects.
+
 (`NumberInput` and `TagInput` also exist as deprecated aliases of `Numberinput`/`Taginput` —
 same components; prefer the lowercase-second-word spellings.)
 

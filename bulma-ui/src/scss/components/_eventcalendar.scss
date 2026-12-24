@@ -633,6 +633,80 @@ button.#{iv.$class-prefix}event-calendar-event {
   }
 }
 
+// Under a `maxHeight` the hours scroll in the calendar. The day heads and the
+// all-day row scroll with them and stick, so a scrollbar that takes up room
+// narrows them and the hours alike and the columns stay lined up. The
+// component measures the two rows into the custom properties read here, and
+// marks a view whose all-day row is too tall to keep.
+.#{iv.$class-prefix}event-calendar-time.#{iv.$class-prefix}has-max-height {
+  // The rows cover the hours, and nothing outside the calendar.
+  isolation: isolate;
+  overflow: hidden auto;
+  // The component keeps the reader's hour in place as the all-day row grows.
+  // The browser's own correction would add to that.
+  overflow-anchor: none;
+  // What takes focus stops below the rows.
+  scroll-padding-top: var(--event-calendar-stuck-size, 0px);
+
+  // The all-day row's own events are in view inside that padding. Focus on
+  // one mustn't scroll the hours to bring it out.
+  &:not([data-all-day-scrolls]):has(
+      > .#{iv.$class-prefix}event-calendar-all-day :focus
+    ) {
+    scroll-padding-top: var(--event-calendar-heads-size, 0px);
+  }
+
+  &,
+  > .#{iv.$class-prefix}event-calendar-day-heads,
+  > .#{iv.$class-prefix}event-calendar-all-day {
+    background-color: inherit;
+  }
+
+  // The calendar's rounded corners, inside its border.
+  &:last-child {
+    border-end-end-radius: calc(
+      #{cv.getVar('event-calendar-radius')} -
+        #{cv.getVar('event-calendar-border-width')}
+    );
+    border-end-start-radius: calc(
+      #{cv.getVar('event-calendar-radius')} -
+        #{cv.getVar('event-calendar-border-width')}
+    );
+  }
+
+  &:first-child {
+    border-start-end-radius: calc(
+      #{cv.getVar('event-calendar-radius')} -
+        #{cv.getVar('event-calendar-border-width')}
+    );
+    border-start-start-radius: calc(
+      #{cv.getVar('event-calendar-radius')} -
+        #{cv.getVar('event-calendar-border-width')}
+    );
+  }
+
+  // Around the box, where the rows that stick don't cover it.
+  &:focus-visible {
+    @include -focus-ring;
+
+    outline-offset: 0;
+  }
+
+  > .#{iv.$class-prefix}event-calendar-day-heads {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+
+  // Over an event with focus and the current-time line. It tucks a pixel
+  // under the heads, whose measured height is rounded.
+  &:not([data-all-day-scrolls]) > .#{iv.$class-prefix}event-calendar-all-day {
+    position: sticky;
+    top: calc(var(--event-calendar-heads-size, 0px) - 1px);
+    z-index: 3;
+  }
+}
+
 // The current time: a line across today's column with a dot at its start,
 // both borders, so forced colors keeps them.
 .#{iv.$class-prefix}event-calendar-now {

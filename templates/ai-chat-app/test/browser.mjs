@@ -6,9 +6,10 @@
  * account pages keep space round theirs, and the controls that look like
  * they do something do it.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
 /* global document, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const WIDTHS = [360, 390, 1280, 1440];
 const ORDERS = '/app/chats/refactor-group-orders';
@@ -17,7 +18,7 @@ const ORDERS = '/app/chats/refactor-group-orders';
 async function signedIn(browser, app, width) {
   const page = await browser.newPage({ viewport: { width, height: 844 } });
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
