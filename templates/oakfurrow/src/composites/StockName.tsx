@@ -19,14 +19,18 @@ const initials = ({ symbol, name }: Stock) =>
 export function StockName({
   stock,
   size = 36,
+  isTight,
 }: {
   stock: Stock;
   size?: number;
+  /** Leaves the mark out on a phone, in a row with no room for it. */
+  isTight?: boolean;
 }) {
   return (
     <Flex alignItems="center" gap="3">
       <Avatar
         aria-hidden="true"
+        displayMobile={isTight ? 'none' : undefined}
         initials={initials(stock)}
         shape="square"
         color="primary"

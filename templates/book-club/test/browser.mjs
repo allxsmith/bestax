@@ -4,9 +4,10 @@
  * fits the window, signed in and out, and cuts no table, an RSVP and a vote
  * outlive a reload, and the join form says what's missing.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
 /* global document, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const PAGES = [
   '/',
@@ -26,7 +27,7 @@ async function signedIn(browser, app, width) {
   });
   const page = await context.newPage();
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];

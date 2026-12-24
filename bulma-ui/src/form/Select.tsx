@@ -9,7 +9,7 @@ import {
   rendersOwnControl,
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 
 /**
  * Props for the Select component.
@@ -67,6 +67,9 @@ export interface SelectProps extends SelectBaseProps {
   /**
    * Help or validation text under the select. It describes the `<select>`
    * through `aria-describedby`, after any ids you pass there.
+   * With `color="danger"`, or `messageColor="danger"` and no `color`, it's an
+   * error, so the `<select>` is also marked `aria-invalid`. Pass
+   * `aria-invalid={false}` for a red field that isn't invalid.
    */
   message?: React.ReactNode;
   /** Bulma color for the message. */
@@ -158,6 +161,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {...selectProps}
         id={controlId}
         aria-describedby={describedBy}
+        aria-invalid={fieldInvalid(
+          message,
+          selectProps.color,
+          messageColor,
+          selectProps['aria-invalid']
+        )}
       />
     );
 

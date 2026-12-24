@@ -2,9 +2,28 @@
 // kit's client, which the mock answers in the browser (src/mocks/) until a
 // real backend does.
 import { get, post } from './blocks/auth-kit';
-import type { BrokerState, Holding, Reward, Side, Trade } from './data/seed';
+import type { PlanId } from './data/plans';
+import type { TaxYear } from './data/tax';
+import type {
+  BrokerState,
+  Holding,
+  Reward,
+  Side,
+  Trade,
+  Transfer,
+  WaitingOrder,
+  Watchlist,
+} from './data/seed';
 
-export type { BrokerState, Holding, Reward, Side, Trade };
+export type {
+  BrokerState,
+  Holding,
+  Reward,
+  Side,
+  Trade,
+  WaitingOrder,
+  Watchlist,
+};
 
 export interface CardData {
   state: BrokerState;
@@ -22,13 +41,39 @@ export interface OrderRequest {
   price: number;
 }
 
+export interface WaitRequest extends OrderRequest {
+  /** The price it waits for. */
+  limit: number;
+}
+
 export const brokerApi = {
   account: () => get<BrokerState>('/api/broker/account'),
   card: () => get<CardData>('/api/broker/card'),
   trade: (order: OrderRequest) =>
     post<{ trade: Trade }>('/api/broker/trades', order),
-  watch: (symbol: string, on: boolean) =>
-    post<{ ok: true }>('/api/broker/watch', { symbol, on }),
+  wait: (order: WaitRequest) =>
+    post<{ order: WaitingOrder }>('/api/broker/waiting', order),
+  cancelOrder: (id: string) =>
+    post<{ ok: true }>('/api/broker/waiting/cancel', { id }),
+  /** Fills a waiting order, once the page's clock has got to its price. */
+  fill: (id: string, price: number) =>
+    post<{ trade: Trade }>('/api/broker/waiting/fill', { id, price }),
+  watch: (list: string, symbol: string, on: boolean) =>
+    post<{ ok: true }>('/api/broker/lists/watch', { list, symbol, on }),
+  addList: (name: string) =>
+    post<{ list: Watchlist }>('/api/broker/lists', { name }),
+  renameList: (id: string, name: string) =>
+    post<{ ok: true }>('/api/broker/lists/rename', { id, name }),
+  deleteList: (id: string) =>
+    post<{ ok: true }>('/api/broker/lists/delete', { id }),
+  move: (transfer: Pick<Transfer, 'way' | 'amount'>) =>
+    post<{ ok: true }>('/api/broker/transfers', transfer),
+  /** Sets the transfer that moves in each month, in place of any there is. */
+  moveMonthly: (monthly: { amount: number; day: number }) =>
+    post<{ ok: true }>('/api/broker/transfers/monthly', monthly),
+  stopMonthly: () => post<{ ok: true }>('/api/broker/transfers/stop'),
+  tax: () => get<{ years: TaxYear[] }>('/api/broker/tax'),
+  setPlan: (plan: PlanId) => post<{ ok: true }>('/api/broker/plan', { plan }),
   freeze: (frozen: boolean) =>
     post<{ ok: true }>('/api/broker/card/freeze', { frozen }),
   rewardsBuy: (symbol: string) =>

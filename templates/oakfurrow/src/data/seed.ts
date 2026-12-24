@@ -2,9 +2,15 @@
 // and card. Shares are bought and sold a number of trading days back from
 // today, at prices the charts show for those days: a new seed or price in
 // stocks.ts means new ones here.
-import { dateBack, daysBack, writeDate } from './days';
-
-/** The latest day the market opened: today, or the Friday before a weekend. */
+import {
+  dateBack,
+  daysBack,
+  lastOn,
+  nextOn,
+  marketYear,
+  writeDate,
+} from './days';
+import type { PlanId } from './plans';
 
 export type Side = 'buy' | 'sell';
 
@@ -20,7 +26,51 @@ export interface Trade {
   side: Side;
   shares: number;
   price: number;
+  /** On a sale, what the shares sold had cost. */
+  cost?: number;
   when: string;
+  /** The same day as a date: "2026-12-18". */
+  date: string;
+}
+
+/** Stocks and funds a customer keeps an eye on, under a name of theirs. */
+export interface Watchlist {
+  id: string;
+  name: string;
+  symbols: string[];
+}
+
+/** An order that waits until the price gets where the customer set it. */
+export interface WaitingOrder {
+  id: string;
+  symbol: string;
+  side: Side;
+  shares: number;
+  /** A buy fills at this or less, and a sale at this or more. */
+  limit: number;
+  /** The price when it was placed. */
+  from: number;
+  when: string;
+  date: string;
+}
+
+/** Demo dollars moved between the account and the customer's bank. */
+export interface Transfer {
+  id: string;
+  way: 'in' | 'out';
+  amount: number;
+  /** Moved by the monthly transfer. */
+  isMonthly?: boolean;
+  when: string;
+  date: string;
+}
+
+/** The dollars that move in each month, and the date they next do. */
+export interface Monthly {
+  amount: number;
+  /** The day of the month it's set for. */
+  day: number;
+  next: string;
 }
 
 export interface Reward {
@@ -40,37 +90,68 @@ export interface BrokerState {
   holdings: Record<string, Holding>;
   /** The newest first. */
   trades: Trade[];
-  watched: string[];
+  plan: PlanId;
+  lists: Watchlist[];
+  /** The newest first. What a buy may cost is set aside, and a sale's shares. */
+  waiting: WaitingOrder[];
+  /** The newest first. */
+  transfers: Transfer[];
+  monthly: Monthly | null;
+  /** The year the demo was first opened in: the ones before it are invented. */
+  since: number;
   frozen: boolean;
   /** What the card's rewards buy. */
   rewardsBuy: string;
 }
 
-/** A trade as the mock keeps it. */
-interface KeptTrade extends Omit<Trade, 'when'> {
+/** Something with a day, as the mock keeps it. */
+type Kept<T extends { when: string; date: string }> = Omit<
+  T,
+  'when' | 'date'
+> & {
   /**
    * The seed's are a number of trading days back, so they stay at the prices
    * the charts show however long ago the demo was first opened. A visitor's
-   * own have their date, "2026-12-18".
+   * own have their date, "2026-12-18", and so does what the tax page counts:
+   * a year that's over doesn't change.
    */
   day: number | string;
-}
+};
 
 /** What the mock keeps, and a visitor can change. */
-export interface KeptState extends Omit<BrokerState, 'trades'> {
-  trades: KeptTrade[];
+export interface KeptState extends Omit<
+  BrokerState,
+  'trades' | 'waiting' | 'transfers'
+> {
+  trades: Kept<Trade>[];
+  waiting: Kept<WaitingOrder>[];
+  transfers: Kept<Transfer>[];
 }
 
-/** The account with its trades dated, the newest first. */
-export const dated = ({ trades, ...rest }: KeptState): BrokerState => ({
-  ...rest,
-  trades: trades
-    .map(({ day, ...trade }) => ({
-      trade,
+/** The same things with their days written, the newest first. */
+const written = <T extends { when: string; date: string }>(kept: Kept<T>[]) =>
+  kept
+    .map(({ day, ...rest }) => ({
+      rest,
       date: typeof day === 'number' ? dateBack(day) : day,
     }))
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(({ trade, date }) => ({ ...trade, when: writeDate(date) })),
+    .map(
+      ({ rest, date }) =>
+        ({ ...rest, date, when: writeDate(date) }) as unknown as T
+    );
+
+/** The account as a page gets it. */
+export const dated = ({
+  trades,
+  waiting,
+  transfers,
+  ...rest
+}: KeptState): BrokerState => ({
+  ...rest,
+  trades: written<Trade>(trades),
+  waiting: written<WaitingOrder>(waiting),
+  transfers: written<Transfer>(transfers),
 });
 
 export const seedState = (): KeptState => ({
@@ -104,7 +185,8 @@ export const seedState = (): KeptState => ({
       side: 'sell',
       shares: 30,
       price: 25.4,
-      day: 15,
+      cost: 816,
+      day: dateBack(15),
     },
     {
       id: 't2',
@@ -123,10 +205,46 @@ export const seedState = (): KeptState => ({
       day: 33,
     },
   ],
-  watched: ['OLSW', 'LRWY', 'TZBT'],
+  plan: 'grove',
+  lists: [
+    { id: 'l1', name: 'Watching', symbols: ['OLSW', 'LRWY', 'TZBT'] },
+    { id: 'l2', name: 'Food and rail', symbols: ['LRWY', 'PLQF', 'OFGT'] },
+    { id: 'l3', name: 'Quiet ones', symbols: ['OFKL', 'OFQB'] },
+  ],
+  waiting: [
+    {
+      id: 'w2',
+      symbol: 'SNML',
+      side: 'buy',
+      shares: 10,
+      limit: 43.5,
+      from: 46.3,
+      day: 1,
+    },
+    {
+      id: 'w1',
+      symbol: 'LRWY',
+      side: 'sell',
+      shares: 8,
+      limit: 76,
+      from: 71,
+      day: 4,
+    },
+  ],
+  transfers: [
+    { id: 'm4', way: 'in', amount: 300, day: dateBack(1) },
+    { id: 'm3', way: 'in', amount: 250, isMonthly: true, day: lastOn(5, 2)[0] },
+    { id: 'm2', way: 'out', amount: 120, day: dateBack(24) },
+    { id: 'm1', way: 'in', amount: 250, isMonthly: true, day: lastOn(5, 2)[1] },
+  ],
+  monthly: { amount: 250, day: 5, next: nextOn(5) },
+  since: marketYear(),
   frozen: false,
   rewardsBuy: 'BMDX',
 });
+
+/** The customer's own bank, the gallery's invented one. */
+export const BANK = 'Thistlebrook ••0003';
 
 export const CARD = { last4: '0001', rate: 1.5, spent: 918.4 };
 
@@ -164,3 +282,36 @@ export const rewards = (): Reward[] => [
     symbol: 'SNML',
   },
 ];
+
+/** What an account's waiting orders are read from, kept or written. */
+type Waiting = Pick<BrokerState, 'cash' | 'holdings'> & {
+  waiting: Omit<WaitingOrder, 'when' | 'date'>[];
+};
+
+/** What's left to buy with, once waiting buys have set theirs aside. */
+export const buyingPower = ({ cash, waiting }: Waiting) =>
+  Math.round(
+    waiting.reduce(
+      (left, { side, shares, limit }) =>
+        side === 'buy' ? left - Math.round(shares * limit * 100) / 100 : left,
+      cash
+    ) * 100
+  ) / 100;
+
+/** The shares held that no waiting sale has set aside. */
+export const freeShares = ({ holdings, waiting }: Waiting, symbol: string) =>
+  Math.round(
+    waiting.reduce(
+      (left, order) =>
+        order.side === 'sell' && order.symbol === symbol
+          ? left - order.shares
+          : left,
+      holdings[symbol]?.shares ?? 0
+    ) * 1e4
+  ) / 1e4;
+
+/** Whether a waiting order fills at `price`. */
+export const isReached = (
+  { side, limit }: Pick<WaitingOrder, 'side' | 'limit'>,
+  price: number
+) => (side === 'buy' ? price <= limit : price >= limit);

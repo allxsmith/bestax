@@ -1,11 +1,6 @@
 import { useState } from 'react';
-import {
-  Button,
-  EmptyState,
-  Flex,
-  Icon,
-  Notification,
-} from '@allxsmith/bestax-bulma';
+import { Button, EmptyState, Flex, Icon } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from '../blocks/pale-tones';
 import { formatTime } from '../blocks/booking-form';
 import { nearestTables } from '../schedule';
 
@@ -63,9 +58,9 @@ export function FullDay({
           </Button>
         ))}
         {today ? null : listed ? (
-          <Notification color="success" isLight role="status" p="3" mb="0">
+          <PaleNotice color="success" role="status" p="3" mb="0">
             You're on the waitlist for {weekday(day)}.
-          </Notification>
+          </PaleNotice>
         ) : (
           <Button
             type="button"

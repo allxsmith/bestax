@@ -179,6 +179,55 @@ describe('firstPages', () => {
     );
   });
 
+  it('follows the redirects of an app whose index routes show nothing', () => {
+    const app = `
+      import { redirect } from 'react-router';
+      import { AppLayout } from './AppLayout';
+      import { Inbox } from './pages/Inbox';
+      import { Labels, LabelSettings } from './pages/Labels';
+      import { Rules } from './pages/Rules';
+      const routes = [
+        { index: true, loader: () => redirect('/app/inbox') },
+        { index: true, loader: () => redirect('/nowhere') },
+        {
+          path: 'app',
+          Component: AppLayout,
+          children: [
+            { path: 'inbox', Component: Inbox, children: [] },
+            { path: 'labels', children: [{ path: ':id', Component: Rules }] },
+            {
+              path: 'settings',
+              children: [
+                {
+                  index: true,
+                  loader: () => redirect('/app/settings/labels'),
+                },
+                { path: 'labels', Component: LabelSettings },
+              ],
+            },
+          ],
+        },
+      ];`.replace(/^ {6}/gm, '');
+    const files = [
+      'src/AppLayout.tsx',
+      'src/pages/Inbox.tsx',
+      'src/pages/Labels.tsx',
+      'src/pages/Rules.tsx',
+    ];
+    assert.deepEqual(pages(app, ...files), [
+      'src/pages/Inbox.tsx',
+      'src/pages/Labels.tsx',
+    ]);
+    // An index route that shows a page is enough on its own.
+    assert.deepEqual(
+      pages(
+        `${app}\nroutes.push({ index: true, Component: Rules });`,
+        ...files
+      ),
+      ['src/pages/Rules.tsx']
+    );
+  });
+
   it('finds none without routes', () => {
     assert.deepEqual(
       pages("import { Hero } from './Hero';", 'src/Hero.tsx'),

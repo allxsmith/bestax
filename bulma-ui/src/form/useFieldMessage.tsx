@@ -43,6 +43,25 @@ export function useFieldMessage(
   return { messageEl, messageId, describedBy };
 }
 
+/**
+ * The `aria-invalid` a control with a `message` takes (#2917). A caller's own
+ * wins, `false` included. Without one, a control that shows an error, which is
+ * a message while its `color` is danger, or its `messageColor` where it has no
+ * `color`, is marked invalid, since the red alone tells a screen reader
+ * nothing. Put it on the control, after any props spread, in the place the
+ * caller's own goes. Leave it off an element whose role doesn't support it,
+ * such as a `group`, which keeps only the caller's. Pass the message the
+ * control renders, so one that renders none isn't marked. Internal.
+ */
+export const fieldInvalid = (
+  message: React.ReactNode,
+  color: string | undefined,
+  messageColor: FormFieldProps['messageColor'],
+  callerInvalid: React.AriaAttributes['aria-invalid']
+): React.AriaAttributes['aria-invalid'] =>
+  callerInvalid ??
+  (message && (color || messageColor) === 'danger' ? true : undefined);
+
 /** The caller's attributes that report the control's state, not the wrapper's. */
 export interface ControlStateProps {
   'aria-invalid'?: React.AriaAttributes['aria-invalid'];

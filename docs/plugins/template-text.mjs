@@ -120,17 +120,40 @@ export function readingOrder(sources, entry) {
 const APP = 'src/App.tsx';
 
 /**
+ * The component `app` gives the route at `path`, whose segments are looked
+ * for one after another, as nested routes hold them.
+ */
+function componentAt(app, path) {
+  let at = 0;
+  for (const segment of path.split('/').filter(Boolean)) {
+    const found = app.indexOf(`path: '${segment}',`, at);
+    if (found < 0) return undefined;
+    at = found + 1;
+  }
+  // No brace, so nothing past the route's own properties.
+  return app.slice(at).match(/^[^{}]*?\bComponent:\s*(\w+)/)?.[1];
+}
+
+/**
  * The files of a template's first pages: the component each index route in
  * its App shows, at any depth, and that of a route at `/`, found in the file
  * App imports it from. So the site's home page, and in a template that signs
  * a visitor in the app's too, with the first page of any section that has
- * routes of its own. None for a template with no routes, or a block.
+ * routes of its own. Where every index route redirects, they're the pages the
+ * redirects lead to. None for a template with no routes, or a block.
  */
 export function firstPages(sources) {
   const app = sources.get(APP) ?? '';
   const pages = new Set();
   const routes = /(?:\bindex:\s*true|\bpath:\s*'\/'),\s*Component:\s*(\w+)/g;
+  const redirects =
+    /\bindex:\s*true,\s*loader:\s*\(\)\s*=>\s*redirect\('([^']+)'\)/g;
   const names = new Set([...app.matchAll(routes)].map(([, name]) => name));
+  if (!names.size) {
+    for (const [, path] of app.matchAll(redirects)) {
+      names.add(componentAt(app, path));
+    }
+  }
   const imports = /^import\s+([^'";]+?)\s+from\s+['"]([^'"]+)['"]/gm;
   for (const [, clause, specifier] of app.matchAll(imports)) {
     if (!clause.match(/\w+/g)?.some(word => names.has(word))) continue;

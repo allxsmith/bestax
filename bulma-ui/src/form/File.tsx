@@ -15,7 +15,7 @@ import {
 import { Field } from './Field';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 
 /**
  * Props for the File component.
@@ -259,6 +259,12 @@ export const File = forwardRef<HTMLInputElement, FileProps>(
             onChange={handleChange}
             {...rest}
             aria-describedby={describedBy}
+            aria-invalid={fieldInvalid(
+              message,
+              color,
+              messageColor,
+              rest['aria-invalid']
+            )}
           />
           <span className={usePrefixedClassNames('file-cta')}>
             {iconLeft && (

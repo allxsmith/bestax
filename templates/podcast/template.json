@@ -18,6 +18,7 @@
   ],
   "blocks": [
     "color-scheme",
+    "pale-tones",
     "site-navbar",
     "hero",
     "audio-player",

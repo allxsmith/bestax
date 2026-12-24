@@ -172,7 +172,9 @@ function useFocusingRef(formRef: (instance: unknown) => void) {
  * caller's `onChange` and `onBlur` run before the form's, and a `ref` is
  * set along with the form's. A control whose ref holds an element around
  * what takes focus, such as `Combobox` or `Radios`, is focused through
- * `focusControl`.
+ * `focusControl`. A red `color` and a `message` of the caller's own on a
+ * field with no error come back with `aria-invalid={false}`, since the
+ * control would mark itself invalid for them.
  *
  * @function
  * @param options - The field: `name`, and `control` outside a `Form`.
@@ -226,11 +228,22 @@ export function useFormField<
     }
   }
 
+  // The control marks itself invalid when it's red with a message (#2917).
+  // Here the form knows better: with no error, the red is the caller's own
+  // look, so it says so, unless the caller has set `aria-invalid`.
+  const own = rest as Record<string, unknown>;
+  const isRedButValid =
+    !fieldState.invalid &&
+    !!own.message &&
+    own['aria-invalid'] === undefined &&
+    [own.color, own.inputColor, own.messageColor].includes('danger');
+
   // The body can't see through `TProps`, so the merged props are cast to
   // the type the caller reads: the control's props with the field's over them.
   return {
     field: {
       ...rest,
+      ...(isRedButValid && { 'aria-invalid': false }),
       ...field,
       ...(onChange && {
         onChange: (...event: unknown[]) => {

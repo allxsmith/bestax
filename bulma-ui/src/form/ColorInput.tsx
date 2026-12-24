@@ -9,7 +9,7 @@ import {
   rendersOwnControl,
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 
 /**
  * Props for the ColorInput convenience wrapper. Extends
@@ -66,6 +66,9 @@ export interface ColorInputProps extends ColorInputBaseProps {
   /**
    * Help or validation text under the field. It describes the text input
    * through `aria-describedby`, after any ids you pass there.
+   * With `color="danger"`, or `messageColor="danger"` and no `color`, it's an
+   * error, so the input is also marked `aria-invalid`. Pass
+   * `aria-invalid={false}` for a red field that isn't invalid.
    */
   message?: React.ReactNode;
   /** Color modifier for the help message. */
@@ -143,6 +146,12 @@ export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
         {...baseProps}
         id={controlId}
         aria-describedby={describedBy}
+        aria-invalid={fieldInvalid(
+          message,
+          baseProps.color,
+          messageColor,
+          baseProps['aria-invalid']
+        )}
       />
     );
 

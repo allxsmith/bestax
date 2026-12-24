@@ -17,6 +17,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { TeamMark } from '../blocks/league-kit';
 import { PageHead } from '../composites/PageHead.tsx';
 import {
@@ -108,12 +109,11 @@ export function Teams() {
                         <Flex gap="1">
                           <Tag>{group.label}</Tag>
                           {place && (
-                            <Tag
+                            <PaleTag
                               color={place.first ? 'warning' : 'primary'}
-                              isLight
                             >
                               {place.place}
-                            </Tag>
+                            </PaleTag>
                           )}
                         </Flex>
                       </Block>

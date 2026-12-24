@@ -32,7 +32,7 @@ import {
   minutes,
   type Kid,
 } from '../data/seed';
-import { say, shortDay } from '../dates';
+import { listDays, say } from '../dates';
 import { PageHeader } from '../composites/PageHeader';
 import { KidAvatar, SoftTag, SubjectTile } from '../composites/Parts';
 import { ReportAbsence } from '../composites/ReportAbsence';
@@ -57,7 +57,10 @@ function ChildCard({ kid }: { kid: Kid }) {
         (minutes(now.until) - minutes(now.at))) *
       100
     : 0;
-  const away = absences.filter(a => a.kids.includes(kid));
+  // The days away, together where they're for the same part of the day.
+  const away = new Map<string, string[]>();
+  for (const { kids, day, span } of absences)
+    if (kids.includes(kid)) away.set(span, [...(away.get(span) ?? []), day]);
   return (
     <Box p="5" mb="0" flexGrow="1" role="region" aria-label={child.name}>
       <Flex alignItems="center" flexWrap="wrap" gap="2" mb="4">
@@ -121,10 +124,10 @@ function ChildCard({ kid }: { kid: Kid }) {
       <Paragraph>
         <Icon name="bag-shopping" /> Bring: <Strong>{child.bring}</Strong>
       </Paragraph>
-      {away.map(a => (
-        <Paragraph key={a.id} mt="2">
-          <Icon name="calendar-xmark" /> Away {shortDay(a.day)},{' '}
-          {a.span.toLowerCase()}. The office knows.
+      {[...away].map(([span, days]) => (
+        <Paragraph key={span} mt="2">
+          <Icon name="calendar-xmark" /> Away {listDays(days)},{' '}
+          {span.toLowerCase()}. The office knows.
         </Paragraph>
       ))}
     </Box>

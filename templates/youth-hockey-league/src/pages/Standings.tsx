@@ -7,9 +7,9 @@ import {
   Icon,
   Section,
   Span,
-  Tag,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { ChartPanel } from '../blocks/chart-panel';
 import { saveFile } from '../blocks/file-save';
 import { Leaderboard } from '../blocks/leaderboard';
@@ -127,10 +127,10 @@ export function Standings() {
                 form: row.results.slice(-5),
                 badge:
                   r === 0 ? (
-                    <Tag color="warning" isLight>
+                    <PaleTag color="warning">
                       <Icon name="crown" size="small" />
                       <span>1st</span>
-                    </Tag>
+                    </PaleTag>
                   ) : undefined,
                 values: {
                   gp: row.played,

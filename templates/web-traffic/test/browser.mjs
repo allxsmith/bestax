@@ -178,7 +178,7 @@ export async function run({
       record(
         'a quiet site keeps figures to read, not zeros',
         lasts.length === 3 &&
-          lasts.every(text => !/ 0 \/s/.test(text)) &&
+          lasts.every(text => !/\s0\s\/s/.test(text)) &&
           !(await page.locator('#bandwidth').innerText()).match(/\b0\s/),
         lasts.join(' | ')
       );
@@ -269,6 +269,38 @@ export async function run({
           broken.join(', ')
         );
       }
+      const split = await page
+        .locator('td')
+        .filter({ hasText: /\/s$/ })
+        .evaluateAll(cells =>
+          cells
+            .filter(cell => {
+              const words = document.createRange();
+              words.selectNodeContents(cell);
+              const lines = [...words.getClientRects()].map(({ top }) =>
+                Math.round(top)
+              );
+              return new Set(lines).size > 1;
+            })
+            .map(cell => cell.textContent)
+        );
+      record(
+        'a rate keeps its unit beside it',
+        split.length === 0,
+        split.join(', ')
+      );
+      const shares = (
+        await page
+          .locator('#regions')
+          .getByText(/^\d+%$/)
+          .allInnerTexts()
+      ).map(parseFloat);
+      record(
+        'the edge regions run from the busiest down',
+        shares.length > 2 &&
+          shares.every((share, k) => k === 0 || share <= shares[k - 1]),
+        shares.join(', ')
+      );
       record('no page threw an error', errors.length === 0, errors.join('; '));
       await page.context().close();
     },

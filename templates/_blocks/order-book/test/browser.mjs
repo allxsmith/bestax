@@ -7,7 +7,50 @@
  */
 /* global document, getComputedStyle */
 
+/**
+ * Each pale tag and notice on the page once it is dark: its words, how light
+ * its background is, and how its text reads on it.
+ */
+const paleOnDark = async page => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  return page.evaluate(() => {
+    const light = color => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)
+        .map(value => value / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [
+      ...document.querySelectorAll(':is(.tag, .notification).is-light'),
+    ].map(node => {
+      const { color, backgroundColor } = getComputedStyle(node);
+      const [low, high] = [light(color), light(backgroundColor)].sort(
+        (a, b) => a - b
+      );
+      return {
+        text: node.textContent.trim().slice(0, 30),
+        ground: light(backgroundColor),
+        contrast: (high + 0.05) / (low + 0.05),
+      };
+    });
+  });
+};
+/** Whether they include `words`, and are all dark and read there. */
+const allDark = (found, words) =>
+  found.some(({ text }) => text.includes(words)) &&
+  found.every(({ ground, contrast }) => ground < 0.12 && contrast >= 4.5);
+
 const SCENARIOS = {
+  async 'its-side-tags-are-dark-on-a-dark-page'({ page, expect }) {
+    const found = await paleOnDark(page);
+    expect(
+      'both are dark, and read',
+      allDark(found, 'Asks') && allDark(found, 'Bids'),
+      found
+    );
+  },
+
   // The book is a table a screen reader can walk: named columns, each level a
   // row headed by its price, asks over bids.
   async 'reads-as-a-table'({ page, expect }) {

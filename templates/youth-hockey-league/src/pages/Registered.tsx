@@ -12,9 +12,9 @@ import {
   IconText,
   Paragraph,
   Section,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { useSession } from '../blocks/auth-kit';
 import { NightPanel } from '../composites/NightPanel.tsx';
 import { NEXT } from '../data/content.ts';
@@ -101,9 +101,9 @@ export function Registered() {
                     mb="3"
                   >
                     <Flex gap="3">
-                      <Tag color="primary" isLight isRounded aria-hidden>
+                      <PaleTag color="primary" isRounded aria-hidden>
                         {s + 1}
-                      </Tag>
+                      </PaleTag>
                       <Block mb="0">
                         <IconText
                           display="inline-flex"
