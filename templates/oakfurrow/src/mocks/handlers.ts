@@ -491,7 +491,10 @@ export const brokerHandlers = [
     if (perPurchase > monthly) {
       return fail(400, "A purchase can't be more than the month's limit.");
     }
-    const ids = KINDS.map(({ id }) => id).filter(id => blocked?.includes(id));
+    if (!Array.isArray(blocked)) {
+      return fail(400, 'Say which kinds of purchase to turn down.');
+    }
+    const ids = KINDS.map(({ id }) => id).filter(id => blocked.includes(id));
     return change(data => ({
       data: {
         ...data,

@@ -1827,6 +1827,8 @@ const SCENARIOS = {
       { monthly: 2000, perPurchase: 2500, blocked: [] },
       { monthly: 9000, perPurchase: 50, blocked: [] },
       { monthly: null, perPurchase: 50, blocked: [] },
+      { monthly: 2000, perPurchase: 500, blocked: 'travel,cash' },
+      { monthly: 2000, perPurchase: 500, blocked: 1 },
     ]) {
       const { status } = await ask(page, 'card/limits', asked);
       expect(`the mock refuses ${JSON.stringify(asked)}`, status === 400);
