@@ -116,7 +116,7 @@ function Papers({ year }: { year: TaxYear }) {
       title={`Documents for ${year.year}`}
       note={
         year.isOpen
-          ? "The year isn't over, so each says where it stands today"
+          ? 'These can still change, so each says where it stands today'
           : 'The year is over, and these are final'
       }
       flush
