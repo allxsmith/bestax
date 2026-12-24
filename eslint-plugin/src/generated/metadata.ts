@@ -249,6 +249,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
       ],
     ],
     ['FormTimeInput', ['bgColor', 'textColor']],
+    ['FormTimeRangeInput', ['bgColor', 'textColor']],
     ['FormTreeSelect', ['bgColor', 'textColor']],
     ['FunnelChart', ['bgColor', 'textColor']],
     ['Heatmap', ['bgColor', 'textColor']],

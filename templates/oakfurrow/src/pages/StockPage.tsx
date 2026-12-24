@@ -20,7 +20,7 @@ import {
   StatusRegion,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { AreaChart, Heatmap } from '@allxsmith/bestax-charts';
+import { AreaChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import {
   Callout,
@@ -30,23 +30,22 @@ import {
   useChange,
   useSavedChoice,
 } from '../blocks/fintech-kit';
-import { useLive } from '../blocks/live-data';
 import {
   Change,
   DAY,
-  candlesAt,
   formatPrice,
   useCandles,
   useQuote,
 } from '../blocks/market-data';
 import { OrderTicket } from '../blocks/order-ticket';
 import { brokerApi, type BrokerState, type Side } from '../api';
+import { Sectors } from '../composites/Sectors';
 import { StockName } from '../composites/StockName';
 import { onMarketDays } from '../data/days';
 import {
   INDEX,
-  STOCKS,
   stockOf,
+  writeCost,
   writeShares,
   type Stock,
 } from '../data/stocks';
@@ -80,7 +79,7 @@ export function StockPage() {
           <Ticket stock={stock} account={account} />
         </Column>
       </Columns>
-      <Sectors />
+      <Sectors mt="5" />
     </Block>
   );
 }
@@ -156,7 +155,7 @@ function Price({ stock }: { stock: Stock }) {
       note={
         isIndex
           ? 'Every company here, together'
-          : "Against the Broad Market Demo Index, set to the stock's first price"
+          : `Against the Broad Market Demo Index, set to the ${stock.fund ? 'fund' : 'stock'}'s first price`
       }
       actions={
         <SegmentedControl
@@ -210,8 +209,15 @@ function Price({ stock }: { stock: Stock }) {
             ['Open', write(quote.open)],
             ['Day range', `${write(quote.low)} to ${write(quote.high)}`],
             ['Volume', quote.volume.toLocaleString('en-US')],
-            ['Market cap', stock.cap],
-            ['Price to earnings', stock.pe],
+            ...(stock.fund
+              ? ([
+                  ['In the fund', stock.cap],
+                  ['Cost a year', writeCost(stock.fund.cost)],
+                ] as const)
+              : ([
+                  ['Market cap', stock.cap],
+                  ['Price to earnings', stock.pe],
+                ] as const)),
             ['Dividend', stock.dividend],
           ] as const
         ).map(([label, value]) => (
@@ -340,7 +346,7 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
           setSaid(words);
           say(words);
         }}
-        notice="The company is invented, and nothing is bought."
+        notice={`The ${stock.fund ? 'fund' : 'company'} is invented, and nothing is bought.`}
       >
         <Block mb="4">
           <StockName stock={stock} />
@@ -370,42 +376,5 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
         </Block>
       )}
     </>
-  );
-}
-
-const TWO_WEEKS = { count: 10, minutes: 1440 };
-
-function Sectors() {
-  const { tick } = useLive();
-  const cells = STOCKS.flatMap(stock =>
-    onMarketDays(candlesAt(stock, tick, TWO_WEEKS)).map(
-      ({ time, open, close }) => ({
-        sector: stock.sector,
-        time,
-        move: Math.round(((close - open) / open) * 1000) / 10,
-      })
-    )
-  );
-  return (
-    <ChartPanel
-      icon="table-cells"
-      title="Sectors, the last ten trading days"
-      note="Each day's move, in percent, by invented sector"
-      mt="5"
-    >
-      <Heatmap
-        label="Each sector's move by day, in percent"
-        data={cells}
-        dataKey={{ x: 'time', y: 'sector', value: 'move' }}
-        colorScale="diverging"
-        lowColor="danger"
-        highColor="success"
-        domain={[-6, 0, 6]}
-        showLabels
-        valueLabel="Move"
-        valueFormatter={value => `${value > 0 ? '+' : ''}${value.toFixed(1)}`}
-        height={280}
-      />
-    </ChartPanel>
   );
 }

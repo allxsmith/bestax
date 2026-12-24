@@ -11,10 +11,12 @@
 /* global document, NodeFilter, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
+const PUBLIC = ['/', '/stocks', '/funds', '/card'];
 const SIGNED_IN = [
   '/app',
   '/app/stocks',
   '/app/stocks/HRWG',
+  '/app/stocks/OFKL',
   '/app/activity',
   '/app/card',
 ];
@@ -23,7 +25,14 @@ const SIGNED_IN = [
 async function signedIn(browser, app, width = 1280) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The worker has the page a moment before the mock answers, and until then
+  // the build answers with its own page.
+  await settles(() =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return Boolean(headers.get('content-type')?.includes('json'));
+    })
+  );
   await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();
     await fetch('/api/demo/sign-in-as', {
@@ -61,7 +70,7 @@ const SCENARIOS = {
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of WIDTHS) {
       const page = await signedIn(browser, app, width);
-      for (const path of ['/', ...SIGNED_IN]) {
+      for (const path of [...PUBLIC, ...SIGNED_IN]) {
         await open(page, app, path);
         const [scroll, client] = await page.evaluate(() => [
           document.documentElement.scrollWidth,
@@ -115,7 +124,10 @@ const SCENARIOS = {
     await page.getByRole('radio', { name: 'Sell' }).click();
     await page.getByRole('button', { name: 'Max', exact: true }).click();
     await submit(page, 'Sell').click();
-    await page.getByText(/^Sold 12.5 HRWG/).waitFor();
+    await page
+      .getByText(/^Sold 12.5 HRWG/)
+      .first()
+      .waitFor();
     const { holdings } = await account(page);
     expect('no share is left over', !('HRWG' in holdings), holdings.HRWG);
   },
@@ -287,7 +299,12 @@ const SCENARIOS = {
   },
 
   async 'the-market-opens-on-weekdays'({ browser, app, expect }) {
-    const page = await signedIn(browser, app);
+    // A fixed Thursday, so each day a page writes has a year: this one, or the
+    // one before for a day later in it.
+    const now = new Date('2026-12-24T17:00:00Z');
+    const context = await browser.newContext({ locale: 'en-US' });
+    await context.clock.setFixedTime(now);
+    const page = await signedIn(context, app);
     // Every day a page writes, in the text, the charts and their tables.
     const days = () =>
       page.evaluate(() => {
@@ -303,8 +320,13 @@ const SCENARIOS = {
             found.add(day);
         return [...found];
       });
-    const isShut = day =>
-      day === 'Dec 25' || [0, 6].includes(new Date(`${day}, 2026`).getDay());
+    const isShut = day => {
+      const date = new Date(`${day}, 2026`);
+      if (date > now) date.setFullYear(2025);
+      return (
+        ['Dec 25', 'Jan 1'].includes(day) || [0, 6].includes(date.getDay())
+      );
+    };
     const check = async (where, least) => {
       const written = await days();
       expect(`${where} has days`, written.length >= least, written);
@@ -324,6 +346,7 @@ const SCENARIOS = {
       await page.waitForTimeout(500);
       await check(`a stock over ${range}`, 10);
     }
+    await context.close();
   },
 
   // What was bought and sold went at prices the charts show for those days.
@@ -370,11 +393,383 @@ const SCENARIOS = {
     await page.close();
   },
 
+  async 'every-day-is-the-visitors-own'({ browser, app, expect }) {
+    // The days a heatmap of the sectors shows, oldest first.
+    const sectorDays = async page => {
+      const days = page
+        .locator('figure')
+        .filter({ hasText: "Each sector's move" })
+        .first()
+        .locator('table thead th');
+      await days.last().waitFor({ state: 'attached' });
+      return days.allTextContents();
+    };
+    for (const [where, timezoneId, now, latest] of [
+      // A Saturday early in a year, so the latest trading day is the Friday.
+      ['on a weekend', 'UTC', '2026-01-03T10:00:00Z', 'Jan 2'],
+      // One moment, on two sides of the world.
+      ['ahead of UTC', 'Pacific/Auckland', '2026-01-06T11:30:00Z', 'Jan 7'],
+      ['behind UTC', 'Pacific/Honolulu', '2026-01-07T03:00:00Z', 'Jan 6'],
+    ]) {
+      const context = await browser.newContext({ locale: 'en-US', timezoneId });
+      await context.clock.setFixedTime(new Date(now));
+      const page = await signedIn(context, app);
+      await open(page, app, '/app/stocks/HRWG');
+      const days = await sectorDays(page);
+      expect(
+        `the latest is today or the last open day, ${where}`,
+        days[days.length - 1] === latest,
+        days
+      );
+      expect(
+        `New Year is no trading day, ${where}`,
+        !days.includes('Jan 1'),
+        days
+      );
+      await context.close();
+    }
+  },
+
+  async 'an-older-builds-trades-start-over'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await account(page);
+    // What the build before this one kept, dated in its invented year.
+    await page.evaluate(async () => {
+      const names = (await window.indexedDB.databases()).map(db => db.name);
+      const name = names.find(one => one.endsWith('-data'));
+      await new Promise((done, failed) => {
+        const asked = window.indexedDB.open(name);
+        asked.onerror = failed;
+        asked.onsuccess = () => {
+          const tx = asked.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(
+            {
+              cash: 1,
+              holdings: {},
+              trades: [
+                {
+                  id: 't1',
+                  symbol: 'HRWG',
+                  side: 'buy',
+                  shares: 1,
+                  price: 1,
+                  when: 'Dec 31',
+                },
+              ],
+              watched: [],
+              frozen: false,
+              rewardsBuy: 'BMDX',
+            },
+            'broker'
+          );
+          tx.oncomplete = () => {
+            asked.result.close();
+            done();
+          };
+        };
+      });
+    });
+    await open(page, app, '/app/activity');
+    const { cash, trades } = await account(page);
+    expect("the account is this build's own", cash > 1 && trades.length > 1, [
+      cash,
+      trades,
+    ]);
+    await page.close();
+  },
+
+  async 'a-later-visit-finds-the-seed-moved-on'({ browser, app, expect }) {
+    const context = await browser.newContext({ locale: 'en-US' });
+    await context.clock.setFixedTime(new Date('2026-12-23T17:00:00Z'));
+    const page = await signedIn(context, app);
+    await page.evaluate(async () => {
+      await fetch('/api/broker/trades', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          symbol: 'TZBT',
+          side: 'buy',
+          shares: 1,
+          price: 9.87,
+        }),
+      });
+    });
+    const first = (await account(page)).trades.map(({ when }) => when);
+    expect('their own is dated today', first[0] === 'Dec 23', first);
+    await context.clock.setFixedTime(new Date('2027-01-13T17:00:00Z'));
+    await open(page, app, '/app/activity');
+    const { trades } = await account(page);
+    const own = trades.find(({ symbol }) => symbol === 'TZBT');
+    expect('three weeks on, it keeps its date', own.when === 'Dec 23', own);
+    expect(
+      "the seed's stay three trading days back",
+      trades[0].when === 'Jan 8',
+      trades
+    );
+    await context.close();
+  },
+
+  async 'a-page-left-open-overnight-keeps-up'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      locale: 'en-US',
+      timezoneId: 'America/New_York',
+    });
+    await context.clock.setFixedTime(new Date('2026-12-24T04:59:00Z'));
+    const page = await signedIn(context, app);
+    await open(page, app, '/app/stocks/HRWG');
+    await context.clock.setFixedTime(new Date('2026-12-24T05:01:00Z'));
+    // No reload: the same page, two minutes and a day later. Many more would
+    // sign an idle visitor out.
+    await amount(page).fill('100');
+    await submit(page, 'Buy').click();
+    await page
+      .getByText(/^Bought/)
+      .first()
+      .waitFor();
+    const { trades } = await account(page);
+    expect(
+      'a trade after midnight has the new day',
+      trades[0].when === 'Dec 24',
+      trades[0]
+    );
+    expect(
+      'and the seed counts back from it',
+      trades[1].when === 'Dec 21',
+      trades[1]
+    );
+    await context.close();
+  },
+
+  async 'the-card-page-turns-to-a-new-year'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      locale: 'en-US',
+      timezoneId: 'America/New_York',
+    });
+    await context.clock.setFixedTime(new Date('2027-01-01T04:59:00Z'));
+    const page = await context.newPage();
+    await open(page, app, '/card');
+    const moves = page.getByText(/She started with the index/);
+    const before = await moves.innerText();
+    await context.clock.setFixedTime(new Date('2027-01-01T05:01:00Z'));
+    // To another page and back, without loading the app again.
+    await page.locator('main a[href="/funds"]').first().click();
+    await page.waitForURL('**/funds');
+    await page.goBack();
+    const after = await moves.innerText();
+    expect(
+      'the year on the card ends with the month that just did',
+      before.includes('in March and') && after.includes('in April and'),
+      { before, after }
+    );
+    await context.close();
+  },
+
+  async 'every-badge-is-its-own'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks');
+    const badges = await page
+      .locator('tbody .avatar')
+      .evaluateAll(marks => marks.map(mark => mark.textContent.trim()));
+    expect(
+      'no two stocks or funds share a badge',
+      badges.length === 12 && new Set(badges).size === 12,
+      badges.join(' ')
+    );
+  },
+
+  async 'the-fund-picker-keeps-a-margin'({ browser, app, expect }) {
+    for (const width of [320, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 } });
+      await open(page, app, '/funds');
+      await page.getByRole('button', { name: 'Pick funds' }).click();
+      const { x, width: wide } = await page
+        .getByRole('dialog', { name: 'Pick funds' })
+        .boundingBox();
+      expect(
+        `the picker clears both edges at ${width}px`,
+        x >= 12 && x + wide <= width - 12,
+        `${x} to ${x + wide}`
+      );
+      await page.close();
+    }
+  },
+
+  async 'the-narrowest-phone-cuts-no-figure'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 844 },
+    });
+    await open(page, app, '/card');
+    // Every word of the payment under the card, against the box it's in.
+    const out = await page
+      .locator('.box', { hasText: /^Tinplate Coffee/ })
+      .last()
+      .evaluate(box => {
+        const { right } = box.getBoundingClientRect();
+        const words = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        const past = [];
+        while (words.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(words.currentNode);
+          if (range.getBoundingClientRect().right > right - 8)
+            past.push(words.currentNode.data);
+        }
+        return past;
+      });
+    expect("the card's payment stays in its box", !out.length, out);
+    await open(page, app, '/funds');
+    const slider = page.getByRole('slider', { name: 'In a fund for a year' });
+    await slider.focus();
+    await slider.press('End');
+    const chart = page
+      .locator('figure')
+      .filter({ hasText: 'What each fund costs in a year on $10,000' });
+    const label = chart.locator('svg text', { hasText: '$18.00' });
+    await label.waitFor();
+    const room = await label.evaluate(
+      text =>
+        text.closest('svg').getBoundingClientRect().right -
+        text.getBoundingClientRect().right
+    );
+    expect('the longest cost is whole', room >= 0, room);
+    await page.close();
+  },
+
+  async 'a-phone-reads-the-figures-too'({ browser, app, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 900 },
+        colorScheme,
+      });
+      await open(page, app, '/stocks');
+      const figures = page.locator('.recharts-surface text', {
+        hasText: /^(\+|-)?\d+\.\d$/,
+      });
+      const shown = () => figures.filter({ visible: true }).count();
+      expect(
+        `every sector's move is written, ${colorScheme}`,
+        await settles(async () => (await shown()) === 24),
+        await shown()
+      );
+      for (const words of ['a year', 'in three months']) {
+        await open(page, app, '/funds');
+        const said = page
+          .getByRole('table', { name: 'Invented funds' })
+          .getByText(words)
+          .filter({ visible: true });
+        expect(`each fund says "${words}"`, (await said.count()) === 6);
+      }
+      await page.close();
+    }
+  },
+
+  async 'the-heatmap-reads-on-every-cell'({ browser, app, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await browser.newPage({ colorScheme });
+      await open(page, app, '/stocks');
+      const worst = () =>
+        page.evaluate(() => {
+          const pen = document
+            .createElement('canvas')
+            .getContext('2d', { willReadFrequently: true });
+          const light = color => {
+            pen.fillStyle = color;
+            pen.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...pen.getImageData(0, 0, 1, 1).data]
+              .map(one => one / 255)
+              .map(one =>
+                one <= 0.04045 ? one / 12.92 : ((one + 0.055) / 1.055) ** 2.4
+              );
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const ratios = [...document.querySelectorAll('g > rect + text')]
+            .filter(text => text.getBoundingClientRect().width)
+            .map(text => {
+              const [a, b] = [text, text.previousElementSibling]
+                .map(one => light(window.getComputedStyle(one).fill))
+                .sort((x, y) => y - x);
+              return (a + 0.05) / (b + 0.05);
+            });
+          return [ratios.length, Math.min(...ratios)];
+        });
+      await settles(async () => (await worst())[0] === 60);
+      const [cells, ratio] = await worst();
+      expect(`all sixty are written, ${colorScheme}`, cells === 60, cells);
+      expect(`the faintest is 4.5:1, ${colorScheme}`, ratio >= 4.5, ratio);
+      await page.close();
+    }
+  },
+
+  async 'funds-compare-one-to-three'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/funds');
+    await page.getByRole('button', { name: 'Pick funds' }).click();
+    const box = name => page.getByRole('checkbox', { name });
+    // The library draws the box itself, over an input with no size.
+    const press = name =>
+      page.locator('label.checkbox').filter({ hasText: name }).click();
+    expect(
+      'a fourth waits for a place',
+      await box('Hedgerow Small Company').isDisabled()
+    );
+    await press('Even Keel');
+    await press('Hedgerow Small Company');
+    const table = page
+      .locator('figure')
+      .filter({ hasText: 'How far each fund moved' })
+      .locator('table');
+    expect(
+      'the chart draws the new pick',
+      await settles(async () =>
+        /OFHR/.test(await table.locator('thead').textContent())
+      )
+    );
+    await press('Hedgerow Small Company');
+    await press('Quiet Bond');
+    expect(
+      'the last one stays',
+      await box('Broad Market Demo Index').isDisabled()
+    );
+    await page.close();
+  },
+
+  async 'the-card-page-adds-up'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/card');
+    const line = page.getByRole('status').filter({ hasText: 'would plant' });
+    await page.getByText('Harrowgate Robotics', { exact: true }).click();
+    expect(
+      'the example follows the pick',
+      await settles(async () => /HRWG/.test(await line.textContent()))
+    );
+    const [spent, planted] = await page.evaluate(() =>
+      ['Spent', 'Planted'].map(label => {
+        const words = document.querySelector('main').innerText;
+        const found = words.match(new RegExp(`${label}\\s+\\$([\\d,.]+)`, 'i'));
+        return Number(found?.[1].replace(/,/g, ''));
+      })
+    );
+    expect(
+      'what was planted is 1.5% of what was spent',
+      Math.abs(planted - spent * 0.015) < 0.01,
+      [spent, planted]
+    );
+    await page.close();
+  },
+
   async 'every-slice-has-its-own-color'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     // A share of everything listed, so the donut draws all of it.
     await page.evaluate(async () => {
-      for (const symbol of ['PLQF', 'OLSW', 'TZBT'])
+      for (const symbol of [
+        'PLQF',
+        'OLSW',
+        'TZBT',
+        'OFHR',
+        'OFGT',
+        'OFLN',
+        'OFKL',
+        'OFQB',
+      ])
         await fetch('/api/broker/trades', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -396,8 +791,8 @@ const SCENARIOS = {
         return fills.length === held && fills.every(Boolean);
       });
       expect(
-        `each company held has a color of its own, ${colorScheme}`,
-        held === 7 && new Set(fills).size === held,
+        `each holding has a color of its own, ${colorScheme}`,
+        held === 12 && new Set(fills).size === held,
         `${held} held: ${fills.join(' ')}`
       );
     }

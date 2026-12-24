@@ -246,6 +246,33 @@ Inside a `Control`, `TimeRangeInput` renders no `Control` of its own, so the pro
 
 ---
 
+### With bestax-forms
+
+[`FormTimeRangeInput`](../../forms/formtimerangeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the two times, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function HoursForm() {
+  const schema = z.object({
+    hours: z.tuple(
+      [z.date('Pick an opening time'), z.date('Pick a closing time')],
+      'Pick your hours'
+    ),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Shop" onSubmit={() => {}}>
+      <FormTimeRangeInput name="hours" label="Opening hours" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 ### On the inputs
