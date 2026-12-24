@@ -55,6 +55,7 @@ import {
   type PickerPreset,
 } from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useRangeCalendarPage } from './_pickerInternals/useRangeCalendarPage';
 import { useRangeField } from './_pickerInternals/useRangeField';
@@ -99,15 +100,17 @@ export interface DateRangeInputBaseProps
     >,
     Omit<BulmaClassesProps, 'color'> {
   /**
-   * Controlled range, start first. Either end may be `null`, and
-   * `[null, null]` is empty. With `granularity`, an end anywhere in a week,
-   * month, quarter or year reads as that period. A typed change you turn
-   * down, by leaving `value` as it was, stays on show while the user is in
-   * that input, and the input shows its end of `value` again once they leave
-   * it. Moving to the other input counts as leaving it, though that isn't a
-   * blur of the range. When focus leaves the range from an input, the text
-   * is put right after `onBlur` has run, so the input still holds the typed
-   * text in a blur handler. Go by the `value` you hold there.
+   * Controlled range, start first. Either end may be `null`, and `[null,
+   * null]` is empty. With `granularity`, an end anywhere in a week, month,
+   * quarter or year reads as that period. A typed change you turn down, by
+   * leaving `value` as it was, stays on show while the user is in that input,
+   * and the input shows its end of `value` again once they leave it. Moving
+   * to the other input counts as leaving it, though that isn't a blur of the
+   * range. When focus leaves the range from an input, the text is put right
+   * after `onBlur` has run, so the input still holds the typed text in a blur
+   * handler. Go by the `value` you hold there. The calendar turns to an end
+   * of the range you set later, or once the user has left the calendar if
+   * they're in it then.
    */
   value?: DateRangeValue | undefined;
   /**
@@ -657,12 +660,30 @@ export const DateRangeInputBase = forwardRef<
     onFocusCapture,
   });
 
+  // The calendar turns to a date the user didn't pick or type, as typing one
+  // turns it: a start as the first month on show, and an end as the last.
+  const { noteOwn, noteStart, noteReset } = useFollowValue({
+    dates: range,
+    isRange: true,
+    unitOf,
+    inline,
+    open,
+    containerRef,
+    turnTo: (date, place) => {
+      const shown = clampDate(startOfDay(date), lowerBound, max);
+      setFocusedDate(shown);
+      showTypedDay(shown, place === 0 ? 'first' : 'last');
+      setPresetPicks(n => n + 1);
+    },
+  });
+
   const commitRange = useCallback(
     (next: DateRangeValue) => {
+      noteOwn(next);
       setOwnRange(next);
       onChange?.(next);
     },
-    [setOwnRange, onChange]
+    [setOwnRange, onChange, noteOwn]
   );
 
   // A reset of the form puts the range back to `defaultValue` and drops what
@@ -691,6 +712,7 @@ export const DateRangeInputBase = forwardRef<
         !Object.is(back[1]?.getTime(), end?.getTime())
       ) {
         commitRange(back);
+        noteReset([from, to]);
       }
     },
     { form }
@@ -1052,6 +1074,7 @@ export const DateRangeInputBase = forwardRef<
         granularity={granularity}
         range={range}
         onRangeSelect={handleRangeSelect}
+        onRangeStart={noteStart}
         allowDisabledInRange={allowDisabledInRange}
         focusedDate={focusedDate}
         onFocusedDateChange={setFocusedDate}

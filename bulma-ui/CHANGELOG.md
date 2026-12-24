@@ -1,3 +1,13 @@
+## [5.98.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.0...@allxsmith/bestax-bulma@5.98.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** compare a picker's dates by what changed before turning to them ([fea25ee](https://github.com/allxsmith/bestax/commit/fea25eefda719ae93695f8511925db11ed9a36c5))
+* **bulma-ui:** turn a date picker's calendar only once the user has left it ([54e955a](https://github.com/allxsmith/bestax/commit/54e955af07d16e657ef8be44dc98f8722eb72ce3))
+* **bulma-ui:** turn the date pickers to a value that changes from outside ([b94725c](https://github.com/allxsmith/bestax/commit/b94725c3d76772cb1dd9659f323d3c78b86953e3))
+* **bulma-ui:** turn the range pickers to a range that changes from outside ([549636a](https://github.com/allxsmith/bestax/commit/549636ac1da403d10527acddca8acb1aa3562ceb))
+
 # [5.98.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.97.0...@allxsmith/bestax-bulma@5.98.0) (2026-12-24)
 
 
