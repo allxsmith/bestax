@@ -226,13 +226,16 @@ function AccountPage({ data }: { data: AccountData }) {
               }
             />
             <Block mt="4">
+              <Paragraph textSize="7" textColor="grey" mb="2">
+                Since December 1
+              </Paragraph>
               <DescriptionList hasDividers orientation="horizontal">
                 <DescriptionList.Item
-                  label="In this month"
+                  label="Money in"
                   value={money(data.cameIn)}
                 />
                 <DescriptionList.Item
-                  label="Out this month"
+                  label="Money out"
                   value={money(data.wentOut)}
                 />
               </DescriptionList>

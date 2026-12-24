@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import {
   Link,
   useActionData,
@@ -15,6 +15,7 @@ import {
   Column,
   Columns,
   DescriptionList,
+  Flex,
   Icon,
   Input,
   Paragraph,
@@ -23,6 +24,7 @@ import {
   SegmentedControl,
   Select,
   Span,
+  Strong,
 } from '@allxsmith/bestax-bulma';
 import { StepUpDialog, withStepUp } from '../blocks/auth-kit';
 import {
@@ -33,7 +35,6 @@ import {
   Callout,
   ChoiceGrid,
   PageHeader,
-  PaymentRow,
   ending,
   money,
   shortDay,
@@ -305,7 +306,7 @@ export function MoveMoney() {
             pb="3"
           >
             {sent.map(({ id, date, title, icon, amount: gone, note }) => (
-              <PaymentRow
+              <MoveRow
                 key={id}
                 icon={icon}
                 title={title}
@@ -445,36 +446,70 @@ function Coming({
       {coming.map(item => {
         const when = `${shortDay(item.date)} · ${item.every === 'month' ? 'monthly' : 'once'}`;
         return (
-          <Block key={item.id} mb="0">
-            <PaymentRow
-              icon={item.tag === 'Autopay' ? 'rotate' : 'calendar-day'}
-              title={item.title}
-              detail={
-                item.tag === 'Autopay' ? (
-                  <>
-                    {when} · <Link to="/app/bills">on autopay</Link>
-                  </>
-                ) : (
-                  when
-                )
-              }
-              amount={money(item.amount)}
-            />
+          <MoveRow
+            key={item.id}
+            icon={item.tag === 'Autopay' ? 'rotate' : 'calendar-day'}
+            title={item.title}
+            detail={
+              item.tag === 'Autopay' ? (
+                <>
+                  {when} · <Link to="/app/bills">on autopay</Link>
+                </>
+              ) : (
+                when
+              )
+            }
+            amount={money(item.amount)}
+          >
             {item.tag === 'Scheduled' && (
-              <Block px="5" pb="2" mb="0" textAlign="right">
-                <Button
-                  size="small"
-                  disabled={busy}
-                  aria-label={`Cancel ${money(-item.amount)}, ${item.title}, on ${shortDay(item.date)}`}
-                  onClick={() => void cancel(item)}
-                >
-                  Cancel
-                </Button>
-              </Block>
+              <Button
+                size="small"
+                disabled={busy}
+                aria-label={`Cancel ${money(-item.amount)}, ${item.title}, on ${shortDay(item.date)}`}
+                onClick={() => void cancel(item)}
+              >
+                Cancel
+              </Button>
             )}
-          </Block>
+          </MoveRow>
         );
       })}
     </SectionBox>
+  );
+}
+
+/** One payment here: the amount drops under a long name on a narrow phone. */
+function MoveRow({
+  icon,
+  title,
+  detail,
+  amount,
+  children,
+}: {
+  icon: string;
+  title: string;
+  detail: ReactNode;
+  amount: string;
+  /** What can be done about it, after the amount. */
+  children?: ReactNode;
+}) {
+  return (
+    <Flex alignItems="center" flexWrap="wrap" gap="2" px="5" py="2">
+      <Icon name={icon} textColor="grey" />
+      <Block mb="0" flexGrow="1" style={{ flexBasis: '8rem' }}>
+        <Paragraph textWeight="medium">{title}</Paragraph>
+        <Paragraph textSize="7" textColor="grey">
+          {detail}
+        </Paragraph>
+      </Block>
+      <Flex alignItems="center" gap="2" ml="auto">
+        <Strong
+          style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
+        >
+          {amount}
+        </Strong>
+        {children}
+      </Flex>
+    </Flex>
   );
 }

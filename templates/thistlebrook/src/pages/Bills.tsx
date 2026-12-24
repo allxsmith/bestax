@@ -288,22 +288,43 @@ const MARKS = {
   coming: { icon: 'clock', color: 'primary', word: 'coming' },
 } as const;
 
+interface Marked {
+  mark: keyof typeof MARKS;
+  names: string[];
+}
+
+/** Each day with a bill, what's on it, and whether it's all paid. */
+function markDays({ paid, scheduled, bills }: BillsData) {
+  const all = [
+    ...paid.map(({ date, title }) => ({ date, title, mark: 'paid' as const })),
+    ...scheduled.map(({ date, title }) => ({
+      date,
+      title,
+      mark: 'coming' as const,
+    })),
+    ...bills
+      .filter(({ left }) => left > 0)
+      .map(({ due, name }) => ({
+        date: due,
+        title: name,
+        mark: 'coming' as const,
+      })),
+  ];
+  const days = new Map<string, Marked>();
+  for (const { date, title, mark } of all) {
+    const day = days.get(date);
+    days.set(date, {
+      // A day with both is still waiting for one.
+      mark: day?.mark === 'coming' ? 'coming' : mark,
+      names: [...(day?.names ?? []), title],
+    });
+  }
+  return days;
+}
+
 /** The month with its bills on their days: a check for paid, a clock for not. */
 function BillCalendar({ data }: { data: BillsData }) {
-  const days = new Map<string, { mark: keyof typeof MARKS; names: string[] }>();
-  const add = (date: string, mark: keyof typeof MARKS, name: string) => {
-    const day = days.get(date);
-    // A day with both is still waiting for one.
-    if (day) {
-      day.names.push(name);
-      if (mark === 'coming') day.mark = mark;
-    } else days.set(date, { mark, names: [name] });
-  };
-  for (const { date, title } of data.paid) add(date, 'paid', title);
-  for (const { date, title } of data.scheduled) add(date, 'coming', title);
-  for (const { due, left, name } of data.bills) {
-    if (left > 0) add(due, 'coming', name);
-  }
+  const days = markDays(data);
   return (
     <SectionBox
       icon="calendar"
