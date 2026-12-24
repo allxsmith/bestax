@@ -46,9 +46,10 @@ import { FormSelect } from '@allxsmith/bestax-forms';
 
 ### Basic Usage
 
-The field holds the picked option's value. A field left out of `defaultValues` starts on the
-empty option, so give the select one: without it, a browser shows the first option while the form
-still holds nothing.
+The field holds the picked option's value. A field that's `undefined` in `defaultValues` starts on
+the empty option, so give the select one: without it, a browser shows the first option while the
+form still holds nothing. Write the `undefined` out: a field with no entry in `defaultValues`
+leaves the form dirty after `form.reset()`.
 
 ```tsx live
 import { z } from 'zod';
@@ -57,7 +58,7 @@ function Plan() {
   const schema = z.object({
     plan: z.enum(['free', 'team', 'studio'], 'Pick a plan'),
   });
-  const form = useForm({ schema });
+  const form = useForm({ schema, defaultValues: { plan: undefined } });
   const [picked, setPicked] = useState('');
 
   return (

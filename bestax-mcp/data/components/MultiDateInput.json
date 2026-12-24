@@ -73,7 +73,7 @@
           "name": "defaultValue",
           "type": "Date[]",
           "default": null,
-          "description": "The dates picked to begin with, when the field holds its own state.",
+          "description": "The dates picked to begin with, when the field holds its own state. A reset of the control's form puts the list back to these, and calls `onChange` with it when that changes the list. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -947,7 +947,7 @@
           "name": "defaultValue",
           "type": "Date[]",
           "default": null,
-          "description": "The dates picked to begin with, when the field holds its own state.",
+          "description": "The dates picked to begin with, when the field holds its own state. A reset of the control's form puts the list back to these, and calls `onChange` with it when that changes the list. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": false,
           "deprecated": false

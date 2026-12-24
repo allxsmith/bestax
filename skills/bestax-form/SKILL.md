@@ -202,7 +202,7 @@ Across the convenience inputs (`Input`, `Select`, `TextArea`, and similar):
 | `color`                          | `'primary' \| 'link' \| 'info' \| 'success' \| 'warning' \| 'danger'` | Visual state — use `'danger'` for errors, `'success'` for valid.                                               |
 | `size`                           | `'small' \| 'medium' \| 'large'`                                      | Input size.                                                                                                    |
 | `value` / `onChange`             | controlled value + handler                                            | Standard React controlled inputs.                                                                              |
-| `defaultValue`                   | uncontrolled initial value                                            | When not controlling state.                                                                                    |
+| `defaultValue`                   | uncontrolled initial value                                            | A form reset goes back to it. A control that keeps its own value then calls `onChange` if it changed.          |
 | `disabled`, `readOnly`           | `boolean`                                                             | Native states (`readOnly` on `*Base`).                                                                         |
 | `label`                          | `ReactNode`                                                           | Field label (convenience components; auto-associated via `htmlFor`).                                           |
 | `message`                        | `ReactNode`                                                           | Help / validation text rendered as `<p class="help">`, which describes the control through `aria-describedby`. |
@@ -372,7 +372,8 @@ Rules of thumb:
 
 `@allxsmith/bestax-forms` is a separate package: `npm install @allxsmith/bestax-forms
 react-hook-form zod` (React Hook Form is a peer; zod can be any Standard Schema validator, such as
-valibot). It doesn't change the controls. It holds the values, validates them, and hands each
+valibot). A new app gets these packages, and a working form to copy, from
+`npm create bestax@latest my-app -- --forms`. It doesn't change the controls. It holds the values, validates them, and hands each
 control its error through the same `color`, `aria-invalid` and `message` props as above.
 
 ```tsx

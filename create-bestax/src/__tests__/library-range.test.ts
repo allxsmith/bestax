@@ -9,7 +9,9 @@ import {
 import os from 'os';
 import path from 'path';
 
-const { LIBRARY, libraryRange } = await import('../library-range.js');
+const { LIBRARY, libraryRange, formsRange } =
+  await import('../library-range.js');
+const { FORMS_PACKAGE } = await import('../constants.js');
 
 function readVersion(relativePath: string): string {
   return (
@@ -75,6 +77,61 @@ describe('libraryRange (#1240)', () => {
 
     expect(() => libraryRange(root)).toThrow(
       `${path.join(root, 'package.json')} declares no ${LIBRARY} dependency.`
+    );
+  });
+});
+
+describe('formsRange', () => {
+  let root: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(path.join(os.tmpdir(), 'create-bestax-range-'));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('floors a scaffold from this checkout at the bestax-forms release it links', () => {
+    const linked = readVersion(
+      '../../node_modules/@allxsmith/bestax-forms/package.json'
+    );
+    expect(linked).toBe(readVersion('../../../bestax-forms/package.json'));
+    expect(formsRange()).toBe(`^${linked}`);
+  });
+
+  it("returns a published manifest's devDependency range as written", () => {
+    // pnpm publish rewrites workspace: in devDependencies too, and the
+    // tarball's manifest keeps the section though nothing installs it.
+    writeManifest(root, {
+      version: '4.8.0',
+      dependencies: { [LIBRARY]: '^5.93.0' },
+      devDependencies: { [FORMS_PACKAGE]: '^1.3.0' },
+    });
+
+    expect(formsRange(root)).toBe('^1.3.0');
+  });
+
+  it('resolves workspace:^ as pnpm publish does', () => {
+    writeManifest(root, {
+      version: '0.0.0',
+      devDependencies: { [FORMS_PACKAGE]: 'workspace:^' },
+    });
+    writeManifest(path.join(root, 'node_modules', FORMS_PACKAGE), {
+      version: '1.4.2',
+    });
+
+    expect(formsRange(root)).toBe('^1.4.2');
+  });
+
+  it('reads devDependencies only, and names the manifest when it has none', () => {
+    writeManifest(root, {
+      version: '0.0.0',
+      dependencies: { [FORMS_PACKAGE]: '^1.0.0' },
+    });
+
+    expect(() => formsRange(root)).toThrow(
+      `${path.join(root, 'package.json')} declares no ${FORMS_PACKAGE} devDependency.`
     );
   });
 });

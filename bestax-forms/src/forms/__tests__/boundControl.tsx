@@ -251,6 +251,53 @@ export function describeBoundControl(c: BoundControlCase) {
       expect(shown(find('Field'))).toEqual(display(c.empty));
     });
 
+    // With an input from `form.register` in the form, React Hook Form's
+    // `reset()` with no values resets the `<form>` itself, and a control
+    // that answered that reset a task later would overwrite the default the
+    // form had just put back (bestax-bulma #2920).
+    it('keeps its default through a reset that resets the <form> too', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const handler = c.onChange ? { onChange } : {};
+      render(
+        <Host field={c.sample}>
+          {made => (
+            <>
+              <input aria-label="Note" {...made.register('first')} />
+              {one(handler)}
+              <button type="reset">Start over</button>
+            </>
+          )}
+        </Host>
+      );
+      const settle = () =>
+        act(() => new Promise<void>(done => setTimeout(done, 20)));
+      const holdsDefault = () => {
+        expect(form.getValues('field')).toEqual(c.sample);
+        expect(shown(find('Field'))).toEqual(display(c.sample));
+        expect(form.formState.isDirty).toBe(false);
+      };
+
+      act(() => form.reset());
+      await settle();
+      holdsDefault();
+      expect(onChange).not.toHaveBeenCalled();
+
+      await c.change(user, find('Field'));
+      onChange.mockClear();
+      act(() => form.reset());
+      await settle();
+      holdsDefault();
+      expect(onChange).not.toHaveBeenCalled();
+
+      await c.change(user, find('Field'));
+      onChange.mockClear();
+      await user.click(screen.getByRole('button', { name: 'Start over' }));
+      await settle();
+      holdsDefault();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
     // `null`, not `undefined`: React Hook Form shows a field set to
     // `undefined` as its default value.
     it('empties when the form sets the field to null', () => {

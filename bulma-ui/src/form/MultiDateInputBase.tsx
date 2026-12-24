@@ -11,6 +11,7 @@ import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import type { DateInputBaseProps } from './DateInputBase';
 import {
@@ -100,7 +101,12 @@ export interface MultiDateInputBaseProps extends Omit<
    * date given twice counts once.
    */
   value?: Date[] | undefined;
-  /** The dates picked to begin with, when the field holds its own state. */
+  /**
+   * The dates picked to begin with, when the field holds its own state. A
+   * reset of the control's form puts the list back to these, and calls
+   * `onChange` with it when that changes the list. A `value` you hold is left
+   * as it is, and `onChange` isn't called.
+   */
   defaultValue?: Date[] | undefined;
   /**
    * Called with the whole new list after each pick, earliest first and each
@@ -382,6 +388,26 @@ export const MultiDateInputBase = forwardRef<
     onClick,
     onKeyDown,
   });
+  // A reset of the form puts the list back to `defaultValue`, as a pick would
+  // report it. A held list stays as its owner has it.
+  useFormReset(
+    containerRef,
+    () => {
+      if (controlledValue !== undefined) return;
+      const back = pickedPeriods(
+        defaultValue ?? NO_DATES,
+        granularity,
+        firstDayOfWeek
+      );
+      const unchanged =
+        back.length === dates.length &&
+        back.every((d, i) => d.getTime() === dates[i]?.getTime());
+      if (unchanged) return;
+      setHeld(back);
+      onChange?.(back);
+    },
+    { form }
+  );
   // The field, its button and the popover are one control, wherever the
   // popover renders: the caller hears focus enter and leave the whole.
   const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {

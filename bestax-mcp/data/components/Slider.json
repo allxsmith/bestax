@@ -98,7 +98,7 @@
           "name": "defaultValue",
           "type": "number | [number, number]",
           "default": null,
-          "description": "Default value for uncontrolled usage. Without it a single Slider starts at the value it holds nearest 0: 0 itself when 0 is one of its steps, `min` when 0 is below it, or the highest value it holds when 0 is above that. A range Slider starts at `min` and that highest value.",
+          "description": "Default value for uncontrolled usage. Without it a single Slider starts at the value it holds nearest 0: 0 itself when 0 is one of its steps, `min` when 0 is below it, or the highest value it holds when 0 is above that. A range Slider starts at `min` and that highest value. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": true,
           "deprecated": false
