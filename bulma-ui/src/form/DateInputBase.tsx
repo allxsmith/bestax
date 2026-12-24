@@ -589,14 +589,13 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
 
     // The calendar turns to a value the user didn't pick or type, as a preset
     // turns it.
-    const noteOwn = useFollowValue({
+    const { noteOwn, noteReset } = useFollowValue({
       dates: [ownValue],
       inline,
       open,
       containerRef,
-      turn: () => {
-        if (!ownValue) return;
-        focusOn(clampDate(ownValue, lowerBound, max));
+      turnTo: date => {
+        focusOn(clampDate(date, lowerBound, max));
         setPresetPicks(n => n + 1);
       },
     });
@@ -647,7 +646,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
           ).getTime();
         if (!Object.is(periodOf(back), periodOf(value))) {
           commitValue(back);
-          noteOwn(null);
+          noteReset();
         }
       },
       { otherRef: inputRef, form }

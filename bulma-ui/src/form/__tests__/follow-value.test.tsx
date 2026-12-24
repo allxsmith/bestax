@@ -1,6 +1,7 @@
 // A picker's calendar turns to a value that changes from outside (#3244).
 import { useState, type ReactElement } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { DateInput } from '../DateInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { MultiDateInput } from '../MultiDateInput';
@@ -46,6 +47,8 @@ const day = (n: number) =>
   Array.from(document.querySelectorAll('button[role="gridcell"]')).find(
     cell => cell.textContent?.trim() === String(n)
   ) as HTMLElement;
+/** Lets the look at where focus went, a task after it moved, happen. */
+const settle = () => act(() => new Promise(done => setTimeout(done)));
 const nextMonth = () => screen.getByRole('button', { name: 'Next month' });
 const trigger = () =>
   document.querySelector<HTMLElement>(
@@ -62,6 +65,11 @@ const AnswersLate = ({ show }: Pick<Picker, 'show'>) => {
     onChange: (next: unknown) => setTimeout(() => setValue(next)),
   });
 };
+
+beforeAll(() => {
+  // jsdom has no layout, and the year list scrolls its year into view.
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+});
 
 describe.each(PICKERS)('$name', ({ show, own }) => {
   it('opens its popover on a value set after it mounts', () => {
@@ -99,23 +107,76 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
     shows('August 2026');
   });
 
-  it('waits for focus to leave an inline calendar', () => {
+  it('waits for focus to leave an inline calendar', async () => {
     const { rerender } = render(show(MARCH, inline));
     act(() => nextMonth().focus());
     rerender(show(JUNE, inline));
     shows('March 2026');
     act(() => day(20).focus());
+    await settle();
     shows('March 2026');
     act(() => (document.activeElement as HTMLElement).blur());
+    await settle();
     shows('June 2027');
   });
 
-  it('waits while focus is away with the window', () => {
+  it('lets Tab leave the calendar it turns', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(show(MARCH, inline));
+    const { container } = render(<button type="button">After</button>);
+    act(() => day(12).focus());
+    rerender(show(JUNE, inline));
+    while (document.activeElement !== container.firstChild) {
+      expect(document.activeElement).not.toBe(document.body);
+      await user.tab();
+    }
+    await settle();
+    shows('June 2027');
+    expect(container.firstChild).toHaveFocus();
+  });
+
+  it('waits while the keys page the calendar', async () => {
+    const { rerender } = render(show(MARCH, inline));
+    act(() => day(12).focus());
+    rerender(show(JUNE, inline));
+    // Chrome sends this as the page of days with focus is replaced.
+    fireEvent.keyDown(day(12), { key: 'PageDown' });
+    fireEvent.focusOut(screen.getByRole('grid'));
+    await settle();
+    shows('April 2026');
+  });
+
+  it('turns once a press lands elsewhere, where focus left unheard', async () => {
+    const { rerender } = render(show(MARCH, inline));
+    act(() => nextMonth().focus());
+    rerender(show(JUNE, inline));
+    // The browser drops focus from a button as it's disabled.
+    const focus = vi
+      .spyOn(document, 'activeElement', 'get')
+      .mockReturnValue(document.body);
+    try {
+      nextMonth().toggleAttribute('disabled', true);
+      fireEvent.focusOut(nextMonth());
+      await settle();
+      shows('March 2026');
+      fireEvent.pointerDown(day(20));
+      await settle();
+      shows('March 2026');
+      fireEvent.pointerDown(document.body);
+      await settle();
+      shows('June 2027');
+    } finally {
+      focus.mockRestore();
+    }
+  });
+
+  it('waits while focus is away with the window', async () => {
     const { rerender } = render(show(MARCH, inline));
     act(() => nextMonth().focus());
     rerender(show(JUNE, inline));
     // The window's own blur leaves the page's focused element as it was.
     fireEvent.focusOut(nextMonth());
+    await settle();
     shows('March 2026');
   });
 
@@ -160,13 +221,52 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
     expect(dates).toHaveLength(1);
   });
 
-  it('drops a waiting turn once the user picks', () => {
+  it('turns to a date it once turned down', () => {
+    const { rerender } = render(show(MARCH));
+    toggle();
+    fireEvent.click(day(20));
+    if (!screen.queryByRole('grid')) toggle();
+    fireEvent.click(nextMonth());
+    fireEvent.click(nextMonth());
+    toggle();
+    rerender(show(new Date(2026, 2, 20)));
+    toggle();
+    shows('March 2026');
+  });
+
+  it('turns an inline calendar to a date it once turned down', async () => {
+    const { rerender } = render(show(MARCH, inline));
+    act(() => day(20).focus());
+    fireEvent.click(day(20));
+    act(() => nextMonth().focus());
+    fireEvent.click(nextMonth());
+    act(() => nextMonth().blur());
+    await settle();
+    rerender(show(new Date(2026, 2, 20), inline));
+    shows('March 2026');
+  });
+
+  it('counts a date it turned down as its own once it has set another', async () => {
+    const { rerender } = render(show(MARCH, inline));
+    act(() => day(20).focus());
+    fireEvent.click(day(20));
+    act(() => nextMonth().focus());
+    fireEvent.click(nextMonth());
+    rerender(show(JUNE, inline));
+    rerender(show(new Date(2026, 2, 20), inline));
+    act(() => nextMonth().blur());
+    await settle();
+    shows('March 2026');
+  });
+
+  it('drops a waiting turn once the user picks', async () => {
     // The app keeps its own value, so the pick changes nothing it holds.
     const { rerender } = render(show(MARCH, inline));
     act(() => day(20).focus());
     rerender(show(JUNE, inline));
     fireEvent.click(day(20));
     act(() => (document.activeElement as HTMLElement).blur());
+    await settle();
     shows('March 2026');
   });
 
@@ -184,6 +284,45 @@ describe.each(PICKERS)('$name', ({ show, own }) => {
       vi.useRealTimers();
     }
   });
+});
+
+describe('MultiDateInput, with several dates', () => {
+  const JAN = new Date(2026, 0, 5);
+  const AUG = new Date(2026, 7, 10);
+  const DEC = new Date(2026, 11, 1);
+  const multi = (...value: Date[]) => <MultiDateInput inline value={value} />;
+
+  it('turns to the date that was added, and to none for one taken away', () => {
+    const { rerender } = render(multi(JAN));
+    rerender(multi(JAN, AUG));
+    shows('August 2026');
+    rerender(multi(JAN, AUG, DEC));
+    shows('December 2026');
+    rerender(multi(JAN, AUG));
+    shows('December 2026');
+  });
+
+  it('forgets a waiting date the app takes away again', async () => {
+    const { rerender } = render(multi(JAN));
+    act(() => nextMonth().focus());
+    rerender(multi(JAN, AUG));
+    rerender(multi(JAN));
+    act(() => nextMonth().blur());
+    await settle();
+    shows('January 2026');
+  });
+});
+
+it('takes late answers to two picks as the picks they are', () => {
+  const { rerender } = render(<DateInput inline value={MARCH} />);
+  fireEvent.click(day(20));
+  fireEvent.click(nextMonth());
+  fireEvent.click(day(10));
+  fireEvent.click(nextMonth());
+  shows('May 2026');
+  rerender(<DateInput inline value={new Date(2026, 2, 20)} />);
+  rerender(<DateInput inline value={new Date(2026, 3, 10)} />);
+  shows('May 2026');
 });
 
 it('turns a year list to a year it does not hold', () => {
@@ -219,6 +358,27 @@ it('turns a year list back with a form reset', () => {
     expect(
       document.querySelector('.dateinput [tabindex="0"]')
     ).toHaveTextContent('1850');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('closes the year list opened from the header with a form reset', () => {
+  vi.useFakeTimers();
+  try {
+    render(
+      <form>
+        <DateTimeInput inline defaultValue={MARCH} />
+      </form>
+    );
+    fireEvent.click(day(20));
+    fireEvent.click(screen.getByRole('button', { name: /March 2026/ }));
+    expect(day(12)).toBeUndefined();
+    act(() => (document.activeElement as HTMLElement).blur());
+    act(() => document.querySelector('form')!.reset());
+    act(() => void vi.runAllTimers());
+    shows('March 2026');
+    expect(day(12)).toHaveAttribute('aria-selected', 'true');
   } finally {
     vi.useRealTimers();
   }

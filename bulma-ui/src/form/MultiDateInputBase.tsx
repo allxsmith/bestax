@@ -99,7 +99,7 @@ export interface MultiDateInputBaseProps extends Omit<
 > {
   /**
    * The picked dates when you hold the state, in any order. `[]` is empty. A
-   * date given twice counts once. The calendar turns to a `value` you set
+   * date given twice counts once. The calendar turns to a date you add
    * later, or once the user has left the calendar if they're in it then.
    */
   value?: Date[] | undefined;
@@ -351,18 +351,17 @@ export const MultiDateInputBase = forwardRef<
   const handlePopoverClose = useCallback(() => setOpen(false), [setOpen]);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  // The calendar turns to dates the user didn't pick, as a preset turns it.
-  const turnToFirst = (list: Date[]) => {
-    const [first] = pickedPeriods(list);
-    if (first) setFocusedDate(reachable(first));
-    setPresetPicks(n => n + 1);
-  };
-  const noteOwn = useFollowValue({
-    dates,
+  // The calendar turns to a date the user didn't pick, as a preset turns it.
+  const { noteOwn, noteReset } = useFollowValue({
+    // Each date itself, since its period can start in the month before.
+    dates: pickedPeriods(held),
     inline,
     open,
     containerRef,
-    turn: () => turnToFirst(held),
+    turnTo: date => {
+      setFocusedDate(reachable(date));
+      setPresetPicks(n => n + 1);
+    },
   });
 
   // Enter hands over the focused date, which can carry a time of day.
@@ -421,6 +420,7 @@ export const MultiDateInputBase = forwardRef<
         back.every((d, i) => d.getTime() === dates[i]?.getTime());
       if (unchanged) return;
       setHeld(back);
+      noteReset();
       onChange?.(back);
     },
     { form }
@@ -478,10 +478,11 @@ export const MultiDateInputBase = forwardRef<
       )
     );
   const handlePreset = (list: Date[]) => {
+    setPresetPicks(n => n + 1);
     const next = pickedPeriods(list, granularity, firstDayOfWeek);
     noteOwn(next);
     setHeld(next);
-    turnToFirst(list);
+    if (next.length) setFocusedDate(reachable(pickedPeriods(list)[0]));
     onChange?.(next);
     if (closeOnSelect) setOpen(false);
   };
