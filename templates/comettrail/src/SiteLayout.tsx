@@ -14,7 +14,7 @@ const NAV = [
   { label: 'Markets', to: '/#markets', within: '/coins/*' },
   { label: 'Trade', to: '/app/trade/BMTH' },
   { label: 'Fees', to: '/fees' },
-  { label: 'Card', to: '/#card' },
+  { label: 'Card', to: '/card', within: '/card/*' },
   { label: 'Security', to: '/security' },
   { label: 'Help', to: '/help', within: '/help/*' },
 ];
@@ -31,6 +31,19 @@ const ENTRIES: SearchEntry[] = [
     hint: topic.title,
   })),
   { to: '/fees', title: 'Fees', group: 'Pages', icon: 'percent' },
+  {
+    to: '/card',
+    title: 'The card',
+    group: 'Pages',
+    icon: 'credit-card',
+    keywords: ['cashback'],
+  },
+  {
+    to: '/card/compare',
+    title: 'Compare the cards',
+    group: 'Pages',
+    icon: 'credit-card',
+  },
   {
     to: '/security',
     title: 'Security',
@@ -106,8 +119,9 @@ export function SiteLayout() {
           {
             title: 'Card',
             items: [
-              { label: 'The card', to: '/#card' },
-              { label: 'Cashback', to: '/app/card' },
+              { label: 'The card', to: '/card' },
+              { label: 'Compare the cards', to: '/card/compare' },
+              { label: 'Apply', to: '/card/apply' },
             ],
           },
           {

@@ -70,7 +70,7 @@ const LISTS = [
     fees: [
       ['Having an account', 'Free'],
       ['Having the card', 'Free'],
-      ['Freezing it, and thawing it', 'Free'],
+      ['Freezing or replacing it', 'Free'],
       ['Changing your cashback coin', 'Free'],
     ],
   },

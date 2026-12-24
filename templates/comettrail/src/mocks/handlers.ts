@@ -10,11 +10,17 @@ import { dateBack } from '../data/days';
 import { freeCash, freeCoins } from '../data/funds';
 import {
   CARD,
+  CASH,
+  MOST,
+  REASONS,
+  SPEEDS,
   cashback,
   seedState,
+  type CardLimits,
   type ExchangeState,
   type Order,
 } from '../data/seed';
+import { CARDS } from '../data/cards';
 import {
   ARRIVES,
   DAY_LIMIT,
@@ -36,7 +42,7 @@ import type {
 // The number goes up when what's kept changes shape, so data an older copy
 // of the demo saved is left alone and the seed starts afresh.
 const kept = () =>
-  demoStore<ExchangeState>(`${authConfig.appId}-data`, 'exchange-2', seedState);
+  demoStore<ExchangeState>(`${authConfig.appId}-data`, 'exchange-3', seedState);
 
 /** What the seed made, dated back from today. The visitor's own keeps its day. */
 const redate = <T extends { when: string; back?: number }>(item: T): T =>
@@ -62,6 +68,12 @@ const fail = (status: number, message: string) =>
 async function body<T>(request: Request): Promise<Partial<T>> {
   return ((await request.json().catch(() => ({}))) ?? {}) as Partial<T>;
 }
+
+/** A whole number of dollars in a range, or null. */
+const whole = (value: unknown, min: number, max: number) =>
+  Number.isInteger(value) && Number(value) >= min && Number(value) <= max
+    ? Number(value)
+    : null;
 
 const positive = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0;
@@ -285,6 +297,21 @@ export const exchangeHandlers = [
     return refused ? fail(400, refused) : json({ ok: true });
   }),
 
+  // Every application is approved, and nothing comes of it: the account
+  // keeps the card it has.
+  http.post('/api/exchange/apply', async ({ request }) => {
+    const { card, coin, name } = await body<{
+      card: string;
+      coin: string;
+      name: string;
+    }>(request);
+    if (!CARDS.some(({ id }) => id === card))
+      return fail(400, "That card isn't one of ours.");
+    if (!coinOf(coin)) return fail(400, "That coin isn't listed here.");
+    if (!name?.trim()) return fail(400, 'Give a name.');
+    return json({ reference: `CT-${Date.now().toString().slice(-6)}` });
+  }),
+
   http.post('/api/exchange/watch', async ({ request }) => {
     const { symbol, on } = await body<{ symbol: string; on: boolean }>(request);
     const coin = coinOf(symbol);
@@ -308,6 +335,60 @@ export const exchangeHandlers = [
   http.post('/api/exchange/card/freeze', async ({ request }) => {
     const { frozen } = await body<{ frozen: boolean }>(request);
     await store().update(data => ({ ...data, frozen: frozen === true }));
+    return json({ ok: true });
+  }),
+
+  http.post('/api/exchange/card/limits', async ({ request }) => {
+    const asked = await body<CardLimits>(request);
+    const monthly = whole(asked.monthly, 200, MOST);
+    const perPurchase = whole(asked.perPurchase, 50, MOST);
+    const cashDay = whole(asked.cashDay, 0, CASH.most);
+    if (monthly === null || perPurchase === null || cashDay === null)
+      return fail(400, 'Give each limit as a number of dollars.');
+    if (perPurchase > monthly)
+      return fail(400, "One purchase can't be over the month's limit.");
+    const limits = { monthly, perPurchase, cashDay, blocked: [] };
+    await store().update(data => ({ ...data, limits }));
+    return json({ ok: true });
+  }),
+
+  http.post('/api/exchange/card/works', async ({ request }) => {
+    const { place, on } = await body<{ place: string; on: boolean }>(request);
+    if (place !== 'online' && place !== 'abroad' && place !== 'cash')
+      return fail(400, 'The card has no switch for that.');
+    await store().update(data =>
+      place === 'cash'
+        ? {
+            ...data,
+            limits: { ...data.limits, cashDay: on === true ? CASH.start : 0 },
+          }
+        : { ...data, works: { ...data.works, [place]: on === true } }
+    );
+    return json({ ok: true });
+  }),
+
+  http.post('/api/exchange/card/replace', async ({ request }) => {
+    const asked = await body<{ reason: string; speed: string }>(request);
+    const reason = REASONS.find(({ id }) => id === asked.reason);
+    const speed = SPEEDS.find(({ id }) => id === asked.speed);
+    if (!reason) return fail(400, 'Say what happened to the card.');
+    if (!speed) return fail(400, 'Pick how the card should come.');
+    await store().update(data => {
+      const last4 = reason.newNumber
+        ? String((Number(data.last4) % 9) + 1).padStart(4, '0')
+        : data.last4;
+      return {
+        ...data,
+        last4,
+        // The old number has stopped, so there's nothing left to freeze.
+        frozen: reason.newNumber ? false : data.frozen,
+        replacement: {
+          last4,
+          arrives: speed.id === 'post' ? '5 to 7 days' : '2 days',
+          isNewNumber: reason.newNumber,
+        },
+      };
+    });
     return json({ ok: true });
   }),
 

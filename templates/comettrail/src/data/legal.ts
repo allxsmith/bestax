@@ -64,7 +64,7 @@ export const LEGAL: LegalPage[] = [
     path: '/legal/card',
     tab: 'Card',
     title: 'Card terms',
-    lead: 'Terms for a card that is only a drawing. Nobody can apply for one that works.',
+    lead: 'Terms for cards that are only drawings. Nobody can apply for one that works.',
     sections: [
       [
         'What it spends',
@@ -72,12 +72,15 @@ export const LEGAL: LegalPage[] = [
       ],
       [
         'What it pays back',
-        '2% of each invented purchase, in the coin you pick, at that day’s invented price. A new pick counts from the next purchase on.',
+        'A share of each invented purchase, in the coin you pick, at that day’s invented price: 2% on the Comettrail card, and what Compare the cards says for the other two. A new pick counts from the next purchase on.',
       ],
-      ['What it costs', 'Nothing: no yearly fee, and no charge to freeze it.'],
+      [
+        'What it costs',
+        'Nothing for the Comettrail card and Short Tail, and 6 demo dollars a month for Long Tail. Freezing or replacing one is free.',
+      ],
       [
         'If you lose it',
-        'Freeze it on the Card page. A frozen card stays frozen until you turn the switch off.',
+        'Freeze it on the Card page. A frozen card stays frozen until you turn the switch off. Replace the card gives you one with a new number.',
       ],
     ],
   },
