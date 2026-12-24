@@ -4,7 +4,6 @@ import {
   Paragraph,
   Span,
   Strong,
-  Tag,
   type DataTableColumn,
 } from '@allxsmith/bestax-bulma';
 import {
@@ -14,6 +13,7 @@ import {
   formatAge,
   formatMoment,
 } from '../blocks/dashboard-shell';
+import { PaleTag } from '../blocks/pale-tones';
 import { incidentRows, type IncidentRow } from '../data/uptime.ts';
 import { rowProps, type RowId } from '../rows.ts';
 import { useUptime } from '../useUptime.tsx';
@@ -58,9 +58,9 @@ const COLUMNS: DataTableColumn<IncidentRow>[] = [
     sortDescFirst: true,
     cell: row =>
       row.isOn ? (
-        <Tag color="danger" isLight isRounded>
+        <PaleTag color="danger" isRounded>
           On for {formatAge(row.minutes)}
-        </Tag>
+        </PaleTag>
       ) : (
         formatAge(row.minutes)
       ),
