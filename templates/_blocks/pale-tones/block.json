@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Pale tones",
+  "description": "A tag and a notice in a color's pale tint that turn to a dark tint on a dark page, where isLight alone stays pale.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
