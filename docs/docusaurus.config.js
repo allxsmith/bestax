@@ -150,8 +150,9 @@ const config = {
     './plugins/templates.js',
     [
       // docusaurus-plugin-llms, which takes these options, followed by a note
-      // in what it writes on the live examples' site images.
-      './plugins/llms-site-images.js',
+      // in what it writes on the live examples' site images, and the
+      // templates' section of llms.txt.
+      './plugins/llms.js',
       {
         // Generate both the curated index (/llms.txt) and the full
         // concatenated docs (/llms-full.txt) at build time, per llmstxt.org.

@@ -21,7 +21,7 @@ import {
 import { Field } from './Field';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 
 /** Valid sizes for the Numberinput component. */
 export type NumberinputSize = 'small' | 'medium' | 'large';
@@ -117,7 +117,10 @@ export interface NumberinputProps
   size?: NumberinputSize | undefined;
   /** Color variant for buttons. */
   color?: NumberinputColor | undefined;
-  /** Color of the input field itself. */
+  /**
+   * Color of the input field itself. With a `message`, `danger` also marks the
+   * input `aria-invalid`. The buttons' `color` counts there only without this.
+   */
   inputColor?: NumberinputInputColor;
   /** Position of +/- buttons. */
   controlsPosition?: NumberinputControlsPosition;
@@ -585,8 +588,9 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
 
     // A bare plusminus Numberinput renders no message, so it describes
     // nothing with one either.
+    const shownMessage = isStepper || !effectiveBare ? message : undefined;
     const { messageEl, describedBy } = useFieldMessage(
-      isStepper || !effectiveBare ? message : undefined,
+      shownMessage,
       messageColor,
       props['aria-describedby']
     );
@@ -633,6 +637,13 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
           // After the spread: an undefined `id` key in rest would wipe it.
           id={controlId}
           aria-describedby={describedBy}
+          // `color` is the buttons', so the field's own color comes first.
+          aria-invalid={fieldInvalid(
+            shownMessage,
+            inputColor || color,
+            messageColor,
+            props['aria-invalid']
+          )}
           // After the spread, so a draft ends on Enter or when the field is
           // left, before a form or a caller's own handler reads it. A
           // caller's `onKeyDown` still takes the place of the arrow keys'.

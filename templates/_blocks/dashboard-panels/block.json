@@ -2,7 +2,7 @@
   "$schema": "../../block.schema.json",
   "title": "Dashboard panels",
   "description": "What a dashboard's panels hold: a figure with its trend, a gauge, a time series, bar gauges, a heat grid, logs and alerts, and their empty states.",
-  "blocks": ["chart-panel", "dashboard-shell"],
+  "blocks": ["chart-panel", "dashboard-shell", "pale-tones"],
   "dependencies": {
     "@allxsmith/bestax-bulma": "^5.87.0",
     "@allxsmith/bestax-charts": "^1.8.0",

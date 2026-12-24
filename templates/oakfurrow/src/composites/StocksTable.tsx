@@ -2,6 +2,8 @@
 import { Link } from 'react-router';
 import {
   Block,
+  Button,
+  Icon,
   Paragraph,
   Table,
   Tbody,
@@ -26,6 +28,7 @@ export function StocksTable({
   stocks,
   label,
   empty,
+  onRemove,
 }: {
   /** The card's heading and its icon, where the page's own isn't enough. */
   title?: string;
@@ -34,6 +37,8 @@ export function StocksTable({
   label: string;
   /** What to say when there are none. */
   empty: string;
+  /** Gives each row a button that takes the stock out. */
+  onRemove?: (stock: Stock) => void;
 }) {
   const { tick } = useLive();
   if (!stocks.length) {
@@ -72,6 +77,11 @@ export function StocksTable({
             <Th scope="col" textAlign="right" displayMobile="none">
               Market cap
             </Th>
+            {onRemove && (
+              <Th scope="col">
+                <Span visibility="sr-only">Remove</Span>
+              </Th>
+            )}
           </Tr>
         </Thead>
         <Tbody>
@@ -82,7 +92,7 @@ export function StocksTable({
               <Tr key={stock.symbol}>
                 <Th scope="row">
                   <Link to={`/app/stocks/${stock.symbol}`}>
-                    <StockName stock={stock} />
+                    <StockName stock={stock} isTight={!!onRemove} />
                   </Link>
                 </Th>
                 <Td isVcentered displayMobile="none">
@@ -118,6 +128,17 @@ export function StocksTable({
                 <Td isVcentered textAlign="right" displayMobile="none">
                   <Span textColor="grey">{stock.cap}</Span>
                 </Td>
+                {onRemove && (
+                  <Td isVcentered textAlign="right">
+                    <Button
+                      size="small"
+                      aria-label={`Remove ${stock.name}`}
+                      onClick={() => onRemove(stock)}
+                    >
+                      <Icon name="xmark" />
+                    </Button>
+                  </Td>
+                )}
               </Tr>
             );
           })}

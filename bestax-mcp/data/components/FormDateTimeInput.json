@@ -228,7 +228,7 @@
           "name": "message",
           "type": "React.ReactNode",
           "default": null,
-          "description": "Help or validation text under the input. It describes the input through `aria-describedby`; inline, with no input, it describes the picker's group when something names it.",
+          "description": "Help or validation text under the input. It describes the input through `aria-describedby`; inline, with no input, it describes the picker's group when something names it. With `color=\"danger\"`, or `messageColor=\"danger\"` and no `color`, it's an error, so the input is also marked `aria-invalid`. Inline there's nothing to mark. Pass `aria-invalid={false}` for a red field that isn't invalid.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -264,7 +264,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and an empty field's day is picked at midnight. Where that is earlier than `min` on the day `min` falls on, the pick takes `min`'s own time instead. One later than `max` isn't picked.",
+          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and an empty field's day is picked at midnight. Where that is earlier than `min` on the day `min` falls on, the pick takes `min`'s own time instead. One later than `max` isn't picked. Typing with a token `format` commits on each key, so a year arrives digit by digit, and in an empty field the parts not typed yet are the clock's now: a date typed halfway and left is a whole value.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -400,6 +400,15 @@
           "type": "boolean",
           "default": "false",
           "description": "Off by default — users typically tweak both halves before committing.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "presets",
+          "type": "PickerPreset<Date | null>[]",
+          "default": null,
+          "description": "Ready-made dates and times to pick from a list of buttons, such as \"Tomorrow at 9\". Each is picked with its own time of day, as given: it goes through `onChange` and follows `closeOnSelect`. `null` clears the field. One outside `min` and `max`, on a disabled day or at a time `unselectableTimes` rules out is disabled. They sit in the popover, or beside an `inline` picker, and above it on a narrow screen, so a native input (`mobileNative`) has none. Give `value` a function for a time that moves, so it's worked out on the click.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -799,6 +808,34 @@
               "required": false
             },
             {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
+              "required": false
+            },
+            {
               "name": "hours",
               "type": "string",
               "default": null,
@@ -922,6 +959,13 @@
               "type": "string",
               "default": null,
               "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseDateTimeRange",
+              "type": "string",
+              "default": null,
+              "description": "Date and time range picking: names the launcher and the popover.",
               "required": false
             },
             {

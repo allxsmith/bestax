@@ -10,8 +10,8 @@ import {
   Icon,
   Section,
   Span,
-  Tag,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import {
   BrandMark,
   Callout,
@@ -105,11 +105,7 @@ export default function App() {
                   title="Payroll, Calder Street Design"
                   detail="Income · Yesterday"
                   amount={money(2650, { sign: true })}
-                  tag={
-                    <Tag color="success" isLight>
-                      Paid
-                    </Tag>
-                  }
+                  tag={<PaleTag color="success">Paid</PaleTag>}
                 />
               </Box>
             </Column>

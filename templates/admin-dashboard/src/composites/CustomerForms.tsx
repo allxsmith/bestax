@@ -6,11 +6,11 @@ import {
   Buttons,
   Input,
   Modal,
-  Notification,
   RadioCard,
   Radios,
   Select,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from '../blocks/pale-tones';
 import { adminApi, money, type Plan } from '../api';
 import { PLAN_PRICE, PLANS, SEAT_LIMIT } from '../data/seed';
 import { errorMessage } from '../blocks/auth-kit';
@@ -79,9 +79,9 @@ export function AddCustomer({
     >
       <form id="add-customer" key={opening} onSubmit={submit}>
         {error && (
-          <Notification color="danger" isLight role="alert">
+          <PaleNotice color="danger" role="alert">
             {error}
-          </Notification>
+          </PaleNotice>
         )}
         <Input
           label="Workspace name"
@@ -168,9 +168,9 @@ export function PlanPicker({
       }
     >
       {problem && (
-        <Notification color="danger" isLight role="alert">
+        <PaleNotice color="danger" role="alert">
           {problem}
-        </Notification>
+        </PaleNotice>
       )}
       <Radios
         label="Plan"

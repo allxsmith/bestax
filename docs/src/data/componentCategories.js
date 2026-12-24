@@ -191,7 +191,15 @@ const categories = [
         name: 'FormDateRangeInput',
         link: '/docs/api/forms/formdaterangeinput',
       },
+      {
+        name: 'FormMultiDateInput',
+        link: '/docs/api/forms/formmultidateinput',
+      },
       { name: 'FormTimeInput', link: '/docs/api/forms/formtimeinput' },
+      {
+        name: 'FormTimeRangeInput',
+        link: '/docs/api/forms/formtimerangeinput',
+      },
       { name: 'FormDateTimeInput', link: '/docs/api/forms/formdatetimeinput' },
       { name: 'FormTimeGrid', link: '/docs/api/forms/formtimegrid' },
       { name: 'FormColorInput', link: '/docs/api/forms/formcolorinput' },

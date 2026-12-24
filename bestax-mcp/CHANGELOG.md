@@ -1,3 +1,81 @@
+## [1.21.12](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.11...bestax-mcp@1.21.12) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** compare a picker's dates by what changed before turning to them ([fea25ee](https://github.com/allxsmith/bestax/commit/fea25eefda719ae93695f8511925db11ed9a36c5))
+* **bulma-ui:** turn a date picker's calendar only once the user has left it ([54e955a](https://github.com/allxsmith/bestax/commit/54e955af07d16e657ef8be44dc98f8722eb72ce3))
+* **bulma-ui:** turn the date pickers to a value that changes from outside ([b94725c](https://github.com/allxsmith/bestax/commit/b94725c3d76772cb1dd9659f323d3c78b86953e3))
+* **bulma-ui:** turn the range pickers to a range that changes from outside ([549636a](https://github.com/allxsmith/bestax/commit/549636ac1da403d10527acddca8acb1aa3562ceb))
+
+## [1.21.11](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.10...bestax-mcp@1.21.11) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ask DateTimeRangeInput's wheels about times on each end's own date ([62e3be9](https://github.com/allxsmith/bestax/commit/62e3be90e9ffe0398c59a7f53d5cf66bcde62979)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** bring a cleared end back after a turn of several steps ([29852e1](https://github.com/allxsmith/bestax/commit/29852e13b1b3577350a5b6344072591ae5d38971))
+* **bulma-ui:** give DateTimeRangeInput's several months their own width ([9f5941d](https://github.com/allxsmith/bestax/commit/9f5941d87e1179b9fffef2228a2c324d0531ee56)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** hold DateTimeRangeInput's wheels to the days the caller allows ([e5c6255](https://github.com/allxsmith/bestax/commit/e5c6255367a2ad1cce1e402a1300352d84298c1c)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** leave granularity out of DateTimeRangeInput's props ([eb068b8](https://github.com/allxsmith/bestax/commit/eb068b84444c5a5026904090943eb5fcc7a25880)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** post nothing from a disabled DateTimeRangeInput ([c2f7c21](https://github.com/allxsmith/bestax/commit/c2f7c21cc2c1cee9b6edf2cdf2638fb954d8f278)), closes [#2921](https://github.com/allxsmith/bestax/issues/2921) [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
+
+### Features
+
+* **bulma-ui:** add DateTimeRangeInput ([7fe5c8b](https://github.com/allxsmith/bestax/commit/7fe5c8b50740adc93b31853f9d0a21bf0620e6d4)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
+## [1.21.10](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.9...bestax-mcp@1.21.10) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** have a preset replace a half-picked range, typed text and an open year list ([43f5b14](https://github.com/allxsmith/bestax/commit/43f5b142f6d772d3380c1460d7246bf6a29c8557))
+* **bulma-ui:** keep Escape, seeded text, the year list and disabled days right around presets ([91221c5](https://github.com/allxsmith/bestax/commit/91221c51883c0c82957472a309303a21fbe20929))
+* **bulma-ui:** keep focus on a preset, and judge a DateTimeInput preset as its calendar does ([81bc95f](https://github.com/allxsmith/bestax/commit/81bc95f856609d3f6a7385d98fc6f01997d5a1fb))
+* **bulma-ui:** keep the year list in place when it already holds a preset's year ([c66420d](https://github.com/allxsmith/bestax/commit/c66420d7df1a9e2558dc9f6084090094c1729ee2))
+* **bulma-ui:** list a far preset's year, and rule out half a range on Calendar ([2628c93](https://github.com/allxsmith/bestax/commit/2628c93db8ca5a410975b875b810479c1c52ecea))
+
+
+### Features
+
+* **bulma-ui:** cap EventCalendar's height and open it at a chosen time ([8511671](https://github.com/allxsmith/bestax/commit/8511671d08bb6b65c0465d81ef77c0ee4f28f12d)), closes [#2980](https://github.com/allxsmith/bestax/issues/2980)
+* **bulma-ui:** offer ready-made values beside a picker's calendar with presets ([cbb4d1a](https://github.com/allxsmith/bestax/commit/cbb4d1afa4c5e2f1748ec915e21925cb59952654))
+
+## [1.21.9](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.8...bestax-mcp@1.21.9) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** leave a Rate's icon color out of what marks it invalid ([b58c612](https://github.com/allxsmith/bestax/commit/b58c612382e604c52a2ce786aae27d33e75fde54)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+
+
+### Features
+
+* **bulma-ui:** announce a red form control with a message as invalid ([471f31e](https://github.com/allxsmith/bestax/commit/471f31eaa4738abf3743162a93958c8a46cf71d8)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+* **bulma-ui:** announce a red MultiDateInput with a message as invalid ([98d7bdd](https://github.com/allxsmith/bestax/commit/98d7bdd05c97eb7ba6a6edd75b08a957807b63af)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+
+## [1.21.8](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.7...bestax-mcp@1.21.8) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** compare a Taginput's tags through their nested values on a reset ([4a77544](https://github.com/allxsmith/bestax/commit/4a77544b496d68261e6d3a81898696ce6c77678c))
+* **bulma-ui:** count two Dates at one moment as the same tag value on a reset ([8cee5a0](https://github.com/allxsmith/bestax/commit/8cee5a0d788e4729dbf9b423eca5d832cb757fec))
+* **bulma-ui:** forget a typed day when the form resets ([911a551](https://github.com/allxsmith/bestax/commit/911a551a025e0b0f21b4790092bb34811e681581)), closes [#3094](https://github.com/allxsmith/bestax/issues/3094)
+* **bulma-ui:** keep a held key and a clock's time out of picking several dates ([abd76dc](https://github.com/allxsmith/bestax/commit/abd76dcabdd19236796afc3a3abc7d01f3651d74))
+* **bulma-ui:** keep a leap day typed before its year in the date pickers ([94ad301](https://github.com/allxsmith/bestax/commit/94ad30157db77019c0c108fbee764460dfa28d50)), closes [#3094](https://github.com/allxsmith/bestax/issues/3094)
+* **bulma-ui:** let MultiDateInput pick today with a min of now ([9fd352b](https://github.com/allxsmith/bestax/commit/9fd352b1a953ddeb4e515d01efe4a5f1422fdea8))
+* **bulma-ui:** put a control that keeps its own value back on a form reset ([bd05707](https://github.com/allxsmith/bestax/commit/bd0570715a594041ec13660c066248f59566d600)), closes [#2920](https://github.com/allxsmith/bestax/issues/2920)
+* **bulma-ui:** put a TimeRangeInput back on a form reset ([5191d4a](https://github.com/allxsmith/bestax/commit/5191d4ac7f54a62c86812501d110bd03661c96ac))
+* **bulma-ui:** tighten what a form reset drops, compares and reports ([00340e0](https://github.com/allxsmith/bestax/commit/00340e01d09fb2febd3dbd3aa4c4f3a16373c7cb))
+
+
+### Features
+
+* **bulma-ui:** pick several dates with MultiDateInput and Calendar's multiple mode ([83c4e30](https://github.com/allxsmith/bestax/commit/83c4e30d07768c0d03510a89a2109f58315f316f))
+* **bulma-ui:** put a MultiDateInput back on a form reset ([b65a4ac](https://github.com/allxsmith/bestax/commit/b65a4ac7339c78809022ff176b2cb7438b4d3dc0))
+
 ## [1.21.7](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.6...bestax-mcp@1.21.7) (2026-12-24)
 
 

@@ -217,6 +217,21 @@ export function describeBoundControl(c: BoundControlCase) {
       expect(find('Field')).toHaveAccessibleDescription('Some help');
     });
 
+    // The control marks itself for a red `message` (#2917), and with no error
+    // in the form the red is only the caller's look.
+    it.each(['color', 'messageColor'])(
+      "isn't marked invalid by the caller's own red %s while the field has no error",
+      color => {
+        const { container } = render(
+          <Host field={c.sample}>
+            {() => one({ [color]: 'danger', message: 'Some help' })}
+          </Host>
+        );
+        expect(screen.getByText('Some help')).toBeInTheDocument();
+        expect(container.querySelector('[aria-invalid="true"]')).toBeNull();
+      }
+    );
+
     it('takes focus on a failed submit when it is the first invalid field', async () => {
       const user = userEvent.setup();
       render(

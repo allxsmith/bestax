@@ -110,7 +110,11 @@ export interface TimeInputBaseProps
    * value. A `value` you hold is left as it is, and `onChange` isn't called.
    */
   defaultValue?: Date | null | undefined;
-  /** Fired when the value changes. */
+  /**
+   * Fired when the value changes. Typing with a token `format` commits on
+   * each key, and in an empty field it starts from noon today: hours typed
+   * and left are a whole value, on the hour.
+   */
   onChange?: ((d: Date | null) => void) | undefined;
   /** Fired when the popover opens. */
   onOpen?: () => void;

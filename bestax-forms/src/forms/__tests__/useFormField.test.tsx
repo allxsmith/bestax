@@ -82,6 +82,46 @@ describe('useFormField, through a bound control', () => {
     expect(screen.getByText('For the receipt')).toHaveClass('is-info');
   });
 
+  it("doesn't let the caller's own red mark a valid field invalid", async () => {
+    render(
+      <Host>
+        <FormInput
+          name="email"
+          label="Email"
+          message="Can't be changed later"
+          color="danger"
+        />
+        <FormInput
+          name="email"
+          label="Again"
+          message="Can't be changed later"
+          messageColor="danger"
+          aria-invalid="true"
+        />
+        <FormNumberinput
+          name="seats"
+          label="Seats"
+          message="Non-refundable"
+          inputColor="danger"
+        />
+      </Host>
+    );
+    const input = screen.getByLabelText('Email');
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    // The caller's own still wins.
+    expect(screen.getByLabelText('Again')).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+    expect(screen.getByLabelText('Seats')).toHaveAttribute(
+      'aria-invalid',
+      'false'
+    );
+    // An error still marks it.
+    await userEvent.type(input, 'no');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it("runs the caller's onChange and onBlur before the form's", async () => {
     const order: string[] = [];
     const onChange = vi.fn((event: React.ChangeEvent<HTMLInputElement>) => {

@@ -9,7 +9,7 @@ import { flushSync } from 'react-dom';
 import { useClientLayoutEffect } from '../../helpers/useClientLayoutEffect';
 import { useLatestRef } from '../../helpers/useLatestRef';
 import { DateFormatOption } from './formatters';
-import { isWithin, makeDate } from './dateUtils';
+import { isSameDay, isWithin, makeDate } from './dateUtils';
 import {
   buildSegmentMap,
   incrementSegmentValue,
@@ -200,6 +200,16 @@ export function useSegmentedEntry(
   // True immediately after a full segment auto-advances, so typing the
   // literal separator right behind it doesn't skip the next segment (#3157).
   const justAutoAdvancedRef = useRef(false);
+  // The day last typed, and the date it was committed as, which a short month
+  // clamps. A month or year typed next clamps the typed day afresh, so a 29th
+  // of February typed before its leap year is still the 29th (#3094). It
+  // holds only while the picker is on that date, or on the one the month or
+  // year was typed `from`, where an owner turned that down, as it may a year
+  // not finished yet. An arrow step, a whole value, a form reset or leaving
+  // the field forgets it.
+  const typedDayRef = useRef<{ day: number; on: Date; from?: Date } | null>(
+    null
+  );
   // The text focus seeded an empty picker with, until the user edits it or
   // leaves.
   const seedRef = useRef<string | null>(null);
@@ -261,14 +271,15 @@ export function useSegmentedEntry(
 
   // Apply a segment-driven date update: commit through the host pipeline (so
   // onChange / controlled mode keep working) and re-render the text so the
-  // active selection range stays valid.
+  // active selection range stays valid. Returns whether the date was allowed.
   const applyDateFromSegment = useCallback(
-    (next: Date) => {
-      if (!isAllowed(next)) return;
+    (next: Date): boolean => {
+      if (!isAllowed(next)) return false;
       commitValue(next);
       const shown = formatFn(next, format, locale);
       submittedRef.current = shown;
       setText(shown);
+      return true;
     },
     [commitValue, isAllowed, formatFn, format, locale, setText]
   );
@@ -345,6 +356,7 @@ export function useSegmentedEntry(
       }
       if (!isAllowed(next)) return false;
       typedDigitsRef.current = '';
+      typedDayRef.current = null;
       justAutoAdvancedRef.current = false;
       seedRef.current = null;
       const shown = formatFn(next, format, locale);
@@ -530,6 +542,7 @@ export function useSegmentedEntry(
       // into the popover panel — that fires this blur even though the user is
       // still in the same picker. Only tear down segment state and re-parse
       // when focus has truly left the picker's container.
+      typedDayRef.current = null;
       const nextFocus = e.relatedTarget as HTMLElement | null;
       const stayingInPicker =
         nextFocus !== null &&
@@ -549,6 +562,7 @@ export function useSegmentedEntry(
 
   const dropTyped = useCallback(() => {
     typedDigitsRef.current = '';
+    typedDayRef.current = null;
     justAutoAdvancedRef.current = false;
   }, []);
 
@@ -664,6 +678,7 @@ export function useSegmentedEntry(
               return;
             }
             typedDigitsRef.current = '';
+            typedDayRef.current = null;
             justAutoAdvancedRef.current = false;
             applyDateFromSegment(
               incrementSegmentValue(
@@ -747,14 +762,38 @@ export function useSegmentedEntry(
               justAutoAdvancedRef.current = false;
               const nextBuffer = typedDigitsRef.current + e.key;
               typedDigitsRef.current = nextBuffer;
-              const { date, advance } = setSegmentValue(
+              const kept = typedDayRef.current;
+              const ofDay = seg.kind === 'day';
+              const holds =
+                !!kept &&
+                (isSameDay(kept.on, base) ||
+                  (!!kept.from && isSameDay(kept.from, base)));
+              const typedDay = ofDay
+                ? parseInt(nextBuffer, 10) || undefined
+                : holds
+                  ? kept.day
+                  : undefined;
+              const edited = setSegmentValue(
                 seg,
                 base,
                 nextBuffer,
-                isPm
+                isPm,
+                typedDay
               );
+              const { advance } = edited;
+              // Where the picker doesn't allow the typed day, the clamped one
+              // stands, rather than the edit being dropped.
+              const date = isAllowed(edited.date)
+                ? edited.date
+                : setSegmentValue(seg, base, nextBuffer, isPm).date;
               if (!advance && isUnfinishedBlocked?.(date)) return;
-              applyDateFromSegment(date);
+              // A day the picker refuses doesn't leave an older one typed.
+              if (ofDay) typedDayRef.current = null;
+              if (applyDateFromSegment(date)) {
+                typedDayRef.current = typedDay
+                  ? { day: typedDay, on: date, from: ofDay ? undefined : base }
+                  : null;
+              }
               if (advance) {
                 typedDigitsRef.current = '';
                 moveSegment(1);

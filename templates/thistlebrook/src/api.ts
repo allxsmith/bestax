@@ -14,6 +14,9 @@ import type {
   TravelNotice,
 } from './data/seed';
 import type { NextPayment } from './data/autopay';
+import type { AccountId, Bill, Coming, Entry, Move, Payee } from './data/moves';
+import type { AlertId, AlertRules, Notice, Way } from './data/alerts';
+import type { Budget } from './data/plans';
 
 export type {
   AutopayState,
@@ -25,6 +28,7 @@ export type {
   Replacement,
   TravelNotice,
 };
+export type { AccountId, Bill };
 
 /** The card as a page shows it: what's kept, and the figures beside it. */
 export interface Card extends BankState {
@@ -51,6 +55,35 @@ export interface Account {
   trend: number[];
 }
 
+/** A category's budget this month, and how it stands. */
+export interface BudgetLine extends Budget {
+  name: string;
+  icon: string;
+  spent: number;
+  /** What a full month came to lately, on average. */
+  usual: number;
+  status: 'fine' | 'near' | 'over';
+}
+
+export interface BudgetsData {
+  /** The month's name, the days left, and the share of it that's gone. */
+  month: string;
+  daysLeft: number;
+  gone: number;
+  budgets: BudgetLine[];
+  /** The categories without a budget. */
+  free: Pick<BudgetLine, 'id' | 'name' | 'icon' | 'usual'>[];
+  /** What the budgets' categories came to each month, this one last. */
+  months: { month: string; spent: number }[];
+  /** The alert for one that's nearly gone: its percent, and if it's on. */
+  alert: { at: number; on: boolean };
+}
+
+export interface AlertsData {
+  rules: AlertRules;
+  notices: Notice[];
+}
+
 export interface Overview {
   accounts: Account[];
   card: Card;
@@ -62,15 +95,15 @@ export interface Overview {
     days: string[];
     weeks: string[];
   };
-  budgets: {
-    id: CategoryId;
-    name: string;
-    icon: string;
-    spent: number;
-    limit: number;
-  }[];
+  budgets: BudgetLine[];
   activity: Payment[];
-  upcoming: { date: string; title: string; amount: number; tag: string }[];
+  upcoming: {
+    id: string;
+    date: string;
+    title: string;
+    amount: number;
+    tag: string;
+  }[];
 }
 
 export interface CardsData {
@@ -133,14 +166,61 @@ export interface Layout {
   cards: number;
   frozen: boolean;
   payees: { id: string; title: string }[];
-  notices: {
+  notices: Notice[];
+}
+
+/** One of the bank's two accounts, as a form offers it. */
+export interface AccountChoice {
+  id: AccountId;
+  name: string;
+  last4: string;
+  balance: number;
+}
+
+export interface AccountData extends AccountChoice {
+  /** What it pays a year, for savings. */
+  apy: number | null;
+  /** In and out since the month began. */
+  cameIn: number;
+  wentOut: number;
+  /** What leaves before the next payday, if anything does. */
+  leaving: { amount: number; by: string } | null;
+  days: { day: string; balance: number }[];
+  /** Newest first, each with the balance it left. */
+  entries: (Entry & { balance: number })[];
+}
+
+export type NewMove = Omit<Move, 'id'> & { kind: 'account' | 'payee' };
+
+export interface MoveData {
+  accounts: AccountChoice[];
+  payees: Payee[];
+  coming: (Coming & { every: Move['every'] })[];
+  sent: {
     id: string;
+    date: string;
+    title: string;
     icon: string;
-    color: 'primary' | 'info' | 'success' | 'warning' | 'danger';
-    text: string;
-    when: string;
-    unread?: boolean;
+    amount: number;
+    note: string;
   }[];
+}
+
+/** A payment to a biller, on its day. */
+export interface BillPayment {
+  id: string;
+  date: string;
+  title: string;
+  amount: number;
+}
+
+export interface BillsData {
+  /** The demo's today, YYYY-MM-DD. */
+  today: string;
+  accounts: AccountChoice[];
+  bills: Bill[];
+  paid: BillPayment[];
+  scheduled: (BillPayment & { biller: string })[];
 }
 
 export type Decision = 'approved' | 'review' | 'declined';
@@ -185,6 +265,42 @@ export const bankApi = {
     post<{ autopay: AutopayState }>('/api/bank/autopay', autopay),
   addDebit: (card: { number: string; expiry: string; code: string }) =>
     post<{ autopay: AutopayState }>('/api/bank/autopay/debit-card', card),
+  account: (id: AccountId) => get<AccountData>(`/api/bank/accounts/${id}`),
+  moves: () => get<MoveData>('/api/bank/moves'),
+  move: (move: NewMove) => post<{ move: Move }>('/api/bank/moves', move),
+  cancelMove: (id: string) =>
+    post<{ ok: true }>('/api/bank/moves/cancel', { id }),
+  /** Someone new to pay, which asks for a fresh check first. */
+  addPayee: (payee: { name: string; number: string }) =>
+    post<{ payee: Payee }>('/api/bank/payees', payee),
+  bills: () => get<BillsData>('/api/bank/bills'),
+  payBill: (payment: {
+    id: string;
+    from: AccountId;
+    amount: number;
+    date: string;
+    /** Whether the biller is on autopay after this. */
+    autopay: boolean;
+  }) => post<{ move: Move }>('/api/bank/bills/pay', payment),
+  setBillAutopay: (id: string, on: boolean) =>
+    post<{ ok: true }>('/api/bank/bills/autopay', { id, on }),
+  addBiller: (biller: {
+    name: string;
+    number: string;
+    amount: number;
+    due: string;
+  }) => post<{ biller: string }>('/api/bank/billers', biller),
+  budgets: () => get<BudgetsData>('/api/bank/budgets'),
+  setBudget: (budget: Budget) =>
+    post<{ ok: true }>('/api/bank/budgets', budget),
+  removeBudget: (id: CategoryId) =>
+    post<{ ok: true }>('/api/bank/budgets/remove', { id }),
+  alerts: () => get<AlertsData>('/api/bank/alerts'),
+  setAlertWay: (change: { id: AlertId; way: Way; on: boolean }) =>
+    post<{ ok: true }>('/api/bank/alerts/way', change),
+  setAlertFigure: (change: { id: AlertId; at: number }) =>
+    post<{ ok: true }>('/api/bank/alerts/figure', change),
+  markRead: () => post<{ ok: true }>('/api/bank/alerts/read'),
   /** The application's mock decision, from the income it gives. */
   decide: (application: { name: string; income: number }) =>
     post<Application>('/api/bank/applications', application),

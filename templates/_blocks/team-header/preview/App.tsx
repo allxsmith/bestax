@@ -6,6 +6,7 @@ import {
   Section,
   Tag,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import { LeagueProvider, type LeagueTeam } from './blocks/league-kit';
 import { TeamHeader } from './blocks/team-header';
 
@@ -61,12 +62,8 @@ export default function App() {
             tags={
               <>
                 <Tag>Millwheel Division</Tag>
-                <Tag color="warning" isLight>
-                  Division winner
-                </Tag>
-                <Tag color="primary" isLight>
-                  Seed M1
-                </Tag>
+                <PaleTag color="warning">Division winner</PaleTag>
+                <PaleTag color="primary">Seed M1</PaleTag>
               </>
             }
             next={{

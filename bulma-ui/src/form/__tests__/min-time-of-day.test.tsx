@@ -99,6 +99,17 @@ describe('Calendar', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(dec(16));
   });
 
+  it('adds today to several days', () => {
+    const onChange = vi.fn();
+    render(
+      <Calendar selectionMode="multiple" min={new Date()} onChange={onChange} />
+    );
+    fireEvent.click(cell(18));
+    fireEvent.click(cell(15));
+    fireEvent.click(cell(16));
+    expect(onChange).toHaveBeenLastCalledWith([dec(16), dec(18)]);
+  });
+
   it('starts and ends a range on today', () => {
     const onChange = vi.fn();
     render(

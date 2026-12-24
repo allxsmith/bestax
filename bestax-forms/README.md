@@ -77,7 +77,9 @@ function Signup() {
   [`FormRate`](https://bestax.io/docs/api/forms/formrate)
 - **Dates and times:** [`FormDateInput`](https://bestax.io/docs/api/forms/formdateinput),
   [`FormDateRangeInput`](https://bestax.io/docs/api/forms/formdaterangeinput),
+  [`FormMultiDateInput`](https://bestax.io/docs/api/forms/formmultidateinput),
   [`FormTimeInput`](https://bestax.io/docs/api/forms/formtimeinput),
+  [`FormTimeRangeInput`](https://bestax.io/docs/api/forms/formtimerangeinput),
   [`FormDateTimeInput`](https://bestax.io/docs/api/forms/formdatetimeinput),
   [`FormTimeGrid`](https://bestax.io/docs/api/forms/formtimegrid)
 - **Colors, tags and files:** [`FormColorInput`](https://bestax.io/docs/api/forms/formcolorinput),

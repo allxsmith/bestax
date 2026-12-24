@@ -146,7 +146,7 @@ A timed event ends just before its `end`, so one that ends at midnight isn't dra
 
 `minTime` and `maxTime` set the hours the week and day views show, written `"HH:mm"` as a native time input writes them. `slotMinutes` is the length of a slot, the lines the grid draws. `hourFormat="12"` writes times on a 12-hour clock. An event that starts before `minTime` or ends after `maxTime` is cut off at the edge.
 
-The time grid has no scrolling of its own: it's as tall as its slots, and the page scrolls. Narrow the hours to make it shorter.
+With no `maxHeight` the time grid is as tall as its slots, and the page scrolls. Narrow the hours to make it shorter, or cap its height as below to keep them all.
 
 ```tsx live
 <EventCalendar
@@ -174,6 +174,53 @@ The time grid has no scrolling of its own: it's as tall as its slots, and the pa
   ]}
 />
 ```
+
+---
+
+### Scrolling Inside the Calendar
+
+`maxHeight` caps the week and day views, below the calendar's header. Past it the hours scroll inside the calendar, while the day heads and the all-day row stay in view above them. A number is pixels, and a string is any CSS length. `scrollToTime` is the time to open at, written as `minTime` is. Unlike `minTime` it hides nothing: scroll up for the hours before it.
+
+```tsx live
+<EventCalendar
+  aria-label="The whole day"
+  defaultView="week"
+  defaultDate={new Date(2026, 9, 14)}
+  maxHeight={420}
+  scrollToTime="08:00"
+  events={[
+    {
+      id: 1,
+      title: 'Conference',
+      start: new Date(2026, 9, 12),
+      end: new Date(2026, 9, 16),
+      allDay: true,
+      color: 'info',
+    },
+    {
+      id: 2,
+      title: 'Night deploy',
+      start: new Date(2026, 9, 14, 2),
+      end: new Date(2026, 9, 14, 4),
+      color: 'danger',
+    },
+    {
+      id: 3,
+      title: 'Workshop',
+      start: new Date(2026, 9, 13, 11),
+      end: new Date(2026, 9, 13, 13),
+      color: 'warning',
+    },
+  ]}
+  onEventClick={() => {}}
+/>
+```
+
+- `scrollToTime` does nothing without `maxHeight`, and neither changes the month view.
+- The views scroll to `scrollToTime` as they open, and when the view changes between the week and the day. Moving to another week or day keeps your place, so you can compare the same hours. Changing `scrollToTime` later doesn't move the view.
+- A `scrollToTime` outside `minTime` and `maxTime` opens at the nearest time on show.
+- For a cap that comes and goes, such as none on a phone, pass `maxHeight="none"` rather than leaving it unset: `maxHeight={isPhone ? 'none' : 420}`. Going between a height and unset builds the view again, and focus in it is lost.
+- An all-day row with so many events that it would leave the hours less than half of the height scrolls away with them. The day heads always stay.
 
 ---
 
@@ -438,6 +485,7 @@ On a server render, today's mark and the current-time line are left out and arri
 - A "more" button is named by its count and its day, and opens that day in the day view. Focus moves with it: to the day's slot when the slots take focus, and to the view itself otherwise.
 - An event on several weeks, or on two days of the time grid, is drawn in pieces, and each piece is a button with the event's whole name.
 - With `onSlotClick`, the time grid's slots are a second `role="grid"`, named "Time slots", with one slot in the tab order. The arrow keys move by a slot or a day, Home and End go to the ends of the week, PageUp and PageDown move a week or a day, and Enter or Space presses the slot. Each slot is named by its day and time. Without `onSlotClick` the slots only draw the grid's lines and are hidden from assistive technology. The events come after the slots in the tab order.
+- Under a `maxHeight`, the week or day view is a `role="region"` named by the period's title while its hours overflow, with a tab stop, so the arrow keys can scroll it. While they fit it's a plain box. What takes focus scrolls into view below the day heads and the all-day row. With `onSlotClick`, the slot at `scrollToTime` is the one in the tab order until the reader moves, so a Tab into the slots doesn't jump back to the first hour.
 - A time slot is 24 CSS pixels tall at the default size, and so is a "more" button. An event lies over its slots and leaves a strip beside it, so a pointer can still press a slot that has an event on it. The strip is narrower than 24 pixels, and the keyboard presses the whole slot.
 - The hour labels are hidden from assistive technology, since every event and slot carries its own time. So is the current-time line.
 - In a right-to-left calendar the days run right to left, and the left and right arrow keys follow them.
@@ -487,6 +535,8 @@ On a server render, today's mark and the current-time line are left out and arri
 | `minTime`         | `string`                                                                        | `'00:00'` | The first time the week and day views show, as `"HH:mm"`. An event that starts before it is cut off at the top.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `maxTime`         | `string`                                                                        | `'24:00'` | The time the week and day views stop at, as `"HH:mm"`, where `"24:00"` is the end of the day. The grid holds a whole number of slots, so it runs past this to the end of the slot it falls in, or stops a slot short where that would pass midnight. One at or before `minTime` shows the whole day, with a development warning.                                                                                                                                                                                                                                                                                                                |
 | `slotMinutes`     | `number`                                                                        | `30`      | The length of a time slot, in minutes: the lines the time grid draws, and the span `onSlotClick` gives. Less than 5 is read as 5.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `maxHeight`       | `number` \| `string`                                                            | —         | The tallest the week and day views get, under the calendar's header. Past it the hours scroll inside the calendar, with the day heads and the all-day row in view above them. A number is pixels, and a string is any CSS length (`"30rem"`, `"60vh"`). Unset, the views are as tall as their hours and the page scrolls. An all-day row that would leave the hours less than half of the height scrolls away with them. The month view isn't affected. To lift the cap while the calendar is on show, as on a phone, pass `"none"`: going between a height and unset builds the view again, and focus in it is lost.                           |
+| `scrollToTime`    | `string`                                                                        | —         | The time the week and day views open at, as `"HH:mm"`, when `maxHeight` makes them scroll. It hides nothing: the hours before it are above. One outside `minTime` and `maxTime` opens at the nearest time on show. The views scroll to it as they open and when the view changes between them. Moving to another week or day keeps the reader's place, and changing it later doesn't move the view. It does nothing without `maxHeight`.                                                                                                                                                                                                        |
 | `loading`         | `boolean`                                                                       | `false`   | The event data is on its way. The view is `aria-busy` and the events dim, while everything keeps working.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `locale`          | `string`                                                                        | —         | BCP-47 locale for the title, the day names, the digits and the events' accessible names. Unset, it's a `LocaleProvider`'s, and with neither, the runtime's, while the day numbers and times keep plain digits. On a server render that is the server's, so give a locale, here or through a `LocaleProvider`, where the server and the browser can differ. This `locale` isn't checked, and formatting with a tag `Intl` refuses, such as `"en_US"`, can throw `Intl`'s `RangeError`.                                                                                                                                                           |
 | `firstDayOfWeek`  | `0` \| `1` \| `2` \| `3` \| `4` \| `5` \| `6`                                   | `0`       | Day the week starts on (0 = Sunday). Unset inside a `LocaleProvider`, it's the first day of the week in the calendar's locale, and elsewhere Sunday.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

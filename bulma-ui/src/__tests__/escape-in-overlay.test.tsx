@@ -22,7 +22,9 @@ import { DateInput } from '../form/DateInput';
 import { TimeInput } from '../form/TimeInput';
 import { DateTimeInput } from '../form/DateTimeInput';
 import { DateRangeInput } from '../form/DateRangeInput';
+import { MultiDateInput } from '../form/MultiDateInput';
 import { TimeRangeInput } from '../form/TimeRangeInput';
+import { DateTimeRangeInput } from '../form/DateTimeRangeInput';
 
 beforeAll(() => {
   if (!window.matchMedia) {
@@ -295,9 +297,19 @@ describe('Escape in a popup inside a Modal', () => {
       'Choose date range',
     ],
     [
+      'MultiDateInput',
+      <MultiDateInput label="Days" key="md" />,
+      'Choose dates',
+    ],
+    [
       'TimeRangeInput',
       <TimeRangeInput label="Hours" key="tr" />,
       'Choose time range',
+    ],
+    [
+      'DateTimeRangeInput',
+      <DateTimeRangeInput label="Booking" key="dtr" />,
+      'Choose date and time range',
     ],
   ])(
     'closes the %s picker first, and the Modal on the next Escape',

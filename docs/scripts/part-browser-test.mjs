@@ -60,6 +60,7 @@ import {
   parsePartId,
   partClosure,
   partId,
+  previewNeeds,
   readParts,
   readTemplates,
   templatePaths,
@@ -92,11 +93,17 @@ function changedSince(ref, root) {
     .filter(Boolean);
 }
 
-/** The parts each part's project holds, itself included, from the reader. */
+/**
+ * The parts each part's project holds, itself and its preview's included,
+ * from the reader.
+ */
 function partNeeds(root) {
   const { parts, broken } = readParts(root);
-  return id =>
-    parts.has(id) ? partClosure([id], parts, broken, id).ids : null;
+  return id => {
+    const part = parts.get(id);
+    if (!part) return null;
+    return partClosure([id, ...previewNeeds(part)], parts, broken, id).ids;
+  };
 }
 
 /**

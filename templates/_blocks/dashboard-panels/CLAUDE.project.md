@@ -15,8 +15,8 @@ thresholds)` is success, then warning, then danger, with `below` for figures whe
   what goes out under what comes in, while its rows stay positive. `seriesData(data, series)` turns the same rows into a panel's `data`.
 - `BarGauge` is a bar per row, `HeatGrid` a heatmap, and `CellBar` a value with a thin bar for
   a table's cell.
-- `LogList` shows log lines that open to their fields, with `LevelTag` for the level, and
-  `AlertList` shows alert rules, firing ones first. It writes the state before `since`, so give
+- `LogList` shows log lines that open to their fields, with `actions(line)` under them for what
+  to do with one. `LevelTag` is the level, and `AlertList` shows alert rules, firing ones first. It writes the state before `since`, so give
   that as `6 min` and the list says `pending for 6 min`.
 - `watch(figure, { limit, hold, at })` gives an alert rule its state, value and age from the
   figure it watches: pending once it's over `limit`, firing once it has stayed there for `hold`

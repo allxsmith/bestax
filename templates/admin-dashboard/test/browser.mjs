@@ -192,13 +192,19 @@ const SCENARIOS = {
     await page
       .getByRole('button', { name: "Save Rosa Lindqvist's role" })
       .click();
-    await page.getByText('Rosa Lindqvist is now an admin.').waitFor();
+    await page
+      .getByTestId('notice')
+      .filter({ hasText: 'Rosa Lindqvist is now an admin.' })
+      .waitFor();
     await page.getByRole('button', { name: 'Remove Mateo Ferreira' }).click();
     await page
       .getByRole('alertdialog')
       .getByRole('button', { name: 'Remove from the team' })
       .click();
-    await page.getByText('Mateo Ferreira is off the team.').waitFor();
+    await page
+      .getByTestId('notice')
+      .filter({ hasText: 'Mateo Ferreira is off the team.' })
+      .waitFor();
     const { accounts } = await api(page, '/api/demo/accounts');
     const { members: left } = await api(page, '/api/team');
     expect(

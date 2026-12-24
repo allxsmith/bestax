@@ -1,0 +1,593 @@
+/* Tallypost's teal, for the primary and for links. bestax's build picks these
+   lightnesses for its own blue, so they're set for this hue, for each scheme. */
+:root {
+  --bulma-primary-h: 175deg;
+  --bulma-primary-s: 77%;
+  --bulma-primary-l: 26%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 24%;
+  --bulma-link-h: var(--bulma-primary-h);
+  --bulma-link-s: var(--bulma-primary-s);
+  --bulma-link-l: var(--bulma-primary-l);
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: var(--bulma-primary-on-scheme-l);
+  --bulma-link-light-invert-l: 24%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bulma-primary-on-scheme-l: 52%;
+  }
+}
+
+[data-theme='light'] {
+  --bulma-primary-on-scheme-l: 24%;
+}
+
+[data-theme='dark'] {
+  --bulma-primary-on-scheme-l: 52%;
+}
+
+/* ---- the frame */
+
+.app-frame {
+  --bulma-app-frame-header-height: 0rem;
+  --bulma-app-frame-nav-width: 15rem;
+  --bulma-app-frame-nav-background: var(--bulma-scheme-main-bis);
+  --bulma-app-frame-border-color: var(--bulma-border-weak);
+}
+
+/* A page that fills the window and scrolls its own parts. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.screen > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.screen > .phone-bar {
+  flex: none;
+}
+
+.pane {
+  height: 100%;
+  min-height: 0;
+}
+
+/* The part of a pane that scrolls, over or under what stays. */
+.fills {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* The page viewer's tab sits on a phone's right edge, clear of a list. */
+.list-head,
+.toolbar,
+.phone-bar,
+.trail {
+  border-block-end: 1px solid var(--bulma-border-weak);
+  flex: none;
+}
+
+/* ---- the column */
+
+.side {
+  min-height: 100%;
+}
+
+/* Under the drawer's close button, which takes the top of it. */
+.app-frame-close + .side {
+  min-height: calc(100% - 2rem);
+}
+
+.home {
+  display: inline-flex;
+}
+
+.mark {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.side .menu,
+.picker .menu {
+  --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+  --bulma-menu-list-link-padding: 0.4em 0.5em;
+  --bulma-menu-label-spacing: 0.5em;
+}
+
+.side .menu {
+  --bulma-menu-item-background-l: var(--bulma-scheme-main-bis-l);
+}
+
+.side .menu-label:not(:first-child) {
+  margin-block-start: 1.25rem;
+}
+
+.menu-item-label {
+  flex: 1;
+}
+
+.count {
+  float: right;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5rem;
+}
+
+/* ColorSwatch at the size of a dot beside words. */
+.dot {
+  --bulma-color-swatch-size: 0.625rem;
+}
+
+/* ---- small things */
+
+.tint {
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+.is-picked,
+.composer-head {
+  background-color: var(--bulma-scheme-main-ter);
+}
+
+.shrinks {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.one-line {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quiet {
+  color: var(--bulma-text-weak);
+}
+
+.mail-line {
+  font-size: 0.875rem;
+}
+
+.ruled + .ruled {
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.ruled-over {
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.label-tag {
+  background-color: var(--bulma-scheme-main);
+  border: 1px solid var(--bulma-border);
+}
+
+/* A team member's face, soft so its initials read on any row. */
+.face {
+  box-shadow: 0 0 0 1px var(--bulma-scheme-main);
+}
+
+/* Nobody has it: the place a face would be. */
+.nobody {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px dashed var(--bulma-text-weak);
+  border-radius: 50%;
+  font-size: 0.625rem;
+}
+
+mark {
+  background-color: var(--bulma-warning-soft);
+  color: var(--bulma-warning-bold);
+}
+
+.mention {
+  text-decoration: underline;
+}
+
+/* ---- the list */
+
+/* Room under the last row, so a phone's or a tablet's New message isn't over it. */
+@media screen and (max-width: 1023px) {
+  .mail-list {
+    padding-block-end: 5.5rem;
+  }
+}
+
+.mail-row {
+  position: relative;
+  border-block-end: 1px solid var(--bulma-border-weak);
+}
+
+.mail-lead {
+  width: 1.5rem;
+  align-items: flex-start;
+  padding-block-start: 0.4rem;
+}
+
+/* On the open row's own color, weak text would be too faint. */
+.is-open .quiet {
+  color: var(--bulma-primary-bold);
+}
+
+.unread {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background-color: var(--bulma-primary-on-scheme);
+}
+
+.mail-link {
+  display: block;
+  color: var(--bulma-text-strong);
+}
+
+/* The whole row is its link. */
+.mail-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.mail-row:has(.mail-link:focus-visible, .mail-lead :focus-visible) {
+  outline: 2px solid var(--bulma-primary-on-scheme);
+  outline-offset: -2px;
+}
+
+.mail-link:focus-visible {
+  outline: none;
+}
+
+.mail-row:hover .mail-link {
+  text-decoration: underline;
+}
+
+/* The smallest phones have room for the status as its icon, with its name
+   still read out. */
+@media screen and (max-width: 374px) {
+  .status-name {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---- the conversation */
+
+/* A phone's word on what was just done sits over the reply box, not on it. */
+@media screen and (max-width: 1023px) {
+  .toast-container.is-bottom-left {
+    padding: 1rem;
+  }
+
+  body:has(.reply-box) .toast-container.is-bottom-left {
+    inset-block-end: 14.5rem;
+  }
+}
+
+.button.message-head {
+  justify-content: flex-start;
+  gap: 1rem;
+  height: auto;
+  padding-block: 0.75rem;
+  padding-inline: 0;
+  color: var(--bulma-text);
+  font-weight: var(--bulma-weight-normal);
+  text-align: start;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.message-who {
+  flex: 1;
+  line-height: 1.35;
+}
+
+.message-body {
+  padding-inline-start: 3.25rem;
+}
+
+@media screen and (max-width: 1023px) {
+  .message-body {
+    padding-inline-start: 0;
+  }
+}
+
+.message-line {
+  white-space: pre-line;
+}
+
+.file-card {
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius);
+  line-height: 1.25;
+}
+
+.reading .avatar {
+  vertical-align: middle;
+}
+
+.reply-box {
+  border: 1px solid var(--bulma-border);
+}
+
+.reply-box .tabs {
+  margin-block-end: 0;
+}
+
+.reply-box .tabs-content {
+  padding: 0.75rem;
+}
+
+.reply-box.is-note {
+  border-color: var(--bulma-warning);
+  background-color: var(--bulma-warning-soft);
+}
+
+.facts {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* A phone's two tabs fill the screen, and each scrolls inside it. */
+.reader-tabs,
+.reader-tabs > .tabs-content,
+.reader-tabs > .tabs-content > :not([hidden], [aria-hidden='true']) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.reader-tabs > .tabs {
+  flex: none;
+  margin-block-end: 0;
+}
+
+.reader-tabs > .tabs-content {
+  padding: 0;
+}
+
+.reader-tabs .aside {
+  overflow-y: auto;
+}
+
+/* ---- buttons the Dropdown draws, which take no props of their own */
+
+.dropdown.is-small > .dropdown-trigger > .button {
+  --bulma-control-size: var(--bulma-size-small);
+  --bulma-control-radius: var(--bulma-radius-small);
+}
+
+.dropdown.is-quiet > .dropdown-trigger > .button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.status.is-open > .dropdown-trigger > .button {
+  background-color: var(--bulma-primary-soft);
+  border-color: transparent;
+  color: var(--bulma-primary-bold);
+}
+
+.status.is-waiting > .dropdown-trigger > .button {
+  background-color: var(--bulma-warning-soft);
+  border-color: transparent;
+  color: var(--bulma-warning-bold);
+}
+
+.status.is-done > .dropdown-trigger > .button {
+  background-color: var(--bulma-success-soft);
+  border-color: transparent;
+  color: var(--bulma-success-bold);
+}
+
+.filter > .dropdown-trigger > .button {
+  border-radius: var(--bulma-radius-rounded);
+}
+
+/* A menu no wider than a phone has room for. */
+.dropdown.is-small > .dropdown-menu {
+  width: max-content;
+  max-width: 16rem;
+}
+
+.dropdown.is-sided > .dropdown-menu {
+  max-width: 12rem;
+}
+
+/* The smallest phones have less room on both sides of a button. */
+@media screen and (max-width: 374px) {
+  .dropdown.is-sided > .dropdown-menu {
+    min-width: 11rem;
+    max-width: 11rem;
+  }
+}
+
+.dropdown.is-small .dropdown-item {
+  overflow-wrap: break-word;
+  padding-inline-end: 1rem;
+  white-space: normal;
+}
+
+.open-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.filter.is-on > .dropdown-trigger > .button {
+  background-color: var(--bulma-primary-soft);
+  border-color: var(--bulma-primary-on-scheme);
+  color: var(--bulma-primary-bold);
+}
+
+/* ---- writing a message */
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.composer-head,
+.composer-foot {
+  flex: none;
+}
+
+.composer-foot {
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.composer-title {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--bulma-text-strong);
+  font-weight: var(--bulma-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-body {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 1rem;
+}
+
+/* The smallest phones put when it was saved on a line of its own. */
+@media screen and (max-width: 374px) {
+  .composer-foot {
+    flex-wrap: wrap;
+  }
+
+  .composer-saved {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .composer-foot > :last-child {
+    margin-inline-start: auto;
+  }
+}
+
+.to-field {
+  position: relative;
+}
+
+/* Over the end of the To field, on its label's line. */
+.button.add-cc {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  height: 1.5rem;
+  padding-block: 0;
+  padding-inline-end: 0;
+}
+
+/* A thumb's room on the button that takes a recipient off. */
+@media (pointer: coarse) {
+  .taginput .tag {
+    height: 2.25rem;
+  }
+
+  .taginput .delete > .delete-target {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+.docked {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline-end: 3.5rem;
+  z-index: 35;
+  overflow: hidden;
+  width: min(38rem, calc(100vw - 5rem));
+  height: min(40rem, calc(100dvh - 2rem));
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large) var(--bulma-radius-large) 0 0;
+  background-color: var(--bulma-scheme-main);
+  box-shadow: 0 0.5rem 2rem hsl(0deg 0% 0% / 25%);
+}
+
+.docked.is-small-dock {
+  width: 20rem;
+  height: auto;
+}
+
+.is-small-dock .composer-body,
+.is-small-dock .composer-foot {
+  display: none;
+}
+
+.docked.is-large-dock {
+  inset: 2rem 3.5rem;
+  width: auto;
+  height: auto;
+  border-radius: var(--bulma-radius-large);
+}
+
+/* ---- dialogs and settings */
+
+/* A card with no foot ends in its body. */
+.picker .modal-card-body:last-child {
+  border-radius: 0 0 var(--bulma-radius-large) var(--bulma-radius-large);
+}
+
+/* A phone puts a rule's switch and buttons under its words. */
+.rule-words {
+  flex-basis: 13rem;
+}
+
+/* A rule's fields, close enough to read as one line. */
+.condition.columns {
+  --bulma-column-gap: 0.25rem;
+  margin-block: 0 0.5rem;
+  row-gap: 0.5rem;
+}
+
+.is-roomy {
+  --bulma-modal-content-width: 48rem;
+}
+
+.settings {
+  max-width: 56rem;
+}
+
+/* The smallest phones fit all four tabs, so the current one is in sight. */
+@media screen and (max-width: 374px) {
+  .settings .tabs {
+    font-size: 0.875rem;
+  }
+
+  .settings .tabs a {
+    padding-inline: 0.5em;
+  }
+}
+
+.clear {
+  max-width: 28rem;
+}
+
+.clear-art {
+  width: 100%;
+}
+
+/* A white check on primary, which is too dark for the stock black one. */
+.checkbox {
+  --bulma-checkbox-check-color: var(--bulma-white);
+}

@@ -20,6 +20,7 @@ import {
   Toast,
 } from '@allxsmith/bestax-bulma';
 import { BarChart, LineChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { errorMessage } from '../blocks/auth-kit';
 import { ChartPanel } from '../blocks/chart-panel';
 import { KpiTile } from '../blocks/kpi-tile';
@@ -39,13 +40,12 @@ const percent = (part: number, whole: number) =>
 function CallTag({ call }: { call: CallRow }) {
   const share = Math.round((call.commit / call.quota) * 100);
   return (
-    <Tag
+    <PaleTag
       color={share >= 100 ? 'success' : share >= 90 ? 'link' : 'warning'}
-      isLight
       isRounded
     >
       {share}%
-    </Tag>
+    </PaleTag>
   );
 }
 
@@ -116,15 +116,15 @@ export function Forecast() {
           <>
             The reps' call for where Q4 lands.{' '}
             {data.submitted ? (
-              <Tag color="success" isLight isRounded>
+              <PaleTag color="success" isRounded>
                 <Icon name="circle-check" />
                 <Span>Sent to the board</Span>
-              </Tag>
+              </PaleTag>
             ) : (
-              <Tag color="warning" isLight isRounded>
+              <PaleTag color="warning" isRounded>
                 <Icon name="lock" />
                 <Span>Calls lock Friday, Dec 18</Span>
-              </Tag>
+              </PaleTag>
             )}
           </>
         }
@@ -400,10 +400,10 @@ export function Forecast() {
                       In, {call.sent}
                     </Span>
                   ) : (
-                    <Tag color="warning" isLight isRounded>
+                    <PaleTag color="warning" isRounded>
                       <Icon name="hourglass-half" />
                       <Span>Not in yet</Span>
-                    </Tag>
+                    </PaleTag>
                   )}
                 </Table.Td>
                 <Table.Td isVcentered pr="5" textAlign="right">
@@ -433,12 +433,12 @@ export function Forecast() {
                 {money(sum(c => c.best))}
               </Table.Th>
               <Table.Th>
-                <Tag color="link" isLight isRounded>
+                <PaleTag color="link" isRounded>
                   {percent(
                     sum(c => c.commit),
                     sum(c => c.quota)
                   )}
-                </Tag>
+                </PaleTag>
               </Table.Th>
               <Table.Th colSpan={2} displayMobile="none" />
             </Table.Tr>

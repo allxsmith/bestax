@@ -1858,6 +1858,9 @@ export const EXTRA_VAR_ROOTS = {
   // field is a Bulma `.input` holding the two inputs.
   DateRangeInput: ['dateinput', 'picker-popover', 'input'],
   DateRangeInputBase: ['dateinput', 'picker-popover', 'input'],
+  // Its root borrows `dateinput-container` too, and registers nothing.
+  MultiDateInput: ['dateinput', 'picker-popover', 'input'],
+  MultiDateInputBase: ['dateinput', 'picker-popover', 'input'],
   TimeInput: ['timeinput', 'picker-popover'],
   TimeInputBase: ['timeinput', 'picker-popover'],
   // The time range picker's own `timerangeinput` root is found by name. Its
@@ -1867,6 +1870,25 @@ export const EXTRA_VAR_ROOTS = {
   TimeRangeInput: ['daterangeinput', 'timeinput', 'picker-popover', 'input'],
   TimeRangeInputBase: [
     'daterangeinput',
+    'timeinput',
+    'picker-popover',
+    'input',
+  ],
+  // The date and time range picker's own `datetimerangeinput` root is found
+  // by name. Its field is the range pickers', its panel DateTimeInput's, with
+  // that picker's calendar and wheels.
+  DateTimeRangeInput: [
+    'daterangeinput',
+    'datetimeinput',
+    'dateinput',
+    'timeinput',
+    'picker-popover',
+    'input',
+  ],
+  DateTimeRangeInputBase: [
+    'daterangeinput',
+    'datetimeinput',
+    'dateinput',
     'timeinput',
     'picker-popover',
     'input',

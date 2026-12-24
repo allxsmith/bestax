@@ -1,0 +1,926 @@
+/**
+ * Tallypost against a build of the project, by
+ * docs/scripts/part-browser-test.mjs (`browser-test tallypost`), signed in as
+ * the demo's first account: each page fits the window, a conversation is done
+ * and undone, several change at once, the keys work and stay out of the way
+ * of typing, a message says what it needs, a draft comes back and one that
+ * failed goes out, a rule sorts new mail, a search opens as it was, and the
+ * list and a conversation keep their places through Back. Nothing asked for
+ * leaves the browser.
+ *
+ * The places are tried in Firefox too, which restores a page its own way.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, window */
+
+const PAGES = [
+  '/app/inbox',
+  '/app/inbox/saturday-to-sunday',
+  '/app/inbox/saturday-to-sunday?view=full',
+  '/app/labels/bookings',
+  '/app/drafts',
+  '/app/drafts/field-day',
+  '/app/search?q=canoe',
+  '/app/settings/labels',
+  '/app/settings/rules',
+  '/app/settings/replies',
+  '/app/settings/team',
+  '/app/account/security',
+];
+
+/** A signed-in page, with the mock API's worker in charge. */
+async function signedIn(browser, app, width, isPhone = false) {
+  const isFirefox = browser.browserType().name() === 'firefox';
+  const context = await browser.newContext({
+    viewport: { width, height: isPhone ? 780 : 800 },
+    // Firefox has no mobile mode.
+    ...(isPhone && !isFirefox ? { isMobile: true, hasTouch: true } : {}),
+  });
+  const page = await context.newPage();
+  await page.goto(`${app}/`);
+  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock API answers a little after its worker has the page.
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return headers.get('content-type')?.includes('json');
+    });
+  for (let i = 0; i < 100 && !(await answers()); i++)
+    await page.waitForTimeout(50);
+  const problem = await page.evaluate(async () => {
+    const listed = await fetch('/api/demo/accounts');
+    const [first] = listed.ok ? (await listed.json()).accounts : [];
+    if (!first) return 'the demo lists no account';
+    const signed = await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: first.email }),
+    });
+    return signed.ok ? null : `signing in answered ${signed.status}`;
+  });
+  if (problem) throw new Error(problem);
+  return page;
+}
+
+async function open(page, app, path) {
+  await page.goto(`${app}${path}`);
+  await page
+    .locator('main')
+    .locator('h1, h2')
+    .first()
+    .waitFor({ state: 'attached' });
+}
+
+/** Whether `locator` shows up within a few seconds. */
+const shows = locator =>
+  locator
+    .first()
+    .waitFor({ timeout: 5000 })
+    .then(
+      () => true,
+      () => false
+    );
+const goes = locator =>
+  locator
+    .first()
+    .waitFor({ state: 'hidden', timeout: 5000 })
+    .then(
+      () => true,
+      () => false
+    );
+/** Whether `read` comes to say yes within a few seconds. */
+async function comes(read) {
+  for (let i = 0; i < 50; i++) {
+    if (await read()) return true;
+    await new Promise(done => {
+      setTimeout(done, 100);
+    });
+  }
+  return false;
+}
+const isFocused = locator =>
+  comes(() => locator.evaluate(node => node === document.activeElement));
+
+const row = (page, id) => page.locator(`[data-mail="${id}"]`);
+const heading = (page, name) => page.getByRole('heading', { name });
+const toast = (page, text) => page.locator('.toast').getByText(text);
+
+const SCENARIOS = {
+  async 'what-is-written-goes-where-it-should'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    const note = page.getByRole('textbox', { name: 'Team note' });
+    await open(page, app, '/app/inbox/saturday-to-sunday?view=full');
+    expect(
+      'a fact is the definition of its term',
+      await shows(page.locator('dd', { hasText: 'Sat, Mar 21' }))
+    );
+    await note.fill('Hold the canoes.');
+    await page.getByRole('button', { name: /^Next/ }).click();
+    await heading(page, '34 eighth graders, May 21').waitFor();
+    expect(
+      'a note begun stays with its own conversation',
+      await comes(async () => (await note.inputValue()) === '')
+    );
+    await page.getByRole('button', { name: /^Previous/ }).click();
+    expect(
+      'and is there on the way back',
+      await comes(async () => (await note.inputValue()) === 'Hold the canoes.')
+    );
+
+    const reply = page.locator('.reply-box');
+    await reply.locator('textarea').fill('Sunday it is, and only once.');
+    await reply.getByRole('button', { name: 'Send and mark waiting' }).click();
+    await toast(page, /^Sent to/).waitFor();
+    // Marking it waiting moves on to the next, so go back for it.
+    await page.waitForTimeout(400);
+    await open(page, app, '/app/inbox/saturday-to-sunday?view=full');
+    const sent = page.locator('.message-line', {
+      hasText: 'Sunday it is, and only once.',
+    });
+    expect(
+      'a reply sent and marked waiting goes once',
+      (await shows(sent)) && (await sent.count()) === 1
+    );
+
+    await open(page, app, '/app/drafts/summer-help');
+    await page.getByRole('button', { name: 'Add Cc' }).click();
+    await page.getByRole('button', { name: 'Start over' }).click();
+    expect(
+      'starting a draft over empties it',
+      await comes(
+        async () =>
+          (await page.getByLabel('Message', { exact: true }).inputValue()) ===
+          ''
+      )
+    );
+    await page.waitForTimeout(400);
+    expect(
+      'and neither it nor adding a Cc sends the draft',
+      (await page.locator('.toast').count()) === 0 &&
+        /drafts\/summer-help/.test(page.url())
+    );
+
+    await open(page, app, '/app/settings/rules');
+    await page.getByRole('button', { name: 'New rule' }).click();
+    await page.getByRole('button', { name: 'Add a condition' }).click();
+    await page.getByRole('button', { name: 'Remove condition 2' }).waitFor();
+    expect(
+      'adding a condition doesn’t save the rule',
+      (await page.getByText('Say what to look for.').count()) === 0
+    );
+    await page.context().close();
+  },
+  async 'a-message-stays-open-from-page-to-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    const docked = page.locator('.docked');
+    await open(page, app, '/app/inbox');
+    await page.getByRole('button', { name: 'New message' }).click();
+    await docked.getByLabel('Subject').fill('Paddles');
+    await page.getByRole('link', { name: /^Drafts/ }).click();
+    await page
+      .getByRole('link', { name: 'Field day on May 21', exact: true })
+      .click();
+    await page.locator('main .composer').first().waitFor();
+    expect(
+      'another draft opens beside it',
+      (await docked.getByLabel('Subject').inputValue()) === 'Paddles'
+    );
+    await page
+      .locator('main .composer')
+      .getByRole('button', { name: 'Close and keep the draft' })
+      .click();
+    expect('and closes without it', await shows(docked));
+    await page.getByRole('link', { name: 'Paddles', exact: true }).click();
+    expect(
+      'its own draft moves to the page, in one place',
+      await comes(async () => (await page.locator('.composer').count()) === 1)
+    );
+    await page.context().close();
+  },
+  async 'a-draft-that-did-not-save-is-saved-later'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    const body = page.locator('main .composer').getByLabel('Message');
+    await open(page, app, '/app/drafts/summer-help');
+    await body.waitFor();
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = (...all) =>
+        window.savesFail && String(all[0]?.url ?? all[0]).includes('/drafts/')
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : real(...all);
+      window.savesFail = true;
+    });
+    await body.fill('Two evenings a week in June.');
+    await page.waitForTimeout(1500);
+    const drafts = page.getByRole('link', { name: /^Drafts/ });
+    await drafts.click();
+    await body.waitFor({ state: 'detached' });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      window.savesFail = false;
+    });
+    await page.locator('main a[href*="/drafts/summer-help"]').first().click();
+    expect(
+      'what was typed is still there',
+      await comes(
+        async () => (await body.inputValue()) === 'Two evenings a week in June.'
+      )
+    );
+    await page.waitForTimeout(1500);
+    await open(page, app, '/app/drafts/summer-help');
+    expect(
+      'and it is saved without another key',
+      await comes(
+        async () => (await body.inputValue()) === 'Two evenings a week in June.'
+      )
+    );
+    await page.context().close();
+  },
+  async 'x-picks-the-row-with-the-focus'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390, true);
+    await open(page, app, '/app/inbox');
+    await page.locator('#mail-green-dry-bag').focus();
+    await page.keyboard.press('x');
+    expect(
+      'on a phone, X picks it and not the first',
+      await comes(
+        async () =>
+          (await row(page, 'green-dry-bag').locator('input').isChecked()) &&
+          (await page.locator('[data-mail] input:checked').count()) === 1
+      )
+    );
+    await page.context().close();
+  },
+  async 'notices-turn-dark'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    // How light a color's background is, from 0 to 255.
+    const light = node => {
+      const [r, g, b] = window
+        .getComputedStyle(node)
+        .backgroundColor.match(/[\d.]+/g)
+        .map(Number);
+      return (r + g + b) / 3;
+    };
+    for (const scheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const [name, path, part] of [
+        ['a failed draft', '/app/drafts/field-day', '.composer .notification'],
+        [
+          'a restored draft',
+          '/app/drafts/summer-help',
+          '.composer .notification',
+        ],
+        ['the Not sent tag', '/app/drafts', 'main .tag.is-danger'],
+      ]) {
+        await open(page, app, path);
+        const node = page.locator(part).first();
+        await node.waitFor();
+        expect(
+          `${name} is ${scheme} on a ${scheme} page`,
+          await comes(async () => {
+            const lit = await node.evaluate(light);
+            return scheme === 'dark' ? lit < 110 : lit > 190;
+          })
+        );
+      }
+    }
+    await page.context().close();
+  },
+  async 'phone-menus-and-tabs-fit'({ browser, app, expect }) {
+    for (const width of [320, 390]) {
+      const page = await signedIn(browser, app, width, true);
+      for (const path of PAGES) {
+        await open(page, app, path);
+        const triggers = page.locator('main .dropdown-trigger > button');
+        for (let at = 0; at < (await triggers.count()); at++) {
+          const trigger = triggers.nth(at);
+          if (!(await trigger.isVisible()) || (await trigger.isDisabled()))
+            continue;
+          await trigger.click();
+          const menu = page.locator('.dropdown.is-active > .dropdown-menu');
+          await menu.waitFor();
+          const { left, right } = await menu.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            return { left: box.left, right: box.right };
+          });
+          expect(
+            `${path} menu ${at + 1} opens in the window, ${width}`,
+            left >= 0 && right <= width,
+            [left, right]
+          );
+          await page.keyboard.press('Escape');
+        }
+      }
+      for (const part of ['labels', 'rules', 'replies', 'team']) {
+        await open(page, app, `/app/settings/${part}`);
+        const box = await page
+          .locator('.settings .tabs [aria-current="page"]')
+          .boundingBox();
+        expect(
+          `the ${part} tab is in sight, ${width}`,
+          box.x >= 0 && box.x + box.width <= width,
+          box
+        );
+      }
+      await open(page, app, '/app/inbox/saturday-to-sunday');
+      await page.getByRole('button', { name: /Assigned to/ }).click();
+      const lines = await page
+        .locator('.dropdown.is-active .dropdown-item')
+        .evaluateAll(items =>
+          items.map(node => Math.round(node.getBoundingClientRect().height))
+        );
+      expect(
+        `every teammate has one line in the menu, ${width}`,
+        lines.length > 1 && lines.every(height => height < 45),
+        lines
+      );
+      await open(page, app, '/app/inbox');
+      await page.getByRole('button', { name: 'New message' }).click();
+      await page.getByLabel('Subject').fill('Field day');
+      await page.getByText(/^Draft saved/).waitFor();
+      await page.getByRole('button', { name: 'Saved replies' }).click();
+      const saved = await page
+        .locator('.dropdown.is-active > .dropdown-menu')
+        .boundingBox();
+      expect(
+        `the saved replies open in the window once a draft is kept, ${width}`,
+        saved.x >= 0 && saved.x + saved.width <= width,
+        saved
+      );
+      await open(page, app, '/app/drafts/field-day');
+      const press = await page
+        .locator('.taginput .delete-target')
+        .first()
+        .boundingBox();
+      expect(
+        `a recipient's remove button takes a thumb, ${width}`,
+        press.width >= 36 && press.height >= 36,
+        press
+      );
+      await open(page, app, '/app/inbox/saturday-to-sunday');
+      const reply = page.locator('.reply-box');
+      await reply.locator('textarea').fill('Sunday works.');
+      await reply.getByRole('button', { name: 'Send', exact: true }).click();
+      const word = page.locator('.toast');
+      await word.waitFor();
+      await comes(() => word.evaluate(node => !node.getAnimations().length));
+      const [over, under] = [
+        await word.boundingBox(),
+        await reply.boundingBox(),
+      ];
+      expect(
+        `the word that it was sent is clear of the reply box, ${width}`,
+        over.y >= 0 && over.y + over.height <= under.y,
+        [over, under]
+      );
+      await page.context().close();
+    }
+  },
+  async 'pages-fit-the-window'({ browser, app, expect }) {
+    for (const width of [320, 390, 768, 1024, 1360]) {
+      const page = await signedIn(browser, app, width);
+      for (const path of PAGES) {
+        await open(page, app, path);
+        const over = await page.evaluate(() => {
+          const root = document.documentElement;
+          return root.scrollWidth - root.clientWidth;
+        });
+        expect(
+          `${path} is no wider than the window, ${width}`,
+          over <= 0,
+          over
+        );
+        // Text an ellipsis shortens is out of a box on purpose. A button isn't.
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll('main button, main input')]
+            .filter(node => node.checkVisibility({ visibilityProperty: true }))
+            // What scrolls out of a pane is still in reach.
+            .filter(node => !node.closest('.tabs, .is-sr-only'))
+            .map(node => ({ node, box: node.getBoundingClientRect() }))
+            .filter(
+              ({ box }) =>
+                box.width > 1 &&
+                (box.right > window.innerWidth + 1 || box.left < -1)
+            )
+            .map(
+              ({ node }) =>
+                node.getAttribute('aria-label') || node.textContent || node.id
+            )
+        );
+        expect(`${path} cuts no control, ${width}`, !cut.length, cut);
+      }
+      await page.context().close();
+    }
+  },
+
+  async 'one-conversation'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    const left = [];
+    page.on('request', request => {
+      const { protocol, origin } = new URL(request.url());
+      if (/^http/.test(protocol) && origin !== app) left.push(request.url());
+    });
+    await open(page, app, '/app/inbox');
+    expect(
+      'the newest shows before anything is opened',
+      await shows(heading(page, 'Can we move Saturday to Sunday?'))
+    );
+    const first = row(page, 'saturday-to-sunday');
+    expect('and stays unread', await shows(first.getByText(', unread')));
+    await first.getByRole('link').click();
+    expect('opening it reads it', await goes(first.getByText(', unread')));
+    expect(
+      'and names the tab after it',
+      await comes(async () => /^Can we move/.test(await page.title())),
+      await page.title()
+    );
+    const done = page.getByRole('button', { name: 'Mark done', exact: true });
+    await done.click();
+    expect('Mark done takes it off the list', await goes(first));
+    expect(
+      'and opens the next',
+      await shows(heading(page, '34 eighth graders, May 21'))
+    );
+    expect('and focus stays on the button', await isFocused(done));
+    await page.getByRole('button', { name: 'Undo' }).click();
+    expect('Undo brings it back', await shows(first));
+
+    await first.getByRole('link').click();
+    const box = page.getByRole('textbox', { name: 'Reply to Rosalind Teague' });
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    expect(
+      'an empty reply asks for words',
+      (await shows(page.getByText('Write a few words first.'))) &&
+        (await isFocused(box))
+    );
+    await box.fill('Sunday works.');
+    expect('a reply is saved', await shows(page.getByText(/^Draft saved at/)));
+    await page.reload();
+    expect(
+      'and is there after a reload',
+      await comes(async () => (await box.inputValue()) === 'Sunday works.')
+    );
+    await page.getByRole('button', { name: 'Send and mark waiting' }).click();
+    expect('sent, it says so', await shows(toast(page, /^Sent to Rosalind/)));
+    await page
+      .getByRole('radio', { name: 'Waiting' })
+      .or(page.getByRole('button', { name: 'Waiting', exact: true }))
+      .first()
+      .click();
+    await first.getByRole('link').click();
+    expect(
+      'and the reply is in the conversation, under Waiting',
+      await shows(page.getByRole('article').getByText('Sunday works.'))
+    );
+
+    await page.getByRole('tab', { name: 'Team note' }).click();
+    const note = page.getByRole('textbox', { name: 'Team note' });
+    await note.fill('Moved on the board.');
+    await page.getByRole('button', { name: 'Add note' }).click();
+    expect(
+      'a note joins the ones among the messages',
+      await shows(
+        page
+          .getByRole('group', { name: /^Team note from/ })
+          .getByText('Moved on the board.')
+      )
+    );
+    expect('no request leaves the page’s own address', !left.length, left);
+    await page.context().close();
+  },
+
+  async 'several-at-once'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    await open(page, app, '/app/inbox');
+    await page.getByRole('button', { name: 'Pick several' }).click();
+    for (const id of ['eighth-graders', 'green-dry-bag'])
+      await row(page, id).click();
+    expect(
+      'a press anywhere on a row picks it',
+      await shows(page.getByRole('status').getByText('2 selected'))
+    );
+    const ticked = await page
+      .locator('[data-mail]')
+      .evaluateAll(rows =>
+        rows
+          .filter(node => node.querySelector('input').checked)
+          .map(node => node.dataset.mail)
+      );
+    expect(
+      'and only their boxes are ticked',
+      ticked.sort().join() === 'eighth-graders,green-dry-bag',
+      ticked
+    );
+    await page.getByRole('button', { name: 'Assign', exact: true }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /Marisol Pike/ })
+      .click();
+    expect(
+      'both are given to who was asked for',
+      await comes(
+        async () =>
+          (await row(page, 'eighth-graders')
+            .getByTitle('Marisol Pike')
+            .count()) +
+            (await row(page, 'green-dry-bag')
+              .getByTitle('Marisol Pike')
+              .count()) ===
+          2
+      )
+    );
+    await page
+      .getByRole('button', { name: 'Done', exact: true })
+      .last()
+      .click();
+    expect(
+      'and leave the list together',
+      await goes(row(page, 'green-dry-bag'))
+    );
+    expect(
+      'which ends the picking',
+      await goes(page.getByText(/^\d+ selected$/))
+    );
+    expect(
+      'with focus on the list',
+      await comes(() =>
+        page.evaluate(() => document.activeElement?.closest('main') !== null)
+      )
+    );
+    await page.getByRole('button', { name: 'Undo' }).click();
+    expect(
+      'and one Undo brings both back',
+      (await shows(row(page, 'green-dry-bag'))) &&
+        (await shows(row(page, 'eighth-graders')))
+    );
+    await page.context().close();
+  },
+
+  async keys({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    await open(page, app, '/app/inbox/saturday-to-sunday');
+    await heading(page, 'Can we move Saturday to Sunday?').waitFor();
+    await page.keyboard.press('j');
+    expect(
+      'J opens the next',
+      await shows(heading(page, '34 eighth graders, May 21'))
+    );
+    await page.keyboard.press('k');
+    expect(
+      'K the one before',
+      await shows(heading(page, 'Can we move Saturday to Sunday?'))
+    );
+    await page.keyboard.press('e');
+    expect('E marks it done', await goes(row(page, 'saturday-to-sunday')));
+    await page.keyboard.press('z');
+    expect('Z undoes it', await shows(row(page, 'saturday-to-sunday')));
+    await page.keyboard.press('r');
+    const box = page.locator('.reply-box textarea').first();
+    expect('R goes to the reply', await isFocused(box));
+    await page.keyboard.type('zej?');
+    expect(
+      'where the same keys are letters',
+      (await box.inputValue()) === 'zej?' &&
+        (await page.getByRole('dialog').count()) === 0,
+      await box.inputValue()
+    );
+    await box.fill('');
+    await box.blur();
+    await page.keyboard.press('x');
+    await page.keyboard.press('Shift+J');
+    expect(
+      'X and Shift with J pick two',
+      await shows(page.getByText('2 selected', { exact: true }))
+    );
+    await page.keyboard.press('Escape');
+    expect(
+      'and Escape lets them go',
+      await goes(page.getByText('2 selected', { exact: true }))
+    );
+    await page.keyboard.press('?');
+    const list = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    expect('? lists them', await shows(list));
+    // The switch is drawn over its input, which its words press.
+    await list.getByText('Single-key shortcuts').click();
+    await page.keyboard.press('Escape');
+    await list.waitFor({ state: 'hidden' });
+    const was = page.url();
+    await page.keyboard.press('j');
+    await page.waitForTimeout(300);
+    expect('turned off, J does nothing', page.url() === was);
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('unassigned');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/unassigned/);
+    expect(
+      'and the commands still open, and go to a box',
+      await shows(page.getByRole('heading', { level: 1, name: 'Unassigned' }))
+    );
+    await page.context().close();
+  },
+
+  async writing({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    await open(page, app, '/app/inbox');
+    const start = page.getByRole('button', { name: 'New message' });
+    await start.click();
+    const box = page.getByRole('dialog', { name: 'New message' });
+    const to = box.getByRole('combobox', { name: 'To' });
+    expect('a new message starts at To', await isFocused(to));
+    const send = box.getByRole('button', { name: /^(Send|Try again)$/ });
+    const widths = await box
+      .locator('.taginput, input.input[type="text"], textarea')
+      .evaluateAll(all => [
+        ...new Set(
+          all
+            .filter(
+              node => !node.closest('.taginput') || node.matches('.taginput')
+            )
+            .map(node => Math.round(node.getBoundingClientRect().width))
+        ),
+      ]);
+    expect('its fields are all as wide', widths.length === 1, widths);
+    await to.fill('field-day@brookhollow');
+    await box.getByLabel('Subject').fill('Field day');
+    await send.click();
+    expect(
+      'half an address is named',
+      await shows(
+        box.getByText('“field-day@brookhollow” isn’t a whole address.')
+      )
+    );
+    await box.getByRole('button', { name: /field-day@brookhollow/ }).click();
+    await to.fill('hattie.vance@example.com');
+    await box.getByLabel('Message', { exact: true }).fill('We found it.');
+    await box.getByText(/^Draft saved at/).waitFor();
+    await box.getByRole('button', { name: 'Close and keep the draft' }).click();
+    expect('closed, focus goes back to its button', await isFocused(start));
+
+    await page.getByRole('link', { name: /^Drafts/ }).click();
+    await page.getByRole('link', { name: 'Field day', exact: true }).click();
+    expect(
+      'a draft opened again says it was kept',
+      await shows(page.getByText(/^Picked up where you left off at/))
+    );
+    const text = page.getByLabel('Message', { exact: true });
+    expect('with its words', (await text.inputValue()) === 'We found it.');
+    await page.getByRole('button', { name: 'Start over' }).click();
+    expect(
+      'and Start over empties it',
+      await comes(async () => (await text.inputValue()) === '')
+    );
+
+    await page
+      .getByRole('link', { name: 'Field day on May 21', exact: true })
+      .click();
+    expect(
+      'one that failed says why',
+      await shows(page.getByText('Not sent.', { exact: false }))
+    );
+    await page.context().setOffline(true);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    expect(
+      'still offline, it stays and says so',
+      await shows(page.getByRole('alert').getByText(/You’re offline/))
+    );
+    await page.context().setOffline(false);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    expect('and online it goes', await shows(toast(page, /^Sent\./)));
+    expect(
+      'out of the drafts',
+      await goes(
+        page.getByRole('link', { name: 'Field day on May 21', exact: true })
+      )
+    );
+    await page.context().close();
+  },
+
+  async 'rules-and-labels'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    await open(page, app, '/app/inbox');
+    const count = () => page.locator('[data-mail]').count();
+    const before = await count();
+    await page.getByRole('button', { name: 'Look for new mail' }).click();
+    expect(
+      'new mail comes in',
+      await comes(async () => (await count()) === before + 1)
+    );
+    expect(
+      'with a label a rule gave it',
+      await comes(
+        async () =>
+          (await page.locator('[data-mail]').first().locator('.tag').count()) >
+          0
+      )
+    );
+
+    await open(page, app, '/app/settings/labels');
+    await page.getByRole('button', { name: 'New label' }).click();
+    const card = page.getByRole('dialog', { name: 'New label' });
+    await card.getByRole('button', { name: 'Save label' }).click();
+    expect(
+      'a label needs a name',
+      (await shows(card.getByText('Give it a name.'))) &&
+        (await isFocused(card.getByLabel('Name')))
+    );
+    await card.getByLabel('Name').fill('Weather');
+    await card.getByRole('button', { name: 'Save label' }).click();
+    expect(
+      'with one, it joins the sidebar',
+      await shows(page.getByRole('link', { name: 'Weather' }))
+    );
+
+    await open(page, app, '/app/settings/rules');
+    await page.getByRole('button', { name: 'New rule' }).click();
+    const form = page.getByRole('form', { name: 'New rule' });
+    await form.getByLabel('Name').fill('Wind');
+    const named = page.getByRole('form', { name: 'Wind' });
+    await named.getByRole('button', { name: 'Save rule' }).click();
+    expect(
+      'a rule says what it lacks',
+      await shows(named.getByText('Say what to look for.'))
+    );
+    await named.getByLabel('Condition 1, words').fill('canoe');
+    expect(
+      'and how many it fits, as it’s written',
+      await shows(named.getByText(/It fits [1-9]\d* conversation/))
+    );
+    await named.getByLabel('Add a label').selectOption({ label: 'Weather' });
+    await named.getByRole('button', { name: 'Save rule' }).click();
+    expect(
+      'saved, it joins the others',
+      await shows(page.getByRole('button', { name: 'Edit Wind' }))
+    );
+    await page.getByRole('button', { name: 'Move Wind' }).click();
+    await page.getByRole('menuitem', { name: 'To the top' }).click();
+    expect(
+      'and moves from its menu',
+      await comes(
+        async () =>
+          (await page
+            .getByRole('button', { name: /^Edit / })
+            .first()
+            .getAttribute('aria-label')) === 'Edit Wind'
+      )
+    );
+    await page.context().close();
+  },
+
+  async search({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    await open(page, app, '/app/search');
+    const words = page.getByRole('searchbox', { name: 'Search the mail' });
+    await words.pressSequentially('canoe');
+    await page.waitForURL(/q=canoe/);
+    const rows = page.locator('[data-mail]');
+    await rows.first().waitFor();
+    const all = await rows.count();
+    expect(
+      'a search marks what it found',
+      (await page.locator('[data-mail] mark').count()) > 0
+    );
+    await page.getByRole('button', { name: /^Label/ }).click();
+    await page.getByRole('menuitem', { name: 'Gear' }).click();
+    await page.waitForURL(/label=gear/);
+    expect(
+      'a filter narrows it',
+      await comes(async () => (await rows.count()) < all)
+    );
+    const found = await rows.count();
+    await page.getByRole('button', { name: 'Save this search' }).click();
+    expect(
+      'saved, it’s in the sidebar',
+      await shows(page.getByRole('link', { name: '“canoe”, Gear' }))
+    );
+    await rows.first().getByRole('link').click();
+    await page.waitForURL(/\/app\/search\/.+/);
+    await page.goBack();
+    expect(
+      'and Back from a conversation finds it as it was',
+      (await comes(async () => (await rows.count()) === found)) &&
+        (await words.inputValue()) === 'canoe'
+    );
+    await words.fill('zeppelin');
+    expect(
+      'nothing found says so',
+      await shows(heading(page, 'Nothing fits all of that'))
+    );
+    await page.context().close();
+  },
+
+  async 'back-keeps-the-place'({ playwright, browser: chromium, app, expect }) {
+    for (const type of ['chromium', 'firefox']) {
+      const browser =
+        type === 'chromium' ? chromium : await playwright[type].launch();
+      const page = await signedIn(browser, app, 390, true);
+      const list = page.getByRole('region', { name: 'Inbox, open' });
+      await open(page, app, '/app/inbox');
+      const top = locator =>
+        locator.evaluate(node => Math.round(node.scrollTop));
+      const last = page.locator('[data-mail]').last();
+      await last.scrollIntoViewIfNeeded();
+      const was = await top(list);
+      const id = await last.getAttribute('data-mail');
+      await last.getByRole('link').click();
+      const back = page.getByRole('button', { name: 'Back to Inbox' });
+      await back.click();
+      expect(
+        `the list is where it was left, ${type}`,
+        was > 0 &&
+          (await comes(async () => Math.abs((await top(list)) - was) <= 2)),
+        { was, now: await top(list) }
+      );
+      expect(
+        `with focus on what was read, ${type}`,
+        await isFocused(page.locator(`#mail-${id}`))
+      );
+
+      await page.locator('#mail-saturday-to-sunday').click();
+      const messages = page.getByRole('region', { name: /^Messages:/ });
+      await messages.waitFor();
+      await messages.evaluate(node => {
+        node.scrollTop = 200;
+      });
+      await page.waitForTimeout(200);
+      const read = await top(messages);
+      await page.goBack();
+      await page.locator('#mail-saturday-to-sunday').waitFor();
+      await page.goForward();
+      expect(
+        `and so is a conversation, ${type}`,
+        read > 0 &&
+          (await comes(
+            async () => Math.abs((await top(messages)) - read) <= 2
+          )),
+        { read, now: await top(messages) }
+      );
+      await page.context().close();
+      if (browser !== chromium) await browser.close();
+    }
+  },
+
+  async phone({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390, true);
+    await open(page, app, '/app/inbox/saturday-to-sunday');
+    await page.getByRole('tab', { name: /^Team notes/ }).click();
+    expect(
+      'the notes are a tab',
+      await shows(page.getByText('Wind is 18 mph on Saturday'))
+    );
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    expect(
+      'done, a phone goes back to the list',
+      await shows(page.getByRole('heading', { level: 1, name: 'Inbox' }))
+    );
+    await page.getByRole('button', { name: 'New message' }).click();
+    expect(
+      'a new message takes the page',
+      await shows(page.getByRole('heading', { level: 1, name: 'New message' }))
+    );
+    await page.goBack();
+    expect(
+      'and Back closes it',
+      await shows(page.getByRole('heading', { level: 1, name: 'Inbox' }))
+    );
+    await page.context().close();
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`tallypost: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ playwright, browser, app, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

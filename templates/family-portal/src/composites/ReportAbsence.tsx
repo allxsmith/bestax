@@ -9,9 +9,8 @@ import {
   Select,
 } from '@allxsmith/bestax-bulma';
 import { portalApi } from '../api';
-import { KIDS, KID_IDS, SCHOOL, TODAY, type Kid } from '../data/seed';
-import { addDays } from '../dates';
-import { DayInput } from './DayInput';
+import { KIDS, KID_IDS, SCHOOL, type Kid } from '../data/seed';
+import { DaysInput } from './DaysInput';
 import { FormCard } from './FormCard';
 
 export function ReportAbsence({
@@ -31,12 +30,12 @@ export function ReportAbsence({
       onClose={onClose}
       check={form => ({
         ...(!form.getAll('kids').length && { kids: 'Pick who’s away.' }),
-        ...(!form.get('day') && { day: 'Pick the day.' }),
+        ...(!form.getAll('days').length && { days: 'Pick a day.' }),
       })}
       send={form =>
         portalApi.reportAbsence({
           kids: form.getAll('kids') as Kid[],
-          day: String(form.get('day') ?? ''),
+          days: form.getAll('days').map(String),
           span: String(form.get('span') ?? ''),
         })
       }
@@ -58,15 +57,7 @@ export function ReportAbsence({
           </Checkboxes>
           <Columns mb="0">
             <Column>
-              <DayInput
-                label="Day"
-                name="day"
-                from={TODAY}
-                start={addDays(TODAY, 1)}
-                required
-                color={wrong.day ? 'danger' : undefined}
-                message={wrong.day}
-              />
+              <DaysInput wrong={wrong.days} />
             </Column>
             <Column>
               <Select label="For" name="span" isFullwidth>

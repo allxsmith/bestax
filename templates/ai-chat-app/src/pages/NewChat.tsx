@@ -14,6 +14,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { useScrollPlace } from '../blocks/scroll-memory';
 import { moveFocusOn } from '../chat/focus.ts';
 import { PROJECTS, STARTERS } from '../chat/seed.ts';
 import { statusOf, useChats } from '../chat/store.tsx';
@@ -34,11 +35,11 @@ export function NewChat() {
   // Deleting a chat, or pressing its project tag, lands here with the button
   // gone, and asks for the focus. `key` differs for each visit.
   const { state, key } = useLocation();
-  const pageRef = useRef<HTMLDivElement>(null);
+  const pageRef = useScrollPlace();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (state?.focusOn) moveFocusOn(inputRef.current, pageRef.current);
-  }, [state, key]);
+  }, [state, key, pageRef]);
   const project = PROJECTS.find(p => p.id === store.projectId) ?? PROJECTS[0];
   const start = (text: string, files: File[] = []) => {
     const id = store.start(store.projectId, { text, files });

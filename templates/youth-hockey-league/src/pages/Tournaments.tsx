@@ -13,6 +13,7 @@ import {
   Tags,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { PageHead } from '../composites/PageHead.tsx';
 import { TOURNAMENTS, type Tournament } from '../data/content.ts';
 import {
@@ -30,17 +31,9 @@ function State({ tournament }: { tournament: Tournament }) {
     case 'next':
       return <Tag color="warning">{fromToday(tournament.first)}</Tag>;
     case 'later':
-      return (
-        <Tag color="primary" isLight>
-          Season finale
-        </Tag>
-      );
+      return <PaleTag color="primary">Season finale</PaleTag>;
     case 'fun':
-      return (
-        <Tag color="success" isLight>
-          Just for fun
-        </Tag>
-      );
+      return <PaleTag color="success">Just for fun</PaleTag>;
     default:
       return (
         <Tag>

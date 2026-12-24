@@ -271,7 +271,7 @@ describe('week and quarter values', () => {
 // The grid
 // ---------------------------------------------------------------------------
 
-type SingleProps = Extract<GridProps, { onSelect: (d: Date) => void }>;
+type SingleProps = Extract<GridProps, { value: Date | null }>;
 
 const Grid: React.FC<Partial<SingleProps> & { initialValue?: Date | null }> = ({
   onSelect,

@@ -14,6 +14,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { CallToAction } from '../blocks/call-to-action';
 import { Fixtures } from '../blocks/fixtures';
 import { SplitHero } from '../blocks/hero';
@@ -82,13 +83,13 @@ export function Home() {
     <>
       <SplitHero
         eyebrow={
-          <Tag color="danger" isLight isRounded>
+          <PaleTag color="danger" isRounded>
             <Icon name="trophy" size="small" />
             <span>
               Playoff night is {weekday(PLAYOFF_NIGHT)},{' '}
               {shortDate(PLAYOFF_NIGHT)}
             </span>
-          </Tag>
+          </PaleTag>
         }
         title={`Bags fly every Thursday in ${LEAGUE.county}.`}
         text="Twelve two-player teams, ten league nights at the Grange Hall, and one playoff night at the Hollis Ferry Taproom to settle it."
@@ -131,10 +132,10 @@ export function Home() {
           mb="5"
         >
           <Block mb="0">
-            <Tag color="danger" isLight isRounded>
+            <PaleTag color="danger" isRounded>
               <Icon name="clock" size="small" />
               <span>{evening(PLAYOFF_NIGHT)} at 7:00 PM</span>
-            </Tag>
+            </PaleTag>
             <Title as="h2" id="playoff-night" textSize="3" mt="3" mb="2">
               Playoff night
             </Title>

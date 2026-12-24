@@ -92,9 +92,9 @@ guide's Option C shows a short example and links here for the full list:
 **Form** (`@allxsmith/bestax-bulma/scss/form/<name>`):
 `checkbox`, `checkboxcard`, `radio`, `radiocard`, `switch`, `slider`, `numberinput`, `pininput`,
 `rate`, `autocomplete`, `combobox`, `taginput`, `picker-popover`, `dateinput`, `timeinput`,
-`timegrid`, `datetimeinput`, `daterangeinput`, `timerangeinput`, `file`, `fieldset`, `field`,
-`dropzone`, `colorpicker`, `colorinput`, `passwordinput`, `treeselect`, `cascader`, `select`,
-`input-textarea`
+`timegrid`, `datetimeinput`, `daterangeinput`, `timerangeinput`, `datetimerangeinput`, `file`,
+`fieldset`, `field`, `dropzone`, `colorpicker`, `colorinput`, `passwordinput`, `treeselect`,
+`cascader`, `select`, `input-textarea`
 
 **Elements** (`@allxsmith/bestax-bulma/scss/elements/<name>`): `box`, `button`, `colorswatch`,
 `delete`, `descriptionlist`, `divider`, `iconbutton`, `kbd`, `linkbutton`, `loader`, `notification`,
@@ -259,13 +259,17 @@ Notes:
   `file` partial (its keyboard focus ring) next to `scss/form/dropzone`, plus
   `bulma/sass/elements/delete` and the `delete` partial for the remove buttons and
   `bulma/sass/form/tools` for its help lines.
-- `DateInput`/`TimeInput`/`DateTimeInput` also need `picker-popover`.
+- `DateInput`/`TimeInput`/`DateTimeInput` also need `picker-popover`, and `MultiDateInput` needs
+  `dateinput` and `picker-popover`.
 - `Calendar` is the pickers' calendar on the page, so it needs `dateinput`, which draws its frame
   and its months too, and no `picker-popover`.
 - `DateRangeInput` needs `daterangeinput` for its field and `dateinput` for its calendar, and
   `picker-popover` too.
 - `TimeRangeInput` needs `timerangeinput` for its panel, `daterangeinput` for its field and
   `timeinput` for its wheels, and `picker-popover` too.
+- `DateTimeRangeInput` needs `datetimerangeinput`, which stacks its two inputs on a small
+  viewport, `daterangeinput` for its field, `datetimeinput` for its panel, `dateinput` for its
+  calendar and `timeinput` for its wheels, and `picker-popover` too.
 - `TimeGrid`'s slots are Bulma buttons in a `.buttons` row, so an app using it needs
   `bulma/sass/elements/button` and the `button` partial next to `scss/form/timegrid`, and
   `bulma/sass/form/tools` for the label and help text around it.

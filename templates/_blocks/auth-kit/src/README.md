@@ -233,6 +233,11 @@ same with its `idleMs: 0`. With `personalAccounts` there is no team, so nobody i
 asks first, and `removeAction(form)`, which the page's own action calls and which answers undefined
 for any other form. The preview's Team page uses all of these.
 
+**How a change went.** `FormError` and `FormNotice` say it where the form is, and scroll into view
+when the answer comes. A long page whose changes are spread down it, such as the security center or
+a team page, renders one `PageResult` instead, with its action data as `answer`: a toast that shows
+wherever the page is scrolled, and a live region that says it to screen readers.
+
 **Invitations.** Owners and admins invite people by email, as a member, an admin or, from an owner
 only, an owner (`teamApi.invite`). An invitation is for a new person: an address that has an
 account is on the team already and is refused, so an invitation never changes anyone's role, and
