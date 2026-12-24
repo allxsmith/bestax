@@ -25,7 +25,14 @@ const SIGNED_IN = [
 async function signedIn(browser, app, width = 1280) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The worker has the page a moment before the mock answers, and until then
+  // the build answers with its own page.
+  await settles(() =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return Boolean(headers.get('content-type')?.includes('json'));
+    })
+  );
   await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();
     await fetch('/api/demo/sign-in-as', {
