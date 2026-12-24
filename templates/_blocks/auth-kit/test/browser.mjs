@@ -545,6 +545,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await leavingPasskeyPrompts(scenario, { browser, app, record });
     await mainLandmarks(scenario, { browser, app, record });
     await teamOnAPhone(scenario, { browser, app, record });
+    await resultsInView(scenario, { browser, app, record });
     await methodKeepsScroll(scenario, { browser, app, record });
   }
 }
@@ -1274,6 +1275,247 @@ async function leavingPasskeyPrompts(scenario, { browser, app, record }) {
     `forgotten ${stray}, ${strays} passkeys sent`
   );
   await context.close();
+}
+
+/**
+ * How a change went shows in the window wherever the page is scrolled, and
+ * its words land in a live region that was there before them.
+ */
+async function resultsInView(scenario, { browser, app, record }) {
+  const password = 'orchard-lantern-42';
+  for (const [width, height] of [
+    [390, 844],
+    [1100, 900],
+  ]) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    const page = await context.newPage();
+    await addAuthenticator(await context.newCDPSession(page));
+    const open = async (path, there) => {
+      await page.goto(`${app}${path}`);
+      await there.first().waitFor();
+    };
+    const button = (name, options) =>
+      page.getByRole('button', { name, ...options });
+    // Uses a control a little way down the window, as someone who scrolled
+    // to it does.
+    const use = async control => {
+      await control.evaluate(el =>
+        window.scrollTo(
+          0,
+          el.getBoundingClientRect().top + window.scrollY - 120
+        )
+      );
+      await control.click();
+    };
+    // Follows the regions on the page now, for words that come to one.
+    const listen = () =>
+      page.evaluate(() => {
+        window.heard = [];
+        for (const region of document.querySelectorAll('[role="status"]'))
+          new window.MutationObserver(() => {
+            // Nothing is read out from behind a dialog.
+            if (!document.querySelector('[aria-modal="true"]'))
+              window.heard.push(region.textContent);
+          }).observe(region, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+          });
+      });
+    const lands = async (
+      what,
+      words,
+      { id = 'notice', scrolls = true } = {}
+    ) => {
+      const result = page.getByTestId(id).filter({ hasText: words });
+      const came = await result.waitFor({ timeout: 15000 }).then(
+        () => true,
+        () => false
+      );
+      const box = came
+        ? await result.evaluate(async el => {
+            // Where it lands, once it has slid in.
+            await Promise.all(el.getAnimations().map(each => each.finished));
+            const { top, right, bottom, left } = el.getBoundingClientRect();
+            return [top, right, bottom, left].map(Math.round);
+          })
+        : [];
+      const scrolled = await page.evaluate(() => Math.round(window.scrollY));
+      const said =
+        id === 'error'
+          ? (await result.getAttribute('role').catch(() => '')) === 'alert'
+          : await page
+              .waitForFunction(
+                words => window.heard.some(text => text.includes(words)),
+                words,
+                { timeout: 5000 }
+              )
+              .then(
+                () => true,
+                () => false
+              );
+      const [top, right, bottom, left] = box;
+      record(
+        scenario,
+        `${what} shows its result in view at ${width}px${scrolls ? ', scrolled down' : ''}`,
+        came &&
+          (!scrolls || scrolled > 0) &&
+          top >= 0 &&
+          left >= 0 &&
+          bottom <= height &&
+          right <= width &&
+          said,
+        came
+          ? `at ${top} to ${bottom} of ${height}, scrolled ${scrolled}, ${said ? 'announced' : 'not announced'}`
+          : 'no result'
+      );
+    };
+
+    await open('/sign-in', page.getByLabel('Email'));
+    // Two more sessions, for the devices to sign out.
+    for (let session = 0; session < 3; session += 1)
+      await api(page, '/api/sign-in/password', OWNER);
+    const security = page.getByRole('heading', { name: 'Security' });
+    await open('/app/account/security', security);
+    await button('Add a passkey').click();
+    const check = page.getByRole('dialog', { name: "Confirm it's you" });
+    await check
+      .getByLabel('Your password', { exact: true })
+      .fill(OWNER.password);
+    await check.getByRole('button', { name: 'Confirm with' }).click();
+    const added = page.getByRole('dialog', { name: 'Add a passkey' });
+    await added.getByLabel('Name').waitFor();
+    await listen();
+    await added.getByLabel('Name').fill('Desk key');
+    await added.getByRole('button', { name: 'Done' }).click();
+    await added.waitFor({ state: 'hidden' });
+
+    const actions = page.getByRole('button', { name: 'Actions for' }).last();
+    await use(actions);
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
+    // The same words as the last answer's, which show and are said again.
+    await page.evaluate(() => (window.heard = []));
+    await button('Save', { exact: true }).click();
+    await lands('renaming a passkey', 'Passkey renamed');
+    await use(actions);
+    await page.getByRole('menuitem', { name: 'Remove' }).click();
+    await button('Remove passkey').click();
+    await lands('removing a passkey', 'Passkey removed');
+    await use(
+      page
+        .getByTestId('session')
+        .filter({ hasNotText: 'This device' })
+        .last()
+        .getByRole('button', { name: 'Sign out' })
+    );
+    await lands('signing out a device', 'That device is signed out');
+    await use(button('Sign out everywhere else'));
+    await lands('signing out everywhere else', 'signed out');
+    // An address isn't taken as the password. The error stays until the
+    // visitor goes on, and then it's out of the next dialog's way.
+    const setPassword = async value => {
+      await use(button('Change password'));
+      await page.getByLabel('New password', { exact: true }).waitFor();
+      if (value === password)
+        record(
+          scenario,
+          `the next dialog opens with the last error gone at ${width}px`,
+          (await page.getByTestId('error').count()) === 0
+        );
+      await page.getByLabel('New password', { exact: true }).fill(value);
+      await button('Save the new password').click();
+    };
+    await setPassword(OWNER.email);
+    await lands('a refused password', 'email address', { id: 'error' });
+    await setPassword(password);
+    await lands('changing the password', 'Password changed');
+
+    // The team page fits a desktop window, so only the phone scrolls.
+    if (width === 390) {
+      await open('/app/team', page.getByTestId('team'));
+      await listen();
+      const role = page.getByRole('combobox', { name: /role$/ }).last();
+      await role.selectOption('admin');
+      await use(button(/^Save .* role$/).last());
+      await lands('changing a role', 'is now an admin');
+      // The team loads again slowly, so the dialog stays open a while after
+      // the answer.
+      await page.evaluate(() => {
+        const ask = window.fetch;
+        window.fetch = async (input, init) => {
+          const { method, url } = new window.Request(input, init);
+          if (method === 'GET' && new URL(url).pathname.startsWith('/api/team'))
+            await new Promise(done => setTimeout(done, 1500));
+          return ask(input, init);
+        };
+      });
+      await use(button(/^Remove /).last());
+      await button('Remove from the team').click();
+      // The focus goes to the table's heading, and the page scrolls to it.
+      await lands('removing someone', 'is off the team', { scrolls: false });
+    }
+
+    // A signed-out page keeps its error with the form, and scrolls to it,
+    // the second time too.
+    if (width === 390) {
+      await api(page, '/api/sign-out', {});
+      await page.setViewportSize({ width, height: 560 });
+      await open('/sign-in', page.getByLabel('Email'));
+      await page.evaluate(() => {
+        navigator.credentials.get = () =>
+          Promise.reject(new window.DOMException('', 'NotAllowedError'));
+      });
+      const tops = [];
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        await use(page.getByTestId('sign-in-passkey'));
+        await page.getByTestId('error').waitFor();
+        await page
+          .waitForFunction(
+            () =>
+              document
+                .querySelector('[data-testid="error"]')
+                .getBoundingClientRect().top >= 0,
+            undefined,
+            { timeout: 5000 }
+          )
+          .catch(() => {});
+        tops.push(
+          await page
+            .getByTestId('error')
+            .evaluate(el => Math.round(el.getBoundingClientRect().top))
+        );
+      }
+      record(
+        scenario,
+        'a refused passkey sign-in scrolls to its error on a phone, again too',
+        tops.every(top => top >= 0),
+        `at ${tops.join(' and ')}`
+      );
+      // A message the page opens with is no reason to lose the place.
+      await open('/sign-in?again=expired', page.getByTestId('error'));
+      const sso = page.getByRole('link', { name: 'Continue with SSO' });
+      await sso.scrollIntoViewIfNeeded();
+      const left = await page.evaluate(() => Math.round(window.scrollY));
+      await sso.click();
+      await waitForPath(page, u => u.pathname === '/sign-in/sso');
+      await page.goBack();
+      await page.getByTestId('error').waitFor();
+      await page
+        .waitForFunction(left => Math.abs(window.scrollY - left) < 2, left, {
+          timeout: 3000,
+        })
+        .catch(() => {});
+      await page.waitForTimeout(300);
+      const returned = await page.evaluate(() => Math.round(window.scrollY));
+      record(
+        scenario,
+        'Back to a sign-in page with a message keeps its place on a phone',
+        left > 0 && Math.abs(returned - left) < 2,
+        `${left} to ${returned}`
+      );
+    }
+    await context.close();
+  }
 }
 
 /**
@@ -5304,7 +5546,7 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
     .click();
   const madeOwner = await frame
     .getByTestId('notice')
-    .getByText(`${LINDEN.name} is now an owner.`)
+    .filter({ hasText: `${LINDEN.name} is now an owner.` })
     .waitFor()
     .then(
       () => true,
@@ -6312,7 +6554,10 @@ async function removal(scenario, { browser, app, record, serviceWorkers }) {
     );
     await button.click();
     await dialog.getByRole('button', { name: 'Remove from the team' }).click();
-    await page.getByText('Mateo Ferreira is off the team.').waitFor();
+    await page
+      .getByTestId('notice')
+      .filter({ hasText: 'Mateo Ferreira is off the team.' })
+      .waitFor();
     await dialog.waitFor({ state: 'detached' });
     await page.waitForTimeout(300);
     const focus = await page.evaluate(() =>
