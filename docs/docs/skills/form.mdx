@@ -11,7 +11,7 @@ import { ExampleMeta } from '@site/src/components/SkillExamples';
 The [`bestax-form`](https://github.com/allxsmith/bestax/blob/main/skills/bestax-form/SKILL.md)
 skill teaches an agent to build forms with the bestax form components. There is **no form
 library** — state is plain React, and errors surface via `color="danger"` + `message` +
-`messageColor` + `aria-invalid`.
+`messageColor`.
 
 ## Install
 
@@ -69,7 +69,6 @@ function example() {
         value={name}
         onChange={e => setName(e.target.value)}
         color={show('name') ? 'danger' : undefined}
-        aria-invalid={!!show('name')}
         message={show('name')}
         messageColor="danger"
         iconLeftName="user"
@@ -81,7 +80,6 @@ function example() {
         value={email}
         onChange={e => setEmail(e.target.value)}
         color={show('email') ? 'danger' : undefined}
-        aria-invalid={!!show('email')}
         message={show('email')}
         messageColor="danger"
         iconLeftName="envelope"
@@ -92,7 +90,6 @@ function example() {
         value={country}
         onChange={e => setCountry(e.target.value)}
         color={show('country') ? 'danger' : undefined}
-        aria-invalid={!!show('country')}
         message={show('country')}
         messageColor="danger"
       >

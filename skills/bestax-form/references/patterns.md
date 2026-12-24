@@ -66,7 +66,6 @@ export function ProfileForm() {
         value={values.name}
         onChange={e => set('name', e.target.value)}
         color={show('name') ? 'danger' : undefined}
-        aria-invalid={!!show('name')}
         message={show('name')}
         messageColor="danger"
       />
@@ -78,7 +77,6 @@ export function ProfileForm() {
         value={values.email}
         onChange={e => set('email', e.target.value)}
         color={show('email') ? 'danger' : undefined}
-        aria-invalid={!!show('email')}
         message={show('email')}
         messageColor="danger"
         iconLeftName="envelope"
@@ -90,7 +88,6 @@ export function ProfileForm() {
         value={values.country}
         onChange={e => set('country', e.target.value)}
         color={show('country') ? 'danger' : undefined}
-        aria-invalid={!!show('country')}
         message={show('country')}
         messageColor="danger"
       >
