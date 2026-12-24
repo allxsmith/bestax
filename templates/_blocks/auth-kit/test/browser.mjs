@@ -1297,14 +1297,15 @@ async function resultsInView(scenario, { browser, app, record }) {
     const button = (name, options) =>
       page.getByRole('button', { name, ...options });
     // Uses a control a little way down the window, as someone who scrolled
-    // to it does.
+    // to it does. What was said before it no longer counts.
     const use = async control => {
-      await control.evaluate(el =>
+      await control.evaluate(el => {
+        window.heard = [];
         window.scrollTo(
           0,
           el.getBoundingClientRect().top + window.scrollY - 120
-        )
-      );
+        );
+      });
       await control.click();
     };
     // Follows the regions on the page now, for words that come to one.
@@ -1312,10 +1313,15 @@ async function resultsInView(scenario, { browser, app, record }) {
       page.evaluate(() => {
         window.heard = [];
         for (const region of document.querySelectorAll('[role="status"]'))
-          new window.MutationObserver(() => {
+          new window.MutationObserver(changes => {
             // Nothing is read out from behind a dialog.
-            if (!document.querySelector('[aria-modal="true"]'))
-              window.heard.push(region.textContent);
+            if (document.querySelector('[aria-modal="true"]')) return;
+            // Only what's new, since a region can still hold the last words.
+            for (const { type, target, addedNodes } of changes)
+              for (const node of type === 'characterData'
+                ? [target]
+                : addedNodes)
+                window.heard.push(node.textContent);
           }).observe(region, {
             childList: true,
             subtree: true,
@@ -1518,6 +1524,40 @@ async function resultsInView(scenario, { browser, app, record }) {
     }
     await context.close();
   }
+  // The demo's address breaks where it must on the narrowest phone. Once the
+  // first account's password is changed, the page offers the next one, whose
+  // address is too long for one line.
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 640 },
+  });
+  const page = await context.newPage();
+  const demo = page.getByTestId('demo-account');
+  await page.goto(`${app}/sign-in`);
+  await demo.waitFor();
+  await api(page, '/api/sign-in/password', OWNER);
+  await api(page, '/api/account/step-up', {
+    method: 'password',
+    password: OWNER.password,
+  });
+  await api(page, '/api/account/password', { password });
+  await api(page, '/api/sign-out', {});
+  await page.reload();
+  const [address, right, edge] = await demo.evaluate(el => {
+    const strongs = [...el.querySelectorAll('strong')];
+    const rights = strongs.map(each => each.getBoundingClientRect().right);
+    return [
+      strongs.find(each => each.textContent.includes('@')).textContent,
+      Math.round(Math.max(...rights)),
+      Math.round(el.getBoundingClientRect().right),
+    ];
+  });
+  record(
+    scenario,
+    "the demo's address stays in its notice at 320px",
+    address !== OWNER.email && right <= edge,
+    `${address} to ${right} of ${edge}`
+  );
+  await context.close();
 }
 
 /**
