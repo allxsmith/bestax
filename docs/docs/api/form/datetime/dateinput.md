@@ -329,7 +329,7 @@ function example() {
 
 `presets` lists ready-made dates beside the calendar, above it on a narrow screen. A click picks as a click on the calendar does, through `onChange` and with `closeOnSelect`, and `null` clears the field. One that `min`, `max` or a disabled day rules out is disabled.
 
-Give `value` a function for a date that moves. It runs again on the click, so "Today" is still right on a page left open overnight.
+Give `value` a function for a date that moves. It runs again on the click, so "Today" picks the right day on a page left open overnight. A preset that was disabled stays so until the picker renders again. The function runs on each render too, so keep it quick, with no side effects.
 
 ```tsx live
 function DueDate() {

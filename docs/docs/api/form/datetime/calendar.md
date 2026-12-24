@@ -150,9 +150,9 @@ For the same thing behind a form field, use [`MultiDateInput`](./multidateinput.
 
 ### Presets
 
-`presets` lists ready-made values beside the calendar, above it on a narrow screen. Each holds what the Calendar's `value` does: a day or `null`, a `[start, end]` pair with `selectionMode="range"`, or a list with `"multiple"`, which takes the place of what's picked. With `granularity`, a day anywhere in a period picks that period. A click goes through `onChange` and turns to the month it's in, through `onMonthChange` when you hold the `month`. One the calendar can't pick is disabled.
+`presets` lists ready-made values beside the calendar, above it on a narrow screen. Each holds what the Calendar's `value` does: a day or `null`, a `[start, end]` pair with `selectionMode="range"`, or a list with `"multiple"`, which takes the place of what's picked. With `granularity`, a day anywhere in a period picks that period. A click goes through `onChange` and turns to the month it's in, through `onMonthChange` when you hold the `month`. One the calendar can't pick, or a range with only one end, is disabled.
 
-Give `value` a function for a day that moves. It runs again on the click, so "Today" is still right on a page left open overnight.
+Give `value` a function for a day that moves. It runs again on the click, so "Today" picks the right day on a page left open overnight. A preset that was disabled stays so until the calendar renders again. The function runs on each render too, so keep it quick, with no side effects.
 
 ```tsx live
 <Calendar
