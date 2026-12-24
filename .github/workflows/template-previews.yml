@@ -517,7 +517,7 @@ jobs:
       #
       #   <account>.r2.cloudflarestorage.com:443: R2's S3 endpoint, for the
       #     copy, as in `upload`.
-      #   *.bestax-demos.bestax.io:443: the demos themselves, which the
+      #   *.templates.bestax.io:443: the demos themselves, which the
       #     deploy reads back before the index names them.
       - name: Harden runner
         timeout-minutes: 2
@@ -534,7 +534,7 @@ jobs:
             nodejs.org:443
             registry.npmjs.org:443
             ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com:443
-            *.bestax-demos.bestax.io:443
+            *.templates.bestax.io:443
 
       # Copied from templates-publish's `publish`, as rule 10 asks.
       - name: Assert egress policy is enforced

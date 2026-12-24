@@ -113,7 +113,10 @@ describe('demoSlugProblem', () => {
 
 describe('the demos Worker', () => {
   it("answers for DEMO_DOMAIN's subdomains and no other host", () => {
-    const config = readFileSync(join(REPO, 'demos-worker/wrangler.toml'), 'utf8');
+    const config = readFileSync(
+      join(REPO, 'demos-worker/wrangler.toml'),
+      'utf8'
+    );
     assert.equal(/^DEMO_DOMAIN = "(.+)"$/m.exec(config)?.[1], DEMO_DOMAIN);
     assert.deepEqual(
       [...config.matchAll(/pattern = "([^"]+)"/g)].map(match => match[1]),

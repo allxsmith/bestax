@@ -44,7 +44,7 @@ export const DEMO_INDEX_VERSION = 1;
 export const DEMO_INDEX_FILE = 'demos.json';
 
 /** The domain each demo is a subdomain of; demos-worker/ answers for it. */
-export const DEMO_DOMAIN = 'bestax-demos.bestax.io';
+export const DEMO_DOMAIN = 'templates.bestax.io';
 
 /** The R2 bucket they are served from, a folder each, named by the slug. */
 export const DEMO_BUCKET = 'bestax-template-demos';
