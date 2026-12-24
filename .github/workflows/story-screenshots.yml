@@ -107,8 +107,10 @@ jobs:
           # PR's *current* diff, so a push landing between "Resolve PR" and
           # here would pair the new head's file list with the old head's
           # checkout. Three-dot: changes since the merge base, i.e. the PR's.
+          # The pages are of commits. The files come with the first page only,
+          # and `files` is null on the rest.
           gh api --paginate "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" \
-            --jq '.files[].filename' > /tmp/changed-files.txt
+            --jq '(.files // [])[].filename' > /tmp/changed-files.txt
           # The source trees whose stories this Storybook holds: the
           # library's, and the charts', AI kit's and forms package's beside
           # it (bulma-ui/.storybook/main.ts). STORY_ROOTS in
