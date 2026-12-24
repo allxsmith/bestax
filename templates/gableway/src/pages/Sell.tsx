@@ -196,8 +196,9 @@ export function Sell() {
 const answers = z.object({
   address: z.string().trim(),
   type: z.string(),
-  beds: z.number(),
-  baths: z.number(),
+  // Either can be left empty: the visit counts them.
+  beds: z.number().nullable(),
+  baths: z.number().nullable(),
   condition: z.string(),
   moving: z.string(),
   name: z.string().trim(),
