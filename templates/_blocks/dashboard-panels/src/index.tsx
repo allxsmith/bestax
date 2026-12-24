@@ -239,6 +239,31 @@ const mean = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1);
 
 /**
+ * Where the value axis starts and ends: at the marks or the range it was
+ * given, and otherwise around the values, with a stack counted whole.
+ */
+const rangeOf = (
+  rows: readonly Record<string, string | number>[],
+  series: readonly TimeSeriesLine[],
+  given?: readonly (number | string)[]
+): [number, number] => {
+  const heights = rows.flatMap(row => {
+    const stacks: Record<string, number> = {};
+    for (const { name, stackId } of series) {
+      const key = stackId === undefined ? `line ${name}` : `stack ${stackId}`;
+      stacks[key] = (stacks[key] ?? 0) + Number(row[name] ?? 0);
+    }
+    return Object.values(stacks);
+  });
+  const first = given?.[0];
+  const last = given?.[given.length - 1];
+  return [
+    typeof first === 'number' ? first : Math.min(0, ...heights),
+    typeof last === 'number' ? last : Math.max(0, ...heights),
+  ];
+};
+
+/**
  * Series over the dashboard's time range, with a table under them of each
  * one's mean, highest and latest value, which the panel's menu hides.
  */
@@ -278,14 +303,11 @@ export function TimeSeries({
     width,
     margin.right
   );
+  const [lowest, highest] = rangeOf(drawn, series, ticks ?? domain);
   // A line this near the bottom has the axis's times right under it.
   const isLow =
     threshold !== undefined &&
-    threshold.value <
-      0.15 *
-        Math.max(
-          ...data.flatMap(row => series.map(({ name }) => Number(row[name])))
-        );
+    threshold.value - lowest < 0.15 * (highest - lowest);
   const lines: ChartReferenceLine[] = [
     ...(threshold
       ? [
