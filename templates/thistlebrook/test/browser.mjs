@@ -1211,6 +1211,11 @@ const SCENARIOS = {
           !(await page.getByRole('link', { name: 'All alerts' }).count())
       )
     );
+    const onPage = () =>
+      settles(() =>
+        page.evaluate(() => document.activeElement?.tagName === 'MAIN')
+      );
+    expect('and the page has the focus', await onPage());
     const byText = page.getByLabel('Low balance by text', { exact: true });
     await press(byText);
     await page.waitForTimeout(500);
@@ -1257,6 +1262,7 @@ const SCENARIOS = {
       'the bell closes on its own page too',
       await settles(async () => !(await all.count()))
     );
+    expect('and hands it the focus', await onPage());
     await page.close();
   },
 
