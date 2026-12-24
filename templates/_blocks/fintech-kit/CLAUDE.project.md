@@ -24,5 +24,8 @@
   saves as it's picked, one save at a time, so the newest pick is what's kept. `SavedSwitch` is a
   switch built on it, and `FreezeSwitch` the one that freezes a card. `ResetButton` puts the seed
   back, and `ChoiceGrid` sets the radio cards of a `Radios` in even columns.
+- `useAnswer` is React Router's `useActionData`, kept until the page calls `drop`. The router forgets
+  an answer as the page loads again, which `useChange` or an order that fills makes any page do. Draw
+  a dialog from this one, and it stays until it's closed.
 - A form that takes a card uses the test-card-field block, which takes only the demo's own test
   numbers.

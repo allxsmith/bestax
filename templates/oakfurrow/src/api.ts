@@ -2,6 +2,7 @@
 // kit's client, which the mock answers in the browser (src/mocks/) until a
 // real backend does.
 import { get, post } from './blocks/auth-kit';
+import type { CardNumber, TravelNotice } from './blocks/card-dialogs';
 import type { PlanId } from './data/plans';
 import type { TaxYear } from './data/tax';
 import type {
@@ -85,6 +86,11 @@ export const brokerApi = {
   /** Orders a new card. A lost or stolen one's number stops at once. */
   replaceCard: (order: { reason: 'lost' | 'stolen' | 'damaged' }) =>
     post<{ ok: true }>('/api/broker/card/replace', order),
+  /** The virtual card's number, for a visitor who has just said who they are. */
+  reveal: () => post<CardNumber>('/api/broker/card/number'),
+  travel: (notice: TravelNotice) =>
+    post<{ ok: true }>('/api/broker/card/travel', notice),
+  stayHome: () => post<{ ok: true }>('/api/broker/card/travel/remove'),
   rewardsBuy: (symbol: string) =>
     post<{ ok: true }>('/api/broker/card/rewards', { symbol }),
   reset: () => post<{ ok: true }>('/api/demo-data/reset'),
