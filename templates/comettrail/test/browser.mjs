@@ -1027,6 +1027,15 @@ const SCENARIOS = {
       ) && !tied['Short Tail'].includes('ost back'),
       tied
     );
+    await open(page, app, '/fees');
+    for (const [name, fee] of [
+      ['Having the Comettrail card', 'Free'],
+      ['Having the Long Tail card', '$6 a month'],
+    ])
+      expect(
+        `the fees page says what ${name} costs`,
+        (await page.getByRole('row', { name }).innerText()).includes(fee)
+      );
     await page.close();
   },
 
