@@ -64,7 +64,7 @@
           "name": "value",
           "type": "Date[]",
           "default": null,
-          "description": "The picked dates when you hold the state, in any order. `[]` is empty. A date given twice counts once. The calendar turns to a `value` you set later, or once the user has left the calendar if they're in it then.",
+          "description": "The picked dates when you hold the state, in any order. `[]` is empty. A date given twice counts once. The calendar turns to a date you add later, or once the user has left the calendar if they're in it then.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -938,7 +938,7 @@
           "name": "value",
           "type": "Date[]",
           "default": null,
-          "description": "The picked dates when you hold the state, in any order. `[]` is empty. A date given twice counts once. The calendar turns to a `value` you set later, or once the user has left the calendar if they're in it then.",
+          "description": "The picked dates when you hold the state, in any order. `[]` is empty. A date given twice counts once. The calendar turns to a date you add later, or once the user has left the calendar if they're in it then.",
           "required": false,
           "inherited": false,
           "deprecated": false
