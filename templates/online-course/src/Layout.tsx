@@ -1,5 +1,10 @@
 import { useEffect } from 'react';
-import { Link as RouterLink, Outlet, useMatches } from 'react-router';
+import {
+  Link as RouterLink,
+  Outlet,
+  useMatches,
+  useNavigate,
+} from 'react-router';
 import {
   Avatar,
   Button,
@@ -126,6 +131,7 @@ export function Student() {
     LESSONS.find(
       ({ slug, kind }) => kind !== 'practice' && !student.done.includes(slug)
     ) ?? LESSONS[0];
+  const navigate = useNavigate();
   const who = (
     <Avatar
       name={student.name}
@@ -178,7 +184,16 @@ export function Student() {
                   {label}
                 </Link>
               ))}
-              <Button size="small" onClick={startOver}>
+              <Button
+                size="small"
+                onClick={async () => {
+                  // A lesson's video saves its place as it goes, so the page
+                  // is left before the record is put back.
+                  await navigate('/my-course', { flushSync: true });
+                  startOver();
+                  window.scrollTo(0, 0);
+                }}
+              >
                 Start the demo over
               </Button>
             </Flex>

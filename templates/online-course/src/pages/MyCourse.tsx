@@ -113,7 +113,7 @@ export function MyCourse() {
               <Title as="h2" textSize="5" mb="0">
                 The whole course
               </Title>
-              <Title as="p" textSize="3" mb="0">
+              <Title as="p" textSize="3" mb="0" flexShrink="0">
                 {percent}%
               </Title>
             </Flex>

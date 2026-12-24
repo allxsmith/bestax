@@ -31,6 +31,7 @@ const SCENARIOS = [
   'focus',
   'lost',
   'widths',
+  'phone',
   'back-after-a-section-link',
 ];
 
@@ -464,7 +465,7 @@ export async function run({
           .fill(degrees);
         await page.getByLabel('Minutes').last().fill(minutes);
         if (side) await press(page.getByRole('radio', { name: side }).last());
-        await page.keyboard.press('Enter');
+        await page.getByLabel('Minutes').last().press('Enter');
       };
       await button(page, 'Check').click();
       record(
@@ -491,6 +492,16 @@ export async function run({
         'adding for taking away is named',
         await shows(page.getByText('You added the 13° 55.4′'))
       );
+      await page.reload();
+      await answer('53', '23.0');
+      await answer('39', '27.6');
+      record(
+        'a missing side leaves the numbers unmarked',
+        (await shows(page.getByText('Which side?'))) &&
+          (await page.locator('input[aria-invalid="true"]').count()) === 0
+      );
+      // What's wrong takes the focus a moment later, so the next try waits.
+      await focused(page.getByRole('alert'));
       await answer('39', '27.6', 'South');
       record(
         'so is the wrong side',
@@ -926,6 +937,109 @@ export async function run({
         );
       });
       record('an event’s details fit 320 px', wide <= 0, `${wide}`);
+      await page.close();
+    }
+
+    if (scenarios.includes('phone')) {
+      const record = recorder('phone');
+      // A word broken in the middle takes two lines on its own.
+      const broken = page =>
+        page.evaluate(() => {
+          const cut = [];
+          const texts = document.createTreeWalker(
+            document.querySelector('main'),
+            4
+          );
+          while (texts.nextNode()) {
+            const { currentNode: node } = texts;
+            if (node.parentElement.closest('svg, .noon-event')) continue;
+            for (const { 0: word, index } of node.data.matchAll(/[\w’%]+/g)) {
+              const range = document.createRange();
+              range.setStart(node, index);
+              range.setEnd(node, index + word.length);
+              const tops = [...range.getClientRects()].map(box =>
+                Math.round(box.top)
+              );
+              if (new Set(tops).size > 1) cut.push(word);
+            }
+          }
+          return cut;
+        });
+      for (const path of PAGES) {
+        const page = await open(path, 320, 640);
+        // React writes `35` and `%` as two texts, which read as one word.
+        await page.evaluate(() => document.querySelector('main').normalize());
+        const cut = await broken(page);
+        record(`/${path} breaks no word`, cut.length === 0, cut.join(' | '));
+        await page.close();
+      }
+      const page = await open('lessons/find-your-latitude', 320, 640);
+      await page.getByRole('tab', { name: 'Transcript' }).click();
+      await button(page, 'Play from 12:45').click();
+      const player = page.getByRole('group', { name: /^Video/ });
+      const top = await player.evaluate(
+        node => node.getBoundingClientRect().top
+      );
+      record('a time played brings the video into view', top >= -1, `${top}`);
+      const cut = await broken(page);
+      record('the transcript breaks no word', !cut.length, cut.join(' | '));
+      await page.getByRole('tab', { name: 'Notes' }).click();
+      await page.getByLabel('A new note').fill('Bring a spare pencil.');
+      await button(page, 'Save note').click();
+      record(
+        'a note saved says so beside the button',
+        await page.getByText(/^Saved below, at 12:4\d\.$/).isVisible()
+      );
+      await page.goto(`${base}practice/read-the-arc?sight=8`);
+      await page.getByLabel('Degrees').fill('74');
+      await page.getByLabel('Minutes').fill('9');
+      await button(page, 'Check').click();
+      const next = link(page, 'Next lesson: What happens at noon');
+      await next.waitFor();
+      const right = await next.evaluate(
+        node => node.getBoundingClientRect().right
+      );
+      record('a long lesson’s button wraps', right <= 320, `${right}`);
+      const inView = locator =>
+        locator.evaluate(node => {
+          const box = node.getBoundingClientRect();
+          return box.top >= -1 && box.bottom <= window.innerHeight + 1;
+        });
+      await page.goto(`${base}my-course`);
+      await button(page, 'Start the demo over').click();
+      const hello = page.getByRole('heading', { level: 1 });
+      record('starting over goes back to the top', await inView(hello));
+      await page.goto(`${base}lessons/find-your-latitude`);
+      await button(page, 'Forward 10 seconds').click();
+      await button(page, 'Start the demo over').click();
+      record(
+        'and puts a video back to where it was',
+        await shows(page.getByText('You stopped at 8:20.'))
+      );
+      const done = await openAs('certificate', { done: ALL });
+      await done.setViewportSize({ width: 320, height: 640 });
+      // The button at the top of the screen, with the stars above it.
+      const send = button(done, 'Send it');
+      const press = async () => {
+        await send.evaluate(node => node.scrollIntoView({ block: 'start' }));
+        await send.evaluate(node => node.click());
+        await done.waitForTimeout(200);
+      };
+      await press();
+      record(
+        'a rating with no stars says so in view',
+        await inView(done.getByText('Pick a number of stars first.'))
+      );
+      await done
+        .getByRole('radio')
+        .nth(3)
+        .evaluate(node => node.click());
+      await press();
+      record(
+        'and so does one that’s sent',
+        await inView(done.getByText(/^Thank you\. You gave it 4/))
+      );
+      await done.close();
       await page.close();
     }
 

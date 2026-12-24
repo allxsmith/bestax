@@ -161,6 +161,7 @@ function SightWork({
                       as={RouterLink}
                       to={`?sight=${next}`}
                       color="primary"
+                      className="noon-wrap"
                     >
                       <span>
                         {next > n
@@ -170,15 +171,30 @@ function SightWork({
                       <Icon name="arrow-right" />
                     </Button>
                   ) : after ? (
-                    <Button as={RouterLink} to={pageOf(after)} color="primary">
+                    <Button
+                      as={RouterLink}
+                      to={pageOf(after)}
+                      color="primary"
+                      className="noon-wrap"
+                    >
                       <span>Next lesson: {after.title}</span>
                     </Button>
                   ) : lesson >= 0 ? (
-                    <Button as={RouterLink} to="/certificate" color="primary">
+                    <Button
+                      as={RouterLink}
+                      to="/certificate"
+                      color="primary"
+                      className="noon-wrap"
+                    >
                       See your certificate
                     </Button>
                   ) : (
-                    <Button as={RouterLink} to="/practice" color="primary">
+                    <Button
+                      as={RouterLink}
+                      to="/practice"
+                      color="primary"
+                      className="noon-wrap"
+                    >
                       Back to practice
                     </Button>
                   )}

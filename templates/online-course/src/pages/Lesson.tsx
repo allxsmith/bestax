@@ -36,7 +36,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { formatTime, play, seek } from '../blocks/audio-player';
 import { LessonList } from '../composites/LessonList';
-import { Player, useVideo } from '../composites/Player';
+import { Player, showPlayer, useVideo } from '../composites/Player';
 import { useSay } from '../composites/useSay';
 import { Worked } from '../composites/Lined';
 import { ANSWERED, SITE } from '../content';
@@ -64,6 +64,7 @@ function TimeButton({ at, label }: { at: number; label: string }) {
       onClick={() => {
         seek(at);
         play();
+        showPlayer();
       }}
     >
       <Icon name="play" size="small" />
@@ -137,10 +138,12 @@ function Transcript({ lesson }: { lesson: Lesson }) {
     <Block key={title}>
       <Flex gap="3" alignItems="center" mb="2">
         <TimeButton at={times[i].at} label="Play from" />
-        <Title as="h2" textSize="6" mb="0">
-          {title}
-        </Title>
-        {i === chapter && <Tag>You’re here</Tag>}
+        <Flex gap="2" alignItems="center" flexWrap="wrap">
+          <Title as="h2" textSize="6" mb="0">
+            {title}
+          </Title>
+          {i === chapter && <Tag>You’re here</Tag>}
+        </Flex>
       </Flex>
       <Paragraph>{says}</Paragraph>
     </Block>
@@ -154,6 +157,8 @@ function Notes({ lesson }: { lesson: Lesson }) {
   const list = notes[lesson.slug] ?? [];
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const [say, said] = useSay();
+  // What the line under the box says once a note is saved, until the next one.
+  const [saved, setSaved] = useState('');
   const timed = Boolean(lesson.chapters);
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -162,6 +167,7 @@ function Notes({ lesson }: { lesson: Lesson }) {
       return;
     }
     addNote(lesson.slug, { at: Math.floor(at), text: text.trim() });
+    setSaved(timed ? `Saved below, at ${formatTime(at)}.` : 'Saved below.');
     setText('');
     say('Note saved.');
   };
@@ -174,7 +180,10 @@ function Notes({ lesson }: { lesson: Lesson }) {
           label="A new note"
           rows={3}
           value={text}
-          onChange={event => setText(event.target.value)}
+          onChange={event => {
+            setText(event.target.value);
+            setSaved('');
+          }}
         />
         <Flex
           justifyContent="space-between"
@@ -184,9 +193,10 @@ function Notes({ lesson }: { lesson: Lesson }) {
           mb="5"
         >
           <Paragraph textSize="7">
-            {timed
-              ? `Saved with the time, ${formatTime(at)}.`
-              : 'Kept in this browser.'}
+            {saved ||
+              (timed
+                ? `Saves with the time, ${formatTime(at)}.`
+                : 'Kept in this browser.')}
           </Paragraph>
           <Button type="submit" color="primary">
             Save note
@@ -256,6 +266,7 @@ function Questions({ lesson }: { lesson: Lesson }) {
   const [text, setText] = useState('');
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const [say, said] = useSay();
+  const [sent, setSent] = useState(false);
   const mine = asked[lesson.slug] ?? [];
   const others = ANSWERED[lesson.slug] ?? [];
   const send = (event: FormEvent) => {
@@ -263,6 +274,7 @@ function Questions({ lesson }: { lesson: Lesson }) {
     if (text.trim()) {
       ask(lesson.slug, text.trim());
       setText('');
+      setSent(true);
       say('Question sent.');
     }
     areaRef.current?.focus();
@@ -281,7 +293,10 @@ function Questions({ lesson }: { lesson: Lesson }) {
             label="Ask about this lesson"
             rows={2}
             value={text}
-            onChange={event => setText(event.target.value)}
+            onChange={event => {
+              setText(event.target.value);
+              setSent(false);
+            }}
           />
           <Flex
             justifyContent="space-between"
@@ -290,7 +305,9 @@ function Questions({ lesson }: { lesson: Lesson }) {
             mt="3"
             mb="5"
           >
-            <Paragraph textSize="7">Thea answers within two days.</Paragraph>
+            <Paragraph textSize="7">
+              {sent && 'Sent. '}Thea answers within two days.
+            </Paragraph>
             <Button type="submit" color="primary">
               Ask
             </Button>

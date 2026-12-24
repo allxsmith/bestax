@@ -62,13 +62,19 @@ function LessonRow({
         textColor={done ? 'success' : 'primary'}
         colorShade="on-scheme"
       />
-      {title}
-      {next && <Tag color="primary">Up next</Tag>}
-      {lesson.free && open && !done && !next && (
-        <Tag>
-          Free<Span visibilityMobile="hidden"> to watch</Span>
-        </Tag>
-      )}
+      {/* On a phone the tag drops under a long title. */}
+      <Span
+        display="flex"
+        alignItems="center"
+        flexWrap="wrap"
+        flexGrow="1"
+        flexShrink="1"
+        gap="2"
+      >
+        {title}
+        {next && <Tag color="primary">Up next</Tag>}
+        {lesson.free && open && !done && !next && <Tag>Free to watch</Tag>}
+      </Span>
       <Span className="noon-kind" textSize="7" visibilityMobile="hidden">
         {kind.label}
       </Span>

@@ -572,7 +572,15 @@ export interface Attempt {
 }
 
 export type Mark =
-  { ok: true } | { ok: false; empty?: boolean; title: string; text: string };
+  | { ok: true }
+  | {
+      ok: false;
+      empty?: boolean;
+      /** Whether only the side is missing, so the numbers aren't in question. */
+      side?: boolean;
+      title: string;
+      text: string;
+    };
 
 /** Reads one of the two boxes, or gives nothing for one that isn't a number. */
 function numberIn(value: string) {
@@ -603,6 +611,7 @@ export function mark(step: Step, attempt: Attempt): Mark {
     return {
       ok: false,
       empty: true,
+      side: true,
       title: 'Which side?',
       text: `Pick ${step.sides.join(' or ')}.`,
     };

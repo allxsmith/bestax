@@ -39,6 +39,7 @@ export function StepForm({
   const howRef = useRef<HTMLDivElement>(null);
   const right = marked?.ok === true;
   const wrong = marked && !marked.ok ? marked : undefined;
+  const wrongNumber = wrong && !wrong.side;
   const words =
     step.unit === 'time' ? ['Hours', 'Minutes'] : ['Degrees', 'Minutes'];
 
@@ -83,9 +84,9 @@ export function StepForm({
                 autoComplete="off"
                 value={attempt[key]}
                 readOnly={right}
-                color={right ? 'success' : wrong ? 'danger' : undefined}
-                aria-invalid={wrong ? true : undefined}
-                aria-describedby={wrong ? `${id}-wrong` : undefined}
+                color={right ? 'success' : wrongNumber ? 'danger' : undefined}
+                aria-invalid={wrongNumber ? true : undefined}
+                aria-describedby={wrongNumber ? `${id}-wrong` : undefined}
                 onChange={event => change({ [key]: event.target.value })}
               />
             </div>

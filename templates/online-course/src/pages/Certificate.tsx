@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import {
   Block,
@@ -25,9 +25,12 @@ function Review() {
   const [stars, setStars] = useState(review?.stars ?? 0);
   const [text, setText] = useState(review?.text ?? '');
   const [wrong, setWrong] = useState(false);
+  const saidRef = useRef<HTMLDivElement>(null);
+  // What came of it takes the focus, and so comes into view.
+  const showSaid = () => requestAnimationFrame(() => saidRef.current?.focus());
   if (review)
     return (
-      <div role="status">
+      <div ref={saidRef} tabIndex={-1}>
         <Paragraph mb="3">
           Thank you. You gave it {review.stars} out of 5.
           {review.text && <> You wrote: “{review.text}”</>}
@@ -41,6 +44,7 @@ function Review() {
     event.preventDefault();
     if (!stars) setWrong(true);
     else setReview({ stars, text: text.trim() });
+    showSaid();
   };
   return (
     <form noValidate onSubmit={submit}>
@@ -53,15 +57,16 @@ function Review() {
         }}
       />
       {wrong && (
-        <Paragraph
-          role="alert"
-          textColor="danger"
-          colorShade="on-scheme"
-          textSize="7"
-          mb="3"
-        >
-          Pick a number of stars first.
-        </Paragraph>
+        <div ref={saidRef} tabIndex={-1} role="alert">
+          <Paragraph
+            textColor="danger"
+            colorShade="on-scheme"
+            textSize="7"
+            mb="3"
+          >
+            Pick a number of stars first.
+          </Paragraph>
+        </div>
       )}
       <TextArea
         label="A line or two for the next person"

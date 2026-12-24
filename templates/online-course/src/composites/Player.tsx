@@ -41,6 +41,10 @@ export function useVideo(lesson: Lesson) {
   };
 }
 
+/** Brings the video into view, for a time picked further down the page. */
+export const showPlayer = () =>
+  document.querySelector('.noon-player')?.scrollIntoView({ block: 'nearest' });
+
 /**
  * A lesson's video. There's no file: a drawing builds up against a clock,
  * with what's said as its captions. It opens where the student left it, keeps

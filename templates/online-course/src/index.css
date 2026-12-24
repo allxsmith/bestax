@@ -219,13 +219,18 @@
   border-top: 1px solid var(--bulma-border);
 }
 
-/* The two buttons at a lesson's foot hold a name over a line. */
+/* A button that names a lesson wraps rather than run past a phone's edge. */
+.noon-wrap.button,
 .noon-turn.button {
   height: auto;
+  white-space: normal;
+}
+
+/* The two buttons at a lesson's foot hold a name over a line. */
+.noon-turn.button {
   justify-content: flex-start;
   padding-block: 0.75rem;
   text-align: start;
-  white-space: normal;
 }
 
 /* A set's button sits at its card's foot, in line with its neighbors'. */
