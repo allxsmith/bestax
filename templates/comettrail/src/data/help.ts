@@ -178,6 +178,7 @@ export const TOPICS: HelpTopic[] = [
           'Open Withdraw and pick a coin and an amount.',
           'Choose the other wallet, or make up an address that starts the way the page says.',
           'Press Check it over, read it once more, then press Send it.',
+          'Confirm it’s you, with your passkey, a code or your password.',
         ],
         note: 'What an open order holds can’t be sent until the order fills or you cancel it.',
         link: { label: 'Open Withdraw', to: '/app/withdraw' },

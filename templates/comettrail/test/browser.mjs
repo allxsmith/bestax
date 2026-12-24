@@ -97,6 +97,17 @@ const account = page =>
 const amount = page => page.getByRole('textbox', { name: /^Amount/ });
 /** What a form answers, which is on the page twice while it's read out. */
 const words = (page, text) => page.getByText(text).first();
+/** Answers the check that it's the owner, with the demo's password. */
+async function confirm(page) {
+  const password = await page.evaluate(
+    async () =>
+      (await (await fetch('/api/demo/accounts')).json()).accounts[0].password
+  );
+  await page.getByLabel('Your password').fill(password);
+  await page
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+}
 const submit = (page, side) =>
   page.getByRole('button', { name: new RegExp(`^${side} .*BMTH$`) });
 
@@ -754,6 +765,7 @@ const SCENARIOS = {
     await amount(page).fill('100');
     await check.click();
     await page.getByRole('button', { name: 'Send it' }).click();
+    await confirm(page);
     const sent = page.getByText('100 BMTH is on its way.');
     await sent.waitFor();
     expect('and so is the word that it went', await settles(() => shown(sent)));
@@ -791,6 +803,32 @@ const SCENARIOS = {
     const dialog = page.getByRole('dialog');
     await dialog.getByText('99.75 BMTH').waitFor();
     await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByLabel('Your password').waitFor();
+    // Turned away at the check, it goes back to the form as it was.
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    expect(
+      'nothing leaves without the check',
+      JSON.stringify(await account(page)) === JSON.stringify(before)
+    );
+    expect(
+      'and the form keeps what it had',
+      page.url().endsWith('/app/withdraw?coin=BMTH') &&
+        (await amount(page).inputValue()) === '100' &&
+        (await to.inputValue()) === 'demo-bmth-a-friend-of-mine'
+    );
+    await check.click();
+    await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByLabel('Your password').fill('not-the-password');
+    await page
+      .getByRole('button', { name: 'Confirm with your password' })
+      .click();
+    await dialog.getByRole('alert').waitFor();
+    expect(
+      'nor with the wrong password',
+      JSON.stringify(await account(page)) === JSON.stringify(before)
+    );
+    await confirm(page);
     await page.getByText('100 BMTH is on its way.').waitFor();
     const after = await account(page);
     expect(
@@ -938,6 +976,11 @@ const SCENARIOS = {
       ['too many dollars', 'deposit', { symbol: 'DDLR', amount: 10001 }],
     ])
       expect(`${what} is refused`, (await send(path, move)) === 400);
+    expect(
+      'and so is one with no check that it is the owner',
+      (await send('withdraw', { symbol: 'BMTH', amount: 1, to, price: 1 })) ===
+        403
+    );
     expect(
       'and nothing moved',
       JSON.stringify(await account(page)) === JSON.stringify(before)

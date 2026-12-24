@@ -36,7 +36,7 @@ const GUARDS = [
   {
     icon: 'user-check',
     title: 'Asked again',
-    text: 'Changing how you sign in asks who you are again, even when you already are signed in.',
+    text: 'Sending coins out, or changing how you sign in, asks who you are again, even when you already are signed in.',
   },
   {
     icon: 'laptop',
