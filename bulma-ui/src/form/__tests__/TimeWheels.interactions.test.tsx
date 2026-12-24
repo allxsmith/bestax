@@ -675,9 +675,20 @@ describe('TimeWheels trackpad wheel accumulation', () => {
 describe('TimeWheels keyboard and value mapping', () => {
   it('steps like a spinbutton: ArrowUp and PageUp raise the value, ArrowDown and PageDown lower it', () => {
     const fn = vi.fn();
-    const { getAllByRole } = render(
-      <TimeWheels value={{ hours: 10, minutes: 0 }} onChange={fn} />
-    );
+    // The wheels follow their value, so the harness holds it as a picker does.
+    const Held = () => {
+      const [value, setValue] = React.useState({ hours: 10, minutes: 0 });
+      return (
+        <TimeWheels
+          value={value}
+          onChange={next => {
+            fn(next);
+            setValue({ hours: next.hours, minutes: next.minutes });
+          }}
+        />
+      );
+    };
+    const { getAllByRole } = render(<Held />);
     const hours = getAllByRole('spinbutton')[0];
     const press = (key: string) => {
       fireEvent.keyDown(hours, { key });
@@ -692,6 +703,40 @@ describe('TimeWheels keyboard and value mapping', () => {
     // Home and End go to the lowest and highest value, as on a spinbutton.
     expect(press('Home')).toBe('0');
     expect(press('End')).toBe('23');
+  });
+
+  it('goes back to its value after a turn the parent does not take', () => {
+    const fn = vi.fn();
+    const { getAllByRole } = render(
+      <TimeWheels value={{ hours: 10, minutes: 0 }} onChange={fn} />
+    );
+    const hours = getAllByRole('spinbutton')[0];
+    fireEvent.keyDown(hours, { key: 'ArrowUp' });
+    expect(fn).toHaveBeenLastCalledWith({ hours: 11, minutes: 0 });
+    expect(hours).toHaveAttribute('aria-valuenow', '10');
+  });
+
+  it('shows the hour a skip across noon lands on', () => {
+    const Held = () => {
+      const [value, setValue] = React.useState({ hours: 11, minutes: 0 });
+      return (
+        <TimeWheels
+          hourFormat="12"
+          value={value}
+          // Midnight to 08:59 is blocked, so 12 AM is too.
+          unselectableTimes={d => d.getHours() < 9}
+          onChange={next =>
+            setValue({ hours: next.hours, minutes: next.minutes })
+          }
+        />
+      );
+    };
+    const { getAllByRole } = render(<Held />);
+    const [hours, , ampm] = getAllByRole('spinbutton');
+    // Up from 11 AM is 12 AM, which is blocked, and the skip goes on to 9 AM.
+    fireEvent.keyDown(hours, { key: 'ArrowUp' });
+    expect(hours).toHaveAttribute('aria-valuetext', '09');
+    expect(ampm).toHaveAttribute('aria-valuetext', 'AM');
   });
 
   it('PageDown moves the hours wheel back by 5', () => {

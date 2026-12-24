@@ -16,7 +16,7 @@ const about = [
   'Currently based in San Francisco, I’m always excited to take on new challenges and collaborate on projects that push creative boundaries while delivering real business value.',
 ];
 
-/** The buttons come in last, and faster than the words. */
+/** The profile links come in last, and faster than the words. */
 const last = { transitionDelay: '900ms', transitionDuration: '500ms' };
 
 /**
@@ -36,7 +36,7 @@ function Intro() {
 
   return (
     <Reveal cascade cascadeInterval={100} duration={1000}>
-      <Block className="cv-toggle" style={timing}>
+      <Block className="cv-toggle">
         <ThemeToggle />
       </Block>
       <Block mb="0" className="cv-name">

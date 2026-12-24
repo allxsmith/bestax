@@ -171,6 +171,7 @@ const UNRENDERED = new Map([
     'FormSwitch',
     'FormTaginput',
     'FormTextArea',
+    'FormTimeGrid',
     'FormTimeInput',
     'FormTreeSelect',
   ].map(bound => [

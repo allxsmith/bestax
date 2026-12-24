@@ -44,7 +44,10 @@ and starts it.
 ## Changes from the original
 
 - The page's pieces come in through bestax's `Reveal`, in place of the original's keyframes, in the
-  same order and at nearly the same times.
+  same order and at nearly the same times, but for the theme toggle, below.
+- The theme toggle slides down first, as the original's own rule for it asks. There, the rules for
+  the social buttons also match the toggle and win, so it slides up with them, most of a second
+  after the page opens.
 - The skip link's orange is deeper than the page's accent, so its white text reads at 4.5:1 or
   better. The original's read at 3.41:1.
 - At phone and tablet widths the heading starts below the theme toggle. The original pads the
