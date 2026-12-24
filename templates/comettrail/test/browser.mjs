@@ -825,9 +825,13 @@ const SCENARIOS = {
     // Every dialog shown from here on, by its words.
     await page.evaluate(() => {
       window.shown = [];
+      window.frees = [];
       new window.MutationObserver(() => {
         const words = document.querySelector('[role="dialog"]')?.textContent;
         if (words) window.shown.push(words);
+        const [free] =
+          /Free [\d,.]+ BMTH/.exec(document.body.textContent) ?? [];
+        if (free !== window.frees.at(-1)) window.frees.push(free);
       }).observe(document.body, { subtree: true, childList: true });
     });
     await confirm(page);
@@ -848,6 +852,27 @@ const SCENARIOS = {
       (await amount(page).inputValue()) === '50',
       await amount(page).inputValue()
     );
+    // Two sent before the figures have loaded count from each other.
+    await page.evaluate(() => {
+      window.landed = false;
+      window.frees = [];
+    });
+    await check.click();
+    await send.click();
+    await page.getByText('50 BMTH is on its way.').waitFor();
+    await amount(page).fill('20');
+    await check.click();
+    await send.click();
+    await page.getByText('20 BMTH is on its way.').waitFor();
+    await settles(() => page.evaluate(() => window.landed === true));
+    await page.getByText(/^Free 760 BMTH/).waitFor();
+    const frees = await page.evaluate(() => window.frees);
+    expect(
+      'the balance only ever goes down as they go',
+      frees.join() === 'Free 830 BMTH,Free 780 BMTH,Free 760 BMTH' ||
+        frees.join() === 'Free 780 BMTH,Free 760 BMTH',
+      frees
+    );
     const shown = await page.evaluate(() => window.shown);
     expect(
       'a passed check never asks to send it again',
@@ -856,7 +881,7 @@ const SCENARIOS = {
     );
     expect(
       'and what goes is the amount on the page',
-      (await account(page)).coins.BMTH === before.coins.BMTH - 10
+      (await account(page)).coins.BMTH === before.coins.BMTH - 80
     );
     await page.close();
   },

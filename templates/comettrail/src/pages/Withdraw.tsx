@@ -75,12 +75,17 @@ export const withdrawAction = ({ request }: ActionFunctionArgs) =>
 /** Sends demo dollars or a coin out, checked over first. */
 export function Withdraw() {
   const loaded = useLoaderData<typeof withdrawLoader>();
-  // A withdrawal answers with what it left, which stands in for the page's own
-  // figures until they have loaded again.
+  // A withdrawal answers with what it left, which stands in for the figures the
+  // page had then until newer ones load.
   const answer = useActionData<typeof withdrawAction>();
-  const isLoading = useNavigation().state === 'loading';
-  const account =
-    isLoading && answer && 'done' in answer ? answer.done : loaded;
+  const [heard, setHeard] = useState(answer);
+  const [left, setLeft] = useState<{ account: ExchangeState; over: unknown }>();
+  if (answer !== heard) {
+    setHeard(answer);
+    if (answer && 'done' in answer)
+      setLeft({ account: answer.done, over: loaded });
+  }
+  const account = left?.over === loaded ? left.account : loaded;
   const [asked, ask] = useSearchParams();
   const isCash = asked.get('of') === 'dollars';
   const symbol = isCash ? DDLR : askedCoin(asked.get('coin')).symbol;
