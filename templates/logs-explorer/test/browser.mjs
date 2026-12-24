@@ -11,7 +11,15 @@
 
 /* global document */
 
-export const SCENARIOS = ['page', 'query', 'rewrites', 'lines', 'phone'];
+export const SCENARIOS = [
+  'page',
+  'query',
+  'chips',
+  'rewrites',
+  'lines',
+  'environments',
+  'phone',
+];
 
 /** The words of the panels' titles that are broken across two lines. */
 const brokenWords = page =>
@@ -196,6 +204,45 @@ export async function run({
       await page.context().close();
     },
 
+    async chips() {
+      const record = recorder('chips');
+      const page = await open(
+        `/?query=${encodeURIComponent('service:search and level:error,warn and "slow query"')}`
+      );
+      await page.getByRole('button', { name: 'Live', exact: true }).click();
+      const held = () =>
+        page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+      const presses = [
+        ['Remove: service is search', 'Remove: level is error or warn'],
+        ['Remove: message has "slow query"', 'Remove: level is error or warn'],
+        ['Remove: level is error or warn', 'Search the lines'],
+      ];
+      const went = [];
+      for (const [name] of presses) {
+        const chip = page.getByRole('button', { name });
+        await chip.focus();
+        await page.keyboard.press('Enter');
+        await chip.waitFor({ state: 'detached' });
+        went.push(await held());
+      }
+      record(
+        'removing a chip leaves the keyboard on the one beside it, or in the box',
+        went.every((name, k) => name === presses[k][1]),
+        went.join(' then ')
+      );
+      await page.goto(`${app}/?query=level%3Aerror`);
+      await page.getByRole('button', { name: 'Clear all' }).click();
+      await page
+        .getByRole('button', { name: 'Clear all' })
+        .waitFor({ state: 'detached' });
+      record(
+        'and so does clearing them all',
+        (await held()) === 'Search the lines',
+        await held()
+      );
+      await page.context().close();
+    },
+
     async rewrites() {
       const record = recorder('rewrites');
       const page = await open();
@@ -275,9 +322,38 @@ export async function run({
       await page.context().close();
     },
 
+    async environments() {
+      const record = recorder('environments');
+      const page = await open('/?query=');
+      await page.getByRole('button', { name: 'Live', exact: true }).click();
+      const ids = () =>
+        page
+          .locator('#matches tbody tr')
+          .evaluateAll(rows => rows.map(row => row.textContent));
+      const first = await ids();
+      const opened = page.locator('#matches button[aria-expanded="true"]');
+      await page
+        .getByRole('button', { name: /^Fields of the line/ })
+        .first()
+        .click();
+      await opened.waitFor();
+      await page.getByRole('button', { name: /^Environment:/ }).click();
+      await page.getByRole('menuitem', { name: 'staging' }).click();
+      await page.waitForURL(/environment=staging/);
+      record(
+        "another environment's lines are its own, and none is open",
+        (await opened.count()) === 0 && (await ids())[0] !== first[0]
+      );
+      await page.context().close();
+    },
+
     async phone() {
       const record = recorder('phone');
-      const page = await open('/', { width: 390, height: 844 });
+      const every = 'checkout-api,search,catalog,accounts,image-worker';
+      const page = await open(`/?query=service:${every}`, {
+        width: 390,
+        height: 844,
+      });
       await page.locator('#levels svg.recharts-surface').first().waitFor();
       for (const width of [390, 360, 320]) {
         await page.setViewportSize({ width, height: 844 });
@@ -291,6 +367,14 @@ export async function run({
           `the page is no wider than a ${width} px phone`,
           widths[0] <= widths[1],
           widths.join(' in ')
+        );
+        const chip = await page
+          .getByText(/^service is checkout-api or .* image-worker$/)
+          .boundingBox();
+        record(
+          'and a long chip wraps to fit it',
+          chip.x >= 0 && chip.x + chip.width < width && chip.height > 30,
+          `${Math.round(chip.x + chip.width)} by ${Math.round(chip.height)}`
         );
         const broken = await brokenWords(page);
         record(

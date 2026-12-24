@@ -18,9 +18,13 @@ const TERM = new RegExp(
   'g'
 );
 
-/** The terms of a query. A field named twice asks for the values of both, and letter case makes no difference to one. */
+/** The terms of a query, each once. A field named twice asks for the values of both, and letter case makes no difference to one. */
 export function parse(query: string): Term[] {
   const terms: Term[] = [];
+  const say = (words: string) => {
+    if (!terms.some(term => term.kind === 'words' && term.words === words))
+      terms.push({ kind: 'words', words });
+  };
   for (const [, name, list, quoted, word] of query.matchAll(TERM)) {
     if (name) {
       const field = name.toLowerCase();
@@ -33,9 +37,8 @@ export function parse(query: string): Term[] {
       if (same?.kind === 'field')
         same.values = [...new Set([...same.values, ...values])];
       else terms.push({ kind: 'field', field, values: [...new Set(values)] });
-    } else if (quoted) terms.push({ kind: 'words', words: quoted });
-    else if (word && word.toLowerCase() !== 'and')
-      terms.push({ kind: 'words', words: word });
+    } else if (quoted) say(quoted);
+    else if (word && word.toLowerCase() !== 'and') say(word);
   }
   return terms;
 }

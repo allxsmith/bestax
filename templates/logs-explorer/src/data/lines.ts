@@ -69,7 +69,7 @@ function writeMinute(environment: Environment, minute: number): Line[] {
         return parts[name];
       });
       return {
-        id: `${minute}-${p}-${k}`,
+        id: `${environment.id}-${minute}-${p}-${k}`,
         time: start + Math.floor(draw() * MINUTE),
         level: pattern.level,
         service: pattern.service,
