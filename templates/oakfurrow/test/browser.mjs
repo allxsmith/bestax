@@ -287,7 +287,12 @@ const SCENARIOS = {
   },
 
   async 'the-market-opens-on-weekdays'({ browser, app, expect }) {
-    const page = await signedIn(browser, app);
+    // A fixed Thursday, so each day a page writes has a year: this one, or the
+    // one before for a day later in it.
+    const now = new Date('2026-12-24T17:00:00Z');
+    const context = await browser.newContext({ locale: 'en-US' });
+    await context.clock.setFixedTime(now);
+    const page = await signedIn(context, app);
     // Every day a page writes, in the text, the charts and their tables.
     const days = () =>
       page.evaluate(() => {
@@ -303,8 +308,13 @@ const SCENARIOS = {
             found.add(day);
         return [...found];
       });
-    const isShut = day =>
-      day === 'Dec 25' || [0, 6].includes(new Date(`${day}, 2026`).getDay());
+    const isShut = day => {
+      const date = new Date(`${day}, 2026`);
+      if (date > now) date.setFullYear(2025);
+      return (
+        ['Dec 25', 'Jan 1'].includes(day) || [0, 6].includes(date.getDay())
+      );
+    };
     const check = async (where, least) => {
       const written = await days();
       expect(`${where} has days`, written.length >= least, written);
@@ -324,6 +334,7 @@ const SCENARIOS = {
       await page.waitForTimeout(500);
       await check(`a stock over ${range}`, 10);
     }
+    await context.close();
   },
 
   // What was bought and sold went at prices the charts show for those days.
@@ -368,6 +379,122 @@ const SCENARIOS = {
     });
     expect("every reward is at its day's close", !wrong.length, wrong);
     await page.close();
+  },
+
+  async 'every-day-is-the-visitors-own'({ browser, app, expect }) {
+    // The days a heatmap of the sectors shows, oldest first.
+    const sectorDays = async page => {
+      const days = page
+        .locator('figure')
+        .filter({ hasText: "Each sector's move" })
+        .first()
+        .locator('table thead th');
+      await days.last().waitFor({ state: 'attached' });
+      return days.allTextContents();
+    };
+    for (const [where, timezoneId, now, latest] of [
+      // A Saturday early in a year, so the latest trading day is the Friday.
+      ['on a weekend', 'UTC', '2026-01-03T10:00:00Z', 'Jan 2'],
+      // One moment, on two sides of the world.
+      ['ahead of UTC', 'Pacific/Auckland', '2026-01-06T11:30:00Z', 'Jan 7'],
+      ['behind UTC', 'Pacific/Honolulu', '2026-01-07T03:00:00Z', 'Jan 6'],
+    ]) {
+      const context = await browser.newContext({ locale: 'en-US', timezoneId });
+      await context.clock.setFixedTime(new Date(now));
+      const page = await signedIn(context, app);
+      await open(page, app, '/app/stocks/HRWG');
+      const days = await sectorDays(page);
+      expect(
+        `the latest is today or the last open day, ${where}`,
+        days[days.length - 1] === latest,
+        days
+      );
+      expect(
+        `New Year is no trading day, ${where}`,
+        !days.includes('Jan 1'),
+        days
+      );
+      await context.close();
+    }
+  },
+
+  async 'an-older-builds-trades-start-over'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await account(page);
+    // What the build before this one kept, dated in its invented year.
+    await page.evaluate(async () => {
+      const names = (await window.indexedDB.databases()).map(db => db.name);
+      const name = names.find(one => one.endsWith('-data'));
+      await new Promise((done, failed) => {
+        const asked = window.indexedDB.open(name);
+        asked.onerror = failed;
+        asked.onsuccess = () => {
+          const tx = asked.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(
+            {
+              cash: 1,
+              holdings: {},
+              trades: [
+                {
+                  id: 't1',
+                  symbol: 'HRWG',
+                  side: 'buy',
+                  shares: 1,
+                  price: 1,
+                  when: 'Dec 31',
+                },
+              ],
+              watched: [],
+              frozen: false,
+              rewardsBuy: 'BMDX',
+            },
+            'broker'
+          );
+          tx.oncomplete = () => {
+            asked.result.close();
+            done();
+          };
+        };
+      });
+    });
+    await open(page, app, '/app/activity');
+    const { cash, trades } = await account(page);
+    expect("the account is this build's own", cash > 1 && trades.length > 1, [
+      cash,
+      trades,
+    ]);
+    await page.close();
+  },
+
+  async 'a-later-visit-finds-the-seed-moved-on'({ browser, app, expect }) {
+    const context = await browser.newContext({ locale: 'en-US' });
+    await context.clock.setFixedTime(new Date('2026-12-23T17:00:00Z'));
+    const page = await signedIn(context, app);
+    await page.evaluate(async () => {
+      await fetch('/api/broker/trades', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          symbol: 'TZBT',
+          side: 'buy',
+          shares: 1,
+          price: 9.87,
+        }),
+      });
+    });
+    const first = (await account(page)).trades.map(({ when }) => when);
+    expect('their own is dated today', first[0] === 'Dec 23', first);
+    await context.clock.setFixedTime(new Date('2027-01-13T17:00:00Z'));
+    await open(page, app, '/app/activity');
+    const { trades } = await account(page);
+    const own = trades.find(({ symbol }) => symbol === 'TZBT');
+    expect('three weeks on, it keeps its date', own.when === 'Dec 23', own);
+    expect(
+      "the seed's stay three trading days back",
+      trades[0].when === 'Jan 8',
+      trades
+    );
+    await context.close();
   },
 
   async 'every-slice-has-its-own-color'({ browser, app, expect }) {

@@ -23,6 +23,9 @@ nothing you type leaves your browser.
 keeps them paused after a reload. What you change stays in your browser, in IndexedDB, until
 **Reset the data** in the app's sidebar puts it back.
 
+The market's calendar, in `src/data/days.ts`, runs up to the visitor's own today and skips the days
+it's shut, so nothing in the demo is dated in the future.
+
 ## Run it
 
 ```bash
