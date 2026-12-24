@@ -664,3 +664,8 @@ export function Panes({
     </Splitter>
   );
 }
+
+/** The boxes with a route of their own. */
+export const Inbox = () => <Mailbox kind="inbox" />;
+export const Mine = () => <Mailbox kind="mine" />;
+export const Unassigned = () => <Mailbox kind="unassigned" />;
