@@ -6,19 +6,53 @@ import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
 import { demoStore } from '../blocks/fintech-kit';
 import { FEE, coinOf, onStep, wholeCoins } from '../data/coins';
+import { dateBack } from '../data/days';
 import { freeCash, freeCoins } from '../data/funds';
 import {
   CARD,
-  CASHBACK,
-  TODAY,
+  cashback,
   seedState,
   type ExchangeState,
   type Order,
 } from '../data/seed';
-import type { CardData, OrderRequest } from '../api';
+import {
+  ARRIVES,
+  DAY_LIMIT,
+  DDLR,
+  DEMO_BANK,
+  MOST_IN,
+  SEND_FEE,
+  addressProblem,
+  sentToday,
+  type Move,
+} from '../data/moves';
+import type {
+  CardData,
+  DepositRequest,
+  OrderRequest,
+  WithdrawRequest,
+} from '../api';
 
-const store = () =>
-  demoStore<ExchangeState>(`${authConfig.appId}-data`, 'exchange', seedState);
+// The number goes up when what's kept changes shape, so data an older copy
+// of the demo saved is left alone and the seed starts afresh.
+const kept = () =>
+  demoStore<ExchangeState>(`${authConfig.appId}-data`, 'exchange-2', seedState);
+
+/** What the seed made, dated back from today. The visitor's own keeps its day. */
+const redate = <T extends { when: string; back?: number }>(item: T): T =>
+  item.back === undefined ? item : { ...item, when: dateBack(item.back) };
+const dated = (data: ExchangeState): ExchangeState => ({
+  ...data,
+  orders: data.orders.map(redate),
+  moves: data.moves.map(redate),
+});
+
+const store = () => ({
+  read: async () => dated(await kept().read()),
+  update: (change: (data: ExchangeState) => ExchangeState) =>
+    kept().update(data => change(dated(data))),
+  reset: () => kept().reset(),
+});
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -47,6 +81,19 @@ function settled(
     },
   };
 }
+
+const cents = (amount: number) => Math.round(amount * 100) / 100;
+
+/** The balances once a move of `change` has gone through. */
+const moved = (data: ExchangeState, symbol: string, change: number) =>
+  symbol === DDLR
+    ? { cash: cents(data.cash + change) }
+    : {
+        coins: {
+          ...data.coins,
+          [symbol]: wholeCoins((data.coins[symbol] ?? 0) + change),
+        },
+      };
 
 export const exchangeHandlers = [
   http.get('/api/exchange/account', async () => json(await store().read())),
@@ -80,7 +127,8 @@ export const exchangeHandlers = [
         price: now ? market : price,
         amount,
         status: now ? 'filled' : 'open',
-        when: TODAY,
+        when: dateBack(0),
+        at: Date.now(),
       };
       const short =
         side === 'buy'
@@ -115,7 +163,15 @@ export const exchangeHandlers = [
         ...data,
         ...settled(data, order),
         orders: data.orders.map(o =>
-          o === order ? { ...o, status: 'filled' as const, when: TODAY } : o
+          o === order
+            ? {
+                ...o,
+                status: 'filled' as const,
+                when: dateBack(0),
+                back: undefined,
+                at: Date.now(),
+              }
+            : o
         ),
       };
     });
@@ -142,6 +198,93 @@ export const exchangeHandlers = [
     return was ? json({ ok: true }) : fail(404, "That order isn't here.");
   }),
 
+  http.post('/api/exchange/deposit', async ({ request }) => {
+    const {
+      symbol,
+      amount: asked,
+      price,
+    } = await body<DepositRequest>(request);
+    const coin = coinOf(symbol);
+    if (!coin && symbol !== DDLR)
+      return fail(400, "That coin isn't listed here.");
+    if (coin && !positive(price)) return fail(400, 'Give a price over zero.');
+    if (!coin && (!positive(asked) || cents(asked) <= 0 || asked > MOST_IN))
+      return fail(400, 'Give an amount over zero, up to $10,000.');
+    const amount = coin ? ARRIVES[coin.symbol] : cents(asked ?? 0);
+    await store().update(data => {
+      const move: Move = {
+        id: `m${data.moves.length + 1}`,
+        kind: 'deposit',
+        symbol: coin?.symbol ?? DDLR,
+        amount,
+        fee: 0,
+        worth: coin ? amount * (price ?? 0) : amount,
+        when: dateBack(0),
+        at: Date.now(),
+      };
+      return {
+        ...data,
+        ...moved(data, move.symbol, amount),
+        moves: [move, ...data.moves],
+      };
+    });
+    return json({ ok: true });
+  }),
+
+  http.post('/api/exchange/withdraw', async ({ request }) => {
+    const {
+      symbol,
+      amount: asked,
+      to = '',
+      price,
+    } = await body<WithdrawRequest>(request);
+    const coin = coinOf(symbol);
+    if (!coin && symbol !== DDLR)
+      return fail(400, "That coin isn't listed here.");
+    const amount = !positive(asked)
+      ? 0
+      : coin
+        ? wholeCoins(asked)
+        : cents(asked);
+    if (!amount) return fail(400, 'Give an amount over zero.');
+    if (coin && !positive(price)) return fail(400, 'Give a price over zero.');
+    const badAddress = coin
+      ? addressProblem(coin, to)
+      : to === DEMO_BANK
+        ? undefined
+        : 'Demo dollars only go to the demo bank account.';
+    if (badAddress) return fail(400, badAddress);
+    let refused = '';
+    await store().update(data => {
+      const worth = coin ? amount * (price ?? 0) : amount;
+      const free = coin ? freeCoins(data, coin.symbol) : freeCash(data);
+      refused =
+        amount > free
+          ? "That's more than you have free."
+          : sentToday(data.moves) + worth > DAY_LIMIT
+            ? "That goes over today's limit."
+            : '';
+      if (refused) return data;
+      const move: Move = {
+        id: `m${data.moves.length + 1}`,
+        kind: 'withdrawal',
+        symbol: coin?.symbol ?? DDLR,
+        amount,
+        fee: coin ? wholeCoins(amount * SEND_FEE) : 0,
+        worth,
+        to: to.trim(),
+        when: dateBack(0),
+        at: Date.now(),
+      };
+      return {
+        ...data,
+        ...moved(data, move.symbol, -amount),
+        moves: [move, ...data.moves],
+      };
+    });
+    return refused ? fail(400, refused) : json({ ok: true });
+  }),
+
   http.post('/api/exchange/watch', async ({ request }) => {
     const { symbol, on } = await body<{ symbol: string; on: boolean }>(request);
     const coin = coinOf(symbol);
@@ -157,7 +300,7 @@ export const exchangeHandlers = [
     const data: CardData = {
       state: await store().read(),
       ...CARD,
-      cashback: CASHBACK,
+      cashback: cashback(),
     };
     return json(data);
   }),

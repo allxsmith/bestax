@@ -1,0 +1,158 @@
+/*
+ * The few rules the components can't set. Each takes its values from Bulma's
+ * own variables, so it follows the color scheme.
+ */
+
+/*
+ * Headings and the brand in Marcellus, which has one weight: without the
+ * second rule a browser would thicken it for a bold title. Bulma sets a
+ * title's family on .title itself, so Theme doesn't reach it.
+ */
+.title {
+  --bulma-title-weight: 400;
+  font-family: 'Marcellus', var(--bulma-family-primary);
+  font-synthesis: none;
+}
+
+/* The page's second shade, for a panel no color helper gives one. */
+.salon-muted {
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+/* A box as tall as the ones beside it. */
+.salon-fill {
+  height: 100%;
+}
+
+/* The picture on the home page and a gift card fills a box of this height. */
+.salon-picture {
+  overflow: hidden;
+  height: var(--salon-picture-height, 18rem);
+}
+@media (min-width: 1024px) {
+  .salon-picture {
+    height: var(--salon-picture-height-desktop, 29rem);
+  }
+}
+
+/* The dark at the foot of the sign-in picture, under the words over it. */
+@media (min-width: 769px) {
+  .salon-night {
+    position: absolute;
+    inset: 55% 0 0;
+    background-image: linear-gradient(
+      transparent,
+      hsl(222deg 60% 8% / 0.85) 40%
+    );
+  }
+}
+
+/* The panel of open times laps over the picture above it. */
+.salon-lap {
+  position: relative;
+  margin-top: -4rem;
+}
+
+/* The bar at the foot of a booking step on a phone and tablet. */
+.salon-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  background-color: var(--bulma-scheme-main);
+  border-top: 1px solid var(--bulma-border-weak);
+}
+
+/* At the desk it runs over the page's own padding, to the edges of a phone. */
+.desk-bar {
+  margin: 0 -1.5rem -1.5rem;
+}
+
+/*
+ * The days of the week as one row of segments, or as many rows as a phone
+ * needs. A segment holds three lines, so it grows past a button's height.
+ */
+.salon-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
+  gap: 0.5rem;
+}
+.salon-days-day {
+  height: auto;
+  padding: 0.5rem 0.25rem;
+}
+
+/* A rule between the rows of a list, and none after the last. */
+.salon-rows > li + li {
+  border-top: 1px solid var(--bulma-border-weak);
+}
+
+/*
+ * The desk's day. Each person has a TimeGrid of one column, and their visits
+ * are laid over it in a list of the same rows: a slot's button and the
+ * grid's gap set the height of both, so a visit covers the slots it takes at
+ * any text size.
+ */
+.desk-day {
+  --desk-gap: 0.375rem;
+  display: grid;
+  grid-template-columns: repeat(var(--desk-people), minmax(0, 1fr));
+  gap: 0.75rem;
+}
+/* Names in one row and days in the next, so a name of two lines moves every day down. */
+.desk-day > section {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+}
+.desk-column {
+  position: relative;
+}
+.desk-slots {
+  --bulma-time-grid-gap: var(--desk-gap);
+  --bulma-time-grid-slot-min-width: 0;
+}
+.desk-visits {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: repeat(var(--desk-rows), minmax(0, 1fr));
+  gap: var(--desk-gap);
+  /* A click between two visits is for the slot under it. */
+  pointer-events: none;
+}
+.desk-visits > li {
+  display: grid;
+  min-width: 0;
+  /* A visit is dimmed while another is moved, and its slots stay hidden. */
+  background-color: var(--bulma-scheme-main);
+  border-radius: var(--bulma-radius);
+  pointer-events: auto;
+}
+.desk-visit {
+  height: 100%;
+  min-width: 0;
+  padding: 0.125rem 0.5rem;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  line-height: 1.3;
+  text-align: start;
+}
+/* What the focus goes to after a press stops clear of the header and the toast. */
+.desk-details,
+.desk-visit {
+  scroll-margin-block: 5rem 10rem;
+}
+.desk-visit-break {
+  border-style: dashed;
+}
+/* The time now, as far down the column as the day has gone. */
+.desk-now {
+  position: absolute;
+  inset-inline: -0.375rem;
+  top: calc((100% + var(--desk-gap)) * var(--desk-past));
+  border-top: 2px solid var(--bulma-danger);
+  pointer-events: none;
+}

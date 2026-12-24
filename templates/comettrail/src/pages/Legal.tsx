@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import {
   Box,
@@ -28,7 +29,13 @@ export function Legal() {
         {shown.lead}
       </Paragraph>
       <nav aria-label="Terms and notices">
-        <Tabs mb="5">
+        {/* Narrower than the usual tab, so all of them show at 320 px. */}
+        <Tabs
+          mb="5"
+          style={
+            { '--bulma-tabs-link-padding': '0.5em 0.7em' } as CSSProperties
+          }
+        >
           <ul>
             {LEGAL.map(({ path, tab }) => (
               <Tabs.Item key={path} active={path === shown.path}>
@@ -69,7 +76,9 @@ export function Legal() {
             <Paragraph mb="4">
               Nothing here is an offer, and nothing is advice.
             </Paragraph>
+            {/* Under the text on a phone, it would point back up the page. */}
             <TableOfContents
+              displayTouch="none"
               items={shown.sections.map(([title]) => ({
                 id: sectionId(title),
                 label: title,

@@ -25,6 +25,8 @@ import { Dropzone } from '../Dropzone';
 import { File as FileInput } from '../File';
 import { Input } from '../Input';
 import { InputBase } from '../InputBase';
+import { MultiDateInput } from '../MultiDateInput';
+import { MultiDateInputBase } from '../MultiDateInputBase';
 import { Numberinput } from '../Numberinput';
 import { PasswordInput } from '../PasswordInput';
 import { PasswordInputBase } from '../PasswordInputBase';
@@ -366,6 +368,13 @@ const span = (start: number, end: number) => (value: unknown) =>
   value.length === 2 &&
   onDay(start)(value[0]) &&
   onDay(end)(value[1]);
+/** A list of these days of the month, in this order. */
+const days =
+  (...dates: number[]) =>
+  (value: unknown) =>
+    Array.isArray(value) &&
+    value.length === dates.length &&
+    dates.every((date, at) => onDay(date)(value[at]));
 /** A range of whole months, each end the first day of its month. */
 const monthSpan = (start: number, end: number) => (value: unknown) =>
   Array.isArray(value) &&
@@ -619,6 +628,47 @@ const ranges = (
         to: monthSpan(4, 6),
       },
       known: { ...shared, ref: gap(2949), empty: na('inlineNoField') },
+    },
+  ];
+};
+
+/**
+ * A list of dates, wrapper or base, in each of its modes. A pick of a picked
+ * day takes it out, so the user can empty it in both.
+ */
+const lists = (
+  control: string,
+  List: React.ElementType,
+  field: boolean
+): Row[] => {
+  const shared = {
+    control,
+    field,
+    value: { sample: [FIRST, SECOND], empty: [] },
+    posts: [
+      ['f', '2026-01-15'],
+      ['f', '2026-01-20'],
+    ] as [string, string][],
+  };
+  return [
+    {
+      ...shared,
+      mode: 'field',
+      render: props => <List {...props} />,
+      change: { shape: 'value', drive: pickDays(22), to: days(15, 20, 22) },
+      clear: { drive: pickDays(15, 20), to: [] },
+    },
+    {
+      ...shared,
+      mode: 'inline',
+      render: props => <List inline {...props} />,
+      change: {
+        shape: 'value',
+        drive: pickInlineDays(22),
+        to: days(15, 20, 22),
+      },
+      clear: { drive: pickInlineDays(15, 20), to: [] },
+      known: { ref: gap(2949) },
     },
   ];
 };
@@ -1095,6 +1145,21 @@ const rows: Row[] = [
     change: { shape: 'value', drive: pickInlineDays(20), to: onDay(20) },
     known: {
       empty: na('inlineNoField'),
+      name: na('noName'),
+      reset: na('noName'),
+    },
+  },
+  ...lists('MultiDateInput', MultiDateInput, true),
+  ...lists('MultiDateInputBase', MultiDateInputBase, false),
+  {
+    control: 'Calendar',
+    mode: 'multiple',
+    render: p => <Calendar aria-label="Days" selectionMode="multiple" {...p} />,
+    field: false,
+    value: { sample: [FIRST, SECOND], empty: [] },
+    change: { shape: 'value', drive: pickInlineDays(22), to: days(15, 20, 22) },
+    clear: { drive: pickInlineDays(15, 20), to: [] },
+    known: {
       name: na('noName'),
       reset: na('noName'),
     },

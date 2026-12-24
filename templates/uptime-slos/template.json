@@ -1,0 +1,46 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Uptime and SLOs",
+  "description": "A live uptime dashboard: each objective's error budget, ninety days of every check, how fast a budget is burning and the incidents that spent it.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/developer-tools"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Uptime and SLOs"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "dashboard-frame",
+    "dashboard-panels",
+    "dashboard-shell",
+    "live-data",
+    "pale-tones"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "monitoring",
+    "uptime",
+    "slo",
+    "error-budget",
+    "incidents",
+    "alerts",
+    "live-data"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22"
+}

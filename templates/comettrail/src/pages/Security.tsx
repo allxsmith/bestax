@@ -258,7 +258,7 @@ export function Security() {
             actions={
               <Buttons>
                 <Button as={Link} to="/help" color="white" size="medium">
-                  Open the help center
+                  Help center
                 </Button>
                 <Button
                   as={Link}
@@ -267,7 +267,7 @@ export function Security() {
                   isOutlined
                   size="medium"
                 >
-                  Read the privacy page
+                  Privacy policy
                 </Button>
               </Buttons>
             }

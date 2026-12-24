@@ -131,7 +131,10 @@ export interface DateInputBaseProps
   defaultValue?: Date | null | undefined;
   /**
    * Fired when the value changes. A day picked in the calendar, by click or
-   * by key, arrives at local midnight.
+   * by key, arrives at local midnight. Typing with a token `format` commits
+   * on each key, so a year arrives digit by digit, and in an empty field the
+   * parts not typed yet are today's: a date typed halfway and left is a whole
+   * value.
    */
   onChange?: ((d: Date | null) => void) | undefined;
   /** Fired when the popover opens. */
