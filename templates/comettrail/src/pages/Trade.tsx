@@ -39,7 +39,7 @@ import { OrderBook } from '../blocks/order-book';
 import { OrderTicket } from '../blocks/order-ticket';
 import { PriceHistory } from '../blocks/price-history';
 import { SectionBox } from '../blocks/section-box';
-import { useDatedCandles } from '../composites/useDatedCandles';
+import { datedCandles, useDatedCandles } from '../composites/useDatedCandles';
 import { exchangeApi, type ExchangeState, type Side } from '../api';
 import { CoinMark } from '../composites/CoinMark';
 import { OrdersTable } from '../composites/OrdersTable';
@@ -424,11 +424,13 @@ const TWO_HOURS = { count: 12, minutes: 120 };
 function MarketHeat() {
   const { tick } = useLive();
   const rows = COINS.flatMap(coin =>
-    candlesAt(coin, tick, TWO_HOURS).map(({ time, open, close }) => ({
-      coin: coin.symbol,
-      time,
-      move: Math.round(((close - open) / open) * 1000) / 10,
-    }))
+    datedCandles(candlesAt(coin, tick, TWO_HOURS), TWO_HOURS).map(
+      ({ time, open, close }) => ({
+        coin: coin.symbol,
+        time,
+        move: Math.round(((close - open) / open) * 1000) / 10,
+      })
+    )
   );
   return (
     <ChartPanel

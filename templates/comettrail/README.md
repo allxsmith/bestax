@@ -29,8 +29,9 @@ type leaves your browser.
   pages, from the auth kit.
 
 **Live** in the header, and beside the prices on the public pages, pauses every number that moves, and
-keeps them paused after a reload. What you change stays in your browser, in IndexedDB, until
-**Reset the data** in the app's sidebar puts it back.
+keeps them paused after a reload. The days count back from your own today, from one place,
+`src/data/days.ts`. What you change stays in your browser, in IndexedDB, until **Reset the data** in
+the app's sidebar puts it back.
 
 ## Run it
 

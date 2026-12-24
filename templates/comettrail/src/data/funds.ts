@@ -1,6 +1,7 @@
 // What can still be spent: the balance, less what open orders hold.
 import { FEE, wholeCoins } from './coins';
-import { TODAY, type ExchangeState } from './seed';
+import { isToday } from './days';
+import type { ExchangeState } from './seed';
 
 type Funds = Pick<ExchangeState, 'cash' | 'coins' | 'orders'>;
 
@@ -30,7 +31,7 @@ export const freeCoins = (funds: Funds, symbol: string) =>
  */
 export const spentToday = ({ orders }: Funds) =>
   orders
-    .filter(({ status, when }) => status === 'filled' && when === TODAY)
+    .filter(({ status, when }) => status === 'filled' && isToday(when))
     .reduce(
       (sum, { side, price, amount }) =>
         sum + price * amount * (side === 'buy' ? 1 + FEE : FEE - 1),
@@ -43,7 +44,7 @@ export const boughtToday = ({ orders }: Funds, symbol: string) =>
     .filter(
       order =>
         order.status === 'filled' &&
-        order.when === TODAY &&
+        isToday(order.when) &&
         order.symbol === symbol
     )
     .reduce(

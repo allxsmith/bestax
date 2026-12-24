@@ -32,8 +32,13 @@ const SIGNED_IN = [
 ];
 
 /** A page signed in as the demo's first account. */
-async function signedIn(browser, app, width = 1280) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+async function signedIn(browser, app, width = 1280, { at, timezoneId } = {}) {
+  const page = await browser.newPage({
+    viewport: { width, height: 900 },
+    timezoneId,
+  });
+  // Only what the page reads as now: its timers still run.
+  if (at) await page.clock.setFixedTime(new Date(at));
   await page.goto(`${app}/`);
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
   await page.evaluate(async () => {
@@ -60,6 +65,13 @@ async function settles(read) {
   }
   return false;
 }
+
+/** A date the data keeps, "2026-12-18", as a page writes it: "Dec 18". */
+const written = date =>
+  new Date(`${date}T12:00`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
 
 /** What the mock keeps, read back through its API. */
 const account = page =>
@@ -453,7 +465,7 @@ const SCENARIOS = {
       await page.getByRole('radio', { name: '1D', exact: true }).click();
       const day = page
         .getByRole('table', { name: /price in Demo Dollars/ })
-        .getByRole('row', { name: new RegExp(`^${when} `) });
+        .getByRole('row', { name: new RegExp(`^${written(when)} `) });
       await day.waitFor({ state: 'attached' });
       const [high, low] = await day.evaluate(({ cells }) =>
         [2, 3].map(at => Number(cells[at].textContent.replace(/,/g, '')))
@@ -467,6 +479,161 @@ const SCENARIOS = {
       off
     );
     await page.close();
+  },
+
+  // One day in the browser: the charts, the orders and the history all count
+  // back from it, wherever the visitor is.
+  async 'the-days-run-up-to-today'({ browser, app, expect }) {
+    for (const [name, at, timezoneId, today, yesterday] of [
+      ['a new year', '2027-01-01T12:00Z', 'UTC', '2027-01-01', '2026-12-31'],
+      ['a leap day', '2028-02-29T12:00Z', 'UTC', '2028-02-29', '2028-02-28'],
+      [
+        'ahead of UTC',
+        '2027-03-09T18:00Z',
+        'Pacific/Kiritimati',
+        '2027-03-10',
+        '2027-03-09',
+      ],
+      [
+        'behind UTC',
+        '2027-03-10T04:00Z',
+        'Pacific/Honolulu',
+        '2027-03-09',
+        '2027-03-08',
+      ],
+    ]) {
+      const page = await signedIn(browser, app, 1280, { at, timezoneId });
+      const { orders } = await account(page);
+      expect(
+        `${name}: the newest order is today's, and none is later`,
+        orders[0].when === today && orders.every(({ when }) => when <= today),
+        orders.map(({ when }) => when)
+      );
+      await open(page, app, '/app/trade/BMTH');
+      const times = async range => {
+        await page
+          .getByRole('radio', { name: range, exact: true })
+          .check({ force: true });
+        const rows = page.getByRole('table', { name: /^Brightmoth price/ });
+        // The note under the title changes with the range.
+        await page.getByText(`Candles, ${range} each`).waitFor();
+        return rows
+          .locator('tbody tr')
+          .evaluateAll(all => all.map(row => row.cells[0].textContent));
+      };
+      const days = await times('1D');
+      expect(
+        `${name}: a chart of days ends today`,
+        days.at(-1) === written(today) && days.at(-2) === written(yesterday),
+        days.slice(-3)
+      );
+      const clocks = await times('4h');
+      expect(
+        `${name}: no two of a week's candles share a time`,
+        clocks.length === new Set(clocks).size &&
+          clocks.at(-1).startsWith(`${written(today)}, `) &&
+          clocks.every(time => / (AM|PM)$/.test(time)),
+        clocks.slice(-3)
+      );
+      await open(page, app, '/coins/BMTH');
+      const months = await page
+        .getByRole('table', { name: /how far each month moved/ })
+        .locator('tbody tr')
+        .evaluateAll(all => all.map(row => row.cells[0].textContent));
+      expect(
+        `${name}: twelve months, the last one this one`,
+        new Set(months).size === 12 &&
+          months.at(-1) === written(today).split(' ')[0],
+        months
+      );
+      await page.context().close();
+    }
+  },
+
+  // An older copy of the demo saved its days as "Dec 31".
+  async 'data-an-older-copy-saved-is-left-alone'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await page.evaluate(
+      () =>
+        new Promise((done, fail) => {
+          const asked = window.indexedDB.open('comettrail-data', 1);
+          asked.onupgradeneeded = () => asked.result.createObjectStore('kv');
+          asked.onerror = () => fail(asked.error);
+          asked.onsuccess = () => {
+            const tx = asked.result.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(
+              { cash: 1, coins: {}, orders: [{ id: 'old', when: 'Dec 31' }] },
+              'exchange'
+            );
+            tx.oncomplete = () => done(asked.result.close());
+          };
+        })
+    );
+    await open(page, app, '/app/orders');
+    const { cash, orders } = await account(page);
+    expect(
+      'the demo starts from its own data',
+      cash > 1 && !orders.some(({ id }) => id === 'old')
+    );
+    expect(
+      'and writes no broken day',
+      !(await page.getByText('Invalid').count())
+    );
+    await page.close();
+  },
+
+  // The same page either side of midnight, with no reload. Two minutes, since
+  // many more would sign an idle visitor out.
+  async 'a-page-left-open-overnight-keeps-up'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280, {
+      at: '2026-12-24T04:59:00Z',
+      timezoneId: 'America/New_York',
+    });
+    await open(page, app, '/app/trade/BMTH');
+    await page.clock.setFixedTime(new Date('2026-12-24T05:01:00Z'));
+    await page.getByLabel('Order type').selectOption('Market');
+    await amount(page).fill('10');
+    await submit(page, 'Buy').click();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
+    const { orders } = await account(page);
+    expect(
+      'a trade after midnight has the new day',
+      orders[0].when === '2026-12-24',
+      orders[0]
+    );
+    expect(
+      "and the seed's count back from it",
+      orders[1].when === '2026-12-24' && orders[2].when === '2026-12-23',
+      orders.slice(1, 3)
+    );
+    const last = async range => {
+      await page
+        .getByRole('radio', { name: range, exact: true })
+        .check({ force: true });
+      await page.getByText(`Candles, ${range} each`).waitFor();
+      return page
+        .getByRole('table', { name: /^Brightmoth price/ })
+        .locator('tbody tr')
+        .last()
+        .locator('th, td')
+        .first()
+        .textContent();
+    };
+    const [day, hour] = [await last('1D'), await last('1h')];
+    expect('the days end on it', day === 'Dec 24', day);
+    expect('and so do the hours', hour === 'Dec 24, 12 AM', hour);
+    // Three weeks on, the visitor's own keeps its day and the seed moves up.
+    await page.clock.setFixedTime(new Date('2027-01-14T17:00:00Z'));
+    const later = (await account(page)).orders;
+    expect(
+      'weeks later an own order keeps its day',
+      later[0].when === '2026-12-24' && later[1].when === '2027-01-14',
+      later.slice(0, 2)
+    );
+    await page.context().close();
   },
 
   async 'the-clock-pauses'({ browser, app, expect }) {

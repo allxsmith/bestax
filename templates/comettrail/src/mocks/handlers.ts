@@ -6,19 +6,36 @@ import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
 import { demoStore } from '../blocks/fintech-kit';
 import { FEE, coinOf, onStep, wholeCoins } from '../data/coins';
+import { dateBack } from '../data/days';
 import { freeCash, freeCoins } from '../data/funds';
 import {
   CARD,
-  CASHBACK,
-  TODAY,
+  cashback,
   seedState,
   type ExchangeState,
   type Order,
 } from '../data/seed';
 import type { CardData, OrderRequest } from '../api';
 
-const store = () =>
-  demoStore<ExchangeState>(`${authConfig.appId}-data`, 'exchange', seedState);
+// The number goes up when what's kept changes shape, so data an older copy
+// of the demo saved is left alone and the seed starts afresh.
+const kept = () =>
+  demoStore<ExchangeState>(`${authConfig.appId}-data`, 'exchange-2', seedState);
+
+/** What the seed made, dated back from today. The visitor's own keeps its day. */
+const redate = <T extends { when: string; back?: number }>(item: T): T =>
+  item.back === undefined ? item : { ...item, when: dateBack(item.back) };
+const dated = (data: ExchangeState): ExchangeState => ({
+  ...data,
+  orders: data.orders.map(redate),
+});
+
+const store = () => ({
+  read: async () => dated(await kept().read()),
+  update: (change: (data: ExchangeState) => ExchangeState) =>
+    kept().update(data => change(dated(data))),
+  reset: () => kept().reset(),
+});
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -80,7 +97,7 @@ export const exchangeHandlers = [
         price: now ? market : price,
         amount,
         status: now ? 'filled' : 'open',
-        when: TODAY,
+        when: dateBack(0),
       };
       const short =
         side === 'buy'
@@ -115,7 +132,14 @@ export const exchangeHandlers = [
         ...data,
         ...settled(data, order),
         orders: data.orders.map(o =>
-          o === order ? { ...o, status: 'filled' as const, when: TODAY } : o
+          o === order
+            ? {
+                ...o,
+                status: 'filled' as const,
+                when: dateBack(0),
+                back: undefined,
+              }
+            : o
         ),
       };
     });
@@ -157,7 +181,7 @@ export const exchangeHandlers = [
     const data: CardData = {
       state: await store().read(),
       ...CARD,
-      cashback: CASHBACK,
+      cashback: cashback(),
     };
     return json(data);
   }),
