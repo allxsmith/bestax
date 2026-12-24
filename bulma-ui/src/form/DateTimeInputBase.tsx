@@ -48,6 +48,7 @@ import {
 import { TimeWheels } from './_pickerInternals/TimeWheels';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
   hasOwnDayNames,
@@ -139,12 +140,13 @@ export interface DateTimeInputBaseProps
     >,
     Omit<BulmaClassesProps, 'color'> {
   /**
-   * Controlled selected date-time. A typed change
-   * you turn down, by leaving `value` as it was, stays on show while the user
-   * is in the field, and the field shows `value` again once they leave it.
-   * That happens after `onBlur` has run, so in a blur handler
-   * `event.target.value` is still the typed text. Go by the `value` you hold
-   * there.
+   * Controlled selected date-time. A typed change you turn down, by leaving
+   * `value` as it was, stays on show while the user is in the field, and the
+   * field shows `value` again once they leave it. That happens after `onBlur`
+   * has run, so in a blur handler `event.target.value` is still the typed
+   * text. Go by the `value` you hold there. The calendar turns to a `value`
+   * you set later, or once the user has left the calendar if they're in it
+   * then.
    */
   value?: Date | null | undefined;
   /**
@@ -669,15 +671,30 @@ export const DateTimeInputBase = forwardRef<
     setTimeOpen(false);
   }, []);
 
+  // The calendar turns to a value the user didn't pick or type, as a preset
+  // turns it.
+  const noteOwn = useFollowValue({
+    dates: [value],
+    inline,
+    open,
+    containerRef,
+    turn: () => {
+      if (!value) return;
+      setFocusedDate(clampDate(value, lowerBound, max));
+      setPresetPicks(n => n + 1);
+    },
+  });
+
   const commitValue = useCallback(
     (next: Date | null) => {
+      noteOwn([next]);
       committedTimeRef.current = next ? next.getTime() : null;
       setOwnValue(next);
       // Keep the calendar's focused cell tracking typed / parsed values.
       if (next) setFocusedDate(next);
       onChange?.(next);
     },
-    [setOwnValue, onChange]
+    [setOwnValue, onChange, noteOwn]
   );
 
   // A reset of the form puts the value back to `defaultValue` and drops text
@@ -691,6 +708,7 @@ export const DateTimeInputBase = forwardRef<
       const back = defaultValue ?? null;
       if (!Object.is(back?.getTime(), value?.getTime())) {
         commitValue(back);
+        noteOwn(null);
       }
     },
     { otherRef: inputRef, form }
