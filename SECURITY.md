@@ -5,10 +5,10 @@
 Security fixes land on the **latest release line only** — currently
 `@allxsmith/bestax-bulma` 5.x, `create-bestax` 4.x, `bestax-migrate` 2.x,
 `bestax-mcp` 1.x, `@allxsmith/eslint-plugin-bestax` 1.x,
-`@allxsmith/bestax-charts` 1.x and `@allxsmith/bestax-ai` 1.x. Those release
-automatically from `main` (semantic-release), so the latest published version
-is always the patched one. Older majors may still work but receive no security
-updates; please upgrade.
+`@allxsmith/bestax-charts` 1.x, `@allxsmith/bestax-ai` 1.x and
+`@allxsmith/bestax-forms` 1.x. Those release automatically from `main`
+(semantic-release), so the latest published version is always the patched one.
+Older majors may still work but receive no security updates; please upgrade.
 
 | Package                           | Supported    | Unsupported |
 | --------------------------------- | ------------ | ----------- |
@@ -19,6 +19,7 @@ updates; please upgrade.
 | `@allxsmith/eslint-plugin-bestax` | 1.x (latest) | < 1.0       |
 | `@allxsmith/bestax-charts`        | 1.x (latest) | —           |
 | `@allxsmith/bestax-ai`            | 1.x (latest) | —           |
+| `@allxsmith/bestax-forms`         | 1.x (latest) | —           |
 
 ## What You Can Expect from bestax
 
@@ -29,9 +30,10 @@ threat model, the trust boundaries and the weaknesses we guard against, is the
 
 ### The Component Libraries
 
-`@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts` and
-`@allxsmith/bestax-ai` are React components. They render what you pass them as
-React elements, so text you pass is escaped by React like any other JSX text.
+`@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts`,
+`@allxsmith/bestax-ai` and `@allxsmith/bestax-forms` are React components. They
+render what you pass them as React elements, so text you pass is escaped by
+React like any other JSX text.
 
 - **No network requests and no storage of their own.** Their source makes no
   `fetch` or other request, and reads and writes no cookies, `localStorage`,
@@ -150,6 +152,9 @@ including what is sent and how to turn it off, is on the
 - **No authentication or authorization.** A `PasswordInput` or a sign-in form
   built from these components is presentation. Checking who someone is, and
   what they may do, is your app's job.
+- **No checking on your server.** A schema or rule you give bestax-forms checks
+  values in the browser, where anyone can get past it. Check again on your
+  server before you trust what a form sent.
 - **No sanitizing of HTML or URLs you pass in.** The component libraries render
   your props as given. The one check is `Markdown`'s, on the addresses in the
   markdown it renders.

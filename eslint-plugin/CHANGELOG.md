@@ -1,3 +1,10 @@
+# [1.9.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.8.0...@allxsmith/eslint-plugin-bestax@1.9.0) (2026-12-24)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on FormTimeGrid ([579fa83](https://github.com/allxsmith/bestax/commit/579fa8322d385fdf74915baf0264fef07525422d)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
 # [1.8.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.7.0...@allxsmith/eslint-plugin-bestax@1.8.0) (2026-12-23)
 
 
