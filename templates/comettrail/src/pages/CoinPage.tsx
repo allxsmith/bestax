@@ -73,7 +73,7 @@ export function CoinPage() {
             <CoinMark coin={coin} size={64} />
             {/* The words give way to the buttons, and wrap under the mark. */}
             <Block mb="0" flexGrow="1" style={{ flexBasis: '14rem' }}>
-              <Flex alignItems="center" flexWrap="wrap" gap="3">
+              <Flex alignItems="center" flexWrap="wrap" gap="3" mb="2">
                 <Title
                   as="h1"
                   textSize="2"
@@ -233,7 +233,15 @@ function Price({ coin }: { coin: Coin }) {
       figure
       height={340}
     >
-      <Grid isFixed fixedColsMobile={2} fixedCols={3} gap={4} mt="5">
+      {/* Three across, fewer where a price of four figures wouldn't fit. */}
+      <Grid
+        gap={4}
+        mt="5"
+        style={{
+          gridTemplateColumns:
+            'repeat(auto-fit, minmax(max(7.5rem, 30%), 1fr))',
+        }}
+      >
         <Cell>
           <Figure label="Today" value={<Change value={quote.change} />} />
         </Cell>
