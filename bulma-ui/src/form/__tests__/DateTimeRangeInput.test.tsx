@@ -777,6 +777,30 @@ describe('DateTimeRangeInput', () => {
       expect(lastRange(onChange)).toEqual([on(10, 16), on(10, 16)]);
     });
 
+    it('bring a cleared end back after turns of several steps at once', () => {
+      const onChange = vi.fn();
+      render(
+        <DateTimeRangeInput
+          defaultValue={[on(10, 10), on(10, 11)]}
+          onChange={onChange}
+        />
+      );
+      open();
+      const [hours] = openWheels('Start time');
+      // Each event crosses two steps, and reports both before a render.
+      const wheel = (deltaY: number) =>
+        act(() => {
+          fireEvent.wheel(hours, { deltaY });
+        });
+      wheel(120);
+      expect(lastRange(onChange)).toEqual([on(10, 12), null]);
+      wheel(120);
+      expect(lastRange(onChange)).toEqual([on(10, 14), null]);
+      wheel(-120);
+      wheel(-120);
+      expect(lastRange(onChange)).toEqual([on(10, 10), on(10, 11)]);
+    });
+
     it('forget a cleared end once the wheels close', () => {
       const onChange = vi.fn();
       render(
@@ -907,6 +931,20 @@ describe('DateTimeRangeInput', () => {
       expect(lastRange(onChange)).toEqual([on(10, 16), on(13, 11)]);
       pick(24);
       expect(lastRange(onChange)).toEqual([on(22, 16), on(24, 11)]);
+    });
+
+    it('take any time on a day the calendar lets you pick', () => {
+      const onChange = vi.fn();
+      render(
+        <DateTimeRangeInput
+          inline
+          defaultValue={[on(18), on(20)]}
+          shouldDisableDate={d => d > on(20)}
+          onChange={onChange}
+        />
+      );
+      turn(openWheels('End time')[0], 'ArrowUp');
+      expect(lastRange(onChange)).toEqual([on(18), on(20, 1)]);
     });
 
     it('commit no time on a day the caller disabled', () => {
@@ -1081,6 +1119,24 @@ describe('DateTimeRangeInput', () => {
       vi.restoreAllMocks();
     });
 
+    it('go to the nearer input on a press beside them, stacked', () => {
+      const { container } = render(<DateTimeRangeInput openOnFocus={false} />);
+      const box = (top: number, bottom: number) =>
+        ({ left: 40, right: 300, top, bottom }) as DOMRect;
+      vi.spyOn(startInput(), 'getBoundingClientRect').mockReturnValue(
+        box(0, 30)
+      );
+      vi.spyOn(endInput(), 'getBoundingClientRect').mockReturnValue(
+        box(34, 64)
+      );
+      const field = container.querySelector('.daterangeinput-field')!;
+      fireEvent.mouseDown(field, { clientX: 10, clientY: 50 });
+      expect(endInput()).toHaveFocus();
+      fireEvent.mouseDown(field, { clientX: 310, clientY: 10 });
+      expect(startInput()).toHaveFocus();
+      vi.restoreAllMocks();
+    });
+
     it('take the 12-hour cycle from the format', () => {
       render(
         <DateTimeRangeInput format="YYYY-MM-DD hh:mm A" defaultValue={stay()} />
@@ -1146,6 +1202,25 @@ describe('DateTimeRangeInput', () => {
       });
       expect(lastRange(onChange)).toEqual(stay());
       expect(screen.getByRole('dialog')).toBeTruthy();
+    });
+
+    it('Reset takes back a start picked in the calendar', () => {
+      const onChange = vi.fn();
+      render(<DateTimeRangeInput defaultValue={stay()} onChange={onChange} />);
+      open();
+      pick(15);
+      const reset = screen.getByRole('button', { name: 'Reset' });
+      act(() => {
+        reset.focus();
+        fireEvent.click(reset);
+      });
+      expect(reset).toHaveFocus();
+      onChange.mockClear();
+      // A first pick again, so there's no range from the 15th to report.
+      pick(20);
+      expect(onChange).not.toHaveBeenCalled();
+      pick(22);
+      expect(lastRange(onChange)).toEqual([on(20, 15), on(22, 11)]);
     });
 
     it('Done closes the popover and returns focus to the field', () => {

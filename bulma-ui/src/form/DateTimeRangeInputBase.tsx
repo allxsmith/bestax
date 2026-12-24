@@ -41,6 +41,7 @@ import {
   isWithin,
   momentCount,
   setTimeOfDay,
+  startOfDay,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
@@ -111,6 +112,8 @@ export interface DateTimeRangeInputBaseProps extends Omit<
   | 'name'
   // Each end is a day and a time, so there is no coarser period to pick.
   | 'granularity'
+  // `DateRangeInput`'s ready-made ranges are days, which carry no times.
+  | 'presets'
 > {
   /**
    * Controlled range, start first, each end a date and time. Either end may
@@ -207,10 +210,10 @@ export interface DateTimeRangeInputBaseProps extends Omit<
   /** Second step for the wheels. */
   incrementSeconds?: number;
   /**
-   * Predicate returning `true` for times neither end can be, given the whole
-   * date and time when typed and a time on today's date by the wheels, as in
-   * `DateTimeInput`. The wheels skip them and typing rejects them. A day
-   * picked in the calendar keeps the time its end had without asking.
+   * Predicate returning `true` for times neither end can be. It's given the
+   * whole date and time an end would have, by typing and by the wheels. The
+   * wheels skip them and typing rejects them. A day picked in the calendar
+   * keeps the time its end had without asking.
    */
   unselectableTimes?: (d: Date) => boolean;
   /**
@@ -535,7 +538,8 @@ export const DateTimeRangeInputBase = forwardRef<
   // the bounds alongside it.
   const isBlockedDay = useCallback(
     (d: Date) =>
-      !!shouldDisableDate?.(d) ||
+      // As its cell is judged, at midnight.
+      !!shouldDisableDate?.(startOfDay(d)) ||
       !!unselectableDates?.some(u => isSameDay(u, d)),
     [shouldDisableDate, unselectableDates]
   );
@@ -788,6 +792,12 @@ export const DateTimeRangeInputBase = forwardRef<
     onFocus: noteEndFocus,
   });
 
+  // The presses of the footer's Reset, which the calendar counts.
+  const [footerResets, countFooterReset] = useReducer(
+    (count: number) => count + 1,
+    0
+  );
+
   // A reset of the form puts the range back to `defaultValue` and drops what
   // wasn't committed: typed text, an end held for a start on its way back, and
   // a start picked in the calendar with no end yet, which a calendar started
@@ -1025,6 +1035,7 @@ export const DateTimeRangeInputBase = forwardRef<
             size={size}
             id={`${popoverId}-cal`}
             autoFocusCell={open}
+            outsidePicks={footerResets}
             labels={labels}
             disabled={disabled}
             readOnly={readOnly}
@@ -1088,7 +1099,13 @@ export const DateTimeRangeInputBase = forwardRef<
             <button
               type="button"
               className={footerResetClass}
-              onClick={() => commitRange(rangeAtOpenRef.current)}
+              onClick={() => {
+                // It takes back a start still waiting for its end in the
+                // calendar too, and an end held for the start.
+                countFooterReset();
+                forgetHeldEnd();
+                commitRange(rangeAtOpenRef.current);
+              }}
               disabled={disabled || readOnly}
             >
               {t.reset}
