@@ -1,4 +1,10 @@
-import { Outlet, useLoaderData, useNavigate, useSubmit } from 'react-router';
+import {
+  Link,
+  Outlet,
+  useLoaderData,
+  useNavigate,
+  useSubmit,
+} from 'react-router';
 import { Block, Dropdown, Icon } from '@allxsmith/bestax-bulma';
 import {
   AccountMenu,
@@ -21,8 +27,9 @@ export async function layoutLoader() {
   return bankApi.layout();
 }
 
-// Puts the bank back as it started: the card, its limits, the points, what
-// was moved or paid, and any half-filled application. The accounts stay, so a visitor stays signed in.
+// Puts the bank back as it started: the card, the points, what was moved or
+// paid, the budgets, the alerts and any half-filled application. The accounts
+// stay, so a visitor stays signed in.
 async function resetBank() {
   await bankApi.resetData();
   clearDraft(APPLICATION_DRAFT);
@@ -33,6 +40,7 @@ export function AppLayout() {
   const session = useSession();
   const navigate = useNavigate();
   const submit = useSubmit();
+  const unread = notices.filter(notice => notice.unread).length;
 
   const nav: NavGroup[] = [
     {
@@ -72,6 +80,18 @@ export function AppLayout() {
           to: '/app/cards/autopay',
           label: 'Autopay',
           icon: 'calendar-check',
+        },
+      ],
+    },
+    {
+      label: 'Insights',
+      items: [
+        { to: '/app/budgets', label: 'Budgets', icon: 'chart-pie' },
+        {
+          to: '/app/alerts',
+          label: 'Alerts',
+          icon: 'bell',
+          count: unread || undefined,
         },
       ],
     },
@@ -124,7 +144,10 @@ export function AppLayout() {
           <Block mb="0" mr="2" displayMobile="none">
             <DemoTag />
           </Block>
-          <Notifications notices={notices} />
+          <Notifications
+            notices={notices.slice(0, 4)}
+            footer={<Link to="/app/alerts">All alerts</Link>}
+          />
           <Block mb="0" displayMobile="none">
             <SchemeToggle />
           </Block>

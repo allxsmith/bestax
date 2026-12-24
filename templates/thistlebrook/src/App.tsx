@@ -14,11 +14,13 @@ import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { Account, accountLoader } from './pages/Account.tsx';
+import { Alerts, alertsLoader } from './pages/Alerts.tsx';
 import { Apply } from './pages/Apply.tsx';
 import { ApplyForm } from './pages/ApplyForm.tsx';
 import { Autopay, autopayAction, autopayLoader } from './pages/Autopay.tsx';
 import { Bills, billsAction, billsLoader } from './pages/Bills.tsx';
 import { Branches } from './pages/Branches.tsx';
+import { Budgets, budgetsLoader } from './pages/Budgets.tsx';
 import { CardPage } from './pages/CardPage.tsx';
 import { Cards, cardsAction, cardsLoader } from './pages/Cards.tsx';
 import { Checking } from './pages/Checking.tsx';
@@ -178,6 +180,18 @@ export function createAppRouter() {
               Component: Statements,
               loader: statementsLoader,
               ...page('Statements', 'App'),
+            },
+            {
+              path: 'budgets',
+              Component: Budgets,
+              loader: budgetsLoader,
+              ...page('Budgets', 'App'),
+            },
+            {
+              path: 'alerts',
+              Component: Alerts,
+              loader: alertsLoader,
+              ...page('Alerts', 'App'),
             },
             ...accountRoutes,
           ],

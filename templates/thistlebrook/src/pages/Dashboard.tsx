@@ -320,11 +320,16 @@ function Budgets({ data }: { data: Overview }) {
       icon="chart-pie"
       title="Budgets"
       note="December, 15 days left"
+      actions={
+        <Button as={Link} to="/app/budgets" size="small">
+          All budgets
+        </Button>
+      }
       style={{ height: '100%' }}
     >
-      {data.budgets.map(({ id, name, icon, spent, limit }) => {
-        const over = spent > limit;
-        const near = !over && spent > limit * 0.9;
+      {data.budgets.map(({ id, name, icon, spent, limit, status }) => {
+        const over = status === 'over';
+        const near = status === 'near';
         return (
           <Block key={id} mb="4">
             <Flex justifyContent="space-between" gap="2" mb="1">
@@ -339,6 +344,7 @@ function Budgets({ data }: { data: Overview }) {
               >
                 {dollars(spent)} of {dollars(limit)}
                 {over && ', over'}
+                {near && ', nearly gone'}
               </Span>
             </Flex>
             <Progress
@@ -353,7 +359,9 @@ function Budgets({ data }: { data: Overview }) {
         );
       })}
       <Paragraph textSize="7" textColor="grey" mt="4" mb="0">
-        Card and account spending, by category.
+        {data.budgets.length
+          ? 'Card and account spending, by category.'
+          : 'No budgets yet.'}
       </Paragraph>
     </SectionBox>
   );

@@ -2,7 +2,7 @@
  * Thistlebrook in a real browser, against a build of the project, by
  * docs/scripts/part-browser-test.mjs (`browser-test thistlebrook`): every
  * page fits its window, the application's three decisions, the card's
- * controls, money moved and bills paid, the number behind a fresh check, the one card form refusing a
+ * controls, money moved and bills paid, budgets and alerts, the number behind a fresh check, the one card form refusing a
  * real number, the branch finder, the savings calculator, the help search,
  * and Reset putting it all back. Each scenario starts in a
  * browser context of its own, so no change outlives it.
@@ -36,6 +36,8 @@ const SIGNED_IN = [
   '/app/cards/autopay',
   '/app/rewards',
   '/app/statements',
+  '/app/budgets',
+  '/app/alerts',
 ];
 
 /** Whether no status region in `where` says `text` in the time it takes to. */
@@ -1083,6 +1085,116 @@ const SCENARIOS = {
   },
 
   // A figure changed on one page is the same figure on the others.
+  async 'a-budget-is-added-changed-and-removed'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/budgets');
+    const list = page.locator('#by-category');
+    const holdsFocus = () =>
+      settles(() =>
+        page.evaluate(() => document.activeElement?.id === 'by-category')
+      );
+    await button(page, 'Add a budget').click();
+    const dialog = page.getByRole('dialog');
+    const limit = dialog.getByLabel('Limit a month');
+    await limit.fill('99.50');
+    await button(dialog, 'Save').click();
+    await dialog.getByText('Give a limit in whole dollars').waitFor();
+    expect(
+      'the limit it refuses takes the focus',
+      await page.evaluate(() => document.activeElement?.id === 'budget-limit')
+    );
+    await limit.fill('120');
+    await button(dialog, 'Save').click();
+    await page.getByText('Shopping has $120 a month.').waitFor();
+    expect(
+      'it says how the budget stands',
+      await list.getByText('$24 left of $120').isVisible()
+    );
+    expect(
+      'with nothing left to add, the button goes and the list has the focus',
+      (await button(page, 'Add a budget').count()) === 0 && (await holdsFocus())
+    );
+    await button(page, 'Change the Shopping budget').click();
+    await button(dialog, 'Remove').click();
+    await page.getByText('Shopping has no budget now.').waitFor();
+    expect('the list has the focus again', await holdsFocus());
+    await button(page, 'Change the Fun budget').click();
+    await limit.fill('200');
+    await button(dialog, 'Save').click();
+    await list.getByText('$36 left of $200').waitFor();
+    await open(page, app, '/app');
+    expect(
+      'the home page has the new limit',
+      await page.getByText('$164 of $200', { exact: true }).isVisible()
+    );
+    await page.close();
+  },
+
+  async 'budgets-follow-bills-and-alerts'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/bills');
+    await button(page, 'Pay Dunmarrow Water').click();
+    await button(page.getByRole('dialog'), 'Pay $41.75').click();
+    await page.getByText('Paid $41.75 to Dunmarrow Water.').waitFor();
+    await open(page, app, '/app/budgets');
+    const list = page.locator('#by-category');
+    expect(
+      'a bill paid today counts',
+      await list.getByText('$40 left of $400').isVisible()
+    );
+    expect(
+      'one budget is nearly gone',
+      (await list.getByText('Nearly gone').count()) === 1
+    );
+    await open(page, app, '/app/alerts');
+    await button(page, 'Change Budget nearly gone').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('How much of it').selectOption('80');
+    await button(dialog, 'Save').click();
+    await page.getByText('Budget nearly gone: At 80% of its limit.').waitFor();
+    await open(page, app, '/app/budgets');
+    expect(
+      'an earlier alert marks another',
+      (await list.getByText('Nearly gone').count()) === 2
+    );
+    await page.close();
+  },
+
+  async 'alerts-are-kept-and-read'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/alerts');
+    const byText = page.getByLabel('Low balance by text', { exact: true });
+    await press(byText);
+    await page.waitForTimeout(500);
+    expect(
+      'a new sign-in always reaches the app',
+      await page
+        .getByLabel('New device in the app', { exact: true })
+        .isDisabled()
+    );
+    await button(page, 'Mark all read').first().click();
+    await page.getByText('Every alert is read.').waitFor();
+    expect(
+      'the list takes the focus',
+      await settles(() =>
+        page.evaluate(() => document.activeElement?.id === 'lately')
+      )
+    );
+    await open(page, app, '/app/alerts');
+    expect(
+      'the switch and what was read are kept',
+      (await byText.isChecked()) &&
+        (await page.getByText('Nothing new').isVisible()) &&
+        (await page
+          .getByRole('button', { name: 'Notifications', exact: true })
+          .count()) === 1
+    );
+    await button(page, 'Reset the data').click();
+    await page.getByText('2 new').first().waitFor();
+    expect('a reset puts the switch back', !(await byText.isChecked()));
+    await page.close();
+  },
+
   async 'the-pages-agree'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app/rewards');
