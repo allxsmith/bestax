@@ -423,11 +423,18 @@ export function removeVisit(id: string) {
   return true;
 }
 
-/** Cancels a visit for its client, or answers false once it's too late to do online. */
-export function cancelVisit(id: string) {
+/** Whether it's too late for a client to change a visit, as the book is now. */
+const isLate = (id: string) => {
   const visit = fresh().visits.find(each => each.id === id);
-  return visit && !canChange(visit) ? false : removeVisit(id);
-}
+  return visit !== undefined && !canChange(visit);
+};
+
+/** Moves a visit for its client: as `moveVisit`, and false once it's too late to do online. */
+export const moveOwnVisit = (id: string, to: Opened) =>
+  !isLate(id) && moveVisit(id, to);
+
+/** Cancels a visit for its client, or answers false once it's too late to do online. */
+export const cancelOwnVisit = (id: string) => !isLate(id) && removeVisit(id);
 
 /** Takes a visit on a step, or answers false when it isn't at `from` any more. */
 export function setStatus(id: string, from: Status, to: Status) {

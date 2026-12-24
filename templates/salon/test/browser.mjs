@@ -568,6 +568,27 @@ const SCENARIOS = {
       () => document.activeElement?.textContent === 'Move this visit'
     );
     expect('a move is saved, and the focus stays with the visit', true);
+    await page.getByRole('button', { name: 'Move this visit' }).click();
+    await times.getByRole('radio', { name: '2:00 PM', exact: true }).click();
+    // The salon moves it to noon, too soon to change, a moment before.
+    await behindItsBack(page, 'rosa-lindqvist', { at: 24 });
+    await page.getByRole('button', { name: 'Move to 2:00 PM' }).click();
+    await page
+      .locator('.toast')
+      .getByText(/^Your visit wasn't moved/)
+      .waitFor();
+    await page
+      .getByRole('heading', { name: 'Cut and finish, 12:00 PM' })
+      .waitFor();
+    await page.waitForFunction(
+      () => document.activeElement?.id === 'coming-up'
+    );
+    expect('a visit it got too late to move stays', true);
+    await behindItsBack(page, 'rosa-lindqvist', { at: 33 });
+    await page.reload();
+    await page
+      .getByRole('heading', { name: 'Cut and finish, 4:30 PM' })
+      .waitFor();
     await page.getByRole('button', { name: 'Cancel this visit' }).click();
     const dialog = page.getByRole('alertdialog', { name: /Cancel this visit/ });
     // The salon moves it to noon, too soon to cancel, while the dialog is open.

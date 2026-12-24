@@ -41,9 +41,9 @@ import { SALON, personOf, serviceOf } from '../data/salon';
 import {
   byEmail,
   canChange,
-  cancelVisit,
+  cancelOwnVisit,
   historyOf,
-  moveVisit,
+  moveOwnVisit,
   setNote,
   setReminder,
   slotsOn,
@@ -334,14 +334,20 @@ function VisitCard({
               disabled={!ready}
               onClick={() => {
                 if (at === null) return;
-                const done = moveVisit(visit.id, { who: visit.who, day, at });
+                const done = moveOwnVisit(visit.id, {
+                  who: visit.who,
+                  day,
+                  at,
+                });
                 onMoved(
                   done
                     ? `Moved to ${longDay(day)}, ${time(at)}.`
-                    : 'That time has just gone. Pick another one.',
+                    : "Your visit wasn't moved: that time has gone, or it's too late to move it here.",
                   done
                 );
                 if (done) close();
+                // The button is off or gone now, whichever it was.
+                else focusSoon('coming-up');
               }}
             >
               {ready && at !== null
@@ -368,7 +374,7 @@ function VisitCard({
           onClose={() => setAsking(false)}
           onSubmit={() => {
             setAsking(false);
-            const gone = cancelVisit(visit.id);
+            const gone = cancelOwnVisit(visit.id);
             onCanceled(
               gone
                 ? `Your ${service.name.toLowerCase()} on ${longDay(visit.day)} is canceled.`
