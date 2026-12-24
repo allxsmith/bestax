@@ -540,6 +540,30 @@ const SCENARIOS = {
     await context.close();
   },
 
+  async 'the-card-page-turns-to-a-new-year'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      locale: 'en-US',
+      timezoneId: 'America/New_York',
+    });
+    await context.clock.setFixedTime(new Date('2027-01-01T04:59:00Z'));
+    const page = await context.newPage();
+    await open(page, app, '/card');
+    const moves = page.getByText(/She started with the index/);
+    const before = await moves.innerText();
+    await context.clock.setFixedTime(new Date('2027-01-01T05:01:00Z'));
+    // To another page and back, without loading the app again.
+    await page.locator('main a[href="/funds"]').first().click();
+    await page.waitForURL('**/funds');
+    await page.goBack();
+    const after = await moves.innerText();
+    expect(
+      'the year on the card ends with the month that just did',
+      before.includes('in March and') && after.includes('in April and'),
+      { before, after }
+    );
+    await context.close();
+  },
+
   async 'every-badge-is-its-own'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/stocks');

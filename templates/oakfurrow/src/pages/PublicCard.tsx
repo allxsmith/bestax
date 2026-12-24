@@ -25,7 +25,7 @@ import { Band, Eyebrow, IconTile, SectionHead } from '../blocks/marketing-kit';
 import { formatPrice } from '../blocks/market-data';
 import { CardFace } from '../composites/CardFace';
 import { ClosingCall } from '../composites/ClosingCall';
-import { YEAR } from '../data/cardYear';
+import { cardYear } from '../data/cardYear';
 import { CARD, rewards } from '../data/seed';
 import { FUNDS, INDEX, STOCKS, stockOf, writeShares } from '../data/stocks';
 
@@ -37,31 +37,89 @@ const TERMS = [
   ['Selling the shares', 'Any time, no fee'],
   ["Can't find it", 'Freeze it with a switch'],
 ];
-const PLANTED = rewards();
-const [SHOP] = PLANTED;
-const COFFEE = PLANTED[PLANTED.length - 1];
 const back = (spent: number) => money((spent * CARD.rate) / 100);
+
+/** What a purchase would buy of each company or fund. */
+function Planter({ spent }: { spent: number }) {
+  const [pick, setPick] = useState(INDEX.symbol);
+  const stock = stockOf(pick) ?? INDEX;
+  const sliver = writeShares((spent * CARD.rate) / 100 / stock.price);
+  return (
+    <Band tone="muted" aria-labelledby="pick-title">
+      <SectionHead
+        id="pick-title"
+        align="left"
+        title="What would you plant?"
+        text="Any company or fund listed here. In the app, a new pick counts from the next purchase on."
+      />
+      <Paragraph mb="4" role="status">
+        At a mock price of {`$${formatPrice(stock, stock.price)}`}, that{' '}
+        {money(spent)} shop would plant {sliver} {stock.symbol}.
+      </Paragraph>
+      <Radios
+        aria-label="What to plant"
+        name="plant"
+        value={pick}
+        onChange={setPick}
+      >
+        <Block flexGrow="1" mb="0">
+          <Grid
+            isFixed
+            fixedColsMobile={1}
+            fixedCols={2}
+            fixedColsDesktop={4}
+            gap={4}
+          >
+            {[INDEX, ...STOCKS].map(({ symbol, name, sector }) => (
+              <RadioCard
+                key={symbol}
+                value={symbol}
+                title={name}
+                description={`${symbol} · ${sector}`}
+              />
+            ))}
+            <Box
+              hasShadow={false}
+              p="4"
+              mb="0"
+              bgColor="inherit"
+              display="flex"
+              flexDirection="column"
+              justifyContent="center"
+            >
+              <Link to="/funds">Or a fund</Link>
+              <Paragraph textSize="7">
+                {FUNDS.length - 1} more, from bonds to energy.
+              </Paragraph>
+            </Box>
+          </Grid>
+        </Block>
+      </Radios>
+    </Band>
+  );
+}
 
 /** The card, for a visitor: what it gives back, and what that adds up to. */
 export function PublicCard() {
-  const [pick, setPick] = useState(INDEX.symbol);
-  const stock = stockOf(pick) ?? INDEX;
-  const sliver = writeShares((SHOP.spent * CARD.rate) / 100 / stock.price);
+  const year = cardYear();
+  const planted = rewards();
+  const [shop] = planted;
+  const coffee = planted[planted.length - 1];
   const steps = [
     [
       'cart-shopping',
       'You buy something',
-      `${money(SHOP.spent)} at ${SHOP.title}, from your demo dollars.`,
+      `${money(shop.spent)} at ${shop.title}, from your demo dollars.`,
     ],
     [
       'percent',
       `${CARD.rate}% is set aside`,
-      `That's ${back(SHOP.spent)}. No minimum, no points, nothing to claim.`,
+      `That's ${back(shop.spent)}. No minimum, no points, nothing to claim.`,
     ],
     [
       'seedling',
       'It buys a share, or some of one',
-      `The same day, ${writeShares(SHOP.shares)} of the ${INDEX.name}, beside your other holdings.`,
+      `The same day, ${writeShares(shop.shares)} of the ${INDEX.name}, beside your other holdings.`,
     ],
   ];
   return (
@@ -93,14 +151,14 @@ export function PublicCard() {
             <Box p="0" mt="4" mb="0">
               <PaymentRow
                 icon="mug-hot"
-                title={COFFEE.title}
-                detail={`${COFFEE.when} · ${money(COFFEE.spent)}`}
+                title={coffee.title}
+                detail={`${coffee.when} · ${money(coffee.spent)}`}
                 amount={
                   // On two lines, which the narrowest phone has room for.
                   <Block mb="0" textAlign="right">
-                    +{COFFEE.shares}
+                    +{coffee.shares}
                     <br />
-                    {COFFEE.symbol}
+                    {coffee.symbol}
                   </Block>
                 }
                 tone="success"
@@ -148,12 +206,12 @@ export function PublicCard() {
             <Paragraph mb="5">
               What Priya&apos;s card set aside for shares, month by month. She
               started with the index, moved to{' '}
-              {stockOf(YEAR.picks[1].symbol)?.name} in {YEAR.picks[1].since} and
-              to {stockOf(YEAR.picks[2].symbol)?.name} in {YEAR.picks[2].since}.
+              {stockOf(year.picks[1].symbol)?.name} in {year.picks[1].since} and
+              to {stockOf(year.picks[2].symbol)?.name} in {year.picks[2].since}.
             </Paragraph>
             <Flex flexWrap="wrap" gap="6">
-              <Figure label="Spent" value={dollars(YEAR.spent)} size="3" />
-              <Figure label="Planted" value={money(YEAR.planted)} size="3" />
+              <Figure label="Spent" value={dollars(year.spent)} size="3" />
+              <Figure label="Planted" value={money(year.planted)} size="3" />
             </Flex>
           </Column>
           <Column sizeDesktop="8">
@@ -165,9 +223,9 @@ export function PublicCard() {
               <AreaChart
                 label="Dollars planted in each pick, month by month"
                 type="stacked"
-                data={YEAR.growth}
+                data={year.growth}
                 dataKey="month"
-                series={YEAR.picks.map(({ symbol }, at) => ({
+                series={year.picks.map(({ symbol }, at) => ({
                   name: symbol,
                   label: symbol,
                   color: COLORS[at],
@@ -185,57 +243,7 @@ export function PublicCard() {
         </Columns>
       </Band>
 
-      <Band tone="muted" aria-labelledby="pick-title">
-        <SectionHead
-          id="pick-title"
-          align="left"
-          title="What would you plant?"
-          text="Any company or fund listed here. In the app, a new pick counts from the next purchase on."
-        />
-        <Paragraph mb="4" role="status">
-          At a mock price of {`$${formatPrice(stock, stock.price)}`}, that{' '}
-          {money(SHOP.spent)} shop would plant {sliver} {stock.symbol}.
-        </Paragraph>
-        <Radios
-          aria-label="What to plant"
-          name="plant"
-          value={pick}
-          onChange={setPick}
-        >
-          <Block flexGrow="1" mb="0">
-            <Grid
-              isFixed
-              fixedColsMobile={1}
-              fixedCols={2}
-              fixedColsDesktop={4}
-              gap={4}
-            >
-              {[INDEX, ...STOCKS].map(({ symbol, name, sector }) => (
-                <RadioCard
-                  key={symbol}
-                  value={symbol}
-                  title={name}
-                  description={`${symbol} · ${sector}`}
-                />
-              ))}
-              <Box
-                hasShadow={false}
-                p="4"
-                mb="0"
-                bgColor="inherit"
-                display="flex"
-                flexDirection="column"
-                justifyContent="center"
-              >
-                <Link to="/funds">Or a fund</Link>
-                <Paragraph textSize="7">
-                  {FUNDS.length - 1} more, from bonds to energy.
-                </Paragraph>
-              </Box>
-            </Grid>
-          </Block>
-        </Radios>
-      </Band>
+      <Planter spent={shop.spent} />
 
       <Band aria-labelledby="terms-title">
         <Columns isDesktop gap="6">
