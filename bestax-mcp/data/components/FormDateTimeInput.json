@@ -561,7 +561,7 @@
           "name": "unselectableTimes",
           "type": "(d: Date) => boolean",
           "default": null,
-          "description": "Block specific times. Blocked times are also rejected during manual typing.",
+          "description": "Block specific times. Blocked times are also rejected during manual typing. The wheels ask it about each time on the value's day, or with no value on the day the calendar is on.",
           "required": false,
           "inherited": true,
           "deprecated": false
