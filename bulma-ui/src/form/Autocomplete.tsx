@@ -110,7 +110,7 @@ export interface AutocompleteProps
   /** The current input value (controlled). */
   value?: string | undefined;
   /**
-   * * The text the input starts with when it isn't controlled. A number or an
+   * The text the input starts with when it isn't controlled. A number or an
    * array is turned into text the way an `<input>` does it. `value` wins when
    * both are given. A reset of the control's form puts the text back to this
    * and calls `onInput` with it, and not `onSelect`. A `value` you hold is

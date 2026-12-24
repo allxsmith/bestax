@@ -181,14 +181,14 @@ export interface PickerOptions {
   formRef?: { readonly current: Element | null };
 }
 
+/** For a picker that is part of another control, which hears the reset. */
+const NO_FORM = { current: null };
+
 /**
  * Holds a picker's color and builds what its parts read. Controlled, the
  * color shown follows `value`; a value the picker handed out comes back as
  * the exact color it was, thumbs and all.
  */
-/** For a picker that is part of another control, which hears the reset. */
-const NO_FORM = { current: null };
-
 export function useColorPicker({
   value,
   defaultValue,

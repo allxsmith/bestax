@@ -152,7 +152,7 @@ export interface SliderSingleProps extends SliderBaseProps {
   /** Controlled value. */
   value?: number | undefined;
   /**
-   * * Default value for uncontrolled usage. Without it a single Slider starts
+   * Default value for uncontrolled usage. Without it a single Slider starts
    * at the value it holds nearest 0: 0 itself when 0 is one of its steps,
    * `min` when 0 is below it, or the highest value it holds when 0 is above
    * that. A range Slider starts at `min` and that highest value. A reset of
@@ -183,7 +183,7 @@ export interface SliderRangeProps extends SliderBaseProps {
   /** Controlled value. */
   value?: [number, number] | undefined;
   /**
-   * * Default value for uncontrolled usage. Without it the low thumb starts at
+   * Default value for uncontrolled usage. Without it the low thumb starts at
    * `min` and the high one at the highest value the slider holds, which is
    * `max` unless `max` falls between two steps. A reset of the control's form
    * puts the value back to this and calls `onChange` with it. A `value` you

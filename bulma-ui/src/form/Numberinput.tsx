@@ -85,7 +85,7 @@ export interface NumberinputProps
   /** Controlled value. With `allowEmpty`, `null` is an empty field. */
   value?: number | undefined;
   /**
-   * * Default value for uncontrolled usage. With `allowEmpty`, `null` is an
+   * Default value for uncontrolled usage. With `allowEmpty`, `null` is an
    * empty field. A reset of the control's form puts the value back to this and
    * calls `onChange` with it. Without `allowEmpty`, `onChange` only takes a
    * number, so a reset that empties the field isn't reported. A `value` you
