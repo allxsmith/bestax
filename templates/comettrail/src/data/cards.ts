@@ -76,3 +76,44 @@ export function ratesOf({ back }: CardKind): string {
     ? `${top}% on everything`
     : `${top}% on groceries and going out, ${back.rest}% on the rest`;
 }
+
+const named = (cards: CardKind[]) =>
+  cards.map(({ id, name }) => (id === CARDS[0].id ? `the ${name}` : name));
+const free = named(CARDS.filter(({ monthly }) => !monthly)).join(' and ');
+const paid = CARDS.filter(({ monthly }) => monthly)
+  .map(({ name, monthly }) => `${monthly} demo dollars a month for ${name}`)
+  .join(' and ');
+
+/**
+ * What an application agrees to: each fact in short, for one card, and as the
+ * card terms page puts it, for all of them. Both take their figures from
+ * `CARDS`, as the comparison does.
+ */
+export const CARD_TERMS: {
+  title: string;
+  short: (card: CardKind, coin: string) => string;
+  full: string;
+}[] = [
+  {
+    title: 'What it spends',
+    short: () => 'Demo dollars. It carries no credit.',
+    full: 'Demo dollars. No bank issues it, no shop takes it, and it carries no credit.',
+  },
+  {
+    title: 'What it pays back',
+    short: (card, coin) => `${ratesOf(card)}, in ${coin}`,
+    full: `A share of each invented purchase, in the coin you pick, at that day’s invented price: ${CARDS[0].back.rest}% on the ${CARDS[0].name}, and what Compare the cards says for the other two. A new pick counts from the next purchase on.`,
+  },
+  {
+    title: 'What it costs',
+    short: ({ monthly }) =>
+      monthly ? `${monthly} demo dollars a month` : 'Nothing',
+    full: `Nothing for ${free}, and ${paid}. Freezing or replacing one is free.`,
+  },
+  {
+    title: 'If you lose it',
+    short: () =>
+      'Freeze it, then ask for one with a new number. Both are free.',
+    full: 'Freeze it on the Card page. A frozen card stays frozen until you turn the switch off. Replace the card gives you one with a new number.',
+  },
+];

@@ -45,3 +45,7 @@ export const fullDay = (iso: string) =>
     day: 'numeric',
     timeZone: 'UTC',
   });
+
+/** `text` with each time kept on one line with its AM or PM. */
+export const oneLine = (text: string) =>
+  text.replace(/ (?=[AP]M\b)/g, '\u00a0');

@@ -182,6 +182,33 @@ const SCENARIOS = {
     }
   },
 
+  async 'times-say-am-or-pm'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    // A clock time or an hour range with no AM or PM, or a small one.
+    const bare = async () =>
+      (await page.locator('body').innerText()).match(
+        /\b\d{1,2}:\d{2}\b(?!\s[AP]M)|\b\d{1,2} [ap]\.?m\b|\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} to \d/g
+      );
+    for (const path of [...PUBLIC, ...SIGNED_IN]) {
+      await open(page, app, path);
+      const found = await bare();
+      expect(`${path} says AM or PM with each time`, !found, found);
+    }
+    await open(page, app, '/app');
+    const activity = await page.locator('body').innerText();
+    expect(
+      "today's payments have their times, which no line breaks",
+      ['9:41', '8:05'].every(time =>
+        activity.includes(`Today, ${time}\u00a0AM`)
+      )
+    );
+    await page.getByRole('button', { name: /^Notifications/ }).click();
+    await page.getByRole('link', { name: 'All alerts' }).waitFor();
+    const found = await bare();
+    expect('so does the bell', !found, found);
+    await page.close();
+  },
+
   async 'the-account-is-one-persons'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app/account/security');
@@ -250,7 +277,7 @@ const SCENARIOS = {
       name: 'Show Larkmere branch on the map',
     });
     await show.click();
-    await page.getByText('Mon to Fri 9 to 5, Sat 9 to 1').waitFor();
+    await page.getByText('Mon to Fri 9 AM to 5 PM, Sat 9 AM to 1 PM').waitFor();
     expect(
       'the button says its place is on the map',
       (await show.getAttribute('aria-pressed')) === 'true'
@@ -1186,6 +1213,11 @@ const SCENARIOS = {
           !(await page.getByRole('link', { name: 'All alerts' }).count())
       )
     );
+    const onPage = () =>
+      settles(() =>
+        page.evaluate(() => document.activeElement?.tagName === 'MAIN')
+      );
+    expect('and the page has the focus', await onPage());
     const byText = page.getByLabel('Low balance by text', { exact: true });
     await press(byText);
     await page.waitForTimeout(500);
@@ -1232,6 +1264,7 @@ const SCENARIOS = {
       'the bell closes on its own page too',
       await settles(async () => !(await all.count()))
     );
+    expect('and hands it the focus', await onPage());
     await page.close();
   },
 

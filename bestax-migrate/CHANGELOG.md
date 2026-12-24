@@ -1,3 +1,10 @@
+## [2.41.12](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.11...bestax-migrate@2.41.12) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** know DateTimeRangeInput as a Field-scoped control ([66b2c15](https://github.com/allxsmith/bestax/commit/66b2c1567a26e9531e433ca94bbbddd0a85b3267)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
 ## [2.41.11](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.10...bestax-migrate@2.41.11) (2026-12-24)
 
 

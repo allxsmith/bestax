@@ -47,6 +47,7 @@ import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useHeldEnd } from './_pickerInternals/useHeldEnd';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useRangeCalendarPage } from './_pickerInternals/useRangeCalendarPage';
 import { useRangeField } from './_pickerInternals/useRangeField';
@@ -123,7 +124,9 @@ export interface DateTimeRangeInputBaseProps extends Omit<
    * to the other input counts as leaving it, though that isn't a blur of the
    * range. When focus leaves the range from an input, the text is put right
    * after `onBlur` has run, so the input still holds the typed text in a blur
-   * handler. Go by the `value` you hold there.
+   * handler. Go by the `value` you hold there. The calendar turns to an end
+   * of the range you set later, or once the user has left the calendar if
+   * they're in it then.
    */
   value?: DateTimeRangeValue | undefined;
   /**
@@ -512,12 +515,32 @@ export const DateTimeRangeInputBase = forwardRef<
     onFocusCapture,
   });
 
+  // The turns below and the presses of the footer's Reset, which the calendar
+  // counts.
+  const [turns, countTurn] = useReducer((count: number) => count + 1, 0);
+  // The calendar turns to a date the user didn't pick or type, as typing one
+  // turns it: a start as the first month on show, and an end as the last.
+  const { noteOwn, noteStart, noteReset } = useFollowValue({
+    dates: range,
+    isRange: true,
+    inline,
+    open,
+    containerRef,
+    turnTo: (date, place) => {
+      const shown = clampDate(date, lowerBound, max);
+      setFocusedDate(shown);
+      showTypedDay(shown, place === 0 ? 'first' : 'last');
+      countTurn();
+    },
+  });
+
   const commitRange = useCallback(
     (next: DateTimeRangeValue) => {
+      noteOwn(next);
       setOwnRange(next);
       onChange?.(next);
     },
-    [setOwnRange, onChange]
+    [setOwnRange, onChange, noteOwn]
   );
 
   const constraints = useMemo(
@@ -772,12 +795,6 @@ export const DateTimeRangeInputBase = forwardRef<
     onFocus: noteEndFocus,
   });
 
-  // The presses of the footer's Reset, which the calendar counts.
-  const [footerResets, countFooterReset] = useReducer(
-    (count: number) => count + 1,
-    0
-  );
-
   // A reset of the form puts the range back to `defaultValue` and drops what
   // wasn't committed: typed text, an end held for a start on its way back, and
   // a start picked in the calendar with no end yet, which a calendar started
@@ -799,6 +816,7 @@ export const DateTimeRangeInputBase = forwardRef<
         !Object.is(back[1]?.getTime(), end?.getTime())
       ) {
         commitRange(back);
+        noteReset(back);
       }
     },
     { form }
@@ -995,9 +1013,11 @@ export const DateTimeRangeInputBase = forwardRef<
             // DateRangeInput.
             range={range}
             onRangeSelect={handleRangeSelect}
+            onRangeStart={noteStart}
             allowDisabledInRange={allowDisabledInRange}
             focusedDate={focusedDate}
             onFocusedDateChange={setFocusedDate}
+            outsidePicks={turns}
             min={min}
             max={max}
             shouldDisableDate={shouldDisableDate}
@@ -1015,7 +1035,6 @@ export const DateTimeRangeInputBase = forwardRef<
             size={size}
             id={`${popoverId}-cal`}
             autoFocusCell={open}
-            outsidePicks={footerResets}
             labels={labels}
             disabled={disabled}
             readOnly={readOnly}
@@ -1083,7 +1102,7 @@ export const DateTimeRangeInputBase = forwardRef<
               onClick={() => {
                 // It takes back a start still waiting for its end in the
                 // calendar too, and an end held for the start.
-                countFooterReset();
+                countTurn();
                 forgetHeldEnd();
                 commitRange(rangeAtOpenRef.current);
               }}

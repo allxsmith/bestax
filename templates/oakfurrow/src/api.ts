@@ -73,6 +73,9 @@ export const brokerApi = {
     post<{ ok: true }>('/api/broker/transfers/monthly', monthly),
   stopMonthly: () => post<{ ok: true }>('/api/broker/transfers/stop'),
   tax: () => get<{ years: TaxYear[] }>('/api/broker/tax'),
+  /** Opens a new account, which takes the place of the one the demo has. */
+  open: (account: { plan: PlanId; deposit: number; rewardsBuy: string }) =>
+    post<{ ok: true }>('/api/broker/open', account),
   setPlan: (plan: PlanId) => post<{ ok: true }>('/api/broker/plan', { plan }),
   freeze: (frozen: boolean) =>
     post<{ ok: true }>('/api/broker/card/freeze', { frozen }),

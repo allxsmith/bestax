@@ -1,5 +1,5 @@
 // Ready-made values beside a picker's calendar (#2905).
-import { createRef, type ReactElement } from 'react';
+import { createRef, StrictMode, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
@@ -1257,4 +1257,49 @@ it('writes a range preset in the format of its granularity', () => {
   fireEvent.click(button('Choose date range'));
   fireEvent.click(button('First half'));
   expect([start.value, end.value]).toEqual(['2024-T1', '2024-T2']);
+});
+
+describe('a preset picker with an error message', () => {
+  const props = { message: 'Pick a day', messageColor: 'danger' as const };
+  const presets = [{ label: 'Release day', value: june(5) }];
+
+  it('marks its field as invalid, and the preset still picks', () => {
+    render(<DateInput label="Due" presets={presets} {...props} />);
+    const field = screen.getByRole<HTMLInputElement>('combobox');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription('Pick a day');
+    fireEvent.click(button('Choose date'));
+    expect(list()).not.toHaveAttribute('aria-invalid');
+    expect(button('Release day')).not.toHaveAttribute('aria-invalid');
+    fireEvent.click(button('Release day'));
+    expect(field).toHaveValue('2024-06-05');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('marks nothing inline, where a group takes no invalid state', () => {
+    render(<DateInput label="Due" inline presets={presets} {...props} />);
+    expect(screen.getByRole('group')).toHaveAccessibleDescription('Pick a day');
+    expect(document.querySelector('[aria-invalid]')).toBeNull();
+  });
+});
+
+it('picks under StrictMode with no warning from React', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const onChange = vi.fn();
+    render(
+      <StrictMode>
+        <DateInput inline onChange={onChange} {...FAR} />
+      </StrictMode>
+    );
+    fireEvent.click(button('Founded'));
+    fireEvent.click(button('Later'));
+    expect(onChange.mock.calls.map(([d]) => (d as Date).getFullYear())).toEqual(
+      [1850, 1900]
+    );
+    expect(picked()).toEqual(['1900']);
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    error.mockRestore();
+  }
 });
