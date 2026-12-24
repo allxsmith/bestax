@@ -62,7 +62,7 @@ export const LEGAL: LegalPage[] = [
   },
   {
     path: '/legal/card',
-    tab: 'Card terms',
+    tab: 'Card',
     title: 'Card terms',
     lead: 'Terms for a card that is only a drawing. Nobody can apply for one that works.',
     sections: [
