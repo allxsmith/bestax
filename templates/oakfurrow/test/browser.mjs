@@ -70,6 +70,13 @@ const amount = page => page.getByRole('textbox', { name: /^Amount/ });
 const submit = (page, side) =>
   page.getByRole('button', { name: new RegExp(`^${side} HRWG$`) });
 
+/** The password of the account signed in, which the demo hands out. */
+const password = page =>
+  page.evaluate(async () => {
+    const { accounts } = await (await fetch('/api/demo/accounts')).json();
+    return accounts[0].password;
+  });
+
 /** Asks the mock to change something, and gives its answer. */
 const ask = (page, path, asked) =>
   page.evaluate(
@@ -588,11 +595,50 @@ const SCENARIOS = {
       'no more leaves than is free',
       (await account(page)).cash === after.cash
     );
-    const over = await ask(page, 'transfers', {
-      way: 'out',
-      amount: after.cash,
+    const out = most => ask(page, 'transfers', { way: 'out', amount: most });
+    const unasked = await out(10);
+    expect(
+      'nothing leaves without a fresh check',
+      unasked.status === 403 && unasked.error.code === 'step_up',
+      unasked
+    );
+    await amount.fill('40');
+    const move = page.getByRole('button', { name: 'Move $40.00 out' });
+    await move.click();
+    const dialog = page.getByRole('dialog', { name: "Confirm it's you" });
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    expect(
+      'and Cancel moves nothing',
+      (await account(page)).cash === after.cash
+    );
+    await move.click();
+    await dialog.getByLabel('Your password').fill('not-the-password');
+    const confirm = dialog.getByRole('button', {
+      name: 'Confirm with your password',
     });
-    expect('and the mock holds to that', over.status === 400, over);
+    await confirm.click();
+    await dialog.getByRole('alert').first().waitFor();
+    await dialog.getByLabel('Your password').fill(await password(page));
+    await confirm.click();
+    await page
+      .getByText(/^Moved \$40\.00 out to/)
+      .first()
+      .waitFor();
+    expect(
+      'the right password lets it go, once',
+      (await account(page)).cash === after.cash - 40
+    );
+    // The check covers the next few minutes.
+    await amount.fill('10');
+    await page.getByRole('button', { name: 'Move $10.00 out' }).click();
+    await page
+      .getByText(/^Moved \$10\.00 out to/)
+      .first()
+      .waitFor();
+    expect('and is not asked for twice', (await dialog.count()) === 0);
+    const over = await out(after.cash);
+    expect('the mock holds to what is free', over.status === 400, over);
   },
 
   async 'a-monthly-transfer-comes-due'({ browser, app, expect }) {
@@ -826,6 +872,15 @@ const SCENARIOS = {
       .waitFor();
     await page.getByText('Harrowgate Robotics', { exact: true }).click();
     await next.click();
+    await page.getByRole('button', { name: 'Open the account' }).click();
+    await page
+      .getByText('Agree to the terms to open the account')
+      .first()
+      .waitFor();
+    // Its left edge, clear of the link in its words.
+    await page
+      .locator('label', { hasText: 'I agree to the' })
+      .click({ position: { x: 8, y: 10 } });
     await page.getByRole('button', { name: 'Open the account' }).click();
     await page.getByText('Your demo account is open').waitFor();
     await page.getByRole('link', { name: 'Make a sign-in' }).waitFor();

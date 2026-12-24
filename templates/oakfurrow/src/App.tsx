@@ -19,7 +19,11 @@ import { CardPage, cardLoader } from './pages/CardPage.tsx';
 import { PlanPage, planLoader } from './pages/PlanPage.tsx';
 import { Pricing } from './pages/Pricing.tsx';
 import { TaxDocuments, taxLoader } from './pages/TaxDocuments.tsx';
-import { Transfers, transfersLoader } from './pages/Transfers.tsx';
+import {
+  Transfers,
+  transfersAction,
+  transfersLoader,
+} from './pages/Transfers.tsx';
 import { Watchlists, watchlistsLoader } from './pages/Watchlists.tsx';
 import { Apply } from './pages/Apply.tsx';
 import { Activity, activityLoader } from './pages/Activity.tsx';
@@ -132,6 +136,7 @@ export function createAppRouter() {
               path: 'transfers',
               Component: Transfers,
               loader: transfersLoader,
+              action: transfersAction,
               ...page('Transfers', 'App'),
             },
             {

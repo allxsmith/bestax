@@ -4,6 +4,7 @@
 // demo's clock runs in the page, so here the page says what the price is.
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
+import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
@@ -359,13 +360,18 @@ export const brokerHandlers = [
     });
   }),
 
-  http.post('/api/broker/transfers', async ({ request }) => {
+  http.post('/api/broker/transfers', async ({ request, cookies }) => {
     const asked = await body<Transfer>(request);
     const amount = positive(asked.amount) ? round(asked.amount, 100) : 0;
     if (!amount) return fail(400, 'Give an amount over zero.');
     const way = asked.way === 'out' ? 'out' : 'in';
     if (way === 'in' && amount > 10000) {
       return fail(400, 'The most that moves in at once is $10,000.00.');
+    }
+    // Money leaves only once the session has confirmed who it is.
+    if (way === 'out') {
+      const asking = await requireFreshCheck(cookies);
+      if ('refused' in asking) return asking.refused;
     }
     return change(data => {
       const next = moved(data, { way, amount });
