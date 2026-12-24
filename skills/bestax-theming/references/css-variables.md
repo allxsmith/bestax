@@ -1092,6 +1092,10 @@ show button stays on the physical right.
 `--bulma-picker-popover-months-max-width` caps the width of a panel showing several months, a
 DateRangeInput's with `monthsToShow`, past which the months wrap to a column.
 
+`--bulma-picker-clear-width` is the slot `clearable` adds beside the launcher, 24px at its narrowest
+so the clear button keeps its target size. With no launcher the button takes the launcher's slot.
+
+`--bulma-picker-clear-width`,
 `--bulma-picker-popover-animation-duration`, `--bulma-picker-popover-background`,
 `--bulma-picker-popover-border-color`, `--bulma-picker-popover-months-max-width`,
 `--bulma-picker-popover-offset`,

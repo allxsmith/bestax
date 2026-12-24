@@ -895,8 +895,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 55,
-      "exampleCount": 49
+      "propCount": 56,
+      "exampleCount": 50
     },
     {
       "name": "DateRangeInput",
@@ -907,8 +907,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 63,
-      "exampleCount": 16
+      "propCount": 64,
+      "exampleCount": 17
     },
     {
       "name": "DateTimeInput",
@@ -919,8 +919,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 64,
-      "exampleCount": 44
+      "propCount": 65,
+      "exampleCount": 45
     },
     {
       "name": "DateTimeRangeInput",
@@ -931,8 +931,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 69,
-      "exampleCount": 12
+      "propCount": 70,
+      "exampleCount": 13
     },
     {
       "name": "Delete",
@@ -1267,7 +1267,7 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { FormDateInput } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 58,
+      "propCount": 59,
       "exampleCount": 3
     },
     {
@@ -1279,7 +1279,7 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { FormDateRangeInput } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 65,
+      "propCount": 66,
       "exampleCount": 3
     },
     {
@@ -1291,7 +1291,7 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { FormDateTimeInput } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 67,
+      "propCount": 68,
       "exampleCount": 2
     },
     {
@@ -1351,7 +1351,7 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { FormMultiDateInput } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 57,
+      "propCount": 58,
       "exampleCount": 3
     },
     {
@@ -1507,7 +1507,7 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { FormTimeInput } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 57,
+      "propCount": 58,
       "exampleCount": 2
     },
     {
@@ -1519,7 +1519,7 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { FormTimeRangeInput } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 62,
+      "propCount": 63,
       "exampleCount": 3
     },
     {
@@ -1855,8 +1855,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { MultiDateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 55,
-      "exampleCount": 11
+      "propCount": 56,
+      "exampleCount": 12
     },
     {
       "name": "Navbar",
@@ -2503,8 +2503,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { TimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 54,
-      "exampleCount": 44
+      "propCount": 55,
+      "exampleCount": 45
     },
     {
       "name": "TimeRangeInput",
@@ -2515,8 +2515,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { TimeRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 60,
-      "exampleCount": 13
+      "propCount": 61,
+      "exampleCount": 14
     },
     {
       "name": "Timeline",
