@@ -636,6 +636,34 @@ const SCENARIOS = {
     await context.close();
   },
 
+  async 'a-monthly-day-on-a-weekend-moves-on'({ browser, app, expect }) {
+    const context = await browser.newContext({ locale: 'en-US' });
+    // The next 5th, of June 2027, is a Saturday.
+    await context.clock.setFixedTime(new Date('2027-05-10T17:00:00Z'));
+    const page = await signedIn(context, app);
+    await open(page, app, '/app/transfers');
+    await page.getByText('Next on Jun 7', { exact: true }).waitFor();
+    await page.getByRole('radio', { name: 'Every month' }).click();
+    const form = page.locator('form');
+    expect(
+      'the form says so, and gives the same day',
+      /First one\s*Jun 7/.test(await form.innerText()) &&
+        (await form.getByText(/next day the market is open/).count()) === 1 &&
+        (await form.getByText(/lands at once/).count()) === 0,
+      await form.innerText()
+    );
+    await amount(page).fill('75');
+    await page.getByRole('button', { name: 'Move it every month' }).click();
+    expect(
+      'and so does what comes of it',
+      await settles(async () => {
+        const { monthly } = await account(page);
+        return monthly.amount === 75 && monthly.next === '2027-06-07';
+      })
+    );
+    await context.close();
+  },
+
   async 'a-transfer-due-lands-before-it-stops'({ browser, app, expect }) {
     const context = await browser.newContext({
       locale: 'en-US',

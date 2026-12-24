@@ -216,6 +216,7 @@ function Move({ account }: { account: BrokerState }) {
         {isMonthly && (
           <Select
             label="On day"
+            message="Or the next day the market is open, when it's shut on that one."
             value={day}
             onChange={event => setDay(Number(event.target.value))}
             isFullwidth
@@ -292,8 +293,10 @@ function Move({ account }: { account: BrokerState }) {
             <Strong textColor="warning" colorShade="on-scheme">
               Demo, no real money.
             </Strong>{' '}
-            Both accounts are invented. A real transfer takes days, and this one
-            lands at once.
+            Both accounts are invented. A real transfer takes days.{' '}
+            {isMonthly
+              ? 'This one lands on its day, each month until you stop it.'
+              : 'This one lands at once.'}
           </Paragraph>
         </Flex>
       </form>
