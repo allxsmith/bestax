@@ -11,13 +11,15 @@
 /* global document, NodeFilter, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
-const PUBLIC = ['/', '/stocks', '/funds', '/card'];
+const PUBLIC = ['/', '/stocks', '/funds', '/pricing', '/card'];
 const SIGNED_IN = [
   '/app',
   '/app/stocks',
   '/app/stocks/HRWG',
   '/app/stocks/OFKL',
+  '/app/watchlists',
   '/app/activity',
+  '/app/plan',
   '/app/card',
 ];
 
@@ -65,6 +67,20 @@ const account = page =>
 const amount = page => page.getByRole('textbox', { name: /^Amount/ });
 const submit = (page, side) =>
   page.getByRole('button', { name: new RegExp(`^${side} HRWG$`) });
+
+/** Asks the mock to change something, and gives its answer. */
+const ask = (page, path, asked) =>
+  page.evaluate(
+    async ([to, what]) => {
+      const answer = await fetch(`/api/broker/${to}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(what),
+      });
+      return { status: answer.status, ...(await answer.json()) };
+    },
+    [path, asked]
+  );
 
 const SCENARIOS = {
   async 'pages-fit-the-window'({ browser, app, expect }) {
@@ -263,16 +279,285 @@ const SCENARIOS = {
   async 'quick-presses-on-watch-all-count'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/stocks/HRWG');
-    const star = page.getByRole('button', { name: 'Watch' });
-    const before = await star.getAttribute('aria-pressed');
-    await star.focus();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Watch', exact: true }).click();
+    const before = (await account(page)).lists;
+    const box = page.getByRole('checkbox', { name: before[0].name });
+    await box.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Space');
     await page.waitForTimeout(1500);
     expect(
-      'two presses leave the watchlist as it was',
-      (await star.getAttribute('aria-pressed')) === before &&
-        (await account(page)).watched.includes('HRWG') === (before === 'true')
+      'two presses leave the list as it was',
+      !(await box.isChecked()) &&
+        !(await account(page)).lists[0].symbols.includes('HRWG')
+    );
+    await page.keyboard.press('Space');
+    expect(
+      'and one more puts the stock in that list alone',
+      await settles(async () => {
+        const { lists } = await account(page);
+        return (
+          lists[0].symbols.includes('HRWG') &&
+          lists
+            .slice(1)
+            .every(
+              ({ symbols }, at) =>
+                symbols.includes('HRWG') ===
+                before[at + 1].symbols.includes('HRWG')
+            )
+        );
+      })
+    );
+  },
+
+  async 'the-watch-panel-keeps-a-margin'({ browser, app, expect }) {
+    for (const width of [320, 390, 768, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app/stocks/HRWG');
+      await page.getByRole('button', { name: 'Watch', exact: true }).click();
+      const panel = page.getByRole('dialog');
+      await panel.waitFor();
+      const { x, width: wide } = await panel.boundingBox();
+      expect(
+        `the panel clears both edges at ${width}px`,
+        x >= 12 && x + wide <= width - 12,
+        `${x} to ${x + wide}`
+      );
+      await page.close();
+    }
+  },
+
+  async 'a-phone-sees-that-it-traded'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390);
+    await open(page, app, '/app/stocks/HRWG');
+    await amount(page).fill('100');
+    // The button sits at the very foot of the window, as it's reached.
+    await submit(page, 'Buy').evaluate(button =>
+      button.scrollIntoView({ block: 'end' })
+    );
+    await submit(page, 'Buy').click();
+    const toast = page.getByTestId('notice');
+    await toast.waitFor();
+    // It slides in.
+    expect(
+      'the answer is in view',
+      await settles(async () => {
+        const { y, height } = await toast.boundingBox();
+        return y >= 0 && y + height <= 900;
+      })
+    );
+    await page.close();
+  },
+
+  async 'lists-are-named-filled-and-deleted'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/watchlists');
+    const had = (await account(page)).lists;
+    await page.getByRole('button', { name: 'New list' }).click();
+    const dialog = page.getByRole('dialog');
+    const name = dialog.getByRole('textbox', { name: 'Name' });
+    await name.fill(had[0].name);
+    const make = dialog.getByRole('button', { name: 'Make the list' });
+    await make.click();
+    await dialog.getByText('You have a list with that name.').waitFor();
+    // Dialogs draw outside the page's own element. A pointer over the button
+    // would darken it.
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(400);
+    const primary = await make.evaluate(
+      button => window.getComputedStyle(button).backgroundColor
+    );
+    const theirs = await page
+      .getByRole('button', { name: 'New list', includeHidden: true })
+      .evaluate(button => window.getComputedStyle(button).backgroundColor);
+    expect("a dialog has the template's color", primary === theirs, primary);
+    await name.fill('Rainy day');
+    await make.click();
+    const tab = page.getByRole('tab', { name: /^Rainy day/ });
+    await tab.waitFor();
+    expect(
+      'a new list opens',
+      await settles(
+        async () => (await tab.getAttribute('aria-selected')) === 'true'
+      )
+    );
+    await page.getByRole('combobox').fill('Sunmill');
+    await page.getByRole('option', { name: /Sunmill/ }).click();
+    await page.getByRole('button', { name: 'Remove Sunmill Energy' }).waitFor();
+    await page.getByRole('button', { name: 'Delete list' }).click();
+    await page.getByRole('button', { name: 'Delete the list' }).click();
+    await tab.waitFor({ state: 'detached' });
+    expect(
+      'and deleting it leaves the others',
+      JSON.stringify((await account(page)).lists) === JSON.stringify(had)
+    );
+  },
+
+  async 'an-order-waits-for-its-price'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/HRWG');
+    const before = await account(page);
+    await page.getByLabel('Order type').selectOption('At a price I set');
+    await page.getByLabel('Buy when it falls to').fill('100');
+    await amount(page).fill('200');
+    const place = page.getByRole('button', { name: 'Place the order' });
+    await place.click();
+    await page
+      .getByText(/^Your order for 2 HRWG waits for \$100\.00\.$/)
+      .first()
+      .waitFor();
+    const placed = await account(page);
+    const [order] = placed.waiting;
+    expect(
+      'it waits, and nothing is bought',
+      order.symbol === 'HRWG' &&
+        order.shares === 2 &&
+        placed.trades.length === before.trades.length &&
+        placed.cash === before.cash
+    );
+    const early = await ask(page, 'waiting/fill', { id: order.id, price: 101 });
+    expect('it does not fill above its price', early.status === 400);
+    const { cash } = placed;
+    const over = await ask(page, 'trades', {
+      symbol: 'HRWG',
+      side: 'buy',
+      shares: cash / 100,
+      price: 100,
+    });
+    expect('what it needs is set aside', over.status === 400, over);
+    await open(page, app, '/app/activity');
+    await page.getByRole('button', { name: 'Cancel: Buy 2 HRWG' }).click();
+    expect(
+      'and canceling frees it',
+      await settles(
+        async () =>
+          (await account(page)).waiting.length === before.waiting.length
+      )
+    );
+  },
+
+  async 'the-app-fills-an-order-the-price-reaches'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/HRWG');
+    const before = await account(page);
+    await page.getByRole('radio', { name: 'Sell' }).click();
+    await page.getByLabel('Order type').selectOption('At a price I set');
+    // Under the price now, so it's there already.
+    await page.getByLabel('Sell when it rises to').fill('100');
+    await amount(page).fill('200');
+    await page.getByRole('button', { name: 'Place the order' }).click();
+    // What the ticket said gives way to what came of it: one toast, never two
+    // over each other.
+    await page
+      .getByText(/^An order reached its price: sold 2 HRWG/)
+      .first()
+      .waitFor();
+    expect(
+      'one toast says so',
+      (await page.locator('.toast').count()) === 1,
+      await page.locator('.toast').allInnerTexts()
+    );
+    let after;
+    expect(
+      'it fills once',
+      await settles(async () => {
+        after = await account(page);
+        return (
+          after.trades.length === before.trades.length + 1 &&
+          after.waiting.length === before.waiting.length
+        );
+      })
+    );
+    const [trade] = after.trades;
+    expect(
+      "at the price now, not the lower one it's for",
+      trade.side === 'sell' && trade.shares === 2 && trade.price > 150,
+      trade.price
+    );
+  },
+
+  async 'orders-that-fill-together-are-both-said'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/pricing');
+    // Both are there already, and the second is worth under a cent by now.
+    for (const [symbol, shares, limit] of [
+      ['HRWG', 2, 400],
+      ['TZBT', 0.0001, 500],
+    ])
+      await ask(page, 'waiting', {
+        symbol,
+        side: 'buy',
+        shares,
+        limit,
+        price: 9.87,
+      });
+    await open(page, app, '/app/activity');
+    await page
+      .getByText(/bought 2 HRWG .*bought 0\.0001 TZBT|TZBT .*bought 2 HRWG/)
+      .first()
+      .waitFor();
+    const { waiting } = await account(page);
+    expect('and both are done', waiting.length === 2, waiting);
+  },
+
+  async 'an-id-is-never-used-again'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/activity');
+    const newest = async () => {
+      await ask(page, 'waiting', {
+        symbol: 'HRWG',
+        side: 'buy',
+        shares: 1,
+        limit: 100,
+        price: 184,
+      });
+      return (await account(page)).waiting.find(one => one.limit === 100).id;
+    };
+    const first = await newest();
+    await ask(page, 'waiting/cancel', { id: first });
+    const second = await newest();
+    expect('a canceled order keeps its id to itself', first !== second, first);
+  },
+
+  async 'tabbing-past-the-picker-adds-nothing'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/watchlists');
+    const before = (await account(page)).lists;
+    await page.getByLabel('Add a stock or fund').focus();
+    await page.getByRole('option').first().waitFor();
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(500);
+    const after = (await account(page)).lists;
+    expect(
+      'the list is as it was',
+      JSON.stringify(after) === JSON.stringify(before),
+      after[0]
+    );
+  },
+
+  async 'a-plan-keeps-to-its-room'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/plan');
+    await page.getByText(/^Sapling, /).click();
+    await page.getByText(/^Sapling has less room than you use\./).waitFor();
+    expect('a full account stays put', (await account(page)).plan === 'grove');
+    const { lists, waiting } = await account(page);
+    for (const { id } of lists.slice(1))
+      await ask(page, 'lists/delete', { id });
+    for (const { id } of waiting.slice(1))
+      await ask(page, 'waiting/cancel', { id });
+    await open(page, app, '/app/plan');
+    await page.getByText(/^Sapling, /).click();
+    expect(
+      'and moves once there is room',
+      await settles(async () => (await account(page)).plan === 'sapling')
+    );
+    const more = await ask(page, 'lists', { name: 'Another' });
+    expect('which then holds', more.status === 400, more);
+    await open(page, app, '/app/watchlists');
+    expect(
+      'and the page says so',
+      await page.getByRole('button', { name: 'New list' }).isDisabled()
     );
   },
 

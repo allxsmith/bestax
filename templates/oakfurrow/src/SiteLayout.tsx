@@ -9,6 +9,7 @@ import { Brand } from './composites/Brand';
 const NAV = [
   { label: 'Stocks', to: '/stocks' },
   { label: 'Funds', to: '/funds' },
+  { label: 'Pricing', to: '/pricing' },
   { label: 'Card', to: '/card' },
 ];
 
@@ -48,6 +49,7 @@ export function SiteLayout() {
             items: [
               { label: 'Stocks', to: '/stocks' },
               { label: 'Funds', to: '/funds' },
+              { label: 'Pricing', to: '/pricing' },
             ],
           },
           {

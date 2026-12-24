@@ -15,6 +15,9 @@ import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { CardPage, cardLoader } from './pages/CardPage.tsx';
+import { PlanPage, planLoader } from './pages/PlanPage.tsx';
+import { Pricing } from './pages/Pricing.tsx';
+import { Watchlists, watchlistsLoader } from './pages/Watchlists.tsx';
 import { Activity, activityLoader } from './pages/Activity.tsx';
 import { Funds } from './pages/Funds.tsx';
 import { Home } from './pages/Home.tsx';
@@ -73,6 +76,11 @@ export function createAppRouter() {
               ...page('Stocks', 'Public'),
             },
             { path: 'funds', Component: Funds, ...page('Funds', 'Public') },
+            {
+              path: 'pricing',
+              Component: Pricing,
+              ...page('Pricing', 'Public'),
+            },
             { path: 'card', Component: PublicCard, ...page('Card', 'Public') },
           ],
         },
@@ -102,6 +110,18 @@ export function createAppRouter() {
               Component: StockPage,
               loader: stockLoader,
               ...page('A stock', 'App'),
+            },
+            {
+              path: 'watchlists',
+              Component: Watchlists,
+              loader: watchlistsLoader,
+              ...page('Watchlists', 'App'),
+            },
+            {
+              path: 'plan',
+              Component: PlanPage,
+              loader: planLoader,
+              ...page('Plan', 'App'),
             },
             {
               path: 'activity',

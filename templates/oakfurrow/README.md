@@ -12,13 +12,18 @@ and nothing you type leaves your browser.
 - **Stocks:** every company, what it does and how it moved, and each sector day by day.
 - **Funds:** what each one holds, costs and swings, up to three of them side by side, what one is
   made of, and what its cost comes to in a year.
+- **Pricing:** three plans, how much room each has, and which one fits what you'd use.
 - **Card:** how a purchase buys a sliver of a share, a year of them, and the terms.
 - **Portfolio:** what the shares are worth now and were worth over the last months, how they're
-  split, what each cost, and the watchlist.
+  split, what each cost, and your first watchlist.
 - **Stocks in the app:** every company and fund, or only the funds, or the ones you watch or hold.
 - **A stock's or fund's page:** its price over four ranges against the index, its figures, a heatmap
-  of the sectors, and a ticket that buys and sells in dollars or in shares.
-- **Activity:** every trade.
+  of the sectors, and a ticket that buys and sells in dollars or in shares, now or at a price you
+  set.
+- **Watchlists:** lists of your own, as many as your plan keeps. Name them, fill them and delete
+  them.
+- **Activity:** the orders that wait for their price, how far each has to go, and every trade.
+- **Plan:** the one you're on, and what it has room for.
 - **Your card:** freeze it, and pick what its rewards buy.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
@@ -50,7 +55,8 @@ the auth kit's handlers for accounts and `src/mocks/handlers.ts` for the brokera
 server, answer the same paths there, check the session on each, and set `VITE_API_MOCK=off` in a
 `.env` file, which leaves the mock out of the build.
 
-The demo's clock runs in the page, so a trade tells the mock what the price is. A server knows its
+The demo's clock runs in the page, so a trade tells the mock what the price is, and the page fills
+the orders that wait, in `src/composites/Fills.tsx`. A server knows its
 own prices: never take one from a browser.
 
 ## Images

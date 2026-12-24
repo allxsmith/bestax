@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react';
 import { Outlet, useLoaderData, useNavigate, useSubmit } from 'react-router';
 import { Block, Dropdown, Icon } from '@allxsmith/bestax-bulma';
 import {
@@ -7,12 +8,13 @@ import {
   SearchButton,
   type NavGroup,
 } from './blocks/app-shell';
-import { useSession } from './blocks/auth-kit';
+import { PageResult, useSession } from './blocks/auth-kit';
 import { SchemeToggle } from './blocks/color-scheme';
 import { DemoNote, DemoTag, ResetButton, money } from './blocks/fintech-kit';
 import { LiveToggle } from './blocks/live-data';
 import { brokerApi } from './api';
 import { AppBrand } from './composites/Brand';
+import { Fills } from './composites/Fills';
 import { daysBack } from './data/days';
 import { LISTED } from './data/stocks';
 
@@ -27,6 +29,7 @@ const NAV: NavGroup[] = [
         icon: 'chart-line',
         count: LISTED.length,
       },
+      { to: '/app/watchlists', label: 'Watchlists', icon: 'star' },
       { to: '/app/activity', label: 'Activity', icon: 'clock-rotate-left' },
     ],
   },
@@ -34,6 +37,7 @@ const NAV: NavGroup[] = [
     label: 'Account',
     items: [
       { to: '/app/card', label: 'Card', icon: 'credit-card' },
+      { to: '/app/plan', label: 'Plan', icon: 'tags' },
       { to: '/app/account/security', label: 'Security', icon: 'shield-halved' },
     ],
   },
@@ -46,10 +50,14 @@ export async function layoutLoader() {
 }
 
 export function AppLayout() {
-  const { trades } = useLoaderData<typeof layoutLoader>();
+  const { trades, waiting } = useLoaderData<typeof layoutLoader>();
   const session = useSession();
   const navigate = useNavigate();
   const submit = useSubmit();
+  // One place for what an order came to, so the ticket's word and a fill's a
+  // moment later never cover each other.
+  const [said, setSaid] = useState<{ text: string }>();
+  const say = useCallback((text: string) => setSaid({ text }), []);
 
   return (
     <AppShell
@@ -136,7 +144,9 @@ export function AppLayout() {
       <Block mb="4" displayTablet="none">
         <LiveToggle />
       </Block>
-      <Outlet />
+      <Fills waiting={waiting} onFill={say} />
+      <PageResult answer={said} notice={said?.text} />
+      <Outlet context={say} />
     </AppShell>
   );
 }
