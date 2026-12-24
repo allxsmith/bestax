@@ -43,6 +43,7 @@ const COUNTRIES = [
 
 // The most countries a notice takes, and what the field says once it has them.
 const MOST = 12;
+const LETTERS = 40;
 const FULL = {
   id: 'full',
   text: `That's ${MOST} countries, the most a notice takes. Remove one to add another.`,
@@ -136,6 +137,9 @@ export function TravelDialog({
     setSaid(now => now.filter(({ end }) => end !== (refused[0] ? 0 : 1)));
     const saved = await run(async () => {
       if (wrong) throw new Error(`${wrong}. Type that day again, then save.`);
+      // A name pasted in as a tag doesn't meet the field's own limit.
+      if (next.countries.some(name => name.length > LETTERS))
+        throw new Error(`Name each country in ${LETTERS} letters at most.`);
       await onSave(next);
     });
     if (saved) onSaved();
@@ -184,7 +188,7 @@ export function TravelDialog({
           onTyping={setTyped}
           onAdd={() => setTyped('')}
           maxTags={MOST}
-          maxlength={40}
+          maxlength={LETTERS}
           hasCounter={false}
           message={isFull ? FULL.text : undefined}
         />

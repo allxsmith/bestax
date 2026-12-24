@@ -5,7 +5,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global getComputedStyle */
+/* global ClipboardEvent, DataTransfer, Event, document, getComputedStyle */
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const openPlain = (page, url) => page.goto(new URL('?plain', url).href);
@@ -215,6 +215,51 @@ const SCENARIOS = {
       'and the number goes with it',
       !(await page.content()).includes('0000 0000 0000 0002')
     );
+  },
+
+  // The computer's clock goes back an hour while the page is out of sight, and
+  // its timers with it. The page's own clock still knows how long it was.
+  async 'a-clock-set-back-gives-no-more-time'({ page, expect }) {
+    await button(page, 'Show the number').click();
+    const left = page.getByRole('dialog').getByRole('timer');
+    await left.waitFor();
+    await page.evaluate(() => {
+      const [now, own] = [Date.now, performance.now.bind(performance)];
+      Date.now = () => now() - 3_600_000;
+      performance.now = () => own() + 45_000;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await left.filter({ hasText: /0:(0\d|1[0-5])$/ }).waitFor();
+    expect('the time away is taken off', true);
+  },
+
+  // Pasted with a comma, a name becomes a tag without meeting the field's limit.
+  async 'a-pasted-country-keeps-to-its-letters'({ page, expect }) {
+    await button(page, 'Travel').click();
+    const dialog = page.getByRole('dialog', { name: 'Travel notice' });
+    const where = dialog.getByRole('combobox').first();
+    await where.focus();
+    await page.evaluate(() => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', `${'I'.repeat(41)},Portugal`);
+      document.activeElement.dispatchEvent(
+        new ClipboardEvent('paste', {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    });
+    await dialog.getByText('Portugal').first().waitFor();
+    await dialog.getByLabel('Start date').fill('01/09/2099');
+    await dialog.getByLabel('End date').fill('01/20/2099');
+    await dialog.getByLabel('End date').press('Tab');
+    await button(page, 'Save the notice').click();
+    const alert = dialog.getByRole('alert');
+    await alert
+      .filter({ hasText: 'Name each country in 40 letters at most.' })
+      .waitFor();
+    expect('a longer one is refused, and says why', await dialog.isVisible());
   },
 
   // They render at the end of the document, outside the page's own markup.
