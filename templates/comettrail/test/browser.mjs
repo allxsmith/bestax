@@ -35,7 +35,15 @@ const SIGNED_IN = [
 async function signedIn(browser, app, width = 1280) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock controls the page a moment before it answers for it, and until
+  // then the API's address gives the site's own page. Asked from here, since
+  // waitForFunction takes an async function's promise for a yes.
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return Boolean(headers.get('content-type')?.includes('json'));
+    });
+  if (!(await settles(answers))) throw new Error('the mock never answered');
   await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();
     await fetch('/api/demo/sign-in-as', {
@@ -95,6 +103,16 @@ const SCENARIOS = {
           `${path} keeps its grids whole at ${width}px`,
           !over.length,
           over
+        );
+        const out = await page.evaluate(() =>
+          [...document.querySelectorAll('main .buttons, main nav .tabs')]
+            .filter(row => row.scrollWidth > row.clientWidth + 1)
+            .map(row => row.textContent)
+        );
+        expect(
+          `${path} shows every button and tab at ${width}px`,
+          !out.length,
+          out
         );
       }
       await page.close();
@@ -666,7 +684,7 @@ const SCENARIOS = {
     await tabs.waitFor();
     for (const [tab, title] of [
       ['Privacy', 'Privacy policy'],
-      ['Card terms', 'Card terms'],
+      ['Card', 'Card terms'],
       ['Risk', 'About risk'],
       ['Terms', 'Terms of service'],
     ]) {
