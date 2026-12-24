@@ -385,7 +385,7 @@ export async function run({
       record(
         'a day keeps an outline in forced colors',
         parseFloat(bar.width) >= 1 &&
-          !/, 0\)$/.test(bar.color) &&
+          !/^rgba\(.*, 0\)$/.test(bar.color) &&
           bar.color !== bar.behind,
         JSON.stringify(bar)
       );
