@@ -8,7 +8,7 @@
  * nothing.
  */
 
-/* global document */
+/* global document, getComputedStyle */
 
 export const SCENARIOS = ['page', 'filters', 'model', 'phone'];
 
@@ -348,6 +348,47 @@ export async function run({
           broken.join(', ')
         );
       }
+      // The fast line climbs at the right of the chart, over a label there.
+      const alert = await page.locator('#fastest').evaluate(panel => {
+        const label = [...panel.querySelectorAll('svg text')].find(
+          ({ textContent }) => textContent.startsWith('Page at')
+        );
+        const chart = panel
+          .querySelector('svg.recharts-surface')
+          .getBoundingClientRect();
+        return {
+          right: label.getBoundingClientRect().right,
+          middle: chart.left + chart.width / 2,
+        };
+      });
+      record(
+        "the alert line's label is clear of the lines that cross it",
+        alert.right < alert.middle,
+        JSON.stringify(alert)
+      );
+      // A browser that forces its own colors takes a bar's fill away.
+      await page.emulateMedia({ forcedColors: 'active' });
+      const bar = await page
+        .getByRole('toolbar')
+        .first()
+        .getByRole('button')
+        .first()
+        .evaluate(node => {
+          const { borderTopWidth, borderTopColor } = getComputedStyle(node);
+          const behind = getComputedStyle(document.documentElement);
+          return {
+            width: borderTopWidth,
+            color: borderTopColor,
+            behind: behind.backgroundColor,
+          };
+        });
+      record(
+        'a day keeps an outline in forced colors',
+        parseFloat(bar.width) >= 1 &&
+          !/, 0\)$/.test(bar.color) &&
+          bar.color !== bar.behind,
+        JSON.stringify(bar)
+      );
       record('no page threw an error', errors.length === 0, errors.join('; '));
       await page.context().close();
     },

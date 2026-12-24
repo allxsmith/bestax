@@ -67,7 +67,11 @@ export function Burn({ id }: { id: RowId }) {
               data={rows}
               series={LINES}
               format={formatBurn}
-              threshold={{ value: PAGE_AT, label: `Page at ${PAGE_AT}×` }}
+              threshold={{
+                value: PAGE_AT,
+                label: `Page at ${PAGE_AT}×`,
+                labelAt: 'start',
+              }}
               height={170}
             />
           ) : (

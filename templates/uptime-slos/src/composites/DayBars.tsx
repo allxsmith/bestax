@@ -87,7 +87,9 @@ export function DayBars({ days, name }: { days: CheckDay[]; name: string }) {
               minWidth: 0,
               height: HEIGHTS[each.level],
               padding: 0,
-              border: 0,
+              // Nothing to see until a browser forces its own colors, which
+              // takes the fill away and draws this.
+              border: '1px solid transparent',
               borderRadius: 'var(--bulma-radius-small)',
               backgroundColor: `var(--bulma-${each.level})`,
               cursor: 'pointer',
