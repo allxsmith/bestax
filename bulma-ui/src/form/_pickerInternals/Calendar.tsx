@@ -165,6 +165,28 @@ interface CalendarSingleProps {
   value: Date | null;
   /** Called with a picked date, or the first day of a picked period. */
   onSelect: (d: Date) => void;
+  values?: never;
+  maxSelected?: never;
+  range?: never;
+  onRangeSelect?: never;
+  allowDisabledInRange?: never;
+}
+
+/** A calendar that picks several days, weeks, months, quarters or years. */
+interface CalendarMultipleProps {
+  /** The picked dates, as `pickedPeriods` gives them. */
+  values: Date[];
+  /**
+   * Called with a picked date, or the first day of a picked period, whether
+   * `values` has it or not: the caller adds it or takes it out.
+   */
+  onSelect: (d: Date) => void;
+  /**
+   * How many can be picked. With that many in `values` the others can still
+   * be focused, so the keys reach every day, but not picked.
+   */
+  maxSelected?: number;
+  value?: never;
   range?: never;
   onRangeSelect?: never;
   allowDisabledInRange?: never;
@@ -198,16 +220,19 @@ interface CalendarRangeProps {
    * disable, or periods whose every day they do. Its ends can still not be.
    */
   allowDisabledInRange?: boolean;
+  values?: never;
+  maxSelected?: never;
   value?: never;
   onSelect?: never;
 }
 
 /**
- * The calendar picks one date through `value` and `onSelect`, or a range
- * through `range` and `onRangeSelect`, and its props take exactly one pair.
+ * The calendar picks one date through `value` and `onSelect`, several through
+ * `values` and `onSelect`, or a range through `range` and `onRangeSelect`, and
+ * its props take exactly one pair.
  */
 export type CalendarProps = CalendarBaseProps &
-  (CalendarSingleProps | CalendarRangeProps);
+  (CalendarSingleProps | CalendarMultipleProps | CalendarRangeProps);
 
 /**
  * Selects the calendar's focused cell, the one tab stop of whichever grid or
@@ -440,6 +465,8 @@ function yearStep(
 
 export const Calendar: React.FC<CalendarProps> = ({
   value,
+  values,
+  maxSelected,
   focusedDate: focusedDateProp,
   onSelect: onSelectProp,
   onFocusedDateChange,
@@ -477,7 +504,35 @@ export const Calendar: React.FC<CalendarProps> = ({
   // A disabled or read-only calendar picks nothing, so its picks reach no
   // `onSelect`, and a range pick returns before it starts.
   const canPick = !calendarDisabled && !readOnly;
-  const onSelect = canPick ? onSelectProp : undefined;
+  // What's picked, one date or several, by the start of each one's period.
+  const multiple = !!values;
+  const pickedTimes = useMemo(
+    () =>
+      new Set(
+        (values ?? (value ? [value] : [])).map(d =>
+          startOfPeriod(d, granularity, firstDayOfWeek).getTime()
+        )
+      ),
+    [values, value, granularity, firstDayOfWeek]
+  );
+  const isPicked = useCallback(
+    (d: Date) =>
+      pickedTimes.has(startOfPeriod(d, granularity, firstDayOfWeek).getTime()),
+    [pickedTimes, granularity, firstDayOfWeek]
+  );
+  // With `maxSelected` picked, only a picked date can be picked, to take it
+  // back out. The others stay focusable, so the keys still reach every day.
+  const atMax = multiple && pickedTimes.size >= (maxSelected ?? Infinity);
+  const isOverMax = useCallback(
+    (d: Date) => atMax && !isPicked(d),
+    [atMax, isPicked]
+  );
+  const onSelect = useCallback(
+    (d: Date) => {
+      if (canPick && !isOverMax(d)) onSelectProp?.(d);
+    },
+    [canPick, isOverMax, onSelectProp]
+  );
   // The day grids, one a month on show.
   const dayGridsRef = useRef<(HTMLDivElement | null)[]>([]);
   const monthGridRef = useRef<HTMLDivElement>(null);
@@ -877,13 +932,9 @@ export const Calendar: React.FC<CalendarProps> = ({
     shownStart = anchor;
     const previewEnd = unitOf(hoverDate ?? focusedDate);
     shownEnd = canEndAt(anchor, previewEnd) ? previewEnd : null;
-  } else if (rangeMode) {
-    shownStart = range[0] ? unitOf(range[0]) : null;
-    shownEnd = range[1] ? unitOf(range[1]) : null;
   } else {
-    // A picked week shows as a range does, from its first day to its last.
-    shownStart = isWeekGranularity && value ? unitOf(value) : null;
-    shownEnd = shownStart;
+    shownStart = range?.[0] ? unitOf(range[0]) : null;
+    shownEnd = range?.[1] ? unitOf(range[1]) : null;
   }
   const previewing = !!anchor;
   // Whether the grid shows a band of cells: a range, or a picked week.
@@ -900,14 +951,19 @@ export const Calendar: React.FC<CalendarProps> = ({
     lastCellOf(shownEnd) ?? (isWeekGranularity ? startLastTime : null);
   const between = (time: number, first: number | null, last: number | null) =>
     first !== null && last !== null && time >= first && time <= last;
-  // How a cell, by the time of its first day, sits in the band on show. The
-  // band's first and last cells are filled. All of a committed range is
-  // selected, and of a preview only the start.
-  const bandCell = (time: number) => {
-    const isStart = time === bandFirstTime;
-    const isEnd = time === bandLastTime;
-    const inRange =
-      between(time, bandFirstTime, bandLastTime) && !isStart && !isEnd;
+  // How a cell, by its first day, sits in its band: the range on show, or a
+  // picked week, which shows as a range does, from its first day to its last,
+  // so several picked weeks each have their own. The band's first and last
+  // cells are filled. All of a committed range is selected, and of a preview
+  // only the start.
+  const bandCell = (d: Date) => {
+    const time = d.getTime();
+    const pickedWeek = isWeekGranularity && isPicked(d) ? unitOf(d) : null;
+    const firstTime = timeOf(pickedWeek) ?? bandFirstTime;
+    const lastTime = lastCellOf(pickedWeek) ?? bandLastTime;
+    const isStart = time === firstTime;
+    const isEnd = time === lastTime;
+    const inRange = between(time, firstTime, lastTime) && !isStart && !isEnd;
     const inStart = between(time, startTime, startLastTime);
     const inEnd = between(time, endTime, bandLastTime);
     const isPreview = previewing && !inStart && (inRange || isEnd);
@@ -939,7 +995,7 @@ export const Calendar: React.FC<CalendarProps> = ({
   // A pick on the day grid: the day, or the first day of its week.
   const pickDay = useCallback(
     (d: Date) =>
-      onSelect?.(
+      onSelect(
         isWeekGranularity ? startOfPeriod(d, 'week', firstDayOfWeek) : d
       ),
     [onSelect, isWeekGranularity, firstDayOfWeek]
@@ -952,6 +1008,18 @@ export const Calendar: React.FC<CalendarProps> = ({
   const rangeEndId = `${rangeIdBase}-range-end`;
   const rangePreviewEndId = `${rangeIdBase}-range-preview-end`;
   const rangeSummaryId = `${rangeIdBase}-range-summary`;
+  // How many dates are picked, of how many can be, with `values`.
+  const pickedSummaryId = `${rangeIdBase}-picked-summary`;
+  const pickedSummary = [pickedTimes.size, maxSelected]
+    .filter(n => n !== undefined)
+    .map(n => formatNumber(n))
+    .join(' / ');
+  const gridDescribedBy = rangeMode
+    ? rangeSummaryId
+    : multiple
+      ? pickedSummaryId
+      : undefined;
+
   // Whether the grid on show holds focus, or held it last before focus went
   // nowhere: the cell that had it left the page or became disabled. A blur
   // that takes focus out of the grid, to nowhere included, is the user
@@ -991,9 +1059,21 @@ export const Calendar: React.FC<CalendarProps> = ({
     [min, max, isDateUnselectable, changeFocus]
   );
 
+  // A held key's repeats, where a pick is a toggle: they would add and take
+  // out the date in turn for as long as the key is down.
+  const isRepeatedToggle = useCallback(
+    (e: React.KeyboardEvent) =>
+      multiple && e.repeat && (e.key === 'Enter' || e.key === ' '),
+    [multiple]
+  );
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (isPopoverToggleKey(e)) return;
+      if (isRepeatedToggle(e)) {
+        e.preventDefault();
+        return;
+      }
       // A key takes the range preview back from the pointer.
       setHoverDate(null);
       switch (e.key) {
@@ -1054,6 +1134,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       }
     },
     [
+      isRepeatedToggle,
       focusedDate,
       firstDayOfWeek,
       isDateUnselectable,
@@ -1098,9 +1179,9 @@ export const Calendar: React.FC<CalendarProps> = ({
       setHoverDate(null);
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        if (isMonthUnselectable(focusedDate)) return;
+        if (isRepeatedToggle(e) || isMonthUnselectable(focusedDate)) return;
         if (rangeMode) pickRangeUnit(focusedDate);
-        else onSelect?.(startOfPeriod(focusedDate, cellGranularity));
+        else onSelect(startOfPeriod(focusedDate, cellGranularity));
         return;
       }
       if (e.key === 'Escape') {
@@ -1118,6 +1199,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       moveMonthFocus(addMonths(focusedDate, step[0]), step[1]);
     },
     [
+      isRepeatedToggle,
       focusedDate,
       focusedCell,
       cellsPerRow,
@@ -1387,7 +1469,7 @@ export const Calendar: React.FC<CalendarProps> = ({
     (year: number) => {
       onFocusedDateChange(clampDate(makeDate(year), min, max));
       if (rangeMode) pickRangeUnit(makeDate(year));
-      else onSelect?.(makeDate(year));
+      else onSelect(makeDate(year));
     },
     [min, max, onFocusedDateChange, onSelect, rangeMode, pickRangeUnit]
   );
@@ -1412,6 +1494,8 @@ export const Calendar: React.FC<CalendarProps> = ({
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (isPopoverToggleKey(e)) return;
       if (isYearGranularity) {
+        // A year's button clicks itself on Enter, and on each repeat of it.
+        if (isRepeatedToggle(e)) e.preventDefault();
         setHoverDate(null);
         if (e.key === 'Escape') {
           takeBackPick(e);
@@ -1450,6 +1534,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       options[step[0] - yearList[0]]?.focus();
     },
     [
+      isRepeatedToggle,
       isYearGranularity,
       closeYearList,
       focusedYear,
@@ -1654,8 +1739,8 @@ export const Calendar: React.FC<CalendarProps> = ({
       }}
       role="grid"
       aria-labelledby={labelIdFor(i)}
-      aria-multiselectable={showsBand || undefined}
-      aria-describedby={rangeMode ? rangeSummaryId : undefined}
+      aria-multiselectable={showsBand || multiple || undefined}
+      aria-describedby={gridDescribedBy}
       aria-disabled={calendarDisabled || undefined}
       aria-readonly={readOnly || undefined}
       aria-busy={busy || undefined}
@@ -1715,10 +1800,9 @@ export const Calendar: React.FC<CalendarProps> = ({
           }
           const unselectable = isDateUnselectable(cell.date);
           const disabled = calendarDisabled || unselectable;
-          const band = bandCell(cell.date.getTime());
-          const isFilled = showsBand
-            ? band.isFilled
-            : !!value && isSameDay(value, cell.date);
+          const isOff = disabled || isOverMax(cell.date);
+          const band = bandCell(cell.date);
+          const isFilled = showsBand ? band.isFilled : isPicked(cell.date);
           const isSelected = isFilled || band.isSelected;
           const otherMonth = !cell.inCurrentMonth;
           // A nearby month's day can be another month's own on show, which
@@ -1731,7 +1815,7 @@ export const Calendar: React.FC<CalendarProps> = ({
             'is-selected': isFilled,
             ...band.classes,
             'is-today': isToday,
-            'is-disabled': disabled,
+            'is-disabled': isOff,
             'is-other-month': otherMonth,
           });
           const fullName = fullNames?.[i][j];
@@ -1739,7 +1823,7 @@ export const Calendar: React.FC<CalendarProps> = ({
             ? dayContent(cell.date, {
                 isToday,
                 isSelected,
-                isDisabled: disabled,
+                isDisabled: isOff,
                 isOutsideMonth: otherMonth,
               })
             : undefined;
@@ -1753,7 +1837,7 @@ export const Calendar: React.FC<CalendarProps> = ({
               role="gridcell"
               tabIndex={isFocused ? 0 : -1}
               aria-selected={isSelected}
-              aria-disabled={disabled}
+              aria-disabled={isOff}
               aria-current={isToday ? 'date' : undefined}
               aria-describedby={band.describedBy}
               aria-label={
@@ -1832,8 +1916,8 @@ export const Calendar: React.FC<CalendarProps> = ({
       ref={monthGridRef}
       role="grid"
       aria-labelledby={labelId}
-      aria-multiselectable={rangeMode || undefined}
-      aria-describedby={rangeMode ? rangeSummaryId : undefined}
+      aria-multiselectable={rangeMode || multiple || undefined}
+      aria-describedby={gridDescribedBy}
       aria-disabled={calendarDisabled || undefined}
       aria-readonly={readOnly || undefined}
       aria-busy={busy || undefined}
@@ -1850,10 +1934,9 @@ export const Calendar: React.FC<CalendarProps> = ({
             const holds = (d: Date) =>
               startOfPeriod(d, cellGranularity).getTime() === date.getTime();
             const disabled = calendarDisabled || disabledCells[cell];
-            const band = bandCell(date.getTime());
-            const isFilled = rangeMode
-              ? band.isFilled
-              : !!value && holds(value);
+            const isOff = disabled || isOverMax(date);
+            const band = bandCell(date);
+            const isFilled = rangeMode ? band.isFilled : isPicked(date);
             const isFocused = cell === tabStopCell;
             const isCurrent = !!today && holds(today);
             const cellClass = prefixedClassNames(
@@ -1863,7 +1946,7 @@ export const Calendar: React.FC<CalendarProps> = ({
                 'is-selected': isFilled,
                 ...band.classes,
                 'is-today': isCurrent,
-                'is-disabled': disabled,
+                'is-disabled': isOff,
               }
             );
             return (
@@ -1873,7 +1956,7 @@ export const Calendar: React.FC<CalendarProps> = ({
                 role="gridcell"
                 tabIndex={isFocused ? 0 : -1}
                 aria-selected={isFilled || band.isSelected}
-                aria-disabled={disabled}
+                aria-disabled={isOff}
                 aria-current={isCurrent ? 'date' : undefined}
                 aria-describedby={band.describedBy}
                 // A quarter's name is the text it shows.
@@ -1894,7 +1977,7 @@ export const Calendar: React.FC<CalendarProps> = ({
                 onClick={() => {
                   changeFocus(clampDate(date, min, max));
                   if (rangeMode) pickRangeUnit(date);
-                  else onSelect?.(date);
+                  else onSelect(date);
                 }}
               >
                 {isQuarterGranularity
@@ -1917,8 +2000,10 @@ export const Calendar: React.FC<CalendarProps> = ({
       className={yearsGridClass}
       role="listbox"
       aria-label={isYearGranularity ? t.chooseYear : monthLabel}
-      aria-multiselectable={picksYears || undefined}
-      aria-describedby={picksYears ? rangeSummaryId : undefined}
+      aria-multiselectable={
+        (isYearGranularity && (rangeMode || multiple)) || undefined
+      }
+      aria-describedby={isYearGranularity ? gridDescribedBy : undefined}
       aria-disabled={calendarDisabled || undefined}
       aria-readonly={(isYearGranularity && readOnly) || undefined}
       onKeyDown={handleYearListKeyDown}
@@ -1929,18 +2014,20 @@ export const Calendar: React.FC<CalendarProps> = ({
         const isToday = year === todayYear;
         // As navigation the focused year is the current one. As the
         // selection surface the value's year is selected and focus roams.
-        const band = picksYears ? bandCell(makeDate(year).getTime()) : null;
+        const band = picksYears ? bandCell(makeDate(year)) : null;
         const isFilled = band
           ? band.isFilled
           : isYearGranularity
-            ? !!value && value.getFullYear() === year
+            ? isPicked(makeDate(year))
             : isFocused;
         const disabled = calendarDisabled || disabledYears.has(year);
+        const isOff =
+          disabled || (isYearGranularity && isOverMax(makeDate(year)));
         const cellCls = prefixedClassNames(classPrefix, 'dateinput-year-cell', {
           'is-selected': isFilled,
           ...band?.classes,
           'is-today': isToday,
-          'is-disabled': disabled,
+          'is-disabled': isOff,
         });
         return (
           <button
@@ -1948,7 +2035,7 @@ export const Calendar: React.FC<CalendarProps> = ({
             type="button"
             role="option"
             aria-selected={isFilled || !!band?.isSelected}
-            aria-disabled={isYearGranularity ? disabled : undefined}
+            aria-disabled={isYearGranularity ? isOff : undefined}
             aria-describedby={band?.describedBy}
             aria-current={isYearGranularity && isToday ? 'date' : undefined}
             data-focused-year={isFocused ? 'true' : undefined}
@@ -2012,6 +2099,12 @@ export const Calendar: React.FC<CalendarProps> = ({
             {rangeSummary}
           </div>
         </>
+      )}
+      {i === 0 && multiple && (
+        // Mounted while the year list is open too, as the range's is.
+        <div id={pickedSummaryId} aria-live="polite" style={visuallyHidden}>
+          {`${t.selectedDates}: ${pickedSummary}`}
+        </div>
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import { Combobox } from '../Combobox';
 import { DateInput } from '../DateInput';
 import { DateRangeInput } from '../DateRangeInput';
 import { DateTimeInput } from '../DateTimeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { PasswordInput } from '../PasswordInput';
 import { Rate } from '../Rate';
 import { Slider } from '../Slider';
@@ -140,6 +141,29 @@ const cases: Case[] = [
       />
     ),
   },
+  {
+    name: 'Calendar, several dates',
+    render: h => (
+      <Calendar
+        aria-label="Days"
+        selectionMode="multiple"
+        defaultValue={[DAY]}
+        {...h}
+      />
+    ),
+  },
+  ...(
+    [
+      ['as a field, its popover in place', {}],
+      ['as a field, its popover in the body', { appendToBody: true }],
+      ['inline', { inline: true }],
+    ] as const
+  ).map(([mode, props]): Case => ({
+    name: `MultiDateInput ${mode}`,
+    render: h => (
+      <MultiDateInput label="Days off" defaultValue={[DAY]} {...props} {...h} />
+    ),
+  })),
   ...(
     [
       ['DateInput', DateInput],
@@ -377,30 +401,51 @@ describe('the event a field with parts beside it hands over', () => {
     expect(seen).toEqual(['10']);
   });
 
-  it("reads as a text DateInput's field when focus leaves from its popover", async () => {
-    const user = userEvent.setup();
-    const targets: EventTarget[] = [];
-    render(
-      <>
+  it.each([
+    [
+      'DateInput',
+      (onBlur: React.FocusEventHandler<HTMLInputElement>) => (
         <DateInput
           label="When"
           mobileNative={false}
           appendToBody
           defaultValue={DAY}
-          onBlur={event => targets.push(event.target, event.currentTarget)}
+          onBlur={onBlur}
         />
-        <button type="button">After</button>
-      </>
-    );
-    const field = screen.getByLabelText('When');
-    await user.click(field);
-    await settle();
-    expect(screen.getByRole('dialog')).toContainElement(
-      document.activeElement as HTMLElement
-    );
-    expect(targets).toEqual([]);
-    await user.click(after());
-    await settle();
-    expect(targets).toEqual([field, field]);
-  });
+      ),
+    ],
+    [
+      'MultiDateInput',
+      (onBlur: React.FocusEventHandler<HTMLInputElement>) => (
+        <MultiDateInput
+          label="When"
+          appendToBody
+          defaultValue={[DAY]}
+          onBlur={onBlur}
+        />
+      ),
+    ],
+  ])(
+    "reads as a %s's field when focus leaves from its popover",
+    async (_name, picker) => {
+      const user = userEvent.setup();
+      const targets: EventTarget[] = [];
+      render(
+        <>
+          {picker(event => targets.push(event.target, event.currentTarget))}
+          <button type="button">After</button>
+        </>
+      );
+      const field = screen.getByLabelText('When');
+      await user.click(field);
+      await settle();
+      expect(screen.getByRole('dialog')).toContainElement(
+        document.activeElement as HTMLElement
+      );
+      expect(targets).toEqual([]);
+      await user.click(after());
+      await settle();
+      expect(targets).toEqual([field, field]);
+    }
+  );
 });
