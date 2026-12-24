@@ -9,6 +9,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { CellBar, LogList } from '../blocks/dashboard-panels';
 import { DashLine, DashRow, formatAge } from '../blocks/dashboard-shell';
+import { PaleTag } from '../blocks/pale-tones';
 import { HostPanel } from '../composites/HostPanel.tsx';
 import {
   formatSize,
@@ -55,15 +56,14 @@ const COLUMNS: DataTableColumn<Process>[] = [
     id: 'state',
     header: 'State',
     sortable: true,
-    cell: row => (
-      <Tag
-        color={row.state === 'Running' ? 'success' : undefined}
-        isLight={row.state === 'Running'}
-        isRounded
-      >
-        {row.state}
-      </Tag>
-    ),
+    cell: row =>
+      row.state === 'Running' ? (
+        <PaleTag color="success" isRounded>
+          {row.state}
+        </PaleTag>
+      ) : (
+        <Tag isRounded>{row.state}</Tag>
+      ),
   },
   {
     id: 'age',
