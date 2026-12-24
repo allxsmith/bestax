@@ -120,7 +120,7 @@
           "name": "defaultValue",
           "type": "TaginputTag[]",
           "default": "[]",
-          "description": "Default tags (uncontrolled). A reset of the control's form puts the value back to this and calls `onChange` with it. A `value` you hold is left as it is, and `onChange` isn't called.",
+          "description": "Default tags (uncontrolled). A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": false,
           "deprecated": false
