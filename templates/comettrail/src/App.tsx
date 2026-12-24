@@ -15,7 +15,9 @@ import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { CardPage, cardLoader } from './pages/CardPage.tsx';
+import { CoinPage, coinLoader } from './pages/CoinPage.tsx';
 import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
+import { Fees } from './pages/Fees.tsx';
 import { Home } from './pages/Home.tsx';
 import { Markets, marketsLoader } from './pages/Markets.tsx';
 import { Orders, ordersLoader } from './pages/Orders.tsx';
@@ -53,7 +55,7 @@ function Root() {
   );
 }
 
-// The app is its routes: the public home, the auth kit's account pages, and
+// The app is its routes: the public pages, the auth kit's account pages, and
 // the signed-in exchange under /app. main.tsx hands this to the kit's
 // startApp.
 export function createAppRouter() {
@@ -64,6 +66,13 @@ export function createAppRouter() {
           Component: SiteLayout,
           children: [
             { index: true, Component: Home, ...page('Home', 'Public') },
+            {
+              path: 'coins/:symbol',
+              Component: CoinPage,
+              loader: coinLoader,
+              ...page('A coin', 'Public'),
+            },
+            { path: 'fees', Component: Fees, ...page('Fees', 'Public') },
           ],
         },
         ...authRoutes,

@@ -3,14 +3,16 @@
  * docs/scripts/part-browser-test.mjs (`browser-test comettrail`): every page
  * fits its window, a market order fills, a limit order waits and cancels, an
  * order the balance can't cover is refused, the clock pauses, the card and
- * Reset, and the home page's card panel in both themes. Each scenario starts in
- * a browser context of its own.
+ * Reset, the home page's card panel in both themes, and the public coin and
+ * fees pages, whose sums match the app's ticket. Each scenario starts in a
+ * browser context of its own.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
 /* global document, getComputedStyle, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
+const PUBLIC = ['/', '/coins/BMTH', '/coins/FNNL', '/fees'];
 const SIGNED_IN = [
   '/app',
   '/app/markets',
@@ -61,7 +63,7 @@ const SCENARIOS = {
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of WIDTHS) {
       const page = await signedIn(browser, app, width);
-      for (const path of ['/', ...SIGNED_IN]) {
+      for (const path of [...PUBLIC, ...SIGNED_IN]) {
         await open(page, app, path);
         const [scroll, client] = await page.evaluate(() => [
           document.documentElement.scrollWidth,
@@ -489,6 +491,113 @@ const SCENARIOS = {
       });
       expect(`its title reads in ${colorScheme}`, ratio >= 4.5, ratio);
     }
+  },
+
+  // The public ticket's sum is the one the app's own ticket does.
+  async 'a-coin-page-leads-to-its-market'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/');
+    await page
+      .getByRole('table', { name: 'Invented coins' })
+      .getByRole('link', { name: /^Sorrel/ })
+      .click();
+    await page.getByRole('heading', { level: 1, name: 'Sorrel' }).waitFor();
+    expect('the markets table opens it', page.url().endsWith('/coins/SRRL'));
+    await page.getByRole('button', { name: /Live/ }).click();
+    const form = page.getByRole('form', { name: 'What Sorrel costs' });
+    const line = name =>
+      form
+        .locator('dl')
+        .evaluate(
+          (list, term) =>
+            [...list.querySelectorAll('dt')]
+              .find(dt => dt.textContent.startsWith(term))
+              ?.parentElement.querySelector('dd').textContent,
+          name
+        );
+    const number = text => Number(text.replace(/[^\d.]/g, ''));
+    await form.getByRole('textbox').fill('1,000');
+    const price = number(await line('Price'));
+    const got = number(await line('You get'));
+    expect(
+      'the fee comes out of what is paid',
+      Math.abs(got * price * 1.001 - 1000) < 0.01,
+      { price, got }
+    );
+    await form.getByRole('radio', { name: 'Sell' }).check({ force: true });
+    expect(
+      'and out of what a sale brings',
+      number(await line('You get')) === 999,
+      await line('You get')
+    );
+    await form.getByRole('textbox').fill('1,0');
+    await form.getByText('Enter an amount over zero.').waitFor();
+    await form.getByRole('button', { name: 'Sign in to trade' }).click();
+    await page.waitForURL(/sign-in/);
+    expect(
+      'signing in goes on to its market',
+      decodeURIComponent(page.url()).includes('/app/trade/SRRL'),
+      page.url()
+    );
+    await page.goto(`${app}/coins/NOPE`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(
+      'a coin that is not listed is not found',
+      (await page.getByText(/not found|not listed|404/i).count()) > 0
+    );
+    await page.close();
+  },
+
+  async 'a-coin-is-worth-what-its-page-says'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    const size = { M: 1e6, B: 1e9 };
+    const read = text =>
+      Number(text.match(/[\d.]+/)[0]) * size[text.match(/[MB]/)[0]];
+    for (const symbol of ['BMTH', 'FNNL', 'SRRL', 'MPTL', 'PDLS', 'SLLT']) {
+      await open(page, app, `/coins/${symbol}`);
+      const figure = label =>
+        page
+          .getByText(label, { exact: true })
+          .evaluate(node => node.nextElementSibling.textContent);
+      const price = Number(
+        (
+          await page.locator('dl').first().locator('dd').first().innerText()
+        ).replace(/[^\d.]/g, '')
+      );
+      const cap = read(await figure('Market cap'));
+      const all = read((await figure('In circulation')).split(' ')[0]);
+      expect(
+        `${symbol}'s market cap is its price times its coins`,
+        Math.abs((price * all) / cap - 1) < 0.02,
+        { price, all, cap }
+      );
+    }
+    await page.close();
+  },
+
+  async 'the-fees-page-does-the-sum'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/fees');
+    const box = page.getByRole('group', { name: 'What would it cost?' });
+    const last = () => box.locator('dd').last().innerText();
+    await box.getByRole('radio', { name: 'Sell' }).check({ force: true });
+    expect('500 sold comes to 499.50', (await last()) === '$499.50');
+    const slider = box.getByRole('slider', { name: 'You sell, worth' });
+    await slider.focus();
+    await slider.press('End');
+    expect(
+      'the slider moves it',
+      await settles(async () => (await last()) === '$1,998.00'),
+      await last()
+    );
+    await box.getByRole('radio', { name: 'Buy' }).check({ force: true });
+    await box.getByLabel('Coin').selectOption('MPTL');
+    expect(
+      'and the coin picked is what comes back',
+      (await last()).endsWith('MPTL'),
+      await last()
+    );
+    await page.close();
   },
 
   async 'the-sign-in-art-fills-its-panel'({ browser, app, expect }) {
