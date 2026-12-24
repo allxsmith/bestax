@@ -95,6 +95,9 @@ pnpm add @allxsmith/bestax-forms react-hook-form zod
 
 </PackageManagerTabs>
 
+Starting a new app? `pnpm create bestax@latest my-app --forms` adds the forms package, React
+Hook Form and zod, with a working form on the starter page to change into your own.
+
 There's no stylesheet to import. An error is drawn with the control's own `color` and `message`,
 which Bulma already styles. In a Next.js App Router app, a file that calls `useForm` starts with
 `'use client'`.
@@ -861,6 +864,14 @@ function Search() {
 Reach for bestax-forms when a form has several fields, rules that depend on each other, errors
 that come back from a server, or values you want typed from one schema. The
 [Form components guide](../form.md) covers the controls themselves, with or without it.
+
+---
+
+## Recipes
+
+The [recipes](./recipes/index.md) are whole forms to copy: login and signup, a username checked
+against the server while you type, rows you add and remove, a form in steps, fields that depend on
+other fields, file uploads, errors from a server, and a Next.js Server Action.
 
 ---
 
