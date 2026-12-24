@@ -148,6 +148,25 @@ For the same thing behind a form field, use [`MultiDateInput`](./multidateinput.
 
 ---
 
+### Presets
+
+`presets` lists ready-made values beside the calendar, above it on a narrow screen. Each holds what the Calendar's `value` does: a day or `null`, a `[start, end]` pair with `selectionMode="range"`, or a list with `"multiple"`, which takes the place of what's picked. With `granularity`, a day anywhere in a period picks that period. A click goes through `onChange` and turns to the month it's in, through `onMonthChange` when you hold the `month`. One the calendar can't pick, or a range with only one end, is disabled.
+
+Give `value` a function for a day that moves. It runs again on the click, so "Today" picks the right day on a page left open overnight. A preset that was disabled stays so until the calendar renders again. The function runs on each render too, so keep it quick, with no side effects.
+
+```tsx live
+<Calendar
+  aria-label="Pick a day"
+  presets={[
+    { label: 'Today', value: () => new Date() },
+    { label: 'New Year’s Day', value: new Date(2027, 0, 1) },
+    { label: 'None', value: null },
+  ]}
+/>
+```
+
+---
+
 ### Content in a Day
 
 `dayTemplate` draws under a day's number, inside its button: a dot, a count, a price. Keep it to a short line of text or an icon, with nothing in it to click, since a day is a button. A line too long for a compact day is cut short, and `isFullwidth` makes room.
@@ -430,6 +449,7 @@ The month grid and the year list take the keys of [`DateInput`'s](./dateinput.md
 - A roving `tabindex` keeps one day focusable in the whole Calendar, whatever `monthsToShow` is. When the focused day is disabled, the tab stop moves to the nearest enabled day of the months on show.
 - Closing the year list, with a pick or `Escape`, puts focus back on the grid's tab stop.
 - On a right-to-left page the previous-month chevron points right.
+- `presets` are a list named "Presets" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.
 
 ---
 
@@ -458,6 +478,7 @@ The month grid and the year list take the keys of [`DateInput`'s](./dateinput.md
 | `value`             | `Date` \| `null` \| `Date[]` \| `DateRangeValue`                                                  | —          | The picked day when you hold the state, or `null` for none: a `Date`, with `selectionMode="multiple"` a list of them, where `[]` is empty, or with `selectionMode="range"` a `[start, end]` pair, start first, where `[null, null]` is empty. Picking then only calls `onChange`, and nothing changes until you pass the new value. With neither this nor `defaultValue`, nothing shows as picked. A new value from outside doesn't turn the month on show: hold `month` to show it.                                                                                                                                                                                                                                                                                                                    |
 | `defaultValue`      | `Date` \| `null` \| `Date[]` \| `DateRangeValue`                                                  | —          | The value to begin with, when the Calendar holds its own state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `onChange`          | `(value: Date \| null) => void` \| `(value: Date[]) => void` \| `(value: DateRangeValue) => void` | —          | Called with what was picked: the day, typed as `DateInput`'s so one handler fits both, with `selectionMode="multiple"` the new list, earliest first, or with `selectionMode="range"` both ends in one call, start first, once the second is picked.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `presets`           | `PickerPreset<Date \| null>[]` \| `PickerPreset<Date[]>[]` \| `PickerPreset<DateRangeValue>[]`    | —          | Ready-made days, such as "Today", to pick from a list of buttons beside the calendar, above it on a narrow screen. A click picks through `onChange` and turns to the month it's in. `null` picks nothing. One the calendar can't pick is disabled. Give `value` a function for a day that moves, so it's worked out on the click.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `maxSelected`       | `number`                                                                                          | —          | With `selectionMode="multiple"`, how many days can be picked. Once that many are, the others show disabled and can't be picked, though the keys still move through them, until one is taken out. A `value` with more keeps them all. A picked day that `min`, `max` or a disabled-day prop rules out counts too, and can't be taken out here, so leave room for any your `value` starts with.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `month`             | `Date`                                                                                            | —          | The month on show when you hold the state: any day in it, read as the month. With `monthsToShow`, the first of the months. Changing it from inside only calls `onMonthChange`, and nothing moves until you pass the new month. At `granularity="month"` or `"quarter"` it's read as its year, the year the month or quarter grid shows, and at `"year"` it's the year the list opens on.                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `defaultMonth`      | `Date`                                                                                            | —          | The month on show to begin with, when the Calendar holds its own state. Unset, it's the month of `value` (a range's start), or else today's, kept inside `min` and `max`, and with `monthsToShow` moved back so the months on show end by `max`, though never before `min`'s month. On a server render today is the server's, so give this, `month` or a picked `value` there.                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -521,6 +542,7 @@ The month grid and the year list take the keys of [`DateInput`'s](./dateinput.md
   - `chooseDates`: `string` — Picking several dates: names the launcher and the popover.
   - `selectedDates`: `string` — Picking several dates: goes before how many are picked, which a screen reader hears after each pick, "Selected dates: 3".
   - `dateSeparator`: `string` — Picking several dates: written between the dates in the field. Default `', '`.
+  - `presets`: `string` — Names the list of `presets` beside the calendar. Default `'Presets'`.
   - `hours`: `string`
   - `minutes`: `string`
   - `seconds`: `string`

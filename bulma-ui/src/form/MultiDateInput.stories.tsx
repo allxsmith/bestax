@@ -23,6 +23,10 @@ const meta: Meta<typeof MultiDateInput> = {
   },
   tags: ['autodocs'],
   argTypes: {
+    presets: {
+      control: false,
+      description: 'Ready-made values in a list of buttons beside the calendar',
+    },
     maxSelected: {
       control: { type: 'number', min: 1 },
       description: 'How many dates can be picked.',
@@ -221,6 +225,25 @@ export const DisabledDates: Story = {
     inline: true,
     defaultValue: picked,
     shouldDisableDate: d => d.getDay() % 6 === 0,
+  },
+};
+
+export const Presets: Story = {
+  args: {
+    label: 'Shifts',
+    inline: true,
+    defaultValue: [new Date(2026, 10, 10)],
+    presets: [
+      {
+        label: 'Mondays',
+        value: [9, 16, 23, 30].map(day => new Date(2026, 10, day)),
+      },
+      {
+        label: 'Weekends',
+        value: [14, 15, 21, 22].map(day => new Date(2026, 10, day)),
+      },
+      { label: 'None', value: [] },
+    ],
   },
 };
 

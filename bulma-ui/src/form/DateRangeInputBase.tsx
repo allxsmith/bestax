@@ -50,10 +50,15 @@ import {
   monthIndex,
   pageHolding,
   pageMonthCount,
-  startOfPeriod,
   startOfDay,
+  startOfPeriod,
+  isPickRuledOut,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
+import {
+  PickerPresets,
+  type PickerPreset,
+} from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useRangeField } from './_pickerInternals/useRangeField';
@@ -242,6 +247,20 @@ export interface DateRangeInputBaseProps
    */
   closeOnSelect?: boolean;
   /**
+   * Ready-made ranges to pick from a list of buttons, such as "This week".
+   * The `value` of each is a `[start, end]` pair, start first. They sit in the popover, or
+   * beside an `inline` calendar, and above it on a narrow screen, so native
+   * inputs (`mobileNative`) have none. A click picks both ends at once: it
+   * goes through `onChange` and follows `closeOnSelect`. One with a single
+   * end leaves the popover open for the other. `[null, null]` clears the
+   * field. With `granularity`, an end anywhere in a period picks
+   * that period. One the calendar can't pick, with an end outside `min` and
+   * `max` or a disabled day the range can't include, is disabled. Give
+   * `value` a function for a range that moves, so it's worked out on the
+   * click.
+   */
+  presets?: PickerPreset<DateRangeValue>[];
+  /**
    * Where the popover opens against the field. Left out, it opens below and
    * lines up with the field's start edge, which is its right edge when the
    * picker reads right to left. A corner you pass stays physical, so
@@ -426,6 +445,7 @@ export const DateRangeInputBase = forwardRef<
     popover = true,
     openOnFocus = true,
     closeOnSelect = true,
+    presets,
     position,
     appendToBody = false,
     color,
@@ -574,6 +594,7 @@ export const DateRangeInputBase = forwardRef<
   );
 
   const [open, setOpenState] = useState(false);
+  const [presetPicks, setPresetPicks] = useState(0);
   const [startText, setStartText] = useState(() =>
     start ? formatValue(start, resolvedFormat, locale) : ''
   );
@@ -1025,41 +1046,80 @@ export const DateRangeInputBase = forwardRef<
     );
   }
 
+  // A preset is held to the rules the calendar's two picks are.
+  const isPresetRuledOut = ([from, to]: DateRangeValue) =>
+    [from, to].some(
+      d =>
+        d &&
+        isPickRuledOut(
+          d,
+          granularity,
+          { min, max, ...constraints },
+          firstDayOfWeek
+        )
+    ) ||
+    (!!from && !!to && !canClose(from, to));
+  const handlePreset = ([from, to]: DateRangeValue) => {
+    // An input focus opened the popover from shows a date to type over, which
+    // a preset that leaves that end empty has to clear.
+    setStartText(start ? formatValue(start, resolvedFormat, locale) : '');
+    setEndText(end ? formatValue(end, resolvedFormat, locale) : '');
+    setPresetPicks(n => n + 1);
+    commitRange([from && unitOf(from), to && unitOf(to)]);
+    const shown = from ?? to;
+    if (shown) {
+      setFocusedDate(startOfDay(shown));
+      showTypedDay(shown, 'first');
+    }
+    // One with a single end leaves the other to pick, so it stays open.
+    if (closeOnSelect && !from === !to) setOpen(false);
+  };
+
   const calendar = (
-    <Calendar
-      // A new granularity starts the calendar over on its own view, and a
-      // reset of the form starts it over without a start picked.
-      key={`${granularity}:${resets}`}
-      granularity={granularity}
-      range={range}
-      onRangeSelect={handleRangeSelect}
-      allowDisabledInRange={allowDisabledInRange}
-      focusedDate={focusedDate}
-      onFocusedDateChange={setFocusedDate}
-      min={min}
-      max={max}
-      shouldDisableDate={shouldDisableDate}
-      unselectableDates={unselectableDates}
-      firstDayOfWeek={firstDayOfWeek}
-      locale={locale}
-      dayNames={dayNames}
-      monthNames={monthNames}
-      nearbyMonthDays={nearbyMonthDays}
-      weekNumbers={weekNumbers}
-      // One month is the pickers' own calendar, which holds no month.
-      month={monthCount > 1 ? monthFromIndex(shownPage) : undefined}
-      monthsToShow={monthCount}
-      onMonthChange={handleMonthChange}
-      color={color}
+    <PickerPresets
+      presets={presets}
+      isRuledOut={isPresetRuledOut}
+      onPick={handlePreset}
+      disabled={disabled || readOnly}
+      label={t.presets}
       size={size}
-      // The popover panel takes `popoverId`, so the calendar inside it takes
-      // one of its own. Inline there is no panel.
-      id={inline ? popoverId : `${popoverId}-cal`}
-      autoFocusCell={open}
-      labels={labels}
-      disabled={disabled}
-      readOnly={readOnly}
-    />
+    >
+      <Calendar
+        // A new granularity starts the calendar over on its own view, and a
+        // reset of the form starts it over without a start picked.
+        key={`${granularity}:${resets}`}
+        granularity={granularity}
+        range={range}
+        onRangeSelect={handleRangeSelect}
+        allowDisabledInRange={allowDisabledInRange}
+        focusedDate={focusedDate}
+        onFocusedDateChange={setFocusedDate}
+        min={min}
+        max={max}
+        shouldDisableDate={shouldDisableDate}
+        unselectableDates={unselectableDates}
+        firstDayOfWeek={firstDayOfWeek}
+        locale={locale}
+        dayNames={dayNames}
+        monthNames={monthNames}
+        nearbyMonthDays={nearbyMonthDays}
+        weekNumbers={weekNumbers}
+        // One month is the pickers' own calendar, which holds no month.
+        month={monthCount > 1 ? monthFromIndex(shownPage) : undefined}
+        monthsToShow={monthCount}
+        onMonthChange={handleMonthChange}
+        color={color}
+        size={size}
+        // The popover panel takes `popoverId`, so the calendar inside it takes
+        // one of its own. Inline there is no panel.
+        id={inline ? popoverId : `${popoverId}-cal`}
+        autoFocusCell={open}
+        outsidePicks={presetPicks}
+        labels={labels}
+        disabled={disabled}
+        readOnly={readOnly}
+      />
+    </PickerPresets>
   );
 
   if (inline) {

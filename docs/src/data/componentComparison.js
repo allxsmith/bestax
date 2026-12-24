@@ -1269,6 +1269,17 @@ export const categories = [
         '~DatePicker',
       ],
       [
+        'Date presets',
+        '~DateInput',
+        '~DatePickerInput',
+        0,
+        '~DatePicker',
+        0,
+        '~DatePicker',
+        '~Calendar',
+        '~DatePicker',
+      ],
+      [
         'Date-time picker',
         'DateTimeInput',
         'DateTimePicker',

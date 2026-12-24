@@ -405,6 +405,15 @@
           "deprecated": false
         },
         {
+          "name": "presets",
+          "type": "PickerPreset<Date | null>[]",
+          "default": null,
+          "description": "Ready-made dates and times to pick from a list of buttons, such as \"Tomorrow at 9\". Each is picked with its own time of day, as given: it goes through `onChange` and follows `closeOnSelect`. `null` clears the field. One outside `min` and `max`, on a disabled day or at a time `unselectableTimes` rules out is disabled. They sit in the popover, or beside an `inline` picker, and above it on a narrow screen, so a native input (`mobileNative`) has none. Give `value` a function for a time that moves, so it's worked out on the click.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "position",
           "type": "'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'auto'",
           "default": "'bottom-left'",
@@ -817,6 +826,13 @@
               "type": "string",
               "default": "', '",
               "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
               "required": false
             },
             {
