@@ -34,6 +34,13 @@ const NAV: NavGroup[] = [
     ],
   },
   {
+    label: 'Money',
+    items: [
+      { to: '/app/transfers', label: 'Transfers', icon: 'building-columns' },
+      { to: '/app/tax', label: 'Tax documents', icon: 'file-invoice-dollar' },
+    ],
+  },
+  {
     label: 'Account',
     items: [
       { to: '/app/card', label: 'Card', icon: 'credit-card' },

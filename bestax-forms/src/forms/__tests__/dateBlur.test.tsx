@@ -6,6 +6,7 @@ import { Form } from '../Form';
 import { FormDateInput } from '../FormDateInput';
 import { FormDateRangeInput } from '../FormDateRangeInput';
 import { FormDateTimeInput } from '../FormDateTimeInput';
+import { FormMultiDateInput } from '../FormMultiDateInput';
 import { FormTimeInput } from '../FormTimeInput';
 import { FormTimeRangeInput } from '../FormTimeRangeInput';
 import { useForm } from '../useForm';
@@ -20,17 +21,18 @@ describe.each([
   ['FormDateTimeInput', FormDateTimeInput],
   ['FormDateRangeInput', FormDateRangeInput],
   ['FormTimeRangeInput', FormTimeRangeInput],
+  ['FormMultiDateInput', FormMultiDateInput],
 ] as [string, React.ComponentType<Props>][])(
   '%s in a form that validates on blur',
   (title, Control) => {
-    const isRange = title.includes('Range');
+    const when = title.includes('Range')
+      ? z.tuple([z.date('Pick one'), z.date('Pick one')], 'Pick one')
+      : title.includes('Multi')
+        ? z.array(z.date(), 'Pick one').min(1, 'Pick one')
+        : z.date('Pick one');
 
     function Probe({ inline }: { inline?: boolean }) {
-      const schema = z.object({
-        when: isRange
-          ? z.tuple([z.date('Pick one'), z.date('Pick one')], 'Pick one')
-          : z.date('Pick one'),
-      });
+      const schema = z.object({ when });
       const form = useForm({ schema, mode: 'onBlur' });
       return (
         <Form form={form} onSubmit={() => {}}>

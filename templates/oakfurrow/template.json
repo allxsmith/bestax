@@ -58,6 +58,14 @@
       "title": "Activity"
     },
     {
+      "path": "/app/transfers",
+      "title": "Transfers"
+    },
+    {
+      "path": "/app/tax",
+      "title": "Tax documents"
+    },
+    {
       "path": "/app/card",
       "title": "Card"
     },
@@ -77,6 +85,7 @@
     "chart-panel",
     "color-scheme",
     "faq",
+    "file-save",
     "fintech-kit",
     "hero",
     "live-data",
