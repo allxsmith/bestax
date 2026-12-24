@@ -11,6 +11,7 @@ import {
   usePrefixedClassNames,
 } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useFormReset } from '../helpers/useFormReset';
 import { useClassPrefix } from '../helpers/Config';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
@@ -83,7 +84,13 @@ export interface PinInputProps
   length?: number;
   /** The code (controlled). Only its first `length` characters are shown and submitted. */
   value?: string | undefined;
-  /** The code to start with (uncontrolled). Only its first `length` characters are kept. */
+  /**
+   * The code to start with (uncontrolled). Only its first `length` characters
+   * are kept. A reset of the control's form puts the value back to this, and
+   * calls `onChange` with it when that changes the value. A `value` you hold is
+   * left as it is, and `onChange` isn't called. A reset doesn't call
+   * `onComplete`.
+   */
   defaultValue?: string | undefined;
   /**
    * What the code takes. A digit from any script, such as an Arabic-Indic or
@@ -248,6 +255,16 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(
 
     const inputRef = useRef<HTMLInputElement | null>(null);
     const setRefs = useMergedRef(inputRef, ref);
+
+    // A reset of the form puts the code back to `defaultValue`. A held value
+    // stays as its owner has it. A code the reset fills in wasn't typed, so
+    // `onComplete` stays out of it.
+    useFormReset(inputRef, () => {
+      if (controlledValue !== undefined) return;
+      const back = defaultValue.slice(0, length);
+      setInternalValue(defaultValue);
+      if (back !== code) onChange?.(back);
+    });
 
     // The input's selection while it has focus, which the boxes draw.
     const [selection, setSelection] = useState<Selection | null>(null);

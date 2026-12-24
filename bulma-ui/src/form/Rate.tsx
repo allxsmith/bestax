@@ -1,4 +1,4 @@
-import React, { forwardRef, useState, useCallback, useId } from 'react';
+import React, { forwardRef, useState, useCallback, useId, useRef } from 'react';
 import {
   classNames,
   prefixedClassNames,
@@ -7,6 +7,8 @@ import {
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { Icon } from '../elements/Icon';
 import { useClassPrefix, useIconLibrary } from '../helpers/Config';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
@@ -121,7 +123,11 @@ export interface RateProps
   form?: string | undefined;
   /** Controlled value (0 to max). */
   value?: number | undefined;
-  /** Default value for uncontrolled usage. */
+  /**
+   * Default value for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: number | undefined;
   /** Maximum rating value. */
   max?: number | undefined;
@@ -307,6 +313,20 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
       defaultValue
     );
     const [hoverValue, setHoverValue] = useState<number | null>(null);
+
+    // A reset of the form puts the rating back to `defaultValue`. A held value
+    // stays as its owner has it.
+    const groupRef = useRef<HTMLDivElement>(null);
+    const setGroupRef = useMergedRef(groupRef, ref);
+    useFormReset(
+      groupRef,
+      () => {
+        if (controlledValue !== undefined) return;
+        setOwnValue(defaultValue);
+        if (defaultValue !== currentValue) onChange?.(defaultValue);
+      },
+      { form }
+    );
 
     const defaultIconLibrary = useIconLibrary();
     const resolvedLibrary = iconLibraryProp || defaultIconLibrary || 'fa';
@@ -649,7 +669,7 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
 
     const rateElement = (
       <div
-        ref={ref}
+        ref={setGroupRef}
         className={combinedClasses}
         role="radiogroup"
         // Fallback name only: a wired label names the group via labelledby.

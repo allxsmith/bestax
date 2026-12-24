@@ -64,7 +64,17 @@ Conventions:
   puts `fieldInvalid(…)` (`useFieldMessage.tsx`) in `aria-invalid`, after any props spread, on the
   element that takes the caller's own `aria-invalid`, so `aria-invalid={false}` still wins. Give it
   the `color` the caller passed rather than a default, and `undefined` where `color` is the text
-  color helper or, as on `Rate`, the icons' look. Leave it off a `role="group"` or a plain `<div>`, which ARIA doesn't support it on.
+  color helper or, as on `Rate`, the icons' look. Leave it off a `role="group"` or a plain
+  `<div>`, which ARIA doesn't support it on.
+- A control that keeps its own value answers a reset of its form through `useFormReset`
+  (`../helpers/useFormReset.ts`), since nothing else tells React state the form was reset
+  (#2920). Uncontrolled, it goes back to `defaultValue` and calls `onChange` with it when that
+  changes the value. Controlled, it calls nothing and leaves the value to its owner, as a
+  controlled native input does: bestax-forms' bound controls are all controlled, and a call
+  there would overwrite the defaults React Hook Form had just put back. TreeSelect and Cascader
+  came first and report an empty value when controlled, which bestax-forms guards against;
+  don't copy that. `__tests__/form-reset.test.tsx` has a case per control, and a new one joins
+  it.
 - Basic inputs (Input, Select, TextArea, …) ship no CSS, but more of this folder has SCSS
   than you'd guess: even Checkbox and Radio have themed partials, File has one for its keyboard
   focus ring and a boxed CTA's corners, and every extended input (Autocomplete, DateInput,

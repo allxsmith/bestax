@@ -10,6 +10,7 @@ import type { JSX } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFormReset } from '../helpers/useFormReset';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { warnIfUnnamed } from '../helpers/devWarnings';
 import {
@@ -84,8 +85,12 @@ export interface NumberinputProps
   /** Controlled value. With `allowEmpty`, `null` is an empty field. */
   value?: number | undefined;
   /**
-   * Default value for uncontrolled usage. With `allowEmpty`, `null` is an
-   * empty field.
+   * Default value for uncontrolled usage. With `allowEmpty`, `null` is an empty
+   * field. A reset of the control's form puts the value back to this, and calls
+   * `onChange` with it when that changes the value, as given: a default outside
+   * `min` and `max` isn't clamped. Without `allowEmpty`, `onChange` only takes
+   * a number, so a reset that empties the field isn't reported. A `value` you
+   * hold is left as it is, and `onChange` isn't called.
    */
   defaultValue?: number | undefined;
   /**
@@ -217,7 +222,13 @@ export interface NumberinputEmptyProps extends Omit<
    * leaves the value to the Numberinput.
    */
   value?: number | null | undefined;
-  /** Default value for uncontrolled usage, or `null` for an empty field. */
+  /**
+   * Default value for uncontrolled usage, or `null` for an empty field. A reset
+   * of the control's form puts the value back to this, and calls `onChange`
+   * with it when that changes the value, as given: a default outside `min` and
+   * `max` isn't clamped. A `value` you hold is left as it is, and `onChange`
+   * isn't called.
+   */
   defaultValue?: number | null | undefined;
   /**
    * Called with the new value, within `min` and `max`, or with `null` once
@@ -410,6 +421,20 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
         reportEmpty?.(null);
       }
     }, [currentValue, setOwnValue, reportEmpty]);
+
+    // A reset of the form puts the number back to `defaultValue` and drops a
+    // number half typed. A held value stays as its owner has it. `onChange`
+    // can say the field is empty only under `allowEmpty`, so without it a
+    // reset that lands on no number isn't reported.
+    useFormReset(inputRef, () => {
+      setDraft(null);
+      if (controlledValue !== undefined || (allowEmpty && wasGiven)) return;
+      const back = defaultValue ?? undefined;
+      setOwnValue(back);
+      if (back === currentValue) return;
+      if (back !== undefined) onChange?.(back);
+      else if (allowEmpty) reportEmpty?.(null);
+    });
 
     // Ends the draft before a caller's handler, or a form, reads the field:
     // a number outside `min` and `max` is clamped and reported, and with no

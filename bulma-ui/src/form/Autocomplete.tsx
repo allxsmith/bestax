@@ -11,6 +11,7 @@ import {
   usePrefixedClassNames,
   prefixedClassNames,
 } from '../helpers/classNames';
+import { useFormReset } from '../helpers/useFormReset';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useConfig } from '../helpers/Config';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
@@ -115,7 +116,9 @@ export interface AutocompleteProps
   /**
    * The text the input starts with when it isn't controlled. A number or an
    * array is turned into text the way an `<input>` does it. `value` wins when
-   * both are given.
+   * both are given. A reset of the control's form puts the text back to this,
+   * and calls `onInput` with it when that changes the text, and not
+   * `onSelect`. A `value` you hold is left as it is, and neither is called.
    */
   defaultValue?: string | number | readonly string[] | undefined;
   /**
@@ -406,6 +409,16 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
       onSelect?.(null);
       inputRef.current?.focus();
     }, [controlledValue, onInput, onSelect]);
+
+    // A reset of the form puts the text back to `defaultValue`, and `onInput`
+    // hears of it. Held text stays as its owner has it. A reset picks nothing,
+    // so `onSelect` stays out of it.
+    useFormReset(inputRef, () => {
+      if (controlledValue !== undefined) return;
+      const back = defaultValue == null ? '' : String(defaultValue);
+      setInternalValue(back);
+      if (back !== inputValue) onInput?.(back);
+    });
 
     // Handle focus
     const handleFocus = useCallback(() => {

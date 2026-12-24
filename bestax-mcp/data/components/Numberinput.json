@@ -115,7 +115,7 @@
           "name": "defaultValue",
           "type": "number | null",
           "default": null,
-          "description": "Default value for uncontrolled usage. With `allowEmpty`, `null` is an empty field.",
+          "description": "Default value for uncontrolled usage. With `allowEmpty`, `null` is an empty field. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value, as given: a default outside `min` and `max` isn't clamped. Without `allowEmpty`, `onChange` only takes a number, so a reset that empties the field isn't reported. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": true,
           "deprecated": false

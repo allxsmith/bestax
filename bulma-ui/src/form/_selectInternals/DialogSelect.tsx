@@ -1,13 +1,13 @@
 // INTERNAL: deliberately not exported from src/index.ts. The field a picker
 // of tree data opens its panel from: TreeSelect's, and Cascader's after it.
 
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { classNames, usePrefixedClassNames } from '../../helpers/classNames';
 import {
   useBulmaClasses,
   type BulmaClassesProps,
 } from '../../helpers/useBulmaClasses';
-import { useLatestRef } from '../../helpers/useLatestRef';
+import { useFormReset } from '../../helpers/useFormReset';
 import { useFocusWithin } from '../../helpers/useFocusWithin';
 import { Delete } from '../../elements/Delete';
 import { Icon } from '../../elements/Icon';
@@ -294,29 +294,8 @@ export function DialogSelect({
   const isOpen = open && !disabled;
 
   // A reset of the field's form puts the value back, as it does a native
-  // field's. The reset event fires before the form resets, and a listener
-  // after this one can still cancel it, so the value goes back a task later,
-  // and only if the reset went ahead, as File's and Dropzone's do. It's
-  // heard on the field's document, or the shadow root it's in, and matched
-  // to the field's form as it is then, so a form its `form` names that
-  // mounts later, or a `form` that changes, is followed, and a reset
-  // already under way still lands.
-  const onFormResetRef = useLatestRef(onFormReset);
-  useEffect(() => {
-    const root = inputRef.current!.getRootNode();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const onReset = (event: Event) => {
-      if (event.target !== inputRef.current?.form) return;
-      timer = setTimeout(() => {
-        if (!event.defaultPrevented) onFormResetRef.current();
-      });
-    };
-    root.addEventListener('reset', onReset, true);
-    return () => {
-      root.removeEventListener('reset', onReset, true);
-      clearTimeout(timer);
-    };
-  }, [inputRef, onFormResetRef]);
+  // field's.
+  useFormReset(inputRef, onFormReset);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (disabled) return;
