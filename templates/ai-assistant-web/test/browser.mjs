@@ -1618,6 +1618,71 @@ const SCENARIOS = {
       await context.close();
     }
   },
+
+  async 'quiet-hours-are-one-field'({ browser, app, expect }) {
+    for (const size of SIZES) {
+      const at = `at ${size.width}px`;
+      const page = await signedIn(browser, app, size);
+      await page.goto(`${app}/app/settings`);
+      const start = page.getByLabel('Start time');
+      const end = page.getByLabel('End time');
+      await start.waitFor();
+      expect(
+        `quiet hours are off to begin with ${at}`,
+        await start.isDisabled()
+      );
+      await page
+        .getByRole('checkbox', {
+          name: 'Hold notifications during quiet hours',
+        })
+        .press('Space');
+      const cut = field => field.evaluate(n => n.scrollWidth > n.clientWidth);
+      expect(
+        `both times are shown whole, with AM and PM ${at}`,
+        (await start.inputValue()) === '10:00 PM' &&
+          (await end.inputValue()) === '7:00 AM' &&
+          !(await cut(start)) &&
+          !(await cut(end)),
+        [await start.inputValue(), await end.inputValue()]
+      );
+      const ends = page.getByText(/^Ends the next/);
+      expect(
+        `a night says it ends the next morning ${at}`,
+        (await ends.innerText()) === 'Ends the next morning.'
+      );
+      await start.click();
+      const panel = page.getByRole('dialog', { name: 'Choose time range' });
+      await panel.waitFor();
+      const box = await panel.boundingBox();
+      expect(
+        `the open panel stays in the window ${at}`,
+        box.x >= 0 && box.x + box.width <= size.width,
+        box
+      );
+      await page.keyboard.press('Escape');
+      await start.fill('1:00 PM');
+      await end.fill('5:30 PM');
+      await end.press('Enter');
+      expect(
+        `an afternoon ends the same day, so nothing more is said ${at}`,
+        (await comesTo(page, () => end.inputValue(), '5:30 PM')) &&
+          (await comesTo(page, () => ends.count(), 0)),
+        [await start.inputValue(), await end.inputValue()]
+      );
+      await end.fill('1:00 PM');
+      await end.press('Enter');
+      expect(
+        `the same time twice runs to the next day ${at}`,
+        await comesTo(
+          page,
+          () => ends.allInnerTexts().then(String),
+          'Ends the next day.'
+        ),
+        await ends.allInnerTexts()
+      );
+      await page.close();
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
