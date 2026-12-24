@@ -456,7 +456,7 @@ function Costs() {
         grid="none"
         hasXAxis={false}
         // Room past the longest bar for its label.
-        xAxisProps={{ domain: [0, (most: number) => most * 1.2] }}
+        xAxisProps={{ domain: [0, (most: number) => most * 1.4] }}
         showLabels
         valueFormatter={value => money(value)}
         yAxisProps={{ width: 60 }}

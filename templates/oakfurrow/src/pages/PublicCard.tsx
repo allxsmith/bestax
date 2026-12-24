@@ -86,7 +86,7 @@ export function PublicCard() {
             hasShadow={false}
             bgColor="primary"
             backgroundColorShade="soft"
-            p="5"
+            p="4"
             mb="0"
           >
             <CardFace />
@@ -95,7 +95,14 @@ export function PublicCard() {
                 icon="mug-hot"
                 title={COFFEE.title}
                 detail={`${COFFEE.when} · ${money(COFFEE.spent)}`}
-                amount={`+${COFFEE.shares} ${COFFEE.symbol}`}
+                amount={
+                  // On two lines, which the narrowest phone has room for.
+                  <Block mb="0" textAlign="right">
+                    +{COFFEE.shares}
+                    <br />
+                    {COFFEE.symbol}
+                  </Block>
+                }
                 tone="success"
               />
             </Box>
@@ -185,6 +192,10 @@ export function PublicCard() {
           title="What would you plant?"
           text="Any company or fund listed here. In the app, a new pick counts from the next purchase on."
         />
+        <Paragraph mb="4" role="status">
+          At a mock price of {`$${formatPrice(stock, stock.price)}`}, that{' '}
+          {money(SHOP.spent)} shop would plant {sliver} {stock.symbol}.
+        </Paragraph>
         <Radios
           aria-label="What to plant"
           name="plant"
@@ -224,10 +235,6 @@ export function PublicCard() {
             </Grid>
           </Block>
         </Radios>
-        <Paragraph mt="4" role="status">
-          At a mock price of {`$${formatPrice(stock, stock.price)}`}, that{' '}
-          {money(SHOP.spent)} shop would plant {sliver} {stock.symbol}.
-        </Paragraph>
       </Band>
 
       <Band aria-labelledby="terms-title">

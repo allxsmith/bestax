@@ -117,7 +117,10 @@ const SCENARIOS = {
     await page.getByRole('radio', { name: 'Sell' }).click();
     await page.getByRole('button', { name: 'Max', exact: true }).click();
     await submit(page, 'Sell').click();
-    await page.getByText(/^Sold 12.5 HRWG/).waitFor();
+    await page
+      .getByText(/^Sold 12.5 HRWG/)
+      .first()
+      .waitFor();
     const { holdings } = await account(page);
     expect('no share is left over', !('HRWG' in holdings), holdings.HRWG);
   },
@@ -558,6 +561,46 @@ const SCENARIOS = {
       );
       await page.close();
     }
+  },
+
+  async 'the-narrowest-phone-cuts-no-figure'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 844 },
+    });
+    await open(page, app, '/card');
+    // Every word of the payment under the card, against the box it's in.
+    const out = await page
+      .locator('.box', { hasText: /^Tinplate Coffee/ })
+      .last()
+      .evaluate(box => {
+        const { right } = box.getBoundingClientRect();
+        const words = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        const past = [];
+        while (words.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(words.currentNode);
+          if (range.getBoundingClientRect().right > right - 8)
+            past.push(words.currentNode.data);
+        }
+        return past;
+      });
+    expect("the card's payment stays in its box", !out.length, out);
+    await open(page, app, '/funds');
+    const slider = page.getByRole('slider', { name: 'In a fund for a year' });
+    await slider.focus();
+    await slider.press('End');
+    const chart = page
+      .locator('figure')
+      .filter({ hasText: 'What each fund costs in a year on $10,000' });
+    const label = chart.locator('svg text', { hasText: '$18.00' });
+    await label.waitFor();
+    const room = await label.evaluate(
+      text =>
+        text.closest('svg').getBoundingClientRect().right -
+        text.getBoundingClientRect().right
+    );
+    expect('the longest cost is whole', room >= 0, room);
+    await page.close();
   },
 
   async 'a-phone-reads-the-figures-too'({ browser, app, expect }) {
