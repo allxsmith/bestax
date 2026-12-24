@@ -12,6 +12,11 @@ type leaves your browser.
 - **Coins:** a page for each coin, with its price over five ranges, what an amount of it costs
   with the fee, how each month moved, and the tale we made up for it.
 - **Fees:** the one fee there is, a sum to try, every fee in two lists, and a year added up.
+- **Security:** what guards the account, what to do when something looks wrong, and what the demo
+  keeps in your browser.
+- **Help:** short pages by topic, each on something the demo does, with a search over the public
+  site on ⌘K or Ctrl K.
+- **Terms and notices:** the demo's own terms, privacy page, card terms and a page about risk.
 - **Dashboard:** what the demo account holds at prices that move, how it's split, and the orders
   still waiting.
 - **Markets:** every coin, filtered by the way it moved today or by the ones you watch.

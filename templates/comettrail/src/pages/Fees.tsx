@@ -311,10 +311,10 @@ function Year() {
         />
         <Grid isFixed fixedCols={2} gap={4}>
           <Cell>
-            <Figure label="Traded" value={dollars(traded)} size="3" />
+            <Figure label="Traded" value={dollars(traded)} size="4" />
           </Cell>
           <Cell>
-            <Figure label="Fees" value={money(traded * FEE)} size="3" />
+            <Figure label="Fees" value={money(traded * FEE)} size="4" />
           </Cell>
         </Grid>
       </Column>
