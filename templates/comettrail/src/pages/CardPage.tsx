@@ -93,7 +93,9 @@ export function CardPage() {
               Ending {replacement.last4}, in {replacement.arrives}.{' '}
               {replacement.isNewNumber
                 ? 'The old one has stopped.'
-                : 'The old one works until it comes.'}
+                : frozen
+                  ? 'The old one stays frozen until you turn that off.'
+                  : 'The old one works until it comes.'}
             </Callout>
           )}
           <Columns isMobile>
