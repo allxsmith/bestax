@@ -1,14 +1,15 @@
 /**
- * Slatewing's pages at a phone's width and a laptop's, in Chromium against a
- * build of the project, by docs/scripts/part-browser-test.mjs (`browser-test
+ * Slatewing's pages at a phone's width and a laptop's, against a build of the
+ * project, by docs/scripts/part-browser-test.mjs (`browser-test
  * ai-chat-app`), signed in as the demo's first account: its popovers keep
  * space round what they hold and stay clear of the window's edges, the
  * account pages keep space round theirs, and the controls that look like
- * they do something do it.
+ * they do something do it. All run in Chromium, and the scroll places in
+ * Firefox and WebKit too.
  *
  * The runner hands in Playwright and the build.
  */
-/* global document, window */
+/* global document, getComputedStyle, window */
 import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const WIDTHS = [360, 390, 1280, 1440];
@@ -363,6 +364,125 @@ const SCENARIOS = {
     );
     await page.close();
   },
+
+  // The app's pages scroll inside its frame, not the window. Back and a reload
+  // return to where each was left, and a link opens a page at its top and a
+  // chat at its end. In all three browsers, since they differ in when a page
+  // moves as it comes back.
+  async 'back-returns-inside-the-app'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await signedIn(browser, app, 1280);
+        await page.setViewportSize({ width: 1280, height: 480 });
+        // The page's own scrolling element, which is the frame's tallest.
+        const place = to =>
+          page.evaluate(to => {
+            const [found] = [...document.querySelectorAll('main, main *')]
+              .filter(
+                node =>
+                  /auto|scroll/.test(getComputedStyle(node).overflowY) &&
+                  node.scrollHeight > node.clientHeight + 1
+              )
+              .sort((a, b) => b.clientHeight - a.clientHeight);
+            if (!found) return null;
+            if (to !== undefined) found.scrollTop = to;
+            return {
+              at: Math.round(found.scrollTop),
+              end: found.scrollHeight - found.clientHeight,
+            };
+          }, to);
+        const near = (at, wanted) =>
+          at !== undefined && Math.abs(at - wanted) <= 2;
+        const comes = async test => {
+          for (let i = 0; i < 100 && !test(await place()); i++)
+            await page.waitForTimeout(50);
+          // Still there a moment later, so nothing moved it since.
+          await page.waitForTimeout(300);
+          const last = await place();
+          return [Boolean(test(last)), last];
+        };
+        const go = async path => {
+          await page
+            .locator(`a[href="${path}"]`)
+            .first()
+            .evaluate(link => link.click());
+          await page.waitForURL(`${app}${path}`);
+        };
+        const back = async path => {
+          await page.goBack();
+          await page.waitForURL(`${app}${path}`);
+        };
+        const top = last => near(last?.at, 0);
+        const end = last => last && last.end > 200 && near(last.at, last.end);
+        const left = 90;
+        const kept = last => near(last?.at, left);
+
+        for (const [path, opens, opened] of [
+          ['/app', 'top', top],
+          ['/app/settings', 'top', top],
+          ['/app/account/security', 'top', top],
+          [ORDERS, 'end', end],
+        ]) {
+          const name = `${path} in ${type}`;
+          await open(page, app, path);
+          expect(`${name} opens at its ${opens}`, ...(await comes(opened)));
+          await place(left);
+          await page.waitForTimeout(100);
+          await go(path === '/app/settings' ? '/app' : '/app/settings');
+          await back(path);
+          expect(`Back returns to ${name}`, ...(await comes(kept)));
+          await page.reload();
+          expect(`a reload keeps ${name}`, ...(await comes(kept)));
+        }
+
+        // The chat read partway, opened again by its link.
+        await go('/app/settings');
+        await go(ORDERS);
+        expect(
+          `a link opens a chat at its end in ${type}`,
+          ...(await comes(end))
+        );
+
+        // A chat that has had a new message since it was read partway.
+        await place(left);
+        await page.waitForTimeout(100);
+        const box = page.locator('main textarea');
+        await box.fill('What else could go wrong?');
+        await box.press('Enter');
+        const sent = await comes(last => last?.at > left + 200);
+        expect(`a new message is followed in ${type}`, ...sent);
+        await page
+          .getByRole('button', { name: /^Stop/ })
+          .waitFor({ state: 'detached' });
+        const [, read] = await comes(last => last);
+        await go('/app/settings');
+        await back(ORDERS);
+        const again = await comes(last => near(last?.at, read.at));
+        expect(`Back returns to the new message in ${type}`, ...again);
+        await go('/app/settings');
+        await go(ORDERS);
+        expect(`and a link to the new end in ${type}`, ...(await comes(end)));
+
+        // A plain link to a section of a page inside the frame.
+        await go('/app/settings');
+        await comes(top);
+        await place(left);
+        await page.waitForTimeout(100);
+        await page
+          .locator('main a[href="#data"]')
+          .evaluate(link => link.click());
+        const section = await comes(last => last?.at > left + 100);
+        expect(`a section link goes there in ${type}`, ...section);
+        await page.goBack();
+        const from = await comes(kept);
+        expect(`Back returns to where it was followed in ${type}`, ...from);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({
@@ -385,7 +505,7 @@ export async function run({
         );
       };
       try {
-        await steps({ browser, app, expect });
+        await steps({ playwright, browser, app, expect });
       } catch (error) {
         expect('a step threw', false, { error: String(error) });
       }

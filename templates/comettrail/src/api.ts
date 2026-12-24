@@ -70,9 +70,14 @@ export const exchangeApi = {
     post<{ ok: true }>('/api/exchange/card/cashback', { symbol }),
   deposit: (move: DepositRequest) =>
     post<{ ok: true }>('/api/exchange/deposit', move),
+  /** Sends it, and gives back the account as it then stands. */
   withdraw: (move: WithdrawRequest) =>
-    post<{ ok: true }>('/api/exchange/withdraw', move),
-  apply: (application: { card: string; coin: string; name: string }) =>
-    post<{ reference: string }>('/api/exchange/apply', application),
+    post<ExchangeState>('/api/exchange/withdraw', move),
+  apply: (application: {
+    card: string;
+    coin: string;
+    name: string;
+    agreed: boolean;
+  }) => post<{ reference: string }>('/api/exchange/apply', application),
   reset: () => post<{ ok: true }>('/api/demo-data/reset'),
 };

@@ -4,6 +4,8 @@
 // demo's clock runs in the page, so here the page says what the price is.
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
+import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
+import { currentSession } from '../blocks/auth-kit/mocks/http.ts';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
@@ -11,6 +13,7 @@ import {
   dated,
   freeShares,
   isReached,
+  openedState,
   rewards,
   seedState,
   type KeptState,
@@ -28,7 +31,7 @@ import type { CardData, OrderRequest, WaitRequest } from '../api';
 // The key changes with what's kept: an account an older build saved, whose
 // trades had the days of an invented year, starts over on real ones.
 const store = () =>
-  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-4', seedState);
+  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-5', seedState);
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -358,13 +361,18 @@ export const brokerHandlers = [
     });
   }),
 
-  http.post('/api/broker/transfers', async ({ request }) => {
+  http.post('/api/broker/transfers', async ({ request, cookies }) => {
     const asked = await body<Transfer>(request);
     const amount = positive(asked.amount) ? round(asked.amount, 100) : 0;
     if (!amount) return fail(400, 'Give an amount over zero.');
     const way = asked.way === 'out' ? 'out' : 'in';
     if (way === 'in' && amount > 10000) {
       return fail(400, 'The most that moves in at once is $10,000.00.');
+    }
+    // Money leaves only once the session has confirmed who it is.
+    if (way === 'out') {
+      const asking = await requireFreshCheck(cookies);
+      if ('refused' in asking) return asking.refused;
     }
     return change(data => {
       const next = moved(data, { way, amount });
@@ -394,8 +402,40 @@ export const brokerHandlers = [
   ),
 
   http.get('/api/broker/tax', async () => {
-    const { trades, since } = await readAccount();
-    return json({ years: taxYears(trades, since) });
+    const { trades, since, hasPast } = await readAccount();
+    return json({ years: taxYears(trades, since, hasPast) });
+  }),
+
+  // Before there's a sign-in, as the site opens it. It replaces the account
+  // kept here, so not for somebody signed in to one.
+  http.post('/api/broker/open', async ({ request, cookies }) => {
+    if (await currentSession(cookies)) {
+      return fail(
+        409,
+        'You have an account already. Sign out to open another.'
+      );
+    }
+    const asked = await body<{
+      plan: string;
+      deposit: number;
+      rewardsBuy: string;
+    }>(request);
+    const plan = planOf(asked.plan);
+    const stock = stockOf(asked.rewardsBuy);
+    const { deposit } = asked;
+    if (!plan) return fail(400, "That isn't one of the plans.");
+    if (!stock) return fail(400, "That isn't listed here.");
+    if (deposit !== 0 && !(positive(deposit) && deposit <= 10000)) {
+      return fail(400, 'A first deposit is up to $10,000.00, or nothing.');
+    }
+    return change(() => ({
+      data: openedState({
+        plan: plan.id,
+        deposit: round(deposit, 100),
+        rewardsBuy: stock.symbol,
+      }),
+      made: ok,
+    }));
   }),
 
   http.post('/api/broker/plan', async ({ request }) => {
@@ -416,11 +456,12 @@ export const brokerHandlers = [
   }),
 
   http.get('/api/broker/card', async () => {
+    const state = await readAccount();
     const data: CardData = {
-      state: await readAccount(),
+      state,
       rate: CARD.rate,
-      spent: CARD.spent,
-      rewards: rewards(),
+      spent: state.hasPast ? CARD.spent : 0,
+      rewards: state.hasPast ? rewards() : [],
     };
     return json(data);
   }),

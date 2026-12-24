@@ -3,6 +3,7 @@
 import { http, HttpResponse } from 'msw/http';
 import { ALERTS, takes, type Notice, type Way } from '../data/alerts';
 import { EARLIER, MONTH, SPENT } from '../data/budgets';
+import { oneLine } from '../data/days';
 import { cents, isSent, type MoneyState } from '../data/moves';
 import type { Budget, PlansState } from '../data/plans';
 import { CATEGORIES, type CategoryId } from '../data/seed';
@@ -65,7 +66,7 @@ export function noticesOf(state: State, statement: string): Notice[] {
       icon: 'basket-shopping',
       color: 'info',
       text: 'Marrow & Vine Market charged $64.18 to Everyday ••0001.',
-      when: 'Today, 9:41',
+      when: oneLine('Today, 9:41 AM'),
     },
     {
       id: 'n2',

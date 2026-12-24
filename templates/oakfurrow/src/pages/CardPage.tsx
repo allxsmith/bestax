@@ -4,6 +4,7 @@ import {
   Box,
   Column,
   Columns,
+  Paragraph,
   RadioCard,
   Radios,
 } from '@allxsmith/bestax-bulma';
@@ -107,6 +108,11 @@ export function CardPage() {
             </Radios>
           </SectionBox>
           <SectionBox icon="receipt" title="Planted lately" flush pb="3">
+            {!rewards.length && (
+              <Paragraph px="5" textColor="grey">
+                No purchases yet, so nothing is planted.
+              </Paragraph>
+            )}
             {rewards.map(({ id, title, when, spent: cost, shares, symbol }) => (
               <PaymentRow
                 key={id}

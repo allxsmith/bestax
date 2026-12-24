@@ -14,6 +14,10 @@ and nothing you type leaves your browser.
   made of, and what its cost comes to in a year.
 - **Pricing:** three plans, how much room each has, and which one fits what you'd use.
 - **Card:** how a purchase buys a sliver of a share, a year of them, and the terms.
+- **Open an account:** a form in steps, from a name to a first deposit. It starts the demo over with
+  the account it opens, and it never asks for a number that opens a real one.
+  The card comes with the account,
+  and the sign-in is made in the name you gave.
 - **Portfolio:** what the shares are worth now and were worth over the last months, how they're
   split, what each cost, and your first watchlist.
 - **Stocks in the app:** every company and fund, or only the funds, or the ones you watch or hold.
@@ -25,6 +29,7 @@ and nothing you type leaves your browser.
 - **Activity:** the orders that wait for their price, how far each has to go, and every trade.
 - **Plan:** the one you're on, and what it has room for.
 - **Transfers:** demo dollars in and out, once, or in every month on a day you pick.
+  Money out asks for a fresh check that it's you.
 - **Tax documents:** three years of sales, dividends and card rewards, each saved as a CSV. None is
   a tax form, and each one says so.
 - **Your card:** freeze it, and pick what its rewards buy.

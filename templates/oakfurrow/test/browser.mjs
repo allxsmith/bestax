@@ -11,19 +11,35 @@
 /* global document, NodeFilter, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
-const PUBLIC = ['/', '/stocks', '/funds', '/pricing', '/card'];
-const SIGNED_IN = [
-  '/app',
-  '/app/stocks',
-  '/app/stocks/HRWG',
-  '/app/stocks/OFKL',
-  '/app/watchlists',
-  '/app/activity',
-  '/app/plan',
-  '/app/transfers',
-  '/app/tax',
-  '/app/card',
-];
+// The pages, each by its own heading. The page for an error has one too, so
+// any heading at all says nothing.
+const PUBLIC = {
+  '/': 'Invest in invented companies from a single demo dollar.',
+  '/stocks': 'Six companies that were never founded.',
+  '/funds': 'A basket of companies, bought as one.',
+  '/pricing': 'Trading is free. Pay only for more room around it.',
+  '/card': 'Buy a coffee. Plant a sliver of a share.',
+  '/apply': 'Open an account',
+};
+const SIGNED_IN = {
+  '/app': 'Portfolio',
+  '/app/stocks': 'Stocks',
+  '/app/stocks/HRWG': 'Harrowgate Robotics',
+  '/app/stocks/OFKL': 'Even Keel',
+  '/app/watchlists': 'Watchlists',
+  '/app/activity': 'Activity',
+  '/app/plan': 'Plan',
+  '/app/transfers': 'Transfers',
+  '/app/tax': 'Tax documents',
+  '/app/card': 'Card',
+};
+/** The ones a scenario opens that aren't in the lists above. */
+const OTHERS = {
+  '/app/account/security': 'Security',
+  '/sign-in': 'Sign in',
+  '/forgot-password': 'Reset your password',
+};
+const HEADINGS = { ...PUBLIC, ...SIGNED_IN, ...OTHERS };
 
 /** A page signed in as the demo's first account. */
 async function signedIn(browser, app, width = 1280) {
@@ -48,9 +64,16 @@ async function signedIn(browser, app, width = 1280) {
   return page;
 }
 
+/** Goes to a page and waits for it, and not for one it was sent on to. */
 async function open(page, app, path) {
   await page.goto(`${app}${path}`);
-  await page.locator('h1').first().waitFor();
+  const [, symbol] = path.match(/^\/app\/stocks\/(\w+)$/) ?? [];
+  const own = HEADINGS[path]
+    ? page.getByRole('heading', { level: 1, name: HEADINGS[path], exact: true })
+    : page.locator('.breadcrumb [aria-current="page"]', { hasText: symbol });
+  await own.first().waitFor();
+  const { pathname } = new URL(page.url());
+  if (pathname !== path) throw new Error(`${path} went to ${pathname}`);
 }
 
 /** Waits until `read` answers true, and says whether it did. */
@@ -70,6 +93,13 @@ const amount = page => page.getByRole('textbox', { name: /^Amount/ });
 const submit = (page, side) =>
   page.getByRole('button', { name: new RegExp(`^${side} HRWG$`) });
 
+/** The password of the account signed in, which the demo hands out. */
+const password = page =>
+  page.evaluate(async () => {
+    const { accounts } = await (await fetch('/api/demo/accounts')).json();
+    return accounts[0].password;
+  });
+
 /** Asks the mock to change something, and gives its answer. */
 const ask = (page, path, asked) =>
   page.evaluate(
@@ -86,23 +116,31 @@ const ask = (page, path, asked) =>
 
 const SCENARIOS = {
   async 'pages-fit-the-window'({ browser, app, expect }) {
+    const fits = async (page, path, width) => {
+      await open(page, app, path);
+      const [scroll, client] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.clientWidth,
+      ]);
+      expect(`${path} fits ${width}px`, scroll <= client);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll('.table-container')]
+          .filter(box => box.scrollWidth > box.clientWidth)
+          .map(box => box.querySelector('table').getAttribute('aria-label'))
+      );
+      expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
+    };
     for (const width of WIDTHS) {
-      const page = await signedIn(browser, app, width);
-      for (const path of [...PUBLIC, ...SIGNED_IN]) {
-        await open(page, app, path);
-        const [scroll, client] = await page.evaluate(() => [
-          document.documentElement.scrollWidth,
-          document.documentElement.clientWidth,
-        ]);
-        expect(`${path} fits ${width}px`, scroll <= client);
-        const cut = await page.evaluate(() =>
-          [...document.querySelectorAll('.table-container')]
-            .filter(box => box.scrollWidth > box.clientWidth)
-            .map(box => box.querySelector('table').getAttribute('aria-label'))
-        );
-        expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
-      }
-      await page.close();
+      // Signed out, since the application sends a customer to the app.
+      const visitor = await browser.newPage({
+        viewport: { width, height: 900 },
+      });
+      for (const path of Object.keys(PUBLIC)) await fits(visitor, path, width);
+      await visitor.close();
+      const customer = await signedIn(browser, app, width);
+      for (const path of ['/', ...Object.keys(SIGNED_IN)])
+        await fits(customer, path, width);
+      await customer.close();
     }
   },
 
@@ -588,11 +626,50 @@ const SCENARIOS = {
       'no more leaves than is free',
       (await account(page)).cash === after.cash
     );
-    const over = await ask(page, 'transfers', {
-      way: 'out',
-      amount: after.cash,
+    const out = most => ask(page, 'transfers', { way: 'out', amount: most });
+    const unasked = await out(10);
+    expect(
+      'nothing leaves without a fresh check',
+      unasked.status === 403 && unasked.error.code === 'step_up',
+      unasked
+    );
+    await amount.fill('40');
+    const move = page.getByRole('button', { name: 'Move $40.00 out' });
+    await move.click();
+    const dialog = page.getByRole('dialog', { name: "Confirm it's you" });
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    expect(
+      'and Cancel moves nothing',
+      (await account(page)).cash === after.cash
+    );
+    await move.click();
+    await dialog.getByLabel('Your password').fill('not-the-password');
+    const confirm = dialog.getByRole('button', {
+      name: 'Confirm with your password',
     });
-    expect('and the mock holds to that', over.status === 400, over);
+    await confirm.click();
+    await dialog.getByRole('alert').first().waitFor();
+    await dialog.getByLabel('Your password').fill(await password(page));
+    await confirm.click();
+    await page
+      .getByText(/^Moved \$40\.00 out to/)
+      .first()
+      .waitFor();
+    expect(
+      'the right password lets it go, once',
+      (await account(page)).cash === after.cash - 40
+    );
+    // The check covers the next few minutes.
+    await amount.fill('10');
+    await page.getByRole('button', { name: 'Move $10.00 out' }).click();
+    await page
+      .getByText(/^Moved \$10\.00 out to/)
+      .first()
+      .waitFor();
+    expect('and is not asked for twice', (await dialog.count()) === 0);
+    const over = await out(after.cash);
+    expect('the mock holds to what is free', over.status === 400, over);
   },
 
   async 'a-monthly-transfer-comes-due'({ browser, app, expect }) {
@@ -798,6 +875,179 @@ const SCENARIOS = {
       'a year that is over is final',
       (await page.getByText('Final', { exact: true }).count()) > 0
     );
+  },
+
+  async 'opening-an-account-starts-one'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+    });
+    const page = await context.newPage();
+    // A form left half filled, on the plan it starts on.
+    await open(page, app, '/apply');
+    await page.getByLabel('First name').fill('Wren');
+    await open(page, app, '/pricing');
+    await page.getByRole('link', { name: 'Start with Orchard' }).click();
+    const next = page.locator('form button[type="submit"]');
+    await next.click();
+    await page.getByText('2 things need a look').waitFor();
+    await page.getByLabel('First name').fill('Wren');
+    await page.getByLabel('Last name').fill('Tolliver');
+    await page.getByLabel('Email').fill('wren@example.com');
+    expect(
+      'the card prints the name as it is typed',
+      (await page.getByText('WREN TOLLIVER').count()) > 0
+    );
+    await next.click();
+    await page.getByRole('heading', { name: 'Pick a plan' }).waitFor();
+    expect(
+      "the pricing page's plan is picked already",
+      await page.getByRole('radio', { name: /^Orchard/ }).isChecked()
+    );
+    expect(
+      'and the address lets go of it',
+      !new URL(page.url()).search,
+      page.url()
+    );
+    await page.getByText(/^Grove, /).click();
+    await page.waitForTimeout(300);
+    expect(
+      'so another plan stays picked',
+      await page.getByRole('radio', { name: /^Grove/ }).isChecked()
+    );
+    await page.getByText(/^Orchard, /).click();
+    await next.click();
+    await page.getByRole('heading', { name: 'Your first deposit' }).waitFor();
+    await page.getByText('$5,000', { exact: true }).click();
+    // A reload keeps what's answered so far, in this tab.
+    await page.reload();
+    await page.getByText('WREN TOLLIVER').first().waitFor();
+    await next.click();
+    await page
+      .getByRole('heading', { name: 'What should the card plant?' })
+      .waitFor();
+    await page.getByText('Harrowgate Robotics', { exact: true }).click();
+    await next.click();
+    await page.getByRole('button', { name: 'Open the account' }).click();
+    await page
+      .getByText('Agree to the terms to open the account')
+      .first()
+      .waitFor();
+    // Its left edge, clear of the link in its words.
+    await page
+      .locator('label', { hasText: 'I agree to the' })
+      .click({ position: { x: 8, y: 10 } });
+    await page.getByRole('button', { name: 'Open the account' }).click();
+    await page.getByText('Your demo account is open').waitFor();
+    // The sign-in is made with the name and email given already.
+    await page.getByRole('button', { name: 'Make a sign-in' }).click();
+    await page.waitForURL('**/sign-up/verify');
+    const code = await page.getByTestId('demo-code').first().textContent();
+    await page.getByLabel('Verification code').fill(code.trim());
+    await page.getByRole('button', { name: 'Verify email' }).click();
+    await page.waitForURL('**/sign-up/finish');
+    await page
+      .getByLabel('Password', { exact: true })
+      .fill('a-made-up-password');
+    await page.getByTestId('sign-up-password').click();
+    await page.waitForURL(url => url.pathname === '/app');
+    const inside = page;
+    await page.getByRole('button', { name: /Wren Tolliver/ }).waitFor();
+    const bell = page.getByRole('button', { name: 'Notifications' });
+    await bell.click();
+    await page.getByText(/^Nothing yet\./).waitFor();
+    expect(
+      'the bell tells of no trade',
+      !(await page.getByText(/^(Bought|Sold) /).count())
+    );
+    await page.keyboard.press('Escape');
+    const state = await account(inside);
+    expect(
+      'the account is the one asked for',
+      state.plan === 'orchard' &&
+        state.cash === 5000 &&
+        state.rewardsBuy === 'HRWG' &&
+        !state.trades.length &&
+        !Object.keys(state.holdings).length,
+      state
+    );
+    // A new account has nothing in it, and no page trips over that.
+    for (const path of Object.keys(SIGNED_IN)) await open(inside, app, path);
+    const { years } = await inside.evaluate(async () =>
+      (await fetch('/api/broker/tax')).json()
+    );
+    expect(
+      'no tax year has anything in it, or was before the account',
+      years.length === 1 &&
+        years[0].isOpen &&
+        ['sales', 'dividends', 'rewards'].every(kind => !years[0][kind].length),
+      years
+    );
+    await open(inside, app, '/app/tax');
+    const papers = inside.getByRole('button', { name: /^Save / });
+    expect(
+      'so there is no file to save',
+      (await papers.count()) > 0 &&
+        (await papers.evaluateAll(all => all.every(one => one.disabled)))
+    );
+    const card = await inside.evaluate(async () =>
+      (await fetch('/api/broker/card')).json()
+    );
+    expect(
+      'the card has bought nothing',
+      card.spent === 0 && !card.rewards.length,
+      card
+    );
+    await open(inside, app, '/app/card');
+    expect(
+      'and has its owner on it',
+      (await inside.getByText('WREN TOLLIVER').count()) > 0
+    );
+    expect(
+      'the first list is empty, and nothing waits or repeats',
+      state.lists.length === 1 &&
+        !state.lists[0].symbols.length &&
+        !state.waiting.length &&
+        !state.monthly,
+      state
+    );
+    await context.close();
+  },
+
+  async 'an-open-account-is-not-replaced'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+    });
+    const page = await signedIn(context, app);
+    await open(page, app, '/app');
+    const before = await account(page);
+    await open(page, app, '/pricing');
+    expect(
+      'a customer is not offered a new account beside a plan',
+      (await page.getByRole('link', { name: /^Start with/ }).count()) === 0
+    );
+    await page.getByRole('link', { name: 'See Orchard in the app' }).click();
+    await page.waitForURL(/\/app\/plan$/);
+    await page.goto(`${app}/apply`);
+    await page.waitForURL(url => url.pathname === '/app');
+    const refused = await page.evaluate(async () => {
+      const answer = await fetch('/api/broker/open', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plan: 'sapling',
+          deposit: 0,
+          rewardsBuy: 'HRWG',
+        }),
+      });
+      return answer.status;
+    });
+    expect('a request to open one is refused', refused === 409, refused);
+    const after = await account(page);
+    expect(
+      'and the application sends them back to the one they have',
+      after.plan === before.plan && after.trades.length === before.trades.length
+    );
+    await context.close();
   },
 
   async 'the-clock-pauses'({ browser, app, expect }) {
@@ -1021,8 +1271,10 @@ const SCENARIOS = {
     const first = (await account(page)).trades.map(({ when }) => when);
     expect('their own is dated today', first[0] === 'Dec 23', first);
     await context.clock.setFixedTime(new Date('2027-01-13T17:00:00Z'));
-    await open(page, app, '/app/activity');
-    const { trades } = await account(page);
+    // The session ended long before, so they sign in again.
+    const later = await signedIn(context, app);
+    await open(later, app, '/app/activity');
+    const { trades } = await account(later);
     const own = trades.find(({ symbol }) => symbol === 'TZBT');
     expect('three weeks on, it keeps its date', own.when === 'Dec 23', own);
     expect(

@@ -156,7 +156,7 @@ export function PublicStocks() {
         title="Start with a dollar of any of them"
         text="Every account opens with demo dollars, and nothing you do costs a real one."
       >
-        <Button as={Link} to="/sign-up" color="primary" size="medium">
+        <Button as={Link} to="/apply" color="primary" size="medium">
           Open an account
         </Button>
         <Button as={Link} to="/funds" size="medium">

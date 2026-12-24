@@ -15,6 +15,7 @@ import {
   Strong,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { useSession } from '../blocks/auth-kit';
 import { Faq, type Question } from '../blocks/faq';
 import { Band, Eyebrow, SectionHead } from '../blocks/marketing-kit';
 import { CompareTable, PricingPlans } from '../blocks/pricing';
@@ -46,6 +47,8 @@ const QUESTIONS: Question[] = [
 
 /** The plans: what each has room for, and nothing the app doesn't hold to. */
 export function Pricing() {
+  // Someone with an account changes its plan in the app.
+  const session = useSession();
   return (
     <>
       <Section>
@@ -75,11 +78,17 @@ export function Pricing() {
           action={plan => (
             <Button
               as={Link}
-              to="/sign-up"
+              to={
+                session
+                  ? '/app/plan'
+                  : `/apply?plan=${PLANS.find(({ name }) => name === plan.name)?.id}`
+              }
               color={plan.popular ? 'white' : 'primary'}
               isFullwidth
             >
-              Open an account
+              {session
+                ? `See ${plan.name} in the app`
+                : `Start with ${plan.name}`}
             </Button>
           )}
         />
@@ -119,7 +128,7 @@ export function Pricing() {
         title="Start on Sapling"
         text="It costs nothing and it's enough to try everything."
       >
-        <Button as={Link} to="/sign-up" color="primary" size="medium">
+        <Button as={Link} to="/apply" color="primary" size="medium">
           Open an account
         </Button>
       </ClosingCall>
