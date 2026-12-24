@@ -115,8 +115,11 @@ const SCENARIOS = {
     await press(page, 'Add one and leave');
     await page.getByRole('link', { name: 'Back to the count' }).click();
     await ended(page, 1);
-    await page.locator('#rows li').first().waitFor();
-    expect('the change was made', await isFree(page));
+    const row = page.locator('#rows li').first();
+    await row.waitFor();
+    const made = await row.textContent();
+    expect('the change was made', /\b1\b/.test(made), made);
+    expect('and the button is free', await isFree(page));
     await press(page, 'Fail to load');
     await page.getByRole('heading', { name: 'It did not load' }).waitFor();
     await ended(page, 2);
