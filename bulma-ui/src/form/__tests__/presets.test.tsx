@@ -772,6 +772,16 @@ describe('Calendar presets', () => {
     expect(year('1750')).not.toBeNull();
   });
 
+  it('leaves a list that runs back to min where it is', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(june(1));
+    render(<Calendar {...FAR} min={new Date(1800, 0, 1)} />);
+    fireEvent.click(button('Founded'));
+    const year = (name: string) => screen.queryByRole('option', { name });
+    expect(year('1850')).toHaveAttribute('aria-selected', 'true');
+    expect(year('2124')).not.toBeNull();
+  });
+
   it('disables half a range, since onChange promises both ends', () => {
     const onChange = vi.fn();
     render(

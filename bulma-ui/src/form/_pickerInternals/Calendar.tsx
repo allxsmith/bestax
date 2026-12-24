@@ -365,13 +365,14 @@ const MONTH_YEAR: Intl.DateTimeFormatOptions = {
   month: 'long',
 };
 
+/** How many years the year list runs either way where no bound ends it. */
+const YEARS_EACH_WAY = 100;
+
 /**
  * The heading with no locale, in plain digits like the calendar's other
  * numbers then, rather than the runtime's, which a server and a browser can
  * disagree on.
  */
-/** How many years the year list runs either way where no bound ends it. */
-const YEARS_EACH_WAY = 100;
 const MONTH_YEAR_PLAIN: Intl.DateTimeFormatOptions = {
   ...MONTH_YEAR,
   numberingSystem: 'latn',
@@ -1380,15 +1381,8 @@ export const Calendar: React.FC<CalendarProps> = ({
   // As the selection surface the year list is where focus moves, so its
   // window stays centred on the year focused at mount: re-centring on every
   // move would reflow the list under the keyboard. A pick made beside the
-  // calendar centres it again where the year falls outside it.
+  // calendar centres it again, below, where the list doesn't hold the year.
   const [centreYear, setCentreYear] = useState(focusedYear);
-  const [centredPicks, setCentredPicks] = useState(outsidePicks);
-  if (centredPicks !== outsidePicks) {
-    setCentredPicks(outsidePicks);
-    if (Math.abs(focusedYear - centreYear) > YEARS_EACH_WAY) {
-      setCentreYear(focusedYear);
-    }
-  }
   const windowYear = isYearGranularity ? centreYear : shownYear;
 
   const yearList = useMemo<number[]>(() => {
@@ -1403,6 +1397,11 @@ export const Calendar: React.FC<CalendarProps> = ({
     for (let y = start; y <= end; y++) out.push(y);
     return out;
   }, [windowYear, minProp, min, max, yearsRange]);
+  const [centredPicks, setCentredPicks] = useState(outsidePicks);
+  if (centredPicks !== outsidePicks) {
+    setCentredPicks(outsidePicks);
+    if (!yearList.includes(focusedYear)) setCentreYear(focusedYear);
+  }
 
   // Only the selection surface disables years; as navigation every listed
   // year can be visited.
