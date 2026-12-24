@@ -15,6 +15,13 @@ let open: Date[] = [];
 let today = '';
 let at = new Date();
 
+const isOpen = (day: Date) =>
+  ![0, 6].includes(day.getDay()) && !CLOSED.includes(write(day));
+
+/** A day as a date to keep: "2026-12-18". */
+const keep = (day: Date) =>
+  `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
+
 /** The last `count` days the market opened, the latest first. */
 function lastOpen(count: number): Date[] {
   const now = new Date();
@@ -26,9 +33,7 @@ function lastOpen(count: number): Date[] {
     at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
   }
   while (open.length < count) {
-    if (![0, 6].includes(at.getDay()) && !CLOSED.includes(write(at))) {
-      open.push(new Date(at));
-    }
+    if (isOpen(at)) open.push(new Date(at));
     at.setDate(at.getDate() - 1);
   }
   return open.slice(0, count);
@@ -42,9 +47,41 @@ export const marketDays = (count: number): string[] =>
 export const daysBack = (back: number): string => marketDays(back + 1)[0];
 
 /** The same day as a date to keep: "2026-12-18". */
-export function dateBack(back: number): string {
-  const day = lastOpen(back + 1)[back];
-  return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
+export const dateBack = (back: number): string =>
+  keep(lastOpen(back + 1)[back]);
+
+/**
+ * The year of the market's latest day. A trade made while it's shut is dated
+ * by that day, so an old year stays this one until the market opens in the new.
+ */
+export const marketYear = () => Number(dateBack(0).slice(0, 4));
+
+/** Today, open or not, as a date to keep. */
+export const todaysDate = () => keep(new Date());
+
+/**
+ * The next `day` of a month after `after`, today when it's left out, or the
+ * first day the market opens from there.
+ */
+export function nextOn(day: number, after = todaysDate()): string {
+  const [year, month] = after.split('-').map(Number);
+  for (let ahead = 0; ; ahead++) {
+    const date = new Date(year, month - 1 + ahead, day, 12);
+    while (!isOpen(date)) date.setDate(date.getDate() + 1);
+    if (keep(date) > after) return keep(date);
+  }
+}
+
+/** The last `count` dates `day` of a month came to, as `nextOn` counts it. */
+export function lastOn(day: number, count: number): string[] {
+  const [year, month] = todaysDate().split('-').map(Number);
+  const dates: string[] = [];
+  for (let back = 0; dates.length < count; back++) {
+    const date = new Date(year, month - 1 - back, day, 12);
+    while (!isOpen(date)) date.setDate(date.getDate() + 1);
+    if (keep(date) <= todaysDate()) dates.push(keep(date));
+  }
+  return dates;
 }
 
 /** A kept date as a page writes it, with its year once that's in doubt. */

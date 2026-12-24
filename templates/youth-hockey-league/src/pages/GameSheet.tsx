@@ -11,7 +11,6 @@ import {
   Span,
   Strong,
   Table,
-  Tag,
   Tbody,
   Td,
   Th,
@@ -20,6 +19,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { ColumnHead } from '../blocks/standings';
 import { ChartPanel } from '../blocks/chart-panel';
 import { TeamMark } from '../blocks/league-kit';
@@ -116,9 +116,9 @@ export function GameSheet() {
           homeNote={note(sheet.home, 'Home')}
           awayNote={note(sheet.away, 'Visitors')}
           status={
-            <Tag color={sheet.overtime ? 'danger' : undefined} isLight>
+            <PaleTag color={sheet.overtime ? 'danger' : undefined}>
               {status}
-            </Tag>
+            </PaleTag>
           }
           facts={[
             { icon: 'calendar', text: `${longDay(game.date)}, ${game.time}` },
@@ -194,16 +194,15 @@ export function GameSheet() {
                                 , {townOf(goal.team).nick}
                               </Span>
                               {goal.tag && (
-                                <Tag
+                                <PaleTag
                                   color={
                                     goal.tag === 'Game winner'
                                       ? 'success'
                                       : 'info'
                                   }
-                                  isLight
                                 >
                                   {goal.tag}
-                                </Tag>
+                                </PaleTag>
                               )}
                             </Flex>
                             <Paragraph textSize="7" textColor="grey">

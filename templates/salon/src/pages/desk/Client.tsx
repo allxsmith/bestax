@@ -16,6 +16,7 @@ import {
   TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../../blocks/pale-tones';
 import { Heading, Line } from '../../composites/Parts';
 import { useDraft } from '../../composites/useDraft';
 import { LOOK } from '../../composites/looks';
@@ -67,6 +68,7 @@ export function Client() {
               <ul className="salon-rows">
                 {coming.map(visit => {
                   const look = LOOK[visit.status];
+                  const Look = look.color ? PaleTag : Tag;
                   return (
                     <li key={visit.id}>
                       <Flex alignItems="center" flexWrap="wrap" gap="3" py="3">
@@ -79,10 +81,10 @@ export function Client() {
                             {personOf(visit.who).first}
                           </Span>
                         </Block>
-                        <Tag color={look.color} isLight={Boolean(look.color)}>
+                        <Look color={look.color}>
                           <Icon name={look.icon} size="small" />
                           <span>{look.word}</span>
-                        </Tag>
+                        </Look>
                         <Button
                           as={RouterLink}
                           to={

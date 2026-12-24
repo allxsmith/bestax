@@ -287,6 +287,7 @@ export const SCSS_SOURCES = {
   FormField: [],
   FormFile: [],
   FormInput: [],
+  FormMultiDateInput: [],
   FormNumberinput: [],
   FormPasswordInput: [],
   FormPinInput: [],

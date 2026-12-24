@@ -212,6 +212,28 @@ Like the other form inputs, `MultiDateInput` renders its own `Field` and `Contro
 
 Inside a `Control`, `MultiDateInput` renders no `Control` of its own, so the props it would hand one, such as `isLoading`, the icon props, `controlSize` and `controlClassName`, do nothing there and warn in development. Put them on your `Control` instead.
 
+### With bestax-forms
+
+[`FormMultiDateInput`](../../forms/formmultidateinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function TimeOffForm() {
+  const schema = z.object({
+    days: z.array(z.date()).min(1, 'Pick at least one day'),
+  });
+  const form = useForm({ schema, defaultValues: { days: [] } });
+
+  return (
+    <Form form={form} aria-label="Time off" onSubmit={() => {}}>
+      <FormMultiDateInput name="days" label="Days off" />
+      <FormSubmit>Request</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Keyboard Navigation

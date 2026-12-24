@@ -17,6 +17,8 @@ import { SiteLayout } from './SiteLayout.tsx';
 import { CardPage, cardLoader } from './pages/CardPage.tsx';
 import { PlanPage, planLoader } from './pages/PlanPage.tsx';
 import { Pricing } from './pages/Pricing.tsx';
+import { TaxDocuments, taxLoader } from './pages/TaxDocuments.tsx';
+import { Transfers, transfersLoader } from './pages/Transfers.tsx';
 import { Watchlists, watchlistsLoader } from './pages/Watchlists.tsx';
 import { Activity, activityLoader } from './pages/Activity.tsx';
 import { Funds } from './pages/Funds.tsx';
@@ -116,6 +118,18 @@ export function createAppRouter() {
               Component: Watchlists,
               loader: watchlistsLoader,
               ...page('Watchlists', 'App'),
+            },
+            {
+              path: 'transfers',
+              Component: Transfers,
+              loader: transfersLoader,
+              ...page('Transfers', 'App'),
+            },
+            {
+              path: 'tax',
+              Component: TaxDocuments,
+              loader: taxLoader,
+              ...page('Tax documents', 'App'),
             },
             {
               path: 'plan',

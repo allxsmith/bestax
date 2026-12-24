@@ -3,12 +3,14 @@
 // real backend does.
 import { get, post } from './blocks/auth-kit';
 import type { PlanId } from './data/plans';
+import type { TaxYear } from './data/tax';
 import type {
   BrokerState,
   Holding,
   Reward,
   Side,
   Trade,
+  Transfer,
   WaitingOrder,
   Watchlist,
 } from './data/seed';
@@ -64,6 +66,13 @@ export const brokerApi = {
     post<{ ok: true }>('/api/broker/lists/rename', { id, name }),
   deleteList: (id: string) =>
     post<{ ok: true }>('/api/broker/lists/delete', { id }),
+  move: (transfer: Pick<Transfer, 'way' | 'amount'>) =>
+    post<{ ok: true }>('/api/broker/transfers', transfer),
+  /** Sets the transfer that moves in each month, in place of any there is. */
+  moveMonthly: (monthly: { amount: number; day: number }) =>
+    post<{ ok: true }>('/api/broker/transfers/monthly', monthly),
+  stopMonthly: () => post<{ ok: true }>('/api/broker/transfers/stop'),
+  tax: () => get<{ years: TaxYear[] }>('/api/broker/tax'),
   setPlan: (plan: PlanId) => post<{ ok: true }>('/api/broker/plan', { plan }),
   freeze: (frozen: boolean) =>
     post<{ ok: true }>('/api/broker/card/freeze', { frozen }),

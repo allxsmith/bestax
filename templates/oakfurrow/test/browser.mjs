@@ -20,6 +20,8 @@ const SIGNED_IN = [
   '/app/watchlists',
   '/app/activity',
   '/app/plan',
+  '/app/transfers',
+  '/app/tax',
   '/app/card',
 ];
 
@@ -558,6 +560,243 @@ const SCENARIOS = {
     expect(
       'and the page says so',
       await page.getByRole('button', { name: 'New list' }).isDisabled()
+    );
+  },
+
+  async 'dollars-move-in-and-out'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/transfers');
+    const { cash } = await account(page);
+    const amount = page.getByLabel('Amount', { exact: true });
+    await amount.fill('250.5');
+    await page.getByRole('button', { name: 'Move $250.50 in' }).click();
+    await page
+      .getByText(/^Moved \$250\.50 in from/)
+      .first()
+      .waitFor();
+    const after = await account(page);
+    expect('money in is there to invest', after.cash === cash + 250.5, after);
+    await page.getByRole('radio', { name: 'Money out' }).click();
+    // What waiting orders set aside can't leave.
+    await amount.fill(String(after.cash));
+    await page.getByRole('button', { name: /^Move .* out$/ }).click();
+    await page
+      .getByText(/^The most you can move out is/)
+      .first()
+      .waitFor();
+    expect(
+      'no more leaves than is free',
+      (await account(page)).cash === after.cash
+    );
+    const over = await ask(page, 'transfers', {
+      way: 'out',
+      amount: after.cash,
+    });
+    expect('and the mock holds to that', over.status === 400, over);
+  },
+
+  async 'a-monthly-transfer-comes-due'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      locale: 'en-US',
+      timezoneId: 'America/New_York',
+    });
+    await context.clock.setFixedTime(new Date('2026-12-24T15:00:00Z'));
+    const page = await signedIn(context, app);
+    await open(page, app, '/app/transfers');
+    // The 1st is a holiday and then a weekend, so the 4th.
+    await page.getByText('Every month', { exact: true }).first().click();
+    await page.getByLabel('On day').selectOption('1');
+    await page.getByLabel('Amount', { exact: true }).fill('75');
+    await page.getByRole('button', { name: 'Move it every month' }).click();
+    await page.getByText('Next on Jan 4', { exact: true }).waitFor();
+    const { cash, transfers } = await account(page);
+    // Weeks later, past two of them.
+    await context.clock.setFixedTime(new Date('2027-02-02T15:00:00Z'));
+    const later = await signedIn(context, app);
+    await open(later, app, '/app/transfers');
+    const after = await account(later);
+    expect(
+      'each month that came due moved once',
+      after.cash === cash + 150 &&
+        after.transfers.length === transfers.length + 2,
+      { was: cash, now: after.cash }
+    );
+    expect(
+      'on the day the market opened',
+      after.transfers.some(
+        ({ amount, date }) => amount === 75 && date === '2027-01-04'
+      ),
+      after.transfers.slice(0, 3)
+    );
+    await later
+      .getByRole('button', { name: 'Stop the monthly transfer' })
+      .click();
+    await later.getByText('Nothing moves on its own.').waitFor();
+    expect('and it stops', (await account(later)).monthly === null);
+    await context.close();
+  },
+
+  async 'a-monthly-day-on-a-weekend-moves-on'({ browser, app, expect }) {
+    const context = await browser.newContext({ locale: 'en-US' });
+    // The next 5th, of June 2027, is a Saturday.
+    await context.clock.setFixedTime(new Date('2027-05-10T17:00:00Z'));
+    const page = await signedIn(context, app);
+    await open(page, app, '/app/transfers');
+    await page.getByText('Next on Jun 7', { exact: true }).waitFor();
+    await page.getByRole('radio', { name: 'Every month' }).click();
+    const form = page.locator('form');
+    expect(
+      'the form says so, and gives the same day',
+      /First one\s*Jun 7/.test(await form.innerText()) &&
+        (await form.getByText(/next day the market is open/).count()) === 1 &&
+        (await form.getByText(/lands at once/).count()) === 0,
+      await form.innerText()
+    );
+    await amount(page).fill('75');
+    await page.getByRole('button', { name: 'Move it every month' }).click();
+    expect(
+      'and so does what comes of it',
+      await settles(async () => {
+        const { monthly } = await account(page);
+        return monthly.amount === 75 && monthly.next === '2027-06-07';
+      })
+    );
+    await context.close();
+  },
+
+  async 'a-transfer-due-lands-before-it-stops'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      locale: 'en-US',
+      timezoneId: 'America/New_York',
+    });
+    await context.clock.setFixedTime(new Date('2027-01-05T04:59:00Z'));
+    const page = await signedIn(context, app);
+    await open(page, app, '/app/transfers');
+    const { cash, transfers, monthly } = await account(page);
+    expect(
+      'the ones before it were on the day it is set for',
+      transfers
+        .filter(({ isMonthly }) => isMonthly)
+        .map(({ date }) => date)
+        .join() === '2026-12-07,2026-11-05',
+      transfers
+    );
+    expect('and the next is too', monthly.next === '2027-01-05', monthly);
+    // The page is still open on the day it's due.
+    await context.clock.setFixedTime(new Date('2027-01-05T05:01:00Z'));
+    await page
+      .getByRole('button', { name: 'Stop the monthly transfer' })
+      .click();
+    await page.getByText('Nothing moves on its own.').waitFor();
+    const after = await account(page);
+    expect('it moved, and then stopped', after.cash === cash + 250, after.cash);
+    await context.close();
+  },
+
+  async 'a-year-that-is-over-stays-as-it-was'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      locale: 'en-US',
+      timezoneId: 'America/New_York',
+    });
+    const years = page =>
+      page.evaluate(async () =>
+        (await (await fetch('/api/broker/tax')).json()).years.map(
+          ({ year, isOpen, ...rest }) => ({ year, isOpen, rest })
+        )
+      );
+    await context.clock.setFixedTime(new Date('2026-12-31T17:00:00Z'));
+    const page = await signedIn(context, app);
+    const [was] = await years(page);
+    expect('2026 is this year', was.year === 2026 && was.isOpen, was);
+    expect('and has a sale', was.rest.sales.length === 1, was.rest.sales);
+    const sell = page =>
+      ask(page, 'trades', {
+        symbol: 'HRWG',
+        side: 'sell',
+        shares: 1,
+        price: 200,
+      });
+    // New Year's Day, when the market is shut: a sale is dated by its last
+    // day, so that year is still open.
+    await context.clock.setFixedTime(new Date('2027-01-01T17:00:00Z'));
+    const shut = await signedIn(context, app);
+    await sell(shut);
+    const [kept] = await years(shut);
+    expect(
+      'a sale over New Year counts for the year still open',
+      kept.year === 2026 && kept.isOpen && kept.rest.sales.length === 2,
+      kept
+    );
+    await shut.close();
+    // The market's first day of 2027, and then deep into January.
+    for (const day of ['2027-01-04', '2027-01-29']) {
+      await context.clock.setFixedTime(new Date(`${day}T17:00:00Z`));
+      const later = await signedIn(context, app);
+      await sell(later);
+      const [now, last] = await years(later);
+      expect(
+        `on ${day} it is 2027, which has the sales`,
+        now.year === 2027 && now.isOpen && now.rest.sales.length > 0,
+        now
+      );
+      expect(
+        `and 2026 is as it was, on ${day}`,
+        !last.isOpen && JSON.stringify(last.rest) === JSON.stringify(kept.rest),
+        { was: kept.rest, last: last.rest }
+      );
+      await later.close();
+    }
+    await context.close();
+  },
+
+  async 'tax-documents-add-up'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/HRWG');
+    // Half of what's held, so half of what it cost.
+    const { holdings, trades } = await account(page);
+    await ask(page, 'trades', {
+      symbol: 'HRWG',
+      side: 'sell',
+      shares: holdings.HRWG.shares / 2,
+      price: 200,
+    });
+    const [sale] = (await account(page)).trades;
+    expect(
+      'a sale keeps what its shares had cost',
+      Math.abs(sale.cost - holdings.HRWG.cost / 2) < 0.011,
+      sale
+    );
+    await open(page, app, '/app/tax');
+    const saved = page.waitForEvent('download');
+    await page
+      .getByRole('button', { name: /^Save Sales and what they cost/ })
+      .click();
+    const file = await saved;
+    const chunks = [];
+    for await (const chunk of await file.createReadStream()) chunks.push(chunk);
+    const text = Buffer.concat(chunks).toString();
+    expect(
+      'the file has the sale, and says it is no tax form',
+      text.includes(',HRWG,') && text.includes('Not a tax form.'),
+      text
+    );
+    expect(
+      'nothing in it is in the future',
+      [...text.matchAll(/^(\d{4}-\d\d-\d\d),/gm)].every(
+        ([, date]) => date <= sale.date
+      ),
+      text
+    );
+    expect('the seed had its trades', trades.length === 5);
+    const year = Number(sale.date.slice(0, 4));
+    await page.getByText(String(year - 1), { exact: true }).click();
+    await page
+      .getByText(`Documents for ${year - 1}`)
+      .first()
+      .waitFor();
+    expect(
+      'a year that is over is final',
+      (await page.getByText('Final', { exact: true }).count()) > 0
     );
   },
 

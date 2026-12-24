@@ -51,7 +51,7 @@
         { "name": "react-hook-form", "range": "^7.88.0" }
       ],
       "needs": [
-        { "name": "@allxsmith/bestax-bulma", "range": "^5.94.0" },
+        { "name": "@allxsmith/bestax-bulma", "range": "^5.95.0" },
         { "name": "react", "range": "^18.0.0 || ^19.0.0" },
         { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
       ]
@@ -250,6 +250,7 @@
         "FormField",
         "FormFile",
         "FormInput",
+        "FormMultiDateInput",
         "FormNumberinput",
         "FormPasswordInput",
         "FormPinInput",
@@ -1342,6 +1343,18 @@
       "exampleCount": 7
     },
     {
+      "name": "FormMultiDateInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormMultiDateInput` component is a `MultiDateInput` bound to a field of a form: the form holds the picked dates as an array, earliest first, and the…",
+      "slug": "forms/formmultidateinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormMultiDateInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 57,
+      "exampleCount": 3
+    },
+    {
       "name": "FormNumberinput",
       "kind": "component",
       "category": "forms",
@@ -1843,7 +1856,7 @@
       "import": "import { MultiDateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 55,
-      "exampleCount": 10
+      "exampleCount": 11
     },
     {
       "name": "Navbar",
