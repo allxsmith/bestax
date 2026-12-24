@@ -651,7 +651,6 @@ const lists = (
       render: props => <List {...props} />,
       change: { shape: 'value', drive: pickDays(22), to: days(15, 20, 22) },
       clear: { drive: pickDays(15, 20), to: [] },
-      known: { reset: gap(2920) },
     },
     {
       ...shared,
@@ -663,7 +662,7 @@ const lists = (
         to: days(15, 20, 22),
       },
       clear: { drive: pickInlineDays(15, 20), to: [] },
-      known: { ref: gap(2949), reset: gap(2920) },
+      known: { ref: gap(2949) },
     },
   ];
 };
