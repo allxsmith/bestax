@@ -85,29 +85,36 @@ export function StatBody({
   trendLabel = 'Trend',
 }: StatBodyProps) {
   const { fullScreen } = usePanel();
-  // In the figure's characters: its unit is written about half as large.
+  // In the figure's characters: its unit is written half as large.
   const length =
     typeof value === 'string' || typeof value === 'number'
       ? String(value).length + (unit ? (unit.length + 1) / 2 : 0)
       : 0;
+  const fits = length > 0 && !fullScreen;
   return (
     <Flex flexDirection="column" flexGrow="1">
       <Block mb="0" style={{ containerType: 'inline-size' }}>
         <Paragraph
-          textSize={fullScreen ? '1' : length > 0 ? undefined : '3'}
+          textSize={fullScreen ? '1' : fits ? undefined : '3'}
           textWeight="semibold"
           textColor={tone}
           mb="0"
           // Size 3, or as large as the tile has room for: a figure can't wrap.
           style={
-            length > 0 && !fullScreen
+            fits
               ? { fontSize: `min(var(--bulma-size-3), ${155 / length}cqi)` }
               : undefined
           }
         >
           {value}
           {unit && (
-            <Span textSize="6" textWeight="normal" textColor="grey" ml="1">
+            <Span
+              textSize={fits ? undefined : '6'}
+              textWeight="normal"
+              textColor="grey"
+              ml="1"
+              style={fits ? { fontSize: '0.5em' } : undefined}
+            >
               {unit}
             </Span>
           )}

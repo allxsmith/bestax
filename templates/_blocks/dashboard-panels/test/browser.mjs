@@ -283,21 +283,25 @@ export async function run({
       );
       await axes(page, record);
       // The tiles share a line at 1024 px, where each is narrower than on a phone.
-      for (const width of [1024, 390]) {
+      // The layout can also be edited to a narrower one, as the last is.
+      for (const [width, tile] of [[1024], [390], [390, 130]]) {
         await page.setViewportSize({ width, height: 844 });
-        const [figure, room] = await page.locator('#sent').evaluate(node => {
-          const line = [...node.querySelectorAll('p')].find(({ textContent }) =>
-            textContent.startsWith('21,204,881')
-          );
-          const words = document.createRange();
-          words.selectNodeContents(line);
-          return [
-            words.getBoundingClientRect().right,
-            line.getBoundingClientRect().right,
-          ];
-        });
+        const [figure, room] = await page
+          .locator('#sent')
+          .evaluate((node, px) => {
+            if (px) node.style.width = `${px}px`;
+            const line = [...node.querySelectorAll('p')].find(
+              ({ textContent }) => textContent.startsWith('21,204,881')
+            );
+            const words = document.createRange();
+            words.selectNodeContents(line);
+            return [
+              words.getBoundingClientRect().right,
+              line.getBoundingClientRect().right,
+            ];
+          }, tile);
         record(
-          `a long figure and its unit fit their tile at ${width} px`,
+          `a long figure and its unit fit ${tile ? `a ${tile} px tile` : `their tile at ${width} px`}`,
           figure <= room + 1,
           `${figure} in ${room}`
         );
