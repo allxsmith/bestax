@@ -1,3 +1,24 @@
+## [1.21.8](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.7...bestax-mcp@1.21.8) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** compare a Taginput's tags through their nested values on a reset ([4a77544](https://github.com/allxsmith/bestax/commit/4a77544b496d68261e6d3a81898696ce6c77678c))
+* **bulma-ui:** count two Dates at one moment as the same tag value on a reset ([8cee5a0](https://github.com/allxsmith/bestax/commit/8cee5a0d788e4729dbf9b423eca5d832cb757fec))
+* **bulma-ui:** forget a typed day when the form resets ([911a551](https://github.com/allxsmith/bestax/commit/911a551a025e0b0f21b4790092bb34811e681581)), closes [#3094](https://github.com/allxsmith/bestax/issues/3094)
+* **bulma-ui:** keep a held key and a clock's time out of picking several dates ([abd76dc](https://github.com/allxsmith/bestax/commit/abd76dcabdd19236796afc3a3abc7d01f3651d74))
+* **bulma-ui:** keep a leap day typed before its year in the date pickers ([94ad301](https://github.com/allxsmith/bestax/commit/94ad30157db77019c0c108fbee764460dfa28d50)), closes [#3094](https://github.com/allxsmith/bestax/issues/3094)
+* **bulma-ui:** let MultiDateInput pick today with a min of now ([9fd352b](https://github.com/allxsmith/bestax/commit/9fd352b1a953ddeb4e515d01efe4a5f1422fdea8))
+* **bulma-ui:** put a control that keeps its own value back on a form reset ([bd05707](https://github.com/allxsmith/bestax/commit/bd0570715a594041ec13660c066248f59566d600)), closes [#2920](https://github.com/allxsmith/bestax/issues/2920)
+* **bulma-ui:** put a TimeRangeInput back on a form reset ([5191d4a](https://github.com/allxsmith/bestax/commit/5191d4ac7f54a62c86812501d110bd03661c96ac))
+* **bulma-ui:** tighten what a form reset drops, compares and reports ([00340e0](https://github.com/allxsmith/bestax/commit/00340e01d09fb2febd3dbd3aa4c4f3a16373c7cb))
+
+
+### Features
+
+* **bulma-ui:** pick several dates with MultiDateInput and Calendar's multiple mode ([83c4e30](https://github.com/allxsmith/bestax/commit/83c4e30d07768c0d03510a89a2109f58315f316f))
+* **bulma-ui:** put a MultiDateInput back on a form reset ([b65a4ac](https://github.com/allxsmith/bestax/commit/b65a4ac7339c78809022ff176b2cb7438b4d3dc0))
+
 ## [1.21.7](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.6...bestax-mcp@1.21.7) (2026-12-24)
 
 

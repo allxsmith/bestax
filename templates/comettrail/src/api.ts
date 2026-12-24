@@ -15,6 +15,23 @@ export interface CardData {
   cashback: Cashback[];
 }
 
+export interface DepositRequest {
+  /** A coin's symbol, or DDLR. */
+  symbol: string;
+  /** Demo dollars to bring. A coin brings its own set amount. */
+  amount?: number;
+  /** The coin's price as the page shows it. */
+  price?: number;
+}
+
+export interface WithdrawRequest {
+  symbol: string;
+  amount: number;
+  to: string;
+  /** The coin's price as the page shows it. */
+  price: number;
+}
+
 export interface OrderRequest {
   symbol: string;
   side: Side;
@@ -39,5 +56,9 @@ export const exchangeApi = {
     post<{ ok: true }>('/api/exchange/card/freeze', { frozen }),
   cashbackIn: (symbol: string) =>
     post<{ ok: true }>('/api/exchange/card/cashback', { symbol }),
+  deposit: (move: DepositRequest) =>
+    post<{ ok: true }>('/api/exchange/deposit', move),
+  withdraw: (move: WithdrawRequest) =>
+    post<{ ok: true }>('/api/exchange/withdraw', move),
   reset: () => post<{ ok: true }>('/api/demo-data/reset'),
 };

@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Sextant",
+  "description": "A sextant over open water, its arm swung so the mirrors bring the sun down to the horizon, with a small sail far off.",
+  "scenes": ["scene-kit"]
+}

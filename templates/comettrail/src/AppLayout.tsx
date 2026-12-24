@@ -15,7 +15,7 @@ import { exchangeApi } from './api';
 import { AppBrand } from './composites/Brand';
 import { useFills } from './composites/useFills';
 import { COINS, writeCoins } from './data/coins';
-import { TODAY } from './data/seed';
+import { isToday, writeDate } from './data/days';
 
 // The signed-in frame: the app shell with the exchange's nav, its search
 // over coins and pages, the clock's switch, the bell, and the account.
@@ -48,6 +48,15 @@ export function AppLayout() {
           icon: 'right-left',
         },
         { to: '/app/orders', label: 'Orders', icon: 'list-check', count: open },
+      ],
+    },
+    {
+      label: 'Money',
+      items: [
+        { to: '/app/wallets', label: 'Wallets', icon: 'wallet' },
+        { to: '/app/deposit', label: 'Deposit', icon: 'arrow-down' },
+        { to: '/app/withdraw', label: 'Withdraw', icon: 'arrow-up' },
+        { to: '/app/history', label: 'History', icon: 'clock-rotate-left' },
       ],
     },
     {
@@ -116,8 +125,8 @@ export function AppLayout() {
                 icon: side === 'buy' ? 'arrow-down' : 'arrow-up',
                 color: side === 'buy' ? 'success' : 'info',
                 text: `${side === 'buy' ? 'Bought' : 'Sold'} ${writeCoins(amount)} ${symbol} at ${price} DDLR.`,
-                when,
-                unread: when === TODAY,
+                when: writeDate(when),
+                unread: isToday(when),
               }))}
           />
           <Block mb="0" displayMobile="none">

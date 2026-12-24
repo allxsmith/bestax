@@ -69,6 +69,9 @@ export const COINS: Coin[] = [
   },
 ];
 
+/** What the prices are in, as a wallet beside the coins'. */
+export const DOLLAR = { symbol: 'DDLR', name: 'Demo Dollar', hue: 222 };
+
 export const coinOf = (symbol: string | undefined) =>
   COINS.find(coin => coin.symbol === symbol);
 

@@ -23,6 +23,12 @@ network issues from.
   there is approved. A half-filled application waits in the tab.
 - **The bank's home:** balances over 30 or 90 days, the card, when it's used, budgets, the latest
   payments and what's due next.
+- **Checking** and **Savings:** what each holds, 90 days of its payments to search, filter and save
+  as a file, and the demo account numbers.
+- **Move money:** between the two accounts or to someone else, today or later, once or every month,
+  with a review before it's sent and a list of what's still to go. Someone new takes a fresh check
+  that it's you, and only an account number that starts `0000`.
+- **Pay bills:** six invented billers, on autopay or not, with the month's bills on a calendar.
 - **Cards:** freeze and unfreeze, spending limits, where the card works, a replacement, travel
   notices, and the virtual card's number, which shows after a fresh check that it's you and hides
   itself a minute later.
@@ -50,10 +56,11 @@ The sign-in page offers the demo's accounts.
 ## A real backend
 
 The app calls `/api/...` with `fetch`, through `src/api.ts`, and a mock answers in the browser:
-the auth kit's handlers for accounts and `src/mocks/handlers.ts` for the bank. To use a server,
+the auth kit's handlers for accounts, `src/mocks/handlers.ts` for the bank and `src/mocks/money.ts`
+for moving money. To use a server,
 answer the same paths there, check the session on each, and set `VITE_API_MOCK=off` in a `.env`
-file, which leaves the mock out of the build. The card number's path answers `step_up` until the
-session has confirmed it's its owner, as the auth kit's README, in `src/blocks/auth-kit/`,
+file, which leaves the mock out of the build. The paths for the card's number, a new payee
+and a new biller answer `step_up` until the session has confirmed it's its owner, as the auth kit's README, in `src/blocks/auth-kit/`,
 describes. A real card form is a payment provider's: don't turn this one into it.
 
 ## Images

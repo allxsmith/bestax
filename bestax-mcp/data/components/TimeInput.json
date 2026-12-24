@@ -389,7 +389,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Fired when the value changes.",
+          "description": "Fired when the value changes. Typing with a token `format` commits on each key, and in an empty field it starts from noon today: hours typed and left are a whole value, on the hour.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -879,6 +879,27 @@
               "required": false
             },
             {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
               "name": "hours",
               "type": "string",
               "default": null,
@@ -1091,7 +1112,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Fired when the value changes.",
+          "description": "Fired when the value changes. Typing with a token `format` commits on each key, and in an empty field it starts from noon today: hours typed and left are a whole value, on the hour.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1551,6 +1572,27 @@
               "type": "string",
               "default": null,
               "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
               "required": false
             },
             {

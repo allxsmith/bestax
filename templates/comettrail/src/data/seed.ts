@@ -1,9 +1,16 @@
 // What Comettrail's demo starts from: one invented customer's coins, orders
-// and card, on the demo's own "today", the last day of
-// the market-data block's invented year, where its charts end. What filled did
-// so at a price that day's chart shows: a new seed or price in coins.ts means
-// new ones here.
-export const TODAY = 'Dec 31';
+// and card, with their days counted back from the visitor's today. What
+// filled did so at a price that day's chart shows: a new seed or price in
+// coins.ts means new ones here.
+import { dateBack } from './days';
+import { DDLR, DEMO_BANK, otherWallet, type Move } from './moves';
+
+/**
+ * How many days back the seed puts something. The mock dates it again each
+ * time it reads the data, so it stays on the day of the chart its price came
+ * from, however long ago the demo was first opened.
+ */
+const ago = (back: number) => ({ back, when: dateBack(back) });
 
 export type Side = 'buy' | 'sell';
 
@@ -16,12 +23,18 @@ export interface Order {
   price: number;
   amount: number;
   status: 'open' | 'filled' | 'canceled';
+  /** The day it was placed, or filled: "2026-12-18". */
   when: string;
+  /** For one the seed made, how many days back that is. */
+  back?: number;
+  /** The moment, for one made here, so a day's own keep their order. */
+  at?: number;
 }
 
 export interface Cashback {
   id: string;
   title: string;
+  /** The day it was paid back: "2026-12-18". */
   when: string;
   spent: number;
   /** The coins it paid back, at the day's price. */
@@ -37,6 +50,8 @@ export interface ExchangeState {
   coins: Record<string, number>;
   /** The newest first. */
   orders: Order[];
+  /** What came in and what went out. */
+  moves: Move[];
   watched: string[];
   frozen: boolean;
   /** The coin the card pays back in. */
@@ -55,7 +70,7 @@ export const seedState = (): ExchangeState => ({
       price: 4.31,
       amount: 250,
       status: 'open',
-      when: TODAY,
+      ...ago(0),
     },
     {
       id: 'o5',
@@ -65,7 +80,7 @@ export const seedState = (): ExchangeState => ({
       price: 0.698,
       amount: 1500,
       status: 'open',
-      when: 'Dec 30',
+      ...ago(1),
     },
     {
       id: 'o4',
@@ -75,7 +90,7 @@ export const seedState = (): ExchangeState => ({
       price: 40.75,
       amount: 18,
       status: 'filled',
-      when: 'Dec 27',
+      ...ago(4),
     },
     {
       id: 'o3',
@@ -85,7 +100,7 @@ export const seedState = (): ExchangeState => ({
       price: 0.0378,
       amount: 9000,
       status: 'filled',
-      when: 'Dec 24',
+      ...ago(7),
     },
     {
       id: 'o2',
@@ -95,7 +110,7 @@ export const seedState = (): ExchangeState => ({
       price: 1190,
       amount: 0.5,
       status: 'canceled',
-      when: 'Dec 19',
+      ...ago(12),
     },
     {
       id: 'o1',
@@ -105,7 +120,92 @@ export const seedState = (): ExchangeState => ({
       price: 4.48,
       amount: 840,
       status: 'filled',
-      when: 'Dec 13',
+      ...ago(18),
+    },
+  ],
+  moves: [
+    {
+      id: 'm9',
+      kind: 'withdrawal',
+      symbol: DDLR,
+      amount: 250,
+      fee: 0,
+      worth: 250,
+      to: DEMO_BANK,
+      ...ago(2),
+    },
+    {
+      id: 'm8',
+      kind: 'deposit',
+      symbol: 'SRRL',
+      amount: 1200,
+      fee: 0,
+      worth: 760,
+      ...ago(6),
+    },
+    {
+      id: 'm7',
+      kind: 'withdrawal',
+      symbol: 'SLLT',
+      amount: 400,
+      fee: 1,
+      worth: 88,
+      to: otherWallet({ symbol: 'SLLT' }),
+      ...ago(10),
+    },
+    {
+      id: 'm6',
+      kind: 'deposit',
+      symbol: DDLR,
+      amount: 1500,
+      fee: 0,
+      worth: 1500,
+      ...ago(14),
+    },
+    {
+      id: 'm5',
+      kind: 'deposit',
+      symbol: 'FNNL',
+      amount: 1.25,
+      fee: 0,
+      worth: 1450,
+      ...ago(19),
+    },
+    {
+      id: 'm4',
+      kind: 'deposit',
+      symbol: DDLR,
+      amount: 6000,
+      fee: 0,
+      worth: 6000,
+      ...ago(20),
+    },
+    {
+      id: 'm3',
+      kind: 'deposit',
+      symbol: 'SRRL',
+      amount: 3000,
+      fee: 0,
+      worth: 1880,
+      ...ago(34),
+    },
+    {
+      id: 'm2',
+      kind: 'deposit',
+      symbol: 'PDLS',
+      amount: 9000,
+      fee: 0,
+      worth: 320,
+      ...ago(37),
+    },
+    {
+      id: 'm1',
+      kind: 'deposit',
+      symbol: 'SLLT',
+      amount: 400,
+      fee: 0,
+      worth: 90,
+      ...ago(41),
     },
   ],
   watched: ['BMTH', 'SRRL'],
@@ -115,11 +215,12 @@ export const seedState = (): ExchangeState => ({
 
 export const CARD = { last4: '0001', rate: 2, spent: 642.15 };
 
-export const CASHBACK: Cashback[] = [
+/** Dated each time it's asked for, so a page left open keeps up. */
+export const cashback = (): Cashback[] => [
   {
     id: 'c1',
     title: 'Marrow & Vine Market',
-    when: 'Dec 30',
+    when: dateBack(1),
     spent: 64.18,
     coins: 0.281,
     symbol: 'BMTH',
@@ -127,7 +228,7 @@ export const CASHBACK: Cashback[] = [
   {
     id: 'c2',
     title: 'Bellows Cinema',
-    when: 'Dec 28',
+    when: dateBack(3),
     spent: 28,
     coins: 0.124,
     symbol: 'BMTH',
@@ -135,7 +236,7 @@ export const CASHBACK: Cashback[] = [
   {
     id: 'c3',
     title: 'Tinplate Coffee',
-    when: 'Dec 26',
+    when: dateBack(5),
     spent: 5.4,
     coins: 0.0026,
     symbol: 'MPTL',
@@ -143,7 +244,7 @@ export const CASHBACK: Cashback[] = [
   {
     id: 'c4',
     title: 'Northwick Power & Light',
-    when: 'Dec 23',
+    when: dateBack(8),
     spent: 92.6,
     coins: 2.77,
     symbol: 'SRRL',

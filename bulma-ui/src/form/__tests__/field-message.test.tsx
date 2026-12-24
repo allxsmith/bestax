@@ -26,6 +26,7 @@ import { DateInput } from '../DateInput';
 import { TimeInput } from '../TimeInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { TimeRangeInput } from '../TimeRangeInput';
 import { ConfigProvider } from '../../helpers/Config';
 
@@ -206,6 +207,12 @@ const wrappers: Wrapper[] = [
     name: 'DateRangeInput',
     render: p => <DateRangeInput label="Field" mobileNative={false} {...p} />,
     target: () => screen.getByRole('group', { name: 'Field' }),
+  },
+  {
+    name: 'MultiDateInput',
+    render: p => <MultiDateInput label="Field" {...p} />,
+    target: () => screen.getByRole('combobox', { name: 'Field' }),
+    callerOnTarget: false,
   },
   {
     name: 'TimeRangeInput',

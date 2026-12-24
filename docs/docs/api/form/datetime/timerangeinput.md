@@ -246,6 +246,33 @@ Inside a `Control`, `TimeRangeInput` renders no `Control` of its own, so the pro
 
 ---
 
+### With bestax-forms
+
+[`FormTimeRangeInput`](../../forms/formtimerangeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the two times, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function HoursForm() {
+  const schema = z.object({
+    hours: z.tuple(
+      [z.date('Pick an opening time'), z.date('Pick a closing time')],
+      'Pick your hours'
+    ),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Shop" onSubmit={() => {}}>
+      <FormTimeRangeInput name="hours" label="Opening hours" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 ### On the inputs
@@ -425,6 +452,9 @@ function RangeFormDemo() {
   - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.
   - `rangeSeparator`: `string` — Range picking: shown between the start and end inputs.
   - `chooseDateRange`: `string` — Range picking: names the launcher and the popover.
+  - `chooseDates`: `string` — Picking several dates: names the launcher and the popover.
+  - `selectedDates`: `string` — Picking several dates: goes before how many are picked, which a screen reader hears after each pick, "Selected dates: 3".
+  - `dateSeparator`: `string` — Picking several dates: written between the dates in the field. Default `', '`.
   - `hours`: `string`
   - `minutes`: `string`
   - `seconds`: `string`
