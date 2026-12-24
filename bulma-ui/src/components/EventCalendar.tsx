@@ -372,7 +372,9 @@ export interface EventCalendarProps<
    * CSS length (`"30rem"`, `"60vh"`). Unset, the views are as tall as their
    * hours and the page scrolls. An all-day row that would leave the hours
    * less than half of the height scrolls away with them. The month view
-   * isn't affected.
+   * isn't affected. To lift the cap while the calendar is on show, as on a
+   * phone, pass `"none"`: going between a height and unset builds the view
+   * again, and focus in it is lost.
    */
   maxHeight?: number | string;
   /**

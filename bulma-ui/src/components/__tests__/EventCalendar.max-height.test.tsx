@@ -182,6 +182,19 @@ describe('EventCalendar maxHeight and scrollToTime', () => {
       expect(time(container)).not.toHaveAttribute('aria-label');
     });
 
+    it('keeps focus as the cap is lifted with "none" and comes back', () => {
+      const view = render(calendar({ maxHeight: 300 }));
+      const el = time(view.container);
+      act(() => tabStop(view.container).focus());
+      const slot = document.activeElement;
+      for (const maxHeight of ['none', 300]) {
+        view.rerender(calendar({ maxHeight }));
+        expect(time(view.container)).toBe(el);
+        expect(document.activeElement).toBe(slot);
+        expect(slot).toHaveAttribute('role', 'gridcell');
+      }
+    });
+
     it('is busy while the events load', () => {
       const { container } = render(calendar({ maxHeight: 300, loading: true }));
       expect(time(container)).toHaveAttribute('aria-busy', 'true');
