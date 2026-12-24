@@ -253,7 +253,7 @@ export function stepRows(orders: number): StepRow[] {
     .reverse()
     .map(({ step, on }) => {
       const reached = Math.round(next / on);
-      const row = { step, reached, on: round(percent(next, reached)) };
+      const row = { step, reached, on: percent(next, reached) };
       next = reached;
       return row;
     })
@@ -298,7 +298,7 @@ export function productRows(shown: Shown, today: Sales, at: number) {
       sold,
       revenue: sold * price * shown.currency.rate,
       stock: left,
-      full: round(percent(left, shelf)),
+      full: percent(left, shelf),
     };
   });
 }

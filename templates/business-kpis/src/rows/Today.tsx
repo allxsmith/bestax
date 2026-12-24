@@ -56,6 +56,7 @@ export function Today({ id }: { id: RowId }) {
   const channels = channelRows(byChannel);
   const { shoppers, withCart } = shoppersNow(paces[paces.length - 1]);
   const state = rules.find(rule => rule.id === 'checkout-failing')?.state;
+  const paid = 100 - failing(at);
   const average = averageOrder(today) - averageOrder(yesterday);
   // Before a day's first order there's nothing to compare, nor an average.
   const comparable = today.orders > 0 && yesterday.orders > 0;
@@ -136,7 +137,8 @@ export function Today({ id }: { id: RowId }) {
           status={state === 'firing' || state === 'pending' ? state : undefined}
         >
           <GaugeBody
-            value={one(100 - failing(at))}
+            value={paid}
+            display={`${one(paid)}%`}
             label="Card payments that go through"
             thresholds={{ warning: 99, danger: 97, below: true }}
             note="paid, across the shop"

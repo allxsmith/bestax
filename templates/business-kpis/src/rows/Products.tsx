@@ -90,7 +90,7 @@ export function Products({ id }: { id: RowId }) {
             rows: lowest.map(({ name, stock, full }) => ({
               name,
               stock,
-              full,
+              full: Math.round(full),
             })),
           }}
         >
@@ -99,6 +99,7 @@ export function Products({ id }: { id: RowId }) {
             rows={lowest.map(({ name, stock, full }) => ({
               label: name,
               value: full,
+              display: `${Math.round(full)}%`,
               note: `${stock.toLocaleString('en-US')} left`,
             }))}
           />

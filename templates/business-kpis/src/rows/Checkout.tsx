@@ -29,6 +29,7 @@ const COLUMNS: DataTableColumn<StepRow>[] = [
       ) : (
         <CellBar
           value={row.on}
+          display={`${Math.round(row.on)}%`}
           label={`Shoppers who went on from ${row.step.toLowerCase()}`}
           thresholds={{ warning: 75, danger: 50, below: true }}
         />
@@ -58,7 +59,7 @@ export function Checkout({ id }: { id: RowId }) {
               { key: 'reached', label: 'Reached' },
               { key: 'on', label: 'Went on (%)' },
             ],
-            rows: rows.map(row => ({ ...row })),
+            rows: rows.map(row => ({ ...row, on: Math.round(row.on) })),
           }}
         >
           <Block mb="0" textSize="7">
