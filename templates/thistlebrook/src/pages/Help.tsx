@@ -53,6 +53,9 @@ export function Help() {
   const topic = TOPICS.some(({ id }) => id === asked) ? asked! : 'all';
   const [text, setText] = useState('');
   const found = findAnswers(text, topic);
+  // A phone hides the topics during a search, so the count says which one.
+  const picked = TOPICS.find(({ id }) => id === topic);
+  const within = picked ? ` in ${picked.name}` : '';
   const topics = [
     { id: 'all', name: 'Everything', icon: 'layer-group' },
     ...TOPICS,
@@ -76,7 +79,7 @@ export function Help() {
               type="search"
               size="medium"
               aria-label="Search the answers"
-              placeholder="Try lost card, or cash"
+              placeholder="Try lost card"
               iconLeftName="magnifying-glass"
               value={text}
               onChange={event => setText(event.target.value)}
@@ -87,7 +90,12 @@ export function Help() {
       <Section>
         <Container>
           <Columns>
-            <Column sizeDesktop="3">
+            {/* A phone has no room for the topics over what a search found. */}
+            <Column
+              sizeTablet="4"
+              sizeDesktop="3"
+              displayMobile={text ? 'none' : undefined}
+            >
               <Box p="3">
                 <Menu aria-label="Topics">
                   <Menu.List>
@@ -108,9 +116,13 @@ export function Help() {
                 </Menu>
               </Box>
             </Column>
-            <Column sizeDesktop="9">
-              <Paragraph role="status" visibility="sr-only">
-                {text ? count(found.length) : ''}
+            <Column sizeTablet="8" sizeDesktop="9">
+              <Paragraph
+                role="status"
+                textColor="grey"
+                mb={text ? '4' : undefined}
+              >
+                {text ? `${count(found.length)}${within}` : ''}
               </Paragraph>
               {TOPICS.filter(({ id }) =>
                 found.some(answer => answer.topic === id)

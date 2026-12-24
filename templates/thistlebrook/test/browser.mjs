@@ -226,7 +226,7 @@ const SCENARIOS = {
     await page.waitForURL(/kind=branch/);
     expect(
       'and so does the kind',
-      (await count.innerText()).startsWith('1 place ')
+      /^1 place$/.test((await count.innerText()).trim())
     );
     // The map's card says what the list's does, and Escape puts it away.
     const show = page.getByRole('button', {
@@ -244,7 +244,7 @@ const SCENARIOS = {
     expect(
       'a reload keeps the search',
       (await page.getByLabel('Name, street or neighborhood').inputValue()) ===
-        'larkmere' && (await count.innerText()).startsWith('1 place ')
+        'larkmere' && /^1 place$/.test((await count.innerText()).trim())
     );
     await page.getByLabel('Name, street or neighborhood').fill('nowhere');
     await button(page, 'Search').click();
@@ -261,9 +261,75 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // Over the list, the map would answer out of sight.
+  async 'the-map-comes-back-on-a-phone'({ browser, app, expect }) {
+    const page = await newPage(browser, 390);
+    await open(page, app, '/branches');
+    const show = page.getByRole('button', { name: /on the map$/ }).nth(4);
+    await show.scrollIntoViewIfNeeded();
+    await show.click();
+    expect(
+      'picking a place shows the whole map',
+      await settles(() =>
+        page.evaluate(() => {
+          const { top, bottom } = document
+            .getElementById('map')
+            .getBoundingClientRect();
+          return top >= -1 && bottom <= window.innerHeight + 1;
+        })
+      )
+    );
+    await page.close();
+  },
+
+  async 'the-next-page-starts-at-its-top'({ browser, app, expect }) {
+    const page = await newPage(browser, 320);
+    await open(page, app, '/branches');
+    await page.getByRole('button', { name: /next/i }).click();
+    const first = page.getByRole('button', { name: /on the map$/ }).first();
+    expect(
+      'the first place of the next page is in view',
+      await settles(() =>
+        first.evaluate(node => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return top >= 0 && bottom <= window.innerHeight;
+        })
+      )
+    );
+    await page.close();
+  },
+
+  // On a phone the topics would push what a search found off the screen.
+  async 'a-search-answers-on-a-phone'({ browser, app, expect }) {
+    const page = await newPage(browser, 320);
+    await open(page, app, '/help');
+    await page.getByLabel('Search the answers').fill('lost card');
+    const count = page.getByRole('status').filter({ hasText: '1 answer' });
+    await count.waitFor();
+    expect(
+      'how many it found shows under the field',
+      await count.evaluate(
+        node => node.getBoundingClientRect().bottom <= 640 + window.scrollY
+      )
+    );
+    expect(
+      'and the topics make room',
+      !(await page.getByRole('link', { name: 'Everything' }).isVisible())
+    );
+    await page.close();
+  },
+
   // The demo's today is a Wednesday, when one branch is shut.
   async 'open-now-means-open'({ browser, app, expect }) {
     const page = await newPage(browser);
+    await open(page, app, '/branches?kind=branch');
+    // Two filters in a row, the second before the first has settled.
+    await press(page.getByRole('radio', { name: 'ATMs' }));
+    await press(page.getByLabel('Open now', { exact: true }));
+    expect(
+      'two quick filters both count',
+      await settles(() => /kind=atm&open=now/.test(page.url()))
+    );
     await open(page, app, '/branches?kind=branch');
     const shut = page.getByText('Closed today');
     expect('a shut branch says so', (await shut.count()) === 1);
@@ -326,6 +392,9 @@ const SCENARIOS = {
     );
     await page.getByRole('link', { name: 'Security' }).first().click();
     await page.waitForURL(/topic=security/);
+    await search.fill('zebra');
+    await page.getByText('0 answers in Security').waitFor();
+    await search.fill('');
     expect(
       'a topic shows its own answers',
       (await settles(async () => (await lost.count()) === 0)) &&

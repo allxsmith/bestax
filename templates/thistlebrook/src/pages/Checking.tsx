@@ -20,7 +20,7 @@ import { PageOpener } from '../composites/PageOpener';
 import { FEES } from '../data/rates';
 
 const WEEK = [
-  { icon: 'building', title: 'Your paycheck', day: 'Tuesday', amount: 2650 },
+  { icon: 'building', title: 'Your pay', day: 'Tuesday', amount: 2650 },
   {
     icon: 'bolt',
     title: 'Northwick Power & Light',

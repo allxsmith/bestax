@@ -28,7 +28,7 @@ export function Legal() {
     <Section>
       <Container>
         <Columns gap="6">
-          <Column sizeDesktop="3">
+          <Column sizeDesktop="3" displayTouch="none">
             <Menu aria-label="Legal pages">
               <Menu.Label>Legal</Menu.Label>
               <Menu.List>

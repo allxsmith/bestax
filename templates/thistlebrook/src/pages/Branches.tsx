@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigation, useSearchParams } from 'react-router';
 import {
   Block,
   Box,
@@ -58,6 +58,18 @@ function readQuery(params: URLSearchParams) {
   };
 }
 
+type Query = ReturnType<typeof readQuery>;
+
+/** The address for what's asked, with nothing in it that narrows nothing. */
+function writeQuery({ text, kind, service, open }: Query) {
+  const params = new URLSearchParams();
+  if (text.trim()) params.set('q', text.trim());
+  if (kind !== 'all') params.set('kind', kind);
+  if (service !== 'any') params.set('service', service);
+  if (open) params.set('open', 'now');
+  return params.toString();
+}
+
 function OpenTag({ place }: { place: Place }) {
   const { open, text } = openNow(place);
   return (
@@ -86,27 +98,28 @@ function Services({ place }: { place: Place }) {
 /** Branches and ATMs in an invented town: a search, a list and a drawn map. */
 export function Branches() {
   const [params, setParams] = useSearchParams();
-  const query = readQuery(params);
-  // The search's fields hold what's being typed, and the address what was
-  // searched for. An address that changes from elsewhere, as Back does, puts
-  // its own words in the fields.
-  const asked = `${query.service} ${query.text}`;
+  const idle = useNavigation().state === 'idle';
+  // What's asked for answers at once and is written to the address after, so
+  // a second filter adds to the first however long the address takes. An
+  // address that changes from elsewhere, as Back does, is read again, and its
+  // words go in the search's fields, which hold what's being typed.
+  const [query, setQuery] = useState(() => readQuery(params));
   const [draft, setDraft] = useState(query);
-  const [seen, setSeen] = useState(asked);
-  if (seen !== asked) {
-    setSeen(asked);
-    setDraft(query);
+  const [seen, setSeen] = useState(params.toString());
+  if (idle && seen !== params.toString()) {
+    const asked = readQuery(params);
+    setSeen(params.toString());
+    if (writeQuery(asked) !== writeQuery(query)) {
+      setQuery(asked);
+      setDraft(asked);
+    }
   }
   const [selected, setSelected] = useState<string>();
 
-  const ask = (change: Partial<typeof query>) => {
+  const ask = (change: Partial<Query>) => {
     const next = { ...query, ...change };
-    const words: Record<string, string> = {};
-    if (next.text.trim()) words.q = next.text.trim();
-    if (next.kind !== 'all') words.kind = next.kind;
-    if (next.service !== 'any') words.service = next.service;
-    if (next.open) words.open = 'now';
-    setParams(words, { replace: true, preventScrollReset: true });
+    setQuery(next);
+    setParams(writeQuery(next), { replace: true, preventScrollReset: true });
   };
   const clear = () => {
     ask({ text: '', kind: 'all', service: 'any', open: false });
@@ -114,8 +127,20 @@ export function Branches() {
     document.getElementById('places')?.focus();
   };
 
+  // On a phone the map is over the list, so a place picked there brings it back.
+  const show = (id: string) => {
+    if (id === selected) return setSelected(undefined);
+    setSelected(id);
+    document.getElementById('map')?.scrollIntoView({ block: 'nearest' });
+  };
+
   const places = findPlaces(query);
   const { page, pages, items, setPage } = usePages(places, 5);
+  // Next sits under the list, so a new page starts at its first place.
+  const turn = (to: number) => {
+    setPage(to);
+    document.getElementById('place-list')?.scrollIntoView();
+  };
   const picked = places.find(({ id }) => id === selected);
   return (
     <Section>
@@ -134,7 +159,7 @@ export function Branches() {
               id: 'q',
               label: 'Name, street or neighborhood',
               icon: 'magnifying-glass',
-              placeholder: 'Name, street or neighborhood',
+              placeholder: 'Name, street or area',
               value: draft.text,
               onChange: text => setDraft(was => ({ ...was, text })),
               suggestions: [
@@ -182,7 +207,11 @@ export function Branches() {
         <ResultsBar
           count={places.length}
           noun={['place', 'places']}
-          context="nearest to the middle of town first"
+          context={
+            places.length > 1
+              ? 'nearest to the middle of town first'
+              : undefined
+          }
         />
         {places.length === 0 ? (
           <Block mt="4">
@@ -198,7 +227,7 @@ export function Branches() {
           // The map comes over the list on a phone, and beside it from the
           // desktop up.
           <Columns mt="2" isDesktop>
-            <Column sizeDesktop="7">
+            <Column id="map" sizeDesktop="7">
               <ListingMap
                 label="Branches and ATMs in Ashcombe Ford"
                 pins={places.map(({ id, kind, name, x, y }) => ({
@@ -230,7 +259,7 @@ export function Branches() {
               </ListingMap>
             </Column>
             <Column sizeDesktop="5">
-              <Block role="list" mb="4">
+              <Block id="place-list" role="list" mb="4">
                 {items.map(place => (
                   <Box role="listitem" key={place.id} p="4" mb="3">
                     <Flex gap="3" alignItems="flex-start">
@@ -267,11 +296,7 @@ export function Branches() {
                             ml="auto"
                             aria-pressed={place.id === picked?.id}
                             aria-label={`Show ${place.name} on the map`}
-                            onClick={() =>
-                              setSelected(was =>
-                                was === place.id ? undefined : place.id
-                              )
-                            }
+                            onClick={() => show(place.id)}
                           >
                             <Icon name="location-dot" />
                             <Span>Map</Span>
@@ -282,7 +307,7 @@ export function Branches() {
                   </Box>
                 ))}
               </Block>
-              <ResultsPager page={page} pages={pages} onPageChange={setPage} />
+              <ResultsPager page={page} pages={pages} onPageChange={turn} />
             </Column>
           </Columns>
         )}
