@@ -13,6 +13,7 @@ import { TimeInputBase } from '../TimeInputBase';
 import { DateTimeInputBase } from '../DateTimeInputBase';
 import { DateRangeInput } from '../DateRangeInput';
 import { DateRangeInputBase } from '../DateRangeInputBase';
+import { MultiDateInput } from '../MultiDateInput';
 import { TimeRangeInput } from '../TimeRangeInput';
 import { TimeRangeInputBase } from '../TimeRangeInputBase';
 import { ColorInput } from '../ColorInput';
@@ -487,6 +488,7 @@ describe('a danger color with a message', () => {
         <DateInput label="Day" inline {...red} />
         <DateRangeInput label="Stay" inline {...red} />
         <TimeRangeInput label="Hours" inline {...red} />
+        <MultiDateInput label="Days" inline {...red} />
       </>
     );
     expect(invalid()).toHaveLength(0);
