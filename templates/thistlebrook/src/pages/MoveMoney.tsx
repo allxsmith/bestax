@@ -94,17 +94,21 @@ export function MoveMoney() {
     setDraft(was => ({ ...was, ...more }));
   };
   const [heard, setHeard] = useState(answer);
+  const [picked, setPicked] = useState(draft.payee);
   if (answer !== heard) {
     setHeard(answer);
+    setPicked(draft.payee);
     if (answer && 'done' in answer) setAdding(false);
   }
   // Someone just added is who the money goes to, once they're on the list,
-  // which loads after the answer.
+  // which loads after the answer. Not if someone else was picked meanwhile, or
+  // the move is being looked over.
   const [told, setTold] = useState(answer);
   if (answer !== told && !sending) {
     setTold(answer);
     if (answer && 'done' in answer) {
-      setDraft(was => ({ ...was, payee: answer.done.payee.id }));
+      if (draft.payee === picked && !reviewing)
+        setDraft(was => ({ ...was, payee: answer.done.payee.id }));
       setSaid(`${answer.done.payee.name} is on your list.`);
     }
   }

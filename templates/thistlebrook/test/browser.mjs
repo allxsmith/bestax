@@ -1449,6 +1449,57 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // Someone just added is picked once they're listed, and never in place of
+  // who was picked, or was being looked over, while the list loaded.
+  async 'a-new-payee-takes-no-ones-place'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    await open(page, app, '/app/move');
+    // A server that takes its time.
+    await page.evaluate(() => {
+      const { fetch } = window;
+      window.fetch = async (...args) => {
+        const answer = await fetch(...args);
+        const { method } =
+          args[0] instanceof Request ? args[0] : (args[1] ?? {});
+        if (!method || method === 'GET')
+          await new Promise(done => setTimeout(done, 2000));
+        return answer;
+      };
+    });
+    const dialog = page.getByRole('dialog');
+    const payees = page.locator('[name=payee]');
+    const add = async (name, number) => {
+      await button(page, 'Someone new').click();
+      await dialog.getByLabel('Their name').fill(name);
+      await dialog.getByLabel('Their account number').pressSequentially(number);
+      await button(page, "Check it's me").click();
+    };
+    const listed = name => page.getByText(`${name} is on your list.`).waitFor();
+
+    await add('Rosa Castellanos', '00000014');
+    await dialog.getByLabel('Your password').fill(password);
+    await button(page, 'Confirm with your password').click();
+    await dialog.waitFor({ state: 'detached' });
+    await payees.nth(1).press('Space');
+    const early = await page.getByText('Rosa Castellanos').count();
+    await listed('Rosa Castellanos');
+    expect('someone can be picked before the list loads', early === 0, early);
+    expect('who was picked meanwhile stays', await payees.nth(1).isChecked());
+
+    await page.getByLabel('Amount', { exact: true }).fill('12.00');
+    await add('Bea Castellanos', '00000022');
+    await dialog.waitFor({ state: 'detached' });
+    await button(page, 'Review').click();
+    const before = await dialog.textContent();
+    await listed('Bea Castellanos');
+    const after = await dialog.textContent();
+    expect('and so does who is being looked over', before === after, [
+      before,
+      after,
+    ]);
+    await page.close();
+  },
+
   // A figure changed on one page is the same figure on the others.
   async 'the-pages-agree'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
