@@ -77,7 +77,8 @@ const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
 // Whether two values hold the same, through plain objects and arrays, since
 // a tag written inline is new objects all the way down on each render.
-// Anything else, a Date or a class instance, is the same only as itself.
+// Two Dates are the same at the same time. Anything else, a class instance
+// say, is the same only as itself.
 // `seen` holds the pairs under comparison, so a tag that loops back on
 // itself ends.
 const sameValue = (
@@ -87,6 +88,9 @@ const sameValue = (
 ): boolean => {
   if (Object.is(a, b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
+  if (a instanceof Date && b instanceof Date) {
+    return Object.is(a.getTime(), b.getTime());
+  }
   const plain = (value: object) =>
     Array.isArray(value) ||
     [Object.prototype, null].includes(Object.getPrototypeOf(value));

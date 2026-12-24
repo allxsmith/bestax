@@ -1207,11 +1207,20 @@ describe('what a reset reports and forgets', () => {
     await reset();
     view.rerender(tags(new Date(1)));
     await reset();
+    expect(onChange).toHaveBeenCalledTimes(4);
+    // The same moment in a new Date isn't a change.
     view.rerender(tags(new Date(1)));
+    await reset();
+    expect(onChange).toHaveBeenCalledTimes(4);
+    view.rerender(tags(new Date(2)));
+    await reset();
+    view.rerender(tags(new Map()));
+    await reset();
+    view.rerender(tags(new Map()));
     await reset();
     view.rerender(tags(null));
     await reset();
-    expect(onChange).toHaveBeenCalledTimes(6);
+    expect(onChange).toHaveBeenCalledTimes(8);
   });
 
   it('reports tags that differ in a field', async () => {
