@@ -1,7 +1,8 @@
 // Tallypost's API, as the pages call it: plain fetches through the auth kit's
 // client, which the mock answers in the browser (src/mocks/) until a real
 // backend does. Nothing here, or behind it, sends an email anywhere.
-import { get, post } from './blocks/auth-kit';
+import { get, post as ask } from './blocks/auth-kit';
+import type { TimeAway } from './away';
 import type {
   Attachment,
   Label,
@@ -12,9 +13,17 @@ import type {
   SavedSearch,
   Status,
 } from './data/seed';
+import { tellTabs } from './tabs';
 
 const path = (...parts: string[]) =>
   ['/api/mail', ...parts.map(encodeURIComponent)].join('/');
+
+/** Every change to the mail goes through here, so other tabs hear of each. */
+async function post<T>(url: string, body?: unknown) {
+  const answer = await ask<T>(url, body);
+  tellTabs();
+  return answer;
+}
 
 /** What may change on a conversation, and what an undo puts back. */
 export interface Change {
@@ -73,6 +82,8 @@ export const mailApi = {
   /** Puts a list in the order of these ids. */
   order: (list: keyof Lists, ids: string[]) =>
     post<{ ok: true }>(path('lists', list, 'order'), { ids }),
+  /** Sets when you're away, or with null, that you're back. */
+  away: (time: TimeAway | null) => post<{ ok: true }>(path('away'), { time }),
   reset: () => post<{ ok: true }>(path('reset')),
 };
 

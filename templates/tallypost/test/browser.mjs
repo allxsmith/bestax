@@ -8,7 +8,10 @@
  * list and a conversation keep their places through Back. Nothing asked for
  * leaves the browser.
  *
- * The places are tried in Firefox too, which restores a page its own way.
+ * The places are tried in Firefox too, which restores a page its own way, and
+ * time away in Firefox and WebKit: set by keyboard, with what's wrong said and
+ * kept, starting and ending in a page left open, and followed by the rules,
+ * the menus and another tab.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -256,7 +259,7 @@ const SCENARIOS = {
     const page = await signedIn(browser, app, 1360);
     // How light a color's background is, from 0 to 255.
     const light = node => {
-      const [r, g, b] = window
+      const [r, g, b] = window.window
         .getComputedStyle(node)
         .backgroundColor.match(/[\d.]+/g)
         .map(Number);
@@ -331,8 +334,8 @@ const SCENARIOS = {
           items.map(node => Math.round(node.getBoundingClientRect().height))
         );
       expect(
-        `every teammate has one line in the menu, ${width}`,
-        lines.length > 1 && lines.every(height => height < 45),
+        `every teammate but the one away has one line in the menu, ${width}`,
+        lines.length > 1 && lines.filter(height => height >= 45).length <= 1,
         lines
       );
       await open(page, app, '/app/inbox');
@@ -885,7 +888,338 @@ const SCENARIOS = {
     );
     await page.context().close();
   },
+
+  async 'time-away-is-the-same-everywhere'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        await timeAway(browser, app, (step, ...rest) =>
+          expect(`${step}, ${type}`, ...rest)
+        );
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
+
+/** Time away, in one browser. */
+async function timeAway(browser, app, expect) {
+  const page = await signedIn(browser, app, 1280);
+  const team = '/app/settings/team';
+  const set = page.locator('#set-time-away');
+  const form = page.getByRole('form', { name: 'Your time away' });
+  const [from, to] = ['Away from', 'Away until'].map(name =>
+    form.getByRole('combobox', { name })
+  );
+  const save = form.getByRole('button', { name: 'Save' });
+  const person = name => page.locator('main li').filter({ hasText: name });
+  const says = text => shows(form.locator('.help').getByText(text));
+  const holds = (input, text) =>
+    comes(async () => (await input.inputValue()) === text);
+  /** Types over what's there. */
+  const type = async (input, text) => {
+    await input.focus();
+    await input.press('ControlOrMeta+a');
+    if (text) await page.keyboard.type(text);
+    else await page.keyboard.press('Delete');
+  };
+
+  await open(page, app, team);
+  expect(
+    'the demo starts with somebody away',
+    await shows(person('Dev Rowanhall').getByText(/^Away until Tue, 9:00\sAM$/))
+  );
+  await set.focus();
+  await page.keyboard.press('Enter');
+  expect('the form takes the focus', await isFocused(from));
+
+  // ---- the calendar's day
+  await form.getByRole('button', { name: /^Choose/ }).click();
+  const grid = form.locator('.dateinput-cell');
+  await grid.first().waitFor();
+  const next = form.getByRole('button', { name: 'Next month' });
+  let days = 0;
+  let months = 0;
+  for (; months < 12; months++) {
+    days += await form.locator('[aria-current="date"]').count();
+    if (await next.isDisabled()) break;
+    await next.click();
+  }
+  expect(
+    'no page of the calendar has the real day',
+    days === 0 && months > 3 && months < 12,
+    { days, months }
+  );
+  await page.keyboard.press('Escape');
+  await goes(grid);
+  await type(from, '03/18/2026, 9:00 AM');
+  await type(to, '03/20/2026, 9:00 AM');
+  await page.keyboard.press('Tab');
+  await form.getByRole('button', { name: /^Choose/ }).click();
+  const weightOf = day =>
+    grid
+      .getByText(day, { exact: true })
+      .first()
+      .evaluate(node => window.getComputedStyle(node).fontWeight);
+  await grid.first().waitFor();
+  const [ours, other] = [await weightOf('16'), await weightOf('24')];
+  expect('and it marks the demo’s', Number(ours) > Number(other), {
+    ours,
+    other,
+  });
+  await page.keyboard.press('Escape');
+  await goes(grid);
+
+  // ---- what's wrong, with what was typed still there
+  await type(from, '03/21/2026, 9:00 AM');
+  await save.focus();
+  expect(
+    'a start typed past the end keeps the end',
+    (await says('It has to end after it starts.')) &&
+      (await holds(from, '03/21/2026, 9:00 AM')) &&
+      (await holds(to, '03/20/2026, 9:00 AM')),
+    [await from.inputValue(), await to.inputValue()]
+  );
+  await type(from, '03/18/2026, 9:00 AM');
+  await type(to, '03/17/2026, 9:00 AM');
+  await save.focus();
+  expect(
+    'an end before the start is said and kept',
+    (await says('It has to end after it starts.')) &&
+      (await holds(to, '03/17/2026, 9:00 AM')) &&
+      (await to.getAttribute('aria-invalid')) === 'true',
+    await to.inputValue()
+  );
+  await page.keyboard.press('Enter');
+  expect(
+    'it isn’t saved, and the focus goes to it',
+    (await isFocused(to)) && (await form.isVisible())
+  );
+  await type(from, '03/13/2026, 9:00 AM');
+  await save.focus();
+  expect(
+    'so is a start that has passed',
+    (await says(/^That start has passed/)) &&
+      (await holds(from, '03/13/2026, 9:00 AM')),
+    await from.inputValue()
+  );
+  await type(from, '');
+  await save.focus();
+  expect(
+    'and an empty one',
+    (await says('Say when it starts.')) && (await holds(from, ''))
+  );
+  await type(from, 'noon');
+  await save.focus();
+  expect('and one it can’t read', await says(/^“noon” isn’t a date and time/));
+  await save.click();
+  expect('which it stops on', await isFocused(from));
+  await save.click();
+  await page.waitForTimeout(300);
+  expect(
+    'however often it’s sent',
+    (await says(/^“noon” isn’t a date and time/)) && (await form.isVisible())
+  );
+
+  // ---- now, saved by keyboard
+  await type(from, '03/16/2026, 9:51 AM');
+  await page.keyboard.press('Tab');
+  await type(to, '3/25/2026 9 am');
+  await save.focus();
+  await page.keyboard.press('Enter');
+  expect(
+    'a start of now is fine, and the focus goes to Change',
+    (await shows(
+      page.getByText(/^You’re away until Wed, Mar 25, 9:00\sAM$/)
+    )) && (await isFocused(set))
+  );
+  expect(
+    'saving is said once',
+    (await shows(toast(page, /^Your time away is set/))) &&
+      (await page.locator('.toast').count()) === 1
+  );
+  expect(
+    'past a week, the list has the date',
+    await shows(
+      person('Casey Miller').getByText(/^Away until Mar 25, 9:00\sAM$/)
+    )
+  );
+
+  // ---- another tab, and both ways
+  const tab = await page.context().newPage();
+  await open(tab, app, team);
+  const back = page.getByRole('button', { name: 'I’m back' });
+  await back.focus();
+  await page.keyboard.press('Enter');
+  expect(
+    'being back early is one button, and the focus stays in the box',
+    (await shows(page.getByText('Going to be away?'))) &&
+      (await isFocused(set)) &&
+      (await shows(toast(page, /^Welcome back/))) &&
+      (await page.locator('.toast').count()) === 1
+  );
+  expect(
+    'another tab follows',
+    await shows(tab.getByText('Going to be away?'))
+  );
+
+  // ---- the rules and the menus
+  await open(page, app, '/app/settings/rules');
+  expect(
+    'the rule that gives them mail says so',
+    await shows(page.locator('main').getByText(/^Away until Tue, 9:00\sAM$/))
+  );
+  await open(page, app, '/app/inbox');
+  await page.getByRole('button', { name: 'Look for new mail' }).click();
+  await shows(row(page, 'sixth-graders'));
+  await open(page, app, '/app/inbox/sixth-graders?view=full');
+  expect(
+    'its mail is left for the team, with the reason',
+    (await shows(
+      page.getByText(/^Left for the team: Dev Rowanhall is away/)
+    )) &&
+      (await shows(page.getByRole('button', { name: /^Assign/ }))) &&
+      !(await page.getByRole('button', { name: /Assigned to/ }).count())
+  );
+  await open(page, app, '/app/inbox/rained-out?view=full');
+  const who = page.getByRole('button', { name: /Assigned to/ });
+  const first = await who.innerText();
+  await who.click();
+  await page
+    .getByRole('menuitem', { name: /Dev Rowanhall/ })
+    .or(page.getByRole('menuitemradio', { name: /Dev Rowanhall/ }))
+    .first()
+    .click();
+  expect(
+    'they can be given one by hand, and it says they’re away',
+    (await shows(
+      toast(page, /^Assigned to Dev Rowanhall, who’s away until Tue, 9:00\sAM$/)
+    )) && (await shows(page.getByText('Dev has this.')))
+  );
+  await page.keyboard.press('ControlOrMeta+k');
+  expect(
+    'so does the palette',
+    await shows(
+      page
+        .getByRole('option', { name: /Assign to Dev Rowanhall/ })
+        .getByText(/^Away until Tue, 9:00\sAM$/)
+    )
+  );
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  expect(
+    'undoing it gives it back to who had it',
+    (await comes(async () => (await who.innerText()) === first)) &&
+      (await goes(page.getByText('Dev has this.')))
+  );
+
+  // ---- a reply, in another tab
+  await open(tab, app, '/app/inbox');
+  await shows(row(tab, 'rained-out'));
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await shows(toast(page, /sent/i));
+  await tab.getByRole('link', { name: /^Drafts/ }).waitFor();
+  expect(
+    'a sent reply reaches the other tab',
+    await comes(async () =>
+      /Drafts\D*2/.test(
+        await tab.getByRole('link', { name: /^Drafts/ }).innerText()
+      )
+    ),
+    await tab.getByRole('link', { name: /^Drafts/ }).innerText()
+  );
+
+  // ---- a visit the day after, when the demo's clock has stopped at 11:59 PM
+  await page.evaluate(
+    () =>
+      new Promise((done, fail) => {
+        const opening = window.indexedDB.open('tallypost-data');
+        opening.onerror = () => fail(opening.error);
+        opening.onsuccess = () => {
+          const tx = opening.result.transaction('kv', 'readwrite');
+          const store = tx.objectStore('kv');
+          store.get('mail').onsuccess = ({ target }) =>
+            store.put(
+              { ...target.result, started: target.result.started - 86_400_000 },
+              'mail'
+            );
+          tx.oncomplete = () => done(opening.result.close());
+          tx.onerror = () => fail(tx.error);
+        };
+      })
+  );
+  await open(page, app, team);
+  await set.press('Enter');
+  expect(
+    'the start is now, since a later one never comes',
+    await holds(from, '03/16/2026, 11:59 PM'),
+    await from.inputValue()
+  );
+
+  // ---- a reset, in the other tab
+  const setAway = (from, to) =>
+    page.evaluate(
+      time =>
+        fetch('/api/mail/away', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ time }),
+        }).then(() => undefined),
+      { from: `2026-03-16T${from}`, to: `2026-03-16T${to}` }
+    );
+  await setAway('15:00', '16:00');
+  await open(tab, app, team);
+  await shows(tab.getByRole('button', { name: 'Remove' }));
+  await open(page, app, team);
+  await page
+    .locator('nav')
+    .getByRole('button', { name: /Casey Miller/ })
+    .click();
+  await page.getByRole('menuitem', { name: 'Reset the demo’s mail' }).click();
+  expect(
+    'a reset takes it off, in both tabs',
+    (await shows(page.getByText('Going to be away?'))) &&
+      (await shows(tab.getByText('Going to be away?')))
+  );
+
+  // ---- it starts, and ends, with the page open. This goes last: moved
+  // on far enough, the clock ends the session too.
+  /** Moves the page's own clock on, as leaving it open would. */
+  const pass = minutes =>
+    page.evaluate(more => {
+      const real = Date.now.bind(Date);
+      Date.now = () => real() + more * 60_000;
+    }, minutes);
+  await setAway('10:01', '10:06');
+  await open(page, app, team);
+  expect(
+    'one to come says when',
+    await shows(page.getByText(/^You’re away from today, 10:01\sAM$/))
+  );
+  await pass(12);
+  expect(
+    'it starts in a page left open',
+    (await shows(toast(page, /^You’re away now, until 10:06\sAM$/))) &&
+      (await shows(page.getByText(/^You’re away until today, 10:06\sAM$/)))
+  );
+  await set.click();
+  await type(to, '03/19/2026, 4:15 PM');
+  await pass(6);
+  expect(
+    'it ends with the form open, which keeps what’s typed',
+    (await shows(toast(page, /^Your time away is over/))) &&
+      (await holds(to, '03/19/2026, 4:15 PM')) &&
+      (await isFocused(to)),
+    await to.inputValue()
+  );
+  await form.getByRole('button', { name: 'Cancel' }).click();
+  expect(
+    'a finished one is gone',
+    (await shows(page.getByText('Going to be away?'))) && (await isFocused(set))
+  );
+  await page.context().close();
+}
 
 export async function run({ playwright, url, scenarios = [], log }) {
   const results = [];
