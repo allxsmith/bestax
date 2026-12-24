@@ -1,4 +1,4 @@
-// Moments to the minute, `2027-03-16T09:42`, as the outfitter's own clock had
+// Moments to the minute, `2026-03-16T09:42`, as the outfitter's own clock had
 // them. They're read as UTC and said as UTC, so no visitor's time zone moves
 // one.
 import { START, TODAY } from './data/seed';
@@ -45,12 +45,12 @@ export const whenInFull = (at: string) =>
 export const savedAt = (at: string) =>
   daysAgo(at) === 0 ? `at ${time(at)}` : `on ${date(at)}`;
 
-/** When a snoozed one is back: "at 1:00 PM", "Wed, 8:00 AM". */
+/** When a snoozed one is back: "at 1:00 PM", "Tue, 8:00 AM". */
 export const back = (at: string) =>
   daysAgo(at) === 0
     ? `at ${time(at)}`
     : `${say(at, { weekday: 'short' })}, ${time(at)}`;
 
-/** The months a search can be held to, "March 2027". */
+/** The months a search can be held to, "March 2026". */
 export const monthName = (month: string) =>
   say(`${month}-01T12:00`, { month: 'long', year: 'numeric' });

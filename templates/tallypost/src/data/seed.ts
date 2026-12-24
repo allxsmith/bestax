@@ -1,10 +1,10 @@
 // Tallypost's invented mail, as the mock API starts with it: the shared inbox
 // of Loonwater Paddle Co., a canoe outfitter that doesn't exist. Every person,
 // address and trip is made up, and every address is on a domain reserved for
-// examples, so nothing here could reach anyone. The demo's day is Tuesday,
-// March 16, 2027.
+// examples, so nothing here could reach anyone. The demo's day is Monday,
+// March 16, 2026.
 
-export const TODAY = '2027-03-16';
+export const TODAY = '2026-03-16';
 /** The minute the demo starts at. */
 export const START = `${TODAY}T09:51`;
 /** The one address the whole team answers. */
@@ -67,7 +67,7 @@ export interface Message {
   from: PersonId | 'them';
   to: string[];
   cc?: string[];
-  /** To the minute, `2027-03-16T09:42`. */
+  /** To the minute, `2026-03-16T09:42`. */
   at: string;
   text: string[];
   files?: Attachment[];
@@ -164,7 +164,7 @@ export interface Mail {
 }
 
 const day = (d: number, time: string) =>
-  `2027-03-${String(d).padStart(2, '0')}T${time}`;
+  `2026-03-${String(d).padStart(2, '0')}T${time}`;
 
 let made = 0;
 const id = (kind: string) => `${kind}-${(made += 1)}`;
@@ -214,7 +214,7 @@ const conversations = (): Conversation[] => [
       email: 'rosalind@teague.example',
       facts: [
         ['Trips with us', '3, since 2024'],
-        ['Next trip', 'Sat, Mar 20, 10:00 AM'],
+        ['Next trip', 'Sat, Mar 21, 10:00 AM'],
       ],
     },
     subject: 'Can we move Saturday to Sunday?',
@@ -224,7 +224,7 @@ const conversations = (): Conversation[] => [
     reading: 'theo',
     messages: [
       them(day(12, '10:18'), [
-        'Six of us would like three tandem canoes for Saturday the 20th, from around 10:00 AM. Is the south landing the easier one with coolers?',
+        'Six of us would like three tandem canoes for Saturday the 21st, from around 10:00 AM. Is the south landing the easier one with coolers?',
         'Rosalind',
       ]),
       reply('me', 'rosalind@teague.example', day(12, '11:05'), [
@@ -265,7 +265,7 @@ const conversations = (): Conversation[] => [
       email: 'b.osei@brookhollow-school.example',
       facts: [
         ['Trips with us', '2, since 2025'],
-        ['Next trip', 'Fri, May 21, 10:00 AM'],
+        ['Next trip', 'Thu, May 21, 10:00 AM'],
       ],
     },
     subject: '34 eighth graders, May 21',
@@ -458,7 +458,7 @@ const conversations = (): Conversation[] => [
     person: {
       name: 'Emmett Sorley',
       email: 'emmett@sorley.example',
-      facts: [['Trips with us', '2, since 2026']],
+      facts: [['Trips with us', '2, since 2025']],
     },
     subject: 'A gift card that can’t be used online',
     labels: ['refunds'],
@@ -529,15 +529,15 @@ const conversations = (): Conversation[] => [
     person: {
       name: 'Joaquin Merrifield',
       email: 'j.merrifield@pinegate-school.example',
-      facts: [['Trips with us', '1, in 2026']],
+      facts: [['Trips with us', '1, in 2025']],
     },
     subject: 'Fourth graders and the short loop',
     labels: ['schools'],
     status: 'waiting',
     who: 'dev',
     messages: [
-      them(day(8, '08:12'), ['How long is the short loop with 22 students?']),
-      reply('dev', 'j.merrifield@pinegate-school.example', day(8, '09:40'), [
+      them(day(9, '08:12'), ['How long is the short loop with 22 students?']),
+      reply('dev', 'j.merrifield@pinegate-school.example', day(9, '09:40'), [
         'About 50 minutes with stops. Which morning suits you?',
       ]),
     ],
@@ -555,7 +555,7 @@ const conversations = (): Conversation[] => [
     who: 'me',
     messages: [
       reply('me', 'nadia@pellworth.example', day(8, '13:15'), [
-        'I’ve held eight tandems for June 12. The deposit is $200, and the balance is due the week before.',
+        'I’ve held eight tandems for June 13. The deposit is $200, and the balance is due the week before.',
       ]),
     ],
   }),
@@ -630,7 +630,7 @@ const conversations = (): Conversation[] => [
       email: 'pilar@dunmore.example',
       facts: [
         ['Trips with us', 'None yet'],
-        ['Next trip', 'Sun, Mar 28, 11:00 AM'],
+        ['Next trip', 'Sat, Mar 28, 11:00 AM'],
       ],
     },
     subject: 'Two canoes for a birthday',
@@ -651,7 +651,7 @@ const conversations = (): Conversation[] => [
     person: {
       name: 'Ferdie Lomax',
       email: 'ferdie.lomax@example.com',
-      facts: [['Trips with us', '2, since 2026']],
+      facts: [['Trips with us', '2, since 2025']],
     },
     subject: 'Found my red hat, thank you',
     labels: ['lost'],

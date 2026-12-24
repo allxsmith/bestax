@@ -428,6 +428,20 @@ mark {
   padding: 1rem;
 }
 
+.to-field {
+  position: relative;
+}
+
+/* Over the end of the To field, on its label's line. */
+.button.add-cc {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  height: 1.5rem;
+  padding-block: 0;
+  padding-inline-end: 0;
+}
+
 .docked {
   position: fixed;
   inset-block-end: 0;

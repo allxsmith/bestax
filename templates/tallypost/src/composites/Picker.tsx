@@ -22,7 +22,7 @@ import { useMail } from './useMail';
 const LATER: [string, string][] = [
   ['This afternoon', `${TODAY}T13:00`],
   ['Tomorrow morning', addMinutes(`${TODAY}T08:00`, 24 * 60)],
-  ['Next week', addMinutes(`${TODAY}T08:00`, 6 * 24 * 60)],
+  ['Next week', addMinutes(`${TODAY}T08:00`, 7 * 24 * 60)],
 ];
 
 const TITLE: Record<Question, string> = {

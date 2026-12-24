@@ -24,7 +24,7 @@ components for Bulma v1.
 domain reserved for examples. A mock API answers the app's requests in your browser, keeping what
 you change in IndexedDB, and **Reset the demo's mail**, in the menu beside your name, puts it back.
 A file you attach stays on your computer: only its name and size are kept. The demo's day is
-always Tuesday, March 16, 2027.
+always Monday, March 16, 2026.
 
 ## Run it
 

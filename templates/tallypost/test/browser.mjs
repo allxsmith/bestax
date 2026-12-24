@@ -230,6 +230,18 @@ const SCENARIOS = {
       'a press anywhere on a row picks it',
       await shows(page.getByRole('status').getByText('2 selected'))
     );
+    const ticked = await page
+      .locator('[data-mail]')
+      .evaluateAll(rows =>
+        rows
+          .filter(node => node.querySelector('input').checked)
+          .map(node => node.dataset.mail)
+      );
+    expect(
+      'and only their boxes are ticked',
+      ticked.sort().join() === 'eighth-graders,green-dry-bag',
+      ticked
+    );
     await page.getByRole('button', { name: 'Assign', exact: true }).click();
     await page
       .getByRole('dialog')
@@ -347,6 +359,18 @@ const SCENARIOS = {
     const to = box.getByRole('combobox', { name: 'To' });
     expect('a new message starts at To', await isFocused(to));
     const send = box.getByRole('button', { name: /^(Send|Try again)$/ });
+    const widths = await box
+      .locator('.taginput, input.input[type="text"], textarea')
+      .evaluateAll(all => [
+        ...new Set(
+          all
+            .filter(
+              node => !node.closest('.taginput') || node.matches('.taginput')
+            )
+            .map(node => Math.round(node.getBoundingClientRect().width))
+        ),
+      ]);
+    expect('its fields are all as wide', widths.length === 1, widths);
     await to.fill('field-day@brookhollow');
     await box.getByLabel('Subject').fill('Field day');
     await send.click();

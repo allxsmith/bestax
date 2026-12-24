@@ -248,32 +248,35 @@ export function Composer({
             </Flex>
           </Notification>
         )}
-        <Flex gap="1" alignItems="flex-start" mb="3">
-          <Block mb="0" flexGrow="1" className="shrinks">
-            <People
-              key={`to-${round}`}
-              id={toId}
-              label="To"
-              onLeave={addTyped}
-              value={fields.to}
-              isFirst={!startsFilled && !round}
-              onTyping={now => {
-                typedRef.current.to = now;
-              }}
-              problem={problem?.part === 'to' ? problem.words : undefined}
-              onChange={to => {
-                typedRef.current.to = '';
-                change({ to });
-                setProblem(null);
-              }}
-            />
-          </Block>
+        <Block className="to-field" mb="3">
+          <People
+            key={`to-${round}`}
+            id={toId}
+            label="To"
+            onLeave={addTyped}
+            value={fields.to}
+            isFirst={!startsFilled && !round}
+            onTyping={now => {
+              typedRef.current.to = now;
+            }}
+            problem={problem?.part === 'to' ? problem.words : undefined}
+            onChange={to => {
+              typedRef.current.to = '';
+              change({ to });
+              setProblem(null);
+            }}
+          />
           {!hasCc && (
-            <Button color="ghost" size="small" onClick={() => setCc(true)}>
+            <Button
+              color="ghost"
+              size="small"
+              className="add-cc"
+              onClick={() => setCc(true)}
+            >
               Add Cc
             </Button>
           )}
-        </Flex>
+        </Block>
         {hasCc && (
           <Block mb="3">
             <People
