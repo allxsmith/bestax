@@ -1,3 +1,25 @@
+## [5.94.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.94.0...@allxsmith/bestax-bulma@5.94.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** commit free text typed into a picker as focus reaches its button ([7fb93ff](https://github.com/allxsmith/bestax/commit/7fb93ffa234d87648aaf25c4ee04d7e039e11f13)), closes [#3095](https://github.com/allxsmith/bestax/issues/3095)
+
+# [5.94.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.5...@allxsmith/bestax-bulma@5.94.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ask TimeRangeInput's wheels about times on the range's own date ([6c9dc43](https://github.com/allxsmith/bestax/commit/6c9dc431faa4bd218b5635a848171c0f11f941f5)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** hold TimeRangeInput's wheels, native inputs and held end to its rules ([b03a935](https://github.com/allxsmith/bestax/commit/b03a93595278bc2a55df1e0ee0d8e9dcae54b682)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** keep a time wheel's skip on its step, and send a refused turn back ([4d24cd3](https://github.com/allxsmith/bestax/commit/4d24cd3c01cd8056607cfff4e350d1ab2fafb17d)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** post nothing from a disabled TimeRangeInput ([921eed7](https://github.com/allxsmith/bestax/commit/921eed76639e1f1187981a7373290f3e48c5483e)), closes [#2921](https://github.com/allxsmith/bestax/issues/2921) [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
+
+### Features
+
+* **bulma-ui:** add TimeRangeInput ([51a7f76](https://github.com/allxsmith/bestax/commit/51a7f7636e92d8ac7a956c107e3eaccef5aa34a3)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
 ## [5.93.5](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.4...@allxsmith/bestax-bulma@5.93.5) (2026-12-23)
 
 

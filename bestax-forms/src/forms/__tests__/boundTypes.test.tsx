@@ -34,6 +34,7 @@ import { FormSlider } from '../FormSlider';
 import { FormSwitch } from '../FormSwitch';
 import { FormTaginput } from '../FormTaginput';
 import { FormTextArea } from '../FormTextArea';
+import { FormTimeGrid } from '../FormTimeGrid';
 import { FormTimeInput } from '../FormTimeInput';
 import { FormTreeSelect } from '../FormTreeSelect';
 import { useForm } from '../useForm';
@@ -156,6 +157,14 @@ describe("a bound control's types", () => {
           />
           <FormDateInput name="until" control={control} min={new Date()} />
           <FormTimeInput name="day" control={control} />
+          <FormTimeGrid
+            name="until"
+            control={control}
+            min="09:00"
+            onChange={at => expectTypeOf(at).toEqualTypeOf<Date | null>()}
+          />
+          {/* @ts-expect-error: `email` holds a string, not a `Date` */}
+          <FormTimeGrid name="email" control={control} />
           <FormDateTimeInput name="until" control={control} />
           <FormDateRangeInput name="stay" control={control} monthsToShow={2} />
           {/* One end of a range is a date field of its own. */}

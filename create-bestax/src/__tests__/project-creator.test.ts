@@ -69,9 +69,11 @@ vi.doMock('../telemetry.js', () => ({
 // reads it. library-range.test.ts covers the read itself.
 const LIBRARY_RANGE = '^5.43.0';
 const LIBRARY_DEPENDENCY = { '@allxsmith/bestax-bulma': LIBRARY_RANGE };
+const FORMS_RANGE = '^1.3.0';
 vi.doMock('../library-range.js', () => ({
   LIBRARY: '@allxsmith/bestax-bulma',
   libraryRange: vi.fn(() => LIBRARY_RANGE),
+  formsRange: vi.fn(() => FORMS_RANGE),
 }));
 
 const fs = await import('fs-extra');
@@ -79,7 +81,7 @@ const prompts = (await import('prompts')).default;
 const fileSystem = await import('../file-system.js');
 const telemetry = await import('../telemetry.js');
 const { runCommand } = await import('../run-command.js');
-const { libraryRange } = await import('../library-range.js');
+const { libraryRange, formsRange } = await import('../library-range.js');
 const { ProjectCreator, entryFile } = await import('../project-creator.js');
 const listDirectoryEntries = fileSystem.listDirectoryEntries as MockedFunction<
   typeof fileSystem.listDirectoryEntries
@@ -1519,6 +1521,7 @@ describe('ProjectCreator', () => {
           icon: 'none',
           skills: false,
           immediate: false,
+          forms: false,
         });
 
         expect(setupLinter).toHaveBeenCalledWith(
@@ -1567,6 +1570,7 @@ describe('ProjectCreator', () => {
           icon: 'none',
           skills: false,
           immediate: false,
+          forms: false,
         });
 
         expect(prompts).toHaveBeenCalledWith(
@@ -1577,6 +1581,162 @@ describe('ProjectCreator', () => {
           'eslint',
           'vite'
         );
+      });
+    });
+
+    describe('the forms example (--forms)', () => {
+      let setupForms: ReturnType<typeof vi.spyOn>;
+      let setupSkills: ReturnType<typeof vi.spyOn>;
+      let mockExit: ReturnType<typeof vi.spyOn>;
+      const answered = {
+        template: 'vite-ts',
+        lint: 'oxlint',
+        bulma: 'complete',
+        icon: 'none',
+        immediate: false,
+      };
+
+      beforeEach(() => {
+        (
+          fs.default.existsSync as MockedFunction<typeof fs.existsSync>
+        ).mockReturnValue(false);
+        setupForms = vi
+          .spyOn(projectCreator, 'setupForms')
+          .mockResolvedValue(undefined);
+        setupSkills = vi
+          .spyOn(projectCreator, 'setupSkills')
+          .mockResolvedValue(undefined);
+        mockExit = vi.spyOn(process, 'exit').mockImplementation(() => {
+          throw new Error('process.exit called');
+        });
+      });
+
+      afterEach(() => {
+        setupForms.mockRestore();
+        setupSkills.mockRestore();
+        mockExit.mockRestore();
+      });
+
+      it('is left out under -y, without a terminal, and with --no-forms, without asking', async () => {
+        await projectCreator.create('test-project', {
+          yes: true,
+          skills: false,
+        });
+        setStdinTTY(undefined);
+        await projectCreator.create('test-project', {
+          ...answered,
+          skills: false,
+        });
+        setStdinTTY(true);
+        await projectCreator.create('test-project', {
+          ...answered,
+          skills: false,
+          forms: false,
+        });
+
+        expect(setupForms).not.toHaveBeenCalled();
+        expect(prompts).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['under -y', { yes: true }, true],
+        ['without a terminal', {}, undefined],
+        ['with a terminal', {}, true],
+      ])(
+        'is added by --forms %s, at the range the CLI reads, without asking',
+        async (_when, extra, tty) => {
+          setStdinTTY(tty);
+
+          await projectCreator.create('test-project', {
+            ...answered,
+            ...extra,
+            skills: true,
+            forms: true,
+          });
+
+          expect(setupForms).toHaveBeenCalledWith(
+            path.resolve(process.cwd(), 'test-project'),
+            'vite-ts',
+            FORMS_RANGE
+          );
+          expect(setupSkills).toHaveBeenCalledWith(
+            expect.any(String),
+            'test-project',
+            expect.objectContaining({ forms: true })
+          );
+          expect(prompts).not.toHaveBeenCalled();
+        }
+      );
+
+      it.each([
+        [true, 1],
+        [false, 0],
+      ])(
+        'is asked for when no flag names it, and an answer of %s is taken',
+        async (answer, calls) => {
+          (prompts as MockedFunction<typeof prompts>).mockImplementation(
+            questions => {
+              const question = Array.isArray(questions)
+                ? questions[0]
+                : questions;
+              return Promise.resolve(
+                question.name === 'forms' ? { forms: answer } : {}
+              );
+            }
+          );
+
+          await projectCreator.create('test-project', {
+            ...answered,
+            skills: true,
+          });
+
+          expect(prompts).toHaveBeenCalledWith(
+            expect.objectContaining({ name: 'forms', initial: false })
+          );
+          expect(setupForms).toHaveBeenCalledTimes(calls);
+          expect(setupSkills).toHaveBeenCalledWith(
+            expect.any(String),
+            'test-project',
+            expect.objectContaining({ forms: answer })
+          );
+        }
+      );
+
+      it('stops the run, writing nothing, when the question is cancelled', async () => {
+        (prompts as MockedFunction<typeof prompts>).mockResolvedValue({});
+
+        await expect(
+          projectCreator.create('test-project', { ...answered, skills: false })
+        ).rejects.toThrow('process.exit called');
+
+        expect(mockExit).toHaveBeenCalledWith(1);
+        expect(fileSystem.copyDirectory).not.toHaveBeenCalled();
+        expect(setupForms).not.toHaveBeenCalled();
+      });
+
+      it('reads the range before the directory is emptied, and only when the example is wanted', async () => {
+        const readRange = formsRange as MockedFunction<typeof formsRange>;
+        await projectCreator.create('test-project', {
+          yes: true,
+          skills: false,
+        });
+        expect(readRange).not.toHaveBeenCalled();
+
+        listDirectoryEntries.mockResolvedValueOnce(['notes.txt']);
+        readRange.mockImplementationOnce(() => {
+          throw new Error('no range');
+        });
+        await expect(
+          projectCreator.create('test-project', {
+            yes: true,
+            skills: false,
+            forms: true,
+            overwrite: true,
+          })
+        ).rejects.toThrow('process.exit called');
+
+        expect(fileSystem.emptyDirectory).not.toHaveBeenCalled();
+        expect(setupForms).not.toHaveBeenCalled();
       });
     });
 
@@ -1703,6 +1863,7 @@ describe('ProjectCreator', () => {
           icon: 'none',
           skills: false,
           immediate: false,
+          forms: false,
         });
 
         expect(run).not.toHaveBeenCalled();
@@ -1726,6 +1887,7 @@ describe('ProjectCreator', () => {
           lint: 'oxlint',
           bulma: 'complete',
           icon: 'none',
+          forms: false,
           skills: false,
         });
 
@@ -1851,6 +2013,7 @@ describe('ProjectCreator', () => {
       const options = {
         lint: 'oxlint',
         immediate: false,
+        forms: false,
         bulma: 'complete',
         icon: 'none',
         skills: false,
@@ -1894,6 +2057,7 @@ describe('ProjectCreator', () => {
       const options = {
         lint: 'oxlint',
         immediate: false,
+        forms: false,
         template: 'vite',
         icon: 'none',
         skills: false,
@@ -1977,6 +2141,7 @@ describe('ProjectCreator', () => {
       const options = {
         lint: 'oxlint',
         immediate: false,
+        forms: false,
         template: 'vite',
         icon: 'none',
       };
@@ -2015,6 +2180,7 @@ describe('ProjectCreator', () => {
       const options = {
         lint: 'oxlint',
         immediate: false,
+        forms: false,
         template: 'vite',
         bulma: 'complete',
       };
@@ -2049,6 +2215,7 @@ describe('ProjectCreator', () => {
       const options = {
         lint: 'oxlint',
         immediate: false,
+        forms: false,
         template: 'vite',
         bulma: 'complete',
         skills: false,
@@ -2544,6 +2711,7 @@ describe('ProjectCreator', () => {
       template: 'vite-ts',
       lint: 'oxlint',
       immediate: false,
+      forms: false,
       bulma: 'prefixed',
       icon: 'mdi',
       skills: false,
@@ -2707,6 +2875,7 @@ describe('ProjectCreator', () => {
       bulmaFlavor: { bulmaFlavor: 'complete' },
       iconLibrary: { iconLibrary: 'none' },
       skills: { skills: true },
+      forms: { forms: false },
       immediate: { immediate: false },
     };
     let mockExit: ReturnType<typeof vi.spyOn>;
@@ -2829,6 +2998,7 @@ describe('ProjectCreator', () => {
       'linter',
       'bulmaFlavor',
       'iconLibrary',
+      'forms',
       'skills',
       'immediate',
     ])(

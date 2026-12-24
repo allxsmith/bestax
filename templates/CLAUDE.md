@@ -102,6 +102,11 @@ parity decisions, show the recipes below worked out.
   bytes differ from one machine to the next. `design/` holds only the sources of exports.
   saas-launch's `apple-touch-icon` shows the shape.
 
+The docs site also publishes a template's main code as text, for AI models to learn from:
+`/templates/<slug>.md`, listed in `llms.txt`, and `/templates/blocks/<name>.md` for a block. The
+docs build writes both from what git tracks (`docs/plugins/template-text.mjs`), so neither needs
+anything done here.
+
 Its screenshot in `docs/static/img/templates/` belongs to it too. `scripts/templates.test.mjs`
 holds the folder, the manifest and the screenshot to each other, and its failures name the file
 and the fix.
@@ -159,7 +164,7 @@ so whatever builds, screenshots or publishes one starts from that.
   through each manifest's `$schema`, so an editor completes and checks one as you type. Copy a
   manifest from a template like yours and change it. The folder's name is the slug, so the
   manifest has none. A slug runs to 28 characters at most and is never `main`, so the template's
-  live demo can take a branch of its own (`demoSlugProblem` in `scripts/lib/template-demos.mjs`
+  live demo can take a branch, and an address, of its own (`demoSlugProblem` in `scripts/lib/template-demos.mjs`
   says why). It never starts with `block-` or `scene-`, which a part's captures go by.
 - **Kind and industries.** One kind, what sort of site it is, and any number of industries, who
   it is for, none included. Each is a value or a value with its child (`store/storefront`,

@@ -386,10 +386,11 @@ screen readers read.
 
 Components and hooks for the interface of an AI app, from a package of its own,
 `@allxsmith/bestax-ai`: a markdown renderer that streams a model's reply in and never renders it as
-HTML, and hooks that hold a chat through your own server route and the list of conversations beside
+HTML, the messages, thread, composer and file cards of a chat, a thinking mark that animates your
+logo, and hooks that hold a chat through your own server route and the list of conversations beside
 it.
 
-[Markdown](/docs/api/ai/markdown), [useChat](/docs/api/ai/usechat), [useConvos](/docs/api/ai/useconvos)
+[ChatEntry](/docs/api/ai/chatentry), [ChatThread](/docs/api/ai/chatthread), [Composer](/docs/api/ai/composer), [FileCard](/docs/api/ai/filecard), [Markdown](/docs/api/ai/markdown), [ThinkingMark](/docs/api/ai/thinkingmark), [useChat](/docs/api/ai/usechat), [useConvos](/docs/api/ai/useconvos)
 
 [Read the AI kit guide &rarr;](./ai.md) &nbsp;|&nbsp; [View the AI kit API &rarr;](/docs/api/ai/overview)
 
@@ -402,9 +403,9 @@ Validation and form state for the controls in [Form](#form), from a package of i
 any other Standard Schema validator, and shows a field's error on its control. An error for the
 whole form has no control, so your app shows that one.
 
-[Form](/docs/api/forms/form), [FormField](/docs/api/forms/formfield), [FormSubmit](/docs/api/forms/formsubmit), [useForm](/docs/api/forms/useform), [useFormField](/docs/api/forms/useformfield), [FormInput](/docs/api/forms/forminput), [FormTextArea](/docs/api/forms/formtextarea), [FormPasswordInput](/docs/api/forms/formpasswordinput), [FormPinInput](/docs/api/forms/formpininput), [FormAutocomplete](/docs/api/forms/formautocomplete), [FormCheckbox](/docs/api/forms/formcheckbox), [FormCheckboxes](/docs/api/forms/formcheckboxes), [FormCheckboxCard](/docs/api/forms/formcheckboxcard), [FormSwitch](/docs/api/forms/formswitch), [FormRadios](/docs/api/forms/formradios), [FormSelect](/docs/api/forms/formselect), [FormCombobox](/docs/api/forms/formcombobox), [FormTreeSelect](/docs/api/forms/formtreeselect), [FormCascader](/docs/api/forms/formcascader), [FormNumberinput](/docs/api/forms/formnumberinput), [FormSlider](/docs/api/forms/formslider), [FormRate](/docs/api/forms/formrate), [FormDateInput](/docs/api/forms/formdateinput), [FormDateRangeInput](/docs/api/forms/formdaterangeinput), [FormTimeInput](/docs/api/forms/formtimeinput), [FormDateTimeInput](/docs/api/forms/formdatetimeinput), [FormColorInput](/docs/api/forms/formcolorinput), [FormColorPicker](/docs/api/forms/formcolorpicker), [FormTaginput](/docs/api/forms/formtaginput), [FormFile](/docs/api/forms/formfile), [FormDropzone](/docs/api/forms/formdropzone)
+[Form](/docs/api/forms/form), [FormField](/docs/api/forms/formfield), [FormSubmit](/docs/api/forms/formsubmit), [useForm](/docs/api/forms/useform), [useFormField](/docs/api/forms/useformfield), [FormInput](/docs/api/forms/forminput), [FormTextArea](/docs/api/forms/formtextarea), [FormPasswordInput](/docs/api/forms/formpasswordinput), [FormPinInput](/docs/api/forms/formpininput), [FormAutocomplete](/docs/api/forms/formautocomplete), [FormCheckbox](/docs/api/forms/formcheckbox), [FormCheckboxes](/docs/api/forms/formcheckboxes), [FormCheckboxCard](/docs/api/forms/formcheckboxcard), [FormSwitch](/docs/api/forms/formswitch), [FormRadios](/docs/api/forms/formradios), [FormSelect](/docs/api/forms/formselect), [FormCombobox](/docs/api/forms/formcombobox), [FormTreeSelect](/docs/api/forms/formtreeselect), [FormCascader](/docs/api/forms/formcascader), [FormNumberinput](/docs/api/forms/formnumberinput), [FormSlider](/docs/api/forms/formslider), [FormRate](/docs/api/forms/formrate), [FormDateInput](/docs/api/forms/formdateinput), [FormDateRangeInput](/docs/api/forms/formdaterangeinput), [FormTimeInput](/docs/api/forms/formtimeinput), [FormDateTimeInput](/docs/api/forms/formdatetimeinput), [FormTimeGrid](/docs/api/forms/formtimegrid), [FormColorInput](/docs/api/forms/formcolorinput), [FormColorPicker](/docs/api/forms/formcolorpicker), [FormTaginput](/docs/api/forms/formtaginput), [FormFile](/docs/api/forms/formfile), [FormDropzone](/docs/api/forms/formdropzone)
 
-[Read the Forms guide &rarr;](./forms/index.md)
+[Read the Forms guide &rarr;](./forms/index.md) &nbsp;|&nbsp; [See the form recipes &rarr;](./forms/recipes/index.md)
 
 ---
 
@@ -419,7 +420,7 @@ Beyond the core Bulma wrappers, bestax-bulma ships additional components that fi
 | Category       | Extras                                                                                                                                                                                                                                                                                                       |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Components** | Affix, Avatar, Avatars, Badge, Carousel, CodeBlock, Collapse, Collapses, Command, ContextMenu, DataTable, Dialog, EmptyState, EventCalendar, FloatButton, FloatButtons, HoverCard, Lightbox, Loading, Popover, Reveal, ScrollArea, Sidebar, Steps, TableOfContents, Timeline, Toast, Tooltip, Tour, TreeView |
-| **Form**       | Autocomplete, Calendar, Cascader, CheckboxCard, ColorInput, ColorPicker, Combobox, DateInput, DateRangeInput, DateTimeInput, Dropzone, Fieldset, Numberinput, PasswordInput, PinInput, RadioCard, Rate, Slider, Switch, Taginput, TimeGrid, TimeInput, TreeSelect                                            |
+| **Form**       | Autocomplete, Calendar, Cascader, CheckboxCard, ColorInput, ColorPicker, Combobox, DateInput, DateRangeInput, DateTimeInput, Dropzone, Fieldset, Numberinput, PasswordInput, PinInput, RadioCard, Rate, Slider, Switch, Taginput, TimeGrid, TimeInput, TimeRangeInput, TreeSelect                            |
 | **Elements**   | ColorSwatch, DescriptionList, IconButton, Kbd, LinkButton, NumberFormatter, RingProgress, Stat, Stats                                                                                                                                                                                                        |
 | **Layout**     | AppFrame, Center, Flex, Group, Splitter, Stack                                                                                                                                                                                                                                                               |
 

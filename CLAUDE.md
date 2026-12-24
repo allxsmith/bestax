@@ -26,6 +26,8 @@ React component library for **Bulma v1** in TypeScript. pnpm monorepo orchestrat
 - `telemetry-worker/` — Cloudflare Worker ingesting the CLIs' opt-in telemetry
   (deployed from CI by `deploy-worker.yml` — a merged change under it ships to
   production immediately)
+- `demos-worker/`: Cloudflare Worker serving the templates' live demos, which Pages holds, at
+  subdomains of templates.bestax.io, deployed the same way
 - `eval/agent-loop/` — cold-start eval harness: does an unassisted agent build correctly when
   given one of our guidance channels (the skills, the MCP server, both)? Frozen rubric, its
   own README
@@ -197,7 +199,8 @@ as for a feature. CI catches some of these and not others, so a green run doesn'
   PR body itself, under Screenshots / Demos. A preview link alone, or a comment added later,
   doesn't count, since the body is what the reviewer reads. Scroll each example into view before
   capturing it, since it mounts only near the viewport. A change to prose, a heading or a plain
-  fence needs none. This asks it of AI contributors; CONTRIBUTING.md doesn't ask it of people.
+  fence needs none. These rules are for AI contributors; the PR template asks people for a
+  shorter version.
 - **Changed more than one package:** one commit per package, each with that package's scope (see
   "Commits" below).
 - **Keep the PR body true.** Tick only what you did, name follow-up work as an issue or as not

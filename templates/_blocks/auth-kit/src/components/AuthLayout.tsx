@@ -2,10 +2,12 @@ import {
   cloneElement,
   Fragment,
   isValidElement,
+  useEffect,
+  useRef,
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigation } from 'react-router';
 import {
   Avatar,
   Block,
@@ -442,34 +444,61 @@ export function breakable(address: string) {
     .flatMap((part, index) => (index ? [<wbr key={index} />, part] : [part]));
 }
 
+// Brings a form's message into view as its answer comes, when the page has
+// scrolled past it. One the page opens with leaves the scroll alone, so Back
+// returns to where the page was read.
+function useInView(message?: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { state } = useNavigation();
+  const waiting = useRef(false);
+  useEffect(() => {
+    if (state !== 'idle') {
+      waiting.current = true;
+      return;
+    }
+    if (waiting.current && message)
+      ref.current?.scrollIntoView({ block: 'nearest' });
+    waiting.current = false;
+  }, [message, state]);
+  return {
+    ref,
+    // Clear of a bar that stays at the top of the page.
+    style: { scrollMarginTop: '5rem' },
+  };
+}
+
 // An action's error, said where the form is. role="alert" so a screen
-// reader hears it the moment it appears.
+// reader hears it the moment it appears. A page whose changes are spread
+// down it says how they went in a PageResult instead.
 export function FormError({ error }: { error?: string }) {
+  const inView = useInView(error);
   if (!error) return null;
   return (
-    <Callout
-      icon="circle-exclamation"
-      tone="danger"
-      mb="4"
-      role="alert"
-      data-testid="error"
-    >
-      {error}
-    </Callout>
+    <div {...inView}>
+      <Callout
+        icon="circle-exclamation"
+        tone="danger"
+        mb="4"
+        role="alert"
+        data-testid="error"
+      >
+        {error}
+      </Callout>
+    </div>
   );
 }
 
+// What an action did, said where the form is. The status is on the page from
+// the start, so a screen reader hears the words arrive in it.
 export function FormNotice({ notice }: { notice?: string }) {
-  if (!notice) return null;
+  const inView = useInView(notice);
   return (
-    <Callout
-      icon="circle-check"
-      tone="success"
-      mb="4"
-      role="status"
-      data-testid="notice"
-    >
-      {notice}
-    </Callout>
+    <div role="status" {...inView}>
+      {notice && (
+        <Callout icon="circle-check" tone="success" mb="4" data-testid="notice">
+          {notice}
+        </Callout>
+      )}
+    </div>
   );
 }
