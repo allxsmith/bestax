@@ -937,6 +937,36 @@ const SCENARIOS = {
   },
 
   // A bill set for later has still to go out, and a part paid is off it.
+  async 'a-calendar-marks-only-the-demo-day'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    // A day of the visitor's own, in the month the demo opens on.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
+    const look = cell =>
+      cell.evaluate(node => {
+        const { color, fontWeight, backgroundColor } =
+          window.getComputedStyle(node);
+        return [color, fontWeight, backgroundColor].join(' ');
+      });
+    const onlyOne = async (where, grid) => {
+      // A date field's popup names a day by its number alone.
+      const day = date =>
+        look(
+          grid
+            .getByRole('gridcell')
+            .filter({ hasText: new RegExp(`^${date}$`) })
+        );
+      const [demo, own, plain] = [await day(16), await day(23), await day(24)];
+      expect(`${where} fills the demo's day`, demo !== plain, demo);
+      expect(`${where} marks no other`, own === plain, `${own} / ${plain}`);
+    };
+    await open(page, app, '/app/bills');
+    await onlyOne('the bill calendar', page.getByLabel('Bills by day'));
+    await open(page, app, '/app/move');
+    await button(page, 'Choose date').click();
+    await onlyOne('a date field', page.getByRole('grid'));
+    await page.close();
+  },
+
   async 'a-bill-in-parts-adds-up'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app/bills');
