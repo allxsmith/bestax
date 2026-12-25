@@ -4,6 +4,7 @@ import { Control, ControlBaseProps } from './Control';
 import {
   DateTimeRangeInputBase,
   DateTimeRangeInputBaseProps,
+  type DateTimeRangeValue,
 } from './DateTimeRangeInputBase';
 import {
   useInsideField,
@@ -14,6 +15,8 @@ import {
 import { useAutoLabelledBy } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the DateTimeRangeInput convenience wrapper. Extends
@@ -98,22 +101,17 @@ export interface DateTimeRangeInputProps extends DateTimeRangeInputBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control wrapper. */
   controlClassName?: string;
+  /**
+   * Ties the range to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds a
+   * `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it,
+   * and the field's error shows as its `color` and `message`. It takes the
+   * place of `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<DateTimeRangeValue | null | undefined> | undefined;
 }
 
-/**
- * The `DateTimeRangeInput` component is a form input for a range from one date and time to another, picked on a calendar with a set of time wheels for each end, or typed into two segmented inputs.
- *
- * @function
- * @param {DateTimeRangeInputProps} props - Props for the DateTimeRangeInput.
- * @returns {JSX.Element}
- *
- * @example
- * <DateTimeRangeInput label="Booking" name="booking" incrementMinutes={15} />
- *
- * @example
- * <DateTimeRangeInput label="Stay" hourFormat="12" monthsToShow={2} />
- */
-export const DateTimeRangeInput = forwardRef<
+const DateTimeRangeInputControl = forwardRef<
   HTMLInputElement,
   DateTimeRangeInputProps
 >((props, ref) => {
@@ -248,6 +246,23 @@ export const DateTimeRangeInput = forwardRef<
       {messageEl}
     </>
   );
+});
+
+/**
+ * The `DateTimeRangeInput` component is a form input for a range from one date and time to another, picked on a calendar with a set of time wheels for each end, or typed into two segmented inputs.
+ *
+ * @function
+ * @param {DateTimeRangeInputProps} props - Props for the DateTimeRangeInput.
+ * @returns {JSX.Element}
+ *
+ * @example
+ * <DateTimeRangeInput label="Booking" name="booking" incrementMinutes={15} />
+ *
+ * @example
+ * <DateTimeRangeInput label="Stay" hourFormat="12" monthsToShow={2} />
+ */
+export const DateTimeRangeInput = bindable(DateTimeRangeInputControl, {
+  empty: [null, null],
 });
 
 DateTimeRangeInput.displayName = 'DateTimeRangeInput';

@@ -149,6 +149,28 @@ function example() {
 }
 ```
 
+### Help Text and Errors
+
+A `message` shows under the box and describes it, so a screen reader reads it after the label. In
+red, through `messageColor="danger"` or `color="danger"`, it also marks the box as invalid.
+
+```tsx live
+<Block>
+  <Field>
+    <Checkbox message="One email, on Fridays">
+      Send me the weekly digest
+    </Checkbox>
+  </Field>
+  <Field>
+    <Checkbox message="Accept the terms to go on" messageColor="danger">
+      I accept the terms
+    </Checkbox>
+  </Field>
+</Block>
+```
+
+---
+
 ### Theming the Box
 
 The box reads the variables listed under [CSS & Sass Variables](#css--sass-variables). A checked box is filled with `--bulma-checkbox-active-color`, a mixed one with `--bulma-checkbox-indeterminate-color`, and the check mark and the mixed dash on top are both `--bulma-checkbox-check-color`, so a dark fill takes a light check color. Set them on a class you pass through `className`, which lands on the `.styled-checkbox` label that declares them, and write the selector with both classes (`.styled-checkbox.ink-checkbox`, `.bestax-styled-checkbox.ink-checkbox` under the prefixed flavor) so it wins whatever order the stylesheets load in. `style` and the other input attributes go to the `<input>`, so a variable set there reaches nothing.
@@ -224,6 +246,7 @@ function Join() {
 
 - Each `Checkbox` is rendered as a `<label>` wrapping an `<input type="checkbox">` and the label text, for optimal accessibility.
 - The clickable area includes both box and label by default.
+- A `message` describes the box through `aria-describedby`, after any ids you pass there. A red one also marks it `aria-invalid`, unless you pass an `aria-invalid` of your own.
 - Browsers expose a box with `indeterminate` set as mixed, so the component adds no ARIA for it.
 - The box is at least 24px square, the minimum size WCAG 2.2 sets for a target (2.5.8), whatever `--bulma-checkbox-size` says. [Box Size](#box-size) shows how to make it smaller, and why to keep the label text inside the `Checkbox` when you do.
 - An unchecked box shows only its border, `--bulma-checkbox-border-color`. It defaults to `--bulma-text-weak`, which holds the 3:1 contrast WCAG asks of a control's boundary (non-text contrast) on Bulma's page and card surfaces in light and dark. Hold a replacement border, and a custom check color on its fill, to 3:1 as well.
@@ -259,8 +282,27 @@ function Join() {
 | `indeterminate` | `boolean`                                                                       | —       | Shows the mixed state, as in a "Select all" box when some of what it covers is checked. It's a look and an announcement only: `checked` is still the value, and a click still toggles `checked`. Set to `true` or `false`, it's controlled: a browser clears the mixed state on a click, so the component sets it again from this prop after every click and every render. Unset isn't `false`. The component leaves the input's own `indeterminate` property alone, so a ref can set it, and going from set to unset clears it once and hands it back. It has no HTML attribute, so server-rendered markup can't carry it, and a mixed box renders unmixed until hydration. |
 | `className`     | `string`                                                                        | —       | Additional CSS classes, on the outer `<label>`. That's the element that declares the `--bulma-checkbox-*` variables, so a class is how to set one: `style` and the other input attributes go to the `<input>`. Name `.styled-checkbox` beside your class in the selector, so it beats the label's own declaration whatever order the stylesheets load in. A `color` prop declares the fills again on `.styled-checkbox.is-<color>`, which ties that selector, so leave `color` unset when a class sets them.                                                                                                                                                                 |
 | `children`      | `React.ReactNode`                                                               | —       | The label/content for the checkbox.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `message`       | `React.ReactNode`                                                               | —       | Help or validation text under the box. It describes the `<input>` through `aria-describedby`, after any ids you pass there. With `color="danger"`, or `messageColor="danger"` and no `color`, it's an error, so the input is also marked `aria-invalid`. Pass `aria-invalid={false}` for a red box that isn't invalid.                                                                                                                                                                                                                                                                                                                                                       |
+| `messageColor`  | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `bind`          | `FieldBinding<boolean \| null \| undefined>`                                    | —       | Ties the box to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. For several boxes that fill one array, bind their `Checkboxes`.                                                                                                                                                                                                                                                                    |
 | `ref`           | `React.Ref<HTMLInputElement>`                                                   | —       | Forwarded to the underlying element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `...`           | All standard `<input>` attributes and Bulma helper props                        | —       | Helper props go on the outer `<label>`, with `className`. The other attributes go on the `<input>`. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+
+**Types:**
+
+- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's.
 
 <!-- /bestax:generated props -->
 

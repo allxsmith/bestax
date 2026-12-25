@@ -367,7 +367,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Autocomplete } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 39,
+      "propCount": 40,
       "exampleCount": 15
     },
     {
@@ -535,7 +535,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Cascader } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 43,
+      "propCount": 44,
       "exampleCount": 10
     },
     {
@@ -595,8 +595,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 8,
-      "exampleCount": 9
+      "propCount": 11,
+      "exampleCount": 10
     },
     {
       "name": "CheckboxCard",
@@ -607,8 +607,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { CheckboxCard } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 10,
-      "exampleCount": 10
+      "propCount": 13,
+      "exampleCount": 11
     },
     {
       "name": "Checkboxes",
@@ -619,7 +619,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 25,
+      "propCount": 29,
       "exampleCount": 9
     },
     {
@@ -703,7 +703,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { ColorInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 35,
+      "propCount": 36,
       "exampleCount": 12
     },
     {
@@ -715,7 +715,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { ColorPicker } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 27,
+      "propCount": 28,
       "exampleCount": 12
     },
     {
@@ -763,7 +763,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Combobox } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 69,
+      "propCount": 70,
       "exampleCount": 15
     },
     {
@@ -895,7 +895,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 55,
+      "propCount": 56,
       "exampleCount": 49
     },
     {
@@ -907,7 +907,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 63,
+      "propCount": 64,
       "exampleCount": 16
     },
     {
@@ -919,7 +919,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 64,
+      "propCount": 65,
       "exampleCount": 44
     },
     {
@@ -931,7 +931,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 69,
+      "propCount": 70,
       "exampleCount": 12
     },
     {
@@ -1003,7 +1003,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Dropzone } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 25,
+      "propCount": 26,
       "exampleCount": 13
     },
     {
@@ -1087,7 +1087,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { File, Icon } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 23,
+      "propCount": 24,
       "exampleCount": 19
     },
     {
@@ -1663,8 +1663,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Input, Field, Control, Button, Select, Icon } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 29,
-      "exampleCount": 33
+      "propCount": 30,
+      "exampleCount": 34
     },
     {
       "name": "Kbd",
@@ -1855,7 +1855,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { MultiDateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 55,
+      "propCount": 56,
       "exampleCount": 11
     },
     {
@@ -1903,7 +1903,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 28,
+      "propCount": 29,
       "exampleCount": 16
     },
     {
@@ -1963,7 +1963,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { PasswordInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 29,
+      "propCount": 30,
       "exampleCount": 12
     },
     {
@@ -1987,7 +1987,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { PinInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 19,
+      "propCount": 20,
       "exampleCount": 13
     },
     {
@@ -2095,7 +2095,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 24,
+      "propCount": 25,
       "exampleCount": 9
     },
     {
@@ -2107,7 +2107,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Rate } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 29,
+      "propCount": 30,
       "exampleCount": 14
     },
     {
@@ -2203,7 +2203,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Select, Field, Control } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 29,
+      "propCount": 30,
       "exampleCount": 17
     },
     {
@@ -2239,7 +2239,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Slider } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 30,
+      "propCount": 31,
       "exampleCount": 14
     },
     {
@@ -2371,8 +2371,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Switch } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 10,
-      "exampleCount": 13
+      "propCount": 13,
+      "exampleCount": 14
     },
     {
       "name": "Table",
@@ -2431,7 +2431,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Taginput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 49,
+      "propCount": 50,
       "exampleCount": 15
     },
     {
@@ -2455,7 +2455,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { TextArea, Field, Control } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 26,
+      "propCount": 27,
       "exampleCount": 15
     },
     {
@@ -2491,7 +2491,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { TimeGrid, getTimeSlots } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 33,
+      "propCount": 34,
       "exampleCount": 11
     },
     {
@@ -2503,7 +2503,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { TimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 54,
+      "propCount": 55,
       "exampleCount": 44
     },
     {
@@ -2515,7 +2515,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { TimeRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 60,
+      "propCount": 61,
       "exampleCount": 13
     },
     {
@@ -2599,7 +2599,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { TreeSelect } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 46,
+      "propCount": 47,
       "exampleCount": 14
     },
     {

@@ -65,6 +65,15 @@
       "component": null,
       "props": [
         {
+          "name": "bind",
+          "type": "FieldBinding<Date[] | null | undefined>",
+          "default": null,
+          "description": "Ties the dates to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds an array of `Date`s, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "value",
           "type": "Date[]",
           "default": null,
@@ -602,6 +611,97 @@
       "helperPropsNote": "Helper props go on the root `.multidateinput` `<div>`, with `className` and the other attributes, except that the background helpers go on the `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font. Inline they all go on the `<div>`. Among the other attributes, `aria-label`, `aria-labelledby` and `aria-describedby` go on the `<div>` too, so they don't name or describe the `<input>`. Name it with `MultiDateInput`'s `label`, with a labeled `Field` around it, or with an `id` and a `<label htmlFor>` of your own.",
       "types": [],
       "typeDefs": [
+        {
+          "name": "FieldBinding",
+          "kind": "interface",
+          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "fields": [
+            {
+              "name": "connect",
+              "type": "( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement",
+              "default": null,
+              "description": "Returns an element that reads the field and calls `draw` with it.",
+              "required": true
+            },
+            {
+              "name": "valueType",
+              "type": "TValue",
+              "default": null,
+              "description": "Never set. It carries the type of what the field holds, for TypeScript.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldBindingOptions",
+          "kind": "interface",
+          "summary": "What a control tells the field it's bound to.",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "The control's own `disabled`, for a form that leaves a disabled field out.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldState",
+          "kind": "interface",
+          "summary": "A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The field's name, which the control's `name` becomes.",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "TValue | null | undefined",
+              "default": null,
+              "description": "What the field holds. `undefined` and `null` show as the control's empty value.",
+              "required": true
+            },
+            {
+              "name": "setValue",
+              "type": "(value: TValue) => void",
+              "default": null,
+              "description": "Called with the new value, not an event, each time the user changes it.",
+              "required": true
+            },
+            {
+              "name": "onBlur",
+              "type": "() => void",
+              "default": null,
+              "description": "Called when focus leaves the control as a whole.",
+              "required": false
+            },
+            {
+              "name": "ref",
+              "type": "React.Ref<any>",
+              "default": null,
+              "description": "Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Disables the control. Left out, the control's own `disabled` stands.",
+              "required": false
+            },
+            {
+              "name": "error",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's.",
+              "required": false
+            }
+          ]
+        },
         {
           "name": "PickerLabels",
           "kind": "interface",

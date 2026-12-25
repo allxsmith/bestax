@@ -11,6 +11,8 @@ import {
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable, readText } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the PasswordInput component: PasswordInputBase's, plus Input's
@@ -101,6 +103,14 @@ export interface PasswordInputProps extends PasswordInputBaseProps {
   iconRightSize?: never;
   /** Not offered, as `iconRight`. @internal */
   hasIconsRight?: never;
+  /**
+   * Ties the input to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * password, a change and a blur reach it, and the field's error shows as its
+   * `color` and `message`. It takes the place of `name`, `value` and
+   * `defaultValue`.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
 /** The right-icon props, which the toggle's place leaves no room for. */
@@ -111,26 +121,7 @@ const RIGHT_ICON_PROPS = [
   'hasIconsRight',
 ] as const;
 
-/**
- * The `PasswordInput` component is a password field with a button inside it that shows what was typed.
- *
- * By default the button is an eye named "Show password" that reports
- * whether the password shows with `aria-pressed`; `variant="text"` makes it
- * the words "Show" and "Hide". The field asks for
- * `autocomplete="current-password"` and no spellcheck, and hides the
- * password again when its form submits.
- *
- * @function
- * @param {PasswordInputProps} props - Props for PasswordInput.
- * @returns {JSX.Element} The composed field element.
- *
- * @example
- * <PasswordInput label="Password" />
- *
- * @example
- * <PasswordInput label="New password" autoComplete="new-password" variant="text" />
- */
-export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
+const PasswordInputControl = forwardRef<HTMLInputElement, PasswordInputProps>(
   (props, ref) => {
     const {
       // Field props
@@ -262,6 +253,30 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
     );
   }
 );
+
+/**
+ * The `PasswordInput` component is a password field with a button inside it that shows what was typed.
+ *
+ * By default the button is an eye named "Show password" that reports
+ * whether the password shows with `aria-pressed`; `variant="text"` makes it
+ * the words "Show" and "Hide". The field asks for
+ * `autocomplete="current-password"` and no spellcheck, and hides the
+ * password again when its form submits.
+ *
+ * @function
+ * @param {PasswordInputProps} props - Props for PasswordInput.
+ * @returns {JSX.Element} The composed field element.
+ *
+ * @example
+ * <PasswordInput label="Password" />
+ *
+ * @example
+ * <PasswordInput label="New password" autoComplete="new-password" variant="text" />
+ */
+export const PasswordInput = bindable(PasswordInputControl, {
+  empty: '',
+  read: readText,
+});
 
 PasswordInput.displayName = 'PasswordInput';
 

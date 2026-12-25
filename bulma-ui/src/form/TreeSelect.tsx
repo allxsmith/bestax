@@ -35,6 +35,8 @@ import { useFieldsetDisabled } from './FormContext';
 import type { PickerPosition } from './_pickerInternals/pickerTypes';
 import { DialogSelect } from './_selectInternals/DialogSelect';
 import { ValueTags, tagIds } from './_selectInternals/ValueTags';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * One node in a TreeSelect's `data`: Combobox's item fields plus
@@ -266,6 +268,14 @@ export interface TreeSelectSingleProps extends TreeSelectBaseProps {
   checkedStrategy?: never;
   /** Read with the checkbox modes only. */
   ariaCloseLabel?: never;
+  /**
+   * Ties the pick to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * picked `value`, or `null` with nothing picked, a change and a blur reach
+   * it, and the field's error shows as its `color` and `message`. It takes the
+   * place of `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
 /** Props for a TreeSelect with a box on every item. */
@@ -313,6 +323,14 @@ export interface TreeSelectCheckboxProps extends TreeSelectBaseProps {
   parentsSelectable?: never;
   /** Read with `'single'` only: the panel stays open while boxes are checked. */
   closeOnSelect?: never;
+  /**
+   * Ties the picks to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds an array
+   * of the checked values, a change and a blur reach it, and the field's error
+   * shows as its `color` and `message`. It takes the place of `name`, `value`
+   * and `defaultValue`.
+   */
+  bind?: FieldBinding<string[] | null | undefined> | undefined;
 }
 
 /**
@@ -351,47 +369,7 @@ const withAll = (list: string[], more: string[]): string[] => [
   ...more.filter(value => !list.includes(value)),
 ];
 
-/**
- * The `TreeSelect` component is a form field whose options are a tree, such as categories, places or teams: it opens a panel holding a real `TreeView`, picks one item or checks a branch at a time, and searches labels.
- *
- * The field is a read-only `role="combobox"` that opens a dialog, wired as
- * DateInput's is, so focus moves into the tree for real and the tree keeps
- * TreeView's keys, type-ahead and spoken output. The tree is given as `data`,
- * so the field and the tags can name what's picked while the panel is shut,
- * and on the server.
- *
- * `selectionMode` picks the kind. `'single'` picks one item and closes. With
- * `'checkbox'`, a check reaches every enabled item under it, closed or hidden
- * by a search, and `checkedStrategy` decides what the value holds: the
- * leaves, the topmost checked items or every one. With
- * `'checkbox-independent'`, each box is its own item's, so a parent means
- * itself alone (Mantine's and Ant Design's `checkStrictly`). The value shows
- * as tags under the field.
- *
- * A value no node has is kept and shown as it is, with a warning in
- * development, so a value under a branch that hasn't loaded survives until
- * it does.
- *
- * @function
- * @param {TreeSelectProps} props - Props for the TreeSelect component.
- * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the field.
- * @returns {JSX.Element} The field, its tags and its panel, in a `Field` with the label unless one is around it.
- * @see {@link https://www.w3.org/WAI/ARIA/apg/patterns/combobox/ | APG Combobox Pattern}
- *
- * @example
- * <TreeSelect
- *   label="Save to"
- *   data={[
- *     { value: 'docs', label: 'Documents', children: [{ value: 'invoices', label: 'Invoices' }] },
- *     { value: 'photos', label: 'Photos' },
- *   ]}
- *   searchable
- * />
- *
- * @example
- * <TreeSelect label="Regions" selectionMode="checkbox" checkedStrategy="parent" data={regions} />
- */
-export const TreeSelect = forwardRef<HTMLInputElement, TreeSelectProps>(
+const TreeSelectControl = forwardRef<HTMLInputElement, TreeSelectProps>(
   (props, ref) => {
     const {
       data,
@@ -421,6 +399,7 @@ export const TreeSelect = forwardRef<HTMLInputElement, TreeSelectProps>(
       closeOnSelect = true,
       checkedStrategy = 'child',
       ariaCloseLabel,
+      bind,
       ...rest
     } = props;
     const disabled = useFieldsetDisabled(disabledProp);
@@ -765,6 +744,8 @@ export const TreeSelect = forwardRef<HTMLInputElement, TreeSelectProps>(
         onClear={() => change(cleared)}
         clearable={clearable && canClear}
         onFormReset={() => {
+          // The form a bound control belongs to puts its own default back.
+          if (bind) return;
           // Back to `defaultValue`, or to nothing for a held value, which
           // its owner sets from `onChange`.
           const back = valueProp === undefined ? asList(defaultValue) : [];
@@ -871,6 +852,52 @@ export const TreeSelect = forwardRef<HTMLInputElement, TreeSelectProps>(
     );
   }
 );
+
+/**
+ * The `TreeSelect` component is a form field whose options are a tree, such as categories, places or teams: it opens a panel holding a real `TreeView`, picks one item or checks a branch at a time, and searches labels.
+ *
+ * The field is a read-only `role="combobox"` that opens a dialog, wired as
+ * DateInput's is, so focus moves into the tree for real and the tree keeps
+ * TreeView's keys, type-ahead and spoken output. The tree is given as `data`,
+ * so the field and the tags can name what's picked while the panel is shut,
+ * and on the server.
+ *
+ * `selectionMode` picks the kind. `'single'` picks one item and closes. With
+ * `'checkbox'`, a check reaches every enabled item under it, closed or hidden
+ * by a search, and `checkedStrategy` decides what the value holds: the
+ * leaves, the topmost checked items or every one. With
+ * `'checkbox-independent'`, each box is its own item's, so a parent means
+ * itself alone (Mantine's and Ant Design's `checkStrictly`). The value shows
+ * as tags under the field.
+ *
+ * A value no node has is kept and shown as it is, with a warning in
+ * development, so a value under a branch that hasn't loaded survives until
+ * it does.
+ *
+ * @function
+ * @param {TreeSelectProps} props - Props for the TreeSelect component.
+ * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the field.
+ * @returns {JSX.Element} The field, its tags and its panel, in a `Field` with the label unless one is around it.
+ * @see {@link https://www.w3.org/WAI/ARIA/apg/patterns/combobox/ | APG Combobox Pattern}
+ *
+ * @example
+ * <TreeSelect
+ *   label="Save to"
+ *   data={[
+ *     { value: 'docs', label: 'Documents', children: [{ value: 'invoices', label: 'Invoices' }] },
+ *     { value: 'photos', label: 'Photos' },
+ *   ]}
+ *   searchable
+ * />
+ *
+ * @example
+ * <TreeSelect label="Regions" selectionMode="checkbox" checkedStrategy="parent" data={regions} />
+ */
+export const TreeSelect = bindable(TreeSelectControl, {
+  empty: ({ selectionMode = 'single' }: TreeSelectProps) =>
+    selectionMode === 'single' ? null : [],
+  readsBind: true,
+});
 
 TreeSelect.displayName = 'TreeSelect';
 

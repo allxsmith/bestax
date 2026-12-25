@@ -12,6 +12,9 @@ import {
   useFieldsetDisabled,
   useRegisterChecked,
 } from './FormContext';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable, readChecked } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * The values the Checkbox `color` prop accepts, as a readonly tuple.
@@ -100,27 +103,28 @@ export interface CheckboxProps
   className?: string | undefined;
   /** The label/content for the checkbox. */
   children?: React.ReactNode;
+  /**
+   * Help or validation text under the box. It describes the `<input>` through
+   * `aria-describedby`, after any ids you pass there. With `color="danger"`,
+   * or `messageColor="danger"` and no `color`, it's an error, so the input is
+   * also marked `aria-invalid`. Pass `aria-invalid={false}` for a red box that
+   * isn't invalid.
+   */
+  message?: React.ReactNode;
+  /** Bulma color for the message. */
+  messageColor?: 'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
+  /**
+   * Ties the box to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds `true`
+   * or `false`, a change and a blur reach it, and the field's error shows as
+   * its `color` and `message`. It takes the place of `name`, `checked` and
+   * `defaultChecked`. `value` stays yours. For several boxes that fill one
+   * array, bind their `Checkboxes`.
+   */
+  bind?: FieldBinding<boolean | null | undefined> | undefined;
 }
 
-/**
- * The `Checkbox` component provides a Bulma-styled checkbox input.
- *
- * @function
- * @param {CheckboxProps} props - Props for the Checkbox component.
- * @returns {JSX.Element} The rendered checkbox element.
- *
- * @example
- * // Basic checkbox
- * <Checkbox>Accept terms</Checkbox>
- *
- * @example
- * // Inside a group
- * <Checkboxes name="tags" defaultValue={['react']}>
- *   <Checkbox value="react">React</Checkbox>
- *   <Checkbox value="vue">Vue</Checkbox>
- * </Checkboxes>
- */
-export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
+const CheckboxControl = forwardRef<HTMLInputElement, CheckboxProps>(
   (
     {
       color,
@@ -135,6 +139,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       defaultChecked,
       indeterminate,
       onChange,
+      message,
+      messageColor,
       ...props
     },
     ref
@@ -144,6 +150,12 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       color: textColor,
       ...props,
     });
+
+    const { messageEl, describedBy } = useFieldMessage(
+      message,
+      messageColor,
+      rest['aria-describedby']
+    );
 
     // The input's own ref, merged with the forwarded one.
     const inputRef = useRef<HTMLInputElement | null>(null);
@@ -226,24 +238,58 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
     // then posts '' where the browser sends 'on', so the attribute is spread
     // only when a value was given (#3035).
     return (
-      <label className={checkboxClass}>
-        <input
-          ref={setRefs}
-          type="checkbox"
-          disabled={disabled}
-          name={effectiveName}
-          {...(value !== undefined && { value })}
-          checked={effectiveChecked}
-          defaultChecked={effectiveDefaultChecked}
-          onChange={handleChange}
-          {...rest}
-        />
-        <span className={checkClass} />
-        {children && <span className={controlLabelClass}>{children}</span>}
-      </label>
+      <>
+        <label className={checkboxClass}>
+          <input
+            ref={setRefs}
+            type="checkbox"
+            disabled={disabled}
+            name={effectiveName}
+            {...(value !== undefined && { value })}
+            checked={effectiveChecked}
+            defaultChecked={effectiveDefaultChecked}
+            onChange={handleChange}
+            {...rest}
+            aria-describedby={describedBy}
+            aria-invalid={fieldInvalid(
+              message,
+              color,
+              messageColor,
+              rest['aria-invalid']
+            )}
+          />
+          <span className={checkClass} />
+          {children && <span className={controlLabelClass}>{children}</span>}
+        </label>
+        {messageEl}
+      </>
     );
   }
 );
+
+/**
+ * The `Checkbox` component provides a Bulma-styled checkbox input.
+ *
+ * @function
+ * @param {CheckboxProps} props - Props for the Checkbox component.
+ * @returns {JSX.Element} The rendered checkbox element.
+ *
+ * @example
+ * // Basic checkbox
+ * <Checkbox>Accept terms</Checkbox>
+ *
+ * @example
+ * // Inside a group
+ * <Checkboxes name="tags" defaultValue={['react']}>
+ *   <Checkbox value="react">React</Checkbox>
+ *   <Checkbox value="vue">Vue</Checkbox>
+ * </Checkboxes>
+ */
+export const Checkbox = bindable(CheckboxControl, {
+  empty: false,
+  valueProp: 'checked',
+  read: readChecked,
+});
 
 Checkbox.displayName = 'Checkbox';
 

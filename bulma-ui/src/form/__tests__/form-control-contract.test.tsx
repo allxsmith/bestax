@@ -1777,6 +1777,7 @@ describe('the table', () => {
     'Field',
     'Fieldset',
     'FormContext',
+    'bindable',
     'groupFieldset',
     'useFieldMessage',
   ];

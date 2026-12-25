@@ -70,11 +70,20 @@ Conventions:
   (`../helpers/useFormReset.ts`), since nothing else tells React state the form was reset
   (#2920). Uncontrolled, it goes back to `defaultValue` and calls `onChange` with it when that
   changes the value. Controlled, it calls nothing and leaves the value to its owner, as a
-  controlled native input does: bestax-forms' bound controls are all controlled, and a call
+  controlled native input does: a control with `bind` is always controlled, and a call
   there would overwrite the defaults React Hook Form had just put back. TreeSelect and Cascader
-  came first and report an empty value when controlled, which bestax-forms guards against;
+  came first and report an empty value when controlled, except when they are bound;
   don't copy that. `__tests__/form-reset.test.tsx` has a case per control, and a new one joins
   it.
+- Every wrapper control that holds a value takes `bind`, a field of a form (`fieldBinding.ts`).
+  The type names no form library and never will, so any of them can make one, and
+  `__tests__/bindable.test.tsx` makes one from `useState` to hold that. bestax-forms' `Form<Name>`
+  controls don't use it yet (#2911). A control
+  gets it by exporting `bindable(XControl, shape)` (`bindable.tsx`), where `XControl` is the
+  `forwardRef` and `shape` says what's the control's own: its empty value, the prop that holds the
+  value, how to read a change, and whether it has a `color`. Without `bind`, the wrapper renders the
+  control as it is. The TSDoc stays above the exported const, which is where the docs generator
+  reads it. An option of a group (`Radio`, `RadioCard`) and a `*Base` control take none.
 - Basic inputs (Input, Select, TextArea, …) ship no CSS, but more of this folder has SCSS
   than you'd guess: even Checkbox and Radio have themed partials, File has one for its keyboard
   focus ring and a boxed CTA's corners, and every extended input (Autocomplete, DateInput,

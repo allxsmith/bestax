@@ -19,6 +19,8 @@ import {
   useFieldMessage,
 } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the MultiDateInput convenience wrapper. Extends
@@ -61,26 +63,18 @@ export interface MultiDateInputProps
       | 'messageColor'
       | 'fieldClassName'
       | 'controlClassName'
-    > {}
+    > {
+  /**
+   * Ties the dates to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds an array
+   * of `Date`s, a change and a blur reach it, and the field's error shows as
+   * its `color` and `message`. It takes the place of `name`, `value` and
+   * `defaultValue`.
+   */
+  bind?: FieldBinding<Date[] | null | undefined> | undefined;
+}
 
-/**
- * The `MultiDateInput` component is a form input for a list of separate dates, picked one click at a time from a popover calendar.
- *
- * @function
- * @param {MultiDateInputProps} props - Props for the MultiDateInput.
- * @returns {JSX.Element}
- *
- * @example
- * <MultiDateInput label="Days off" name="daysOff" />
- *
- * @example
- * <MultiDateInput
- *   label="Workshop days"
- *   maxSelected={3}
- *   shouldDisableDate={d => d.getDay() === 0 || d.getDay() === 6}
- * />
- */
-export const MultiDateInput = forwardRef<HTMLInputElement, MultiDateInputProps>(
+const MultiDateInputControl = forwardRef<HTMLInputElement, MultiDateInputProps>(
   (props, ref) => {
     const {
       label,
@@ -227,6 +221,25 @@ export const MultiDateInput = forwardRef<HTMLInputElement, MultiDateInputProps>(
     );
   }
 );
+
+/**
+ * The `MultiDateInput` component is a form input for a list of separate dates, picked one click at a time from a popover calendar.
+ *
+ * @function
+ * @param {MultiDateInputProps} props - Props for the MultiDateInput.
+ * @returns {JSX.Element}
+ *
+ * @example
+ * <MultiDateInput label="Days off" name="daysOff" />
+ *
+ * @example
+ * <MultiDateInput
+ *   label="Workshop days"
+ *   maxSelected={3}
+ *   shouldDisableDate={d => d.getDay() === 0 || d.getDay() === 6}
+ * />
+ */
+export const MultiDateInput = bindable(MultiDateInputControl, { empty: [] });
 
 MultiDateInput.displayName = 'MultiDateInput';
 

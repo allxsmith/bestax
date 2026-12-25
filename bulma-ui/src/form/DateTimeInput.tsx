@@ -15,6 +15,8 @@ import {
   useFieldMessage,
 } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the DateTimeInput convenience wrapper. Extends
@@ -104,26 +106,17 @@ export interface DateTimeInputProps extends DateTimeInputBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control wrapper. */
   controlClassName?: string;
+  /**
+   * Ties the date and time to one field of a form: a form library's binding, or
+   * one of your own, as `FieldBinding` says how to write. The form then holds a
+   * `Date`, or `null` for none, a change and a blur reach it, and the field's
+   * error shows as its `color` and `message`. It takes the place of `name`,
+   * `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<Date | null | undefined> | undefined;
 }
 
-/**
- * The `DateTimeInput` combines a calendar and a time **wheel spinner** in a single popover — an iOS-style layout.
- *
- * @function
- * @param {DateTimeInputProps} props
- * @returns {JSX.Element}
- *
- * @example
- * <DateTimeInput label="Appointment" defaultValue={new Date()} />
- *
- * @example
- * <DateTimeInput
- *   label="When"
- *   hourFormat="12"
- *   shouldDisableDate={d => d.getDay() === 0 || d.getDay() === 6}
- * />
- */
-export const DateTimeInput = forwardRef<HTMLInputElement, DateTimeInputProps>(
+const DateTimeInputControl = forwardRef<HTMLInputElement, DateTimeInputProps>(
   (props, ref) => {
     const {
       label,
@@ -271,6 +264,25 @@ export const DateTimeInput = forwardRef<HTMLInputElement, DateTimeInputProps>(
     );
   }
 );
+
+/**
+ * The `DateTimeInput` combines a calendar and a time **wheel spinner** in a single popover — an iOS-style layout.
+ *
+ * @function
+ * @param {DateTimeInputProps} props
+ * @returns {JSX.Element}
+ *
+ * @example
+ * <DateTimeInput label="Appointment" defaultValue={new Date()} />
+ *
+ * @example
+ * <DateTimeInput
+ *   label="When"
+ *   hourFormat="12"
+ *   shouldDisableDate={d => d.getDay() === 0 || d.getDay() === 6}
+ * />
+ */
+export const DateTimeInput = bindable(DateTimeInputControl, { empty: null });
 
 DateTimeInput.displayName = 'DateTimeInput';
 

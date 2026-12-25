@@ -10,6 +10,8 @@ import {
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the ColorInput convenience wrapper. Extends
@@ -77,23 +79,17 @@ export interface ColorInputProps extends ColorInputBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control wrapper. */
   controlClassName?: string;
+  /**
+   * Ties the input to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * color, as a string, a change and a blur reach it, and the field's error
+   * shows as its `color` and `message`. It takes the place of `name`, `value`
+   * and `defaultValue`.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
-/**
- * The `ColorInput` component is a form field for a color: type it, or open a color picker from its launcher or its swatch.
- *
- * The value is a CSS color string, HSL by default, or empty. The panel is
- * the `ColorPicker`'s square, hue slider and, when asked for, alpha slider,
- * swatches and eye dropper, in the same popover the date pickers use.
- *
- * @function
- * @param {ColorInputProps} props - Props for the ColorInput.
- * @returns {JSX.Element}
- *
- * @example
- * <ColorInput label="Brand color" defaultValue="hsl(202, 67%, 36%)" swatches="bulma" />
- */
-export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
+const ColorInputControl = forwardRef<HTMLInputElement, ColorInputProps>(
   (props, ref) => {
     const {
       label,
@@ -191,6 +187,22 @@ export const ColorInput = forwardRef<HTMLInputElement, ColorInputProps>(
     );
   }
 );
+
+/**
+ * The `ColorInput` component is a form field for a color: type it, or open a color picker from its launcher or its swatch.
+ *
+ * The value is a CSS color string, HSL by default, or empty. The panel is
+ * the `ColorPicker`'s square, hue slider and, when asked for, alpha slider,
+ * swatches and eye dropper, in the same popover the date pickers use.
+ *
+ * @function
+ * @param {ColorInputProps} props - Props for the ColorInput.
+ * @returns {JSX.Element}
+ *
+ * @example
+ * <ColorInput label="Brand color" defaultValue="hsl(202, 67%, 36%)" swatches="bulma" />
+ */
+export const ColorInput = bindable(ColorInputControl, { empty: '' });
 
 ColorInput.displayName = 'ColorInput';
 

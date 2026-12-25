@@ -28,6 +28,8 @@ import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * What a PinInput takes: `'number'` keeps digits only, and `'alphanumeric'`
@@ -138,6 +140,14 @@ export interface PinInputProps
    * render. A `value` you set yourself doesn't call it.
    */
   onComplete?: (value: string) => void;
+  /**
+   * Ties the code to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds what's
+   * typed of the code, as a string, a change and a blur reach it, and the
+   * field's error shows as its `color` and `message`. It takes the place of
+   * `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
 type Selection = readonly [start: number, end: number];
@@ -159,29 +169,7 @@ const toAsciiDigits = (text: string) =>
     return String((point - start) % 10);
   });
 
-/**
- * The `PinInput` component is a field for a short code, such as a one-time
- * code or a PIN, drawn as a row of boxes with one character in each.
- *
- * The code lives in one real `<input>` that lies over the boxes, so it is
- * one field to a screen reader, and paste, autofill from a text message and
- * password managers work on it as they do on any input. The boxes draw what
- * it holds, and the box at the caret, or every box in a selection, shows
- * Bulma's focus look.
- *
- * @function
- * @param {PinInputProps} props - Props for the PinInput component.
- * @returns {JSX.Element} The rendered code field.
- *
- * @example
- * <PinInput
- *   label="Verification code"
- *   value={code}
- *   onChange={setCode}
- *   onComplete={verify}
- * />
- */
-export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(
+const PinInputControl = forwardRef<HTMLInputElement, PinInputProps>(
   (
     {
       // Field props
@@ -432,6 +420,30 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(
     );
   }
 );
+
+/**
+ * The `PinInput` component is a field for a short code, such as a one-time
+ * code or a PIN, drawn as a row of boxes with one character in each.
+ *
+ * The code lives in one real `<input>` that lies over the boxes, so it is
+ * one field to a screen reader, and paste, autofill from a text message and
+ * password managers work on it as they do on any input. The boxes draw what
+ * it holds, and the box at the caret, or every box in a selection, shows
+ * Bulma's focus look.
+ *
+ * @function
+ * @param {PinInputProps} props - Props for the PinInput component.
+ * @returns {JSX.Element} The rendered code field.
+ *
+ * @example
+ * <PinInput
+ *   label="Verification code"
+ *   value={code}
+ *   onChange={setCode}
+ *   onComplete={verify}
+ * />
+ */
+export const PinInput = bindable(PinInputControl, { empty: '' });
 
 PinInput.displayName = 'PinInput';
 

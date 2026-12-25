@@ -30,6 +30,8 @@ import { useLatestRef } from '../helpers/useLatestRef';
 import { useFocusWithin } from '../helpers/useFocusWithin';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import { useLocaleMatcher } from '../helpers/localeFormat';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * An item in the Autocomplete dropdown list.
@@ -219,33 +221,17 @@ export interface AutocompleteProps
    * matches and nothing is announced.
    */
   empty?: React.ReactNode;
+  /**
+   * Ties the text to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the text
+   * in the input, typed or picked, a change and a blur reach it, and the
+   * field's error shows as its `color` and `message`. It takes the place of
+   * `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
-/**
- * The `Autocomplete` component provides an input field with dropdown suggestions that filter based on user input.
- *
- * @function
- * @param {AutocompleteProps} props - Props for the Autocomplete component.
- * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the input element.
- * @returns {JSX.Element} The rendered autocomplete component.
- *
- * @example
- * // Basic usage with string array
- * <Autocomplete
- *   data={['Apple', 'Banana', 'Cherry']}
- *   placeholder="Search fruit..."
- *   onSelect={(item) => console.log(item)}
- * />
- *
- * @example
- * // With object data
- * <Autocomplete
- *   data={[{ value: '1', label: 'Option 1' }, { value: '2', label: 'Option 2' }]}
- *   field="label"
- *   onSelect={(item) => console.log(item)}
- * />
- */
-export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
+const AutocompleteControl = forwardRef<HTMLInputElement, AutocompleteProps>(
   (
     {
       data = [],
@@ -856,6 +842,35 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     );
   }
 );
+
+/**
+ * The `Autocomplete` component provides an input field with dropdown suggestions that filter based on user input.
+ *
+ * @function
+ * @param {AutocompleteProps} props - Props for the Autocomplete component.
+ * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the input element.
+ * @returns {JSX.Element} The rendered autocomplete component.
+ *
+ * @example
+ * // Basic usage with string array
+ * <Autocomplete
+ *   data={['Apple', 'Banana', 'Cherry']}
+ *   placeholder="Search fruit..."
+ *   onSelect={(item) => console.log(item)}
+ * />
+ *
+ * @example
+ * // With object data
+ * <Autocomplete
+ *   data={[{ value: '1', label: 'Option 1' }, { value: '2', label: 'Option 2' }]}
+ *   field="label"
+ *   onSelect={(item) => console.log(item)}
+ * />
+ */
+export const Autocomplete = bindable(AutocompleteControl, {
+  empty: '',
+  changeProp: 'onInput',
+});
 
 Autocomplete.displayName = 'Autocomplete';
 

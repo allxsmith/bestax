@@ -29,6 +29,8 @@ import { Checkbox } from './Checkbox';
 import { GroupFieldset } from './groupFieldset';
 import { useFieldMessage } from './useFieldMessage';
 import { useChoiceGroupFocus } from './useChoiceGroupFocus';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the Checkboxes component.
@@ -115,6 +117,14 @@ export interface CheckboxesProps
    * @defaultValue 'div'
    */
   as?: 'div' | 'fieldset' | undefined;
+  /**
+   * Ties the group to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds an array
+   * of the checked boxes' values, in the order they were checked, a change and
+   * a blur reach it, and the field's error shows as its `message`. It takes the
+   * place of `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<string[] | null | undefined> | undefined;
 }
 
 /**
@@ -379,7 +389,10 @@ const CheckboxesComponent = forwardRef<
 );
 
 export const Checkboxes = withSubComponents(
-  CheckboxesComponent,
+  bindable(CheckboxesComponent, {
+    empty: [],
+    hasNoColor: true,
+  }),
   { Checkbox },
   'Checkboxes'
 );

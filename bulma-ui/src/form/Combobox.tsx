@@ -50,6 +50,8 @@ import {
 } from './useFieldMessage';
 import { useControlLoading } from './controlLoading';
 import { HiddenValues, ValueTags, tagIds } from './_selectInternals/ValueTags';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 const validComboboxSizes = ['small', 'medium', 'large'] as const;
 
@@ -283,6 +285,16 @@ export interface ComboboxSingleDataProps extends ComboboxDataBaseProps {
   onChange?: ((value: string | null) => void) | undefined;
   /** With one value there are no tags to name. */
   ariaCloseLabel?: never;
+  /**
+   * Ties the pick to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * picked item's `value`, or `null` with nothing picked, a change and a blur
+   * reach it, and the field's error shows as its `message`. It takes the place
+   * of `name`, `value` and `defaultValue`. Text that was typed and not picked
+   * never reaches the form. It's for a Combobox given `data`: one built from
+   * parts keeps no value.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
 /** Props for a Combobox given `data`, with several values. */
@@ -315,6 +327,15 @@ export interface ComboboxMultipleDataProps extends ComboboxDataBaseProps {
    * still says which tag it takes off.
    */
   ariaCloseLabel?: string;
+  /**
+   * Ties the picks to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds an array
+   * of the picked items' values, a change and a blur reach it, and the field's
+   * error shows as its `message`. It takes the place of `name`, `value` and
+   * `defaultValue`. Text that was typed and not picked never reaches the form.
+   * It's for a Combobox given `data`: one built from parts keeps no value.
+   */
+  bind?: FieldBinding<string[] | null | undefined> | undefined;
 }
 
 /** Props for a Combobox given `data`. */
@@ -390,6 +411,7 @@ export type ComboboxInputProps = Omit<
   InputProps,
   // By name, since the docs read only names out of an Omit, and
   // `__typetests__/combobox.tsx` fails if one goes missing. The Field props:
+  | 'bind'
   | 'label'
   | 'labelSize'
   | 'labelProps'
@@ -1497,7 +1519,15 @@ const ComboboxRoot = forwardRef<HTMLDivElement, ComboboxProps>((props, ref) =>
 
 /** Combobox with Input, Menu, List, Item, Group and Empty sub-components. */
 export const Combobox = withSubComponents(
-  ComboboxRoot,
+  bindable(ComboboxRoot, {
+    empty: ({ multiple }: ComboboxProps) => (multiple ? [] : null),
+    hasNoColor: true,
+    // Combobox takes `''` for a pick, so typing and deleting would clear it to
+    // `null`, and a required field would read as filled.
+    adjust: ({ value }: { value: unknown }) => ({
+      value: value === '' ? null : value,
+    }),
+  }),
   {
     Input: ComboboxInput,
     Menu: ComboboxMenu,

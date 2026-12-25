@@ -38,6 +38,8 @@ import {
   splitControlState,
   useFieldMessage,
 } from './useFieldMessage';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /** Valid sizes for the Slider component. */
 export type SliderSize = 'small' | 'medium' | 'large';
@@ -174,6 +176,14 @@ export interface SliderSingleProps extends SliderBaseProps {
   minDistance?: never;
   /** ARIA label(s) for the slider thumb(s), which win over a label, the Slider's own or a surrounding `Field`'s. In range mode each entry is that thumb's whole name, and a thumb without one is named "Minimum value" or "Maximum value", after whatever names the Slider: a label, or in its place an `aria-label` or `aria-labelledby` given to the Slider, as in "Budget Minimum value" and "Budget Maximum value". An `aria-labelledby` set to `undefined` keeps every label out of both names, and a development build then warns that a thumb has only its own name. */
   ariaLabel?: string;
+  /**
+   * Ties the thumb to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * number, and a field holding none shows as `min`, a change and a blur reach
+   * it, and the field's error shows as its `color` and `message`. It takes the
+   * place of `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<number | null | undefined> | undefined;
 }
 
 /**
@@ -213,6 +223,14 @@ export interface SliderRangeProps extends SliderBaseProps {
   nameLow?: string;
   /** Form field name for the high thumb. */
   nameHigh?: string;
+  /**
+   * Ties both thumbs to one field of a form: a form library's binding, or one
+   * of your own, as `FieldBinding` says how to write. The form then holds the
+   * `[low, high]` pair, and a field holding none shows as `[min, max]`, a
+   * change and a blur reach it, and the field's error shows as its `color` and
+   * `message`. It takes the place of `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<[number, number] | null | undefined> | undefined;
 }
 
 /**
@@ -371,27 +389,7 @@ function getTickPositions(
   return positions;
 }
 
-/**
- * The `Slider` component provides a range slider input for selecting values within a range.
- *
- * @function
- * @param {SliderProps} props - Props for the Slider component.
- * @returns {JSX.Element} The rendered slider element.
- *
- * @example
- * // Basic slider
- * <Slider label="Volume" defaultValue={50} />
- *
- * @example
- * // Range slider
- * <Slider
- *   range
- *   label="Price"
- *   defaultValue={[20, 80]}
- *   onChange={([low, high]) => {}}
- * />
- */
-export const Slider = forwardRef<HTMLInputElement, SliderProps>(
+const SliderControl = forwardRef<HTMLInputElement, SliderProps>(
   (props, ref) => {
     // Pull out fields that differ between the single and range branches
     // *first*, by narrowing on the `range` discriminator. We then destructure
@@ -1377,6 +1375,31 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     );
   }
 );
+
+/**
+ * The `Slider` component provides a range slider input for selecting values within a range.
+ *
+ * @function
+ * @param {SliderProps} props - Props for the Slider component.
+ * @returns {JSX.Element} The rendered slider element.
+ *
+ * @example
+ * // Basic slider
+ * <Slider label="Volume" defaultValue={50} />
+ *
+ * @example
+ * // Range slider
+ * <Slider
+ *   range
+ *   label="Price"
+ *   defaultValue={[20, 80]}
+ *   onChange={([low, high]) => {}}
+ * />
+ */
+export const Slider = bindable(SliderControl, {
+  empty: ({ range, min = 0, max = 100 }: SliderProps) =>
+    range ? [min, max] : min,
+});
 
 Slider.displayName = 'Slider';
 

@@ -36,6 +36,8 @@ import { Field } from './Field';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
 import { fieldInvalid, joinIds, useFieldMessage } from './useFieldMessage';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /** Why a Dropzone refused a file. */
 export type DropzoneRejectionCode =
@@ -168,6 +170,14 @@ export interface DropzoneProps
   message?: React.ReactNode;
   /** Additional CSS classes for the root. */
   className?: string | undefined;
+  /**
+   * Ties the zone to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * chosen files, as an array, a change and a blur reach it, and the field's
+   * error shows as its `color` and `message`. It takes the place of `name` and
+   * `files`.
+   */
+  bind?: FieldBinding<File[] | null | undefined> | undefined;
 }
 
 /** A file on its way in, and whether it's really a folder. */
@@ -246,32 +256,7 @@ const orList = (items: string[]): string =>
     ? items.join(' or ')
     : `${items.slice(0, -1).join(', ')}, or ${items[items.length - 1]}`;
 
-/**
- * The `Dropzone` component is an area to drop files on or click to pick
- * them, which checks each file and lists the chosen ones with a way to remove
- * each.
- *
- * It's Bulma's boxed, full-width file widget with the real
- * `<input type="file">` lying over it, so the input is the one tab stop, the
- * click target and the drop target, and Enter and Space open the picker. The
- * input holds the chosen files: a pick, drop or paste that passes the checks
- * is written to it, so a form submits the files under `name`. It doesn't
- * upload anything.
- *
- * @function
- * @param {DropzoneProps} props - Props for the Dropzone component.
- * @returns {JSX.Element} The rendered dropzone.
- *
- * @example
- * <Dropzone
- *   label="CV"
- *   name="cv"
- *   accept=".pdf,application/pdf"
- *   maxSize={5_000_000}
- *   hint="PDF up to 5 MB"
- * />
- */
-export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
+const DropzoneControl = forwardRef<HTMLInputElement, DropzoneProps>(
   (
     {
       // Field props
@@ -311,6 +296,7 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
       onDrop,
       onPaste,
       'aria-describedby': ariaDescribedBy,
+      bind,
       ...props
     },
     ref
@@ -552,9 +538,12 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
     // refusals go too. The reset event fires before the form resets, and a
     // listener after this one can still cancel it, so the list is cleared a
     // task later, and only if the reset went ahead.
-    const latestRef = useRef({ files, controlled, onFilesChange });
+    // A bound list goes back to the form's own default, so nothing is
+    // reported for it.
+    const isBound = !!bind;
+    const latestRef = useRef({ files, controlled, onFilesChange, isBound });
     useEffect(() => {
-      latestRef.current = { files, controlled, onFilesChange };
+      latestRef.current = { files, controlled, onFilesChange, isBound };
     });
     const formAttribute = props.form;
     useEffect(() => {
@@ -570,7 +559,7 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
           if (latest.files.length === 0) return;
           if (latest.controlled) rerender();
           else setOwnFiles(noFiles);
-          latest.onFilesChange?.(noFiles);
+          if (!latest.isBound) latest.onFilesChange?.(noFiles);
         });
       };
       form.addEventListener('reset', onReset);
@@ -784,6 +773,38 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
     );
   }
 );
+
+/**
+ * The `Dropzone` component is an area to drop files on or click to pick
+ * them, which checks each file and lists the chosen ones with a way to remove
+ * each.
+ *
+ * It's Bulma's boxed, full-width file widget with the real
+ * `<input type="file">` lying over it, so the input is the one tab stop, the
+ * click target and the drop target, and Enter and Space open the picker. The
+ * input holds the chosen files: a pick, drop or paste that passes the checks
+ * is written to it, so a form submits the files under `name`. It doesn't
+ * upload anything.
+ *
+ * @function
+ * @param {DropzoneProps} props - Props for the Dropzone component.
+ * @returns {JSX.Element} The rendered dropzone.
+ *
+ * @example
+ * <Dropzone
+ *   label="CV"
+ *   name="cv"
+ *   accept=".pdf,application/pdf"
+ *   maxSize={5_000_000}
+ *   hint="PDF up to 5 MB"
+ * />
+ */
+export const Dropzone = bindable(DropzoneControl, {
+  empty: [],
+  valueProp: 'files',
+  changeProp: 'onFilesChange',
+  readsBind: true,
+});
 
 Dropzone.displayName = 'Dropzone';
 

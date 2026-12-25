@@ -4,6 +4,7 @@ import { Control, ControlBaseProps } from './Control';
 import {
   DateRangeInputBase,
   DateRangeInputBaseProps,
+  type DateRangeValue,
 } from './DateRangeInputBase';
 import {
   useInsideField,
@@ -14,6 +15,8 @@ import {
 import { useAutoLabelledBy } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the DateRangeInput convenience wrapper. Extends
@@ -98,19 +101,17 @@ export interface DateRangeInputProps extends DateRangeInputBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control wrapper. */
   controlClassName?: string;
+  /**
+   * Ties the range to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds a
+   * `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it,
+   * and the field's error shows as its `color` and `message`. It takes the
+   * place of `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<DateRangeValue | null | undefined> | undefined;
 }
 
-/**
- * The `DateRangeInput` component is a form input for a start and end date, picked from one popover calendar or typed into two segmented inputs.
- *
- * @function
- * @param {DateRangeInputProps} props - Props for the DateRangeInput.
- * @returns {JSX.Element}
- *
- * @example
- * <DateRangeInput label="Stay" name="stay" min={new Date()} />
- */
-export const DateRangeInput = forwardRef<HTMLInputElement, DateRangeInputProps>(
+const DateRangeInputControl = forwardRef<HTMLInputElement, DateRangeInputProps>(
   (props, ref) => {
     const {
       label,
@@ -245,6 +246,20 @@ export const DateRangeInput = forwardRef<HTMLInputElement, DateRangeInputProps>(
     );
   }
 );
+
+/**
+ * The `DateRangeInput` component is a form input for a start and end date, picked from one popover calendar or typed into two segmented inputs.
+ *
+ * @function
+ * @param {DateRangeInputProps} props - Props for the DateRangeInput.
+ * @returns {JSX.Element}
+ *
+ * @example
+ * <DateRangeInput label="Stay" name="stay" min={new Date()} />
+ */
+export const DateRangeInput = bindable(DateRangeInputControl, {
+  empty: [null, null],
+});
 
 DateRangeInput.displayName = 'DateRangeInput';
 

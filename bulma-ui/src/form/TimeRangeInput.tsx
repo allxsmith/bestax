@@ -4,6 +4,7 @@ import { Control, ControlBaseProps } from './Control';
 import {
   TimeRangeInputBase,
   TimeRangeInputBaseProps,
+  type TimeRangeValue,
 } from './TimeRangeInputBase';
 import {
   useInsideField,
@@ -14,6 +15,8 @@ import {
 import { useAutoLabelledBy } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the TimeRangeInput convenience wrapper. Extends
@@ -98,22 +101,17 @@ export interface TimeRangeInputProps extends TimeRangeInputBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control wrapper. */
   controlClassName?: string;
+  /**
+   * Ties the range to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds a
+   * `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it,
+   * and the field's error shows as its `color` and `message`. It takes the
+   * place of `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<TimeRangeValue | null | undefined> | undefined;
 }
 
-/**
- * The `TimeRangeInput` component is a form input for a start and end time, turned on two sets of wheels in one popover or typed into two segmented inputs.
- *
- * @function
- * @param {TimeRangeInputProps} props - Props for the TimeRangeInput.
- * @returns {JSX.Element}
- *
- * @example
- * <TimeRangeInput label="Opening hours" name="hours" incrementMinutes={15} />
- *
- * @example
- * <TimeRangeInput label="Night shift" hourFormat="12" allowOvernight />
- */
-export const TimeRangeInput = forwardRef<HTMLInputElement, TimeRangeInputProps>(
+const TimeRangeInputControl = forwardRef<HTMLInputElement, TimeRangeInputProps>(
   (props, ref) => {
     const {
       label,
@@ -248,6 +246,23 @@ export const TimeRangeInput = forwardRef<HTMLInputElement, TimeRangeInputProps>(
     );
   }
 );
+
+/**
+ * The `TimeRangeInput` component is a form input for a start and end time, turned on two sets of wheels in one popover or typed into two segmented inputs.
+ *
+ * @function
+ * @param {TimeRangeInputProps} props - Props for the TimeRangeInput.
+ * @returns {JSX.Element}
+ *
+ * @example
+ * <TimeRangeInput label="Opening hours" name="hours" incrementMinutes={15} />
+ *
+ * @example
+ * <TimeRangeInput label="Night shift" hourFormat="12" allowOvernight />
+ */
+export const TimeRangeInput = bindable(TimeRangeInputControl, {
+  empty: [null, null],
+});
 
 TimeRangeInput.displayName = 'TimeRangeInput';
 
