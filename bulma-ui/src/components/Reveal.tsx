@@ -437,7 +437,7 @@ function RevealImpl(revealProps: RevealProps) {
             style:
               isAnimated && childStyle?.transition === undefined
                 ? { ...itemStyle, ...childStyle }
-                : childStyle,
+                : (childStyle ?? {}),
           });
         }
 
