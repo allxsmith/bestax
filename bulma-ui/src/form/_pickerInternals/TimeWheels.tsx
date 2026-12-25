@@ -965,8 +965,24 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
     [value, enableSeconds, isTimeAllowed, onChange]
   );
 
+  // Current value displayed on each wheel (1..12 in 12h mode, 0..23 in 24h).
+  const displayedHours =
+    hourFormat === '12'
+      ? value.hours % 12 === 0
+        ? 12
+        : value.hours % 12
+      : value.hours;
+  const displayedSeconds = value.seconds ?? 0;
+
+  // Include an off-step current value in sorted order so the wheel never
+  // silently snaps to 00 while the field holds a different value.
+  const includeCurrent = (values: number[], current: number): number[] =>
+    values.includes(current)
+      ? values
+      : [...values, current].sort((a, b) => a - b);
+
   // Build the value lists per column.
-  const hourValues = useMemo<number[]>(() => {
+  const stepHourValues = useMemo<number[]>(() => {
     const step = Math.max(1, incrementHours);
     if (hourFormat === '12') {
       const out: number[] = [];
@@ -978,40 +994,39 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
     return out;
   }, [hourFormat, incrementHours]);
 
+  const hourValues = useMemo<number[]>(
+    () => includeCurrent(stepHourValues, displayedHours),
+    [stepHourValues, displayedHours]
+  );
+
   const minuteValues = useMemo<number[]>(() => {
     const step = Math.max(1, incrementMinutes);
     const out: number[] = [];
     for (let m = 0; m < 60; m += step) out.push(m);
-    return out;
-  }, [incrementMinutes]);
+    return includeCurrent(out, value.minutes);
+  }, [incrementMinutes, value.minutes]);
 
   const secondValues = useMemo<number[]>(() => {
     const step = Math.max(1, incrementSeconds);
     const out: number[] = [];
     for (let s = 0; s < 60; s += step) out.push(s);
-    return out;
-  }, [incrementSeconds]);
+    return includeCurrent(out, displayedSeconds);
+  }, [incrementSeconds, displayedSeconds]);
 
-  // The hours a skip may land on: the wheel's own, in both halves of the day
-  // on a 12-hour wheel, since a skip past a blocked hour can cross noon.
+  // The hours a skip may land on: the wheel's own steps, in both halves of
+  // the day on a 12-hour wheel, since a skip past a blocked hour can cross noon.
   const skipHours = useMemo<number[]>(
     () =>
       hourFormat === '12'
         ? [
-            ...hourValues.map(h => h % 12),
-            ...hourValues.map(h => (h % 12) + 12),
+            ...stepHourValues.map(h => h % 12),
+            ...stepHourValues.map(h => (h % 12) + 12),
           ].sort((a, b) => a - b)
-        : hourValues,
-    [hourFormat, hourValues]
+        : stepHourValues,
+    [hourFormat, stepHourValues]
   );
 
   // Map current value → wheel index.
-  const displayedHours =
-    hourFormat === '12'
-      ? value.hours % 12 === 0
-        ? 12
-        : value.hours % 12
-      : value.hours;
   const hourIndex = Math.max(0, hourValues.indexOf(displayedHours));
   const minuteIndex = Math.max(0, minuteValues.indexOf(value.minutes));
   const secondIndex = Math.max(0, secondValues.indexOf(value.seconds ?? 0));
