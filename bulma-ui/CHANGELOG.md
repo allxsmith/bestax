@@ -1,3 +1,10 @@
+## [5.98.2](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.1...@allxsmith/bestax-bulma@5.98.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ask unselectableTimes about the time a wheel would report ([f7f6998](https://github.com/allxsmith/bestax/commit/f7f6998316641eff833de88e21d6fbb4b6d8f82f))
+
 ## [5.98.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.0...@allxsmith/bestax-bulma@5.98.1) (2026-12-24)
 
 
