@@ -1,4 +1,10 @@
-import React, { forwardRef, useEffect, useId, useRef } from 'react';
+import React, {
+  type RefObject,
+  forwardRef,
+  useEffect,
+  useId,
+  useRef,
+} from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import {
@@ -62,6 +68,11 @@ export interface TableOfContentsProps
    * with where a jump lands under a sticky header.
    */
   offset?: number;
+  /**
+   * Optional ref to a scrolling element to watch instead of the document.
+   * Forwarded to `useScrollSpy`.
+   */
+  container?: RefObject<HTMLElement | null>;
   /**
    * Sticks to the top of the viewport as the page scrolls, at
    * `--bulma-table-of-contents-sticky-top`, and scrolls itself when it's
@@ -134,6 +145,7 @@ export const TableOfContents = forwardRef<HTMLElement, TableOfContentsProps>(
       items,
       onCurrentChange,
       offset,
+      container,
       isSticky,
       labels,
       ...props
@@ -146,7 +158,12 @@ export const TableOfContents = forwardRef<HTMLElement, TableOfContentsProps>(
       ...props,
     });
     const titleId = useId();
-    const active = useScrollSpy({ ids: idsOf(items), offset, onCurrentChange });
+    const active = useScrollSpy({
+      ids: idsOf(items),
+      offset,
+      onCurrentChange,
+      container,
+    });
 
     const navRef = useRef<HTMLElement | null>(null);
     const setRefs = useMergedRef(navRef, ref);

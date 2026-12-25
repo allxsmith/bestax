@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useLatestRef } from './useLatestRef';
 
 /** Options for useScrollSpy. */
@@ -20,6 +20,13 @@ export interface UseScrollSpyOptions {
   offset?: number;
   /** Called with the new current id when it changes, or `null` above the first section. */
   onCurrentChange?: (id: string | null) => void;
+  /**
+   * Optional ref to a scrolling element to watch instead of the document.
+   * When set, scroll events, `scroll-padding-top`, section positions, and the
+   * end-of-scroll check are measured against that element. Left out (or while
+   * its `current` is `null`), the hook watches the document as before.
+   */
+  container?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -34,14 +41,14 @@ const SETTLE_MS = 100;
  */
 const SLACK = 1;
 
-/** The page's `scroll-padding-top` in pixels, or 0 for `auto`. */
-function scrollPaddingTop(): number {
-  const root = document.documentElement;
+/** The scroll root's `scroll-padding-top` in pixels, or 0 for `auto`. */
+function scrollPaddingTop(target?: HTMLElement | null): number {
+  const root = target ?? document.documentElement;
   const value = getComputedStyle(root).scrollPaddingTop;
   const number = parseFloat(value);
   if (!Number.isFinite(number)) return 0;
-  // A percentage is of the page's scrollport: the viewport less a classic
-  // scrollbar.
+  // A percentage is of the scrollport's height: the viewport less a classic
+  // scrollbar for the document, or the container's clientHeight.
   return value.endsWith('%') ? (number * root.clientHeight) / 100 : number;
 }
 
@@ -61,11 +68,20 @@ function viewportHeight(): number {
   );
 }
 
-/** Whether the page is scrolled as far down as it goes. */
-const atEnd = () =>
-  window.scrollY > 0 &&
-  window.scrollY + viewportHeight() >=
-    document.documentElement.scrollHeight - 1;
+/** Whether the scroll root is scrolled as far down as it goes. */
+const atEnd = (target?: HTMLElement | null) => {
+  if (target) {
+    return (
+      target.scrollTop > 0 &&
+      target.scrollTop + target.clientHeight >= target.scrollHeight - 1
+    );
+  }
+  return (
+    window.scrollY > 0 &&
+    window.scrollY + viewportHeight() >=
+      document.documentElement.scrollHeight - 1
+  );
+};
 
 /** Whether the browser draws an element: `display: none` draws no box. */
 const isDrawn = (element: Element) => element.getClientRects().length > 0;
@@ -159,6 +175,7 @@ export function useScrollSpy({
   ids,
   offset,
   onCurrentChange,
+  container,
 }: UseScrollSpyOptions): string | null {
   const [active, setActive] = useState<string | null>(null);
   // What was last reported, kept across a re-subscribe so the same id isn't
@@ -179,7 +196,13 @@ export function useScrollSpy({
 
   useEffect(() => {
     const watched = JSON.parse(key) as string[];
-    let line = fixedOffset ?? scrollPaddingTop();
+    const scroller = container?.current ?? null;
+    const scrollTarget: Window | HTMLElement = scroller ?? window;
+    const originTop = () =>
+      scroller ? scroller.getBoundingClientRect().top + scroller.clientTop : 0;
+    const viewHeight = () =>
+      scroller ? scroller.clientHeight : viewportHeight();
+    let line = fixedOffset ?? scrollPaddingTop(scroller);
     let settled = true;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
     let frame = 0;
@@ -206,9 +229,12 @@ export function useScrollSpy({
     const atJump = (id: string) => {
       const element = sectionOf(id);
       if (!element) return false;
-      const { top, bottom, height } = element.getBoundingClientRect();
-      if (top <= line + height && bottom >= line) return true;
-      return top > line && top < viewportHeight() && atEnd();
+      const rect = element.getBoundingClientRect();
+      const origin = originTop();
+      const top = rect.top - origin;
+      const bottom = rect.bottom - origin;
+      if (top <= line + rect.height && bottom >= line) return true;
+      return top > line && top < viewHeight() && atEnd(scroller);
     };
 
     const check = () => {
@@ -219,13 +245,16 @@ export function useScrollSpy({
         if (element && isDrawn(element)) drawn.push([id, element]);
       }
       let current: string | null = null;
-      if (atEnd()) {
-        // A short last section can't reach the line, so the end of the page
-        // stands in for it.
+      if (atEnd(scroller)) {
+        // A short last section can't reach the line, so the end of the
+        // scroll root stands in for it.
         if (drawn.length) current = drawn[drawn.length - 1][0];
       } else {
+        const origin = originTop();
         for (const [id, element] of drawn) {
-          if (element.getBoundingClientRect().top <= line + SLACK) current = id;
+          if (element.getBoundingClientRect().top - origin <= line + SLACK) {
+            current = id;
+          }
         }
       }
       report(current);
@@ -274,7 +303,7 @@ export function useScrollSpy({
     };
 
     const onResize = () => {
-      line = fixedOffset ?? scrollPaddingTop();
+      line = fixedOffset ?? scrollPaddingTop(scroller);
       schedule();
     };
 
@@ -302,7 +331,7 @@ export function useScrollSpy({
       else heldRef.current = null;
     }
     check();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    scrollTarget.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('click', onClick, {
       capture: true,
@@ -311,11 +340,11 @@ export function useScrollSpy({
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(settleTimer);
-      window.removeEventListener('scroll', onScroll);
+      scrollTarget.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('click', onClick, { capture: true });
     };
-  }, [key, fixedOffset, onCurrentChangeRef]);
+  }, [key, fixedOffset, onCurrentChangeRef, container]);
 
   return active;
 }
