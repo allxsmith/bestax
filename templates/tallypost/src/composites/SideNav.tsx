@@ -103,7 +103,7 @@ export function SideNav({ onShortcuts }: { onShortcuts: () => void }) {
         isFullwidth
         mb="3"
         id="new-message"
-        onClick={() => write()}
+        onClick={event => write(undefined, event.currentTarget)}
       >
         <Icon name="pen-to-square" />
         <Span>New message</Span>

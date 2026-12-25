@@ -1915,6 +1915,42 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // Safari gives a button no focus when it's clicked, so where the focus goes
+  // once the button has gone is tried in each engine.
+  async 'a-click-hands-the-focus-on'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const { page } = await signedIn(browser, app);
+        await open(page, app, '/app/budgets');
+        await button(page, 'Add a budget').click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByLabel('Limit a month').fill('120');
+        await button(dialog, 'Save').click();
+        await page.getByText('Shopping has $120 a month.').waitFor();
+        expect(
+          `the last budget added, on the list in ${type}`,
+          await settles(() =>
+            page.evaluate(() => document.activeElement?.id === 'by-category')
+          )
+        );
+        const change = button(page, 'Change the Fun budget');
+        await change.click();
+        await dialog.getByLabel('Limit a month').fill('200');
+        await button(dialog, 'Save').click();
+        await dialog.waitFor({ state: 'detached' });
+        expect(
+          `a budget changed, back to its button in ${type}`,
+          await settles(() =>
+            change.evaluate(node => node === document.activeElement)
+          )
+        );
+      } finally {
+        await browser.close();
+      }
+    }
+  },
+
   // Each browser restores a page's place in its own way, so each is tried.
   async 'back-to-a-section'({ playwright, app, expect }) {
     for (const type of ['chromium', 'firefox', 'webkit']) {

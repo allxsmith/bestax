@@ -491,7 +491,9 @@ const SCENARIOS = {
       'and opens the next',
       await shows(heading(page, '34 eighth graders, May 21'))
     );
-    expect('and focus stays on the button', await isFocused(done));
+    // Safari gives a clicked button no focus, so there it has none to keep.
+    if (browser.browserType().name() !== 'webkit')
+      expect('and focus stays on the button', await isFocused(done));
     await page.getByRole('button', { name: 'Undo' }).click();
     expect('Undo brings it back', await shows(first));
 
@@ -594,7 +596,9 @@ const SCENARIOS = {
     expect(
       'with focus on the list',
       await comes(() =>
-        page.evaluate(() => document.activeElement?.closest('main') !== null)
+        page.evaluate(() =>
+          document.activeElement.matches('.mail-link, .list-head button')
+        )
       )
     );
     await page.getByRole('button', { name: 'Undo' }).click();
@@ -743,6 +747,48 @@ const SCENARIOS = {
       )
     );
     await page.context().close();
+  },
+
+  // Safari gives a button no focus when it's clicked, so where the focus goes
+  // once the button has gone is tried in each engine.
+  async 'a-click-hands-the-focus-on'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        for (const width of [1360, 390]) {
+          const at = `${width} in ${type}`;
+          const page = await signedIn(browser, app, width);
+          await open(page, app, '/app/inbox');
+          const start = page.getByRole('button', { name: 'New message' });
+          await start.click();
+          await page.getByLabel('Subject').fill('Field day');
+          await page.getByText(/^Draft saved/).waitFor();
+          await page
+            .getByRole('button', { name: 'Close and keep the draft' })
+            .click();
+          expect(`closed, back to its button, ${at}`, await isFocused(start));
+          await page.context().close();
+        }
+        const page = await signedIn(browser, app, 1360);
+        await open(page, app, '/app/inbox');
+        await page.getByRole('button', { name: 'Pick several' }).click();
+        await row(page, 'green-dry-bag').click();
+        await page
+          .getByRole('button', { name: 'Done', exact: true })
+          .last()
+          .click();
+        expect(
+          `the picking over, on the list in ${type}`,
+          await comes(() =>
+            page.evaluate(() =>
+              document.activeElement.matches('.mail-link, .list-head button')
+            )
+          )
+        );
+      } finally {
+        await browser.close();
+      }
+    }
   },
 
   async 'rules-and-labels'({ browser, app, expect }) {

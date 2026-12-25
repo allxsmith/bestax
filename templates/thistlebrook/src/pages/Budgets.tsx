@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLoaderData } from 'react-router';
 import {
   Block,
@@ -17,6 +17,7 @@ import {
 import { BarChart, PieChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import { Callout, PageHeader, StatusTag, dollars } from '../blocks/fintech-kit';
+import { focusIfLost } from '../blocks/lost-focus';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi, type BudgetLine, type BudgetsData } from '../api';
 import { BudgetDialog } from '../composites/BudgetDialog';
@@ -49,16 +50,21 @@ export function Budgets() {
   const { budgets, free, month, daysLeft } = data;
   const [open, setOpen] = useState<{ id?: CategoryId }>();
   const [said, setSaid] = useState('');
-  const show = (id?: CategoryId) => {
+  const openerRef = useRef<HTMLElement>(null);
+  const show = (pressed: HTMLElement, id?: CategoryId) => {
+    openerRef.current = pressed;
     setSaid('');
     setOpen({ id });
   };
   // The button that opened the dialog can be gone once it has saved: the last
   // category to add, or a budget taken away. The list takes the focus then.
+  // Safari doesn't focus a button that's clicked, so one still there gets it.
   useEffect(() => {
-    if (said && document.activeElement === document.body) {
-      document.getElementById('by-category')?.focus();
-    }
+    if (!said) return;
+    const opener = openerRef.current;
+    focusIfLost(
+      opener?.isConnected ? opener : document.getElementById('by-category')
+    );
   }, [said, data]);
   const done = (words: string) => {
     setOpen(undefined);
@@ -71,7 +77,10 @@ export function Budgets() {
         description={`${month}, with ${daysLeft} days left.`}
         actions={
           free.length > 0 && (
-            <Button color="primary" onClick={() => show()}>
+            <Button
+              color="primary"
+              onClick={event => show(event.currentTarget)}
+            >
               <Icon name="plus" />
               <Span>Add a budget</Span>
             </Button>
@@ -101,7 +110,10 @@ export function Budgets() {
             description="Pick something you spend on and set what it can come to in a month."
           >
             <EmptyState.Actions>
-              <Button color="primary" onClick={() => show()}>
+              <Button
+                color="primary"
+                onClick={event => show(event.currentTarget)}
+              >
                 Add your first budget
               </Button>
             </EmptyState.Actions>
@@ -165,7 +177,7 @@ function ByCategory({
   onChange,
 }: {
   data: BudgetsData;
-  onChange: (id: CategoryId) => void;
+  onChange: (pressed: HTMLElement, id: CategoryId) => void;
 }) {
   return (
     <SectionBox
@@ -197,7 +209,7 @@ function BudgetRow({
 }: {
   budget: BudgetLine;
   gone: number;
-  onChange: (id: CategoryId) => void;
+  onChange: (pressed: HTMLElement, id: CategoryId) => void;
 }) {
   const { id, name, icon, spent, limit, status } = budget;
   const fast = status === 'fine' && spent / limit > gone;
@@ -243,7 +255,7 @@ function BudgetRow({
         icon="pen"
         size="small"
         aria-label={`Change the ${name} budget`}
-        onClick={() => onChange(id)}
+        onClick={event => onChange(event.currentTarget, id)}
       />
     </Flex>
   );

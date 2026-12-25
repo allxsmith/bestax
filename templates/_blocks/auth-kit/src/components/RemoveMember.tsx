@@ -1,9 +1,10 @@
-import { useEffect, useId, useState, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { Form, useNavigation } from 'react-router';
 import { Button, Icon, IconButton, Strong } from '@allxsmith/bestax-bulma';
 import type { User } from '../api/auth.ts';
 import { teamApi } from '../api/team.ts';
 import { errorMessage } from '../errors.ts';
+import { focusIfLost } from '../../lost-focus';
 import { AccountDialog, DialogActions } from './AccountDialog.tsx';
 import { FormError } from './AuthLayout.tsx';
 
@@ -75,13 +76,18 @@ export function RemoveDialog({
     'removeError' in result
       ? String(result.removeError)
       : undefined;
+  // Canceled, the row and its button are still there, so nothing is lost.
+  const canceledRef = useRef(false);
+  const cancel = () => {
+    canceledRef.current = true;
+    onClose();
+  };
   // The dialog hands focus back to what opened it as it closes, so this
   // looks after that.
   useEffect(
     () => () =>
       queueMicrotask(() => {
-        if (document.activeElement === document.body)
-          focusAfter.current?.focus();
+        if (!canceledRef.current) focusIfLost(focusAfter.current);
       }),
     [focusAfter]
   );
@@ -99,9 +105,9 @@ export function RemoveDialog({
           back, invite them again.
         </>
       }
-      onClose={busy ? undefined : onClose}
+      onClose={busy ? undefined : cancel}
       footer={
-        <DialogActions onCancel={busy ? undefined : onClose}>
+        <DialogActions onCancel={busy ? undefined : cancel}>
           <Button
             type="submit"
             form={formId}
