@@ -678,9 +678,12 @@ describe('FloatButton.SpeedDial', () => {
       </>
     );
     // A pointer's click, which moves no focus into the menu.
+    const focusSpy = vi.spyOn(dialTrigger(), 'focus');
     fireEvent.click(dialTrigger(), { detail: 1 });
     expect(menu()).not.toBeNull();
     expect(dialTrigger()).toHaveFocus();
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    focusSpy.mockRestore();
     expect(menu()!.contains(document.activeElement)).toBe(false);
     fireEvent.pointerDown(action('Note'));
     expect(menu()).not.toBeNull();

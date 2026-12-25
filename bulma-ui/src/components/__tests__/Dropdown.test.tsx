@@ -1158,10 +1158,13 @@ describe('Dropdown keyboard navigation', () => {
       </Dropdown>
     );
     const button = screen.getByRole('button', { name: /menu/i });
+    const focusSpy = vi.spyOn(button, 'focus');
     expect(document.activeElement).toBe(document.body);
     fireEvent.click(button, { detail: 1 });
     expect(screen.getByTestId('dropdown-root')).toHaveClass('is-active');
     expect(button).toHaveFocus();
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    focusSpy.mockRestore();
     fireEvent.keyDown(button, { key: 'Escape' });
     expect(screen.getByTestId('dropdown-root')).not.toHaveClass('is-active');
   });
