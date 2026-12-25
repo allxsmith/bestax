@@ -48,7 +48,7 @@ import {
 } from './_pickerInternals/PickerPresets';
 import { TimeWheels } from './_pickerInternals/TimeWheels';
 import { PickerClear } from './_pickerInternals/PickerClear';
-import { useAfterClear } from './_pickerInternals/useAfterClear';
+import { useStartOver } from './_pickerInternals/useStartOver';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useFollowValue } from './_pickerInternals/useFollowValue';
@@ -804,13 +804,13 @@ export const DateTimeInputBase = forwardRef<
 
   // The wheels put a time on the focused day, so an emptied picker goes back
   // to today's, as an empty one starts.
-  const noteClear = useAfterClear(!value, () =>
-    setFocusedDate(clampDate(new Date(), lowerBound, max))
-  );
-  const handleClear = () => {
-    noteClear();
-    clearWith(() => commitValue(null));
-  };
+  useStartOver({
+    clearable: clearable && !inline,
+    isEmpty: !value,
+    open,
+    startOver: () => setFocusedDate(clampDate(new Date(), lowerBound, max)),
+  });
+  const handleClear = () => clearWith(() => commitValue(null));
 
   const combinedRef = useMergedRef(inputRef, ref);
 

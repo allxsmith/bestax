@@ -609,9 +609,9 @@ it('still commits text typed in the end after an owner that threw', async () => 
 });
 
 describe.each([
-  ['DateTimeInput', DateTimeInput as Any, A],
-  ['DateTimeRangeInput', DateTimeRangeInput as Any, [A, B]],
-])('%s, opened after a clear', (_name, Picker, held) => {
+  ['DateTimeInput', DateTimeInput as Any, A, null],
+  ['DateTimeRangeInput', DateTimeRangeInput as Any, [A, B], [null, null]],
+])('%s, opened after a clear', (_name, Picker, held, empty) => {
   const props = { clearable: true, openOnFocus: false };
   const turnHours = async () => {
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
@@ -638,6 +638,27 @@ describe.each([
     render(<Picker {...props} value={held} onChange={onChange} />);
     await press();
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(screen.getByRole('dialog')).toHaveTextContent('June 2024');
+  });
+
+  it('starts over when its owner answers the clear late', async () => {
+    const { rerender } = render(<Picker {...props} value={held} />);
+    await press();
+    rerender(<Picker {...props} value={held} openOnFocus />);
+    rerender(<Picker {...props} value={empty} />);
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('2024');
+  });
+
+  it.each([
+    ['open', { clearable: true }],
+    ['not clearable', { clearable: false }],
+  ])('keeps its month as its owner empties it, %s', async (_when, more) => {
+    const { rerender } = render(<Picker {...props} {...more} value={held} />);
+    act(() => fields()[0].focus());
+    if (more.clearable) await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    rerender(<Picker {...props} {...more} value={empty} />);
+    if (!more.clearable) await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
     expect(screen.getByRole('dialog')).toHaveTextContent('June 2024');
   });
 });

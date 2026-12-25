@@ -47,7 +47,7 @@ import {
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
 import { PickerClear } from './_pickerInternals/PickerClear';
-import { useAfterClear } from './_pickerInternals/useAfterClear';
+import { useStartOver } from './_pickerInternals/useStartOver';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useHeldEnd } from './_pickerInternals/useHeldEnd';
 import { useFollowValue } from './_pickerInternals/useFollowValue';
@@ -845,11 +845,13 @@ export const DateTimeRangeInputBase = forwardRef<
 
   // The wheels put a time on the focused day, so an emptied picker goes back
   // to today's, as an empty one starts.
-  const noteClear = useAfterClear(!start && !end, () =>
-    setFocusedDate(clampDate(new Date(), lowerBound, max))
-  );
+  useStartOver({
+    clearable: clearable && !inline,
+    isEmpty: !start && !end,
+    open,
+    startOver: () => setFocusedDate(clampDate(new Date(), lowerBound, max)),
+  });
   const handleClear = () => {
-    noteClear();
     // The owner may turn the clear down, and the start can then step back.
     forgetHeldEnd();
     discardEnd(() => clearWith(() => commitRange([null, null])));
