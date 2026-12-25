@@ -41,7 +41,7 @@ export function WriteButton() {
       color="primary"
       aria-label="New message"
       icon="pen-to-square"
-      onClick={() => write()}
+      onClick={event => write(undefined, event.currentTarget)}
     />
   );
 }

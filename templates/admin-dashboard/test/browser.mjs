@@ -235,6 +235,51 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // Safari gives a button no focus when it's clicked, so where the focus goes
+  // once the button has gone is tried in each engine.
+  async 'a-click-hands-the-focus-on'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await signedIn(browser, app, 1280);
+        await open(page, app, '/app/settings/team');
+        const remove = page.getByRole('button', {
+          name: 'Remove Mateo Ferreira',
+        });
+        const dialog = page.getByRole('alertdialog');
+        await remove.click();
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await dialog.waitFor({ state: 'detached' });
+        await page.waitForTimeout(200);
+        expect(
+          `canceled, back to its button in ${type}`,
+          await remove.evaluate(node => node === document.activeElement)
+        );
+        await remove.click();
+        await dialog
+          .getByRole('button', { name: 'Remove from the team' })
+          .click();
+        await page
+          .getByTestId('notice')
+          .filter({ hasText: 'Mateo Ferreira is off the team.' })
+          .waitFor();
+        const focused = await page
+          .waitForFunction(
+            () => document.activeElement.textContent.trim() === 'Members',
+            null,
+            { timeout: 5000 }
+          )
+          .then(
+            () => true,
+            () => false
+          );
+        expect(`a member removed, on the list in ${type}`, focused);
+      } finally {
+        await browser.close();
+      }
+    }
+  },
+
   // The dashboard's panels fit their cards: the newest workspaces with each
   // name on a line, the plan mix's table, the revenue range on one row, and
   // the health tiles one height with their figures level where they sit

@@ -6,7 +6,8 @@
  * highlights them, the pager steps back to the file before the chat, the
  * patch copies and downloads, Files opens a file in Code, Preview shows only
  * a component the app registered, the panel closes, and on a phone it covers
- * the screen with a way back. The diff itself is checked in Node.
+ * the screen with a way back. The diff itself is checked in Node, and where
+ * the focus goes as the panel closes in Firefox and WebKit too.
  *
  * The runner hands in Playwright and the build. The one module this file
  * imports is the block's own diff, which imports nothing.
@@ -22,6 +23,7 @@ export const SCENARIOS = [
   'preview',
   'phone',
   'spacing',
+  'focus',
 ];
 
 export async function run({
@@ -573,6 +575,33 @@ export async function run({
         await opener.evaluate(el => el === el.ownerDocument.activeElement)
       );
       await page.close();
+    });
+    // Safari gives a button no focus when it's clicked, so each engine is tried.
+    await guarded('focus', async () => {
+      for (const type of ['chromium', 'firefox', 'webkit']) {
+        const own = await playwright[type].launch();
+        try {
+          const page = await own.newPage({
+            viewport: { width: 1440, height: 900 },
+          });
+          await page.goto(app);
+          await page.getByRole('button', { name: 'Close the panel' }).click();
+          const opener = page.getByRole('button', { name: 'Open the panel' });
+          await opener.click();
+          await page
+            .getByRole('complementary', { name: 'Side panel' })
+            .getByRole('button', { name: 'Close' })
+            .click();
+          await page.waitForTimeout(200);
+          record(
+            'focus',
+            `closing the panel goes back to the button that opened it, ${type}`,
+            await opener.evaluate(el => el === el.ownerDocument.activeElement)
+          );
+        } finally {
+          await own.close();
+        }
+      }
     });
   } finally {
     await browser.close();

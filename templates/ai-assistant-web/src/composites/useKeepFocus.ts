@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { focusIfLost } from '../blocks/lost-focus';
 
 /**
  * Keeps the keyboard's place when a press takes away the thing that had
@@ -10,12 +11,10 @@ import { useEffect, useState } from 'react';
 export function useKeepFocus() {
   const [places, setPlaces] = useState<string[]>([]);
   useEffect(() => {
-    const held = document.activeElement;
-    if (places.length === 0 || (held && held !== document.body)) return;
     for (const place of places) {
       const next = document.querySelector<HTMLElement>(place);
       if (next) {
-        next.focus();
+        focusIfLost(next);
         return;
       }
     }

@@ -70,7 +70,13 @@
       "title": "Security"
     }
   ],
-  "blocks": ["auth-kit", "color-scheme", "pale-tones", "scroll-memory"],
+  "blocks": [
+    "auth-kit",
+    "color-scheme",
+    "lost-focus",
+    "pale-tones",
+    "scroll-memory"
+  ],
   "scenes": ["skim-lake"],
   "dependencies": {
     "@allxsmith/bestax-bulma": "^5.98.0",

@@ -4,6 +4,7 @@ import { Button, Icon, IconButton, Strong } from '@allxsmith/bestax-bulma';
 import type { User } from '../api/auth.ts';
 import { teamApi } from '../api/team.ts';
 import { errorMessage } from '../errors.ts';
+import { focusIfLost } from '../../lost-focus';
 import { AccountDialog, DialogActions } from './AccountDialog.tsx';
 import { FormError } from './AuthLayout.tsx';
 
@@ -43,6 +44,7 @@ export function RemoveButton({
       aria-label={`Remove ${member.name}`}
       size="small"
       color="text"
+      data-remove-member={member.id}
       onClick={onClick}
     />
   );
@@ -76,14 +78,18 @@ export function RemoveDialog({
       ? String(result.removeError)
       : undefined;
   // The dialog hands focus back to what opened it as it closes, so this
-  // looks after that.
+  // looks after that. Safari doesn't focus a button that's clicked, so the
+  // row's own gets it here while it's still there, as after Cancel.
   useEffect(
     () => () =>
       queueMicrotask(() => {
-        if (document.activeElement === document.body)
-          focusAfter.current?.focus();
+        focusIfLost(
+          document.querySelector<HTMLElement>(
+            `[data-remove-member="${CSS.escape(member.id)}"]`
+          ) ?? focusAfter.current
+        );
       }),
-    [focusAfter]
+    [focusAfter, member.id]
   );
   const busy = useNavigation().formData?.get('intent') === 'remove-member';
   return (

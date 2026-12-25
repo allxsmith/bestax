@@ -304,6 +304,9 @@ in every template that uses the piece, in one change.
   viewer may switch the scheme, which it does only for a template that shows both and keeps its
   scheme in the color-scheme block's store. Routes give it their pages with `page()` from
   `./blocks/page-viewer`.
+- **Focus after a change.** A page that takes away the button just pressed hands the focus on with
+  the `lost-focus` block's `focusIfLost`, not with a check that `document.body` has it. Safari
+  doesn't focus a button that is clicked, so the page's main has the focus there.
 - **Scroll places on React Router.** A template on React Router names the `scroll-memory` block and
   renders its `ScrollMemory` in the layout every page shares, in place of the router's
   `ScrollRestoration`. The router alone keeps one place for the page a tab opened at and every
