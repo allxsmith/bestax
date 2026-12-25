@@ -1223,6 +1223,31 @@ describe('TimeInput editable / popover modes', () => {
     expect(input.value).toBe('13:45');
   });
 
+  it('editable={false} with required stays in constraint validation and ignores typed input (#3349)', () => {
+    const { getByRole, rerender } = render(
+      <TimeInput required editable={false} />
+    );
+    const input = getByRole('combobox') as HTMLInputElement;
+    expect(input).not.toHaveAttribute('readonly');
+    expect(input).toHaveAttribute('aria-readonly', 'true');
+    expect(input).toHaveAttribute('inputmode', 'none');
+    expect(input.checkValidity()).toBe(false);
+    fireEvent.change(input, { target: { value: '13:45' } });
+    expect(input.value).toBe('');
+
+    rerender(<TimeInput required editable={false} readOnly />);
+    expect(input).toHaveAttribute('readonly');
+    expect(input).not.toHaveAttribute('aria-readonly');
+    expect(input).not.toHaveAttribute('inputmode');
+    expect(input.checkValidity()).toBe(true);
+
+    rerender(<TimeInput required editable={false} popover={false} />);
+    expect(input).toHaveAttribute('readonly');
+    expect(input).not.toHaveAttribute('aria-readonly');
+    expect(input).not.toHaveAttribute('inputmode');
+    expect(input.checkValidity()).toBe(true);
+  });
+
   it('editable={false}: the popover still opens on click', () => {
     const { getByRole } = render(
       <TimeInput defaultValue={at(13, 45)} editable={false} />
