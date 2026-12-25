@@ -55,6 +55,8 @@ import {
   splitControlState,
   useFieldMessage,
 } from './useFieldMessage';
+import { bindable, type HolderProps } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 export type { ColorFormat } from './_colorInternals/colorMath';
 
@@ -1011,6 +1013,16 @@ export interface ColorPickerProps
    * there are some.
    */
   children?: React.ReactNode;
+  /**
+   * Ties the picker to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * picked color, as a string in `format`, a change and a blur reach it, and
+   * the field's error shows as its `message`. It takes the place of `name`,
+   * `value` and `defaultValue`. A picker always shows a color, so a field
+   * holding none shows black and stays empty until one is picked. Give it a
+   * default, or bind a `ColorInput`, which can be empty.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
 /**
@@ -1182,12 +1194,51 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
 
 ColorPickerRoot.displayName = 'ColorPicker';
 
-export const ColorPicker = withSubComponents(ColorPickerRoot, {
-  Area: ColorPickerArea,
-  HueSlider: ColorPickerHueSlider,
-  AlphaSlider: ColorPickerAlphaSlider,
-  Swatches: ColorPickerSwatches,
-  Input: ColorPickerInput,
-});
+/**
+ * What a bound picker keeps between calls. A picker always shows a color, and
+ * shows black for a field that holds none. Picking that black is no change to
+ * the picker, so it calls no `onChange`, and this reports it once the pick
+ * ends.
+ */
+function ColorPickerHolder({
+  control: Control,
+  props: { value, onChange, onChangeEnd, ...props },
+  controlRef,
+}: HolderProps<ColorPickerProps>) {
+  const reportedRef = useRef(false);
+  return (
+    <Control
+      {...props}
+      ref={controlRef}
+      // `||`, since the picker can't read `''` and keeps the last color for it.
+      value={value || '#000'}
+      onChange={(color: string) => {
+        reportedRef.current = true;
+        onChange?.(color);
+      }}
+      onChangeEnd={(color: string) => {
+        if (!value && !reportedRef.current) onChange?.(color);
+        reportedRef.current = false;
+        onChangeEnd?.(color);
+      }}
+    />
+  );
+}
+
+export const ColorPicker = withSubComponents(
+  bindable(ColorPickerRoot, {
+    empty: '',
+    hasNoColor: true,
+    Holder: ColorPickerHolder,
+  }),
+  {
+    Area: ColorPickerArea,
+    HueSlider: ColorPickerHueSlider,
+    AlphaSlider: ColorPickerAlphaSlider,
+    Swatches: ColorPickerSwatches,
+    Input: ColorPickerInput,
+  },
+  'ColorPicker'
+);
 
 export default ColorPicker;

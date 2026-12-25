@@ -2049,6 +2049,7 @@ export const ROOTS: Readonly<Record<string, RootEntry>> = {
     },
     buildsFile: true,
     ownProps: [
+      'bind',
       'label',
       'labelSize',
       'labelProps',

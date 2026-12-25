@@ -25,7 +25,10 @@ export interface FormSliderSingleProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<SliderSingleProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      SliderSingleProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * Props for a FormSlider with `range`: every prop a range `Slider` takes,
@@ -42,7 +45,10 @@ export interface FormSliderRangeProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<SliderRangeProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      SliderRangeProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * Props for the FormSlider component: every prop `Slider` takes, less the

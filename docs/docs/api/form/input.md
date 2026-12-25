@@ -751,6 +751,49 @@ Inside a `Control` with no `Field` around it, `Input` renders no `Field` of its 
 
 ---
 
+### Bound to a Field
+
+`bind` ties the input to one field of a form, and every control here that holds a value takes it.
+The field gives the control its `name` and value, hears each change and blur, and passes its error,
+which shows in red in place of your `message`.
+
+What it takes is a `FieldBinding`: an object whose `connect` returns an element that reads the
+field and draws the control with it. That element holds the field's state, so typing renders the
+control and not the form around it. A form library can make one, and so can a few lines over a
+store of your own.
+
+```tsx live
+import type { FieldBinding, FieldState } from '@allxsmith/bestax-bulma';
+
+function Profile() {
+  const [bind] = useState<FieldBinding<string>>(() => {
+    const Handle = ({
+      draw,
+    }: {
+      draw: (field: FieldState<string>) => React.ReactElement;
+    }) => {
+      const [value, setValue] = useState('');
+      const [isTouched, setIsTouched] = useState(false);
+      return draw({
+        name: 'handle',
+        value,
+        setValue,
+        onBlur: () => setIsTouched(true),
+        error: isTouched && value.length < 3 && 'Use at least 3 characters',
+      });
+    };
+    return { connect: draw => <Handle draw={draw} /> };
+  });
+
+  return <Input label="Handle" message="Shown on your profile" bind={bind} />;
+}
+```
+
+`setValue` gets the new value rather than an event, whichever control calls it: text here, a number
+from a `Numberinput`, `true` or `false` from a `Checkbox`.
+
+---
+
 ### With bestax-forms
 
 [`FormInput`](../forms/forminput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the value, validates it with a schema, and shows the field's error as the input's `color` and `message`.
@@ -824,6 +867,7 @@ function Signup() {
 | `messageColor`     | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`                                                    | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `fieldClassName`   | `string`                                                                                                                           | —       | Additional CSS classes for the Field.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `controlClassName` | `string`                                                                                                                           | —       | Additional CSS classes for the Control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `bind`             | `FieldBinding<string \| null \| undefined>`                                                                                        | —       | Ties the input to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the text, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`. The text is a string for every `type`: with `type="number"` it's still `"42"`, and turning it into a number is the schema's job. Not for `type="checkbox"`, `"radio"` or `"file"`: bind a `Checkbox`, `Radios` or `File`.                                                                                                                                              |
 | `color`            | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` \| `'black'` \| `'dark'` \| `'light'` \| `'white'` | —       | Bulma color modifier for the input.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `size`             | `'small'` \| `'medium'` \| `'large'`                                                                                               | —       | Size modifier for the input.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `isRounded`        | `boolean`                                                                                                                          | `false` | Rounded input corners.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -835,6 +879,22 @@ function Signup() {
 | `readOnly`         | `boolean`                                                                                                                          | `false` | Read-only input.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `ref`              | `React.Ref<HTMLInputElement>`                                                                                                      | —       | Forwarded to the underlying element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `...`              | All standard `<input>` attributes and Bulma helper props                                                                           | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+**Types:**
+
+- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's.
 
 <!-- /bestax:generated props -->
 

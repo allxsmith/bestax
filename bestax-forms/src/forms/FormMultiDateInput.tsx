@@ -24,7 +24,10 @@ export interface FormMultiDateInputProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<MultiDateInputProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      MultiDateInputProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormMultiDateInput` component is a `MultiDateInput` bound to a field of a form: the form holds the picked dates as an array, earliest first, and the field's error, or the error of one of its dates, shows as its own `color` and `message`.

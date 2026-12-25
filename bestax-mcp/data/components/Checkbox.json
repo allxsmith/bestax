@@ -30,6 +30,10 @@
       "code": "import { Checkbox, Checkboxes } from '@allxsmith/bestax-bulma';\nimport { checkboxColors, checkboxSizes } from '@allxsmith/bestax-bulma';\n\nfunction example() {\n  return (\n    <>\n      <Checkboxes>\n        {checkboxColors.map(color => (\n          <Checkbox key={color} color={color} defaultChecked>\n            {color}\n          </Checkbox>\n        ))}\n      </Checkboxes>\n      <Checkboxes>\n        {checkboxSizes.map(size => (\n          <Checkbox key={size} size={size} defaultChecked>\n            {size}\n          </Checkbox>\n        ))}\n      </Checkboxes>\n    </>\n  );\n}"
     },
     {
+      "title": "Help Text and Errors",
+      "code": "<Block>\n  <Field>\n    <Checkbox message=\"One email, on Fridays\">\n      Send me the weekly digest\n    </Checkbox>\n  </Field>\n  <Field>\n    <Checkbox message=\"Accept the terms to go on\" messageColor=\"danger\">\n      I accept the terms\n    </Checkbox>\n  </Field>\n</Block>"
+    },
+    {
       "title": "Theming the Box",
       "code": "<Checkbox className=\"ink-checkbox\" defaultChecked>\n  Remember me\n</Checkbox>"
     },
@@ -42,7 +46,7 @@
       "code": "import { z } from 'zod';\n\nfunction Join() {\n  const schema = z.object({\n    terms: z.boolean().refine(agreed => agreed, 'Accept the terms'),\n  });\n  const form = useForm({ schema, defaultValues: { terms: false } });\n\n  return (\n    <Form form={form} aria-label=\"Join\" onSubmit={() => {}}>\n      <Field>\n        <FormCheckbox name=\"terms\">I accept the terms</FormCheckbox>\n      </Field>\n      <FormSubmit>Join</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- Each `Checkbox` is rendered as a `<label>` wrapping an `<input type=\"checkbox\">` and the label text, for optimal accessibility.\n- The clickable area includes both box and label by default.\n- Browsers expose a box with `indeterminate` set as mixed, so the component adds no ARIA for it.\n- The box is at least 24px square, the minimum size WCAG 2.2 sets for a target (2.5.8), whatever `--bulma-checkbox-size` says. [Box Size](https://bestax.io/docs/api/form/checkbox#box-size) shows how to make it smaller, and why to keep the label text inside the `Checkbox` when you do.\n- An unchecked box shows only its border, `--bulma-checkbox-border-color`. It defaults to `--bulma-text-weak`, which holds the 3:1 contrast WCAG asks of a control's boundary (non-text contrast) on Bulma's page and card surfaces in light and dark. Hold a replacement border, and a custom check color on its fill, to 3:1 as well.\n- In forced colors (Windows contrast themes), the box, the check mark and the mixed dash take system colors, so they stay visible whatever the variables hold. A disabled box and its label draw in the system's color for disabled text there, at full strength rather than dimmed, a checked one filled with it and a mixed one with its dash in it.",
+  "accessibility": "- Each `Checkbox` is rendered as a `<label>` wrapping an `<input type=\"checkbox\">` and the label text, for optimal accessibility.\n- The clickable area includes both box and label by default.\n- A `message` describes the box through `aria-describedby`, after any ids you pass there. A red one also marks it `aria-invalid`, unless you pass an `aria-invalid` of your own.\n- Browsers expose a box with `indeterminate` set as mixed, so the component adds no ARIA for it.\n- The box is at least 24px square, the minimum size WCAG 2.2 sets for a target (2.5.8), whatever `--bulma-checkbox-size` says. [Box Size](https://bestax.io/docs/api/form/checkbox#box-size) shows how to make it smaller, and why to keep the label text inside the `Checkbox` when you do.\n- An unchecked box shows only its border, `--bulma-checkbox-border-color`. It defaults to `--bulma-text-weak`, which holds the 3:1 contrast WCAG asks of a control's boundary (non-text contrast) on Bulma's page and card surfaces in light and dark. Hold a replacement border, and a custom check color on its fill, to 3:1 as well.\n- In forced colors (Windows contrast themes), the box, the check mark and the mixed dash take system colors, so they stay visible whatever the variables hold. A disabled box and its label draw in the system's color for disabled text there, at full strength rather than dimmed, a checked one filled with it and a mixed one with its dash in it.",
   "related": ["Checkboxes", "Field", "useBulmaClasses"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-checkbox--default",
   "summary": "The `Checkbox` component provides a Bulma-styled checkbox input.",
@@ -121,6 +125,33 @@
           "deprecated": false
         },
         {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the box. It describes the `<input>` through `aria-describedby`, after any ids you pass there. With `color=\"danger\"`, or `messageColor=\"danger\"` and no `color`, it's an error, so the input is also marked `aria-invalid`. Pass `aria-invalid={false}` for a red box that isn't invalid.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "bind",
+          "type": "FieldBinding<boolean | null | undefined>",
+          "default": null,
+          "description": "Ties the box to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. For several boxes that fill one array, bind their `Checkboxes`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "ref",
           "type": "React.Ref<HTMLInputElement>",
           "default": null,
@@ -134,7 +165,99 @@
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "helperPropsNote": "Helper props go on the outer `<label>`, with `className`. The other attributes go on the `<input>`.",
       "types": [],
-      "typeDefs": []
+      "typeDefs": [
+        {
+          "name": "FieldBinding",
+          "kind": "interface",
+          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "fields": [
+            {
+              "name": "connect",
+              "type": "( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement",
+              "default": null,
+              "description": "Returns an element that reads the field and calls `draw` with it.",
+              "required": true
+            },
+            {
+              "name": "valueType",
+              "type": "TValue",
+              "default": null,
+              "description": "Never set. It carries the type of what the field holds, for TypeScript.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldBindingOptions",
+          "kind": "interface",
+          "summary": "What a control tells the field it's bound to.",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "The control's own `disabled`, for a form that leaves a disabled field out.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldState",
+          "kind": "interface",
+          "summary": "A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The field's name, which the control's `name` becomes.",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "TValue | null | undefined",
+              "default": null,
+              "description": "What the field holds. `undefined` and `null` show as the control's empty value.",
+              "required": true
+            },
+            {
+              "name": "setValue",
+              "type": "(value: TValue) => void",
+              "default": null,
+              "description": "Called with the new value, not an event, each time the user changes it.",
+              "required": true
+            },
+            {
+              "name": "onBlur",
+              "type": "() => void",
+              "default": null,
+              "description": "Called when focus leaves the control as a whole.",
+              "required": false
+            },
+            {
+              "name": "ref",
+              "type": "React.Ref<any>",
+              "default": null,
+              "description": "Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Disables the control. Left out, the control's own `disabled` stands.",
+              "required": false
+            },
+            {
+              "name": "error",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

@@ -251,6 +251,7 @@ export type CommandDialogProps =
 export type CommandInputProps = Omit<
   InputProps,
   // By name, since the docs read only names out of an Omit. The Field props:
+  | 'bind'
   | 'label'
   | 'labelSize'
   | 'labelProps'

@@ -19,6 +19,20 @@ const meta: Meta<typeof Checkbox> = {
   },
   tags: ['autodocs'],
   argTypes: {
+    message: {
+      control: 'text',
+      description:
+        'Help or validation text under it, which describes the input',
+    },
+    messageColor: {
+      control: 'select',
+      options: ['primary', 'link', 'info', 'success', 'warning', 'danger'],
+      description: 'Bulma color for the message',
+    },
+    bind: {
+      control: false,
+      description: 'Ties it to one field of a form',
+    },
     color: {
       control: 'select',
       options: ['primary', 'link', 'info', 'success', 'warning', 'danger'],
@@ -242,3 +256,23 @@ export const NoLabel: Story = {
 };
 
 // Group/Checkboxes-wrapper stories live in `Checkboxes.stories.tsx`.
+
+/**
+ * Help text under a box, and an error. Each describes its box, and the red one marks it invalid.
+ */
+export const HelpTextAndErrors: Story = {
+  render: () => (
+    <>
+      <Block>
+        <Checkbox message="One email, on Fridays">
+          Send me the weekly digest
+        </Checkbox>
+      </Block>
+      <Block>
+        <Checkbox message="Accept the terms to go on" messageColor="danger">
+          I accept the terms
+        </Checkbox>
+      </Block>
+    </>
+  ),
+};

@@ -27,7 +27,7 @@ export interface FormComboboxSingleProps<
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
     Omit<
       ComboboxSingleDataProps,
-      'name' | 'value' | 'defaultValue' | 'disabled'
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
     > {}
 
 /**
@@ -44,7 +44,7 @@ export interface FormComboboxMultipleProps<
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
     Omit<
       ComboboxMultipleDataProps,
-      'name' | 'value' | 'defaultValue' | 'disabled'
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
     > {}
 
 /** Props for the FormCombobox component, with one value or, with `multiple`, several. */

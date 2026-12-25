@@ -10,6 +10,8 @@ import {
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the Select component.
@@ -78,22 +80,17 @@ export interface SelectProps extends SelectBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control. */
   controlClassName?: string;
+  /**
+   * Ties the select to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * picked option's `value`, or an array of them with `multiple`, a change and
+   * a blur reach it, and the field's error shows as its `color` and `message`.
+   * It takes the place of `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<string | string[] | null | undefined> | undefined;
 }
 
-/**
- * The `Select` component provides a Bulma-styled dropdown for selecting one or more options.
- *
- * @function
- * @param {SelectProps} props - Props for Select.
- * @returns {JSX.Element} The composed field element.
- *
- * @example
- * <Select label="Country" iconLeftName="globe">
- *   <option>United States</option>
- *   <option>Canada</option>
- * </Select>
- */
-export const Select = forwardRef<HTMLSelectElement, SelectProps>(
+const SelectControl = forwardRef<HTMLSelectElement, SelectProps>(
   (
     {
       // Field props
@@ -209,6 +206,27 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     );
   }
 );
+
+/**
+ * The `Select` component provides a Bulma-styled dropdown for selecting one or more options.
+ *
+ * @function
+ * @param {SelectProps} props - Props for Select.
+ * @returns {JSX.Element} The composed field element.
+ *
+ * @example
+ * <Select label="Country" iconLeftName="globe">
+ *   <option>United States</option>
+ *   <option>Canada</option>
+ * </Select>
+ */
+export const Select = bindable(SelectControl, {
+  empty: ({ multiple }: SelectProps) => (multiple ? [] : ''),
+  read: (event: React.ChangeEvent<HTMLSelectElement>, props: SelectProps) =>
+    props.multiple
+      ? Array.from(event.target.selectedOptions, option => option.value)
+      : event.target.value,
+});
 
 Select.displayName = 'Select';
 

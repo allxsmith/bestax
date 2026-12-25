@@ -21,7 +21,10 @@ export interface FormCheckboxesProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<CheckboxesProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      CheckboxesProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormCheckboxes` component is a `Checkboxes` group bound to a field of a form: the form holds an array of the checked boxes' values, and the field's error shows as the group's `message`.

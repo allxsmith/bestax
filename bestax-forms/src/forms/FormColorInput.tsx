@@ -21,7 +21,10 @@ export interface FormColorInputProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<ColorInputProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      ColorInputProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormColorInput` component is a `ColorInput` bound to a field of a form: the form holds the color as a string, typed or picked, and the field's error shows as its own `color` and `message`.

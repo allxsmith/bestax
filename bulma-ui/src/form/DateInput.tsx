@@ -15,6 +15,8 @@ import {
   useFieldMessage,
 } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the DateInput convenience wrapper. Extends `DateInputBaseProps`
@@ -106,30 +108,17 @@ export interface DateInputProps extends DateInputBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control wrapper. */
   controlClassName?: string;
+  /**
+   * Ties the date to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds a
+   * `Date`, or `null` for none, a change and a blur reach it, and the field's
+   * error shows as its `color` and `message`. It takes the place of `name`,
+   * `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<Date | null | undefined> | undefined;
 }
 
-/**
- * The `DateInput` component is a form input that opens a popover calendar for date selection.
- *
- * @function
- * @param {DateInputProps} props - Props for the DateInput.
- * @returns {JSX.Element}
- *
- * @example
- * <DateInput
- *   label="Date of birth"
- *   autoComplete="bday"
- *   defaultValue={new Date(1990, 0, 1)}
- * />
- *
- * @example
- * <DateInput
- *   label="Booking"
- *   min={new Date()}
- *   shouldDisableDate={d => d.getDay() === 0 || d.getDay() === 6}
- * />
- */
-export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
+const DateInputControl = forwardRef<HTMLInputElement, DateInputProps>(
   (props, ref) => {
     const {
       label,
@@ -277,6 +266,29 @@ export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
     );
   }
 );
+
+/**
+ * The `DateInput` component is a form input that opens a popover calendar for date selection.
+ *
+ * @function
+ * @param {DateInputProps} props - Props for the DateInput.
+ * @returns {JSX.Element}
+ *
+ * @example
+ * <DateInput
+ *   label="Date of birth"
+ *   autoComplete="bday"
+ *   defaultValue={new Date(1990, 0, 1)}
+ * />
+ *
+ * @example
+ * <DateInput
+ *   label="Booking"
+ *   min={new Date()}
+ *   shouldDisableDate={d => d.getDay() === 0 || d.getDay() === 6}
+ * />
+ */
+export const DateInput = bindable(DateInputControl, { empty: null });
 
 DateInput.displayName = 'DateInput';
 

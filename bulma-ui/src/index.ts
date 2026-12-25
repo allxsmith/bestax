@@ -204,6 +204,12 @@ export {
   useFieldsetDisabled,
 } from './form/FormContext';
 export type { FormFieldProps } from './form/fieldProps';
+// What a control's `bind` takes, for whoever holds a form's values
+export type {
+  FieldBinding,
+  FieldBindingOptions,
+  FieldState,
+} from './form/fieldBinding';
 
 export * from './grid/Cell';
 export * from './grid/Grid';

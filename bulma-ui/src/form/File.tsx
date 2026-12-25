@@ -16,6 +16,8 @@ import { Field } from './Field';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable, type HolderProps } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the File component.
@@ -106,17 +108,20 @@ export interface FileProps
    * of a `LocaleProvider` around it writes numbers. A single pick shows its file's name.
    */
   pickedFilesLabel?: (count: number) => string;
+  /**
+   * Ties the input to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * picked files, as an array with `multiple` or without, a change and a blur
+   * reach it, and the field's error shows as its `color` and `message`. It
+   * takes the place of `name`. A browser lets nobody hand a file input its
+   * files, so the input shows what the user picked, and is emptied when the
+   * form's value becomes anything else. To show files the form starts with,
+   * bind a `Dropzone`.
+   */
+  bind?: FieldBinding<globalThis.File[] | null | undefined> | undefined;
 }
 
-/**
- * The `File` component provides a Bulma-styled file input, supporting color, size, boxed/fullwidth/align styles, icons, "has name", and filename display.
- *
- * @function
- * @param {FileProps} props - Props for the File component.
- * @returns {JSX.Element} The rendered file upload field.
- * @see {@link https://bulma.io/documentation/form/file/ | Bulma File documentation}
- */
-export const File = forwardRef<HTMLInputElement, FileProps>(
+const FileControl = forwardRef<HTMLInputElement, FileProps>(
   (
     {
       // Field props
@@ -313,6 +318,61 @@ export const File = forwardRef<HTMLInputElement, FileProps>(
     );
   }
 );
+
+/** The same files in the same order. */
+const sameFiles = (
+  a: readonly globalThis.File[],
+  b: readonly globalThis.File[]
+) => a.length === b.length && a.every((file, index) => file === b[index]);
+
+/** The files a pick left in the input. */
+const pickedFiles = (event: React.ChangeEvent<HTMLInputElement>) =>
+  Array.from(event.target.files ?? []);
+
+/**
+ * Keeps a bound File to what it can show. A browser throws on a `value` for a
+ * file input, so none is passed on. Once the field holds something other than
+ * what was picked here, from a reset or a value set in code, a new key gives
+ * the control a new, empty input.
+ */
+function FileHolder({
+  control: Control,
+  props: { value, onChange, ...props },
+  controlRef,
+}: HolderProps<Omit<FileProps, 'value'> & { value: globalThis.File[] }>) {
+  const [picked, setPicked] = useState<{
+    files: globalThis.File[];
+    key: number;
+  }>({ files: [], key: 0 });
+  if (picked.files.length > 0 && !sameFiles(picked.files, value)) {
+    setPicked({ files: [], key: picked.key + 1 });
+  }
+  return (
+    <Control
+      key={picked.key}
+      {...props}
+      ref={controlRef}
+      onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+        setPicked({ ...picked, files: pickedFiles(event) });
+        onChange?.(event);
+      }}
+    />
+  );
+}
+
+/**
+ * The `File` component provides a Bulma-styled file input, supporting color, size, boxed/fullwidth/align styles, icons, "has name", and filename display.
+ *
+ * @function
+ * @param {FileProps} props - Props for the File component.
+ * @returns {JSX.Element} The rendered file upload field.
+ * @see {@link https://bulma.io/documentation/form/file/ | Bulma File documentation}
+ */
+export const File = bindable(FileControl, {
+  empty: [],
+  read: pickedFiles,
+  Holder: FileHolder,
+});
 
 File.displayName = 'File';
 

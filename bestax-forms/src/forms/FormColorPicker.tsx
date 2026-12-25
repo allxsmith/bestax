@@ -21,7 +21,10 @@ export interface FormColorPickerProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<ColorPickerProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      ColorPickerProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormColorPicker` component is a `ColorPicker` bound to a field of a form: the form holds the picked color as a string, and the field's error shows as its own `message`.

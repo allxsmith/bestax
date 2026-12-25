@@ -15,6 +15,8 @@ import {
   useFieldMessage,
 } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the TimeInput convenience wrapper. Extends `TimeInputBaseProps`
@@ -106,22 +108,17 @@ export interface TimeInputProps extends TimeInputBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control wrapper. */
   controlClassName?: string;
+  /**
+   * Ties the time to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds a
+   * `Date`, or `null` for none, a change and a blur reach it, and the field's
+   * error shows as its `color` and `message`. It takes the place of `name`,
+   * `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<Date | null | undefined> | undefined;
 }
 
-/**
- * The `TimeInput` component is a form input that opens a popover spinner for time-of-day selection.
- *
- * @function
- * @param {TimeInputProps} props
- * @returns {JSX.Element}
- *
- * @example
- * <TimeInput label="Departure" defaultValue={new Date()} />
- *
- * @example
- * <TimeInput label="Slot" hourFormat="12" incrementMinutes={15} />
- */
-export const TimeInput = forwardRef<HTMLInputElement, TimeInputProps>(
+const TimeInputControl = forwardRef<HTMLInputElement, TimeInputProps>(
   (props, ref) => {
     const {
       label,
@@ -269,6 +266,21 @@ export const TimeInput = forwardRef<HTMLInputElement, TimeInputProps>(
     );
   }
 );
+
+/**
+ * The `TimeInput` component is a form input that opens a popover spinner for time-of-day selection.
+ *
+ * @function
+ * @param {TimeInputProps} props
+ * @returns {JSX.Element}
+ *
+ * @example
+ * <TimeInput label="Departure" defaultValue={new Date()} />
+ *
+ * @example
+ * <TimeInput label="Slot" hourFormat="12" incrementMinutes={15} />
+ */
+export const TimeInput = bindable(TimeInputControl, { empty: null });
 
 TimeInput.displayName = 'TimeInput';
 

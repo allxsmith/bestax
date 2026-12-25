@@ -24,7 +24,10 @@ export interface FormPasswordInputProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<PasswordInputProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      PasswordInputProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormPasswordInput` component is a `PasswordInput` bound to a field of a form: it shows the field's value behind its show and hide toggle, reports each change and blur to the form, and shows the field's error as its own `color` and `message`.

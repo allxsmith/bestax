@@ -174,6 +174,16 @@ $-check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' 
   }
 }
 
+// Bulma sets a card that isn't the last thing in its parent a block's space
+// from what follows. The help text under this one belongs to it, so it sits as
+// close as it does under any other control. `.card` too, to outrank Bulma's
+// rule whichever sheet loads first.
+.#{iv.$class-prefix}card.#{iv.$class-prefix}checkbox-card:has(
+    + .#{iv.$class-prefix}help
+  ) {
+  margin-bottom: 0;
+}
+
 // The content fills the card, the indicator beside the text. Bulma rounds a
 // `.card-content` only as the card's first or last child, and the input comes
 // first here, so the content takes the card's corners itself, or a themed
