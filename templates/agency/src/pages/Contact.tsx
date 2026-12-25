@@ -1,21 +1,19 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { z } from 'zod';
 import {
   Block,
   Box,
   Button,
-  Checkbox,
   CheckboxCard,
   Column,
   Columns,
   Container,
   Divider,
-  Dropzone,
   Fieldset,
   Flex,
   Icon,
   IconText,
-  Input,
   Link,
   ListItem,
   Message,
@@ -24,65 +22,57 @@ import {
   SegmentedControl,
   Select,
   Span,
-  TextArea,
   Title,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormCheckbox,
+  FormDropzone,
+  FormField,
+  FormInput,
+  FormSelect,
+  FormSubmit,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { NextSteps } from '../composites/NextSteps';
 import { Person } from '../composites/Person';
 import { Eyebrow, Lead, PageTitle } from '../composites/Type';
 import { BUDGETS, SERVICES, STARTS, STUDIO, type Brief } from '../content';
 
-/** What the form holds while it is filled in. */
-interface Draft {
-  name: string;
-  email: string;
-  company: string;
-  website: string;
-  needs: string[];
-  budget: string;
-  start: string;
-  launch: string;
-  about: string;
-  letter: boolean;
-}
+/** What a brief has to be, with what to say beside the field when it isn't. */
+const schema = z.object({
+  name: z.string().trim().min(1, 'Enter your name.'),
+  // Trimmed first, since a phone can fill in an address with a space after it.
+  email: z
+    .string()
+    .trim()
+    .min(1, 'Enter your email address.')
+    .pipe(z.email('Enter an address like name@company.com.')),
+  company: z.string().trim(),
+  website: z.string().trim(),
+  needs: z
+    .array(z.string())
+    .min(1, 'Pick at least one, even if you’re not sure yet.'),
+  budget: z
+    .string()
+    .min(1, 'Pick a range. It helps us suggest the right shape of project.'),
+  start: z.string(),
+  launch: z.string(),
+  about: z.string().trim().min(1, 'Tell us a little about the project.'),
+  files: z.array(z.instanceof(File)),
+  letter: z.boolean(),
+});
 
-const EMPTY: Draft = {
-  name: '',
-  email: '',
-  company: '',
-  website: '',
-  needs: [],
-  budget: '',
-  start: STARTS[1],
-  launch: '',
-  about: '',
-  letter: false,
-};
-
-type Problems = Partial<
-  Record<'name' | 'email' | 'needs' | 'budget' | 'about', string>
->;
-
-/** Each field's problem, in the order the form shows them, or none. */
-function check(draft: Draft): Problems {
-  const problems: Problems = {};
-  if (!draft.name.trim()) problems.name = 'Enter your name.';
-  if (!draft.email.trim()) problems.email = 'Enter your email address.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim()))
-    problems.email = 'Enter an address like name@company.com.';
-  if (draft.needs.length === 0)
-    problems.needs = 'Pick at least one, even if you’re not sure yet.';
-  if (!draft.budget)
-    problems.budget =
-      'Pick a range. It helps us suggest the right shape of project.';
-  if (!draft.about.trim())
-    problems.about = 'Tell us a little about the project.';
-  return problems;
-}
+/** The fields that can need another look, in the order the form asks. */
+const CHECKED = ['name', 'email', 'needs', 'budget', 'about'] as const;
 
 /** What the summary calls each field that has a problem, and the id it sends focus to. */
-const SUMMARY: Record<keyof Problems, [string, string, string]> = {
+const SUMMARY: Record<
+  (typeof CHECKED)[number],
+  [id: string, label: string, rest: string]
+> = {
   name: ['brief-name', 'Your name', 'is missing.'],
   email: ['brief-email', 'Your email address', 'isn’t one we can reply to.'],
   needs: ['brief-need-0', 'Pick at least one thing', 'you need.'],
@@ -159,52 +149,44 @@ const optional = (label: string) => (
 /** The brief: four parts, checked when it is sent, with every problem listed at the top. */
 function BriefForm() {
   const navigate = useNavigate();
-  const [draft, setDraft] = useState(EMPTY);
-  const [files, setFiles] = useState<File[]>([]);
-  const [problems, setProblems] = useState<Problems>({});
-  const set = (change: Partial<Draft>) => {
-    const next = { ...draft, ...change };
-    setDraft(next);
-    // Once the form has been sent with problems, each clears as it is fixed.
-    if (Object.keys(problems).length > 0) {
-      const now = check(next);
-      setProblems(old =>
-        Object.fromEntries(Object.entries(now).filter(([key]) => key in old))
-      );
-    }
-  };
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    const found = check(draft);
-    setProblems(found);
-    if (Object.keys(found).length > 0) {
-      // The summary takes the focus, so a screen reader starts at the list.
-      requestAnimationFrame(() =>
-        document.getElementById('brief-problems')?.focus()
-      );
-      return;
-    }
+  const form = useForm({
+    schema,
+    defaultValues: {
+      name: '',
+      email: '',
+      company: '',
+      website: '',
+      needs: [],
+      budget: '',
+      start: STARTS[1],
+      launch: '',
+      about: '',
+      files: [],
+      letter: false,
+    },
+    // The summary takes the focus, not the first field.
+    shouldFocusError: false,
+  });
+  const { errors, submitCount } = form.formState;
+  const wrong = CHECKED.filter(key => errors[key]);
+  // After each send with problems, so a screen reader starts at the list.
+  useEffect(() => {
+    if (submitCount > 0) document.getElementById('brief-problems')?.focus();
+  }, [submitCount]);
+
+  const send = ({ budget, files, ...rest }: z.output<typeof schema>) => {
     // A real site would send the brief and `files` to its server here; the template
     // shows the next page with the brief it was handed.
     const brief: Brief = {
-      name: draft.name.trim(),
-      email: draft.email.trim(),
-      company: draft.company.trim(),
-      website: draft.website.trim(),
-      needs: draft.needs,
-      budget: BUDGETS.find(budget => budget.value === draft.budget)!.label,
-      start: draft.start,
-      launch: draft.launch,
-      about: draft.about.trim(),
+      ...rest,
+      budget: BUDGETS.find(({ value }) => value === budget)!.label,
       files: files.map(file => file.name),
-      letter: draft.letter,
     };
     navigate('/contact/sent', { state: { brief, sentAt: Date.now() } });
   };
-  const wrong = Object.keys(problems) as (keyof Problems)[];
   return (
     <Box p="5" mb="0">
-      <form noValidate onSubmit={send} aria-label="Project brief">
+      <Form form={form} onSubmit={send} aria-label="Project brief">
         {wrong.length > 0 && (
           <Block id="brief-problems" tabIndex={-1} role="alert" mb="5">
             <Message color="danger">
@@ -245,200 +227,205 @@ function BriefForm() {
         <Part n={1} title="About you">
           <Columns isMultiline>
             <Column sizeTablet="half">
-              <Input
+              <FormInput
                 id="brief-name"
                 label="Your name"
                 iconLeftName="user"
                 autoComplete="name"
-                value={draft.name}
-                onChange={event => set({ name: event.target.value })}
-                color={problems.name ? 'danger' : undefined}
-                aria-invalid={problems.name ? true : undefined}
-                message={problems.name}
-                messageColor="danger"
+                name="name"
               />
             </Column>
             <Column sizeTablet="half">
-              <Input
+              <FormInput
                 id="brief-email"
                 type="email"
                 label="Email"
                 iconLeftName="envelope"
                 autoComplete="email"
-                value={draft.email}
-                onChange={event => set({ email: event.target.value })}
-                color={problems.email ? 'danger' : undefined}
-                aria-invalid={problems.email ? true : undefined}
-                message={problems.email}
-                messageColor="danger"
+                name="email"
               />
             </Column>
             <Column sizeTablet="half">
-              <Input
+              <FormInput
                 label={optional('Company')}
                 iconLeftName="building"
                 autoComplete="organization"
-                value={draft.company}
-                onChange={event => set({ company: event.target.value })}
+                name="company"
               />
             </Column>
             <Column sizeTablet="half">
-              <Input
+              <FormInput
                 label={optional('Website')}
                 iconLeftName="globe"
                 autoComplete="url"
-                value={draft.website}
-                onChange={event => set({ website: event.target.value })}
+                name="website"
               />
             </Column>
           </Columns>
         </Part>
         <Divider />
         <Part n={2} title="What do you need?">
-          <Columns isMultiline>
-            {SERVICES.map((service, index) => (
-              <Column key={service.n} sizeTablet="half">
-                <CheckboxCard
-                  id={`brief-need-${index}`}
-                  color="primary"
-                  title={service.title}
-                  description={service.deliverables.slice(0, 2).join(', ')}
-                  checked={draft.needs.includes(service.title)}
-                  // No aria-describedby for the problem: it would take the
-                  // place of the card's own description. The summary says it.
-                  aria-invalid={problems.needs ? true : undefined}
-                  onChange={event =>
-                    set({
-                      needs: event.target.checked
-                        ? [...draft.needs, service.title]
-                        : draft.needs.filter(need => need !== service.title),
-                    })
-                  }
-                />
-              </Column>
-            ))}
-          </Columns>
-          {problems.needs && (
-            <Paragraph
-              textSize="7"
-              textColor="danger"
-              colorShade="on-scheme"
-              mt="2"
-            >
-              {problems.needs}
-            </Paragraph>
-          )}
+          <FormField
+            name="needs"
+            control={form.control}
+            render={({
+              field: { value, onChange, onBlur },
+              fieldState: { invalid, error },
+            }) => (
+              <>
+                <Columns isMultiline>
+                  {SERVICES.map((service, index) => (
+                    <Column key={service.n} sizeTablet="half">
+                      <CheckboxCard
+                        id={`brief-need-${index}`}
+                        color="primary"
+                        title={service.title}
+                        description={service.deliverables
+                          .slice(0, 2)
+                          .join(', ')}
+                        checked={value.includes(service.title)}
+                        // No aria-describedby for the problem: it would take the
+                        // place of the card's own description. The summary says it.
+                        aria-invalid={invalid ? true : undefined}
+                        onChange={event =>
+                          onChange(
+                            event.target.checked
+                              ? [...value, service.title]
+                              : value.filter(need => need !== service.title)
+                          )
+                        }
+                        onBlur={onBlur}
+                      />
+                    </Column>
+                  ))}
+                </Columns>
+                {error && (
+                  <Paragraph
+                    textSize="7"
+                    textColor="danger"
+                    colorShade="on-scheme"
+                    mt="2"
+                  >
+                    {error.message}
+                  </Paragraph>
+                )}
+              </>
+            )}
+          />
         </Part>
         <Divider />
         <Part n={3} title="Budget and timing">
           <Paragraph id="brief-budget-label" textWeight="semibold" mb="2">
             Rough budget
           </Paragraph>
-          {/* One choice, drawn twice: segments where they fit, a Select on a phone. */}
-          <Block id="brief-budget-segments" mb="0" displayMobile="none">
-            <SegmentedControl
-              aria-labelledby="brief-budget-label"
-              aria-describedby={
-                problems.budget ? 'brief-budget-problem' : undefined
-              }
-              aria-invalid={problems.budget ? true : undefined}
-              color="primary"
-              value={draft.budget || null}
-              onChange={budget => set({ budget })}
-            >
-              {BUDGETS.map(budget => (
-                <SegmentedControl.Segment
-                  key={budget.value}
-                  value={budget.value}
-                >
-                  {budget.label}
-                </SegmentedControl.Segment>
-              ))}
-            </SegmentedControl>
-          </Block>
-          <Block mb="0" displayTablet="none">
-            <Select
-              id="brief-budget"
-              aria-labelledby="brief-budget-label"
-              aria-describedby={
-                problems.budget ? 'brief-budget-problem' : undefined
-              }
-              aria-invalid={problems.budget ? true : undefined}
-              color={problems.budget ? 'danger' : undefined}
-              isExpanded
-              isFullwidth
-              value={draft.budget}
-              onChange={event => set({ budget: event.target.value })}
-            >
-              <option value="">Choose a range</option>
-              {BUDGETS.map(budget => (
-                <option key={budget.value} value={budget.value}>
-                  {budget.label}
-                </option>
-              ))}
-            </Select>
-          </Block>
-          {problems.budget && (
-            <Paragraph
-              id="brief-budget-problem"
-              textSize="7"
-              textColor="danger"
-              colorShade="on-scheme"
-              mt="2"
-            >
-              {problems.budget}
-            </Paragraph>
-          )}
+          <FormField
+            name="budget"
+            control={form.control}
+            render={({
+              field: { value, onChange, onBlur },
+              fieldState: { invalid, error },
+            }) => (
+              <>
+                {/* One choice, drawn twice: segments where they fit, a Select on a phone. */}
+                <Block id="brief-budget-segments" mb="0" displayMobile="none">
+                  <SegmentedControl
+                    aria-labelledby="brief-budget-label"
+                    aria-describedby={
+                      invalid ? 'brief-budget-problem' : undefined
+                    }
+                    aria-invalid={invalid ? true : undefined}
+                    color="primary"
+                    value={value || null}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                  >
+                    {BUDGETS.map(budget => (
+                      <SegmentedControl.Segment
+                        key={budget.value}
+                        value={budget.value}
+                      >
+                        {budget.label}
+                      </SegmentedControl.Segment>
+                    ))}
+                  </SegmentedControl>
+                </Block>
+                <Block mb="0" displayTablet="none">
+                  <Select
+                    id="brief-budget"
+                    aria-labelledby="brief-budget-label"
+                    aria-describedby={
+                      invalid ? 'brief-budget-problem' : undefined
+                    }
+                    aria-invalid={invalid ? true : undefined}
+                    color={invalid ? 'danger' : undefined}
+                    isExpanded
+                    isFullwidth
+                    value={value}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                  >
+                    <option value="">Choose a range</option>
+                    {BUDGETS.map(budget => (
+                      <option key={budget.value} value={budget.value}>
+                        {budget.label}
+                      </option>
+                    ))}
+                  </Select>
+                </Block>
+                {error && (
+                  <Paragraph
+                    id="brief-budget-problem"
+                    textSize="7"
+                    textColor="danger"
+                    colorShade="on-scheme"
+                    mt="2"
+                  >
+                    {error.message}
+                  </Paragraph>
+                )}
+              </>
+            )}
+          />
           <Columns mt="3">
             <Column sizeTablet="half">
-              <Select
+              <FormSelect
                 label="When would you like to start?"
                 iconLeftName="calendar"
                 isExpanded
                 isFullwidth
-                value={draft.start}
-                onChange={event => set({ start: event.target.value })}
+                name="start"
               >
                 {STARTS.map(start => (
                   <option key={start}>{start}</option>
                 ))}
-              </Select>
+              </FormSelect>
             </Column>
             <Column sizeTablet="half">
-              <Input
+              <FormInput
                 label={optional('Launch date')}
                 iconLeftName="flag-checkered"
                 placeholder="Spring 2027"
-                value={draft.launch}
-                onChange={event => set({ launch: event.target.value })}
+                name="launch"
               />
             </Column>
           </Columns>
         </Part>
         <Divider />
         <Part n={4} title="The project">
-          <TextArea
+          <FormTextArea
             id="brief-about"
             label="Tell us a little about it"
             rows={5}
-            value={draft.about}
-            onChange={event => set({ about: event.target.value })}
-            color={problems.about ? 'danger' : undefined}
-            aria-invalid={problems.about ? true : undefined}
-            message={
-              problems.about ??
-              'What it is, who it’s for, and what a great result would look like.'
-            }
-            messageColor={problems.about ? 'danger' : undefined}
+            name="about"
+            message="What it is, who it’s for, and what a great result would look like."
           />
-          <Dropzone
+          <FormDropzone
             label={optional('Attach a brief')}
             hint="A PDF or a deck, up to 20 MB, one file"
             accept=".pdf,.key,.ppt,.pptx"
             maxFiles={1}
             maxSize={20_000_000}
-            files={files}
-            onFilesChange={setFiles}
+            name="files"
           />
         </Part>
         <Divider />
@@ -448,18 +435,15 @@ function BriefForm() {
           flexWrap="wrap"
           gap="4"
         >
-          <Checkbox
-            checked={draft.letter}
-            onChange={event => set({ letter: event.target.checked })}
-          >
+          <FormCheckbox name="letter">
             Send me the studio’s quarterly letter
-          </Checkbox>
-          <Button type="submit" color="primary" size="medium" isRounded>
+          </FormCheckbox>
+          <FormSubmit color="primary" size="medium" isRounded>
             <span>Send the brief</span>
             <Icon name="paper-plane" />
-          </Button>
+          </FormSubmit>
         </Flex>
-      </form>
+      </Form>
     </Box>
   );
 }

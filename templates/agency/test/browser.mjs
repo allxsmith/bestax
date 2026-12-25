@@ -167,11 +167,12 @@ const SCENARIOS = {
       describedBy
     );
     await page.getByLabel('Email').fill('');
+    // The form checks a field just after it changes, so each wait is for that.
+    const missing = page.getByText('Enter your email address.');
+    await missing.waitFor({ timeout: 5000 }).catch(() => {});
     expect(
       "a field's message follows what is wrong with it",
-      (await page.locator('main form').innerText()).includes(
-        'Enter your email address.'
-      )
+      await missing.isVisible()
     );
     await page.getByLabel('Your name').fill('Ada Brennan');
     await page.getByLabel('Email').fill('ada@tallyho.example');
@@ -185,6 +186,7 @@ const SCENARIOS = {
     await page
       .getByLabel('Tell us a little about it')
       .fill('Six restaurants and a meal-kit service.');
+    await alert.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
     expect(
       'each problem clears as it is fixed',
       (await page.getByRole('alert').count()) === 0
