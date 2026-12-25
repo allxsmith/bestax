@@ -1258,8 +1258,13 @@ describe('TimeInput inline and readOnly', () => {
       />
     );
     const [hours, minutes, seconds] = getAllByRole('spinbutton');
-    expect(hours).toHaveAttribute('aria-valuenow', '9');
-    expect(minutes).toHaveAttribute('aria-valuenow', '10');
-    expect(seconds).toHaveAttribute('aria-valuenow', '22');
+    // aria-valuenow is the wheel array index (9 sits after 0,2,4,6,8 at 5;
+    // 10 after 0 at 1; 22 after 0,15 at 2) and aria-valuetext is the padded label.
+    expect(hours).toHaveAttribute('aria-valuenow', '5');
+    expect(hours).toHaveAttribute('aria-valuetext', '09');
+    expect(minutes).toHaveAttribute('aria-valuenow', '1');
+    expect(minutes).toHaveAttribute('aria-valuetext', '10');
+    expect(seconds).toHaveAttribute('aria-valuenow', '2');
+    expect(seconds).toHaveAttribute('aria-valuetext', '22');
   });
 });
