@@ -24,7 +24,7 @@ export interface AvatarsProps
   size?: AvatarProps['size'];
   /** Uniform shape applied to every child `Avatar` (and the surplus avatar); a child's own `shape` wins when this is unset. */
   shape?: AvatarProps['shape'];
-  /** Space between avatars: a preset or a pixel `number`. The overlap distance, or the gap when `spaced`. */
+  /** Space between avatars: a preset or a pixel `number`. The overlap distance, or the gap when `spaced`. The presets (`'sm'`, `'md'`, `'lg'`) are fixed lengths sized for photos and can cover the second letter of small faces showing initials; pass a small pixel number instead (for example `spacing={2}` at 36px). */
   spacing?: AvatarsSpacing | number;
   /** Lay the avatars out side by side (non-overlapping), using `spacing` as the gap. */
   spaced?: boolean;
