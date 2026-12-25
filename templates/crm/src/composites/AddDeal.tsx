@@ -1,16 +1,7 @@
-// Adding a deal, in a modal card. What's wrong shows beside each field and in
-// a line over the form, which takes focus so it's heard.
-import { useState, type FormEvent } from 'react';
-import {
-  Button,
-  Buttons,
-  Column,
-  Columns,
-  Input,
-  Modal,
-  Select,
-} from '@allxsmith/bestax-bulma';
-import { errorMessage } from '../blocks/auth-kit';
+// Adding a deal, in a modal card.
+import { z } from 'zod';
+import { Column, Columns } from '@allxsmith/bestax-bulma';
+import { FormInput, FormSelect, useForm } from '@allxsmith/bestax-forms';
 import { crmApi } from '../api';
 import {
   SERVICES,
@@ -22,20 +13,36 @@ import {
   type Stage,
 } from '../data/seed';
 import { addDays } from '../dates';
-import { DayInput } from './DayInput';
-import { ErrorNote } from './ErrorNote';
+import { DayInput, dayPicked, toDate } from './DayInput';
+import { FormCard } from './FormCard';
 import { useCrm } from './useCrm';
-
-interface Wrong {
-  company?: string;
-  name?: string;
-  value?: string;
-  close?: string;
-}
 
 /** `48,000` or `$48000` as a number, or NaN. */
 const readDollars = (text: string) =>
   text.trim() ? Number(text.replace(/[$,\s]/g, '')) : NaN;
+
+/** What a deal has to have, with what to say beside the field when it doesn't. */
+const schema = z.object({
+  company: z
+    .string()
+    .trim()
+    .min(1, 'Pick a company, or type a new one’s name.'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Give the deal a name, so the team knows the work.'),
+  value: z
+    .string()
+    .refine(
+      text => readDollars(text) > 0,
+      'Enter dollars as a number, such as 48000.'
+    )
+    .transform(readDollars),
+  close: dayPicked('Pick the day you expect to sign it.'),
+  stage: z.custom<Stage>(),
+  owner: z.custom<PersonId>(),
+  service: z.custom<Service>(),
+});
 
 export function AddDeal({
   open,
@@ -47,185 +54,92 @@ export function AddDeal({
   onAdded: (id: string) => void;
 }) {
   const { companies, person } = useCrm();
-  const [wrong, setWrong] = useState<Wrong>({});
-  const [failed, setFailed] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  // The modal stays mounted while it's closed, so each opening starts a
-  // fresh form, with no last entry and no last error.
-  const [opening, setOpening] = useState(0);
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) {
-      setOpening(n => n + 1);
-      setWrong({});
-      setFailed(undefined);
-    }
-  }
-  const count = Object.keys(wrong).length;
-  // Each try shows its own error, so each moves focus to it.
-  const [tries, setTries] = useState(0);
-
-  // A form that's sending stays open, so what comes back has a place to show.
-  const close = () => {
-    if (!busy) onClose();
-  };
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (busy) return;
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? '').trim();
-    const value = readDollars(text('value'));
-    const found: Wrong = {
-      ...(!text('company') && {
-        company: 'Pick a company, or type a new one’s name.',
-      }),
-      ...(!text('name') && {
-        name: 'Give the deal a name, so the team knows the work.',
-      }),
-      ...(!(value > 0) && {
-        value: 'Enter dollars as a number, such as 48000.',
-      }),
-      ...(!text('close') && { close: 'Pick the day you expect to sign it.' }),
-    };
-    setWrong(found);
-    setFailed(undefined);
-    if (Object.keys(found).length) {
-      setTries(n => n + 1);
-      return;
-    }
-    setBusy(true);
-    try {
-      const { id } = await crmApi.addDeal({
-        company: text('company'),
-        name: text('name'),
-        value,
-        stage: text('stage') as Stage,
-        owner: text('owner') as PersonId,
-        service: text('service') as Service,
-        close: text('close'),
-      });
-      onAdded(id);
-      onClose();
-    } catch (error) {
-      setFailed(errorMessage(error));
-      setTries(n => n + 1);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const form = useForm({
+    schema,
+    defaultValues: {
+      company: '',
+      name: '',
+      value: '',
+      close: toDate(addDays(TODAY, 60)),
+      stage: 'Discovery',
+      owner: 'me',
+      service: SERVICES[0],
+    },
+    // The line over the form takes the focus, not the first field.
+    shouldFocusError: false,
+  });
 
   return (
-    <Modal
-      type="card"
-      active={open}
-      onClose={close}
-      modalCardTitle="Add a deal"
-      modalCardFoot={
-        <Buttons>
-          <Button
-            color="primary"
-            type="submit"
-            form="add-deal"
-            isLoading={busy}
-          >
-            Add the deal
-          </Button>
-          <Button onClick={close} disabled={busy}>
-            Cancel
-          </Button>
-        </Buttons>
-      }
+    <FormCard
+      id="add-deal"
+      title="Add a deal"
+      submitLabel="Add the deal"
+      until="the deal can go on the board"
+      form={form}
+      open={open}
+      onClose={onClose}
+      send={async deal => {
+        const { id } = await crmApi.addDeal(deal);
+        onAdded(id);
+        onClose();
+      }}
     >
-      <form id="add-deal" key={opening} onSubmit={submit} noValidate>
-        {(count > 0 || failed) && (
-          <ErrorNote tries={tries}>
-            {failed ??
-              (count === 1
-                ? 'One field needs a look before the deal can go on the board.'
-                : `${count} fields need a look before the deal can go on the board.`)}
-          </ErrorNote>
-        )}
-        <Input
-          label="Company"
-          name="company"
-          list="company-names"
-          autoComplete="off"
-          iconLeftName="building"
-          color={wrong.company ? 'danger' : undefined}
-          aria-invalid={wrong.company ? true : undefined}
-          message={wrong.company ?? 'Pick one, or type a new name to add it.'}
-          messageColor={wrong.company ? 'danger' : undefined}
-        />
-        <datalist id="company-names">
-          {companies.map(c => (
-            <option key={c.id} value={c.name} />
-          ))}
-        </datalist>
-        <Input
-          label="Deal name"
-          name="name"
-          placeholder="Such as: Depot network review"
-          color={wrong.name ? 'danger' : undefined}
-          aria-invalid={wrong.name ? true : undefined}
-          message={wrong.name}
-          messageColor="danger"
-        />
-        <Columns mb="0">
-          <Column>
-            <Input
-              label="Value, in dollars"
-              name="value"
-              inputMode="numeric"
-              iconLeftName="dollar-sign"
-              color={wrong.value ? 'danger' : undefined}
-              aria-invalid={wrong.value ? true : undefined}
-              message={wrong.value}
-              messageColor="danger"
-            />
-          </Column>
-          <Column>
-            <DayInput
-              label="Expected close"
-              name="close"
-              from={TODAY}
-              start={addDays(TODAY, 60)}
-              color={wrong.close ? 'danger' : undefined}
-              message={wrong.close}
-            />
-          </Column>
-        </Columns>
-        <Columns mb="0">
-          <Column>
-            <Select
-              label="Stage"
-              name="stage"
-              isFullwidth
-              defaultValue="Discovery"
-            >
-              {STAGES.filter(stage => stage !== 'Signed').map(stage => (
-                <option key={stage}>{stage}</option>
-              ))}
-            </Select>
-          </Column>
-          <Column>
-            <Select label="Owner" name="owner" isFullwidth defaultValue="me">
-              {(Object.keys(TEAM) as PersonId[]).map(id => (
-                <option key={id} value={id}>
-                  {person(id)}
-                </option>
-              ))}
-            </Select>
-          </Column>
-          <Column>
-            <Select label="Service" name="service" isFullwidth>
-              {SERVICES.map(service => (
-                <option key={service}>{service}</option>
-              ))}
-            </Select>
-          </Column>
-        </Columns>
-      </form>
-    </Modal>
+      <FormInput
+        label="Company"
+        name="company"
+        list="company-names"
+        autoComplete="off"
+        iconLeftName="building"
+        message="Pick one, or type a new name to add it."
+      />
+      <datalist id="company-names">
+        {companies.map(c => (
+          <option key={c.id} value={c.name} />
+        ))}
+      </datalist>
+      <FormInput
+        label="Deal name"
+        name="name"
+        placeholder="Such as: Depot network review"
+      />
+      <Columns mb="0">
+        <Column>
+          <FormInput
+            label="Value, in dollars"
+            name="value"
+            inputMode="numeric"
+            iconLeftName="dollar-sign"
+          />
+        </Column>
+        <Column>
+          <DayInput label="Expected close" name="close" from={TODAY} />
+        </Column>
+      </Columns>
+      <Columns mb="0">
+        <Column>
+          <FormSelect label="Stage" name="stage" isFullwidth>
+            {STAGES.filter(stage => stage !== 'Signed').map(stage => (
+              <option key={stage}>{stage}</option>
+            ))}
+          </FormSelect>
+        </Column>
+        <Column>
+          <FormSelect label="Owner" name="owner" isFullwidth>
+            {(Object.keys(TEAM) as PersonId[]).map(id => (
+              <option key={id} value={id}>
+                {person(id)}
+              </option>
+            ))}
+          </FormSelect>
+        </Column>
+        <Column>
+          <FormSelect label="Service" name="service" isFullwidth>
+            {SERVICES.map(service => (
+              <option key={service}>{service}</option>
+            ))}
+          </FormSelect>
+        </Column>
+      </Columns>
+    </FormCard>
   );
 }
