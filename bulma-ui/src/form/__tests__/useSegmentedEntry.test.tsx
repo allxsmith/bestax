@@ -1231,5 +1231,43 @@ describe('useSegmentedEntry', () => {
       }
       expect(input.value).toBe('14:30:45');
     });
+
+    it.each(['Backspace', 'Tab', 'blur'])(
+      'moves to minutes on ":" after %s',
+      action => {
+        const { getByTestId } = render(
+          <Harness format="HH:mm:ss" initial={at(10, 30)} />
+        );
+        const input = getByTestId('seg') as HTMLInputElement;
+        focusSeg(input);
+        for (const key of '14') fireEvent.keyDown(input, { key });
+        if (action === 'blur') act(() => input.blur());
+        else fireEvent.keyDown(input, { key: action });
+
+        if (action !== 'Backspace') {
+          expect(input.dataset.active).toBe('none');
+          fireEvent.focus(input);
+        }
+        for (const key of ':45') fireEvent.keyDown(input, { key });
+        expect(input.value).toBe('14:45:00');
+      }
+    );
+
+    it.each([
+      ['a', 22, 'AM'],
+      ['p', 10, 'PM'],
+    ] as const)(
+      'moves to the day on "/" after typing %s',
+      (meridiem, hour, period) => {
+        const { getByTestId } = render(
+          <Harness format="hh:mm A MM/DD/YYYY" initial={at(hour, 30)} />
+        );
+        const input = getByTestId('seg') as HTMLInputElement;
+        focusSeg(input);
+        for (const key of `0945${meridiem}/12`)
+          fireEvent.keyDown(input, { key });
+        expect(input.value).toBe(`09:45 ${period} 01/12/2026`);
+      }
+    );
   });
 });
