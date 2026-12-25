@@ -1,30 +1,37 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo } from 'react';
+import { useWatch } from 'react-hook-form';
 import { Link as RouterLink, useNavigate } from 'react-router';
+import { z } from 'zod';
 import {
   Block,
   Box,
-  Button,
-  Checkbox,
   Column,
   Columns,
   DescriptionList,
   Flex,
   Icon,
   IconText,
-  Input,
   Link,
   ListItem,
   Paragraph,
   Progress,
   RadioCard,
-  Radios,
   SegmentedControl,
-  Select,
   Span,
   Strong,
   Title,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormCheckbox,
+  FormField,
+  FormInput,
+  FormRadios,
+  FormSelect,
+  FormSubmit,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { SectionBox } from '../blocks/section-box';
 import { Page } from '../composites/Page';
 import { PageHead } from '../composites/PageHead';
@@ -93,71 +100,61 @@ const SAMPLE: Entry = {
   partnerShirt: 'Large',
 };
 
-type Field =
-  | 'team'
-  | 'captain'
-  | 'captainEmail'
-  | 'partner'
-  | 'partnerEmail'
-  | 'phone'
-  | 'rules';
+// Trimmed first, since a phone can fill in an address with a space after it.
+const email = z
+  .string()
+  .trim()
+  .pipe(z.email('Enter an email like name@example.com.'));
 
-type Problems = Partial<Record<Field, { short: string; message: string }>>;
+/** What a sign-up has to be, with what to say beside the field when it isn't. */
+const schemaFor = (taken: string[]) =>
+  z.object({
+    team: z
+      .string()
+      .trim()
+      .min(1, 'Enter a name for your team.')
+      .superRefine((team, context) => {
+        if (!taken.some(name => name.toLowerCase() === team.toLowerCase()))
+          return;
+        context.addIssue({
+          code: 'custom',
+          message: `${team} is already a team. Try another name.`,
+        });
+      }),
+    night: z.enum(['thursday', 'sunday']),
+    played: z.enum(['new', 'some', 'lots']),
+    captain: z.string().trim().min(1, "Enter the captain's name."),
+    captainEmail: email,
+    partner: z.string().trim().min(1, "Enter your partner's name."),
+    partnerEmail: email,
+    phone: z
+      .string()
+      .refine(
+        phone => phone.replace(/\D/g, '').length >= 7,
+        'Enter a phone number we can call on a league night.'
+      ),
+    sub: z.string().trim(),
+    captainShirt: z.string(),
+    partnerShirt: z.string(),
+    rules: z
+      .boolean()
+      .refine(yes => yes, "Tick this to say you've read the rules."),
+    results: z.boolean(),
+  });
 
-const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
-
-function check(entry: Entry, taken: string[]): Problems {
-  const problems: Problems = {};
-  const team = entry.team.trim();
-  if (!team) {
-    problems.team = {
-      short: 'Give your team a name',
-      message: 'Enter a name for your team.',
-    };
-  } else if (taken.some(name => name.toLowerCase() === team.toLowerCase())) {
-    problems.team = {
-      short: 'Pick another team name',
-      message: `${team} is already a team. Try another name.`,
-    };
-  }
-  if (!entry.captain.trim()) {
-    problems.captain = {
-      short: "Enter the captain's name",
-      message: "Enter the captain's name.",
-    };
-  }
-  if (!isEmail(entry.captainEmail.trim())) {
-    problems.captainEmail = {
-      short: "Check the captain's email",
-      message: 'Enter an email like name@example.com.',
-    };
-  }
-  if (!entry.partner.trim()) {
-    problems.partner = {
-      short: "Enter your partner's name",
-      message: "Enter your partner's name.",
-    };
-  }
-  if (!isEmail(entry.partnerEmail.trim())) {
-    problems.partnerEmail = {
-      short: "Check your partner's email",
-      message: 'Enter an email like name@example.com.',
-    };
-  }
-  if (entry.phone.replace(/\D/g, '').length < 7) {
-    problems.phone = {
-      short: "Enter the captain's phone number",
-      message: 'Enter a phone number we can call on a league night.',
-    };
-  }
-  if (!entry.rules) {
-    problems.rules = {
-      short: "Tick the box to say you've read the rules",
-      message: "Tick this to say you've read the rules.",
-    };
-  }
-  return problems;
-}
+/**
+ * What the list over the form says of each field that needs another look, in
+ * the order the form asks.
+ */
+const TO_FIX = [
+  ['team', 'Give your team a name'],
+  ['captain', "Enter the captain's name"],
+  ['captainEmail', "Check the captain's email"],
+  ['partner', "Enter your partner's name"],
+  ['partnerEmail', "Check your partner's email"],
+  ['phone', "Enter the captain's phone number"],
+  ['rules', "Tick the box to say you've read the rules"],
+] as const;
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
 
@@ -165,41 +162,36 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
   const id = useId();
   const navigate = useNavigate();
   const saved = signUps.use();
-  const [entry, setEntry] = useState(start);
-  const [showing, setShowing] = useState(checked);
-  const taken = [...TEAMS.map(team => team.name), ...saved.map(s => s.team)];
-  const problems = showing ? check(entry, taken) : {};
-  const fields = Object.keys(problems) as Field[];
-  const set = <K extends keyof Entry>(key: K, value: Entry[K]) =>
-    setEntry(now => ({ ...now, [key]: value }));
-  const text = (key: Field & keyof Entry) => ({
-    id: `${id}-${key}`,
-    value: String(entry[key]),
-    onChange: (event: { target: { value: string } }) =>
-      set(key, event.target.value as never),
-    message: problems[key]?.message,
-    messageColor: 'danger' as const,
-    color: problems[key] ? ('danger' as const) : undefined,
-    'aria-invalid': problems[key] ? true : undefined,
+  const schema = useMemo(
+    () =>
+      schemaFor([...TEAMS.map(team => team.name), ...saved.map(s => s.team)]),
+    [saved]
+  );
+  const form = useForm({
+    schema,
+    defaultValues: start,
+    // The page that opens with things to fix clears each as it's fixed, as a
+    // form that has been sent does.
+    mode: checked ? 'onChange' : 'onSubmit',
   });
-  const night = NIGHTS[entry.night];
-  const spots = SPOTS[entry.night];
-  const filled =
-    spots.taken + saved.filter(s => s.night === entry.night).length;
+  useEffect(() => {
+    if (checked) void form.trigger();
+  }, [checked, form]);
+  const { errors } = form.formState;
+  const [team, chosen, captain, partner] = useWatch({
+    control: form.control,
+    name: ['team', 'night', 'captain', 'partner'],
+  });
+  const fields = TO_FIX.filter(([field]) => errors[field]);
+  const night = NIGHTS[chosen];
+  const spots = SPOTS[chosen];
+  const filled = spots.taken + saved.filter(s => s.night === chosen).length;
   const left = Math.max(0, spots.of - filled);
   const first = (name: string, fallback: string) =>
     name.trim().split(' ')[0] || fallback;
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const found = check(entry, taken);
-    const firstProblem = (Object.keys(found) as Field[])[0];
-    if (firstProblem) {
-      setShowing(true);
-      document.getElementById(`${id}-${firstProblem}`)?.focus();
-      return;
-    }
-    signUps.set([...saved, { ...entry, team: entry.team.trim() }]);
+  const submit = (entry: Entry) => {
+    signUps.set([...saved, entry]);
     void navigate('/join/done');
   };
 
@@ -213,7 +205,7 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
       />
       <Columns gap="6">
         <Column>
-          <form onSubmit={submit} noValidate aria-label="Sign up a team">
+          <Form form={form} onSubmit={submit} aria-label="Sign up a team">
             {fields.length > 0 && (
               <Box
                 shadow="shadowless"
@@ -238,10 +230,12 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                   </Strong>
                 </IconText>
                 <UnorderedList ml="5">
-                  {fields.map(field => (
+                  {fields.map(([field, short]) => (
                     <ListItem key={field}>
                       <Link href={`#${id}-${field}`}>
-                        {problems[field]?.short}
+                        {field === 'team' && team.trim()
+                          ? 'Pick another team name'
+                          : short}
                       </Link>
                     </ListItem>
                   ))}
@@ -250,23 +244,15 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
             )}
 
             <SectionBox title="1. Your team" mb="5">
-              <Input
+              <FormInput
                 label="Team name"
                 iconLeftName="people-group"
                 autoComplete="off"
-                {...text('team')}
-                message={
-                  problems.team?.message ??
-                  'Keep it friendly; it goes on the standings.'
-                }
-                messageColor={problems.team ? 'danger' : undefined}
+                id={`${id}-team`}
+                name="team"
+                message="Keep it friendly; it goes on the standings."
               />
-              <Radios
-                name={`${id}-night`}
-                label="Which night?"
-                value={entry.night}
-                onChange={value => set('night', value as Night)}
-              >
+              <FormRadios name="night" label="Which night?">
                 <Columns isMultiline mb="0">
                   {(Object.keys(NIGHTS) as Night[]).map(key => (
                     <Column sizeTablet="half" key={key}>
@@ -287,7 +273,7 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                     </Column>
                   ))}
                 </Columns>
-              </Radios>
+              </FormRadios>
               <Block mt="4" mb="0">
                 <Paragraph
                   textWeight="semibold"
@@ -296,22 +282,30 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 >
                   How much have you played?
                 </Paragraph>
-                <SegmentedControl
-                  color="primary"
-                  aria-labelledby={`${id}-played-label`}
-                  value={entry.played}
-                  onChange={value => set('played', value as Entry['played'])}
-                >
-                  <SegmentedControl.Segment value="new">
-                    New to it
-                  </SegmentedControl.Segment>
-                  <SegmentedControl.Segment value="some">
-                    Played some
-                  </SegmentedControl.Segment>
-                  <SegmentedControl.Segment value="lots">
-                    Bring it on
-                  </SegmentedControl.Segment>
-                </SegmentedControl>
+                <FormField
+                  name="played"
+                  control={form.control}
+                  render={({ field: { value, onChange, onBlur, ref } }) => (
+                    <SegmentedControl
+                      ref={ref}
+                      color="primary"
+                      aria-labelledby={`${id}-played-label`}
+                      value={value}
+                      onChange={onChange}
+                      onBlur={onBlur}
+                    >
+                      <SegmentedControl.Segment value="new">
+                        New to it
+                      </SegmentedControl.Segment>
+                      <SegmentedControl.Segment value="some">
+                        Played some
+                      </SegmentedControl.Segment>
+                      <SegmentedControl.Segment value="lots">
+                        Bring it on
+                      </SegmentedControl.Segment>
+                    </SegmentedControl>
+                  )}
+                />
                 <Paragraph textSize="7" textColor="grey" mt="1">
                   We use this to spread new teams across both divisions.
                 </Paragraph>
@@ -325,62 +319,62 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
             >
               <Columns isMultiline mb="0">
                 <Column sizeTablet="half">
-                  <Input
+                  <FormInput
                     label="Captain's name"
                     iconLeftName="user"
                     autoComplete="name"
-                    {...text('captain')}
+                    id={`${id}-captain`}
+                    name="captain"
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <Input
+                  <FormInput
                     label="Captain's email"
                     type="email"
                     iconLeftName="envelope"
                     autoComplete="email"
-                    {...text('captainEmail')}
+                    id={`${id}-captainEmail`}
+                    name="captainEmail"
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <Input
+                  <FormInput
                     label="Partner's name"
                     iconLeftName="user"
                     autoComplete="off"
-                    {...text('partner')}
+                    id={`${id}-partner`}
+                    name="partner"
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <Input
+                  <FormInput
                     label="Partner's email"
                     type="email"
                     iconLeftName="envelope"
                     autoComplete="off"
-                    {...text('partnerEmail')}
+                    id={`${id}-partnerEmail`}
+                    name="partnerEmail"
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <Input
+                  <FormInput
                     label="Captain's phone"
                     type="tel"
                     iconLeftName="phone"
                     autoComplete="tel"
-                    {...text('phone')}
-                    message={
-                      problems.phone?.message ??
-                      'Only for a night we have to call off.'
-                    }
-                    messageColor={problems.phone ? 'danger' : undefined}
+                    id={`${id}-phone`}
+                    name="phone"
+                    message="Only for a night we have to call off."
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <Input
+                  <FormInput
                     label="A sub, if you have one"
                     iconLeftName="user-plus"
                     placeholder="Optional"
                     autoComplete="off"
                     id={`${id}-sub`}
-                    value={entry.sub}
-                    onChange={event => set('sub', event.target.value)}
+                    name="sub"
                   />
                 </Column>
               </Columns>
@@ -389,42 +383,32 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
             <SectionBox title="3. Shirts and the fine print" mb="5">
               <Columns isMultiline mb="4">
                 <Column sizeTablet="half">
-                  <Select
-                    label={`${first(entry.captain, 'The captain')}'s shirt`}
+                  <FormSelect
+                    label={`${first(captain, 'The captain')}'s shirt`}
                     iconLeftName="shirt"
                     isFullwidth
-                    value={entry.captainShirt}
-                    onChange={event => set('captainShirt', event.target.value)}
+                    name="captainShirt"
                   >
                     {SHIRTS.map(size => (
                       <option key={size}>{size}</option>
                     ))}
-                  </Select>
+                  </FormSelect>
                 </Column>
                 <Column sizeTablet="half">
-                  <Select
-                    label={`${first(entry.partner, 'Your partner')}'s shirt`}
+                  <FormSelect
+                    label={`${first(partner, 'Your partner')}'s shirt`}
                     iconLeftName="shirt"
                     isFullwidth
-                    value={entry.partnerShirt}
-                    onChange={event => set('partnerShirt', event.target.value)}
+                    name="partnerShirt"
                   >
                     {SHIRTS.map(size => (
                       <option key={size}>{size}</option>
                     ))}
-                  </Select>
+                  </FormSelect>
                 </Column>
               </Columns>
               <Block mb="3">
-                <Checkbox
-                  id={`${id}-rules`}
-                  checked={entry.rules}
-                  onChange={event => set('rules', event.target.checked)}
-                  aria-invalid={problems.rules ? true : undefined}
-                  aria-describedby={
-                    problems.rules ? `${id}-rules-problem` : undefined
-                  }
-                >
+                <FormCheckbox id={`${id}-rules`} name="rules">
                   We've read the{' '}
                   {/* In a tab of its own, so the form keeps what's typed. */}
                   <Link as={RouterLink} to="/rules" target="_blank">
@@ -432,36 +416,23 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                     <Span visibility="sr-only"> (opens in a new tab)</Span>
                   </Link>{' '}
                   and agree to play by them.
-                </Checkbox>
-                {problems.rules && (
-                  <Paragraph
-                    textSize="7"
-                    textColor="danger"
-                    mt="1"
-                    id={`${id}-rules-problem`}
-                  >
-                    {problems.rules.message}
-                  </Paragraph>
-                )}
+                </FormCheckbox>
               </Block>
-              <Checkbox
-                checked={entry.results}
-                onChange={event => set('results', event.target.checked)}
-              >
+              <FormCheckbox name="results">
                 Send us the results email after each league night.
-              </Checkbox>
+              </FormCheckbox>
             </SectionBox>
 
             <Flex alignItems="center" gap="4" flexWrap="wrap">
-              <Button type="submit" color="primary" size="medium">
+              <FormSubmit color="primary" size="medium">
                 <Icon name="paper-plane" />
                 <span>Send our sign-up</span>
-              </Button>
+              </FormSubmit>
               <Paragraph textSize="7" textColor="grey">
                 Nothing to pay now. $60 on the first night, at the venue.
               </Paragraph>
             </Flex>
-          </form>
+          </Form>
         </Column>
 
         <Column sizeDesktop="4">
@@ -476,7 +447,7 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
               <DescriptionList.Item
                 label="First night"
                 value={
-                  entry.night === 'thursday'
+                  chosen === 'thursday'
                     ? longDate(NEXT_FIRST_NIGHT)
                     : longDate(addDays(NEXT_FIRST_NIGHT, 3))
                 }
