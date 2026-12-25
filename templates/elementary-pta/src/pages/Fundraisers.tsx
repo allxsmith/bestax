@@ -1,27 +1,35 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
+import { z } from 'zod';
 import {
   Block,
   Box,
   Button,
   Buttons,
-  Checkbox,
   Column,
   Columns,
   Flex,
   Icon,
-  Input,
   Paragraph,
   Progress,
   SegmentedControl,
-  Select,
   Strong,
   Title,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormCheckbox,
+  FormField,
+  FormInput,
+  FormSelect,
+  FormSubmit,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { Band } from '../blocks/marketing-kit';
 import { Steps } from '../blocks/steps';
 import { ErrorNote } from '../composites/ErrorNote';
-import { isEmail, problemProps, send, type Problems } from '../composites/form';
+import { send } from '../composites/form';
 import { IconLine } from '../composites/IconLine';
 import { Note } from '../composites/Note';
 import { Optional } from '../composites/Optional';
@@ -32,7 +40,36 @@ import { BUDGET, DEMO_PAY, dollars, TEACHERS } from '../content';
 const AMOUNTS = ['10', '25', '50', '100'];
 const OTHER = 'other';
 
-const EMPTY = {
+/** The gift in dollars, or NaN while it isn't from $1 to $99,999.99. */
+function giftOf({ amount, other }: { amount: string; other: string }) {
+  const text = amount === OTHER ? other.trim().replace(/^\$/, '') : amount;
+  const gift = /^\d+(\.\d{1,2})?$/.test(text) ? Number(text) : NaN;
+  return gift >= 1 && gift < 100_000 ? gift : NaN;
+}
+
+/** What a gift has to have, with what to say beside the field when it doesn't. */
+const schema = z
+  .object({
+    amount: z.string(),
+    other: z.string(),
+    room: z.string(),
+    name: z.string().trim().min(1, 'Add your name.'),
+    // Trimmed first, since a phone can fill in an address with a space after it.
+    email: z.string().trim().pipe(z.email('We need an email for the receipt.')),
+    isQuiet: z.boolean(),
+  })
+  .superRefine((values, context) => {
+    if (!Number.isNaN(giftOf(values))) return;
+    context.addIssue({
+      code: 'custom',
+      path: ['other'],
+      message: 'Enter $1 to $99,999, such as 15 or 15.50.',
+    });
+  });
+
+type Values = z.output<typeof schema>;
+
+const EMPTY: Values = {
   amount: '25',
   other: '',
   room: '',
@@ -41,75 +78,48 @@ const EMPTY = {
   isQuiet: false,
 };
 
-type Values = typeof EMPTY;
-
-/** The gift in dollars, or NaN while it isn't from $1 to $99,999.99. */
-function giftOf({ amount, other }: Values) {
-  const text = amount === OTHER ? other.trim().replace(/^\$/, '') : amount;
-  const gift = /^\d+(\.\d{1,2})?$/.test(text) ? Number(text) : NaN;
-  return gift >= 1 && gift < 100_000 ? gift : NaN;
-}
-
 function GiveForm({ onSent }: { onSent: (values: Values) => void }) {
-  const [values, setValues] = useState(EMPTY);
-  const [problems, setProblems] = useState<Problems>({});
-  const [tries, setTries] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const [isSending, setIsSending] = useState(false);
-  const gift = giftOf(values);
+  const form = useForm({
+    schema,
+    defaultValues: EMPTY,
+    // The note over the fields takes the focus, not the first of them.
+    shouldFocusError: false,
+  });
+  const [amount, other] = useWatch({
+    control: form.control,
+    name: ['amount', 'other'],
+  });
+  const gift = giftOf({ amount, other });
+  // Kept until the next try, so it doesn't move the fields while they're fixed.
+  const [note, setNote] = useState<'fix' | 'failed'>();
 
-  const set = (change: Partial<Values>) => {
-    setValues(now => ({ ...now, ...change }));
-    setProblems(now => {
-      const left = { ...now };
-      for (const name of Object.keys(change))
-        delete left[name === 'amount' ? 'other' : name];
-      return left;
-    });
-  };
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (isSending) return;
-    const found: Problems = {};
-    if (Number.isNaN(gift))
-      found.other = 'Enter $1 to $99,999, such as 15 or 15.50.';
-    if (!values.name.trim()) found.name = 'Add your name.';
-    if (!isEmail(values.email))
-      found.email = 'We need an email for the receipt.';
-    setProblems(found);
-    setFailed(false);
-    if (Object.keys(found).length > 0) {
-      setTries(count => count + 1);
-      return;
-    }
-    setIsSending(true);
+  const submit = async (values: Values) => {
+    setNote(undefined);
     try {
       await send();
       onSent(values);
     } catch {
-      setFailed(true);
-      setTries(count => count + 1);
-    } finally {
-      setIsSending(false);
+      setNote('failed');
     }
   };
 
   return (
     <Box p="5">
-      <form noValidate onSubmit={submit}>
+      <Form form={form} onSubmit={submit} onInvalid={() => setNote('fix')}>
         <Title as="h2" textSize="4" mb="2">
           Give to the Read-a-thon
         </Title>
         <Paragraph mb="5">
           Every gift is counted toward the school’s goal.
         </Paragraph>
-        {(Object.keys(problems).length > 0 || failed) && (
+        {note && (
           <ErrorNote
-            tries={tries}
-            title={failed ? 'That didn’t go through' : 'Almost there'}
+            tries={form.formState.submitCount}
+            title={
+              note === 'failed' ? 'That didn’t go through' : 'Almost there'
+            }
           >
-            {failed
+            {note === 'failed'
               ? 'Nothing you typed is lost. Try again in a moment.'
               : 'Fix the fields marked below, then send it again.'}
           </ErrorNote>
@@ -118,93 +128,88 @@ function GiveForm({ onSent }: { onSent: (values: Values) => void }) {
           <Strong id="give-amount" display="block" mb="2">
             Amount
           </Strong>
-          <SegmentedControl
-            aria-labelledby="give-amount"
-            color="primary"
-            hasAddons={false}
-            value={values.amount}
-            onChange={amount => set({ amount })}
-          >
-            {AMOUNTS.map(amount => (
-              <SegmentedControl.Segment key={amount} value={amount}>
-                {dollars(Number(amount))}
-              </SegmentedControl.Segment>
-            ))}
-            <SegmentedControl.Segment value={OTHER}>
-              Other
-            </SegmentedControl.Segment>
-          </SegmentedControl>
+          <FormField
+            name="amount"
+            control={form.control}
+            // The other amount's problem goes with a pick of one of these.
+            rules={{ deps: ['other'] }}
+            render={({ field: { value, onChange, onBlur, ref } }) => (
+              <SegmentedControl
+                ref={ref}
+                aria-labelledby="give-amount"
+                color="primary"
+                hasAddons={false}
+                value={value}
+                onChange={onChange}
+                onBlur={onBlur}
+              >
+                {AMOUNTS.map(amount => (
+                  <SegmentedControl.Segment key={amount} value={amount}>
+                    {dollars(Number(amount))}
+                  </SegmentedControl.Segment>
+                ))}
+                <SegmentedControl.Segment value={OTHER}>
+                  Other
+                </SegmentedControl.Segment>
+              </SegmentedControl>
+            )}
+          />
         </Block>
-        {values.amount === OTHER && (
-          <Input
+        {amount === OTHER && (
+          <FormInput
             label="Another amount, in dollars"
             iconLeftName="dollar-sign"
             inputMode="decimal"
             required
-            value={values.other}
-            onChange={event => set({ other: event.target.value })}
-            {...problemProps(problems.other)}
+            name="other"
           />
         )}
-        <Select
+        <FormSelect
           label={<Optional>In honor of a classroom</Optional>}
           isFullwidth
-          value={values.room}
-          onChange={event => set({ room: event.target.value })}
+          name="room"
         >
           <option value="">The whole school</option>
           {TEACHERS.map(teacher => (
             <option key={teacher}>{teacher}</option>
           ))}
-        </Select>
+        </FormSelect>
         <Columns mt="3">
           <Column>
-            <Input
+            <FormInput
               label="Your name"
               iconLeftName="user"
               autoComplete="name"
               required
-              value={values.name}
-              onChange={event => set({ name: event.target.value })}
-              {...problemProps(problems.name)}
+              name="name"
             />
           </Column>
           <Column>
-            <Input
+            <FormInput
               label="Email for the receipt"
               type="email"
               iconLeftName="envelope"
               autoComplete="email"
               required
-              value={values.email}
-              onChange={event => set({ email: event.target.value })}
-              {...problemProps(problems.email)}
+              name="email"
             />
           </Column>
         </Columns>
         <Block>
-          <Checkbox
-            checked={values.isQuiet}
-            onChange={event => set({ isQuiet: event.target.checked })}
-          >
+          <FormCheckbox name="isQuiet">
             Leave my name off the thank-you list
-          </Checkbox>
+          </FormCheckbox>
         </Block>
         <Block mb="5">
           <Note icon="circle-info" title="Demo form" tone="warning">
             {DEMO_PAY}
           </Note>
         </Block>
-        <Button
-          type="submit"
-          color="primary"
-          size="medium"
-          isLoading={isSending}
-        >
+        <FormSubmit color="primary" size="medium">
           <Icon name="heart" />
           <span>{Number.isNaN(gift) ? 'Give' : `Give ${dollars(gift)}`}</span>
-        </Button>
-      </form>
+        </FormSubmit>
+      </Form>
     </Box>
   );
 }
@@ -223,7 +228,7 @@ function Thanks({ values, onAgain }: { values: Values; onAgain: () => void }) {
           colorShade="on-scheme"
         />
         <Title as="h2" textSize="3" mt="3" mb="3">
-          Thank you, {values.name.trim()}
+          Thank you, {values.name}
         </Title>
         <Paragraph mb="5">
           Your {dollars(giftOf(values))} for {values.room || 'the whole school'}{' '}

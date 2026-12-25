@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
+import { z } from 'zod';
 import {
   Block,
   Box,
@@ -13,20 +15,28 @@ import {
   Flex,
   Grid,
   Icon,
-  Input,
   Paragraph,
   RadioCard,
   Radios,
-  Select,
   Span,
   Strong,
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormCheckboxes,
+  FormField,
+  FormInput,
+  FormRadios,
+  FormSelect,
+  FormSubmit,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { Faq } from '../blocks/faq';
 import { Band, SectionHead } from '../blocks/marketing-kit';
 import { ErrorNote } from '../composites/ErrorNote';
-import { isEmail, problemProps, send, type Problems } from '../composites/form';
+import { send } from '../composites/form';
 import { Mark } from '../composites/Mark';
 import { Note } from '../composites/Note';
 import { Optional } from '../composites/Optional';
@@ -40,20 +50,40 @@ const HELP = [
   'The newsletter',
 ];
 
-const EMPTY = {
+/** What a membership has to have, with what to say beside the field when it doesn't. */
+const schema = z.object({
+  plan: z.string(),
+  name: z.string().trim().min(1, 'Add your name.'),
+  second: z.string().trim(),
+  // Trimmed first, since a phone can fill in an address with a space after it.
+  email: z
+    .string()
+    .trim()
+    .min(1, 'We need an email for the newsletter.')
+    .pipe(
+      z.email(
+        'That email needs a name, an @ and a domain, like you@example.com.'
+      )
+    ),
+  teacher: z.string(),
+  help: z.array(z.string()),
+  pay: z.string(),
+});
+
+type Values = z.output<typeof schema>;
+
+const EMPTY: Values = {
   plan: 'family',
   name: '',
   second: '',
   email: '',
   teacher: '',
-  help: [] as string[],
+  help: [],
   pay: 'online',
 };
 
-type Values = typeof EMPTY;
-
-const planOf = ({ plan }: Values) =>
-  PLANS.find(({ value }) => value === plan) ?? PLANS[1];
+const planOf = (picked: string) =>
+  PLANS.find(({ value }) => value === picked) ?? PLANS[1];
 
 /** The memberships as cards, one of them picked. */
 function Plans({
@@ -114,15 +144,12 @@ function Welcome({ values }: { values: Values }) {
     window.scrollTo(0, 0);
     ref.current?.focus({ preventScroll: true });
   }, []);
-  const plan = planOf(values);
+  const plan = planOf(values.plan);
   const rows = [
     ['Membership', plan.name],
     [
-      values.second.trim() ? 'Members' : 'Member',
-      [values.name, values.second]
-        .map(name => name.trim())
-        .filter(Boolean)
-        .join(' and '),
+      values.second ? 'Members' : 'Member',
+      [values.name, values.second].filter(Boolean).join(' and '),
     ],
     ['Dues', dollars(plan.dues)],
   ];
@@ -138,7 +165,7 @@ function Welcome({ values }: { values: Values }) {
               </Title>
               <Paragraph mb="5">
                 You’re a member for the 2026 to 2027 school year. Your first
-                newsletter comes on Friday, to {values.email.trim()}.
+                newsletter comes on Friday, to {values.email}.
               </Paragraph>
               <Block>
                 {rows.map(([label, value]) => (
@@ -183,48 +210,25 @@ function Welcome({ values }: { values: Values }) {
 }
 
 export function Join() {
-  const [values, setValues] = useState(EMPTY);
-  const [problems, setProblems] = useState<Problems>({});
-  const [tries, setTries] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const [isSending, setIsSending] = useState(false);
+  const form = useForm({
+    schema,
+    defaultValues: EMPTY,
+    // The note over the fields takes the focus, not the first of them.
+    shouldFocusError: false,
+  });
+  const plan = planOf(useWatch({ control: form.control, name: 'plan' }));
+  // Kept until the next try, so it doesn't move the fields while they're fixed.
+  const [note, setNote] = useState<'fix' | 'failed'>();
   // What was sent, since the fields can change while it's on its way.
   const [sent, setSent] = useState<Values>();
-  const plan = planOf(values);
 
-  const set = (change: Partial<Values>) => {
-    setValues(now => ({ ...now, ...change }));
-    setProblems(now => {
-      const left = { ...now };
-      for (const name of Object.keys(change)) delete left[name];
-      return left;
-    });
-  };
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (isSending) return;
-    const found: Problems = {};
-    if (!values.name.trim()) found.name = 'Add your name.';
-    if (!isEmail(values.email))
-      found.email = values.email.trim()
-        ? 'That email needs a name, an @ and a domain, like you@example.com.'
-        : 'We need an email for the newsletter.';
-    setProblems(found);
-    setFailed(false);
-    if (Object.keys(found).length > 0) {
-      setTries(count => count + 1);
-      return;
-    }
-    setIsSending(true);
+  const submit = async (values: Values) => {
+    setNote(undefined);
     try {
       await send();
       setSent(values);
     } catch {
-      setFailed(true);
-      setTries(count => count + 1);
-    } finally {
-      setIsSending(false);
+      setNote('failed');
     }
   };
 
@@ -236,9 +240,15 @@ export function Join() {
         text="Members vote on how the money is spent and hear first about every event. One membership covers your whole household."
       />
       <Band aria-label="Join">
-        <form noValidate onSubmit={submit}>
+        <Form form={form} onSubmit={submit} onInvalid={() => setNote('fix')}>
           <Block mb="6">
-            <Plans plan={values.plan} onPick={next => set({ plan: next })} />
+            <FormField
+              name="plan"
+              control={form.control}
+              render={({ field: { value, onChange } }) => (
+                <Plans plan={value} onPick={onChange} />
+              )}
+            />
           </Block>
           <Columns isDesktop gap="6">
             <Column>
@@ -246,105 +256,91 @@ export function Join() {
                 About you
               </Title>
               <Paragraph mb="5">Takes about two minutes.</Paragraph>
-              {(Object.keys(problems).length > 0 || failed) && (
+              {note && (
                 <ErrorNote
-                  tries={tries}
-                  title={failed ? 'That didn’t go through' : 'Almost there'}
+                  tries={form.formState.submitCount}
+                  title={
+                    note === 'failed'
+                      ? 'That didn’t go through'
+                      : 'Almost there'
+                  }
                 >
-                  {failed
+                  {note === 'failed'
                     ? 'Nothing you typed is lost. Try again in a moment.'
                     : 'Fix the fields marked below, then send it again.'}
                 </ErrorNote>
               )}
               <Columns isMultiline>
                 <Column sizeTablet="half">
-                  <Input
+                  <FormInput
                     label="Your name"
                     iconLeftName="user"
                     autoComplete="name"
                     required
-                    value={values.name}
-                    onChange={event => set({ name: event.target.value })}
-                    {...problemProps(problems.name)}
+                    name="name"
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <Input
+                  <FormInput
                     label={<Optional>A second adult</Optional>}
                     iconLeftName="user-plus"
-                    value={values.second}
-                    onChange={event => set({ second: event.target.value })}
+                    name="second"
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <Input
+                  <FormInput
                     label="Email"
                     type="email"
                     iconLeftName="envelope"
                     autoComplete="email"
                     required
-                    value={values.email}
-                    onChange={event => set({ email: event.target.value })}
-                    {...problemProps(problems.email)}
+                    name="email"
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <Select
+                  <FormSelect
                     label={<Optional>Your child’s teacher</Optional>}
                     isFullwidth
                     message="So the room parent can say hello."
-                    value={values.teacher}
-                    onChange={event => set({ teacher: event.target.value })}
+                    name="teacher"
                   >
                     <option value="">Choose a teacher</option>
                     {TEACHERS.map(teacher => (
                       <option key={teacher}>{teacher}</option>
                     ))}
-                  </Select>
+                  </FormSelect>
                 </Column>
               </Columns>
               <Block>
-                <Checkboxes
+                <FormCheckboxes
                   as="fieldset"
                   label={<Optional>What would you like to help with?</Optional>}
-                  value={values.help}
-                  onChange={help => set({ help })}
+                  name="help"
                 >
                   {HELP.map(what => (
                     <Checkboxes.Checkbox key={what} value={what}>
                       {what}
                     </Checkboxes.Checkbox>
                   ))}
-                </Checkboxes>
+                </FormCheckboxes>
               </Block>
               <Block>
-                <Radios
-                  as="fieldset"
-                  label="How you’ll pay"
-                  name="pay"
-                  value={values.pay}
-                  onChange={pay => set({ pay })}
-                >
+                <FormRadios as="fieldset" label="How you’ll pay" name="pay">
                   <Radios.Radio value="online">Online</Radios.Radio>
                   <Radios.Radio value="office">
                     Cash or check at the front office
                   </Radios.Radio>
-                </Radios>
+                </FormRadios>
               </Block>
               <Block mb="5">
                 <Note icon="circle-info" title="Demo form" tone="warning">
                   {DEMO_PAY}
                 </Note>
               </Block>
-              <Button
-                type="submit"
-                color="primary"
-                size="medium"
-                isLoading={isSending}
-              >
+              <FormSubmit color="primary" size="medium">
                 <Icon name="user-plus" />
                 <span>Join for {dollars(plan.dues)}</span>
-              </Button>
+              </FormSubmit>
             </Column>
             <Column sizeDesktop="4">
               <Box>
@@ -359,7 +355,7 @@ export function Join() {
               </Box>
             </Column>
           </Columns>
-        </form>
+        </Form>
       </Band>
       <Band tone="muted" aria-label="Common questions">
         <Faq
