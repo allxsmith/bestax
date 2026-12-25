@@ -259,7 +259,10 @@ export interface DateInputBaseProps
    * the week starts on Monday, since that input picks ISO 8601 weeks, which
    * do: with any other `firstDayOfWeek` it renders the calendar. HTML has no
    * quarter or year input, so those granularities always render the
-   * calendar.
+   * calendar. Browsers on touch devices may draw their own calendar picker
+   * indicator inside the native input beside a left icon (`iconLeft` /
+   * `iconLeftName`); pass `mobileNative={false}` to keep bestax's calendar
+   * and single launcher icon.
    */
   mobileNative?: boolean | 'auto';
   /** Allow segmented keyboard typing in the input (type the date directly, auto-advancing across segments). `false` makes the field picker-only. */
@@ -361,7 +364,7 @@ export interface DateInputBaseProps
    * @defaultValue false
    */
   weekNumbers?: boolean;
-  /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. */
+  /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. On touch devices, a native input (`mobileNative`) may also show the browser's own calendar indicator; pass `mobileNative={false}` to keep a single icon. */
   iconLeftName?: string;
   /**
    * Show a clickable launcher button on the right that toggles the popover.
