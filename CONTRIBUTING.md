@@ -40,6 +40,8 @@ point it at [`AGENTS.md`](./AGENTS.md), which has more for it to follow.
 - **Give the PR title and each commit a type and a scope**, such as `fix(bulma-ui): …` for the
   library or `fix(docs): …` for the docs site and the templates. The
   [commit message guidelines](#commit-message-guidelines) list the scopes.
+- **Sign your commits.** `main` only accepts signed ones, and
+  [Signing your commits](#signing-your-commits) shows how, even for commits you've already made.
 
 ---
 
@@ -686,6 +688,24 @@ feat(bulma-ui): add support for Bulma breadcrumb component
 
 This adds full support for Bulma's breadcrumb navigation and documents usage.
 ```
+
+### Signing your commits
+
+Every commit in a pull request must be signed and show as **Verified** on GitHub, because `main` only
+accepts signed commits. If you haven't signed commits before,
+[GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
+walks you through setting it up.
+
+Already have unsigned commits on your branch? Once signing is set up and your key is added to GitHub
+as a signing key, this signs them and updates your pull request. Change the `2` to the number of
+commits on your branch:
+
+```bash
+git rebase --exec 'git commit --amend --no-edit -S' HEAD~2
+git push --force-with-lease
+```
+
+If you get stuck, ask in your pull request and we'll help.
 
 ---
 
