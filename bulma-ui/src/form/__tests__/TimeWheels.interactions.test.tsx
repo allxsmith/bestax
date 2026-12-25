@@ -1242,4 +1242,50 @@ describe('TimeInput inline and readOnly', () => {
     fireEvent.pointerMove(hours, { pointerId: 1, clientY: 168 });
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it('steps over a missing DST hour when turning the hour wheel down or up', () => {
+    const onChange = vi.fn();
+    const realSetHours = Date.prototype.setHours;
+    const spy = vi
+      .spyOn(Date.prototype, 'setHours')
+      .mockImplementation(function (
+        this: Date,
+        ...args: Parameters<Date['setHours']>
+      ) {
+        if (args[0] === 2) args[0] = 3;
+        return realSetHours.apply(this, args);
+      });
+    try {
+      const dstDay = new Date(2026, 2, 8, 3, 30);
+      const { getAllByRole, rerender } = render(
+        <TimeWheels
+          value={{ hours: 3, minutes: 30 }}
+          day={dstDay}
+          onChange={onChange}
+        />
+      );
+      fireEvent.keyDown(getAllByRole('spinbutton')[0], { key: 'ArrowDown' });
+      expect(onChange).toHaveBeenLastCalledWith({
+        hours: 1,
+        minutes: 30,
+        seconds: undefined,
+      });
+
+      rerender(
+        <TimeWheels
+          value={{ hours: 1, minutes: 30 }}
+          day={dstDay}
+          onChange={onChange}
+        />
+      );
+      fireEvent.keyDown(getAllByRole('spinbutton')[0], { key: 'ArrowUp' });
+      expect(onChange).toHaveBeenLastCalledWith({
+        hours: 3,
+        minutes: 30,
+        seconds: undefined,
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
