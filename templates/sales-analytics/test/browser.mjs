@@ -16,9 +16,10 @@
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
  * WebKit too.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
-/* global document, NodeFilter, window, getComputedStyle */
+/* global document, getComputedStyle, MutationObserver, NodeFilter, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const PHONES = [320, 360, 390, 768];
 const PAGES = [
@@ -73,7 +74,7 @@ async function saidAloud(where, text) {
 }
 
 /**
- * A signed-in page at `width`, with the mock API's worker in charge, and
+ * A signed-in page at `width`, with the mock API answering, and
  * `window.linesOf(element)`: how many lines an element's text takes,
  * counted from its text alone.
  */
@@ -94,15 +95,7 @@ async function signedIn(browser, app, width) {
   });
   await page.goto(`${app}/`);
   await page.locator('h1').first().waitFor();
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  // The mock API answers a little after its worker has the page.
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return headers.get('content-type')?.includes('json');
-    });
-  for (let i = 0; i < 100 && !(await answers()); i++)
-    await page.waitForTimeout(50);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -162,7 +155,56 @@ async function settled(field, want) {
   return field.inputValue();
 }
 
+/**
+ * Watches for the page to say `words`. The answer is whether `shows`, a test
+ * run in the page with `given`, held at that moment.
+ */
+async function whenSaid(page, words, shows, given) {
+  const watch = (words, shows, given) => {
+    window.wasShown = undefined;
+    new MutationObserver((_, watching) => {
+      if (!document.body.textContent.includes(words)) return;
+      watching.disconnect();
+      window.wasShown = Boolean(shows(given));
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  };
+  const args = `${JSON.stringify(words)}, ${shows}, ${JSON.stringify(given)}`;
+  await page.evaluate(`(${watch})(${args})`);
+  return async () => {
+    await page.waitForFunction(() => window.wasShown !== undefined);
+    return page.evaluate(() => window.wasShown);
+  };
+}
+
 const SCENARIOS = {
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    // The team's call goes once every rep has sent theirs.
+    const left = await page.evaluate(async () => {
+      const { calls } = await (await fetch('/api/sales/forecast')).json();
+      for (const { id, commit, best } of calls)
+        await fetch('/api/sales/forecast/calls', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ rep: id, commit, best }),
+        });
+      return (await (await fetch('/api/sales/forecast')).json()).waiting;
+    });
+    expect('every rep has sent a call', left.length === 0, left);
+    await page.goto(`${app}/app/forecast`);
+    const isShown = await whenSaid(page, 'call went to the board', () =>
+      document.querySelector('main').textContent.includes('Sent to the board')
+    );
+    await page.getByRole('button', { name: 'Submit the call' }).click();
+    expect('the call is sent once the page says so', await isShown());
+    await page.close();
+  },
+
   // Every page is no wider than the window, at a phone's widths and at a
   // laptop's, where the sidebar takes its share.
   async 'pages-fit-the-window'({ browser, app, expect }) {

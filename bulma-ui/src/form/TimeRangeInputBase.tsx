@@ -33,6 +33,7 @@ import {
   floorMin,
   isSameDay,
   isWithin,
+  pickFrom,
   setTimeOfDay,
   timeOfDayCount,
 } from './_pickerInternals/dateUtils';
@@ -313,15 +314,6 @@ export interface TimeRangeInputBaseProps
   /** Id of the start input. The end input takes `${id}-end`. */
   id?: React.HTMLAttributes<HTMLElement>['id'];
 }
-
-/** The time of day `time` has, on the date `day` has, or today's. */
-const onDateOf = (day: Date | null, time: Date): Date =>
-  setTimeOfDay(day ?? new Date(), {
-    hours: time.getHours(),
-    minutes: time.getMinutes(),
-    seconds: time.getSeconds(),
-    milliseconds: 0,
-  });
 
 /**
  * Raw TimeRangeInput: the two inputs and the popover's wheels without
@@ -615,9 +607,16 @@ export const TimeRangeInputBase = forwardRef<
   useEffect(() => {
     if (!open) forgetHeldEnd();
   }, [open, forgetHeldEnd]);
+  // A typed start refused as a whole comes back with the end from before it,
+  // `endBefore`, where a part typed on the way cleared that.
   const commitStart = useCallback(
-    (next: Date | null) => commitRange([next, endFor(next)]),
-    [endFor, commitRange]
+    (next: Date | null, endBefore: Date | null = null) => {
+      const before = endBefore && isStillAllowed(endBefore) ? endBefore : null;
+      const left = endFor(next) ?? before;
+      commitRange([next, left]);
+      return left;
+    },
+    [endFor, isStillAllowed, commitRange]
   );
   // Every digit typed into the start commits, so a start passes through
   // values on its way to the one being typed: the first digit of 18 is hour
@@ -644,9 +643,6 @@ export const TimeRangeInputBase = forwardRef<
       commit: (d: Date) => void,
       parts: TimeWheelsValue
     ) => {
-      // The wheels start nothing while read-only or disabled. This catches a
-      // drag or a fling already under way when either turns on.
-      if (readOnly || disabled) return;
       const from = current ?? base;
       const next = from
         ? setTimeOfDay(from, parts)
@@ -660,7 +656,7 @@ export const TimeRangeInputBase = forwardRef<
       if (!isWithin(next, lowerBound, max) || isBlockedTime(next)) return;
       commit(next);
     },
-    [readOnly, disabled, lowerBound, max, isBlockedTime]
+    [lowerBound, max, isBlockedTime]
   );
   const handleStartWheels = useCallback(
     (parts: TimeWheelsValue) => turnWheels(start, null, commitStart, parts),
@@ -669,24 +665,6 @@ export const TimeRangeInputBase = forwardRef<
   const handleEndWheels = useCallback(
     (parts: TimeWheelsValue) => turnWheels(end, start, commitEnd, parts),
     [turnWheels, end, start, commitEnd]
-  );
-  // The wheels skip and dim what an end can't be. They ask about a time on
-  // today's date, and a turn lands on the end's own: the date it has, the
-  // start's for an empty end, or today. So each set of wheels asks about its
-  // time on that date, which is the answer the commit above goes by.
-  const startWheelBlocked = useMemo(
-    () =>
-      unselectableTimes
-        ? (d: Date) => isBlockedTime(onDateOf(start, d))
-        : undefined,
-    [unselectableTimes, start, isBlockedTime]
-  );
-  const endWheelBlocked = useMemo(
-    () =>
-      unselectableTimes || (start && !allowOvernight)
-        ? (d: Date) => isBlockedEnd(onDateOf(end ?? start, d))
-        : undefined,
-    [unselectableTimes, start, end, allowOvernight, isBlockedEnd]
   );
 
   const tryParse = useCallback(
@@ -760,6 +738,8 @@ export const TimeRangeInputBase = forwardRef<
     ...shared,
     value: start,
     commitValue: commitStart,
+    otherEnd: end,
+    closesRange,
     tryParse: tryParseStart,
     onBlur: forgetHeldEnd,
     text: startText,
@@ -812,8 +792,11 @@ export const TimeRangeInputBase = forwardRef<
     { form }
   );
 
-  const handleClear = () =>
+  const handleClear = () => {
+    // The owner may turn the clear down, and the start can then step back.
+    forgetHeldEnd();
     discardEnd(() => clearWith(() => commitRange([null, null])));
+  };
 
   const combinedRef = useMergedRef(startRef, ref);
 
@@ -870,9 +853,10 @@ export const TimeRangeInputBase = forwardRef<
           e.target.value,
           current ?? base ?? undefined
         );
-        if (!parsed) commit(null);
-        else if (isWithin(parsed, lowerBound, max) && !isBlocked(parsed)) {
-          commit(parsed);
+        const next = parsed && pickFrom(lowerBound, parsed, enableSeconds);
+        if (!next) commit(null);
+        else if (isWithin(next, lowerBound, max) && !isBlocked(next)) {
+          commit(next);
         }
       };
     const nativeStep = enableSeconds ? incrementSeconds : incrementMinutes * 60;
@@ -993,7 +977,9 @@ export const TimeRangeInputBase = forwardRef<
             {...wheelsProps}
             value={wheelsValue(start)}
             onChange={handleStartWheels}
-            unselectableTimes={startWheelBlocked}
+            unselectableTimes={unselectableTimes}
+            // Where a turn lands. With no day to keep that's today.
+            day={start ?? undefined}
             id={startWheelsId}
           />
         </div>
@@ -1011,7 +997,12 @@ export const TimeRangeInputBase = forwardRef<
             // An empty end's wheels rest on the start, where its range begins.
             value={wheelsValue(end ?? start)}
             onChange={handleEndWheels}
-            unselectableTimes={endWheelBlocked}
+            unselectableTimes={
+              unselectableTimes || (start && !allowOvernight)
+                ? isBlockedEnd
+                : undefined
+            }
+            day={end ?? start ?? undefined}
             id={endWheelsId}
           />
         </div>

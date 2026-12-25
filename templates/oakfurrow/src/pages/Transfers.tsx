@@ -1,5 +1,11 @@
-import { useState, type FormEvent } from 'react';
-import { useLoaderData, useOutletContext } from 'react-router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useLoaderData,
+  useNavigation,
+  useOutletContext,
+  useSubmit,
+  type ActionFunctionArgs,
+} from 'react-router';
 import {
   Block,
   Box,
@@ -25,12 +31,14 @@ import {
   Thead,
   Tr,
 } from '@allxsmith/bestax-bulma';
+import { StepUpDialog, withStepUp } from '../blocks/auth-kit';
 import {
   Callout,
   PageHeader,
   money,
   typedAmount,
   useChange,
+  useAnswer,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { brokerApi, type BrokerState } from '../api';
@@ -40,6 +48,14 @@ import { nextOn, writeDate } from '../data/days';
 export async function transfersLoader() {
   return brokerApi.account();
 }
+
+// Money out, which the API answers with a check that it's you.
+export const transfersAction = ({ request }: ActionFunctionArgs) =>
+  withStepUp(request, async fields => {
+    const amount = Number(fields.amount);
+    await brokerApi.move({ way: 'out', amount });
+    return amount;
+  });
 
 const lineText = ({ text }: { text: string }) => text;
 /** Every month has these. */
@@ -70,7 +86,13 @@ export function Transfers() {
 }
 
 function Move({ account }: { account: BrokerState }) {
-  const { busy, error, run } = useChange();
+  const { busy: saving, error: notSaved, run } = useChange();
+  const submit = useSubmit();
+  const leaving = useNavigation().formData !== undefined;
+  // Kept while its dialog is open, and dropped once it's been read or put away.
+  const { answer, drop } = useAnswer<typeof transfersAction>();
+  const check = answer && 'stepUp' in answer ? answer : undefined;
+  const busy = saving || leaving;
   const [way, setWay] = useState('in');
   const [often, setOften] = useState('once');
   const [day, setDay] = useState(5);
@@ -80,6 +102,9 @@ function Move({ account }: { account: BrokerState }) {
   const showResult = useOutletContext<(text: string) => void>();
   const [spoken, setSpoken] = useState<{ id: string; text: string }[]>([]);
   const isIn = way === 'in';
+  const refused =
+    answer && !check && 'error' in answer ? answer.error : undefined;
+  const error = isIn ? notSaved : refused;
   const isMonthly = isIn && often === 'monthly';
   const free = buyingPower(account);
   const asked = Math.round(typedAmount(amount) * 100) / 100;
@@ -97,7 +122,17 @@ function Move({ account }: { account: BrokerState }) {
   const change = (next: string) => {
     setAmount(next);
     setChecked(false);
+    drop();
   };
+  // Money out has left once the action says so, with or without a check.
+  const toldRef = useRef<typeof answer>(undefined);
+  useEffect(() => {
+    if (!answer || !('done' in answer) || toldRef.current === answer) return;
+    toldRef.current = answer;
+    setAmount('');
+    setChecked(false);
+    showResult(`Moved ${money(answer.done)} out to ${BANK}.`);
+  }, [answer, showResult]);
   const move = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
@@ -106,17 +141,25 @@ function Move({ account }: { account: BrokerState }) {
       say(problem);
       return;
     }
+    if (!isIn) {
+      drop();
+      await submit(
+        { amount: String(asked) },
+        { method: 'post', preventScrollReset: true }
+      );
+      return;
+    }
     const done = await run(() =>
       isMonthly
         ? brokerApi.moveMonthly({ amount: asked, day })
-        : brokerApi.move({ way: isIn ? 'in' : 'out', amount: asked })
+        : brokerApi.move({ way: 'in', amount: asked })
     );
     if (!done) return;
     change('');
     showResult(
       isMonthly
         ? `${money(asked)} moves in on the ${nth(day)} of each month, or the next day the market is open.`
-        : `Moved ${money(asked)} ${isIn ? 'in from' : 'out to'} ${BANK}.`
+        : `Moved ${money(asked)} in from ${BANK}.`
     );
   };
   return (
@@ -301,6 +344,14 @@ function Move({ account }: { account: BrokerState }) {
         </Flex>
       </form>
       <StatusRegion items={spoken} describe={lineText} />
+      {check && (
+        <StepUpDialog
+          {...check.stepUp}
+          error={check.error}
+          what="Moving money out"
+          onClose={drop}
+        />
+      )}
     </Box>
   );
 }
@@ -357,36 +408,43 @@ function Before({ account: { transfers } }: { account: BrokerState }) {
       overflow="hidden"
       pb="3"
     >
-      <Table isResponsive isFullwidth aria-label="Moved before" mb="0">
-        <Thead>
-          <Tr>
-            <Th scope="col">Day</Th>
-            <Th scope="col">What</Th>
-            <Th scope="col" textAlign="right">
-              Amount
-            </Th>
-          </Tr>
-        </Thead>
-        <Tbody>
-          {transfers.map(({ id, when, way, amount, isMonthly }) => (
-            <Tr key={id}>
-              <Td style={{ whiteSpace: 'nowrap' }}>{when}</Td>
-              <Td>
-                Money {way}
-                {isMonthly && ', every month'}
-              </Td>
-              <Td
-                textAlign="right"
-                textWeight="semibold"
-                style={{ fontVariantNumeric: 'tabular-nums' }}
-              >
-                {way === 'in' ? '+' : '−'}
-                {money(amount)}
-              </Td>
+      {!transfers.length && (
+        <Paragraph px="5" textColor="grey">
+          Nothing yet.
+        </Paragraph>
+      )}
+      {transfers.length > 0 && (
+        <Table isResponsive isFullwidth aria-label="Moved before" mb="0">
+          <Thead>
+            <Tr>
+              <Th scope="col">Day</Th>
+              <Th scope="col">What</Th>
+              <Th scope="col" textAlign="right">
+                Amount
+              </Th>
             </Tr>
-          ))}
-        </Tbody>
-      </Table>
+          </Thead>
+          <Tbody>
+            {transfers.map(({ id, when, way, amount, isMonthly }) => (
+              <Tr key={id}>
+                <Td style={{ whiteSpace: 'nowrap' }}>{when}</Td>
+                <Td>
+                  Money {way}
+                  {isMonthly && ', every month'}
+                </Td>
+                <Td
+                  textAlign="right"
+                  textWeight="semibold"
+                  style={{ fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {way === 'in' ? '+' : '−'}
+                  {money(amount)}
+                </Td>
+              </Tr>
+            ))}
+          </Tbody>
+        </Table>
+      )}
     </SectionBox>
   );
 }

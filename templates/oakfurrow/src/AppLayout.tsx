@@ -15,7 +15,7 @@ import { LiveToggle } from './blocks/live-data';
 import { brokerApi } from './api';
 import { AppBrand } from './composites/Brand';
 import { Fills } from './composites/Fills';
-import { daysBack } from './data/days';
+import { dateBack } from './data/days';
 import { LISTED } from './data/stocks';
 
 const NAV: NavGroup[] = [
@@ -109,15 +109,20 @@ export function AppLayout() {
             <LiveToggle />
           </Block>
           <Notifications
+            footer={
+              trades.length
+                ? undefined
+                : 'Nothing yet. Your trades show up here.'
+            }
             notices={trades
               .slice(0, 4)
-              .map(({ id, side, shares, symbol, price, when }) => ({
+              .map(({ id, side, shares, symbol, price, when, date }) => ({
                 id,
                 icon: side === 'buy' ? 'arrow-down' : 'arrow-up',
                 color: side === 'buy' ? 'success' : 'info',
                 text: `${side === 'buy' ? 'Bought' : 'Sold'} ${shares} ${symbol} at ${money(price)}.`,
                 when,
-                unread: when === daysBack(0),
+                unread: date === dateBack(0),
               }))}
           />
           <Block mb="0" displayMobile="none">

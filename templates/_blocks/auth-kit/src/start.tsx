@@ -11,6 +11,11 @@ export interface StartOptions {
   // they stay out of the app's bundle too.
   mockHandlers?: () => Promise<RequestHandler[]>;
   root?: HTMLElement;
+  // React Router's own option. By default it draws what it loads in a React
+  // transition, which any other update can overtake, so a page that says a
+  // change went through can say so before the change shows. With false, what's
+  // loaded is drawn in its turn.
+  useTransitions?: boolean;
 }
 
 // Starts the app: the mock API first, then the router, then React.
@@ -23,7 +28,11 @@ export interface StartOptions {
 // whose /api is a real server.
 export async function startApp(
   createRouter: () => DataRouter,
-  { mockHandlers, root = document.getElementById('root')! }: StartOptions = {}
+  {
+    mockHandlers,
+    root = document.getElementById('root')!,
+    useTransitions,
+  }: StartOptions = {}
 ) {
   if (import.meta.env.VITE_API_MOCK !== 'off') {
     const { startMockApi } = await import('./mocks/browser.ts');
@@ -32,7 +41,7 @@ export async function startApp(
   const router = createRouter();
   createRoot(root).render(
     <StrictMode>
-      <RouterProvider router={router} />
+      <RouterProvider router={router} useTransitions={useTransitions} />
     </StrictMode>
   );
   return router;

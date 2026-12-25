@@ -16,9 +16,10 @@
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
  * WebKit too.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
 /* global document, NodeFilter, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const PHONES = [320, 360, 390, 768];
 const PAGES = [
@@ -33,7 +34,7 @@ const PAGES = [
 const near = (a, b) => Math.abs(a - b) <= 1;
 
 /**
- * A signed-in page at `width`, with the mock API's worker in charge, and
+ * A signed-in page at `width`, with the mock API answering, and
  * `window.linesOf(element)`: how many lines an element's text takes,
  * counted from its text alone.
  */
@@ -53,15 +54,7 @@ async function signedIn(browser, app, width) {
     };
   });
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  // The mock API answers a little after its worker has the page.
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return headers.get('content-type')?.includes('json');
-    });
-  for (let i = 0; i < 100 && !(await answers()); i++)
-    await page.waitForTimeout(50);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];

@@ -30,6 +30,30 @@
       "title": "The card"
     },
     {
+      "path": "/research",
+      "title": "Research"
+    },
+    {
+      "path": "/research/how-harrowgate-sells-an-arm",
+      "title": "A note"
+    },
+    {
+      "path": "/help",
+      "title": "Help"
+    },
+    {
+      "path": "/help/buying-and-selling",
+      "title": "A help topic"
+    },
+    {
+      "path": "/agreements",
+      "title": "Agreements"
+    },
+    {
+      "path": "/apply",
+      "title": "Open an account"
+    },
+    {
       "path": "/sign-in",
       "title": "Sign in"
     },
@@ -81,7 +105,9 @@
   "card": "/app/stocks/HRWG",
   "blocks": [
     "app-shell",
+    "article",
     "auth-kit",
+    "card-dialogs",
     "chart-panel",
     "color-scheme",
     "faq",
@@ -96,7 +122,9 @@
     "scroll-memory",
     "section-box",
     "site-footer",
-    "site-navbar"
+    "site-navbar",
+    "site-search",
+    "step-form"
   ],
   "scenes": ["card-art", "sapling-on-a-chart"],
   "dependencies": {

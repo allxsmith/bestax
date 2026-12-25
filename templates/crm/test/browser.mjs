@@ -9,9 +9,10 @@
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
  * WebKit too.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
-/* global document, window */
+/* global document, MutationObserver, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const PAGES = [
   '/app',
@@ -48,7 +49,7 @@ async function textOf(file) {
   return text;
 }
 
-/** A signed-in page, with the mock API's worker in charge. */
+/** A signed-in page, with the mock API answering. */
 async function signedIn(browser, app, width, isPhone = false) {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
@@ -57,15 +58,7 @@ async function signedIn(browser, app, width, isPhone = false) {
   });
   const page = await context.newPage();
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  // The mock API answers a little after its worker has the page.
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return headers.get('content-type')?.includes('json');
-    });
-  for (let i = 0; i < 100 && !(await answers()); i++)
-    await page.waitForTimeout(50);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -96,7 +89,54 @@ const shows = locator =>
       () => false
     );
 
+/**
+ * Watches for the page to say `words`. The answer is whether `shows`, a test
+ * run in the page with `given`, held at that moment.
+ */
+async function whenSaid(page, words, shows, given) {
+  const watch = (words, shows, given) => {
+    window.wasShown = undefined;
+    new MutationObserver((_, watching) => {
+      if (!document.body.textContent.includes(words)) return;
+      watching.disconnect();
+      window.wasShown = Boolean(shows(given));
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  };
+  const args = `${JSON.stringify(words)}, ${shows}, ${JSON.stringify(given)}`;
+  await page.evaluate(`(${watch})(${args})`);
+  return async () => {
+    await page.waitForFunction(() => window.wasShown !== undefined);
+    return page.evaluate(() => window.wasShown);
+  };
+}
+
 const SCENARIOS = {
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/tasks');
+    const main = page.locator('main');
+    const before = await main.textContent();
+    await main.getByRole('checkbox').first().press('Space');
+    await page.waitForFunction(
+      was => document.querySelector('main').textContent !== was,
+      before
+    );
+    const isShown = await whenSaid(
+      page,
+      'The data is back as it started.',
+      was => document.querySelector('main').textContent === was,
+      before
+    );
+    await page.getByRole('button', { name: 'Reset the data' }).click();
+    expect('the tasks are back once the page says so', await isShown());
+    await page.context().close();
+  },
+
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of [320, 390, 768, 1280]) {
       const page = await signedIn(browser, app, width);

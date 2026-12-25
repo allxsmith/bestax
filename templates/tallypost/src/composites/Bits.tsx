@@ -2,6 +2,7 @@
 // beside words.
 import type { ReactNode } from 'react';
 import { Avatar, ColorSwatch, Icon, Span, Tag } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { TEAM, type Label, type PersonId, type Status } from '../data/seed';
 import { useMail } from './useMail';
 
@@ -81,6 +82,14 @@ export const With = ({
     <Icon name={icon} size="small" />
     <Span>{children}</Span>
   </Span>
+);
+
+/** Beside someone who's away, when they're back. */
+export const AwayTag = ({ children }: { children: string }) => (
+  <PaleTag color="warning" isRounded>
+    <Icon name="plane" size="small" mr="1" ml="0" />
+    <Span>{children}</Span>
+  </PaleTag>
 );
 
 /** 1 conversation, 3 conversations. */

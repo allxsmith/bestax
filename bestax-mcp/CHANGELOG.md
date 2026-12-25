@@ -1,3 +1,57 @@
+## [1.21.15](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.14...bestax-mcp@1.21.15) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** take the earliest time the range pickers' native inputs offer ([a965d73](https://github.com/allxsmith/bestax/commit/a965d738325e549cec0f8e966ccefb3bf8103194)), closes [#3311](https://github.com/allxsmith/bestax/issues/3311)
+
+## [1.21.14](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.13...bestax-mcp@1.21.14) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** bring back a range's end with a typed start it refuses ([9c48ee6](https://github.com/allxsmith/bestax/commit/9c48ee66fd6db9cdf2d7b38169a808ce47e0b9d9)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** end a typed entry on an outside value an older entry wrote ([fdcecf6](https://github.com/allxsmith/bestax/commit/fdcecf66f765ef236b2a1d94f6917ddffbb47117)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** keep a typed part the pickers refuse for the rest of the entry ([ca3503d](https://github.com/allxsmith/bestax/commit/ca3503d4b2f07d9cade32f6310093917f401e462)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** leave the end to the owner when a typed start is refused ([e1fd3e0](https://github.com/allxsmith/bestax/commit/e1fd3e07b69498216ea4773e5785f27c41cc2e96)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** notice every change of a range's end while its start is typed ([71bd9d1](https://github.com/allxsmith/bestax/commit/71bd9d1e540d307914dbbdcbad6c896b135dd5b2)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** put back a refused start's end as it was ([720c243](https://github.com/allxsmith/bestax/commit/720c243ea7f022931444cd5a5d7f842c08cf0d75)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** put back no end that comes before a refused start ([f629235](https://github.com/allxsmith/bestax/commit/f629235ad5d9444341588de4e8728f954c535ca9)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+
+## [1.21.13](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.12...bestax-mcp@1.21.13) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ask unselectableTimes about the time a wheel would report ([f7f6998](https://github.com/allxsmith/bestax/commit/f7f6998316641eff833de88e21d6fbb4b6d8f82f))
+
+## [1.21.12](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.11...bestax-mcp@1.21.12) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** compare a picker's dates by what changed before turning to them ([fea25ee](https://github.com/allxsmith/bestax/commit/fea25eefda719ae93695f8511925db11ed9a36c5))
+* **bulma-ui:** turn a date picker's calendar only once the user has left it ([54e955a](https://github.com/allxsmith/bestax/commit/54e955af07d16e657ef8be44dc98f8722eb72ce3))
+* **bulma-ui:** turn the date pickers to a value that changes from outside ([b94725c](https://github.com/allxsmith/bestax/commit/b94725c3d76772cb1dd9659f323d3c78b86953e3))
+* **bulma-ui:** turn the range pickers to a range that changes from outside ([549636a](https://github.com/allxsmith/bestax/commit/549636ac1da403d10527acddca8acb1aa3562ceb))
+
+## [1.21.11](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.10...bestax-mcp@1.21.11) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ask DateTimeRangeInput's wheels about times on each end's own date ([62e3be9](https://github.com/allxsmith/bestax/commit/62e3be90e9ffe0398c59a7f53d5cf66bcde62979)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** bring a cleared end back after a turn of several steps ([29852e1](https://github.com/allxsmith/bestax/commit/29852e13b1b3577350a5b6344072591ae5d38971))
+* **bulma-ui:** give DateTimeRangeInput's several months their own width ([9f5941d](https://github.com/allxsmith/bestax/commit/9f5941d87e1179b9fffef2228a2c324d0531ee56)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** hold DateTimeRangeInput's wheels to the days the caller allows ([e5c6255](https://github.com/allxsmith/bestax/commit/e5c6255367a2ad1cce1e402a1300352d84298c1c)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** leave granularity out of DateTimeRangeInput's props ([eb068b8](https://github.com/allxsmith/bestax/commit/eb068b84444c5a5026904090943eb5fcc7a25880)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** post nothing from a disabled DateTimeRangeInput ([c2f7c21](https://github.com/allxsmith/bestax/commit/c2f7c21cc2c1cee9b6edf2cdf2638fb954d8f278)), closes [#2921](https://github.com/allxsmith/bestax/issues/2921) [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
+
+### Features
+
+* **bulma-ui:** add DateTimeRangeInput ([7fe5c8b](https://github.com/allxsmith/bestax/commit/7fe5c8b50740adc93b31853f9d0a21bf0620e6d4)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
 ## [1.21.10](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.9...bestax-mcp@1.21.10) (2026-12-24)
 
 

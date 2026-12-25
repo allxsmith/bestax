@@ -16,10 +16,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { mailApi, type Lists } from '../api';
 import { PEOPLE, TEAM } from '../data/seed';
-import { Face } from '../composites/Bits';
+import { AwayTag, Face } from '../composites/Bits';
 import { useNarrow } from '../composites/media';
 import { PhoneBar } from '../composites/PhoneBar';
+import { YourTimeAway } from '../composites/TimeAway';
 import { useApp } from '../composites/useApp';
+import { useAway } from '../composites/useAway';
 import { useKept } from '../composites/useKept';
 import { useMail } from '../composites/useMail';
 
@@ -146,15 +148,18 @@ export function MoveMenu({
 
 export function TeamSettings() {
   const { personName, openFor, rules } = useMail();
+  const { awayOf } = useAway();
   return (
     <SettingsPage
       page="team"
       intro="Everyone here answers hello@loonwater.example."
     >
+      <YourTimeAway />
       <Box p="0">
         <ul role="list">
           {PEOPLE.map(who => {
             const sent = rules.filter(rule => rule.on && rule.who === who);
+            const away = awayOf(who);
             return (
               <li key={who} className="ruled">
                 <Flex alignItems="center" gap="2" px="4" py="3">
@@ -167,8 +172,17 @@ export function TeamSettings() {
                     <Span display="block" textSize="7">
                       {TEAM[who].role}
                       {sent.length > 0 &&
-                        `. Gets mail from the ${sent.length > 1 ? 'rules' : 'rule'} ${sent.map(r => r.name).join(', ')}`}
+                        `. Gets mail from the ${sent.length > 1 ? 'rules' : 'rule'} ${sent.map(r => r.name).join(', ')}${away?.isNow ? ' when back' : ''}`}
                     </Span>
+                    {away?.isNow ? (
+                      <AwayTag>{away.words}</AwayTag>
+                    ) : (
+                      away && (
+                        <Span display="block" textSize="7">
+                          {away.words}
+                        </Span>
+                      )
+                    )}
                   </Block>
                   <Span textSize="7" flexShrink="0">
                     {openFor(who)} open

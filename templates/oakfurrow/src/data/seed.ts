@@ -2,12 +2,14 @@
 // and card. Shares are bought and sold a number of trading days back from
 // today, at prices the charts show for those days: a new seed or price in
 // stocks.ts means new ones here.
+import type { CardNumber, TravelNotice } from '../blocks/card-dialogs';
 import {
   dateBack,
   daysBack,
   lastOn,
   nextOn,
   marketYear,
+  todaysDate,
   writeDate,
 } from './days';
 import type { PlanId } from './plans';
@@ -83,6 +85,30 @@ export interface Reward {
   symbol: string;
 }
 
+/** What the card can be told to turn down. */
+export const KINDS = [
+  { id: 'travel', name: 'Flights and hotels' },
+  { id: 'abroad', name: 'Other countries' },
+  { id: 'online', name: 'Online shops' },
+  { id: 'restaurants', name: 'Restaurants' },
+  { id: 'cash', name: 'Cash machines' },
+] as const;
+
+/** The card itself: its number, its limits, and a new one if it's coming. */
+export interface CardState {
+  last4: string;
+  /** In whole dollars, and the kinds of purchase it turns down. */
+  limits: {
+    monthly: number;
+    perPurchase: number;
+    blocked: (typeof KINDS)[number]['id'][];
+  };
+  /** The new card ordered last, and the day it was: "2026-12-18". */
+  replacement: { last4: string; date: string } | null;
+  /** The trip it's told of. An account an older build saved has none. */
+  travel?: TravelNotice;
+}
+
 /** What the account holds, as a page gets it. */
 export interface BrokerState {
   /** Demo dollars not in shares: the buying power. */
@@ -100,6 +126,9 @@ export interface BrokerState {
   /** The year the demo was first opened in: the ones before it are invented. */
   since: number;
   frozen: boolean;
+  card: CardState;
+  /** The demo's first account, with a past. One a visitor opens has none. */
+  hasPast: boolean;
   /** What the card's rewards buy. */
   rewardsBuy: string;
 }
@@ -240,6 +269,8 @@ export const seedState = (): KeptState => ({
   monthly: { amount: 250, day: 5, next: nextOn(5) },
   since: marketYear(),
   frozen: false,
+  card: { ...newCard(), limits: { ...newCard().limits, blocked: ['abroad'] } },
+  hasPast: true,
   rewardsBuy: 'BMDX',
 });
 
@@ -247,6 +278,31 @@ export const seedState = (): KeptState => ({
 export const BANK = 'Thistlebrook ••0003';
 
 export const CARD = { last4: '0001', rate: 1.5, spent: 918.4 };
+
+/**
+ * The virtual card, on the demo's own numbers. It's frozen and limited with
+ * the main card, and keeps its number when that one is replaced: a new card's
+ * number is four on from the last, and never this one.
+ */
+export const VIRTUAL: CardNumber = {
+  number: '0000 0000 0000 0700',
+  expiry: '08/30',
+  code: '000',
+};
+
+/** Whether a card ordered on `date` can still be in the mail, a week on. */
+export const isOnItsWay = (date: string) =>
+  Date.parse(todaysDate()) - Date.parse(date) <= 7 * 24 * 60 * 60 * 1000;
+
+/** The most a month's limit, or a purchase's, may be. */
+export const MOST = 5000;
+
+/** The card as it comes. */
+const newCard = (): CardState => ({
+  last4: CARD.last4,
+  limits: { monthly: 2000, perPurchase: 500, blocked: [] },
+  replacement: null,
+});
 
 export const rewards = (): Reward[] => [
   {
@@ -282,6 +338,31 @@ export const rewards = (): Reward[] => [
     symbol: 'SNML',
   },
 ];
+
+/** A new account, opened from the site. */
+export const openedState = ({
+  plan,
+  deposit,
+  rewardsBuy,
+}: Pick<BrokerState, 'plan' | 'rewardsBuy'> & {
+  deposit: number;
+}): KeptState => ({
+  cash: deposit,
+  holdings: {},
+  trades: [],
+  plan,
+  lists: [{ id: 'l1', name: 'Watching', symbols: [] }],
+  waiting: [],
+  transfers: deposit
+    ? [{ id: 'm1', way: 'in', amount: deposit, day: todaysDate() }]
+    : [],
+  monthly: null,
+  since: marketYear(),
+  frozen: false,
+  card: newCard(),
+  hasPast: false,
+  rewardsBuy,
+});
 
 /** What an account's waiting orders are read from, kept or written. */
 type Waiting = Pick<BrokerState, 'cash' | 'holdings'> & {

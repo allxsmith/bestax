@@ -1,5 +1,6 @@
 // The demo's own terms and notices. They say what this is, in plain words: a
 // template with real customers replaces them with ones a lawyer wrote.
+import { CARD_TERMS } from './cards';
 import { FEE_TEXT } from './costs';
 import { SEND_FEE_TEXT } from './moves';
 
@@ -65,24 +66,7 @@ export const LEGAL: LegalPage[] = [
     tab: 'Card',
     title: 'Card terms',
     lead: 'Terms for cards that are only drawings. Nobody can apply for one that works.',
-    sections: [
-      [
-        'What it spends',
-        'Demo dollars. No bank issues it, no shop takes it, and it carries no credit.',
-      ],
-      [
-        'What it pays back',
-        'A share of each invented purchase, in the coin you pick, at that day’s invented price: 2% on the Comettrail card, and what Compare the cards says for the other two. A new pick counts from the next purchase on.',
-      ],
-      [
-        'What it costs',
-        'Nothing for the Comettrail card and Short Tail, and 6 demo dollars a month for Long Tail. Freezing or replacing one is free.',
-      ],
-      [
-        'If you lose it',
-        'Freeze it on the Card page. A frozen card stays frozen until you turn the switch off. Replace the card gives you one with a new number.',
-      ],
-    ],
+    sections: CARD_TERMS.map(({ title, full }) => [title, full]),
   },
   {
     path: '/legal/risk',

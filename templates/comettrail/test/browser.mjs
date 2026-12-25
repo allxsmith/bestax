@@ -8,9 +8,10 @@
  * fees pages, whose sums match the app's ticket. Each scenario starts in a
  * browser context of its own.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
 /* global document, getComputedStyle, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const PUBLIC = [
@@ -49,15 +50,7 @@ async function signedIn(browser, app, width = 1280, { at, timezoneId } = {}) {
   // Only what the page reads as now: its timers still run.
   if (at) await page.clock.setFixedTime(new Date(at));
   await page.goto(`${app}/`);
-  // The mock controls the page a moment before it answers for it, and until
-  // then the API's address gives the site's own page. Asked from here, since
-  // waitForFunction takes an async function's promise for a yes.
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return Boolean(headers.get('content-type')?.includes('json'));
-    });
-  if (!(await settles(answers))) throw new Error('the mock never answered');
+  await mockAnswers(page);
   await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();
     await fetch('/api/demo/sign-in-as', {
@@ -97,6 +90,17 @@ const account = page =>
 const amount = page => page.getByRole('textbox', { name: /^Amount/ });
 /** What a form answers, which is on the page twice while it's read out. */
 const words = (page, text) => page.getByText(text).first();
+/** Answers the check that it's the owner, with the demo's password. */
+async function confirm(page) {
+  const password = await page.evaluate(
+    async () =>
+      (await (await fetch('/api/demo/accounts')).json()).accounts[0].password
+  );
+  await page.getByLabel('Your password').fill(password);
+  await page
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+}
 const submit = (page, side) =>
   page.getByRole('button', { name: new RegExp(`^${side} .*BMTH$`) });
 
@@ -754,6 +758,7 @@ const SCENARIOS = {
     await amount(page).fill('100');
     await check.click();
     await page.getByRole('button', { name: 'Send it' }).click();
+    await confirm(page);
     const sent = page.getByText('100 BMTH is on its way.');
     await sent.waitFor();
     expect('and so is the word that it went', await settles(() => shown(sent)));
@@ -766,6 +771,110 @@ const SCENARIOS = {
     expect(
       'and the field says it is wrong',
       (await amount(page).getAttribute('aria-invalid')) === 'true'
+    );
+    await page.close();
+  },
+
+  async 'a-withdrawal-waits-for-slow-figures'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/app/withdraw?coin=BMTH');
+    const check = page.getByRole('button', { name: 'Check it over' });
+    const dialog = page.getByRole('dialog');
+    const send = dialog.getByRole('button', { name: 'Send it' });
+    await amount(page).fill('100');
+    await check.click();
+    await send.click();
+    await page.getByLabel('Your password').waitFor();
+    // From here the page's own figures take two seconds to come back.
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = async (...asked) => {
+        const isAfter = Boolean(window.shown);
+        const answer = await real(...asked);
+        if (String(asked[0].url ?? asked[0]).endsWith('/exchange/account')) {
+          await new Promise(done => setTimeout(done, 2000));
+          window.landed = isAfter;
+        }
+        return answer;
+      };
+    });
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await amount(page).fill('10');
+    await check.click();
+    await dialog.waitFor();
+    expect(
+      'a canceled check never comes back for the old amount',
+      (await dialog.innerText()).includes('Send 10 BMTH?'),
+      await dialog.innerText()
+    );
+    expect(
+      'nor does the next one look sent before it is',
+      await dialog.getByRole('button', { name: 'Cancel' }).isVisible()
+    );
+    await send.click();
+    await page.getByLabel('Your password').waitFor();
+    // Every dialog shown from here on, by its words.
+    await page.evaluate(() => {
+      window.shown = [];
+      window.frees = [];
+      new window.MutationObserver(() => {
+        const words = document.querySelector('[role="dialog"]')?.textContent;
+        if (words) window.shown.push(words);
+        const [free] =
+          /Free [\d,.]+ BMTH/.exec(document.body.textContent) ?? [];
+        if (free !== window.frees.at(-1)) window.frees.push(free);
+      }).observe(document.body, { subtree: true, childList: true });
+    });
+    await confirm(page);
+    await page.getByText('10 BMTH is on its way.').waitFor();
+    expect('the form is clear', (await amount(page).inputValue()) === '');
+    const free = await page.getByText(/^Free .* BMTH/).innerText();
+    expect(
+      'over what is left, before the figures have loaded',
+      free === 'Free 830 BMTH' && !(await page.evaluate(() => window.landed)),
+      free
+    );
+    // What is typed while the figures load is the next one's.
+    await amount(page).fill('50');
+    await settles(() => page.evaluate(() => window.landed === true));
+    await page.getByText(/^Free 830 BMTH/).waitFor();
+    expect(
+      'and what is typed next is kept',
+      (await amount(page).inputValue()) === '50',
+      await amount(page).inputValue()
+    );
+    // Two sent before the figures have loaded count from each other.
+    await page.evaluate(() => {
+      window.landed = false;
+      window.frees = [];
+    });
+    await check.click();
+    await send.click();
+    await page.getByText('50 BMTH is on its way.').waitFor();
+    await amount(page).fill('20');
+    await check.click();
+    await send.click();
+    await page.getByText('20 BMTH is on its way.').waitFor();
+    await settles(() => page.evaluate(() => window.landed === true));
+    await page.getByText(/^Free 760 BMTH/).waitFor();
+    const frees = await page.evaluate(() => window.frees);
+    expect(
+      'the balance only ever goes down as they go',
+      frees.join() === 'Free 830 BMTH,Free 780 BMTH,Free 760 BMTH' ||
+        frees.join() === 'Free 780 BMTH,Free 760 BMTH',
+      frees
+    );
+    const shown = await page.evaluate(() => window.shown);
+    expect(
+      'a passed check never asks to send it again',
+      !shown.some(words => words.includes('Send 10 BMTH?')),
+      shown
+    );
+    expect(
+      'and what goes is the amount on the page',
+      (await account(page)).coins.BMTH === before.coins.BMTH - 80
     );
     await page.close();
   },
@@ -791,6 +900,32 @@ const SCENARIOS = {
     const dialog = page.getByRole('dialog');
     await dialog.getByText('99.75 BMTH').waitFor();
     await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByLabel('Your password').waitFor();
+    // Turned away at the check, it goes back to the form as it was.
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    expect(
+      'nothing leaves without the check',
+      JSON.stringify(await account(page)) === JSON.stringify(before)
+    );
+    expect(
+      'and the form keeps what it had',
+      page.url().endsWith('/app/withdraw?coin=BMTH') &&
+        (await amount(page).inputValue()) === '100' &&
+        (await to.inputValue()) === 'demo-bmth-a-friend-of-mine'
+    );
+    await check.click();
+    await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByLabel('Your password').fill('not-the-password');
+    await page
+      .getByRole('button', { name: 'Confirm with your password' })
+      .click();
+    await dialog.getByRole('alert').waitFor();
+    expect(
+      'nor with the wrong password',
+      JSON.stringify(await account(page)) === JSON.stringify(before)
+    );
+    await confirm(page);
     await page.getByText('100 BMTH is on its way.').waitFor();
     const after = await account(page);
     expect(
@@ -803,8 +938,10 @@ const SCENARIOS = {
     const { worth } = after.moves[0];
     expect(
       "today's limit counts all of it",
-      (await page.getByText(/ sent today$/).innerText()).startsWith(
-        `$${worth.toFixed(2)} of $5,000`
+      await settles(async () =>
+        (await page.getByText(/ sent today$/).innerText()).startsWith(
+          `$${worth.toFixed(2)} of $5,000`
+        )
       ),
       worth
     );
@@ -938,6 +1075,11 @@ const SCENARIOS = {
       ['too many dollars', 'deposit', { symbol: 'DDLR', amount: 10001 }],
     ])
       expect(`${what} is refused`, (await send(path, move)) === 400);
+    expect(
+      'and so is one with no check that it is the owner',
+      (await send('withdraw', { symbol: 'BMTH', amount: 1, to, price: 1 })) ===
+        403
+    );
     expect(
       'and nothing moved',
       JSON.stringify(await account(page)) === JSON.stringify(before)
@@ -1097,6 +1239,38 @@ const SCENARIOS = {
     await page.reload();
     await page.getByRole('heading', { name: 'Where should it go?' }).waitFor();
     await next.click();
+    const terms = page.getByRole('heading', { name: 'What you agree to' });
+    await terms.waitFor();
+    const facts = await page.locator('main').innerText();
+    expect(
+      'the terms are the picked card and coin',
+      facts.includes('3% on everything, in Sorrel') &&
+        facts.includes('6 demo dollars a month'),
+      facts
+    );
+    const agree = page.getByRole('checkbox', { name: /I agree/ });
+    // The box is drawn over the real one, so its words are what is pressed.
+    const tick = () => page.getByText('I agree to the card terms').click();
+    await next.click();
+    await page.getByText('Tick the box to agree').first().waitFor();
+    expect(
+      'the box says why it stops',
+      await agree.evaluate(
+        box =>
+          box.getAttribute('aria-invalid') === 'true' &&
+          /^Tick the box/.test(
+            document.getElementById(box.getAttribute('aria-describedby'))
+              .textContent
+          )
+      )
+    );
+    // Reading them in full loses nothing.
+    await page.getByRole('link', { name: 'Read the card terms' }).click();
+    await page.getByRole('heading', { name: 'Card terms' }).waitFor();
+    await page.goBack();
+    await terms.waitFor();
+    await tick();
+    await next.click();
     await page.getByRole('heading', { name: 'Is this right?' }).waitFor();
     const words = await page.locator('main').innerText();
     expect(
@@ -1107,9 +1281,31 @@ const SCENARIOS = {
     );
     // Another card's link, with the draft still there, picks that card.
     await open(page, app, '/card/apply?card=short-tail');
-    await page.getByRole('heading', { name: 'Is this right?' }).waitFor();
+    await terms.waitFor();
     await page.locator('main').getByText('Short Tail').first().waitFor();
+    expect('whose terms it asks about again', !(await agree.isChecked()));
     await open(page, app, '/card/apply?card=long-tail');
+    await terms.waitFor();
+    await page.locator('main').getByText('Long Tail').first().waitFor();
+    expect('and the first one is still agreed to', await agree.isChecked());
+    await next.click();
+    expect(
+      'the mock refuses one that has not agreed',
+      (await page.evaluate(
+        async () =>
+          (
+            await fetch('/api/exchange/apply', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                card: 'long-tail',
+                coin: 'SRRL',
+                name: 'Casey Miller',
+              }),
+            })
+          ).status
+      )) === 400
+    );
     await page.getByRole('button', { name: 'Send the application' }).click();
     await page
       .getByRole('heading', { name: 'Your Long Tail is approved' })
@@ -1181,7 +1377,7 @@ const SCENARIOS = {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/card');
     const replace = async (reason, speed) => {
-      await page.getByRole('button', { name: 'Replace the card' }).click();
+      await page.getByRole('button', { name: 'Replace', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Replace the card' });
       await dialog.getByText(reason).click();
       await dialog.getByText(speed).click();
@@ -1211,6 +1407,478 @@ const SCENARIOS = {
       'lost, it gets a new one and keeps its limits',
       last4 === '0002' && limits.monthly === 2000,
       last4
+    );
+    await page.close();
+  },
+
+  // One rule, in each place the choice is made, and in what the mock keeps.
+  async 'the-virtual-card-goes-with-the-main-one'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const dialog = page.getByRole('dialog');
+    const press = name =>
+      page.getByRole('button', { name, exact: true }).click();
+    const freeze = on =>
+      page.evaluate(
+        frozen =>
+          fetch('/api/exchange/card/freeze', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ frozen }),
+          }),
+        on
+      );
+    const shown = () =>
+      page.evaluate(
+        async () =>
+          (
+            await (
+              await fetch('/api/exchange/card/number', { method: 'POST' })
+            ).json()
+          ).number
+      );
+    const works = page.getByText('The virtual card works in the meantime.');
+    await page.getByText('Freezing it stops the virtual card too.').waitFor();
+    await press('Change the limits');
+    await dialog
+      .getByText(/^These limits count the card and the virtual card together\./)
+      .waitFor();
+    await press('Cancel');
+    await press('Show the virtual card');
+    await confirm(page);
+    await dialog.getByText('Security code').waitFor();
+    await press('Hide now');
+    await dialog.waitFor({ state: 'detached' });
+    const number = await shown();
+    await freeze(true);
+    await open(page, app, '/app/card');
+    await page.getByText('The virtual card is frozen with it.').waitFor();
+    const replace = async reason => {
+      await press('Replace');
+      await dialog.getByText(reason).click();
+      const said = await dialog
+        .getByText('The virtual card has its own number, and goes on working.')
+        .count();
+      await press('Replace card');
+      await dialog.waitFor({ state: 'detached' });
+      return said;
+    };
+    await replace("It's damaged");
+    await page.getByText('A new card is on its way').first().waitFor();
+    expect(
+      'frozen, the virtual one is not said to work',
+      (await works.count()) === 0
+    );
+    expect(
+      'a lost one says what happens to it',
+      (await replace("It's lost or stolen")) === 1
+    );
+    await works.waitFor();
+    const kept = await shown();
+    expect(
+      'and the virtual one has the number it had',
+      kept.startsWith('0000 0000 0000 ') && kept === number,
+      kept
+    );
+    await page.evaluate(() =>
+      fetch('/api/exchange/card/works', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ place: 'online', on: false }),
+      })
+    );
+    await open(page, app, '/app/card');
+    await page.getByText('Ending 0002, in').waitFor();
+    expect(
+      'nor is it said to work with online shops off',
+      (await works.count()) === 0
+    );
+    await page.close();
+  },
+
+  // A notice opens other countries for a trip, and says so only when it does.
+  async 'a-trip-opens-other-countries'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280, {
+      at: '2026-12-24T12:00Z',
+      timezoneId: 'UTC',
+    });
+    await open(page, app, '/app/card');
+    const travel = page.getByRole('button', { name: 'Travel', exact: true });
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    const row = page.getByRole('status').filter({ hasText: 'Traveling' });
+    const save = trip.getByRole('button', { name: 'Save the notice' });
+    const go = async country => {
+      await trip.getByRole('combobox').first().fill(country);
+      await page.keyboard.press('Enter');
+    };
+    const days = async (from, to) => {
+      await trip.getByLabel('Start date').fill(from);
+      await trip.getByLabel('End date').fill(to);
+      await trip.getByLabel('End date').press('Tab');
+    };
+    await travel.click();
+    expect(
+      'with nothing saved, there is nothing to remove',
+      (await trip
+        .getByRole('button', { name: /Remove the notice/ })
+        .count()) === 0
+    );
+    await save.click();
+    await trip.getByText("Say where you're going.").waitFor();
+    await go('Portugal');
+    await days('12/01/2026', '12/20/2026');
+    await save.click();
+    await trip.getByText('That trip is over.').waitFor();
+    await days('12/24/2026', '12/26/2026');
+    await save.click();
+    await trip.waitFor({ state: 'detached' });
+    const words = async () => (await row.innerText()).replace(/\s+/g, ' ');
+    expect(
+      'other countries are off, so it opens these',
+      (await words()).includes('Traveling: Portugal') &&
+        (await words()).includes(
+          'Dec 24 to Dec 26. The card works there on those days, though other countries are off.'
+        ),
+      await words()
+    );
+    await page.getByText('In another country', { exact: true }).click();
+    expect(
+      'with them on it changes nothing, and says so',
+      await settles(async () => (await words()).includes('needs no notice')),
+      await words()
+    );
+    await page.getByText('Freeze the card').click();
+    expect(
+      'and a frozen card works nowhere',
+      await settles(async () => (await words()).includes("won't work there")),
+      await words()
+    );
+    await page.getByText('Freeze the card').click();
+    await settles(async () => !(await account(page)).frozen);
+    // The dialog opens on what's saved, to change it.
+    await travel.click();
+    expect(
+      'the saved trip is there to change',
+      (await trip.getByLabel('Start date').inputValue()) === '12/24/2026' &&
+        (await trip.getByLabel('End date').inputValue()) === '12/26/2026' &&
+        (await trip.getByText('Portugal').first().isVisible())
+    );
+    // Typed, with no Enter after it.
+    await trip.getByRole('combobox').first().fill('Morocco');
+    await save.click();
+    await trip.waitFor({ state: 'detached' });
+    const { travel: kept } = await account(page);
+    expect(
+      'and saving changes that one',
+      JSON.stringify(kept) ===
+        JSON.stringify({
+          countries: ['Portugal', 'Morocco'],
+          from: '2026-12-24',
+          to: '2026-12-26',
+        }),
+      kept
+    );
+    // Two minutes over the last midnight, with no reload.
+    await page.context().clock.setFixedTime(new Date('2026-12-26T23:59:00Z'));
+    await page.waitForTimeout(11_000);
+    expect('it lasts through its last day', await row.isVisible());
+    await page.context().clock.setFixedTime(new Date('2026-12-27T00:01:00Z'));
+    await row.waitFor({ state: 'detached', timeout: 20_000 });
+    expect('and is gone after it, on a page left open', true);
+    await page.context().close();
+  },
+
+  // The twelfth country is the last, and the field says why.
+  async 'a-trip-takes-twelve-countries'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    await page.getByRole('button', { name: 'Travel', exact: true }).click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    const where = trip.getByRole('combobox').first();
+    const why = "That's 12 countries, the most a notice takes.";
+    const add = async at => {
+      await where.fill(`Place ${at}`);
+      await where.press('Enter');
+    };
+    for (let at = 1; at < 12; at++) await add(at);
+    expect(
+      'eleven leave room for one more',
+      (await trip.getByText(why).count()) === 0
+    );
+    // Said once, and then gone from the page.
+    const aloud = trip
+      .getByRole('status')
+      .filter({ hasText: why })
+      .first()
+      .waitFor({ state: 'attached', timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
+    await add(12);
+    const line = trip.locator('.help').filter({ hasText: why });
+    await line.waitFor();
+    expect(
+      'at twelve it says why it takes no more, aloud too',
+      (await aloud) &&
+        (await where.getAttribute('aria-describedby'))?.includes(
+          (await line.getAttribute('id')) ?? 'none'
+        ),
+      await where.getAttribute('aria-describedby')
+    );
+    await where.press('Backspace');
+    expect(
+      'and with one gone it takes another',
+      await settles(async () => (await line.count()) === 0)
+    );
+    await page.close();
+  },
+
+  async 'a-trip-can-be-taken-back'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await page.evaluate(async () => {
+      const next = `${new Date().getFullYear() + 2}`;
+      await fetch('/api/exchange/card/travel', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          countries: ['Iceland'],
+          from: `${next}-12-09`,
+          to: `${next}-12-20`,
+        }),
+      });
+    });
+    await open(page, app, '/app/card');
+    const row = page.getByRole('status').filter({ hasText: 'Traveling' });
+    const year = new Date().getFullYear() + 1;
+    await row.waitFor();
+    const text = (await row.innerText()).replace(/\s+/g, ' ');
+    expect(
+      'a trip most of a year off or more says its year',
+      text.includes(`Dec 9, ${year + 1} to Dec 20, ${year + 1}.`),
+      text
+    );
+    await page.getByRole('button', { name: 'Travel', exact: true }).click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    await trip.getByRole('button', { name: 'Remove the notice' }).click();
+    await trip.waitFor({ state: 'detached' });
+    expect(
+      'removing it takes it off the page and the card',
+      !(await row.isVisible()) && !(await account(page)).travel
+    );
+    const refused = await page.evaluate(async () => {
+      const statuses = [];
+      for (const notice of [
+        { countries: [], from: '2099-01-09', to: '2099-01-20' },
+        {
+          countries: Array.from({ length: 13 }, (_, at) => `Place ${at}`),
+          from: '2099-01-09',
+          to: '2099-01-20',
+        },
+        { countries: ['I'.repeat(41)], from: '2099-01-09', to: '2099-01-20' },
+        { countries: 'Iceland', from: '2099-01-09', to: '2099-01-20' },
+        { countries: ['Iceland'], from: '2099-02-30', to: '2099-03-01' },
+        { countries: ['Iceland'], from: '01/09/2099', to: '01/20/2099' },
+        { countries: ['Iceland'], from: '2099-01-20', to: '2099-01-09' },
+        { countries: ['Iceland'], from: '2020-01-09', to: '2020-01-20' },
+      ])
+        statuses.push(
+          (
+            await fetch('/api/exchange/card/travel', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(notice),
+            })
+          ).status
+        );
+      return statuses;
+    });
+    expect(
+      'and the mock refuses a trip that makes no sense',
+      refused.every(status => status === 400),
+      refused
+    );
+    await page.close();
+  },
+
+  // The number shows after a fresh check, for a minute, and leaves the page
+  // with its dialog.
+  async 'the-virtual-number-shows-for-a-minute'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const NUMBER = '0000 0000 0000 0900';
+    const show = page.getByRole('button', { name: 'Show the virtual card' });
+    const dialog = page.getByRole('dialog', { name: 'The virtual card' });
+    const isGone = async () => !(await page.content()).includes(NUMBER);
+    await show.click();
+    await page.getByLabel('Your password').waitFor();
+    expect('no number before the check', await isGone());
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Cancel' })
+      .click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await show.click();
+    await confirm(page);
+    await dialog.getByText(NUMBER).first().waitFor();
+    const names = await dialog
+      .getByRole('button', { name: /^Copy/ })
+      .evaluateAll(all => all.map(one => one.getAttribute('aria-label')));
+    expect(
+      'each part has a copy button of its own name',
+      names.join() ===
+        'Copy the card number,Copy the expiry date,Copy the security code',
+      names
+    );
+    await dialog.getByRole('button', { name: 'Copy the card number' }).click();
+    expect(
+      'a copy is said aloud',
+      await settles(
+        async () =>
+          (await dialog
+            .getByRole('status')
+            .filter({ hasText: /cop(y|ied)/i })
+            .count()) > 0
+      )
+    );
+    expect(
+      'and the seconds are not',
+      await dialog
+        .getByText(/^Hides in 0:\d\d$/)
+        .evaluate(
+          node =>
+            node.getAttribute('role') === 'timer' &&
+            !node.closest(
+              '[aria-live="polite"], [aria-live="assertive"], [role="status"], [role="alert"]'
+            )
+        )
+    );
+    await dialog.getByRole('button', { name: 'Hide now' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    expect('hiding it takes the number off the page', await isGone());
+    // The check still holds, so the number comes at once.
+    await show.click();
+    await dialog.waitFor();
+    // The clock goes on while the timer is held back, as with a laptop asleep.
+    const later = seconds =>
+      page.evaluate(by => {
+        const real = Date.now;
+        Date.now = () => real() + by * 1000;
+      }, seconds);
+    await later(-3600);
+    await dialog.getByText(/^Hides in 0:5[0-8]$/).waitFor();
+    expect('a clock set back gives it no longer', true);
+    await later(3640);
+    await dialog.getByText(/^Hides in 0:[01]\d$/).waitFor();
+    expect('it counts down with the number up', !(await isGone()));
+    await later(30);
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange'))
+    );
+    await dialog.waitFor({ state: 'detached' });
+    expect('then hides itself, number and all', await isGone());
+    await page.close();
+  },
+
+  // Back to the coin before, with the check still asking about this one.
+  async 'another-coin-asks-from-the-start'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/app/withdraw?coin=SRRL');
+    await page
+      .getByRole('link', { name: 'Withdraw', exact: true })
+      .first()
+      .click();
+    await page.waitForURL(/\/app\/withdraw$/);
+    // The first coin on the list, once the page has moved to it.
+    await page.getByText(/^Free .* BMTH/).waitFor();
+    const check = page.getByRole('button', { name: 'Check it over' });
+    const dialog = page.getByRole('dialog');
+    await amount(page).fill('0.01');
+    await check.click();
+    await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByLabel('Your password').waitFor();
+    await page.goBack();
+    await page.waitForURL(/coin=SRRL$/);
+    await page.getByText(/^Free .* SRRL/).waitFor();
+    await dialog.waitFor({ state: 'detached' });
+    await amount(page).fill('7');
+    await check.click();
+    await dialog.waitFor();
+    expect(
+      'it reads the new one back, and sends nothing yet',
+      (await dialog.innerText()).includes('Send 7 SRRL?') &&
+        JSON.stringify(await account(page)) === JSON.stringify(before),
+      await dialog.innerText()
+    );
+    await page.close();
+  },
+
+  // An order that fills loads the page again, under whatever is open on it.
+  async 'a-dialog-outlasts-an-order-that-fills'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    // Bid over the price there is, so it fills as soon as the page knows of it.
+    const bid = async () => {
+      const { id } = await page.evaluate(async () => {
+        const sent = await fetch('/api/exchange/orders', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            symbol: 'BMTH',
+            side: 'buy',
+            type: 'Limit',
+            amount: 0.01,
+            price: 900,
+            market: 1000,
+          }),
+        });
+        return (await sent.json()).order;
+      });
+      return id;
+    };
+    const filled = async id => {
+      const isFilled = await settles(
+        async () =>
+          (await account(page)).orders.find(order => order.id === id)
+            ?.status === 'filled'
+      );
+      // Time for the page to load again after it.
+      await page.waitForTimeout(1500);
+      return isFilled;
+    };
+    const password = page.getByLabel('Your password');
+    const number = page.getByRole('dialog', { name: 'The virtual card' });
+    await open(page, app, '/app/withdraw');
+    await amount(page).fill('100');
+    await page.getByRole('button', { name: 'Check it over' }).click();
+    let id = await bid();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Send it' })
+      .click();
+    await password.fill('half a pass');
+    expect(
+      'a withdrawal goes on asking who it is',
+      (await filled(id)) &&
+        (await password.count()) === 1 &&
+        (await password.inputValue()) === 'half a pass'
+    );
+    await open(page, app, '/app/card');
+    id = await bid();
+    await page.getByRole('button', { name: 'Show the virtual card' }).click();
+    await password.fill('half a pass');
+    expect(
+      'the check stays, with what was typed',
+      (await filled(id)) &&
+        (await password.count()) === 1 &&
+        (await password.inputValue()) === 'half a pass'
+    );
+    id = await bid();
+    await confirm(page);
+    await number.waitFor();
+    expect(
+      'and so does the number',
+      (await filled(id)) && (await number.count()) === 1
     );
     await page.close();
   },

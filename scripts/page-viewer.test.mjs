@@ -4,12 +4,18 @@
  * parameter, listed at each of the template's pages that fits it (#2770),
  * the page open now, and the warning about a route the viewer can't list,
  * which fails the gallery's captures of the template
- * (consoleProblem in lib/template-shots.mjs). The viewer is TypeScript, which
+ * (consoleProblem in lib/template-shots.mjs); and which hosts show "Built
+ * with bestax" on the page (src/credit.ts). The viewer is TypeScript, which
  * Vitest strips as it loads it; skill-examples-typecheck.test.mjs checks its
  * types in every project that holds it.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
+import {
+  CREDIT,
+  onLiveDemo,
+  REPOSITORY,
+} from '../templates/_blocks/page-viewer/src/credit.ts';
 import { page } from '../templates/_blocks/page-viewer/src/handle.ts';
 import {
   currentRouterPage,
@@ -18,6 +24,7 @@ import {
   unlistedRoutes,
   unlistedWarning,
 } from '../templates/_blocks/page-viewer/src/pages.ts';
+import { demoUrl, emptyDemoIndex } from './lib/template-demos.mjs';
 import { PAGE_VIEWER_UNLISTED, consoleProblem } from './lib/template-shots.mjs';
 
 const Customer = () => null;
@@ -302,5 +309,35 @@ describe('a route the viewer cannot list', () => {
 
   it("starts as the captures look for, which mirror the viewer's", () => {
     assert.equal(UNLISTED_WARNING, PAGE_VIEWER_UNLISTED);
+  });
+});
+
+describe('"Built with bestax" on the page', () => {
+  it('shows on a live demo, wherever the gallery links to one', () => {
+    const index = { ...emptyDemoIndex(), templates: { one: {} } };
+    assert.ok(onLiveDemo(new URL(demoUrl(index, 'one')).hostname));
+    // The demos' address under bestax.io (#3178), and the one they had before,
+    // which links shared since still open.
+    assert.ok(onLiveDemo('one.templates.bestax.io'));
+    assert.ok(onLiveDemo('one.bestax-demos.pages.dev'));
+  });
+
+  it("stays off a copy of the project, on its owner's machine or site", () => {
+    for (const host of [
+      'localhost',
+      'example.com',
+      'bestax.io',
+      'one.pages.dev',
+      'my-bestax-demos.pages.dev',
+      'templates.bestax.io.example.com',
+      'one--5173--abc.local-credentialless.webcontainer.io',
+    ]) {
+      assert.equal(onLiveDemo(host), false, host);
+    }
+  });
+
+  it('names bestax and its repository', () => {
+    assert.equal(CREDIT, 'Built with bestax');
+    assert.equal(REPOSITORY, 'https://github.com/allxsmith/bestax');
   });
 });

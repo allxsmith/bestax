@@ -636,7 +636,7 @@
           "name": "unselectableTimes",
           "type": "(d: Date) => boolean",
           "default": null,
-          "description": "Predicate returning `true` for times that should be skipped. Blocked times are also rejected during manual typing.",
+          "description": "Predicate returning `true` for times that should be skipped. Blocked times are also rejected during manual typing. The wheels ask it about each time on the value's date, or on today's with no value.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1382,7 +1382,7 @@
           "name": "unselectableTimes",
           "type": "(d: Date) => boolean",
           "default": null,
-          "description": "Predicate returning `true` for times that should be skipped. Blocked times are also rejected during manual typing.",
+          "description": "Predicate returning `true` for times that should be skipped. Blocked times are also rejected during manual typing. The wheels ask it about each time on the value's date, or on today's with no value.",
           "required": false,
           "inherited": false,
           "deprecated": false

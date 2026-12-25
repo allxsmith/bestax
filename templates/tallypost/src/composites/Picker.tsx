@@ -17,6 +17,7 @@ import { PEOPLE, TODAY, type Label } from '../data/seed';
 import { addMinutes, back, clock } from '../dates';
 import { Face, howMany } from './Bits';
 import { useApp, type Question } from './useApp';
+import { useAway } from './useAway';
 import { useMail } from './useMail';
 
 const LATER: [string, string][] = [
@@ -71,6 +72,7 @@ export function Picker({
 }) {
   const { labels, openFor, personName, find, started } = useMail();
   const { act } = useApp();
+  const { awayOf, given } = useAway();
   // Still there while the dialog closes.
   const [shown, setShown] = useState(asked);
   if (asked && asked !== shown) setShown(asked);
@@ -109,10 +111,13 @@ export function Picker({
                 icon={<Face who={who} />}
                 active={one?.who === who}
                 aria-current={one?.who === who ? 'true' : undefined}
-                onClick={() => pick({ who }, `Assigned to ${personName(who)}`)}
+                onClick={() => pick({ who }, given(who))}
               >
                 {personName(who)}
                 {who === 'me' && ' (you)'}
+                {awayOf(who)?.isNow && (
+                  <Span textSize="7"> · {awayOf(who)?.words}</Span>
+                )}
                 <Span textSize="7" className="count">
                   {openFor(who)} open
                 </Span>

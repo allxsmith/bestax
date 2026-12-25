@@ -11,6 +11,8 @@ const NAV = [
   { label: 'Funds', to: '/funds' },
   { label: 'Pricing', to: '/pricing' },
   { label: 'Card', to: '/card' },
+  { label: 'Research', to: '/research', within: '/research/*' },
+  { label: 'Help', to: '/help', within: '/help/*' },
 ];
 
 /** The public frame: the demo band, the navbar, the page, and the footer. */
@@ -31,7 +33,7 @@ export function SiteLayout() {
             <Button as={Link} to="/sign-in" color="ghost">
               Sign in
             </Button>
-            <Button as={Link} to="/sign-up" color="primary">
+            <Button as={Link} to="/apply" color="primary">
               Open an account
             </Button>
           </>
@@ -50,6 +52,7 @@ export function SiteLayout() {
               { label: 'Stocks', to: '/stocks' },
               { label: 'Funds', to: '/funds' },
               { label: 'Pricing', to: '/pricing' },
+              { label: 'Research', to: '/research' },
             ],
           },
           {
@@ -64,6 +67,8 @@ export function SiteLayout() {
             items: [
               { label: 'Sign in', to: '/sign-in' },
               { label: 'Portfolio', to: '/app' },
+              { label: 'Help', to: '/help' },
+              { label: 'Agreements', to: '/agreements' },
               { label: 'Terms of service', to: '/legal/terms' },
             ],
           },

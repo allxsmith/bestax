@@ -39,6 +39,7 @@ import {
   floorMin,
   isSameDay,
   isWithin,
+  pickFrom,
   momentCount,
   setTimeOfDay,
   startOfDay,
@@ -46,8 +47,10 @@ import {
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
 import { PickerClear } from './_pickerInternals/PickerClear';
+import { useAfterClear } from './_pickerInternals/useAfterClear';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useHeldEnd } from './_pickerInternals/useHeldEnd';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useRangeCalendarPage } from './_pickerInternals/useRangeCalendarPage';
 import { useRangeField } from './_pickerInternals/useRangeField';
@@ -124,7 +127,9 @@ export interface DateTimeRangeInputBaseProps extends Omit<
    * to the other input counts as leaving it, though that isn't a blur of the
    * range. When focus leaves the range from an input, the text is put right
    * after `onBlur` has run, so the input still holds the typed text in a blur
-   * handler. Go by the `value` you hold there.
+   * handler. Go by the `value` you hold there. The calendar turns to an end
+   * of the range you set later, or once the user has left the calendar if
+   * they're in it then.
    */
   value?: DateTimeRangeValue | undefined;
   /**
@@ -514,12 +519,32 @@ export const DateTimeRangeInputBase = forwardRef<
     onFocusCapture,
   });
 
+  // The turns below and the presses of the footer's Reset, which the calendar
+  // counts.
+  const [turns, countTurn] = useReducer((count: number) => count + 1, 0);
+  // The calendar turns to a date the user didn't pick or type, as typing one
+  // turns it: a start as the first month on show, and an end as the last.
+  const { noteOwn, noteStart, noteReset } = useFollowValue({
+    dates: range,
+    isRange: true,
+    inline,
+    open,
+    containerRef,
+    turnTo: (date, place) => {
+      const shown = clampDate(date, lowerBound, max);
+      setFocusedDate(shown);
+      showTypedDay(shown, place === 0 ? 'first' : 'last');
+      countTurn();
+    },
+  });
+
   const commitRange = useCallback(
     (next: DateTimeRangeValue) => {
+      noteOwn(next);
       setOwnRange(next);
       onChange?.(next);
     },
-    [setOwnRange, onChange]
+    [setOwnRange, onChange, noteOwn]
   );
 
   const constraints = useMemo(
@@ -578,17 +603,25 @@ export const DateTimeRangeInputBase = forwardRef<
   // focused day and the months it shows, which the user may have turned to
   // another page. A typed or natively picked end can land on any day, so
   // those bring the calendar to it.
+  // A typed start refused as a whole comes back with the end from before it,
+  // `endBefore`, where a part typed on the way cleared that.
   const setStartTo = useCallback(
-    (next: Date | null) => commitRange([next, endFor(next)]),
-    [endFor, commitRange]
+    (next: Date | null, endBefore: Date | null = null) => {
+      const before = endBefore && isStillAllowed(endBefore) ? endBefore : null;
+      const left = endFor(next) ?? before;
+      commitRange([next, left]);
+      return left;
+    },
+    [endFor, isStillAllowed, commitRange]
   );
   const commitStart = useCallback(
-    (next: Date | null) => {
-      setStartTo(next);
+    (next: Date | null, endBefore?: Date | null) => {
+      const left = setStartTo(next, endBefore);
       if (next) {
         setFocusedDate(next);
         showTypedDay(next, 'first');
       }
+      return left;
     },
     [setStartTo, showTypedDay]
   );
@@ -653,26 +686,24 @@ export const DateTimeRangeInputBase = forwardRef<
     ]
   );
 
-  // The wheels set one end's time. An empty start begins on the focused day
-  // and an empty end on the start's day, or the focused one with no start,
-  // at the whole minute or second the wheels show.
+  // The day a turn of each end's wheels lands on, which they ask
+  // `unselectableTimes` about: the end's own. An empty start begins on the
+  // focused day and an empty end on the start's day, or the focused one with
+  // no start, at the whole minute or second the wheels show.
+  const startWheelDay = useMemo(
+    () => start ?? setTimeOfDay(focusedDate, { seconds: 0, milliseconds: 0 }),
+    [start, focusedDate]
+  );
+  const endWheelDay = useMemo(
+    () =>
+      end ??
+      setTimeOfDay(start ?? focusedDate, { seconds: 0, milliseconds: 0 }),
+    [end, start, focusedDate]
+  );
+  // The wheels set one end's time.
   const turnWheels = useCallback(
-    (
-      current: Date | null,
-      base: Date,
-      commit: (d: Date) => void,
-      parts: TimeWheelsValue
-    ) => {
-      // The wheels start nothing while read-only or disabled. This catches a
-      // drag or a fling already under way when either turns on.
-      if (readOnly || disabled) return;
-      const next = current
-        ? setTimeOfDay(current, parts)
-        : setTimeOfDay(base, {
-            ...parts,
-            seconds: parts.seconds ?? 0,
-            milliseconds: 0,
-          });
+    (day: Date, commit: (d: Date) => void, parts: TimeWheelsValue) => {
+      const next = setTimeOfDay(day, parts);
       // An empty end begins on the focused day, which may be one the caller
       // disabled. The wheels pick a time and never a day nothing else could.
       // The wheels skip a time `unselectableTimes` blocks themselves. This
@@ -680,45 +711,27 @@ export const DateTimeRangeInputBase = forwardRef<
       if (!isWithin(next, lowerBound, max) || isBlockedMoment(next)) return;
       commit(next);
     },
-    [readOnly, disabled, lowerBound, max, isBlockedMoment]
+    [lowerBound, max, isBlockedMoment]
   );
   const handleStartWheels = useCallback(
-    (parts: TimeWheelsValue) =>
-      turnWheels(start, focusedDate, setStartTo, parts),
-    [turnWheels, start, focusedDate, setStartTo]
+    (parts: TimeWheelsValue) => turnWheels(startWheelDay, setStartTo, parts),
+    [turnWheels, startWheelDay, setStartTo]
   );
   const handleEndWheels = useCallback(
-    (parts: TimeWheelsValue) =>
-      turnWheels(end, start ?? focusedDate, setEndTo, parts),
-    [turnWheels, end, start, focusedDate, setEndTo]
+    (parts: TimeWheelsValue) => turnWheels(endWheelDay, setEndTo, parts),
+    [turnWheels, endWheelDay, setEndTo]
   );
-  // The end's wheels skip the times that would put it before the start,
-  // which only a time on the start's own day can. They ask about a time on
-  // today's date, so it is read on the end's day, the start's for an empty
-  // end.
+  // The end's wheels skip the times that would put it before the start too,
+  // which only a time on the start's own day can.
   const endRest = end ?? start;
   const endWheelBlocked = useMemo(() => {
-    const ordered =
-      start && endRest && isSameDay(start, endRest)
-        ? (probe: Date) =>
-            momentCount(setTimeOfDay(endRest, timeOf(probe)), enableSeconds) <
-            momentCount(start, enableSeconds)
-        : undefined;
-    if (!unselectableTimes) return ordered;
-    // `unselectableTimes` is asked on the day a turn lands on too, which is
-    // the answer the commit above goes by.
-    const endDay = endRest ?? focusedDate;
-    const blocked = (probe: Date) =>
-      unselectableTimes(setTimeOfDay(endDay, timeOf(probe)));
-    if (!ordered) return blocked;
-    return (probe: Date) => blocked(probe) || ordered(probe);
-  }, [start, endRest, focusedDate, enableSeconds, unselectableTimes]);
-  const startWheelBlocked = useMemo(() => {
-    if (!unselectableTimes) return undefined;
-    const startDay = start ?? focusedDate;
-    return (probe: Date) =>
-      unselectableTimes(setTimeOfDay(startDay, timeOf(probe)));
-  }, [start, focusedDate, unselectableTimes]);
+    if (!start || !endRest || !isSameDay(start, endRest)) {
+      return unselectableTimes;
+    }
+    return (d: Date) =>
+      !!unselectableTimes?.(d) ||
+      momentCount(d, enableSeconds) < momentCount(start, enableSeconds);
+  }, [start, endRest, enableSeconds, unselectableTimes]);
 
   const tryParse = useCallback(
     (s: string): Date | null => {
@@ -774,6 +787,8 @@ export const DateTimeRangeInputBase = forwardRef<
     ...shared,
     value: start,
     commitValue: commitStart,
+    otherEnd: end,
+    closesRange,
     text: startText,
     setText: setStartText,
     makeBaseDate: makeStartBase,
@@ -801,12 +816,6 @@ export const DateTimeRangeInputBase = forwardRef<
     onFocus: noteEndFocus,
   });
 
-  // The presses of the footer's Reset, which the calendar counts.
-  const [footerResets, countFooterReset] = useReducer(
-    (count: number) => count + 1,
-    0
-  );
-
   // A reset of the form puts the range back to `defaultValue` and drops what
   // wasn't committed: typed text, an end held for a start on its way back, and
   // a start picked in the calendar with no end yet, which a calendar started
@@ -828,13 +837,23 @@ export const DateTimeRangeInputBase = forwardRef<
         !Object.is(back[1]?.getTime(), end?.getTime())
       ) {
         commitRange(back);
+        noteReset(back);
       }
     },
     { form }
   );
 
-  const handleClear = () =>
+  // The wheels put a time on the focused day, so an emptied picker goes back
+  // to today's, as an empty one starts.
+  const noteClear = useAfterClear(!start && !end, () =>
+    setFocusedDate(clampDate(new Date(), lowerBound, max))
+  );
+  const handleClear = () => {
+    noteClear();
+    // The owner may turn the clear down, and the start can then step back.
+    forgetHeldEnd();
     discardEnd(() => clearWith(() => commitRange([null, null])));
+  };
 
   const combinedRef = useMergedRef(startRef, ref);
 
@@ -916,9 +935,10 @@ export const DateTimeRangeInputBase = forwardRef<
         // An empty value is the end cleared. The input gives nothing else
         // that doesn't read as a date and time.
         const parsed = fromIsoDateTime(e.target.value);
-        if (!parsed) commit(null);
-        else if (isWithin(parsed, lowerBound, max) && !isBlocked(parsed)) {
-          commit(parsed);
+        const next = parsed && pickFrom(lowerBound, parsed, enableSeconds);
+        if (!next) commit(null);
+        else if (isWithin(next, lowerBound, max) && !isBlocked(next)) {
+          commit(next);
         }
       };
     const minIso = min ? isoMoment(lowerBound) : undefined;
@@ -1027,9 +1047,11 @@ export const DateTimeRangeInputBase = forwardRef<
             // DateRangeInput.
             range={range}
             onRangeSelect={handleRangeSelect}
+            onRangeStart={noteStart}
             allowDisabledInRange={allowDisabledInRange}
             focusedDate={focusedDate}
             onFocusedDateChange={setFocusedDate}
+            outsidePicks={turns}
             min={min}
             max={max}
             shouldDisableDate={shouldDisableDate}
@@ -1047,7 +1069,6 @@ export const DateTimeRangeInputBase = forwardRef<
             size={size}
             id={`${popoverId}-cal`}
             autoFocusCell={open}
-            outsidePicks={footerResets}
             labels={labels}
             disabled={disabled}
             readOnly={readOnly}
@@ -1085,8 +1106,9 @@ export const DateTimeRangeInputBase = forwardRef<
                 incrementMinutes={incrementMinutes}
                 incrementSeconds={incrementSeconds}
                 unselectableTimes={
-                  timeOpen === 'start' ? startWheelBlocked : endWheelBlocked
+                  timeOpen === 'start' ? unselectableTimes : endWheelBlocked
                 }
+                day={timeOpen === 'start' ? startWheelDay : endWheelDay}
                 color={color}
                 size={size}
                 disabled={disabled || readOnly}
@@ -1114,7 +1136,7 @@ export const DateTimeRangeInputBase = forwardRef<
               onClick={() => {
                 // It takes back a start still waiting for its end in the
                 // calendar too, and an end held for the start.
-                countFooterReset();
+                countTurn();
                 forgetHeldEnd();
                 commitRange(rangeAtOpenRef.current);
               }}

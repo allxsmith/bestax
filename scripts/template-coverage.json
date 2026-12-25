@@ -49,6 +49,7 @@
   "DateInput",
   "DateRangeInput",
   "DateTimeInput",
+  "DateTimeRangeInput",
   "Delete",
   "DescriptionList",
   "Dialog",

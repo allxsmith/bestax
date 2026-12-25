@@ -4,15 +4,23 @@
 // demo's clock runs in the page, so here the page says what the price is.
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
+import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
+import { currentSession } from '../blocks/auth-kit/mocks/http.ts';
+import { readNotice, type TravelNotice } from '../blocks/card-dialogs/notice';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
+  KINDS,
+  MOST,
+  VIRTUAL,
   buyingPower,
   dated,
   freeShares,
   isReached,
+  openedState,
   rewards,
   seedState,
+  type CardState,
   type KeptState,
   type Trade,
   type Transfer,
@@ -28,7 +36,7 @@ import type { CardData, OrderRequest, WaitRequest } from '../api';
 // The key changes with what's kept: an account an older build saved, whose
 // trades had the days of an invented year, starts over on real ones.
 const store = () =>
-  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-4', seedState);
+  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-6', seedState);
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -358,13 +366,18 @@ export const brokerHandlers = [
     });
   }),
 
-  http.post('/api/broker/transfers', async ({ request }) => {
+  http.post('/api/broker/transfers', async ({ request, cookies }) => {
     const asked = await body<Transfer>(request);
     const amount = positive(asked.amount) ? round(asked.amount, 100) : 0;
     if (!amount) return fail(400, 'Give an amount over zero.');
     const way = asked.way === 'out' ? 'out' : 'in';
     if (way === 'in' && amount > 10000) {
       return fail(400, 'The most that moves in at once is $10,000.00.');
+    }
+    // Money leaves only once the session has confirmed who it is.
+    if (way === 'out') {
+      const asking = await requireFreshCheck(cookies);
+      if ('refused' in asking) return asking.refused;
     }
     return change(data => {
       const next = moved(data, { way, amount });
@@ -394,8 +407,40 @@ export const brokerHandlers = [
   ),
 
   http.get('/api/broker/tax', async () => {
-    const { trades, since } = await readAccount();
-    return json({ years: taxYears(trades, since) });
+    const { trades, since, hasPast } = await readAccount();
+    return json({ years: taxYears(trades, since, hasPast) });
+  }),
+
+  // Before there's a sign-in, as the site opens it. It replaces the account
+  // kept here, so not for somebody signed in to one.
+  http.post('/api/broker/open', async ({ request, cookies }) => {
+    if (await currentSession(cookies)) {
+      return fail(
+        409,
+        'You have an account already. Sign out to open another.'
+      );
+    }
+    const asked = await body<{
+      plan: string;
+      deposit: number;
+      rewardsBuy: string;
+    }>(request);
+    const plan = planOf(asked.plan);
+    const stock = stockOf(asked.rewardsBuy);
+    const { deposit } = asked;
+    if (!plan) return fail(400, "That isn't one of the plans.");
+    if (!stock) return fail(400, "That isn't listed here.");
+    if (deposit !== 0 && !(positive(deposit) && deposit <= 10000)) {
+      return fail(400, 'A first deposit is up to $10,000.00, or nothing.');
+    }
+    return change(() => ({
+      data: openedState({
+        plan: plan.id,
+        deposit: round(deposit, 100),
+        rewardsBuy: stock.symbol,
+      }),
+      made: ok,
+    }));
   }),
 
   http.post('/api/broker/plan', async ({ request }) => {
@@ -416,11 +461,12 @@ export const brokerHandlers = [
   }),
 
   http.get('/api/broker/card', async () => {
+    const state = await readAccount();
     const data: CardData = {
-      state: await readAccount(),
+      state,
       rate: CARD.rate,
-      spent: CARD.spent,
-      rewards: rewards(),
+      spent: state.hasPast ? CARD.spent : 0,
+      rewards: state.hasPast ? rewards() : [],
     };
     return json(data);
   }),
@@ -430,6 +476,84 @@ export const brokerHandlers = [
     await store().update(data => ({ ...data, frozen: frozen === true }));
     return json({ ok: true });
   }),
+
+  http.post('/api/broker/card/limits', async ({ request }) => {
+    const { monthly, perPurchase, blocked } =
+      await body<CardState['limits']>(request);
+    const isLimit = (value: unknown, least: number): value is number =>
+      Number.isInteger(value) &&
+      Number(value) >= least &&
+      Number(value) <= MOST;
+    if (!isLimit(monthly, 200) || !isLimit(perPurchase, 50)) {
+      return fail(
+        400,
+        `Give whole dollars: 200 to ${MOST} a month, and 50 to ${MOST} a purchase.`
+      );
+    }
+    if (perPurchase > monthly) {
+      return fail(400, "A purchase can't be more than the month's limit.");
+    }
+    if (!Array.isArray(blocked)) {
+      return fail(400, 'Say which kinds of purchase to turn down.');
+    }
+    const ids = KINDS.map(({ id }) => id).filter(id => blocked.includes(id));
+    return change(data => ({
+      data: {
+        ...data,
+        card: { ...data.card, limits: { monthly, perPurchase, blocked: ids } },
+      },
+      made: ok,
+    }));
+  }),
+
+  http.post('/api/broker/card/replace', async ({ request }) => {
+    const { reason = '' } = await body<{ reason: string }>(request);
+    if (!['lost', 'stolen', 'damaged'].includes(reason)) {
+      return fail(400, 'Say what happened to the card.');
+    }
+    return change(data => {
+      // A damaged card keeps its number. A lost or stolen one's stops, so
+      // nothing is left to keep frozen.
+      const isKept = reason === 'damaged';
+      const last4 = isKept
+        ? data.card.last4
+        : String((Number(data.card.last4) + 4) % 10000).padStart(4, '0');
+      return {
+        data: {
+          ...data,
+          frozen: isKept && data.frozen,
+          card: {
+            ...data.card,
+            last4,
+            replacement: { last4, date: todaysDate() },
+          },
+        },
+        made: ok,
+      };
+    });
+  }),
+
+  // The number goes only to a visitor who has just said who they are.
+  http.post('/api/broker/card/number', async ({ cookies }) => {
+    const asking = await requireFreshCheck(cookies);
+    return 'refused' in asking ? asking.refused : json(VIRTUAL);
+  }),
+
+  http.post('/api/broker/card/travel', async ({ request }) => {
+    const travel = readNotice(await body<TravelNotice>(request));
+    if (typeof travel === 'string') return fail(400, travel);
+    return change(data => ({
+      data: { ...data, card: { ...data.card, travel } },
+      made: ok,
+    }));
+  }),
+
+  http.post('/api/broker/card/travel/remove', async () =>
+    change(data => ({
+      data: { ...data, card: { ...data.card, travel: undefined } },
+      made: ok,
+    }))
+  ),
 
   http.post('/api/broker/card/rewards', async ({ request }) => {
     const stock = stockOf((await body<{ symbol: string }>(request)).symbol);

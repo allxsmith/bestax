@@ -23,6 +23,7 @@ import {
 import { useSession } from '../blocks/auth-kit';
 import { useColorMode, type ColorMode } from '../blocks/color-scheme';
 import { saveFile } from '../blocks/file-save';
+import { useScrollPlace } from '../blocks/scroll-memory';
 import { ENDPOINT, MODELS, WORKSPACE } from '../chat/seed.ts';
 import { useChats } from '../chat/store.tsx';
 import { useSettings, type Settings as SettingsShape } from '../settings.tsx';
@@ -125,12 +126,14 @@ export function Settings() {
   const store = useChats();
   const session = useSession();
   const [sure, setSure] = useState(false);
+  const place = useScrollPlace();
   const toggle =
     (key: keyof SettingsShape) => (event: { target: { checked: boolean } }) =>
       set({ [key]: event.target.checked });
 
   return (
     <ScrollArea
+      ref={place}
       orientation="vertical"
       flexGrow="1"
       aria-label="Settings"

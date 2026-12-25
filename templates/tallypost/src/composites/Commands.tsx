@@ -6,12 +6,14 @@ import { useColorMode } from '../blocks/color-scheme';
 import { BOXES, labelBox } from '../boxes';
 import { PEOPLE } from '../data/seed';
 import { useApp } from './useApp';
+import { useAway } from './useAway';
 import { useKept } from './useKept';
 import { useMail } from './useMail';
 
 export function Commands({ onShortcuts }: { onShortcuts: () => void }) {
   const { conversations, labels, find, personName } = useMail();
   const { act, ask, write } = useApp();
+  const { awayOf, given } = useAway();
   const navigate = useNavigate();
   const kept = useKept();
   const { pathname } = useLocation();
@@ -46,8 +48,8 @@ export function Commands({ onShortcuts }: { onShortcuts: () => void }) {
             id: `assign-${who}`,
             label: `Assign to ${personName(who)}`,
             icon: <Icon name="user-plus" />,
-            onSelect: () =>
-              void act([open.id], { who }, `Assigned to ${personName(who)}`),
+            hint: awayOf(who)?.isNow ? awayOf(who)?.words : undefined,
+            onSelect: () => void act([open.id], { who }, given(who)),
           })),
           {
             id: 'label',

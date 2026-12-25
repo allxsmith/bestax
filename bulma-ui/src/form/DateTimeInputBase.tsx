@@ -48,8 +48,10 @@ import {
 } from './_pickerInternals/PickerPresets';
 import { TimeWheels } from './_pickerInternals/TimeWheels';
 import { PickerClear } from './_pickerInternals/PickerClear';
+import { useAfterClear } from './_pickerInternals/useAfterClear';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
   hasOwnDayNames,
@@ -111,12 +113,13 @@ export interface DateTimeInputBaseProps
     >,
     Omit<BulmaClassesProps, 'color'> {
   /**
-   * Controlled selected date-time. A typed change
-   * you turn down, by leaving `value` as it was, stays on show while the user
-   * is in the field, and the field shows `value` again once they leave it.
-   * That happens after `onBlur` has run, so in a blur handler
-   * `event.target.value` is still the typed text. Go by the `value` you hold
-   * there.
+   * Controlled selected date-time. A typed change you turn down, by leaving
+   * `value` as it was, stays on show while the user is in the field, and the
+   * field shows `value` again once they leave it. That happens after `onBlur`
+   * has run, so in a blur handler `event.target.value` is still the typed
+   * text. Go by the `value` you hold there. The calendar turns to a `value`
+   * you set later, or once the user has left the calendar if they're in it
+   * then.
    */
   value?: Date | null | undefined;
   /**
@@ -325,7 +328,11 @@ export interface DateTimeInputBaseProps
   incrementMinutes?: number;
   /** Step between second-wheel values (only with `enableSeconds`). */
   incrementSeconds?: number;
-  /** Block specific times. Blocked times are also rejected during manual typing. */
+  /**
+   * Block specific times. Blocked times are also rejected during manual
+   * typing. The wheels ask it about each time on the value's day, or with no
+   * value on the day the calendar is on.
+   */
   unselectableTimes?: (d: Date) => boolean;
   /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. */
   iconLeftName?: string;
@@ -646,15 +653,29 @@ export const DateTimeInputBase = forwardRef<
     setTimeOpen(false);
   }, []);
 
+  // The calendar turns to a value the user didn't pick or type, as a preset
+  // turns it.
+  const { noteOwn, noteReset } = useFollowValue({
+    dates: [value],
+    inline,
+    open,
+    containerRef,
+    turnTo: date => {
+      setFocusedDate(clampDate(date, lowerBound, max));
+      setPresetPicks(n => n + 1);
+    },
+  });
+
   const commitValue = useCallback(
     (next: Date | null) => {
+      noteOwn([next]);
       committedTimeRef.current = next ? next.getTime() : null;
       setOwnValue(next);
       // Keep the calendar's focused cell tracking typed / parsed values.
       if (next) setFocusedDate(next);
       onChange?.(next);
     },
-    [setOwnValue, onChange]
+    [setOwnValue, onChange, noteOwn]
   );
 
   // A reset of the form puts the value back to `defaultValue` and drops text
@@ -668,6 +689,7 @@ export const DateTimeInputBase = forwardRef<
       const back = defaultValue ?? null;
       if (!Object.is(back?.getTime(), value?.getTime())) {
         commitValue(back);
+        noteReset([back]);
       }
     },
     { otherRef: inputRef, form }
@@ -696,21 +718,23 @@ export const DateTimeInputBase = forwardRef<
     [value, lowerBound, max, commitValue]
   );
 
-  // The wheels set the value's time. An empty field starts from the focused
-  // day, at the whole minute or second the wheels show.
+  // The day a turn of the wheels lands on: the value's, or with no value the
+  // focused one, at the whole minute or second the wheels show.
+  const wheelDay = useMemo(
+    () => value ?? setTimeOfDay(focusedDate, { seconds: 0, milliseconds: 0 }),
+    [value, focusedDate]
+  );
   const handleTimeChange = useCallback(
     (parts: { hours: number; minutes: number; seconds?: number }) => {
-      const next = value
-        ? setTimeOfDay(value, parts)
-        : setTimeOfDay(focusedDate, {
-            ...parts,
-            seconds: parts.seconds ?? 0,
-            milliseconds: 0,
-          });
-      if (!isWithin(next, lowerBound, max)) return;
+      const next = setTimeOfDay(wheelDay, parts);
+      // The wheels skip a blocked time themselves. This holds for a turn they
+      // let through all the same.
+      if (!isWithin(next, lowerBound, max) || unselectableTimes?.(next)) {
+        return;
+      }
       commitValue(next);
     },
-    [value, focusedDate, lowerBound, max, commitValue]
+    [wheelDay, lowerBound, max, unselectableTimes, commitValue]
   );
 
   const tryParse = useCallback(
@@ -778,7 +802,15 @@ export const DateTimeInputBase = forwardRef<
     onKeyDown,
   });
 
-  const handleClear = () => clearWith(() => commitValue(null));
+  // The wheels put a time on the focused day, so an emptied picker goes back
+  // to today's, as an empty one starts.
+  const noteClear = useAfterClear(!value, () =>
+    setFocusedDate(clampDate(new Date(), lowerBound, max))
+  );
+  const handleClear = () => {
+    noteClear();
+    clearWith(() => commitValue(null));
+  };
 
   const combinedRef = useMergedRef(inputRef, ref);
 
@@ -935,6 +967,7 @@ export const DateTimeInputBase = forwardRef<
                   incrementMinutes={incrementMinutes}
                   incrementSeconds={incrementSeconds}
                   unselectableTimes={unselectableTimes}
+                  day={wheelDay}
                   color={color}
                   size={size}
                   disabled={disabled || readOnly}

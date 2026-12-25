@@ -2,10 +2,12 @@
 // kit's client, which the mock answers in the browser (src/mocks/) until a
 // real backend does.
 import { get, post } from './blocks/auth-kit';
+import type { CardNumber, TravelNotice } from './blocks/card-dialogs';
 import type { PlanId } from './data/plans';
 import type { TaxYear } from './data/tax';
 import type {
   BrokerState,
+  CardState,
   Holding,
   Reward,
   Side,
@@ -73,9 +75,22 @@ export const brokerApi = {
     post<{ ok: true }>('/api/broker/transfers/monthly', monthly),
   stopMonthly: () => post<{ ok: true }>('/api/broker/transfers/stop'),
   tax: () => get<{ years: TaxYear[] }>('/api/broker/tax'),
+  /** Opens a new account, which takes the place of the one the demo has. */
+  open: (account: { plan: PlanId; deposit: number; rewardsBuy: string }) =>
+    post<{ ok: true }>('/api/broker/open', account),
   setPlan: (plan: PlanId) => post<{ ok: true }>('/api/broker/plan', { plan }),
   freeze: (frozen: boolean) =>
     post<{ ok: true }>('/api/broker/card/freeze', { frozen }),
+  setLimits: (limits: CardState['limits']) =>
+    post<{ ok: true }>('/api/broker/card/limits', limits),
+  /** Orders a new card. A lost or stolen one's number stops at once. */
+  replaceCard: (order: { reason: 'lost' | 'stolen' | 'damaged' }) =>
+    post<{ ok: true }>('/api/broker/card/replace', order),
+  /** The virtual card's number, for a visitor who has just said who they are. */
+  reveal: () => post<CardNumber>('/api/broker/card/number'),
+  travel: (notice: TravelNotice) =>
+    post<{ ok: true }>('/api/broker/card/travel', notice),
+  stayHome: () => post<{ ok: true }>('/api/broker/card/travel/remove'),
   rewardsBuy: (symbol: string) =>
     post<{ ok: true }>('/api/broker/card/rewards', { symbol }),
   reset: () => post<{ ok: true }>('/api/demo-data/reset'),

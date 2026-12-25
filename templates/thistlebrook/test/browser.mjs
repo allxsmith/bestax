@@ -9,7 +9,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, getComputedStyle, window */
+/* global document, getComputedStyle, MutationObserver, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const PUBLIC = [
@@ -118,6 +118,34 @@ async function open(page, app, path) {
 }
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+
+/**
+ * Watches for the page to say `words`, and answers whether `where` had caught
+ * up at that moment: it holds `text`, or doesn't when `gone`.
+ */
+async function wordsAreTrue(page, words, { where, text, gone = false }) {
+  await page.evaluate(
+    ([words, where, text, gone]) => {
+      window.inStep = undefined;
+      new MutationObserver((_, watch) => {
+        const said = [...document.querySelectorAll('[role=status]')];
+        if (!said.some(node => node.textContent.includes(words))) return;
+        watch.disconnect();
+        const now = document.querySelector(where)?.textContent ?? '';
+        window.inStep = now.includes(text) !== gone;
+      }).observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    },
+    [words, where, text, gone]
+  );
+  return async () => {
+    await page.getByText(words).waitFor();
+    return page.evaluate(() => window.inStep);
+  };
+}
 
 // The account's list, and not the table of figures under its chart.
 const payments = page =>
@@ -559,6 +587,8 @@ const SCENARIOS = {
   // they were typed.
   async 'a-trip-is-typed-month-first'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -586,9 +616,82 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // The twelfth country is the last, and the field says why.
+  async 'a-trip-takes-twelve-countries'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    const where = trip.getByRole('combobox').first();
+    const why = "That's 12 countries, the most a notice takes.";
+    const add = async at => {
+      await where.fill(`Place ${at}`);
+      await where.press('Enter');
+    };
+    for (let at = 1; at < 12; at++) await add(at);
+    expect(
+      'eleven leave room for one more',
+      (await trip.getByText(why).count()) === 0
+    );
+    // Said once, and then gone from the page.
+    const aloud = trip
+      .getByRole('status')
+      .filter({ hasText: why })
+      .first()
+      .waitFor({ state: 'attached', timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
+    await add(12);
+    const line = trip.locator('.help').filter({ hasText: why });
+    await line.waitFor();
+    expect(
+      'at twelve it says why it takes no more, aloud too',
+      (await aloud) &&
+        (await where.getAttribute('aria-describedby'))?.includes(
+          (await line.getAttribute('id')) ?? 'none'
+        ),
+      await where.getAttribute('aria-describedby')
+    );
+    await where.press('Backspace');
+    expect(
+      'and with one gone it takes another',
+      await settles(async () => (await line.count()) === 0)
+    );
+    await page.close();
+  },
+
+  // A country typed, with no Enter after it, is saved with the rest.
+  async 'a-trip-takes-the-last-country-typed'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    const where = trip.getByRole('combobox').first();
+    await where.fill('Japan');
+    await where.press('Enter');
+    await where.fill('Norway');
+    await trip.getByLabel('Start date').fill('01/15/2027');
+    await trip.getByLabel('End date').fill('01/22/2027');
+    await button(trip, 'Save the notice').click();
+    expect(
+      'both are on the notice',
+      await settles(
+        async () =>
+          (await page.getByText('Traveling: Japan, Norway').count()) === 1
+      )
+    );
+    await page.close();
+  },
+
   // A day that can't be read, or a last one before the first, is named.
   async 'a-trip-names-a-day-it-refuses'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -741,6 +844,8 @@ const SCENARIOS = {
   // A phone gets the same two fields, and the narrowest shows both days whole.
   async 'a-trip-fits-a-phone'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app, 320, true);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -1268,6 +1373,141 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    const dialog = page.getByRole('dialog');
+    const confirm = async words => {
+      await button(page, "Check it's me").click();
+      const typed = dialog.getByLabel('Your password');
+      await typed.or(page.getByText(words)).first().waitFor();
+      if (!(await typed.isVisible())) return;
+      // Whether the form it came from shows again on the way out.
+      await page.evaluate(() => {
+        window.cameBack = false;
+        new MutationObserver(() => {
+          const shown = document.querySelector('[role=dialog]')?.textContent;
+          if (shown?.includes('Their account number')) window.cameBack = true;
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+      await typed.fill(password);
+      await button(page, 'Confirm with your password').click();
+    };
+
+    await open(page, app, '/app/budgets');
+    let isTrue = await wordsAreTrue(page, 'Fun has no budget now.', {
+      where: '#by-category',
+      text: 'Fun',
+      gone: true,
+    });
+    await button(page, 'Change the Fun budget').click();
+    await button(dialog, 'Remove').click();
+    expect('a budget is gone once the page says so', await isTrue());
+
+    await open(page, app, '/app/alerts');
+    isTrue = await wordsAreTrue(page, 'Every alert is read.', {
+      where: '#lately',
+      text: 'Nothing new',
+    });
+    await button(page, 'Mark all read').click();
+    expect('alerts are read once the page says so', await isTrue());
+
+    await open(page, app, '/app/move');
+    isTrue = await wordsAreTrue(page, 'Rosa Castellanos is on your list.', {
+      where: '[role=radiogroup]:has([name=payee])',
+      text: 'Rosa Castellanos',
+    });
+    await button(page, 'Someone new').click();
+    await dialog.getByLabel('Their name').fill('Rosa Castellanos');
+    await dialog
+      .getByLabel('Their account number')
+      .pressSequentially('00000014');
+    await confirm('Rosa Castellanos is on your list.');
+    expect('someone new is listed once the page says so', await isTrue());
+    expect(
+      'and the form to add them is gone for good after the check',
+      (await page.evaluate(() => window.cameBack)) === false
+    );
+
+    await open(page, app, '/app/bills');
+    isTrue = await wordsAreTrue(page, 'Bellows Cinema is on your list.', {
+      where: 'main [role=list]',
+      text: 'Bellows Cinema',
+    });
+    await button(page, 'Add a biller').click();
+    await dialog.getByLabel('Company').fill('Bellows Cinema');
+    await dialog
+      .getByLabel('Your account number with them')
+      .pressSequentially('00000022');
+    await dialog.getByLabel('This bill').fill('20.00');
+    await confirm('Bellows Cinema is on your list.');
+    expect('a biller is listed once the page says so', await isTrue());
+
+    await open(page, app, '/app/cards/autopay');
+    isTrue = await wordsAreTrue(page, 'Card added.', {
+      where: 'main form',
+      text: 'Debit card',
+    });
+    await button(page, 'Add a demo debit card').click();
+    await dialog.getByLabel('Card number').fill('0000000000000000');
+    await dialog.getByLabel(/Expir/).fill('1230');
+    await dialog.getByLabel(/code/i).fill('000');
+    await button(page, 'Add card').click();
+    expect('a card is there to pay from once the page says so', await isTrue());
+    await page.close();
+  },
+
+  // Someone just added is picked once they're listed, and never in place of
+  // who was picked, or was being looked over, while the list loaded.
+  async 'a-new-payee-takes-no-ones-place'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    await open(page, app, '/app/move');
+    // A server that takes its time.
+    await page.evaluate(() => {
+      const { fetch } = window;
+      window.fetch = async (...args) => {
+        const answer = await fetch(...args);
+        const { method } =
+          args[0] instanceof Request ? args[0] : (args[1] ?? {});
+        if (!method || method === 'GET')
+          await new Promise(done => setTimeout(done, 2000));
+        return answer;
+      };
+    });
+    const dialog = page.getByRole('dialog');
+    const payees = page.locator('[name=payee]');
+    const add = async (name, number) => {
+      await button(page, 'Someone new').click();
+      await dialog.getByLabel('Their name').fill(name);
+      await dialog.getByLabel('Their account number').pressSequentially(number);
+      await button(page, "Check it's me").click();
+    };
+    const listed = name => page.getByText(`${name} is on your list.`).waitFor();
+
+    await add('Rosa Castellanos', '00000014');
+    await dialog.getByLabel('Your password').fill(password);
+    await button(page, 'Confirm with your password').click();
+    await dialog.waitFor({ state: 'detached' });
+    await payees.nth(1).press('Space');
+    const early = await page.getByText('Rosa Castellanos').count();
+    await listed('Rosa Castellanos');
+    expect('someone can be picked before the list loads', early === 0, early);
+    expect('who was picked meanwhile stays', await payees.nth(1).isChecked());
+
+    await page.getByLabel('Amount', { exact: true }).fill('12.00');
+    await add('Bea Castellanos', '00000022');
+    await dialog.waitFor({ state: 'detached' });
+    await button(page, 'Review').click();
+    const before = await dialog.textContent();
+    await listed('Bea Castellanos');
+    const after = await dialog.textContent();
+    expect('and so does who is being looked over', before === after, [
+      before,
+      after,
+    ]);
+    await page.close();
+  },
+
   // A figure changed on one page is the same figure on the others.
   async 'the-pages-agree'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
@@ -1501,6 +1741,92 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // One rule, in each place the choice is made, and in what the mock keeps.
+  async 'the-virtual-card-goes-with-the-main-one'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    const dialog = page.getByRole('dialog');
+    const press = name =>
+      page.getByRole('button', { name, exact: true }).click();
+    const freeze = on =>
+      page.evaluate(
+        frozen =>
+          fetch('/api/bank/card/freeze', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ frozen }),
+          }),
+        on
+      );
+    const shown = () =>
+      page.evaluate(
+        async () =>
+          (
+            await (
+              await fetch('/api/bank/card/number', { method: 'POST' })
+            ).json()
+          ).number
+      );
+    const works = page.getByText('The virtual card works in the meantime.');
+    await page.getByText('Freeze it and the virtual card until').waitFor();
+    await press('Edit limits');
+    await dialog
+      .getByText(/^These limits count the card and the virtual card together\./)
+      .waitFor();
+    await press('Cancel');
+    await press('Show the virtual card');
+    await dialog.getByLabel('Your password').fill(password);
+    await press('Confirm with your password');
+    await dialog.getByText('Security code').waitFor();
+    await press('Hide now');
+    await dialog.waitFor({ state: 'detached' });
+    const number = await shown();
+    await freeze(true);
+    await open(page, app, '/app/cards');
+    await page.getByText(/declined, and so is the virtual card/).waitFor();
+    const replace = async reason => {
+      await press('Replace');
+      await dialog.getByText(reason).click();
+      const said = await dialog
+        .getByText('The virtual card has its own number, and goes on working.')
+        .count();
+      await press('Replace card');
+      await dialog.waitFor({ state: 'detached' });
+      return said;
+    };
+    await replace("It's damaged");
+    await page.getByText('A new card is on its way').first().waitFor();
+    expect(
+      'frozen, the virtual one is not said to work',
+      (await works.count()) === 0
+    );
+    expect(
+      'a lost one says what happens to it',
+      (await replace("It's lost")) === 1
+    );
+    await works.waitFor();
+    const kept = await shown();
+    expect(
+      'and the virtual one has the number it had',
+      kept.startsWith('0000 0000 0000 ') && kept === number,
+      kept
+    );
+    await page.evaluate(() =>
+      fetch('/api/bank/card/controls', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: 'online', on: false }),
+      })
+    );
+    await open(page, app, '/app/cards');
+    await page.getByText('Ending 0005, in').waitFor();
+    expect(
+      'nor is it said to work with online shops off',
+      (await works.count()) === 0
+    );
+    await page.close();
+  },
+
   // The number shows after a fresh check, and is gone once it's hidden.
   async 'the-number-needs-a-fresh-check'({ browser, app, expect }) {
     const { page, password } = await signedIn(browser, app);
@@ -1516,7 +1842,15 @@ const SCENARIOS = {
       await button(page, 'Confirm with your password').click();
     }
     await number.first().waitFor();
-    expect('the number shows after it', true);
+    const names = await dialog
+      .getByRole('button', { name: /^Copy/ })
+      .evaluateAll(all => all.map(one => one.getAttribute('aria-label')));
+    expect(
+      'the number shows after it, each part with its own copy button',
+      names.join() ===
+        'Copy the card number,Copy the expiry date,Copy the security code',
+      names
+    );
     await button(page, 'Hide now').click();
     await dialog.waitFor({ state: 'detached' });
     expect(

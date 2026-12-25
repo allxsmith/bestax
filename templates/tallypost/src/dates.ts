@@ -51,6 +51,28 @@ export const back = (at: string) =>
     ? `at ${time(at)}`
     : `${say(at, { weekday: 'short' })}, ${time(at)}`;
 
+/** A time that never breaks before its AM or PM. */
+const together = (at: string) => time(at).replace(/\s/, '\u00a0');
+
+/** A moment to come: "1:00 PM" today, "Tue, 9:00 AM" this week, then "Mar 27, 9:00 AM". */
+export function momentName(at: string) {
+  const ahead = -daysAgo(at);
+  if (ahead === 0) return together(at);
+  return ahead > 0 && ahead < 7
+    ? `${say(at, { weekday: 'short' })}, ${together(at)}`
+    : `${date(at)}, ${together(at)}`;
+}
+
+/** The same with its date too, "Tue, Mar 17, 9:00 AM", or "today, 1:00 PM". */
+export const momentInFull = (at: string) =>
+  daysAgo(at) === 0
+    ? `today, ${together(at)}`
+    : `${say(at, { weekday: 'short' })}, ${date(at)}, ${together(at)}`;
+
+/** "Monday, March 16" */
+export const dayInFull = (at: string) =>
+  say(at, { weekday: 'long', month: 'long', day: 'numeric' });
+
 /** The months a search can be held to, "March 2026". */
 export const monthName = (month: string) =>
   say(`${month}-01T12:00`, { month: 'long', year: 'numeric' });

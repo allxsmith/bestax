@@ -14,6 +14,13 @@ and nothing you type leaves your browser.
   made of, and what its cost comes to in a year.
 - **Pricing:** three plans, how much room each has, and which one fits what you'd use.
 - **Card:** how a purchase buys a sliver of a share, a year of them, and the terms.
+- **Open an account:** a form in steps, from a name to a first deposit. It starts the demo over with
+  the account it opens, and it never asks for a number that opens a real one.
+  The card comes with the account, and the sign-in is made in the name you gave.
+- **Research:** notes on how the invented companies and funds work, with charts, and on the words
+  brokers use. None rates a share.
+- **Help and agreements:** answers by topic with a search over all of them, and what the account and
+  the card agree to.
 - **Portfolio:** what the shares are worth now and were worth over the last months, how they're
   split, what each cost, and your first watchlist.
 - **Stocks in the app:** every company and fund, or only the funds, or the ones you watch or hold.
@@ -25,9 +32,12 @@ and nothing you type leaves your browser.
 - **Activity:** the orders that wait for their price, how far each has to go, and every trade.
 - **Plan:** the one you're on, and what it has room for.
 - **Transfers:** demo dollars in and out, once, or in every month on a day you pick.
+  Money out asks for a fresh check that it's you.
 - **Tax documents:** three years of sales, dividends and card rewards, each saved as a CSV. None is
   a tax form, and each one says so.
-- **Your card:** freeze it, and pick what its rewards buy.
+- **Your card:** freeze it, set what it may spend, order a new one for one that's lost, stolen or
+  damaged, and pick what its rewards buy. A virtual card shows its number after a fresh check, and a
+  travel notice opens other countries for a trip.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
@@ -36,7 +46,8 @@ keeps them paused after a reload. What you change stays in your browser, in Inde
 **Reset the data** in the app's sidebar puts it back.
 
 The market's calendar, in `src/data/days.ts`, runs up to the visitor's own today and skips the days
-it's shut, so nothing in the demo is dated in the future.
+it's shut, so nothing in the demo is dated in the future. A chart of one day ends at the time it is
+now, or at the end of the last day the market opened.
 
 ## Run it
 

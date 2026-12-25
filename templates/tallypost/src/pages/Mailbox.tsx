@@ -215,7 +215,7 @@ export function Mailbox({ kind }: { kind?: keyof typeof BOXES }) {
 }
 
 function Shown({ box, id }: { box: Box; id?: string }) {
-  const { conversations, find } = useMail();
+  const { conversations, find, moves } = useMail();
   const { act, ask } = useApp();
   const isNarrow = useNarrow();
   const navigate = useNavigate();
@@ -227,8 +227,33 @@ function Shown({ box, id }: { box: Box; id?: string }) {
   const isAlone = params.get('view') === 'full';
   const list = inBox(conversations, box, status, isOldest);
 
-  // With room for both, the newest shows before anything is picked.
-  const open = id ? find(id) : isNarrow || isAlone ? undefined : list[0];
+  // The one last open, and where in the list it was. `isLeft` is one that
+  // another tab took out of the list, which stays open here all the same.
+  const view = `${id ?? ''} ${status} ${isOldest}`;
+  const [was, setWas] = useState({
+    view: '',
+    id: '',
+    at: -1,
+    moves,
+    isLeft: false,
+  });
+  const shown = find(id ?? (was.view === view ? was.id : ''));
+  const isIn = shown ? list.includes(shown) : false;
+  // Taken out of the list by something done in this tab.
+  const isMoved =
+    was.id === (id ?? was.id) &&
+    !isIn &&
+    moves !== was.moves &&
+    !(was.isLeft && shown);
+  // With room for both, the newest shows before anything is picked, and stays
+  // while other tabs change the list.
+  const open = id
+    ? shown
+    : isNarrow || isAlone
+      ? undefined
+      : shown && !isMoved
+        ? shown
+        : list[0];
   const at = open ? list.indexOf(open) : -1;
   useTitle(id && open ? open.subject : box.name);
 
@@ -258,10 +283,14 @@ function Shown({ box, id }: { box: Box; id?: string }) {
 
   // Once the open one leaves the list, as one marked done does, the next takes
   // its place, or a phone goes back to the list.
-  const [was, setWas] = useState({ id: '', at: -1 });
-  const now = open && at >= 0 ? { id: open.id, at } : was;
-  if (now.id !== was.id || now.at !== was.at) setWas(now);
-  const isGone = Boolean(id) && was.id === id && at < 0;
+  const now =
+    open && at >= 0
+      ? { view, id: open.id, at, moves, isLeft: false }
+      : open && open.id === was.id && !isMoved
+        ? { ...was, moves, isLeft: true }
+        : was;
+  if (JSON.stringify(now) !== JSON.stringify(was)) setWas(now);
+  const isGone = Boolean(id) && isMoved;
   const next = list[Math.min(was.at, list.length - 1)];
   // An address with a conversation nobody has.
   const isLost = Boolean(id) && !open && !isGone;
@@ -347,7 +376,9 @@ function Shown({ box, id }: { box: Box; id?: string }) {
       rows[Math.max(0, Math.min(rows.length - 1, on + by))]?.focus();
       return;
     }
-    const to = list[at + by];
+    // One that isn't in the list any more is between the two it was between.
+    const from = at < 0 && open?.id === was.id ? was.at - (by > 0 ? 1 : 0) : at;
+    const to = list[from + by];
     if (to) {
       void goTo(to, Boolean(id));
       requestAnimationFrame(() =>

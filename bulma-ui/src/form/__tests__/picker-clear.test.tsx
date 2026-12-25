@@ -261,6 +261,165 @@ it('does not bring back an end its start had cleared', async () => {
   expect(texts()[1]).toBe('');
 });
 
+// What each picker types with, and a first part it refuses here, which it
+// holds unseen for the parts after it.
+const typing: [string, Any, AnyProps, string][] = [
+  ['DateInput', DateInput as Any, { format: 'YYYY-MM-DD' }, '2023'],
+  ['TimeInput', TimeInput as Any, { format: 'HH:mm' }, '03'],
+  [
+    'DateTimeInput',
+    DateTimeInput as Any,
+    { format: 'YYYY-MM-DD HH:mm' },
+    '2023',
+  ],
+  ['DateRangeInput', DateRangeInput as Any, { format: 'YYYY-MM-DD' }, '2023'],
+  ['TimeRangeInput', TimeRangeInput as Any, { format: 'HH:mm' }, '03'],
+  [
+    'DateTimeRangeInput',
+    DateTimeRangeInput as Any,
+    { format: 'YYYY-MM-DD HH:mm' },
+    '2023',
+  ],
+];
+const rules = {
+  clearable: true,
+  openOnFocus: false,
+  min: new Date(2024, 0, 1),
+  unselectableTimes: (d: Date) => d.getHours() === 3,
+};
+
+describe.each(typing)(
+  '%s, cleared with a part still pending',
+  (name, Picker, format, refused) => {
+    const isRange = name.includes('Range');
+    const held = isRange ? [A, B] : A;
+    const empty = isRange ? [null, null] : null;
+    const first = name.startsWith('Time') ? '14' : '2025';
+    const part = refused.length === 2 ? '04' : '2026';
+
+    it.each([
+      ['a part not finished', '1', 0],
+      ['a part it refused', refused, 0],
+      ['parts it committed and refused', part + '{ArrowLeft}' + refused, 0],
+      ...(isRange
+        ? ([
+            ['a part not finished in its end', '1', 1],
+            ['a part refused in its end', refused, 1],
+          ] as const)
+        : []),
+    ] as [string, string, number][])(
+      'starts over as an empty picker does after %s',
+      async (_what, keys, at) => {
+        const blank = render(<Picker {...rules} {...format} />);
+        act(() => fields()[0].focus());
+        await userEvent.keyboard(first);
+        const [fresh] = texts();
+        blank.unmount();
+
+        const onChange = vi.fn();
+        render(
+          <Picker
+            {...rules}
+            {...format}
+            defaultValue={held}
+            onChange={onChange}
+          />
+        );
+        await userEvent.click(fields()[at]);
+        await userEvent.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}' + keys);
+        await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+        await userEvent.keyboard(keys);
+        await press();
+        expect(onChange).toHaveBeenLastCalledWith(empty);
+        expect(texts().join('')).toBe('');
+        onChange.mockClear();
+        await userEvent.keyboard(first);
+        expect(texts()[0]).toBe(fresh);
+        await userEvent.tab();
+        await userEvent.tab();
+        // The other end stays empty in every commit after the clear.
+        for (const [value] of onChange.mock.calls) {
+          if (isRange) expect(value[1]).toBeNull();
+        }
+      }
+    );
+  }
+);
+
+describe.each(typing.filter(([name]) => name.includes('Range')))(
+  '%s, cleared after a typed start cost it its end',
+  (name, Picker, format) => {
+    const isTime = name.startsWith('Time');
+    const past = isTime ? '18' : '2025';
+    const refusedStart = isTime
+      ? '0345'
+      : name === 'DateRangeInput'
+        ? '20230101'
+        : '202301010101';
+
+    it('brings nothing back when the next start is refused', async () => {
+      const onChange = vi.fn();
+      render(
+        <Picker
+          {...rules}
+          {...format}
+          defaultValue={[A, B]}
+          onChange={onChange}
+        />
+      );
+      act(() => fields()[0].focus());
+      await userEvent.keyboard(past);
+      expect(texts()[1]).toBe('');
+      await press();
+      onChange.mockClear();
+      await userEvent.keyboard(refusedStart);
+      await userEvent.tab();
+      await userEvent.tab();
+      expect(texts()).toEqual(['', '']);
+      // A digit on the way can be a time the picker takes, but no end is.
+      for (const [value] of onChange.mock.calls) expect(value[1]).toBeNull();
+    });
+
+    it('brings no end back when its owner turns the clear down', async () => {
+      const Owner = () => {
+        const [value, setValue] = useState<unknown>([A, B]);
+        return (
+          <Picker
+            {...rules}
+            {...format}
+            value={value}
+            onChange={(next: (Date | null)[]) => {
+              if (next[0]) setValue(next);
+            }}
+          />
+        );
+      };
+      render(<Owner />);
+      act(() => fields()[0].focus());
+      const [before] = texts();
+      // A step at a time past the end, which the time pickers hold.
+      await userEvent.keyboard('{ArrowUp}'.repeat(3));
+      expect(texts()[1]).toBe('');
+      await press();
+      expect(texts()[1]).toBe('');
+      await userEvent.keyboard('{ArrowDown}'.repeat(3));
+      expect(texts()).toEqual([before, '']);
+    });
+  }
+);
+
+it('turns the calendar to a date its owner sets after a clear', async () => {
+  const props = { clearable: true, openOnFocus: false } as const;
+  const { rerender } = render(<MultiDateInput {...props} value={[A]} />);
+  await press();
+  rerender(<MultiDateInput {...props} value={[]} />);
+  rerender(<MultiDateInput {...props} value={[new Date(2025, 1, 3)]} />);
+  await userEvent.click(
+    screen.getByRole('button', { name: /choose/i, expanded: false })
+  );
+  expect(screen.getByRole('dialog')).toHaveTextContent('February 2025');
+});
+
 it.each([
   ['a part begun', '1'],
   ['a later part', '{ArrowRight}'],
@@ -373,6 +532,114 @@ it.each([
   await userEvent.type(end, '1/2/2030');
   await userEvent.tab();
   expect(onChange).toHaveBeenLastCalledWith([null, new Date(2030, 0, 2)]);
+});
+
+it.each([
+  ['DateInput', DateInput as Any, A, null],
+  ['DateRangeInput', DateRangeInput as Any, [A, B], [null, null]],
+])(
+  'commits no typed text of a %s whose owner moves focus on',
+  async (_name, Picker, held, empty) => {
+    const onChange = vi.fn(() => screen.getByText('Next').focus());
+    render(
+      <>
+        <Picker
+          clearable
+          openOnFocus={false}
+          format="M/D/YYYY"
+          defaultValue={held}
+          onChange={onChange}
+        />
+        <button>Next</button>
+      </>
+    );
+    await userEvent.clear(fields()[0]);
+    await userEvent.type(fields()[0], '1/2/2030');
+    await press();
+    expect(onChange.mock.calls).toEqual([[empty]]);
+    expect(texts().join('')).toBe('');
+    expect(screen.getByText('Next')).toHaveFocus();
+  }
+);
+
+it('is not left on a segment when its owner moves focus on', async () => {
+  render(
+    <>
+      <DateInput
+        clearable
+        openOnFocus={false}
+        defaultValue={A}
+        onChange={() => screen.getByText('Next').focus()}
+      />
+      <button>Next</button>
+    </>
+  );
+  await press();
+  // With no segment, a fill of the field is taken as the browser's.
+  fireEvent.change(fields()[0], { target: { value: 'soon' } });
+  expect(texts()).toEqual(['soon']);
+});
+
+it('still commits text typed in the end after an owner that threw', async () => {
+  const seen: unknown[] = [];
+  const onError = (event: ErrorEvent) => event.preventDefault();
+  window.addEventListener('error', onError);
+  try {
+    render(
+      <DateRangeInput
+        clearable
+        openOnFocus={false}
+        format="M/D/YYYY"
+        defaultValue={[A, B]}
+        onChange={next => {
+          seen.push(next);
+          if (!next[0] && !next[1]) throw new Error('no start');
+        }}
+      />
+    );
+    fireEvent.click(clear()!);
+    const [, end] = fields();
+    await userEvent.clear(end);
+    await userEvent.type(end, '1/2/2030');
+    await userEvent.tab();
+    expect(seen[seen.length - 1]).toEqual([null, new Date(2030, 0, 2)]);
+  } finally {
+    window.removeEventListener('error', onError);
+  }
+});
+
+describe.each([
+  ['DateTimeInput', DateTimeInput as Any, A],
+  ['DateTimeRangeInput', DateTimeRangeInput as Any, [A, B]],
+])('%s, opened after a clear', (_name, Picker, held) => {
+  const props = { clearable: true, openOnFocus: false };
+  const turnHours = async () => {
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    const time = document.querySelector<HTMLElement>(
+      '.datetimeinput-footer-time'
+    );
+    if (time) await userEvent.click(time);
+    fireEvent.keyDown(screen.getAllByRole('spinbutton')[0], {
+      key: 'ArrowUp',
+    });
+  };
+
+  it('puts a time from its wheels on today, as an empty one does', async () => {
+    render(<Picker {...props} defaultValue={held} />);
+    await press();
+    await turnHours();
+    const today = new Date();
+    expect(texts()[0]).toContain(String(today.getFullYear()));
+    expect(texts()[0]).not.toContain('2024');
+  });
+
+  it('stays on its value when its owner turns the clear down', async () => {
+    const onChange = vi.fn();
+    render(<Picker {...props} value={held} onChange={onChange} />);
+    await press();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(screen.getByRole('dialog')).toHaveTextContent('June 2024');
+  });
 });
 
 it('leaves Escape and Backspace as they were', async () => {

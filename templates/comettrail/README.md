@@ -28,11 +28,12 @@ type leaves your browser.
 - **Orders:** every order, open, filled or canceled.
 - **Wallets:** every coin and the demo dollars, what open orders hold, and how it's all split.
 - **Deposit** and **Withdraw:** a button pretends that something arrived, and a coin goes out to a
-  made-up address, with a fee and a limit for the day.
+  made-up address, with a fee, a limit for the day and a fresh check that it's you.
 - **History:** trades, deposits, withdrawals and cashback, narrowed by kind, coin and time, and
   saved as a CSV file.
-- **Card:** its limits, where it works, freezing it, asking for a new one, and the coin its
-  cashback lands in.
+- **Card:** its limits, where it works, freezing it, asking for a new one, a virtual card whose
+  number shows after a fresh check, a travel notice that opens other countries for a trip, and the
+  coin its cashback lands in.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
