@@ -9,13 +9,6 @@
 @use "bulma/sass/utilities" with ($primary: #1e6b99);
 @use "bulma/sass/themes/light";
 @use "bulma/sass/themes/setup";
-@use '../variables';
-@use '../mixins';
-@use '../components/index' as components;
-@use '../layout/index' as layout;
-@use '../form/index' as form;
-@use '../elements/index' as elements;
-@use '../helpers/index' as helpers;
 
 @forward "bulma/sass/utilities";
 @forward "bulma/sass/base";
@@ -27,6 +20,14 @@
 @forward "bulma/sass/layout";
 @forward "bulma/sass/base/skeleton";
 @forward "bulma/sass/helpers";
+
+@use '../variables';
+@use '../mixins';
+@use '../components/index' as components;
+@use '../layout/index' as layout;
+@use '../form/index' as form;
+@use '../elements/index' as elements;
+@use '../helpers/index' as helpers;
 
 :root {
   @include light.light-theme;
