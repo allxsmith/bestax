@@ -1,14 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState } from 'react';
+import { z } from 'zod';
+import { Button, Icon, Strong } from '@allxsmith/bestax-bulma';
 import {
-  Button,
-  Checkbox,
-  Icon,
-  Input,
-  Select,
-  Strong,
-  TextArea,
-} from '@allxsmith/bestax-bulma';
-import { isEmail, problemProps } from '../blocks/booking-form';
+  Form,
+  FormCheckbox,
+  FormInput,
+  FormSelect,
+  FormSubmit,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import {
   ErrorSummary,
   SentCard,
@@ -16,8 +17,23 @@ import {
 } from '../blocks/inquiry-form';
 import { firstName, type Agent } from '../data/agents';
 import type { Home } from '../data/homes';
+import { problemsIn } from './problemsIn';
 
-const EMPTY = { name: '', email: '', topic: 'Thinking of selling', text: '' };
+/** What a message has to have, with what to say when it doesn't. */
+const schemaFor = (agent: string) =>
+  z.object({
+    name: z.string().trim().min(1, 'Enter your name'),
+    // Trimmed first, since a phone can fill in an address with a space after it.
+    email: z
+      .string()
+      .trim()
+      .pipe(z.email(`Enter your email address, so ${agent} can reply`)),
+    topic: z.string(),
+    text: z.string().trim().min(1, 'Write your message'),
+    tour: z.boolean(),
+  });
+
+type Message = z.output<ReturnType<typeof schemaFor>>;
 
 /**
  * A message to an agent, about a home when it has one, and the card that
@@ -25,51 +41,36 @@ const EMPTY = { name: '', email: '', topic: 'Thinking of selling', text: '' };
  * server of yours.
  */
 export function AskAgent({ agent, home }: { agent: Agent; home?: Home }) {
-  const [form, setForm] = useState(EMPTY);
-  const [tour, setTour] = useState(false);
+  const first = firstName(agent.name);
+  const schema = useMemo(() => schemaFor(first), [first]);
+  const form = useForm({
+    schema,
+    defaultValues: {
+      name: '',
+      email: '',
+      topic: 'Thinking of selling',
+      text: '',
+      tour: false,
+    },
+    // The summary takes the focus, not the first field.
+    shouldFocusError: false,
+  });
   const [problems, setProblems] = useState<FormProblem[]>([]);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<Message | null>(null);
   // Send another puts focus back in the form that returns.
   const [again, setAgain] = useState(false);
-  const first = firstName(agent.name);
-  const set = (field: keyof typeof EMPTY) => (value: string) => {
-    setForm({ ...form, [field]: value });
-  };
-  const problem = (field: keyof typeof EMPTY) =>
-    problemProps(
-      `ask-${field}`,
-      problems.find(each => each.field === `ask-${field}`)?.message
-    );
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const found: FormProblem[] = [];
-    if (!form.name.trim()) {
-      found.push({ field: 'ask-name', message: 'Enter your name' });
-    }
-    if (!isEmail(form.email.trim())) {
-      found.push({
-        field: 'ask-email',
-        message: `Enter your email address, so ${first} can reply`,
-      });
-    }
-    if (!form.text.trim()) {
-      found.push({ field: 'ask-text', message: 'Write your message' });
-    }
-    setProblems(found);
-    if (found.length === 0) setSent(true);
-  };
 
   if (sent) {
     return (
       <SentCard
         titleAs="h2"
-        title={`Thanks, ${firstName(form.name.trim())}`}
+        title={`Thanks, ${firstName(sent.name)}`}
         actions={
           <Button
             onClick={() => {
-              setForm(EMPTY);
-              setTour(false);
-              setSent(false);
+              form.reset();
+              setProblems([]);
+              setSent(null);
               setAgain(true);
             }}
           >
@@ -78,69 +79,64 @@ export function AskAgent({ agent, home }: { agent: Agent; home?: Home }) {
           </Button>
         }
       >
-        {first} would reply to <Strong>{form.email.trim()}</Strong> within a
-        working day
-        {tour && home ? ', with some times for a tour' : ''}. This is a demo, so
-        nothing was sent.
+        {first} would reply to <Strong>{sent.email}</Strong> within a working
+        day
+        {sent.tour && home ? ', with some times for a tour' : ''}. This is a
+        demo, so nothing was sent.
       </SentCard>
     );
   }
   return (
-    <form noValidate onSubmit={submit}>
+    <Form
+      form={form}
+      onSubmit={setSent}
+      onInvalid={errors =>
+        setProblems(problemsIn(errors, ['name', 'email', 'text'], 'ask-'))
+      }
+    >
       <ErrorSummary problems={problems} />
-      <Input
+      <FormInput
         label="Name"
         autoFocus={again}
         autoComplete="name"
-        value={form.name}
-        onChange={event => set('name')(event.target.value)}
-        {...problem('name')}
+        id="ask-name"
+        name="name"
       />
-      <Input
+      <FormInput
         label="Email"
         type="email"
         autoComplete="email"
         iconLeftName="envelope"
         placeholder="name@example.com"
-        value={form.email}
-        onChange={event => set('email')(event.target.value)}
-        {...problem('email')}
+        id="ask-email"
+        name="email"
       />
       {!home && (
-        <Select
-          label="I am"
-          isFullwidth
-          value={form.topic}
-          onChange={event => set('topic')(event.target.value)}
-        >
+        <FormSelect label="I am" isFullwidth name="topic">
           <option>Thinking of selling</option>
           <option>Looking to buy</option>
           <option>Looking to rent</option>
           <option>Just curious</option>
-        </Select>
+        </FormSelect>
       )}
-      <TextArea
+      <FormTextArea
         label="Message"
         rows={4}
         placeholder={
           home ? `What would you like to know?` : `What can ${first} help with?`
         }
-        value={form.text}
-        onChange={event => set('text')(event.target.value)}
-        {...problem('text')}
+        id="ask-text"
+        name="text"
       />
       {home && (
-        <Checkbox
-          checked={tour}
-          onChange={event => setTour(event.target.checked)}
-        >
+        <FormCheckbox name="tour">
           I would also like to book a tour
-        </Checkbox>
+        </FormCheckbox>
       )}
-      <Button type="submit" color="primary" isFullwidth mt="4">
+      <FormSubmit color="primary" isFullwidth mt="4">
         <Icon name="paper-plane" />
         <span>Send</span>
-      </Button>
-    </form>
+      </FormSubmit>
+    </Form>
   );
 }
