@@ -1,3 +1,16 @@
+## [1.21.14](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.13...bestax-mcp@1.21.14) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** bring back a range's end with a typed start it refuses ([9c48ee6](https://github.com/allxsmith/bestax/commit/9c48ee66fd6db9cdf2d7b38169a808ce47e0b9d9)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** end a typed entry on an outside value an older entry wrote ([fdcecf6](https://github.com/allxsmith/bestax/commit/fdcecf66f765ef236b2a1d94f6917ddffbb47117)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** keep a typed part the pickers refuse for the rest of the entry ([ca3503d](https://github.com/allxsmith/bestax/commit/ca3503d4b2f07d9cade32f6310093917f401e462)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** leave the end to the owner when a typed start is refused ([e1fd3e0](https://github.com/allxsmith/bestax/commit/e1fd3e07b69498216ea4773e5785f27c41cc2e96)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** notice every change of a range's end while its start is typed ([71bd9d1](https://github.com/allxsmith/bestax/commit/71bd9d1e540d307914dbbdcbad6c896b135dd5b2)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** put back a refused start's end as it was ([720c243](https://github.com/allxsmith/bestax/commit/720c243ea7f022931444cd5a5d7f842c08cf0d75)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** put back no end that comes before a refused start ([f629235](https://github.com/allxsmith/bestax/commit/f629235ad5d9444341588de4e8728f954c535ca9)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+
 ## [1.21.13](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.12...bestax-mcp@1.21.13) (2026-12-25)
 
 
