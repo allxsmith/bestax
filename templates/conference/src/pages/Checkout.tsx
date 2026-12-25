@@ -1,5 +1,7 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useWatch, type FieldErrors } from 'react-hook-form';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
+import { z } from 'zod';
 import {
   Avatar,
   Block,
@@ -7,7 +9,6 @@ import {
   Button,
   Checkbox,
   CheckboxCard,
-  Checkboxes,
   Column,
   Columns,
   Divider,
@@ -23,18 +24,25 @@ import {
   Span,
   Steps,
   Strong,
-  Switch,
-  TextArea,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormCheckbox,
+  FormCheckboxes,
+  FormField,
+  FormInput,
+  FormSubmit,
+  FormSwitch,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { Band, SoftTag } from '../blocks/marketing-kit';
 import {
   EMPTY_CARD,
   TestCardField,
   checkTestCard,
   lastFour,
-  type CardProblems,
-  type CardValue,
 } from '../blocks/test-card-field';
 import { Numbered } from '../composites/Numbered';
 import { OrderSummary } from '../composites/OrderSummary';
@@ -47,71 +55,140 @@ export const CHECKOUT_STEPS = ['Tickets', 'Attendees', 'Payment', 'Done'].map(
 );
 
 const DIETS = ['Vegetarian', 'Vegan', 'Gluten-free', 'Halal'];
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-interface Problems {
-  tickets?: string;
-  name?: string;
-  email?: string;
-  guest?: string;
-  conduct?: string;
-  card: CardProblems;
-}
+/** What the form has to hold before it pays, with what to say when it doesn't. */
+const schema = z
+  .object({
+    tickets: z.record(z.string(), z.number()),
+    workshops: z.array(z.string()),
+    name: z.string().trim().min(1, 'Enter the name for your badge and receipt'),
+    // Trimmed first, since a phone can fill in an address with a space after it.
+    email: z
+      .string()
+      .trim()
+      .pipe(
+        z.email({
+          error: ({ input }) =>
+            String(input).includes('@')
+              ? 'Add the part after the @, like maya@larchway.example'
+              : 'Enter your email address, like maya@larchway.example',
+        })
+      ),
+    badge: z.string(),
+    company: z.string(),
+    diets: z.array(z.string()),
+    needs: z.string(),
+    ownDetails: z.boolean(),
+    guest: z.string().trim(),
+    card: z.object({
+      number: z.string(),
+      expiry: z.string(),
+      code: z.string(),
+    }),
+    invoice: z.boolean(),
+    conduct: z
+      .boolean()
+      .refine(
+        yes => yes,
+        'Please agree to the code of conduct: everyone who comes does'
+      ),
+  })
+  // The checks that read more than one field, or a whole card.
+  .superRefine(({ tickets, workshops, ownDetails, guest, card }, context) => {
+    const wrong = (path: string[], message: string) =>
+      context.addIssue({ code: 'custom', path, message });
+    const { seats } = totals({ tickets, workshops, code: '' });
+    if (seats === 0 && workshops.length === 0)
+      wrong(['tickets'], 'Add at least one ticket or workshop');
+    else if (seats <= 1 && workshops.some(id => clashOf(id, workshops)))
+      wrong(
+        ['tickets'],
+        'Two of your workshops run at the same time, so keep one, or add a ticket for someone else'
+      );
+    if (seats > 1 && ownDetails && !z.email().safeParse(guest).success)
+      wrong(['guest'], 'Enter the email we should send the link to');
+    for (const [part, message] of Object.entries(checkTestCard(card).problems))
+      if (message) wrong(['card', part], message);
+  });
+
+type Buyer = z.output<typeof schema>;
 
 /** Each problem with the id of the field it's about, for the summary's links. */
-const listed = (problems: Problems): Array<[id: string, text: string]> =>
+const listed = (
+  errors: FieldErrors<Buyer>
+): Array<[id: string, text: string]> =>
   (
     [
-      ['ticket-early', problems.tickets],
-      ['attendee-name', problems.name],
-      ['attendee-email', problems.email],
-      ['guest-email', problems.guest],
-      ['card-number', problems.card.number],
-      ['card-expiry', problems.card.expiry],
-      ['card-code', problems.card.code],
-      ['conduct', problems.conduct],
-    ] as Array<[string, string | undefined]>
-  ).filter((each): each is [string, string] => Boolean(each[1]));
+      ['ticket-early', errors.tickets],
+      ['attendee-name', errors.name],
+      ['attendee-email', errors.email],
+      ['guest-email', errors.guest],
+      ['card-number', errors.card?.number],
+      ['card-expiry', errors.card?.expiry],
+      ['card-code', errors.card?.code],
+      ['conduct', errors.conduct],
+    ] as const
+  ).flatMap(([id, error]) =>
+    typeof error?.message === 'string' ? [[id, error.message]] : []
+  );
 
 export function Checkout() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const askedTicket = params.get('ticket');
   const askedWorkshop = params.get('workshop');
-  const [tickets, setTickets] = useState<Record<string, number>>(() => ({
-    early: askedTicket === 'team' ? 0 : askedWorkshop ? 0 : 1,
-    standard: 0,
-    team: askedTicket === 'team' ? 1 : 0,
-  }));
-  const [workshops, setWorkshops] = useState<string[]>(() =>
-    WORKSHOPS.some(w => w.id === askedWorkshop && w.left > 0)
-      ? [askedWorkshop as string]
-      : []
-  );
+  const form = useForm({
+    schema,
+    defaultValues: {
+      tickets: {
+        early: askedTicket === 'team' ? 0 : askedWorkshop ? 0 : 1,
+        standard: 0,
+        team: askedTicket === 'team' ? 1 : 0,
+      },
+      workshops: WORKSHOPS.some(w => w.id === askedWorkshop && w.left > 0)
+        ? [askedWorkshop as string]
+        : [],
+      name: '',
+      email: '',
+      badge: '',
+      company: '',
+      diets: [],
+      needs: '',
+      ownDetails: true,
+      guest: '',
+      card: EMPTY_CARD,
+      invoice: false,
+      conduct: false,
+    },
+    // The list of what to fix takes the focus, not the first field.
+    shouldFocusError: false,
+  });
+  const { errors, submitCount } = form.formState;
+  const [tickets, workshops, name, email, ownDetails, invoice] = useWatch({
+    control: form.control,
+    name: ['tickets', 'workshops', 'name', 'email', 'ownDetails', 'invoice'],
+  });
   const [code, setCode] = useState('');
   const [applied, setApplied] = useState('');
   const [codeNote, setCodeNote] = useState('');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [badge, setBadge] = useState('');
-  const [company, setCompany] = useState('');
-  const [diets, setDiets] = useState<string[]>([]);
-  const [needs, setNeeds] = useState('');
-  const [ownDetails, setOwnDetails] = useState(true);
-  const [guest, setGuest] = useState('');
-  const [card, setCard] = useState<CardValue>(EMPTY_CARD);
-  const [invoice, setInvoice] = useState(false);
-  const [conduct, setConduct] = useState(false);
-  const [problems, setProblems] = useState<Problems>({ card: {} });
   const [outcome, setOutcome] = useState<'declined' | 'check' | null>(null);
   const [tries, setTries] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
 
+  // Each try that finds something to fix takes focus to the list, so a screen
+  // reader starts there.
+  useEffect(() => {
+    if (submitCount > 0) summaryRef.current?.focus();
+  }, [submitCount]);
+
   const order = { tickets, workshops, code: applied };
   const { seats, workshopPrice, total } = totals(order);
-  const found = listed(problems);
+  const found = listed(errors);
   const empty = seats === 0 && workshops.length === 0;
-  const step = empty ? 0 : name.trim() && EMAIL.test(email.trim()) ? 2 : 1;
+  const isReached =
+    schema.shape.name.safeParse(name).success &&
+    schema.shape.email.safeParse(email).success;
+  const step = empty ? 0 : isReached ? 2 : 1;
   // Two people can take a workshop each at one time, and one person can't.
   const alone = seats <= 1;
 
@@ -126,73 +203,33 @@ export function Checkout() {
     }
   };
 
-  const finish = () => {
+  const finish = (buyer: Buyer) => {
     saveOrder({
       id: 'GP27-4821',
-      tickets,
-      workshops,
+      tickets: buyer.tickets,
+      workshops: buyer.workshops,
       code: applied,
-      name: name.trim(),
-      email: email.trim(),
-      guest: seats > 1 && ownDetails ? guest.trim() : undefined,
-      card: lastFour(card.number),
+      name: buyer.name,
+      email: buyer.email,
+      guest: seats > 1 && buyer.ownDetails ? buyer.guest : undefined,
+      card: lastFour(buyer.card.number),
     });
     void navigate('/tickets/confirmed');
   };
 
   /**
-   * Checks the whole form and pays. `confirmed` is the buyer's answer to the
-   * bank's check, which is asked again of the form as it now stands.
+   * Pays, once the form has nothing to fix. `confirmed` is the buyer's answer
+   * to the bank's check, which is asked again of the form as it now stands.
    */
-  const pay = (confirmed: boolean) => {
-    setOutcome(null);
-    setTries(tries + 1);
-    const checked = checkTestCard(card);
-    const next: Problems = {
-      tickets: empty
-        ? 'Add at least one ticket or workshop'
-        : alone && workshops.some(id => clashOf(id, workshops))
-          ? 'Two of your workshops run at the same time, so keep one, or add a ticket for someone else'
-          : undefined,
-      name: name.trim()
-        ? undefined
-        : 'Enter the name for your badge and receipt',
-      email: EMAIL.test(email.trim())
-        ? undefined
-        : email.includes('@')
-          ? 'Add the part after the @, like maya@larchway.example'
-          : 'Enter your email address, like maya@larchway.example',
-      guest:
-        seats > 1 && ownDetails && !EMAIL.test(guest.trim())
-          ? 'Enter the email we should send the link to'
-          : undefined,
-      conduct: conduct
-        ? undefined
-        : 'Please agree to the code of conduct: everyone who comes does',
-      card: checked.problems,
-    };
-    setProblems(next);
-    if (listed(next).length) {
-      // The summary takes the focus, so a screen reader starts at what to fix.
-      requestAnimationFrame(() => summaryRef.current?.focus());
-      return;
-    }
-    const result = checked.card?.outcome ?? 'declined';
-    if (result === 'approved' || (result === 'check' && confirmed)) finish();
-    else setOutcome(result);
+  const pay = (buyer: Buyer, confirmed: boolean) => {
+    setTries(count => count + 1);
+    const result = checkTestCard(buyer.card).card?.outcome ?? 'declined';
+    if (result === 'approved' || (result === 'check' && confirmed)) {
+      setOutcome(null);
+      finish(buyer);
+    } else setOutcome(result);
   };
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    pay(false);
-  };
-
-  const invalid = (text?: string) => ({
-    message: text,
-    messageColor: text ? ('danger' as const) : undefined,
-    color: text ? ('danger' as const) : undefined,
-    'aria-invalid': text ? true : undefined,
-  });
+  const refuse = () => setOutcome(null);
 
   return (
     <>
@@ -205,7 +242,11 @@ export function Checkout() {
         </Block>
       </PageHead>
       <Band>
-        <form noValidate onSubmit={submit}>
+        <Form
+          form={form}
+          onSubmit={buyer => pay(buyer, false)}
+          onInvalid={refuse}
+        >
           <Columns isDesktop gap="6">
             <Column>
               {found.length > 0 && (
@@ -237,55 +278,69 @@ export function Checkout() {
                 title="Tickets"
                 text="Early bird until January 31."
               >
-                {TIERS.map((tier, index) => (
-                  <Block key={tier.id} mb="0">
-                    {index > 0 && <Divider my="3" />}
-                    <Flex
-                      justifyContent="space-between"
-                      alignItems="center"
-                      gap="4"
-                    >
-                      <Block mb="0">
-                        <Strong display="block">{tier.name}</Strong>
-                        <Span textSize="7">
-                          {tier.soon
-                            ? tier.note
-                            : `${money(tier.price)} ${tier.unit}${tier.left ? ` · ${tier.left[0]} left` : ''}`}
-                        </Span>
-                      </Block>
-                      <Numberinput
-                        id={`ticket-${tier.id}`}
-                        aria-label={`${tier.name} tickets`}
-                        min={0}
-                        max={tier.left ? Math.min(10, tier.left[0]) : 10}
-                        compact
-                        disabled={tier.soon}
-                        value={tickets[tier.id] ?? 0}
-                        onChange={count =>
-                          setTickets(all => ({
-                            ...all,
-                            [tier.id]: Math.round(count),
-                          }))
-                        }
-                      />
-                    </Flex>
-                  </Block>
-                ))}
-                {problems.tickets && (
-                  <Paragraph
-                    textColor="danger"
-                    colorShade="on-scheme"
-                    textSize="7"
-                    mt="2"
-                  >
-                    {problems.tickets}
-                  </Paragraph>
-                )}
+                <FormField
+                  name="tickets"
+                  control={form.control}
+                  render={({ field: { value, onChange, onBlur, message } }) => (
+                    <>
+                      {TIERS.map((tier, index) => (
+                        <Block key={tier.id} mb="0">
+                          {index > 0 && <Divider my="3" />}
+                          <Flex
+                            justifyContent="space-between"
+                            alignItems="center"
+                            gap="4"
+                          >
+                            <Block mb="0">
+                              <Strong display="block">{tier.name}</Strong>
+                              <Span textSize="7">
+                                {tier.soon
+                                  ? tier.note
+                                  : `${money(tier.price)} ${tier.unit}${tier.left ? ` · ${tier.left[0]} left` : ''}`}
+                              </Span>
+                            </Block>
+                            <Numberinput
+                              id={`ticket-${tier.id}`}
+                              aria-label={`${tier.name} tickets`}
+                              min={0}
+                              max={tier.left ? Math.min(10, tier.left[0]) : 10}
+                              compact
+                              disabled={tier.soon}
+                              value={value[tier.id] ?? 0}
+                              onChange={count => {
+                                onChange({
+                                  ...value,
+                                  [tier.id]: Math.round(count),
+                                });
+                                // Who gets the link is asked for two or more,
+                                // so its problem goes until the next try.
+                                form.clearErrors('guest');
+                              }}
+                              onBlur={onBlur}
+                            />
+                          </Flex>
+                        </Block>
+                      ))}
+                      {message && (
+                        <Paragraph
+                          textColor="danger"
+                          colorShade="on-scheme"
+                          textSize="7"
+                          mt="2"
+                        >
+                          {message}
+                        </Paragraph>
+                      )}
+                    </>
+                  )}
+                />
                 <Divider my="4" />
-                <Checkboxes
+                <FormCheckboxes
+                  name="workshops"
+                  control={form.control}
+                  // Two at one time is a problem the tickets show.
+                  rules={{ deps: ['tickets'] }}
                   label="Add a workshop"
-                  value={workshops}
-                  onChange={setWorkshops}
                 >
                   <Columns isMultiline flexGrow="1">
                     {WORKSHOPS.map(workshop => {
@@ -313,7 +368,7 @@ export function Checkout() {
                       );
                     })}
                   </Columns>
-                </Checkboxes>
+                </FormCheckboxes>
               </Numbered>
 
               <Numbered
@@ -327,62 +382,55 @@ export function Checkout() {
                 </Flex>
                 <Columns isMultiline>
                   <Column sizeTablet="half">
-                    <Input
+                    <FormInput
                       id="attendee-name"
+                      name="name"
                       label="Full name"
                       autoComplete="name"
                       required
-                      value={name}
-                      onChange={event => setName(event.target.value)}
-                      {...invalid(problems.name)}
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <Input
+                    <FormInput
                       id="attendee-email"
+                      name="email"
                       type="email"
                       label="Email"
                       iconLeftName="envelope"
                       autoComplete="email"
                       required
-                      value={email}
-                      onChange={event => setEmail(event.target.value)}
-                      {...invalid(problems.email)}
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <Input
+                    <FormInput
+                      name="badge"
                       label="Name on your badge"
                       message="Up to 20 letters"
                       maxLength={20}
-                      value={badge}
-                      onChange={event => setBadge(event.target.value)}
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <Input
+                    <FormInput
+                      name="company"
                       label="Company (optional)"
                       autoComplete="organization"
-                      value={company}
-                      onChange={event => setCompany(event.target.value)}
                     />
                   </Column>
                 </Columns>
-                <Checkboxes label="Food" value={diets} onChange={setDiets}>
+                <FormCheckboxes name="diets" label="Food">
                   {DIETS.map(diet => (
                     <Checkbox key={diet} value={diet}>
                       {' '}
                       {diet}
                     </Checkbox>
                   ))}
-                </Checkboxes>
-                <TextArea
+                </FormCheckboxes>
+                <FormTextArea
+                  name="needs"
                   label="Anything that would make the day easier? (optional)"
                   message="Access needs, a quiet space, a seat near the front. Only the access team reads this."
                   rows={2}
                   placeholder="Tell us here"
-                  value={needs}
-                  onChange={event => setNeeds(event.target.value)}
                 />
                 {seats > 1 && (
                   <Box
@@ -402,13 +450,13 @@ export function Checkout() {
                         {seats === 2 ? 'Ticket 2' : `Tickets 2 to ${seats}`}
                       </Strong>
                     </Flex>
-                    <Switch
+                    <FormSwitch
+                      name="ownDetails"
                       color="primary"
-                      checked={ownDetails}
-                      onChange={event => setOwnDetails(event.target.checked)}
+                      onChange={() => form.clearErrors('guest')}
                     >
                       Let them fill in their own details
-                    </Switch>
+                    </FormSwitch>
                     <Paragraph textSize="7" textColor="grey" mb="4">
                       {ownDetails
                         ? seats === 2
@@ -417,16 +465,14 @@ export function Checkout() {
                         : 'You can add their names from the link in your confirmation email.'}
                     </Paragraph>
                     {ownDetails && (
-                      <Input
+                      <FormInput
                         id="guest-email"
+                        name="guest"
                         type="email"
                         label={
                           seats === 2 ? 'Their email' : 'Who gets the link'
                         }
                         iconLeftName="envelope"
-                        value={guest}
-                        onChange={event => setGuest(event.target.value)}
-                        {...invalid(problems.guest)}
                       />
                     )}
                   </Box>
@@ -434,20 +480,26 @@ export function Checkout() {
               </Numbered>
 
               <Numbered number={3} title="Payment">
-                <TestCardField
-                  id="card"
-                  value={card}
-                  onChange={setCard}
-                  problems={problems.card}
+                <FormField
+                  name="card"
+                  control={form.control}
+                  render={({ field: { value, onChange } }) => (
+                    <TestCardField
+                      id="card"
+                      value={value}
+                      onChange={onChange}
+                      problems={{
+                        number: errors.card?.number?.message,
+                        expiry: errors.card?.expiry?.message,
+                        code: errors.card?.code?.message,
+                      }}
+                    />
+                  )}
                 />
                 <Block mt="4">
-                  <Switch
-                    color="primary"
-                    checked={invoice}
-                    onChange={event => setInvoice(event.target.checked)}
-                  >
+                  <FormSwitch name="invoice" color="primary">
                     I need an invoice
-                  </Switch>
+                  </FormSwitch>
                   <Paragraph textSize="7" textColor="grey">
                     {invoice
                       ? 'We’ll ask for a company name, address and tax ID in your confirmation email.'
@@ -455,33 +507,14 @@ export function Checkout() {
                   </Paragraph>
                 </Block>
                 <Divider my="4" />
-                <Checkbox
-                  id="conduct"
-                  checked={conduct}
-                  aria-invalid={problems.conduct ? true : undefined}
-                  aria-describedby={
-                    problems.conduct ? 'conduct-problem' : undefined
-                  }
-                  onChange={event => setConduct(event.target.checked)}
-                >
+                <FormCheckbox id="conduct" name="conduct">
                   {' '}
                   I’ve read the{' '}
                   <Link as={RouterLink} to="/conduct" target="_blank">
                     code of conduct (opens in a new tab)
                   </Link>{' '}
                   and will follow it.
-                </Checkbox>
-                {problems.conduct && (
-                  <Paragraph
-                    id="conduct-problem"
-                    textColor="danger"
-                    colorShade="on-scheme"
-                    textSize="7"
-                    mt="1"
-                  >
-                    {problems.conduct}
-                  </Paragraph>
-                )}
+                </FormCheckbox>
                 {outcome && (
                   <Message
                     // New each time, so a second refusal is read out too.
@@ -508,7 +541,12 @@ export function Checkout() {
                         <Button
                           type="button"
                           color="warning"
-                          onClick={() => pay(true)}
+                          onClick={() =>
+                            void form.handleSubmit(
+                              buyer => pay(buyer, true),
+                              refuse
+                            )()
+                          }
                         >
                           I’ve confirmed it’s me
                         </Button>
@@ -523,10 +561,10 @@ export function Checkout() {
                   gap="3"
                   mt="5"
                 >
-                  <Button type="submit" color="primary" size="medium">
+                  <FormSubmit color="primary" size="medium">
                     <Icon name="lock" />
                     <span>Pay {money(total)}</span>
-                  </Button>
+                  </FormSubmit>
                   <IconText
                     display="inline-flex"
                     flexWrap="nowrap"
@@ -576,7 +614,7 @@ export function Checkout() {
               </OrderSummary>
             </Column>
           </Columns>
-        </form>
+        </Form>
       </Band>
     </>
   );

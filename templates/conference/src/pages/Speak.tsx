@@ -1,34 +1,43 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { Link as RouterLink } from 'react-router';
+import { z } from 'zod';
 import {
   Block,
   Box,
   Button,
   Buttons,
-  Checkbox,
   Column,
   Columns,
   DescriptionList,
   Divider,
   Flex,
   Icon,
-  Input,
   Link,
   ListItem,
   Message,
   Paragraph,
   RadioCard,
   Radio,
-  Radios,
   SegmentedControl,
-  Select,
   Span,
-  Switch,
   TextArea,
   Timeline,
   Title,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormCheckbox,
+  FormField,
+  FormInput,
+  FormRadios,
+  FormSelect,
+  FormSubmit,
+  FormSwitch,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { Band } from '../blocks/marketing-kit';
 import { IconPoints } from '../composites/IconPoints';
 import { PageHead } from '../composites/PageHead';
@@ -41,24 +50,47 @@ const FORMATS = [
   { value: 'Workshop', text: '3 hours, 30 people' },
 ];
 const SPOKEN = ['No, this would be my first', 'Once or twice', 'Yes, often'];
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 const ABSTRACT = { min: 300, max: 1200 };
 const BIO_MAX = 400;
 
-interface Proposal {
-  name: string;
-  email: string;
-  bio: string;
-  spoken: string;
-  mentor: boolean;
-  title: string;
-  format: string;
-  track: string;
-  level: string;
-  abstract: string;
-  takeaway: string;
-  publish: boolean;
-}
+/** What a proposal has to be, in the order the form asks, with what to say when it isn't. */
+const schema = z.object({
+  name: z.string().trim().min(1, 'Enter your name'),
+  // Trimmed first, since a phone can fill in an address with a space after it.
+  email: z
+    .string()
+    .trim()
+    .pipe(
+      z.email('Enter an email we can answer, like leilani@ottermere.example')
+    ),
+  bio: z.string(),
+  spoken: z.string(),
+  mentor: z.boolean(),
+  title: z.string().trim().min(1, 'Give your talk a title, even a working one'),
+  format: z.string(),
+  track: z.enum(FILTER_TRACKS),
+  level: z.string(),
+  abstract: z
+    .string()
+    .trim()
+    .min(
+      ABSTRACT.min,
+      `Tell the panel a little more: at least ${ABSTRACT.min} characters`
+    ),
+  takeaway: z.string(),
+  publish: z
+    .boolean()
+    .refine(
+      yes => yes,
+      'We can’t schedule a talk we can’t announce, so we need your yes'
+    ),
+});
+
+type Proposal = z.output<typeof schema>;
+
+/** The fields that can need another look, in the order the form asks. */
+const CHECKED = ['name', 'email', 'title', 'abstract', 'publish'] as const;
 
 const EMPTY: Proposal = {
   name: '',
@@ -74,30 +106,6 @@ const EMPTY: Proposal = {
   takeaway: '',
   publish: false,
 };
-
-type Problems = Partial<Record<keyof Proposal, string>>;
-
-const check = (proposal: Proposal): Problems => ({
-  name: proposal.name.trim() ? undefined : 'Enter your name',
-  email: EMAIL.test(proposal.email.trim())
-    ? undefined
-    : 'Enter an email we can answer, like leilani@ottermere.example',
-  title: proposal.title.trim()
-    ? undefined
-    : 'Give your talk a title, even a working one',
-  abstract:
-    proposal.abstract.trim().length >= ABSTRACT.min
-      ? undefined
-      : `Tell the panel a little more: at least ${ABSTRACT.min} characters`,
-  publish: proposal.publish
-    ? undefined
-    : 'We can’t schedule a talk we can’t announce, so we need your yes',
-});
-
-const listed = (problems: Problems) =>
-  Object.entries(problems).filter((each): each is [string, string] =>
-    Boolean(each[1])
-  );
 
 function Aside() {
   return (
@@ -131,33 +139,33 @@ function Aside() {
 }
 
 export function Speak() {
-  const [proposal, setProposal] = useState(EMPTY);
-  const [problems, setProblems] = useState<Problems>({});
+  const form = useForm({
+    schema,
+    defaultValues: EMPTY,
+    // The list of what to fix takes the focus, not the first field.
+    shouldFocusError: false,
+  });
+  const { errors, submitCount } = form.formState;
+  const [bio, track, abstract] = useWatch({
+    control: form.control,
+    name: ['bio', 'track', 'abstract'],
+  });
   const [sent, setSent] = useState<Proposal | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const sentRef = useRef<HTMLDivElement>(null);
-  const found = listed(problems);
-
-  const set = <Key extends keyof Proposal>(key: Key, value: Proposal[Key]) =>
-    setProposal(all => ({ ...all, [key]: value }));
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const next = check(proposal);
-    setProblems(next);
-    if (listed(next).length) {
-      requestAnimationFrame(() => summaryRef.current?.focus());
-      return;
-    }
-    setSent(proposal);
-    requestAnimationFrame(() => sentRef.current?.focus());
-  };
-
-  const invalid = (text?: string) => ({
-    messageColor: text ? ('danger' as const) : undefined,
-    color: text ? ('danger' as const) : undefined,
-    'aria-invalid': text ? true : undefined,
+  const found = CHECKED.flatMap(key => {
+    const text = errors[key]?.message;
+    return text ? [{ key, text }] : [];
   });
+
+  // Each send that finds something to fix takes focus to the list, so a screen
+  // reader starts there, and a good one takes it to the thanks.
+  useEffect(() => {
+    if (submitCount > 0) summaryRef.current?.focus();
+  }, [submitCount]);
+  useEffect(() => {
+    if (sent) sentRef.current?.focus();
+  }, [sent]);
 
   return (
     <>
@@ -188,8 +196,7 @@ export function Speak() {
                     colorShade="bold"
                   />
                   <Title as="h2" textSize="3" textWeight="bold" mt="4">
-                    Thanks, {sent.name.trim().split(' ')[0]}. Your proposal is
-                    in.
+                    Thanks, {sent.name.split(' ')[0]}. Your proposal is in.
                   </Title>
                 </div>
                 <Paragraph>
@@ -216,9 +223,7 @@ export function Speak() {
                         />
                         <DescriptionList.Item
                           label="Track"
-                          value={
-                            TRACKS[sent.track as keyof typeof TRACKS].label
-                          }
+                          value={TRACKS[sent.track].label}
                         />
                         <DescriptionList.Item
                           label="Answer by"
@@ -232,7 +237,7 @@ export function Speak() {
                   <Button
                     color="primary"
                     onClick={() => {
-                      setProposal({
+                      form.reset({
                         ...EMPTY,
                         name: sent.name,
                         email: sent.email,
@@ -250,7 +255,7 @@ export function Speak() {
                 </Buttons>
               </Box>
             ) : (
-              <form noValidate onSubmit={submit}>
+              <Form form={form} onSubmit={setSent}>
                 {found.length > 0 && (
                   <div ref={summaryRef} tabIndex={-1} role="alert">
                     <Message
@@ -264,7 +269,7 @@ export function Speak() {
                           : `${found.length} answers need another look.`}
                       </Paragraph>
                       <UnorderedList>
-                        {found.map(([key, text]) => (
+                        {found.map(({ key, text }) => (
                           <ListItem key={key}>
                             <Link href={`#cfp-${key}`} textColor="inherit">
                               <Span textTransform="underlined">{text}</Span>
@@ -281,44 +286,36 @@ export function Speak() {
                   </Title>
                   <Columns>
                     <Column>
-                      <Input
+                      <FormInput
                         id="cfp-name"
+                        name="name"
                         label="Name"
                         autoComplete="name"
                         required
-                        value={proposal.name}
-                        onChange={event => set('name', event.target.value)}
-                        message={problems.name}
-                        {...invalid(problems.name)}
                       />
                     </Column>
                     <Column>
-                      <Input
+                      <FormInput
                         id="cfp-email"
+                        name="email"
                         type="email"
                         label="Email"
                         iconLeftName="envelope"
                         autoComplete="email"
                         required
-                        value={proposal.email}
-                        onChange={event => set('email', event.target.value)}
-                        message={problems.email}
-                        {...invalid(problems.email)}
                       />
                     </Column>
                   </Columns>
-                  <TextArea
+                  <FormTextArea
+                    name="bio"
                     label="A short bio"
                     rows={3}
                     maxLength={BIO_MAX}
-                    message={`Shown on your speaker page if you’re picked · ${proposal.bio.length} / ${BIO_MAX}`}
-                    value={proposal.bio}
-                    onChange={event => set('bio', event.target.value)}
+                    message={`Shown on your speaker page if you’re picked · ${bio.length} / ${BIO_MAX}`}
                   />
-                  <Radios
+                  <FormRadios
+                    name="spoken"
                     label="Have you spoken at a conference before?"
-                    value={proposal.spoken}
-                    onChange={value => set('spoken', value)}
                   >
                     {SPOKEN.map(answer => (
                       <Radio key={answer} value={answer}>
@@ -326,14 +323,10 @@ export function Speak() {
                         {answer}
                       </Radio>
                     ))}
-                  </Radios>
-                  <Switch
-                    color="primary"
-                    checked={proposal.mentor}
-                    onChange={event => set('mentor', event.target.checked)}
-                  >
+                  </FormRadios>
+                  <FormSwitch name="mentor" color="primary">
                     Pair me with a mentor
-                  </Switch>
+                  </FormSwitch>
                   <Paragraph textSize="7" textColor="grey">
                     Someone who has spoken here before helps you shape the talk.
                   </Paragraph>
@@ -343,21 +336,14 @@ export function Speak() {
                   <Title as="h2" textSize="5" textWeight="semibold">
                     Your talk
                   </Title>
-                  <Input
+                  <FormInput
                     id="cfp-title"
+                    name="title"
                     label="Title"
                     placeholder="What would you call it?"
                     required
-                    value={proposal.title}
-                    onChange={event => set('title', event.target.value)}
-                    message={problems.title}
-                    {...invalid(problems.title)}
                   />
-                  <Radios
-                    label="Format"
-                    value={proposal.format}
-                    onChange={value => set('format', value)}
-                  >
+                  <FormRadios name="format" label="Format">
                     <Columns flexGrow="1">
                       {FORMATS.map(format => (
                         <Column key={format.value}>
@@ -370,102 +356,98 @@ export function Speak() {
                         </Column>
                       ))}
                     </Columns>
-                  </Radios>
+                  </FormRadios>
                   <Columns>
                     <Column>
-                      <Select
+                      <FormSelect
+                        name="track"
                         label="Track"
-                        iconLeftName={
-                          TRACKS[proposal.track as keyof typeof TRACKS].icon
-                        }
+                        iconLeftName={TRACKS[track].icon}
                         isFullwidth
                         isExpanded
-                        value={proposal.track}
-                        onChange={event => set('track', event.target.value)}
                       >
                         {FILTER_TRACKS.map(id => (
                           <option key={id} value={id}>
                             {TRACKS[id].label}
                           </option>
                         ))}
-                      </Select>
+                      </FormSelect>
                     </Column>
                     <Column>
                       <Paragraph id="cfp-level" textWeight="semibold" mb="2">
                         Level
                       </Paragraph>
-                      <SegmentedControl
-                        aria-labelledby="cfp-level"
-                        color="primary"
-                        size="small"
-                        value={proposal.level}
-                        onChange={value => set('level', value)}
-                      >
-                        {['Beginner', 'Intermediate', 'Advanced'].map(level => (
-                          <SegmentedControl.Segment key={level} value={level}>
-                            {level}
-                          </SegmentedControl.Segment>
-                        ))}
-                      </SegmentedControl>
+                      <FormField
+                        name="level"
+                        control={form.control}
+                        render={({
+                          field: { value, onChange, onBlur, ref },
+                        }) => (
+                          <SegmentedControl
+                            ref={ref}
+                            aria-labelledby="cfp-level"
+                            color="primary"
+                            size="small"
+                            value={value}
+                            onChange={onChange}
+                            onBlur={onBlur}
+                          >
+                            {LEVELS.map(level => (
+                              <SegmentedControl.Segment
+                                key={level}
+                                value={level}
+                              >
+                                {level}
+                              </SegmentedControl.Segment>
+                            ))}
+                          </SegmentedControl>
+                        )}
+                      />
                     </Column>
                   </Columns>
-                  <TextArea
-                    id="cfp-abstract"
-                    label="Abstract"
-                    rows={5}
-                    maxLength={ABSTRACT.max}
-                    required
-                    value={proposal.abstract}
-                    onChange={event => set('abstract', event.target.value)}
-                    message={`${
-                      problems.abstract ??
-                      `What happens in the session, for the panel. ${ABSTRACT.min} to ${ABSTRACT.max.toLocaleString('en-US')} characters.`
-                    } · ${proposal.abstract.length} / ${ABSTRACT.max.toLocaleString('en-US')}`}
-                    {...invalid(problems.abstract)}
+                  <FormField
+                    name="abstract"
+                    control={form.control}
+                    render={({ field: { message, ...field } }) => (
+                      <TextArea
+                        {...field}
+                        id="cfp-abstract"
+                        label="Abstract"
+                        rows={5}
+                        maxLength={ABSTRACT.max}
+                        required
+                        // The count stays on the line, whether it asks for
+                        // more or says what to write.
+                        message={`${
+                          message ??
+                          `What happens in the session, for the panel. ${ABSTRACT.min} to ${ABSTRACT.max.toLocaleString('en-US')} characters.`
+                        } · ${abstract.length} / ${ABSTRACT.max.toLocaleString('en-US')}`}
+                      />
+                    )}
                   />
-                  <TextArea
+                  <FormTextArea
+                    name="takeaway"
                     label="What will people take away? (optional)"
                     rows={2}
-                    value={proposal.takeaway}
-                    onChange={event => set('takeaway', event.target.value)}
                   />
                   <Divider my="4" />
-                  <Checkbox
-                    id="cfp-publish"
-                    checked={proposal.publish}
-                    aria-invalid={problems.publish ? true : undefined}
-                    aria-describedby={
-                      problems.publish ? 'cfp-publish-problem' : undefined
-                    }
-                    onChange={event => set('publish', event.target.checked)}
-                  >
+                  <FormCheckbox id="cfp-publish" name="publish">
                     {' '}
                     Glasspier may publish my name, bio and abstract if the talk
                     is picked.
-                  </Checkbox>
-                  {problems.publish && (
-                    <Paragraph
-                      id="cfp-publish-problem"
-                      textColor="danger"
-                      colorShade="on-scheme"
-                      textSize="7"
-                      mt="1"
-                    >
-                      {problems.publish}
-                    </Paragraph>
-                  )}
+                  </FormCheckbox>
                   <Flex flexWrap="wrap" alignItems="center" gap="3" mt="5">
-                    <Button type="submit" color="primary" size="medium">
+                    <FormSubmit color="primary" size="medium">
                       <Icon name="paper-plane" />
                       <span>Send proposal</span>
-                    </Button>
+                    </FormSubmit>
                     <Block mb="0" textSize="7" textColor="grey">
                       You can change it until February 28 from the link we email
                       you.
                     </Block>
                   </Flex>
                 </Box>
-              </form>
+              </Form>
             )}
           </Column>
           <Column size="4">
