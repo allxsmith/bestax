@@ -1,3 +1,10 @@
+## [1.21.17](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.16...bestax-mcp@1.21.17) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** focus Dropdown and SpeedDial trigger on pointer click ([#3352](https://github.com/allxsmith/bestax/issues/3352)) ([c5cfe92](https://github.com/allxsmith/bestax/commit/c5cfe929a6573b5a7c6ba6b8453f81ae1c05e2aa))
+
 ## [1.21.16](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.15...bestax-mcp@1.21.16) (2026-12-25)
 
 
