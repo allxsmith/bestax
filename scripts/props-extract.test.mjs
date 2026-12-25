@@ -29,6 +29,7 @@ import {
   overrides,
   readsOwnChildren,
   renderTypeText,
+  splitMembers,
   topLevelInitializers,
   transparentPropWrapper,
   typeNotes,
@@ -1280,10 +1281,44 @@ test('a code span fences past the backticks it holds', () => {
 test('an @extraProp of a base is left out when the type omits that prop', () => {
   const extras = name =>
     extractComponent(name).tables[0].extraProps.map(row => row.name);
-  // `PasswordInputProps` documents `value` with an @extraProp, and
-  // `FormPasswordInputProps` extends it less `value`, which the form holds.
-  assert.ok(extras('PasswordInput').includes('value'));
-  assert.ok(!extras('FormPasswordInput').includes('value'));
-  // One the type keeps still comes through.
-  assert.ok(extras('FormPasswordInput').includes('ref'));
+  // `DateInputProps` documents `autoComplete` with an @extraProp, and
+  // `MultiDateInputProps` extends it less that one, since the control renders
+  // no field a browser could fill.
+  assert.ok(extras('DateInput').includes('autoComplete'));
+  assert.ok(!extras('MultiDateInput').includes('autoComplete'));
+});
+
+test('a control exported through bindable is read as the control it wraps', () => {
+  // The props type and the defaults are on `InputControl`, the TSDoc on the
+  // exported `Input`.
+  const input = extractComponent('Input');
+  assert.match(input.tsdoc, /^The `Input` component/);
+  assert.ok(input.tables[0].rows.some(row => row.name === 'bind'));
+  // A compound wraps the bound control in `withSubComponents`.
+  const radios = extractComponent('Radios');
+  assert.deepEqual(
+    radios.tables.map(table => table.path),
+    extractComponent('Checkboxes').tables.map(table =>
+      table.path.replace('Checkboxes', 'Radios').replace('Checkbox', 'Radio')
+    )
+  );
+  assert.ok(radios.tables[0].rows.some(row => row.name === 'bind'));
+});
+
+test('a union splits between its members, not inside one', () => {
+  assert.deepEqual(splitMembers('string | number'), ['string', 'number']);
+  assert.deepEqual(
+    splitMembers('`Field<string | null>` | `Field<string[] | null>`'),
+    ['`Field<string | null>`', '`Field<string[] | null>`']
+  );
+  assert.deepEqual(splitMembers('(value: string) => void | null'), [
+    '(value: string) => void',
+    'null',
+  ]);
+  // Select's two arms and TreeSelect's bind to a field of different kinds.
+  const bind = extractComponent('TreeSelect').tables[0].rows.find(
+    row => row.name === 'bind'
+  );
+  assert.match(bind.type, /FieldBinding<string \| null \| undefined>/);
+  assert.match(bind.type, /FieldBinding<string\[\] \| null \| undefined>/);
 });

@@ -49,6 +49,7 @@ const NEVER_BOUND = {
   TimeInputBase: 'a bare control, bound with FormField',
   TimeRangeInputBase: 'a bare control, bound with FormField',
   FormContext: 'shared by the controls, not a control',
+  bindable: 'what gives the controls `bind`, not a control',
   groupFieldset: 'shared by the controls, not a control',
   useFieldMessage: 'shared by the controls, not a control',
 };
