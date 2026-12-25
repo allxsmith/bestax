@@ -10,7 +10,8 @@ import { useClientLayoutEffect } from '../../helpers/useClientLayoutEffect';
  * values on its way to where it stops, so the end it cleared is held, with
  * the start that passed it, and comes back if that start returns to before
  * it. The picker forgets it once the edit settles: its popover closes, focus
- * leaves the start, or the end is set. A start that changes from outside
+ * leaves the start, or the end is set (including from outside while the start
+ * stays where it cleared the old one). A start that changes from outside
  * forgets it too, since the held end belonged to another range. And it comes
  * back only while `isStillAllowed` takes it: the picker's bounds or blocked
  * times may have changed while it was held.
@@ -32,6 +33,12 @@ export function useHeldEnd(
   const latestRef = useRef({ start, end });
   useClientLayoutEffect(() => {
     latestRef.current = { start, end };
+    // An end set from outside while the start stays where it cleared the old
+    // one supersedes the held end, so clearing it later won't bring it back.
+    const held = heldRef.current;
+    if (held && end !== null && start?.getTime() === held.start.getTime()) {
+      heldRef.current = null;
+    }
   });
   const forgetHeldEnd = useCallback(() => {
     heldRef.current = null;
