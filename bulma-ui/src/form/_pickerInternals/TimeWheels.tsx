@@ -27,6 +27,7 @@ import {
   isPopoverToggleKey,
   mergeLabels,
 } from './pickerTypes';
+import { useClientLayoutEffect } from '../../helpers/useClientLayoutEffect';
 import { setTimeOfDay } from './dateUtils';
 import { getDateNumberFormat, getDayPeriodNames } from './formatters';
 import { tickHaptic as fireTickHaptic } from './haptics';
@@ -48,6 +49,11 @@ export interface TimeWheelsProps {
   incrementMinutes?: number;
   incrementSeconds?: number;
   unselectableTimes?: (d: Date) => boolean;
+  /**
+   * The day a turn lands on, which `unselectableTimes` is asked about, with
+   * the seconds of it the wheels don't show. Today by default.
+   */
+  day?: Date | undefined;
   size?: 'small' | 'medium' | 'large';
   color?: 'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
   disabled?: boolean;
@@ -311,6 +317,18 @@ const WheelInner = <T,>(
     },
     [cancelRaf]
   );
+
+  // A drag, fling or snap under way when the wheel locks ends there. Its
+  // frames hold the `onChange` of the render it began in, so the host can't
+  // turn them down. The wheel then goes back to `index`, below.
+  useClientLayoutEffect(() => {
+    if (!locked) return;
+    cancelRaf();
+    dragStateRef.current.pointerId = null;
+    dragStateRef.current.captured = false;
+    setIsDragging(false);
+    setPosition(Math.round(positionRef.current));
+  }, [locked, cancelRaf]);
 
   React.useImperativeHandle(
     ref,
@@ -832,6 +850,7 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
   incrementMinutes = 1,
   incrementSeconds = 1,
   unselectableTimes,
+  day,
   size,
   color,
   disabled,
@@ -872,15 +891,21 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
   const isTimeAllowed = useCallback(
     (h: number, m: number, s: number) => {
       if (!unselectableTimes) return true;
-      const probe = setTimeOfDay(new Date(), {
-        hours: h,
-        minutes: m,
-        seconds: s,
-        milliseconds: 0,
-      });
+      const probe = day
+        ? setTimeOfDay(day, {
+            hours: h,
+            minutes: m,
+            ...(enableSeconds && { seconds: s }),
+          })
+        : setTimeOfDay(new Date(), {
+            hours: h,
+            minutes: m,
+            seconds: s,
+            milliseconds: 0,
+          });
       return !unselectableTimes(probe);
     },
-    [unselectableTimes]
+    [unselectableTimes, day, enableSeconds]
   );
 
   // Per-column "is this value disabled?" predicates. We compute them against

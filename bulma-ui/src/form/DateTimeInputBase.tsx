@@ -326,7 +326,11 @@ export interface DateTimeInputBaseProps
   incrementMinutes?: number;
   /** Step between second-wheel values (only with `enableSeconds`). */
   incrementSeconds?: number;
-  /** Block specific times. Blocked times are also rejected during manual typing. */
+  /**
+   * Block specific times. Blocked times are also rejected during manual
+   * typing. The wheels ask it about each time on the value's day, or with no
+   * value on the day the calendar is on.
+   */
   unselectableTimes?: (d: Date) => boolean;
   /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. */
   iconLeftName?: string;
@@ -700,21 +704,23 @@ export const DateTimeInputBase = forwardRef<
     [value, lowerBound, max, commitValue]
   );
 
-  // The wheels set the value's time. An empty field starts from the focused
-  // day, at the whole minute or second the wheels show.
+  // The day a turn of the wheels lands on: the value's, or with no value the
+  // focused one, at the whole minute or second the wheels show.
+  const wheelDay = useMemo(
+    () => value ?? setTimeOfDay(focusedDate, { seconds: 0, milliseconds: 0 }),
+    [value, focusedDate]
+  );
   const handleTimeChange = useCallback(
     (parts: { hours: number; minutes: number; seconds?: number }) => {
-      const next = value
-        ? setTimeOfDay(value, parts)
-        : setTimeOfDay(focusedDate, {
-            ...parts,
-            seconds: parts.seconds ?? 0,
-            milliseconds: 0,
-          });
-      if (!isWithin(next, lowerBound, max)) return;
+      const next = setTimeOfDay(wheelDay, parts);
+      // The wheels skip a blocked time themselves. This holds for a turn they
+      // let through all the same.
+      if (!isWithin(next, lowerBound, max) || unselectableTimes?.(next)) {
+        return;
+      }
       commitValue(next);
     },
-    [value, focusedDate, lowerBound, max, commitValue]
+    [wheelDay, lowerBound, max, unselectableTimes, commitValue]
   );
 
   const tryParse = useCallback(
@@ -937,6 +943,7 @@ export const DateTimeInputBase = forwardRef<
                   incrementMinutes={incrementMinutes}
                   incrementSeconds={incrementSeconds}
                   unselectableTimes={unselectableTimes}
+                  day={wheelDay}
                   color={color}
                   size={size}
                   disabled={disabled || readOnly}

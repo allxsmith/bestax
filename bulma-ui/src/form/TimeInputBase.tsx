@@ -233,7 +233,11 @@ export interface TimeInputBaseProps
   incrementMinutes?: number;
   /** Second step. Default `1`. */
   incrementSeconds?: number;
-  /** Predicate returning `true` for times that should be skipped. Blocked times are also rejected during manual typing. */
+  /**
+   * Predicate returning `true` for times that should be skipped. Blocked
+   * times are also rejected during manual typing. The wheels ask it about
+   * each time on the value's date, or on today's with no value.
+   */
   unselectableTimes?: (d: Date) => boolean;
   /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. */
   iconLeftName?: string;
@@ -481,9 +485,6 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     // wheels show.
     const handleSpinnerChange = useCallback(
       (parts: { hours: number; minutes: number; seconds?: number }) => {
-        // The wheels start nothing while read-only. This catches a drag or a
-        // fling already under way when `readOnly` turns on.
-        if (readOnly) return;
         const next = value
           ? setTimeOfDay(value, parts)
           : setTimeOfDay(new Date(), {
@@ -491,10 +492,14 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
               seconds: parts.seconds ?? 0,
               milliseconds: 0,
             });
-        if (!isWithin(next, lowerBound, max)) return;
+        // The wheels skip a blocked time themselves. This holds for a turn
+        // they let through all the same.
+        if (!isWithin(next, lowerBound, max) || unselectableTimes?.(next)) {
+          return;
+        }
         commitValue(next);
       },
-      [readOnly, value, lowerBound, max, commitValue]
+      [value, lowerBound, max, unselectableTimes, commitValue]
     );
 
     const tryParse = useCallback(
@@ -630,6 +635,8 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
           incrementMinutes={incrementMinutes}
           incrementSeconds={incrementSeconds}
           unselectableTimes={unselectableTimes}
+          // Where a turn lands. With no value that's today, the default.
+          day={value ?? undefined}
           color={color}
           size={size}
           disabled={disabled}
