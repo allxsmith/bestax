@@ -383,6 +383,22 @@ export const WithoutLauncher: Story = {
   },
 };
 
+export const Clearable: Story = {
+  args: {
+    label: 'Reminder',
+    clearable: true,
+    defaultValue: new Date(2026, 5, 12, 9, 0),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`clearable` shows a clear button while the field holds a value. It calls `onChange` with `null` and leaves focus on the field.',
+      },
+    },
+  },
+};
+
 export const LauncherInLoadingControl: Story = {
   name: 'Launcher in a loading Control',
   render: () => (

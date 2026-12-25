@@ -438,6 +438,22 @@ export const MobileNative: Story = {
   },
 };
 
+export const Clearable: Story = {
+  args: {
+    label: 'Stay',
+    clearable: true,
+    defaultValue: [new Date(2026, 5, 12), new Date(2026, 5, 15)],
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`clearable` shows a clear button while the field holds a value. It calls `onChange` with `[null, null]` and leaves focus on the start input.',
+      },
+    },
+  },
+};
+
 export const Composed: Story = {
   render: () => (
     <Field label="Leave">

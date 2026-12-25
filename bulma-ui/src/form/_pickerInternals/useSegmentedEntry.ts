@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { useClientLayoutEffect } from '../../helpers/useClientLayoutEffect';
+import { getActiveElementInTree } from '../../helpers/shadowDom';
 import { useLatestRef } from '../../helpers/useLatestRef';
 import { DateFormatOption } from './formatters';
 import { isSameDay, isWithin, makeDate } from './dateUtils';
@@ -138,6 +139,17 @@ export interface UseSegmentedEntryResult {
    * form was reset and that put the text back itself.
    */
   dropTyped: () => void;
+  /**
+   * Empties the picker as the clear button does: focuses the field without
+   * opening or seeding it, runs `commit`, and closes the popover.
+   */
+  clearWith: (commit: () => void) => void;
+  /**
+   * Runs `leaveField`, during which focus leaving this field drops what was
+   * typed there rather than committing it. For the other field of a range as
+   * the clear button moves focus out of it.
+   */
+  discardOn: (leaveField: () => void) => void;
   /** Spread onto the combobox `<input>`. */
   inputHandlers: {
     onChange: React.ChangeEventHandler<HTMLInputElement>;
@@ -587,9 +599,22 @@ export function useSegmentedEntry(
     [segmentEditable, takeWholeValue]
   );
 
+  // Set while the clear button's press runs, when focus leaving this field,
+  // by the press or by the owner's answer to it, commits none of its text.
+  const discardingRef = useRef(false);
+  const discardOn = useCallback((leaveField: () => void) => {
+    discardingRef.current = true;
+    try {
+      leaveField();
+    } finally {
+      discardingRef.current = false;
+    }
+  }, []);
+
   // Commits the text where the picker reads and allows it, and counts the
   // leave, so the owner's answer shows. Returns whether it did.
   const commitText = useCallback((): boolean => {
+    if (discardingRef.current) return false;
     const parsed = tryParse(text);
     if (!parsed || !isAllowed(parsed)) return false;
     submittedRef.current = text;
@@ -697,6 +722,31 @@ export function useSegmentedEntry(
     justAutoAdvancedRef.current = false;
     endEntry();
   }, [endEntry]);
+
+  // The clear button's press. The field takes focus first, so text still in
+  // it settles before `commit` empties the value over it. Focus from the
+  // button isn't the user arriving to pick, so it neither opens the popover
+  // under `openOnFocus` nor seeds the empty field. What was typed is
+  // forgotten, and the text follows the value the owner answers with.
+  const clearWith = useCallback(
+    (commit: () => void) => {
+      closingRef.current = true;
+      inputRef.current?.focus();
+      closingRef.current = false;
+      discardOn(commit);
+      dropTyped();
+      // The field may have had focus all along, on a later segment. The
+      // owner may have moved it on, though.
+      const input = inputRef.current;
+      const hasFocus = !!input && getActiveElementInTree(input) === input;
+      if (hasFocus && segmentEditable && segmentMap) {
+        setActiveSegmentIdx(segmentMap.editable[0]);
+      }
+      setLeaves(count => count + 1);
+      setOpen(false);
+    },
+    [inputRef, discardOn, dropTyped, segmentEditable, segmentMap, setOpen]
+  );
 
   const leave = useCallback(() => {
     if (!unsettledRef.current) return;
@@ -1022,6 +1072,8 @@ export function useSegmentedEntry(
     inSegmentMode,
     leave,
     dropTyped,
+    clearWith,
+    discardOn,
     inputHandlers: {
       onChange: handleChange,
       onFocus: handleFocus,

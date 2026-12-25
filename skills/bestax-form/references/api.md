@@ -225,6 +225,12 @@ convenience input renders no `Control` of its own there, so its own `isLoading` 
 warns in development.
 Passing `triggerIcon` explicitly overrides this.
 
+The date and time pickers (not `ColorInput`) also take `clearable`, off by default: a clear button
+beside the launcher while there is a value. It calls `onChange` with `null`, `[null, null]` for a
+range or `[]` for `MultiDateInput`, and puts focus on the field. It's hidden while the picker is
+`disabled`, `readOnly`, loading or `inline`, and a phone's native input gets none. `labels.clear`
+names it.
+
 ```tsx
 <Field label="Date">
   <Control isLoading>

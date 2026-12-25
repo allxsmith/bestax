@@ -16,6 +16,8 @@ $picker-trigger-width: 2.5em !default;
 $picker-trigger-color: cv.getVar('text') !default;
 $picker-trigger-hover-color: cv.getVar('text-strong') !default;
 $picker-trigger-disabled-opacity: 0.5 !default;
+// The delete button and its 24px minimum target.
+$picker-clear-width: max(1.5em, 24px) !default;
 
 .#{iv.$class-prefix}picker-popover {
   @include cv.register-vars(
@@ -191,6 +193,7 @@ $picker-trigger-pairs: (
           'picker-trigger-color': #{$picker-trigger-color},
           'picker-trigger-hover-color': #{$picker-trigger-hover-color},
           'picker-trigger-disabled-opacity': #{$picker-trigger-disabled-opacity},
+          'picker-clear-width': #{$picker-clear-width},
         )
       );
     }
@@ -219,6 +222,67 @@ $picker-trigger-pairs: (
     left: auto;
     right: auto;
     inset-inline-start: 0;
+  }
+}
+
+// The clear button `clearable` shows, a Bulma delete button centred in a slot
+// beside the launcher. With no launcher it takes the launcher's own slot,
+// which the field keeps free either way. A press on the slot around it goes
+// to the field. The rules for the field's room come after the ones above for
+// a field with a left icon, which they tie with.
+.#{iv.$class-prefix}picker-clear {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: cv.getVar('picker-trigger-width');
+  pointer-events: none;
+
+  > .#{iv.$class-prefix}delete {
+    pointer-events: auto;
+  }
+}
+
+// In a Control with a left icon Bulma holds every icon in it, the launcher's
+// too, to the height of one line, so on a field of two, as
+// DateTimeRangeInput's is on a phone, they sit on the first. This keeps the
+// clear button in line with them.
+.#{iv.$class-prefix}control.#{iv.$class-prefix}has-icons-left
+  .#{iv.$class-prefix}picker-clear {
+  height: cv.getVar('input-height');
+}
+
+@each $size in 'small', 'medium', 'large' {
+  .#{iv.$class-prefix}input.#{iv.$class-prefix}is-#{$size}
+    ~ .#{iv.$class-prefix}picker-clear {
+    font-size: cv.getVar('size-#{$size}');
+  }
+}
+
+// Beside the launcher, or with none, beside the Control's own right icon,
+// which sits in that same slot.
+@each $container, $trigger in $picker-trigger-pairs {
+  .#{iv.$class-prefix}#{$container}:has(
+      > .#{iv.$class-prefix}picker-clear + .#{iv.$class-prefix}#{$trigger}
+    ),
+  .#{iv.$class-prefix}control.#{iv.$class-prefix}has-icons-right
+    > .#{iv.$class-prefix}#{$container}:has(
+      > .#{iv.$class-prefix}picker-clear
+    ) {
+    > .#{iv.$class-prefix}input {
+      padding-inline-end: calc(
+        #{cv.getVar('picker-trigger-width')} + #{cv.getVar('picker-clear-width')}
+      );
+    }
+
+    > .#{iv.$class-prefix}picker-clear {
+      inset-inline-end: cv.getVar('picker-trigger-width');
+      width: cv.getVar('picker-clear-width');
+    }
   }
 }
 

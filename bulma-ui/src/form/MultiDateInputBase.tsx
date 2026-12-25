@@ -38,6 +38,7 @@ import {
   PickerPresets,
   type PickerPreset,
 } from './_pickerInternals/PickerPresets';
+import { PickerClear } from './_pickerInternals/PickerClear';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
@@ -98,6 +99,17 @@ export interface MultiDateInputBaseProps extends Omit<
   | 'autoComplete'
   | 'presets'
 > {
+  /**
+   * Show a clear button in the field while it holds a value. A press empties
+   * the picker, calls `onChange` with `[]`, closes the popover and
+   * puts focus on the field. It isn't shown while the picker is disabled
+   * or read-only, while a `Control` it sits in is loading, or with
+   * `inline`. `labels.clear` names it.
+   * The button takes its room from the text, since the field grows no wider,
+   * so a long value is cut off sooner in a narrow one.
+   * @defaultValue false
+   */
+  clearable?: boolean;
   /**
    * The picked dates when you hold the state, in any order. `[]` is empty. A
    * date given twice counts once. The calendar turns to a date you add
@@ -274,6 +286,7 @@ export const MultiDateInputBase = forwardRef<
     onKeyDown,
     onBlur,
     iconLeftName: _iconLeftName,
+    clearable = false,
     triggerIcon: triggerIconProp,
     triggerIconName = 'chevron-down',
     labels,
@@ -385,7 +398,7 @@ export const MultiDateInputBase = forwardRef<
 
   // The picker-only field's handlers, `editable` off: focus, a click and the
   // keys open and close the popover, and no text is read.
-  const { inputHandlers } = useSegmentedEntry({
+  const { inputHandlers, clearWith } = useSegmentedEntry({
     format: resolvedFormat,
     value: null,
     commitValue: ignore,
@@ -406,6 +419,13 @@ export const MultiDateInputBase = forwardRef<
     onClick,
     onKeyDown,
   });
+  const handleClear = () =>
+    clearWith(() => {
+      noteOwn([]);
+      setHeld([]);
+      onChange?.([]);
+    });
+
   // A reset of the form puts the list back to `defaultValue`, as a pick would
   // report it. A held list stays as its owner has it.
   useFormReset(
@@ -599,6 +619,15 @@ export const MultiDateInputBase = forwardRef<
         required={required}
         id={id}
         {...inputHandlers}
+      />
+      <PickerClear
+        clearable={clearable}
+        hasValue={dates.length > 0}
+        disabled={disabled}
+        readOnly={readOnly}
+        label={t.clear}
+        size={size}
+        onClear={handleClear}
       />
       {triggerIcon && (
         <button

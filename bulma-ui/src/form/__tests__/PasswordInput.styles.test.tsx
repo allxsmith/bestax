@@ -148,7 +148,9 @@ describe('PasswordInput styles', () => {
       r =>
         r.context.length === 0 &&
         r.selector.startsWith('.dateinput-container') &&
-        !r.selector.includes('is-rounded')
+        !r.selector.includes('is-rounded') &&
+        // The pickers' own room for their clear button (#2927).
+        !r.selector.includes('picker-clear')
     );
     expect(launcher.length).toBeGreaterThan(0);
     for (const rule of launcher) {
