@@ -1302,7 +1302,9 @@ describe('DateTimeRangeInput', () => {
         expect(input.checkValidity()).toBe(true);
       }
 
-      rerender(<DateTimeRangeInput required editable={false} popover={false} />);
+      rerender(
+        <DateTimeRangeInput required editable={false} popover={false} />
+      );
       for (const input of [startInput(), endInput()]) {
         expect(input).toHaveAttribute('readonly');
         expect(input).not.toHaveAttribute('aria-readonly');
