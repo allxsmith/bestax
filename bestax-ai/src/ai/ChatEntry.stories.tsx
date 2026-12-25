@@ -10,6 +10,7 @@ import {
   Input,
 } from '@allxsmith/bestax-bulma';
 import { ChatEntry } from './ChatEntry';
+import { ThinkingMark } from './ThinkingMark';
 import { Markdown } from './Markdown';
 import { useChat } from './useChat';
 import { scriptedAdapter } from './chat/scripted';
@@ -82,6 +83,11 @@ const meta: Meta<typeof ChatEntry> = {
         'aborted',
       ],
       description: 'Where the message is in its life (a message’s status)',
+    },
+    indicator: {
+      control: false,
+      description:
+        'Drawn in place of the three dots under a reply on its way, such as a ThinkingMark',
     },
     error: {
       control: 'text',
@@ -164,6 +170,39 @@ export const Statuses: Story = {
       />
     </>
   ),
+};
+
+/**
+ * `indicator` draws your own mark in place of the three dots while a reply
+ * is on its way, here a `ThinkingMark` of the logo. "Replying" is still
+ * said beside it.
+ */
+export const WithIndicator: Story = {
+  render: () => (
+    <>
+      <ChatEntry sender="user">{QUESTION}</ChatEntry>
+      <ChatEntry
+        sender="assistant"
+        status="pending"
+        indicator={<ThinkingMark src="/img/logo.svg" />}
+      />
+      <ChatEntry
+        sender="assistant"
+        status="streaming"
+        indicator={<ThinkingMark src="/img/logo.svg" />}
+      >
+        <Markdown content="Debounce it: wait until the typing" isStreaming />
+      </ChatEntry>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelectorAll('.chat-entry-indicator .thinking-mark')
+    ).toHaveLength(2);
+    await expect(
+      canvasElement.querySelector('.chat-entry-indicator-dot')
+    ).toBeNull();
+  },
 };
 
 /** A failed reply offers Retry, which the keyboard reaches. */
