@@ -199,11 +199,15 @@ const SCENARIOS = {
     await fillCard(page, '0000 0000 0000 0000');
     await place.click();
     await page.waitForURL(/\/order\/HL-\d+/);
-    expect(
-      'the confirmation thanks the buyer',
-      await page.getByText('Thank you, Wren').isVisible(),
-      {}
-    );
+    // The address changes a moment before the page is drawn.
+    const thanks = await page
+      .getByText('Thank you, Wren')
+      .waitFor({ timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
+    expect('the confirmation thanks the buyer', thanks, {});
     const outbox = await page.evaluate(async () =>
       (await fetch('/api/demo/outbox')).text()
     );
