@@ -576,6 +576,11 @@ export const FloatButtonSpeedDial = forwardRef<
       openOnEdge('first');
       return;
     }
+    if (!open && e.detail > 0) {
+      // WebKit doesn't focus a button on mouse click; focus the trigger so
+      // Escape and the arrow keys still reach it (#3350).
+      e.currentTarget.focus();
+    }
     const menuEl = menuRef.current;
     if (open && menuEl?.contains(getActiveElementInTree(menuEl))) {
       closeToTrigger();

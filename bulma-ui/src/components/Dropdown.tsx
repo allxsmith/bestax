@@ -245,6 +245,10 @@ const DropdownComponent = forwardRef<HTMLDivElement, DropdownProps>(
       const newActive = !active;
       if (newActive && e.detail === 0 && e.nativeEvent.isTrusted) {
         pendingFocusRef.current = 'first';
+      } else if (newActive && e.detail > 0) {
+        // WebKit doesn't focus a button on mouse click; focus the trigger so
+        // Escape and the arrow keys still reach it (#3350).
+        e.currentTarget.focus();
       }
       setActive(newActive);
       onActiveChange?.(newActive);

@@ -1151,6 +1151,21 @@ describe('Dropdown keyboard navigation', () => {
     expect(button).toHaveFocus();
   });
 
+  test("a pointer's click focuses the trigger when the browser did not (WebKit, #3350)", () => {
+    render(
+      <Dropdown label="Menu">
+        <DropdownItem>First</DropdownItem>
+      </Dropdown>
+    );
+    const button = screen.getByRole('button', { name: /menu/i });
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(button, { detail: 1 });
+    expect(screen.getByTestId('dropdown-root')).toHaveClass('is-active');
+    expect(button).toHaveFocus();
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(screen.getByTestId('dropdown-root')).not.toHaveClass('is-active');
+  });
+
   test('ArrowDown while open moves focus to the first item', () => {
     render(
       <Dropdown label="Menu" active>
