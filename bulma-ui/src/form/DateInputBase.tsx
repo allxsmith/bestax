@@ -710,7 +710,11 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         : startOfPeriod(d, granularity, firstDayOfWeek);
     }, [isDayGranularity, granularity, firstDayOfWeek]);
 
-    const inputReadOnlyAttr = !!readOnly || !editable;
+    // A browser leaves a read-only input out of constraint validation, so a
+    // required non-editable field drops native readOnly while staying
+    // non-typeable with aria-readonly and inputMode="none" (#3349).
+    const takesFocusAsText = !editable && !!required && !disabled && !readOnly;
+    const inputReadOnlyAttr = !takesFocusAsText && (!!readOnly || !editable);
     const canOpen = !!popover && !disabled && !readOnly;
 
     // Blocking predicate for manual entry, matching the calendar's
@@ -982,6 +986,8 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
           placeholder={placeholder}
           disabled={disabled}
           readOnly={inputReadOnlyAttr}
+          inputMode={takesFocusAsText ? 'none' : undefined}
+          aria-readonly={takesFocusAsText || undefined}
           name={name}
           form={form}
           required={required}

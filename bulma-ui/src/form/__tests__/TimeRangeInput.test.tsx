@@ -1070,6 +1070,26 @@ describe('TimeRangeInput', () => {
       expect(launcher()).toBeDisabled();
     });
 
+    it('keeps required non-editable inputs in constraint validation (#3349)', () => {
+      const { rerender } = render(<TimeRangeInput required editable={false} />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).not.toHaveAttribute('readonly');
+        expect(input).toHaveAttribute('aria-readonly', 'true');
+        expect(input).toHaveAttribute('inputmode', 'none');
+        expect(input.checkValidity()).toBe(false);
+      }
+      fireEvent.change(startInput(), { target: { value: '13:45' } });
+      expect(startInput()).toHaveValue('');
+
+      rerender(<TimeRangeInput required editable={false} readOnly />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
+    });
+
     it('can render the popover into the body', () => {
       const { container } = render(<TimeRangeInput appendToBody />);
       open();

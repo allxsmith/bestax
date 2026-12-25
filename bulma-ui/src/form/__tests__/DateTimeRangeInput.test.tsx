@@ -1281,6 +1281,28 @@ describe('DateTimeRangeInput', () => {
       expect(screen.getByRole('dialog')).toBeTruthy();
     });
 
+    it('keeps required non-editable inputs in constraint validation (#3349)', () => {
+      const { rerender } = render(
+        <DateTimeRangeInput required editable={false} />
+      );
+      for (const input of [startInput(), endInput()]) {
+        expect(input).not.toHaveAttribute('readonly');
+        expect(input).toHaveAttribute('aria-readonly', 'true');
+        expect(input).toHaveAttribute('inputmode', 'none');
+        expect(input.checkValidity()).toBe(false);
+      }
+      fireEvent.change(startInput(), { target: { value: '2024-06-07 13:45' } });
+      expect(startInput()).toHaveValue('');
+
+      rerender(<DateTimeRangeInput required editable={false} readOnly />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
+    });
+
     it('calls the caller focus handlers', () => {
       const onFocus = vi.fn();
       const onFocusCapture = vi.fn();

@@ -1138,7 +1138,11 @@ export const DateRangeInputBase = forwardRef<
     );
   }
 
-  const inputReadOnly = !!readOnly || !editable;
+  // A browser leaves a read-only input out of constraint validation, so a
+  // required non-editable field drops native readOnly while staying
+  // non-typeable with aria-readonly and inputMode="none" (#3349).
+  const takesFocusAsText = !editable && !!required && !disabled && !readOnly;
+  const inputReadOnly = !takesFocusAsText && (!!readOnly || !editable);
 
   const comboboxProps = {
     type: 'text',
@@ -1151,6 +1155,8 @@ export const DateRangeInputBase = forwardRef<
     placeholder,
     disabled,
     readOnly: inputReadOnly,
+    inputMode: takesFocusAsText ? ('none' as const) : undefined,
+    'aria-readonly': takesFocusAsText || undefined,
     required,
     ...controlState,
   };

@@ -524,6 +524,9 @@ export function useSegmentedEntry(
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
+      // Non-editable fields may drop native readOnly when required so constraint
+      // validation still runs (#3349); ignore any typed/input change here.
+      if (!editable) return;
       // In segment mode the text is managed programmatically (every edit
       // re-formats from the canonical Date), so browser input is dropped,
       // which leaves the text as it was. The one exception is the browser
