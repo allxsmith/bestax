@@ -247,15 +247,13 @@ const SCENARIOS = {
           name: 'Remove Mateo Ferreira',
         });
         const dialog = page.getByRole('alertdialog');
-        const focus = () =>
-          page.evaluate(() => document.activeElement.textContent.trim());
         await remove.click();
         await dialog.getByRole('button', { name: 'Cancel' }).click();
         await dialog.waitFor({ state: 'detached' });
         await page.waitForTimeout(200);
         expect(
-          `canceled, not on the list's heading in ${type}`,
-          (await focus()) !== 'Members'
+          `canceled, back to its button in ${type}`,
+          await remove.evaluate(node => node === document.activeElement)
         );
         await remove.click();
         await dialog
