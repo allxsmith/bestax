@@ -1,3 +1,10 @@
+## [5.98.6](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.5...@allxsmith/bestax-bulma@5.98.6) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** focus Dropdown and SpeedDial trigger on pointer click ([#3352](https://github.com/allxsmith/bestax/issues/3352)) ([c5cfe92](https://github.com/allxsmith/bestax/commit/c5cfe929a6573b5a7c6ba6b8453f81ae1c05e2aa))
+
 ## [5.98.5](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.4...@allxsmith/bestax-bulma@5.98.5) (2026-12-25)
 
 
