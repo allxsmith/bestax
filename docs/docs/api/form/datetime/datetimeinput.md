@@ -863,7 +863,7 @@ A single field spans year → month → day → hours → minutes (→ seconds �
 | `Tab`                             | Clear segment selection so focus moves out naturally                           |
 | `Escape`                          | Close the popover                                                              |
 
-Each key commits, so `onChange` can fire several times while a date is typed, with a year that isn't finished yet. An empty field starts from the current date and time, and the parts nobody typed keep it. A month or year typed after the day clamps the day you typed again, so February 29 can be typed before its year.
+Each key commits, so `onChange` can fire several times while a date is typed, with a year that isn't finished yet. A part that `min`, `max` or a blocked date or time doesn't allow yet waits for the parts after it, and a whole entry that isn't allowed puts back the value from before it. An empty field starts from the current date and time, and the parts nobody typed keep it. A month or year typed after the day clamps the day you typed again, so February 29 can be typed before its year.
 
 Paste a whole date and time and it replaces the field and commits at once, when it reads in a token `format` or through your `parse` and the picker allows it. A date and time the browser writes into the field itself, as autofill does, commits the same way, with focus or without. Either keeps the parts of the value the format doesn't show, as typing does. Anything else commits nothing, and a paste that isn't a whole date and time changes nothing. In free-form entry, a paste or a write into the focused field is typed text, committed on blur or `Enter`, and a write into a field without focus commits as the parse reads it.
 
