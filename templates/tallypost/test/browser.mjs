@@ -767,6 +767,15 @@ const SCENARIOS = {
             .getByRole('button', { name: 'Close and keep the draft' })
             .click();
           expect(`closed, back to its button, ${at}`, await isFocused(start));
+          // A press on the page itself leaves its main with the focus.
+          await page.locator('main').evaluate(main => main.focus());
+          await page.keyboard.press('c');
+          await page.getByLabel('Subject').fill('Lost mitten');
+          await page.getByText(/^Draft saved/).waitFor();
+          await page
+            .getByRole('button', { name: 'Close and keep the draft' })
+            .click();
+          expect(`opened with C, the same, ${at}`, await isFocused(start));
           await page.context().close();
         }
         const page = await signedIn(browser, app, 1360);

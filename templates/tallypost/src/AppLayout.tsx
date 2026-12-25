@@ -182,8 +182,9 @@ export function AppLayout() {
         document.getElementById('new-message-phone') ??
         document.getElementById('new-message');
       const opener = openerRef.current as HTMLElement | null;
-      // A key pressed with nothing focused has the page's body for its opener.
-      const hasOpener = opener?.isConnected && opener !== document.body;
+      // With nothing useful focused, C is pressed on the body or the main, which
+      // only code can focus and so is no place to go back to.
+      const hasOpener = opener?.isConnected && opener.tabIndex >= 0;
       focusIfLost(hasOpener ? opener : button);
     }
     wasComposingRef.current = composing;
