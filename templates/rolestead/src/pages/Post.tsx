@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router';
+import { z } from 'zod';
 import {
   Box,
-  Button,
   Cell,
   Column,
   Columns,
@@ -12,24 +13,31 @@ import {
   Grid,
   Icon,
   IconText,
-  Input,
   Paragraph,
   RadioCard,
   Section,
   SegmentedControl,
-  Select,
   Stack,
   Strong,
   Tag,
-  Taginput,
-  TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormField,
+  FormInput,
+  FormSelect,
+  FormSubmit,
+  FormTaginput,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { api } from '../api';
 import { DayField, dayFromNow, dayProblem } from '../composites/DayField';
 import { JobCard } from '../composites/JobCard';
 import { PageHead } from '../composites/PageHead';
+import { problemsIn } from '../composites/problemsIn';
 import {
   CATEGORIES,
   LEVELS,
@@ -37,8 +45,6 @@ import {
   PLACE_ICON,
   TYPES,
   type Job,
-  type Level,
-  type Place,
 } from '../data/jobs';
 import { posted } from '../stores';
 
@@ -64,6 +70,58 @@ const TIPS = [
   'Name the first project they will own',
 ];
 
+/** The number in what's typed as pay, `$58,000` or `58000`, or 0 for none. */
+const amount = (typed: string) => Number(typed.replace(/[^\d.]/g, '')) || 0;
+
+/** What a job post has to be, with what to say when it isn't. */
+const schema = z
+  .object({
+    title: z.string().trim().min(1, 'Give the job a title'),
+    category: z.string(),
+    level: z.enum(LEVELS),
+    type: z.enum(TYPES),
+    place: z.enum(PLACES),
+    address: z.string(),
+    from: z.string().refine(amount, 'Enter the lowest pay'),
+    to: z.string(),
+    per: z.string(),
+    description: z
+      .string()
+      .trim()
+      .min(40, 'Describe the job in a few sentences'),
+    skills: z.array(z.string()),
+    plan: z.string(),
+    // Trimmed first, since a phone can fill in an address with a space after it.
+    email: z
+      .string()
+      .trim()
+      .pipe(z.email('Enter the email address applications go to')),
+    closing: z.string().superRefine((day, context) => {
+      const message = dayProblem(day);
+      if (message) context.addIssue({ code: 'custom', message });
+    }),
+  })
+  .superRefine(({ from, to }, context) => {
+    if (amount(to) && amount(to) >= amount(from)) return;
+    context.addIssue({
+      code: 'custom',
+      path: ['to'],
+      message: 'Enter the highest pay, at or over the lowest',
+    });
+  });
+
+type JobPost = z.output<typeof schema>;
+
+/** The fields that can need another look, in the order the form asks. */
+const CHECKED = [
+  'title',
+  'from',
+  'to',
+  'description',
+  'email',
+  'closing',
+] as const;
+
 function Numbered({ n, children }: { n: number; children: string }) {
   return (
     <Title as="h2" textSize="5" display="flex" alignItems="center" gap="1.5">
@@ -79,115 +137,87 @@ function Numbered({ n, children }: { n: number; children: string }) {
 export function Post() {
   const navigate = useNavigate();
   const [problems, setProblems] = useState<FormProblem[]>([]);
-  const [sending, setSending] = useState(false);
-  const [form, setForm] = useState(() => ({
-    title: 'Glaze technician',
-    category: 'Skilled trades',
-    level: 'Mid level' as Level,
-    type: 'Full time' as Job['type'],
-    place: 'On site' as Place,
-    address: 'Pier 4 Workshops, Harbor Street, Sablewater',
-    from: '58000',
-    to: '66000',
-    per: 'Year',
-    description:
-      'Mix, test and apply the glazes for our everyday range, and keep a record of every firing so the next batch matches the last.',
-    plan: 'Featured',
-    email: 'hiring@brightkiln.example',
-    closing: dayFromNow(30),
-  }));
-  const [skills, setSkills] = useState<string[]>([
-    'Glaze chemistry',
-    'Kiln firing',
-    'Record keeping',
-  ]);
-  const set =
-    <K extends keyof typeof form>(field: K) =>
-    (value: (typeof form)[K]) =>
-      setForm(now => ({ ...now, [field]: value }));
-  const problem = (field: string) =>
-    problems.find(found => found.field === field)?.message;
-  const invalid = (field: string) =>
-    problem(field)
-      ? ({
-          color: 'danger',
-          message: problem(field),
-          messageColor: 'danger',
-        } as const)
-      : {};
-  const plan = PLANS.find(p => p.id === form.plan) ?? PLANS[0];
-  const from = Number(form.from.replace(/[^\d.]/g, ''));
-  const to = Number(form.to.replace(/[^\d.]/g, ''));
+  // Busy until the next page takes over, so a second press can't send twice.
+  const [isDone, setIsDone] = useState(false);
+  const form = useForm({
+    schema,
+    defaultValues: {
+      title: 'Glaze technician',
+      category: 'Skilled trades',
+      level: 'Mid level',
+      type: 'Full time',
+      place: 'On site',
+      address: 'Pier 4 Workshops, Harbor Street, Sablewater',
+      from: '58000',
+      to: '66000',
+      per: 'Year',
+      description:
+        'Mix, test and apply the glazes for our everyday range, and keep a record of every firing so the next batch matches the last.',
+      skills: ['Glaze chemistry', 'Kiln firing', 'Record keeping'],
+      plan: 'Featured',
+      email: 'hiring@brightkiln.example',
+      closing: dayFromNow(30),
+    },
+    // The summary takes the focus, not the first field.
+    shouldFocusError: false,
+  });
+  // The card beside the form shows these as they're typed.
+  const [title, category, level, type, place, lowest, highest, per, planId] =
+    useWatch({
+      control: form.control,
+      name: [
+        'title',
+        'category',
+        'level',
+        'type',
+        'place',
+        'from',
+        'to',
+        'per',
+        'plan',
+      ],
+    });
+  const plan = PLANS.find(p => p.id === planId) ?? PLANS[0];
   const preview: Job = {
     id: 'glaze-technician',
-    title: form.title || 'Job title',
+    title: title || 'Job title',
     company: 'brightkiln',
     where: 'Sablewater',
-    place: form.place,
-    type: form.type,
-    level: form.level,
-    category: form.category,
-    pay: [from || 0, to || from || 0],
-    hourly: form.per === 'Hour',
+    place,
+    type,
+    level,
+    category,
+    pay: [amount(lowest), amount(highest) || amount(lowest)],
+    hourly: per === 'Hour',
     posted: 0,
     applied: 0,
   };
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    const found: FormProblem[] = [];
-    if (!form.title.trim()) {
-      found.push({ field: 'title', message: 'Give the job a title' });
-    }
-    if (!from) {
-      found.push({ field: 'from', message: 'Enter the lowest pay' });
-    }
-    if (!to || to < from) {
-      found.push({
-        field: 'to',
-        message: 'Enter the highest pay, at or over the lowest',
-      });
-    }
-    if (form.description.trim().length < 40) {
-      found.push({
-        field: 'description',
-        message: 'Describe the job in a few sentences',
-      });
-    }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)) {
-      found.push({
-        field: 'email',
-        message: 'Enter the email address applications go to',
-      });
-    }
-    const closing = dayProblem(form.closing);
-    if (closing) found.push({ field: 'closing', message: closing });
-    setProblems(found);
-    if (found.length > 0) return;
-    setSending(true);
+  const submit = async (job: JobPost) => {
+    setProblems([]);
     try {
       await api.postJob({
-        to: form.email,
-        subject: `Your job is live: ${form.title}`,
+        to: job.email,
+        subject: `Your job is live: ${job.title}`,
         text:
           plan.cost > 0
-            ? `${form.title} is live on Rolestead on the ${plan.id} plan. An invoice for $${String(plan.cost)} follows. This is a demo, so no invoice is sent and no money moves.`
-            : `${form.title} is live on Rolestead for 30 days, at no cost.`,
+            ? `${job.title} is live on Rolestead on the ${plan.id} plan. An invoice for $${String(plan.cost)} follows. This is a demo, so no invoice is sent and no money moves.`
+            : `${job.title} is live on Rolestead for 30 days, at no cost.`,
         link: '/post/done',
       });
     } catch {
-      setSending(false);
       setProblems([{ field: 'send', message: "It didn't send. Try again." }]);
       return;
     }
     posted.set([
       {
-        title: form.title,
+        title: job.title,
         plan: plan.id,
-        email: form.email,
-        closing: form.closing,
+        email: job.email,
+        closing: job.closing,
       },
     ]);
+    setIsDone(true);
     await navigate('/post/done');
   };
 
@@ -202,88 +232,98 @@ export function Post() {
           <Columns gap="6">
             <Column>
               <Box mb="0">
-                <form noValidate onSubmit={event => void submit(event)}>
+                <Form
+                  form={form}
+                  onSubmit={submit}
+                  onInvalid={errors => setProblems(problemsIn(errors, CHECKED))}
+                >
                   <ErrorSummary problems={problems} />
                   <Stack gap="3">
                     <section>
                       <Numbered n={1}>The job</Numbered>
-                      <Input
-                        id="title"
-                        label="Job title"
-                        value={form.title}
-                        onChange={event => set('title')(event.target.value)}
-                        {...invalid('title')}
-                      />
+                      <FormInput id="title" label="Job title" name="title" />
                       <Grid minCol={10} columnGap="3" mb="3">
                         <Cell>
-                          <Select
+                          <FormSelect
                             label="Category"
                             isFullwidth
-                            value={form.category}
-                            onChange={event =>
-                              set('category')(event.target.value)
-                            }
+                            name="category"
                           >
                             {CATEGORIES.map(([, name]) => (
                               <option key={name}>{name}</option>
                             ))}
-                          </Select>
+                          </FormSelect>
                         </Cell>
                         <Cell>
-                          <Select
-                            label="Level"
-                            isFullwidth
-                            value={form.level}
-                            onChange={event =>
-                              set('level')(event.target.value as Level)
-                            }
-                          >
+                          <FormSelect label="Level" isFullwidth name="level">
                             {LEVELS.map(level => (
                               <option key={level}>{level}</option>
                             ))}
-                          </Select>
+                          </FormSelect>
                         </Cell>
                       </Grid>
                       <Strong display="block" mb="2" id="hours-label">
                         Hours
                       </Strong>
-                      <SegmentedControl
-                        aria-labelledby="hours-label"
-                        color="primary"
-                        value={form.type}
-                        onChange={value => set('type')(value as Job['type'])}
-                      >
-                        {TYPES.map(type => (
-                          <SegmentedControl.Segment key={type} value={type}>
-                            {type}
-                          </SegmentedControl.Segment>
-                        ))}
-                      </SegmentedControl>
+                      <FormField
+                        name="type"
+                        control={form.control}
+                        render={({
+                          field: { value, onChange, onBlur, ref },
+                        }) => (
+                          <SegmentedControl
+                            ref={ref}
+                            aria-labelledby="hours-label"
+                            color="primary"
+                            value={value}
+                            onChange={onChange}
+                            onBlur={onBlur}
+                          >
+                            {TYPES.map(type => (
+                              <SegmentedControl.Segment key={type} value={type}>
+                                {type}
+                              </SegmentedControl.Segment>
+                            ))}
+                          </SegmentedControl>
+                        )}
+                      />
                     </section>
                     <section>
                       <Numbered n={2}>Where</Numbered>
                       <Strong display="block" mb="2" id="place-label">
                         Work place
                       </Strong>
-                      <SegmentedControl
-                        aria-labelledby="place-label"
-                        color="primary"
-                        value={form.place}
-                        onChange={value => set('place')(value as Place)}
-                        mb="4"
-                      >
-                        {PLACES.map(place => (
-                          <SegmentedControl.Segment key={place} value={place}>
-                            <Icon name={PLACE_ICON[place]} size="small" />
-                            <span>{place}</span>
-                          </SegmentedControl.Segment>
-                        ))}
-                      </SegmentedControl>
-                      <Input
+                      <FormField
+                        name="place"
+                        control={form.control}
+                        render={({
+                          field: { value, onChange, onBlur, ref },
+                        }) => (
+                          <SegmentedControl
+                            ref={ref}
+                            aria-labelledby="place-label"
+                            color="primary"
+                            value={value}
+                            onChange={onChange}
+                            onBlur={onBlur}
+                            mb="4"
+                          >
+                            {PLACES.map(place => (
+                              <SegmentedControl.Segment
+                                key={place}
+                                value={place}
+                              >
+                                <Icon name={PLACE_ICON[place]} size="small" />
+                                <span>{place}</span>
+                              </SegmentedControl.Segment>
+                            ))}
+                          </SegmentedControl>
+                        )}
+                      />
+                      <FormInput
                         label="Address"
                         iconLeftName="location-dot"
-                        value={form.address}
-                        onChange={event => set('address')(event.target.value)}
+                        name="address"
                         message="Shown on the job's page."
                       />
                     </section>
@@ -291,37 +331,31 @@ export function Post() {
                       <Numbered n={3}>Pay</Numbered>
                       <Grid minCol={5} columnGap="3" mb="3">
                         <Cell>
-                          <Input
+                          <FormInput
                             id="from"
                             label="From"
                             inputMode="numeric"
                             iconLeftName="dollar-sign"
-                            value={form.from}
-                            onChange={event => set('from')(event.target.value)}
-                            {...invalid('from')}
+                            name="from"
+                            control={form.control}
+                            // The highest pay is held to this one.
+                            rules={{ deps: ['to'] }}
                           />
                         </Cell>
                         <Cell>
-                          <Input
+                          <FormInput
                             id="to"
                             label="To"
                             inputMode="numeric"
                             iconLeftName="dollar-sign"
-                            value={form.to}
-                            onChange={event => set('to')(event.target.value)}
-                            {...invalid('to')}
+                            name="to"
                           />
                         </Cell>
                         <Cell>
-                          <Select
-                            label="Per"
-                            isFullwidth
-                            value={form.per}
-                            onChange={event => set('per')(event.target.value)}
-                          >
+                          <FormSelect label="Per" isFullwidth name="per">
                             <option>Year</option>
                             <option>Hour</option>
-                          </Select>
+                          </FormSelect>
                         </Cell>
                       </Grid>
                       <Box
@@ -343,78 +377,80 @@ export function Post() {
                     </section>
                     <section>
                       <Numbered n={4}>About the job</Numbered>
-                      <TextArea
+                      <FormTextArea
                         id="description"
                         label="Description"
                         rows={5}
-                        value={form.description}
-                        onChange={event =>
-                          set('description')(event.target.value)
-                        }
-                        message={
-                          problem('description') ??
-                          'What the work is, who it is with, and what someone needs to bring.'
-                        }
-                        color={problem('description') ? 'danger' : undefined}
-                        messageColor={
-                          problem('description') ? 'danger' : undefined
-                        }
+                        name="description"
+                        message="What the work is, who it is with, and what someone needs to bring."
                       />
-                      <Taginput
+                      <FormTaginput
+                        name="skills"
                         label="Skills"
                         placeholder="Add a skill"
-                        value={skills}
-                        onChange={tags => setSkills(tags.map(String))}
                         tagColor="primary"
                         message="Press Enter after each one."
                       />
                     </section>
                     <section>
                       <Numbered n={5}>Plan</Numbered>
-                      <Grid
-                        minCol={8}
-                        role="radiogroup"
-                        aria-label="Plan"
-                        mb="4"
-                      >
-                        {PLANS.map(option => (
-                          <Cell key={option.id}>
-                            <RadioCard
-                              name="plan"
-                              value={option.id}
-                              color="primary"
-                              hasIndicator
-                              fullHeight
-                              checked={form.plan === option.id}
-                              onChange={() => set('plan')(option.id)}
-                              title={option.id}
-                              description={option.line}
-                            >
-                              <Strong textSize="4">{option.price}</Strong>
-                            </RadioCard>
-                          </Cell>
-                        ))}
-                      </Grid>
+                      <FormField
+                        name="plan"
+                        control={form.control}
+                        render={({
+                          field: { name, value, onChange, onBlur },
+                        }) => (
+                          <Grid
+                            minCol={8}
+                            role="radiogroup"
+                            aria-label="Plan"
+                            mb="4"
+                          >
+                            {PLANS.map(option => (
+                              <Cell key={option.id}>
+                                <RadioCard
+                                  name={name}
+                                  value={option.id}
+                                  color="primary"
+                                  hasIndicator
+                                  fullHeight
+                                  checked={value === option.id}
+                                  onBlur={onBlur}
+                                  onChange={() => onChange(option.id)}
+                                  title={option.id}
+                                  description={option.line}
+                                >
+                                  <Strong textSize="4">{option.price}</Strong>
+                                </RadioCard>
+                              </Cell>
+                            ))}
+                          </Grid>
+                        )}
+                      />
                       <Grid minCol={10} columnGap="3" mb="3">
                         <Cell>
-                          <Input
+                          <FormInput
                             id="email"
                             type="email"
                             label="Applications go to"
                             iconLeftName="envelope"
-                            value={form.email}
-                            onChange={event => set('email')(event.target.value)}
-                            {...invalid('email')}
+                            name="email"
                           />
                         </Cell>
                         <Cell>
-                          <DayField
-                            id="closing"
-                            label="Closing date"
-                            icon="hourglass-half"
-                            value={form.closing}
-                            onChange={set('closing')}
-                            problems={problems}
+                          <FormField
+                            name="closing"
+                            control={form.control}
+                            render={({ field: { value, onChange } }) => (
+                              <DayField
+                                id="closing"
+                                label="Closing date"
+                                icon="hourglass-half"
+                                value={value}
+                                onChange={onChange}
+                                problems={problems}
+                              />
+                            )}
                           />
                         </Cell>
                       </Grid>
@@ -432,17 +468,12 @@ export function Post() {
                         ? `We would invoice $${String(plan.cost)}. This is a demo: nothing is charged.`
                         : 'A standard post costs nothing.'}
                     </Paragraph>
-                    <Button
-                      id="send"
-                      type="submit"
-                      color="primary"
-                      isLoading={sending}
-                    >
+                    <FormSubmit id="send" color="primary" isLoading={isDone}>
                       <Icon name="paper-plane" />
                       <span>Post job</span>
-                    </Button>
+                    </FormSubmit>
                   </Flex>
-                </form>
+                </Form>
               </Box>
             </Column>
             <Column size="one-third">
