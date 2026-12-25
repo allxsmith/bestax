@@ -1,3 +1,10 @@
+## [1.21.15](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.14...bestax-mcp@1.21.15) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** take the earliest time the range pickers' native inputs offer ([a965d73](https://github.com/allxsmith/bestax/commit/a965d738325e549cec0f8e966ccefb3bf8103194)), closes [#3311](https://github.com/allxsmith/bestax/issues/3311)
+
 ## [1.21.14](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.13...bestax-mcp@1.21.14) (2026-12-25)
 
 
