@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router';
+import { z } from 'zod';
 import {
   Block,
   Box,
@@ -9,14 +11,20 @@ import {
   Columns,
   Container,
   Flex,
-  Input,
   Paragraph,
   RadioCard,
-  Radios,
   Section,
   Strong,
-  TextArea,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormField,
+  FormInput,
+  FormRadios,
+  FormSubmit,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { addressBook, addressesOf } from '../addresses';
 import { nextId, repairs, returnable, type Repair } from '../aftercare';
 import { api } from '../api';
@@ -27,13 +35,40 @@ import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { linePicture } from '../composites/Pictures';
+import { problemsIn } from '../composites/problemsIn';
 import { soft } from '../composites/soft';
 import { FAULTS } from '../data/repairs';
 import { dayWords, daysFrom } from '../data/store';
-import { isEmail } from '../forms';
+import { emailField } from '../forms';
 import { findOrder, ordersOf } from '../stores';
 
 const OTHER = 'other';
+
+/** What a repair has to have, with what to say when it doesn't. */
+const schema = z
+  .object({
+    piece: z.string(),
+    batch: z.string().trim(),
+    fault: z.string(),
+    text: z
+      .string()
+      .trim()
+      .min(5, 'Say where it is and how big, in a few words.'),
+    look: z.enum(['hide', 'show']),
+    address: z.string().trim().min(8, 'Enter the address it goes home to.'),
+    email: emailField,
+  })
+  .superRefine(({ piece, batch }, context) => {
+    if (piece !== OTHER || batch) return;
+    context.addIssue({
+      code: 'custom',
+      path: ['batch'],
+      message: 'Give the batch number, or say what the piece is.',
+    });
+  });
+
+/** The fields that can need another look, in the order the form asks. */
+const CHECKED = ['batch', 'text', 'address', 'email'] as const;
 
 /** Books a repair, for a piece from an order or one bought anywhere. */
 export function RepairBooking() {
@@ -52,68 +87,49 @@ export function RepairBooking() {
     from?.address ??
     addressesOf(addressBook.get(), user?.email ?? '')[0]?.address;
 
-  const [picked, setPicked] = useState(owned[0]?.key ?? OTHER);
-  const [batch, setBatch] = useState('');
-  const [fault, setFault] = useState(FAULTS[0]);
-  const [text, setText] = useState('');
-  const [look, setLook] = useState<Repair['look']>('hide');
-  const [email, setEmail] = useState(from?.email ?? user?.email ?? '');
-  const [address, setAddress] = useState(
-    home ? `${home.street}, ${home.city}, ${home.region} ${home.postal}` : ''
-  );
+  const form = useForm({
+    schema,
+    defaultValues: {
+      piece: owned[0]?.key ?? OTHER,
+      batch: '',
+      fault: FAULTS[0].name,
+      text: '',
+      look: 'hide',
+      address: home
+        ? `${home.street}, ${home.city}, ${home.region} ${home.postal}`
+        : '',
+      email: from?.email ?? user?.email ?? '',
+    },
+    // The summary takes the focus, not the first field.
+    shouldFocusError: false,
+  });
   const [problems, setProblems] = useState<FormProblem[]>([]);
-  const [booking, setBooking] = useState(false);
-  const wrong = (id: string) => {
-    const message = problems.find(each => each.field === id)?.message;
-    return {
-      id,
-      message,
-      messageColor: 'danger' as const,
-      color: message ? ('danger' as const) : undefined,
-      'aria-invalid': message ? true : undefined,
-    };
-  };
+  const [picked, faultName] = useWatch({
+    control: form.control,
+    name: ['piece', 'fault'],
+  });
   const line = owned.find(each => each.key === picked)?.line;
+  const fault = FAULTS.find(each => each.name === faultName) ?? FAULTS[0];
   const back = dayWords(daysFrom(new Date(), fault.days));
 
-  const book = (event: FormEvent) => {
-    event.preventDefault();
-    const found: FormProblem[] = [];
-    if (!line && !batch.trim())
-      found.push({
-        field: 'repair-batch',
-        message: 'Give the batch number, or say what the piece is.',
-      });
-    if (text.trim().length < 5)
-      found.push({
-        field: 'repair-text',
-        message: 'Say where it is and how big, in a few words.',
-      });
-    if (address.trim().length < 8)
-      found.push({
-        field: 'repair-address',
-        message: 'Enter the address it goes home to.',
-      });
-    if (!isEmail(email))
-      found.push({
-        field: 'repair-email',
-        message: 'Enter an email like name@example.com.',
-      });
-    setProblems(found);
-    if (found.length > 0) return;
-    setBooking(true);
+  const book = async ({
+    batch,
+    text,
+    look,
+    address,
+    email,
+  }: z.output<typeof schema>) => {
+    setProblems([]);
     const held = repairs.get();
     const made: Repair = {
       id: nextId('M', 3107, held),
       bookedAt: new Date().toISOString(),
-      email: email.trim(),
-      piece: line
-        ? `${line.name}, ${line.details?.join(', ') ?? ''}`
-        : batch.trim(),
+      email,
+      piece: line ? `${line.name}, ${line.details?.join(', ') ?? ''}` : batch,
       what: fault.name,
-      text: text.trim(),
+      text,
       look,
-      address: address.trim(),
+      address,
     };
     repairs.set([made, ...held]);
     // The booking stands without its email, as it would in a real store.
@@ -125,7 +141,7 @@ export function RepairBooking() {
         link: `/repairs/${made.id}`,
       })
       .catch(() => undefined);
-    void navigate(`/repairs/${made.id}`);
+    await navigate(`/repairs/${made.id}`);
   };
 
   return (
@@ -141,17 +157,24 @@ export function RepairBooking() {
           Book a repair
         </DisplayTitle>
         <ErrorSummary problems={problems} />
-        <form noValidate onSubmit={book}>
+        <Form
+          form={form}
+          onSubmit={book}
+          onInvalid={errors =>
+            setProblems(problemsIn(errors, CHECKED, 'repair-'))
+          }
+        >
           <Columns isDesktop gap="5">
             <Column>
               <Box>
                 <CheckoutSection n={1} title="Which piece?">
-                  <Radios
-                    name="repair-piece"
+                  <FormRadios
+                    name="piece"
+                    // A piece of theirs needs no batch number.
+                    control={form.control}
+                    rules={{ deps: ['batch'] }}
                     label="Which piece?"
                     labelProps={{ className: 'is-sr-only' }}
-                    value={picked}
-                    onChange={setPicked}
                   >
                     <Columns isMultiline gap="3" flexGrow="1">
                       {owned.map(({ key, line: each }) => (
@@ -182,49 +205,48 @@ export function RepairBooking() {
                         />
                       </Column>
                     </Columns>
-                  </Radios>
+                  </FormRadios>
                   {!line && (
-                    <Input
+                    <FormInput
                       label="Batch number, or what it is"
                       placeholder="On the label inside, such as B-0419"
-                      {...wrong('repair-batch')}
-                      value={batch}
-                      onChange={event => setBatch(event.target.value)}
+                      id="repair-batch"
+                      name="batch"
                     />
                   )}
                 </CheckoutSection>
                 <CheckoutSection n={2} title="What happened to it?">
-                  <Buttons role="group" aria-label="What happened to it?">
-                    {FAULTS.map(each => {
-                      const on = each.name === fault.name;
-                      return (
-                        <Button
-                          key={each.name}
-                          type="button"
-                          isRounded
-                          {...(on ? soft('primary') : undefined)}
-                          aria-pressed={on}
-                          onClick={() => setFault(each)}
-                        >
-                          {each.name}
-                        </Button>
-                      );
-                    })}
-                  </Buttons>
-                  <TextArea
+                  <FormField
+                    name="fault"
+                    control={form.control}
+                    render={({ field: { value, onChange } }) => (
+                      <Buttons role="group" aria-label="What happened to it?">
+                        {FAULTS.map(each => {
+                          const on = each.name === value;
+                          return (
+                            <Button
+                              key={each.name}
+                              type="button"
+                              isRounded
+                              {...(on ? soft('primary') : undefined)}
+                              aria-pressed={on}
+                              onClick={() => onChange(each.name)}
+                            >
+                              {each.name}
+                            </Button>
+                          );
+                        })}
+                      </Buttons>
+                    )}
+                  />
+                  <FormTextArea
                     label="Where, and how big?"
                     rows={3}
                     placeholder="Left chest pocket, the corner has torn away. About an inch."
-                    {...wrong('repair-text')}
-                    value={text}
-                    onChange={event => setText(event.target.value)}
+                    id="repair-text"
+                    name="text"
                   />
-                  <Radios
-                    name="repair-look"
-                    label="How should the mend look?"
-                    value={look}
-                    onChange={next => setLook(next as Repair['look'])}
-                  >
+                  <FormRadios name="look" label="How should the mend look?">
                     <Columns gap="3" flexGrow="1">
                       <Column>
                         <RadioCard
@@ -245,25 +267,23 @@ export function RepairBooking() {
                         />
                       </Column>
                     </Columns>
-                  </Radios>
+                  </FormRadios>
                 </CheckoutSection>
                 <CheckoutSection n={3} title="Where does it go home to?">
-                  <Input
+                  <FormInput
                     label="Address"
                     iconLeftName="location-dot"
                     autoComplete="street-address"
-                    {...wrong('repair-address')}
-                    value={address}
-                    onChange={event => setAddress(event.target.value)}
+                    id="repair-address"
+                    name="address"
                   />
-                  <Input
+                  <FormInput
                     label="Email, for the label"
                     type="email"
                     iconLeftName="envelope"
                     autoComplete="email"
-                    {...wrong('repair-email')}
-                    value={email}
-                    onChange={event => setEmail(event.target.value)}
+                    id="repair-email"
+                    name="email"
                   />
                 </CheckoutSection>
               </Box>
@@ -282,16 +302,16 @@ export function RepairBooking() {
                     { label: 'Shipping, both ways', value: 'Free' },
                   ]}
                 >
-                  <Button
-                    type="submit"
+                  <FormSubmit
+                    // Busy until the next page takes over, so a second press can't send twice.
+                    isLoading={form.formState.isSubmitSuccessful}
                     color="primary"
                     size="medium"
                     isFullwidth
-                    isLoading={booking}
                     mt="4"
                   >
                     Book it
-                  </Button>
+                  </FormSubmit>
                   <Paragraph textSize="7" textColor="grey" mt="3">
                     We email a prepaid label. In this demo it lands in the page
                     viewer’s inbox.
@@ -300,7 +320,7 @@ export function RepairBooking() {
               </Block>
             </Column>
           </Columns>
-        </form>
+        </Form>
       </Container>
     </Section>
   );

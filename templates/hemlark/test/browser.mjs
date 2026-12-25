@@ -238,7 +238,7 @@ const SCENARIOS = {
     await page.getByRole('link', { name: 'Book a repair' }).first().click();
     await page.waitForURL(/\/repairs\/book\?order=HL-/);
     const picked = await page
-      .locator('input[name="repair-piece"]:checked')
+      .locator('input[name="piece"]:checked')
       .inputValue();
     expect('a repair opens on a piece of its order', /^HL-\d+\//.test(picked), {
       picked,
@@ -706,6 +706,7 @@ const SCENARIOS = {
     await page.getByRole('button', { name: 'Add address' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Save address' }).click();
+    await dialog.getByText('Give it a name, such as Home.').first().waitFor();
     expect(
       'a nameless address goes to its name',
       await page.evaluate(() => document.activeElement?.id === 'address-name'),
