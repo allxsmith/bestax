@@ -33,6 +33,7 @@ import {
   floorMin,
   isSameDay,
   isWithin,
+  pickFrom,
   setTimeOfDay,
   timeOfDayCount,
 } from './_pickerInternals/dateUtils';
@@ -826,9 +827,10 @@ export const TimeRangeInputBase = forwardRef<
           e.target.value,
           current ?? base ?? undefined
         );
-        if (!parsed) commit(null);
-        else if (isWithin(parsed, lowerBound, max) && !isBlocked(parsed)) {
-          commit(parsed);
+        const next = parsed && pickFrom(lowerBound, parsed, enableSeconds);
+        if (!next) commit(null);
+        else if (isWithin(next, lowerBound, max) && !isBlocked(next)) {
+          commit(next);
         }
       };
     const nativeStep = enableSeconds ? incrementSeconds : incrementMinutes * 60;

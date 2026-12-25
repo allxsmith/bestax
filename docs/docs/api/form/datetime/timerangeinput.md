@@ -208,7 +208,7 @@ Each input has the segmented entry `TimeInput` has. With `openOnFocus={false}` t
 
 ### Mobile Native
 
-With `mobileNative` (`'auto'` by default) a touch device with a small screen gets two native `<input type="time">`s. The end input's `min` follows the start unless `allowOvernight` is set, and a change is held to the same rules as typing. Pass `true` to force them, or `false` to keep the wheels. What a phone's own time picker does with `min`, `max`, the steps and seconds is covered on [`TimeInput`'s page](./timeinput.md#mobile-native).
+With `mobileNative` (`'auto'` by default) a touch device with a small screen gets two native `<input type="time">`s. The end input's `min` follows the start unless `allowOvernight` is set, and a change is held to the same rules as typing. The inputs show no more than the picker does, so under a `min` with seconds, such as `new Date()`, picking the minute it's in gives `min` itself. Pass `true` to force them, or `false` to keep the wheels. What a phone's own time picker does with `min`, `max`, the steps and seconds is covered on [`TimeInput`'s page](./timeinput.md#mobile-native).
 
 ```tsx live
 <TimeRangeInput label="Opening hours" mobileNative />
