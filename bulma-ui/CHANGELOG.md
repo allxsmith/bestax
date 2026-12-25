@@ -1,3 +1,10 @@
+## [5.98.4](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.3...@allxsmith/bestax-bulma@5.98.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** take the earliest time the range pickers' native inputs offer ([a965d73](https://github.com/allxsmith/bestax/commit/a965d738325e549cec0f8e966ccefb3bf8103194)), closes [#3311](https://github.com/allxsmith/bestax/issues/3311)
+
 ## [5.98.3](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.2...@allxsmith/bestax-bulma@5.98.3) (2026-12-25)
 
 
