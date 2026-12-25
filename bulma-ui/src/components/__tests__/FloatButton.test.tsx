@@ -680,6 +680,7 @@ describe('FloatButton.SpeedDial', () => {
     // A pointer's click, which moves no focus into the menu.
     fireEvent.click(dialTrigger(), { detail: 1 });
     expect(menu()).not.toBeNull();
+    expect(dialTrigger()).toHaveFocus();
     expect(menu()!.contains(document.activeElement)).toBe(false);
     fireEvent.pointerDown(action('Note'));
     expect(menu()).not.toBeNull();
