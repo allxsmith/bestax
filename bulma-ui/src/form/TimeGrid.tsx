@@ -149,6 +149,18 @@ export interface TimeGridProps
    */
   unselectableTimes?: ((d: Date) => boolean) | undefined;
   /**
+   * Returns a slot's accessible name (`aria-label`). `label` is the slot's
+   * visible text, and `state.isDisabled` says whether the slot is disabled
+   * (by `disabled`, `min`/`max`, a skipped DST time, or `unselectableTimes`).
+   * Start what you return with `label`, so speech input still matches what
+   * people see. Left out, a slot is named by its visible text alone.
+   */
+  getSlotLabel?: (
+    date: Date,
+    label: string,
+    state: { isDisabled: boolean }
+  ) => string;
+  /**
    * Lets the checked slot be picked again to clear it, by a click or by
    * Space, which calls `onChange` with `null`. A key that moves onto the
    * checked slot doesn't clear it. Without it one slot stays checked once
@@ -287,6 +299,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       max,
       step,
       unselectableTimes,
+      getSlotLabel,
       allowDeselect = false,
       disabled: disabledProp,
       name,
@@ -402,7 +415,10 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
     // what tells two of them apart: a repeat lands on the entry it repeats.
     const earliest = shown(min);
     const latest = shown(max);
-    const slots = new Map<string, { text: string; off: boolean }>();
+    const slots = new Map<
+      string,
+      { text: string; off: boolean; ariaLabel?: string | undefined }
+    >();
     const generated = () =>
       getTimeSlots({
         // At the times the grid compares, so a `min` with seconds doesn't
@@ -416,15 +432,18 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       if (seconds === null) continue;
       const key = slotString(seconds, enableSeconds);
       const date = dateFor(seconds);
+      const text = textFor(seconds);
+      const off =
+        disabled ||
+        (earliest !== null && seconds < earliest) ||
+        (latest !== null && seconds > latest) ||
+        // A time the day's clock change skips isn't a time that day.
+        toIsoTime(date, enableSeconds) !== key ||
+        Boolean(unselectableTimes?.(date));
       slots.set(key, {
-        text: textFor(seconds),
-        off:
-          disabled ||
-          (earliest !== null && seconds < earliest) ||
-          (latest !== null && seconds > latest) ||
-          // A time the day's clock change skips isn't a time that day.
-          toIsoTime(date, enableSeconds) !== key ||
-          Boolean(unselectableTimes?.(date)),
+        text,
+        off,
+        ariaLabel: getSlotLabel?.(date, text, { isDisabled: off }),
       });
     }
 
@@ -502,6 +521,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
               key={key}
               value={key}
               isDisabled={slot.off}
+              aria-label={slot.ariaLabel}
               onClick={allowDeselect && key === checked ? clear : undefined}
             >
               {slot.text}

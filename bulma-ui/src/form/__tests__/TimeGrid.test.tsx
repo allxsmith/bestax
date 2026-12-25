@@ -830,6 +830,36 @@ describe('TimeGrid', () => {
     expect(screen.getByRole('status')).toHaveTextContent('none');
   });
 
+  it('names slots with getSlotLabel while keeping their visible text', () => {
+    const seen: Array<[number, string, boolean]> = [];
+    render(
+      <TimeGrid
+        data={['09:00', '10:00']}
+        defaultValue={at(9)}
+        unselectableTimes={d => d.getHours() === 10}
+        getSlotLabel={(d, label, { isDisabled }) => {
+          seen.push([d.getHours(), label, isDisabled]);
+          return isDisabled ? `${label}, taken` : label;
+        }}
+      />
+    );
+    expect(seen).toEqual([
+      [9, '09:00', false],
+      [10, '10:00', true],
+    ]);
+    const free = slot('09:00');
+    const taken = slot('10:00, taken');
+    expect(free).toHaveTextContent('09:00');
+    expect(free).toHaveAttribute('aria-label', '09:00');
+    expect(taken).toHaveTextContent('10:00');
+    expect(taken).toBeDisabled();
+  });
+
+  it('omits aria-label on slots when getSlotLabel is not passed', () => {
+    render(<TimeGrid data={['09:00']} />);
+    expect(slot('09:00')).not.toHaveAttribute('aria-label');
+  });
+
   it('exports getTimeSlots beside the component', () => {
     expect(getTimeSlots).toBe(internalGetTimeSlots);
   });
