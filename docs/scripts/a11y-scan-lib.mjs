@@ -324,3 +324,22 @@ export function describeFailures(failing) {
   }
   return lines;
 }
+
+/**
+ * Races `promise` against a timer so a stalled page check fails with a clear
+ * message and lets the scan move on (#3248). `onTimeout` can close the hung
+ * tab right when the timer fires.
+ */
+export function withTimeout(promise, timeoutMs, message, onTimeout) {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      onTimeout?.();
+      reject(new Error(message));
+    }, timeoutMs);
+  });
+  // If the deadline wins and onTimeout closes the tab, the original promise
+  // rejects afterward; swallow it here so Node never treats it as unhandled.
+  promise.catch(() => {});
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+}
