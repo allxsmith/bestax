@@ -1037,6 +1037,12 @@ describe('DateInput editable / popover modes', () => {
     expect(input).not.toHaveAttribute('aria-readonly');
     expect(input).not.toHaveAttribute('inputmode');
     expect(input.checkValidity()).toBe(true);
+
+    rerender(<DateInput required editable={false} popover={false} />);
+    expect(input).toHaveAttribute('readonly');
+    expect(input).not.toHaveAttribute('aria-readonly');
+    expect(input).not.toHaveAttribute('inputmode');
+    expect(input.checkValidity()).toBe(true);
   });
 
   it('editable={false}: the popover still opens and selection works', () => {

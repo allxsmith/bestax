@@ -745,12 +745,13 @@ export const DateTimeInputBase = forwardRef<
     [enableSeconds]
   );
 
+  const canOpen = !!popover && !disabled && !readOnly;
   // A browser leaves a read-only input out of constraint validation, so a
   // required non-editable field drops native readOnly while staying
-  // non-typeable with aria-readonly and inputMode="none" (#3349).
-  const takesFocusAsText = !editable && !!required && !disabled && !readOnly;
+  // non-typeable with aria-readonly and inputMode="none" (#3349). Only when
+  // the picker can open, so popover={false} never blocks a form for good.
+  const takesFocusAsText = !editable && !!required && canOpen;
   const inputReadOnlyAttr = !takesFocusAsText && (!!readOnly || !editable);
-  const canOpen = !!popover && !disabled && !readOnly;
 
   // Blocking predicate for manual entry, combining the calendar's
   // disabled-day logic with the wheels' unselectable-times predicate. The

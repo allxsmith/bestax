@@ -699,6 +699,14 @@ describe('DateRangeInput', () => {
         expect(input).not.toHaveAttribute('inputmode');
         expect(input.checkValidity()).toBe(true);
       }
+
+      rerender(<DateRangeInput required editable={false} popover={false} />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
     });
   });
 

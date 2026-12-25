@@ -1088,6 +1088,14 @@ describe('TimeRangeInput', () => {
         expect(input).not.toHaveAttribute('inputmode');
         expect(input.checkValidity()).toBe(true);
       }
+
+      rerender(<TimeRangeInput required editable={false} popover={false} />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
     });
 
     it('can render the popover into the body', () => {

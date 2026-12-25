@@ -1048,8 +1048,9 @@ export const TimeRangeInputBase = forwardRef<
 
   // A browser leaves a read-only input out of constraint validation, so a
   // required non-editable field drops native readOnly while staying
-  // non-typeable with aria-readonly and inputMode="none" (#3349).
-  const takesFocusAsText = !editable && !!required && !disabled && !readOnly;
+  // non-typeable with aria-readonly and inputMode="none" (#3349). Only when
+  // the picker can open, so popover={false} never blocks a form for good.
+  const takesFocusAsText = !editable && !!required && canOpen;
   const inputReadOnly = !takesFocusAsText && (!!readOnly || !editable);
 
   const comboboxProps = {
