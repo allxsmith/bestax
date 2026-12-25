@@ -1,3 +1,10 @@
+## [5.98.5](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.4...@allxsmith/bestax-bulma@5.98.5) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** forget held end when app sets a new end ([#3346](https://github.com/allxsmith/bestax/issues/3346)) ([bc9fc35](https://github.com/allxsmith/bestax/commit/bc9fc35c7170f43c877faaf8ac342933f77ef8c3))
+
 ## [5.98.4](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.3...@allxsmith/bestax-bulma@5.98.4) (2026-12-25)
 
 
