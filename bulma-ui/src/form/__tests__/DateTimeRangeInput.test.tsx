@@ -1437,6 +1437,74 @@ describe('DateTimeRangeInput', () => {
       expect(lastRange(onChange)).toEqual([on(10, 9), null]);
     });
 
+    it('forgets a held end when the app sets and clears another one', () => {
+      const onChange = vi.fn();
+      let setRange!: (next: DateTimeRangeValue) => void;
+      function Controlled() {
+        const [range, set] = React.useState<DateTimeRangeValue>(stay());
+        setRange = set;
+        return (
+          <DateTimeRangeInput
+            openOnFocus={false}
+            mobileNative={false}
+            value={range}
+            onChange={next => {
+              onChange(next);
+              set(next);
+            }}
+          />
+        );
+      }
+      render(<Controlled />);
+      act(() => {
+        startInput().focus();
+        fireEvent.paste(startInput(), {
+          clipboardData: { getData: () => '2024-06-14 09:00' },
+        });
+      });
+      expect(lastRange(onChange)).toEqual([on(14, 9), null]);
+      act(() => setRange([on(14, 9), on(15, 11)]));
+      act(() => setRange([on(14, 9), null]));
+      act(() => {
+        fireEvent.paste(startInput(), {
+          clipboardData: { getData: () => '2024-06-10 15:00' },
+        });
+      });
+      expect(lastRange(onChange)).toEqual([on(10, 15), null]);
+    });
+
+    it('keeps a held end when the app leaves it cleared', () => {
+      const onChange = vi.fn();
+      function Controlled() {
+        const [range, set] = React.useState<DateTimeRangeValue>(stay());
+        return (
+          <DateTimeRangeInput
+            openOnFocus={false}
+            mobileNative={false}
+            value={range}
+            onChange={next => {
+              onChange(next);
+              set(next);
+            }}
+          />
+        );
+      }
+      render(<Controlled />);
+      act(() => {
+        startInput().focus();
+        fireEvent.paste(startInput(), {
+          clipboardData: { getData: () => '2024-06-14 09:00' },
+        });
+      });
+      expect(lastRange(onChange)).toEqual([on(14, 9), null]);
+      act(() => {
+        fireEvent.paste(startInput(), {
+          clipboardData: { getData: () => '2024-06-10 15:00' },
+        });
+      });
+      expect(lastRange(onChange)).toEqual([on(10, 15), on(13, 11)]);
+    });
+
     it('refuses a pasted day the caller disabled, a blocked time, and one out of bounds', () => {
       const onChange = vi.fn();
       render(
