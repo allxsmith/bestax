@@ -150,9 +150,9 @@ function Booking() {
 ### Checkboxes and Switches
 
 A checkbox holds a boolean in `checked`, not `value`, so take `value` out of `field` and pass it
-as `checked`. `field.onChange` reads `checked` from the event of a checkbox. A `Checkbox` has no
-`message` of its own, so take that out too, render it beside the box, and tie the two with
-`aria-describedby`.
+as `checked`. `field.onChange` reads `checked` from the event of a checkbox. To draw the
+error yourself, take `message` out too, render it beside the box, and tie the two with
+`aria-describedby`, as here.
 
 ```tsx live
 import { z } from 'zod';
@@ -380,7 +380,7 @@ so for one, pick out what it takes and render the error yourself, or use React H
 - **`field.ref` has to reach the control,** which spreading `field` does. It's how the form moves
   focus to the first invalid field. Where a control's ref holds the element around what takes
   focus, as `Combobox`'s, `Checkboxes`' and `Radios`' do, the form focuses the tab stop inside it.
-- **A control with no `message` of its own,** such as [`Checkbox`](../form/checkbox.md), needs the
+- **A control with no `message` of its own,** such as an `*Base` one or your own `<input>`, needs the
   error rendered beside it and tied to it with `aria-describedby`, as the
   [checkbox example](#checkboxes-and-switches) does.
 

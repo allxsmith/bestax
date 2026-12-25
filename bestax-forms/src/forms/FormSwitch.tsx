@@ -12,7 +12,7 @@ import type { FormFieldName } from './useFormField';
  * Props for the FormSwitch component: every prop `Switch` takes, less the
  * ones the form owns (`name`, `checked`, `defaultChecked`, `defaultValue`
  * and `disabled` are the form's here), plus the form's own and the
- * `message` that `Switch` has no prop for.
+ * `message` it shows an error in.
  */
 export interface FormSwitchProps<
   TFieldValues extends FieldValues = FieldValues,
@@ -25,7 +25,12 @@ export interface FormSwitchProps<
     FormMessageProps,
     Omit<
       SwitchProps,
-      'name' | 'checked' | 'defaultChecked' | 'defaultValue' | 'disabled'
+      | 'bind'
+      | 'name'
+      | 'checked'
+      | 'defaultChecked'
+      | 'defaultValue'
+      | 'disabled'
     > {}
 
 /**
@@ -68,5 +73,5 @@ export const FormSwitch = forwardRef(function FormSwitch(
   boolean | null | undefined,
   SwitchProps & FormMessageProps,
   HTMLInputElement,
-  'name' | 'checked' | 'defaultChecked' | 'defaultValue' | 'disabled'
+  'bind' | 'name' | 'checked' | 'defaultChecked' | 'defaultValue' | 'disabled'
 >;

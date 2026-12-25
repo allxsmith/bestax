@@ -21,7 +21,7 @@ export interface FormRateProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<RateProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<RateProps, 'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'> {}
 
 /**
  * The `FormRate` component is a `Rate` bound to a field of a form: the form holds the rating as a number, and the field's error shows as its own `color` and `message`.

@@ -18,7 +18,10 @@ export interface FormCascaderProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<CascaderProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {
+    Omit<
+      CascaderProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {
   /**
    * Called with the picked node's value, or `null` when it's cleared, before
    * the form gets it. The field shows its path. A form reset doesn't call it.

@@ -21,7 +21,10 @@ export interface FormTimeGridProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<TimeGridProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      TimeGridProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormTimeGrid` component is a `TimeGrid` bound to a field of a form: the form holds a `Date` whose time of day is the slot picked, or `null` while nothing is, and the field's error shows as its own `color` and `message`.
