@@ -1,3 +1,10 @@
+## [1.21.23](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.22...bestax-mcp@1.21.23) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** load Bulma before bestax rules in bestax-no-dark-mode ([#3370](https://github.com/allxsmith/bestax/issues/3370)) ([a0b3b5f](https://github.com/allxsmith/bestax/commit/a0b3b5fe9bfe634ad442d14f6de1312cf129b1fe))
+
 ## [1.21.22](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.21...bestax-mcp@1.21.22) (2026-12-26)
 
 
