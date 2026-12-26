@@ -1,3 +1,10 @@
+## [5.98.9](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.8...@allxsmith/bestax-bulma@5.98.9) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** let keyboard users reach the last allowed date ([#3366](https://github.com/allxsmith/bestax/issues/3366)) ([9e7605c](https://github.com/allxsmith/bestax/commit/9e7605cc1b73f0d60797c29079eb1b1619bd76c2))
+
 ## [5.98.8](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.7...@allxsmith/bestax-bulma@5.98.8) (2026-12-26)
 
 
