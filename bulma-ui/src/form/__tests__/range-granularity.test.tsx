@@ -687,6 +687,21 @@ describe('the range field by period', () => {
     ]);
   });
 
+  it('reads a typed week as free text when the format includes a time', () => {
+    const { onChange } = field({
+      granularity: 'week',
+      firstDayOfWeek: 1,
+      format: 'YYYY-MM-DD HH:mm',
+      defaultValue: [date(2026, 6, 1), date(2026, 6, 8)],
+    });
+    enter(endInput(), '2026-06-24 10:00');
+    expect(onChange).toHaveBeenLastCalledWith([
+      date(2026, 6, 1),
+      date(2026, 6, 22),
+    ]);
+    expect(endInput()).toHaveValue('2026-06-22 00:00');
+  });
+
   it('commits nothing for a date in the period an end already holds', () => {
     const { onChange } = field({
       granularity: 'week',
