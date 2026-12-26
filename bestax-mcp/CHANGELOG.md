@@ -1,3 +1,10 @@
+## [1.21.18](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.17...bestax-mcp@1.21.18) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** pass preventScroll when focusing Dropdown and SpeedDial triggers ([#3360](https://github.com/allxsmith/bestax/issues/3360)) ([fd323bb](https://github.com/allxsmith/bestax/commit/fd323bb5637b0e022cc64957da642950c04073e4))
+
 ## [1.21.17](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.16...bestax-mcp@1.21.17) (2026-12-25)
 
 
