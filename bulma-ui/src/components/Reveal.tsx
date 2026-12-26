@@ -64,7 +64,7 @@ export interface RevealOwnProps extends BulmaClassesProps {
   children?: React.ReactNode;
   /** Additional CSS classes. Applied to the observed element (the wrapper `div` when `as` is a component). */
   className?: string | undefined;
-  /** Inline styles, merged after the animation's own. Applied to the observed element. */
+  /** Inline styles, applied to the observed element. Without `cascade`, `delay` and `duration` are merged after `style` and override a `transition` shorthand set there (including under reduced motion when `style.transition` is set). */
   style?: React.CSSProperties | undefined;
 }
 

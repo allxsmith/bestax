@@ -1260,6 +1260,16 @@ describe('Reveal', () => {
       expect(customEl.style.transition).toBe('color 2s');
       expect(customEl.style.transitionDelay).toBe('200ms');
       expect(customEl.style.transitionDuration).toBe('1000ms');
+
+      act(() => {
+        listeners.forEach(listener => listener({ matches: false }));
+      });
+
+      expect(el.style.transitionDelay).toBe('200ms');
+      expect(el.style.transitionDuration).toBe('1000ms');
+      expect(customEl.style.transition).toBe('color 2s');
+      expect(customEl.style.transitionDelay).toBe('200ms');
+      expect(customEl.style.transitionDuration).toBe('1000ms');
     });
   });
 

@@ -134,7 +134,7 @@
           "name": "style",
           "type": "React.CSSProperties",
           "default": null,
-          "description": "Inline styles, merged after the animation's own. Applied to the observed element.",
+          "description": "Inline styles, applied to the observed element. Without `cascade`, `delay` and `duration` are merged after `style` and override a `transition` shorthand set there (including under reduced motion when `style.transition` is set).",
           "required": false,
           "inherited": false,
           "deprecated": false
