@@ -1,3 +1,10 @@
+## [5.98.10](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.9...@allxsmith/bestax-bulma@5.98.10) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** skip time segments in week granularity pickers ([#3367](https://github.com/allxsmith/bestax/issues/3367)) ([00d964d](https://github.com/allxsmith/bestax/commit/00d964d2f36b6e602fe1dfc66f6e32da4956a2d5))
+
 ## [5.98.9](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.8...@allxsmith/bestax-bulma@5.98.9) (2026-12-26)
 
 
