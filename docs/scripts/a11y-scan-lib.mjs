@@ -334,8 +334,8 @@ export function withTimeout(promise, timeoutMs, message, onTimeout) {
   let timer;
   const deadline = new Promise((_, reject) => {
     timer = setTimeout(() => {
-      onTimeout?.();
       reject(new Error(message));
+      onTimeout?.();
     }, timeoutMs);
   });
   // If the deadline wins and onTimeout closes the tab, the original promise
