@@ -1,3 +1,10 @@
+## [1.21.22](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.21...bestax-mcp@1.21.22) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** let full-width Calendar months shrink below 16rem ([#3368](https://github.com/allxsmith/bestax/issues/3368)) ([ac4ba3a](https://github.com/allxsmith/bestax/commit/ac4ba3adc685621bfa1e2e2b31612238b4a0c5ff))
+
 ## [1.21.21](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.20...bestax-mcp@1.21.21) (2026-12-26)
 
 
