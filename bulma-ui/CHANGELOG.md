@@ -1,3 +1,10 @@
+## [5.98.8](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.7...@allxsmith/bestax-bulma@5.98.8) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** pass empty style object to cascaded Reveal children without one ([#3362](https://github.com/allxsmith/bestax/issues/3362)) ([0807988](https://github.com/allxsmith/bestax/commit/0807988b7955f0f52f91ca416935c585ad7f1c6d))
+
 ## [5.98.7](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.6...@allxsmith/bestax-bulma@5.98.7) (2026-12-26)
 
 
