@@ -20,7 +20,6 @@ import {
 import { withSiteImages } from '../src/theme/CodeBlock/sandbox/site-images.mjs';
 import {
   importedStylesheets,
-  isModuleLine,
   stripModuleLines,
 } from '../src/theme/CodeBlock/sandbox/moduleLines.mjs';
 import {
@@ -340,7 +339,6 @@ describe('stripModuleLines', () => {
       'export default function Example() {',
       'export  default A;',
     ]) {
-      assert.ok(isModuleLine(line), line);
       assert.equal(stripModuleLines(`${line}\n<Box />`), '<Box />', line);
     }
   });
@@ -365,7 +363,7 @@ describe('stripModuleLines', () => {
       'exported: true,',
       'export const rows = [];',
     ]) {
-      assert.ok(!isModuleLine(line), line);
+      assert.equal(stripModuleLines(line), line, line);
     }
   });
 
