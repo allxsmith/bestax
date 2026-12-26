@@ -59,10 +59,10 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "semantic-release": "^25.0.9",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.17",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.0"
   },
   "keywords": [
     "react",
