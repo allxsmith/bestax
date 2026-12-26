@@ -1,3 +1,10 @@
+## [5.98.12](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.11...@allxsmith/bestax-bulma@5.98.12) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** load Bulma before bestax rules in bestax-no-dark-mode ([#3370](https://github.com/allxsmith/bestax/issues/3370)) ([a0b3b5f](https://github.com/allxsmith/bestax/commit/a0b3b5fe9bfe634ad442d14f6de1312cf129b1fe))
+
 ## [5.98.11](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.10...@allxsmith/bestax-bulma@5.98.11) (2026-12-26)
 
 
