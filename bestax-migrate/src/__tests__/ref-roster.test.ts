@@ -91,6 +91,7 @@ const NAMED_INDIVIDUALLY = [
   'SegmentedControl',
   'SegmentedControl.Segment',
   'Sidebar',
+  'SkipLink',
   'Splitter',
   'Splitter.Pane',
   'Stack',
