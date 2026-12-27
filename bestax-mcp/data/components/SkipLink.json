@@ -116,6 +116,18 @@
       "sass": "$skip-link-color",
       "default": "var(--bulma-link-text)",
       "scope": "root"
+    },
+    {
+      "css": "--bulma-skip-link-offset",
+      "sass": "$skip-link-offset",
+      "default": "0.5rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-skip-link-padding",
+      "sass": "$skip-link-padding",
+      "default": "0.5em 1em",
+      "scope": "root"
     }
   ]
 }

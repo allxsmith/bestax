@@ -4718,6 +4718,8 @@
     "--bulma-skeleton-radius": ["Skeleton"],
     "--bulma-skip-link-background": ["SkipLink"],
     "--bulma-skip-link-color": ["SkipLink"],
+    "--bulma-skip-link-offset": ["SkipLink"],
+    "--bulma-skip-link-padding": ["SkipLink"],
     "--bulma-slider-disabled-opacity": ["Slider"],
     "--bulma-slider-fill-color": ["Slider"],
     "--bulma-slider-output-background": ["Slider"],
