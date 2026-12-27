@@ -403,6 +403,19 @@ A highly composable, Bulma-styled table system with full support for Bulma's tab
 
 ---
 
+### SkipLink
+
+A link to the page's main content that shows only while it has focus, so a keyboard user can pass the navigation. Render it first on the page, and give the main content `id="main-content"` and `tabIndex={-1}`. In the example, click the button and press Shift+Tab. [View full documentation.](../../../api/elements/skiplink.md)
+
+```tsx live
+<>
+  <SkipLink />
+  <Button>Start here</Button>
+</>
+```
+
+---
+
 ### DescriptionList
 
 Facts about one thing, each a label and its value, as HTML's description list: labels above their values on a phone and beside them from tablet up, lined up in one column. [View full documentation.](../../../api/elements/descriptionlist.md)
