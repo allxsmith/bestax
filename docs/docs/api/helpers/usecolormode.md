@@ -119,7 +119,8 @@ It needs no [`Theme`](./theme.md). In an app that has one for its colors, leave 
 Passing the mode on, `<Theme isRoot colorMode={colorMode}>`, works and changes nothing, and so does a
 root `Theme` with `colorMode="system"`: a light or dark the visitor picked shows through it. If the
 only control loads later, in a `React.lazy` chunk say, that `Theme` takes the scheme off until it
-does, so [call the hook near the root](#an-app-with-no-control-on-every-page) too.
+does, so [call the hook near the root](#an-app-with-no-control-on-every-page) too. The same goes for a
+route with a system `Theme` and no control, when a visitor opens it first.
 
 A `Theme` fixed to `light` or `dark`, for one dark page say, shows its own scheme when it mounts, and
 keeps it when they pick another in a second tab. When it unmounts, the page goes back to what the

@@ -61,6 +61,10 @@ visitor whose choice isn't their OS's can see the other scheme for a moment as t
 
 ### In a Footer
 
+`size="small"` keeps the three words on one row on the narrowest phones. At the default size, or with
+longer words in another language, they can wrap onto a second row there, as any
+`SegmentedControl` does. [Glyphs alone](#glyphs-alone) take the least room.
+
 ```tsx
 <Footer>
   <ColorModeSwitch size="small" isCentered />
