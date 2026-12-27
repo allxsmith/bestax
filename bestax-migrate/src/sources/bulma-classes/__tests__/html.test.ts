@@ -421,7 +421,7 @@ describe('the report', () => {
     ]);
     expect(entries[1].message).toContain('`localStorage`');
     expect(entries[1].message).toContain(
-      "a small inline script in the `<head>` of the app's index.html"
+      "put the script `getColorModeScript` returns in the `<head>` of the app's index.html"
     );
     // A word that only ends in `burger` is not the class.
     expect(
@@ -489,7 +489,7 @@ describe('the report', () => {
     ]);
     for (const { message } of entries) {
       expect(message).toContain(
-        "put it on the `<html>` in the app's index.html, where the first paint has it; for a scheme the visitor switches, bestax's `Theme colorMode` writes the choice only after that paint, so write a saved one before it too, as the `html-script:theme` recipe says and the bestax-theming skill's `examples/dark-mode.tsx` does"
+        "put it on the `<html>` in the app's index.html, where the first paint has it; for a scheme the visitor switches, use bestax's `ColorModeToggle` or `ColorModeSwitch`, and `getColorModeScript` for a saved choice's first paint, as the `html-script:theme` recipe says and the bestax-theming skill's `examples/dark-mode.tsx` does"
       );
       // The first frame is the pinned scheme, not the visitor's OS scheme.
       expect(message).not.toContain('OS scheme');
