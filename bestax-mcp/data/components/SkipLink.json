@@ -11,7 +11,7 @@
     },
     {
       "title": "Try It",
-      "code": "function Example() {\n  const main = useRef(null);\n  return (\n    <>\n      <SkipLink\n        onClick={event => {\n          event.preventDefault();\n          main.current?.focus();\n        }}\n      />\n      <Button mb=\"4\">Start here</Button>\n      <div id=\"main-content\" tabIndex={-1} ref={main}>\n        <Box>The main content</Box>\n      </div>\n    </>\n  );\n}"
+      "code": "function Example() {\n  const main = React.useRef<HTMLDivElement>(null);\n  return (\n    <>\n      <SkipLink\n        onClick={event => {\n          event.preventDefault();\n          main.current?.focus();\n        }}\n      />\n      <Button mb=\"4\">Start here</Button>\n      <div id=\"main-content\" tabIndex={-1} ref={main}>\n        <Box>The main content</Box>\n      </div>\n    </>\n  );\n}"
     },
     {
       "title": "The Target",
