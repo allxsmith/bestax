@@ -32,8 +32,9 @@
 // <head>, and set `suppressHydrationWarning` on <html>. Keep it a plain script,
 // never `type="module"`.
 //
-// A `storageKey` other than the default `theme` goes to every control and to
-// getColorModeScript, and a `classPrefix` goes to getColorModeScript too.
+// A `storageKey` other than the default `theme` goes to every control, every
+// useColorMode call (Logo's below) and getColorModeScript, and a `classPrefix`
+// goes to getColorModeScript too.
 import type { ReactNode } from 'react';
 import {
   ColorModeSwitch,

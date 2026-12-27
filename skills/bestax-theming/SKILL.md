@@ -41,11 +41,12 @@ inside a `ConfigProvider` with a `classPrefix`), so hold no state for it and lea
 or to read the scheme on screen. The page can paint before the app's script runs, so also put the
 string from `getColorModeScript()` in a plain inline `<script>` in the `<head>`
 (`examples/dark-mode.tsx` has the Vite and Next.js ways). The controls' own strings go in `labels`,
-and a `storageKey` you set goes to every control and to the script.
+and a `storageKey` you set goes to every control, every `useColorMode` call and the script.
 
 For **a scheme the app picks**, such as one page that's always dark, pass `colorMode` to `Theme`
 (`'light' | 'dark' | 'system'`). It writes the same attributes, always global, even on a scoped
-`Theme`; `'system'` removes them, so Bulma follows the OS. A scheme that never changes goes on
+`Theme`; `'system'` removes them, so Bulma follows the OS, unless a color mode control or
+`useColorMode` has run on the page: then the visitor's choice, or a scheme `<html>` pins, shows. A scheme that never changes goes on
 `<html>` in `index.html` instead, so the first paint has it. A server render has neither `Theme`'s
 attribute nor an `isRoot` Theme's variables, so set what the first paint needs in the HTML and CSS.
 

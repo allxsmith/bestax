@@ -164,7 +164,7 @@ stored.
 - **Focus stays on the button** after a press, so a second press undoes the first.
 - **The glyph is decorative:** it's `aria-hidden="true"`, and the name carries the meaning.
 - **Keyboard:** it's a native `<button type="button">`, so <kbd>Enter</kbd> and <kbd>Space</kbd> press
-  it, and it never submits a form.
+  it, and inside a form it doesn't submit it. A `type` you pass replaces that.
 - **A tooltip of your own:** sighted visitors see only the glyph. Wrap it in a
   [`Tooltip`](./tooltip.md) to show words, or use `ColorModeSwitch`, which has them.
 - **Forced colors:** the glyph is drawn in `currentColor`, so it takes the system's button text color.

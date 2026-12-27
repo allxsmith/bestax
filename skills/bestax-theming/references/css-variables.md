@@ -1688,7 +1688,8 @@ component's **`colorMode`** prop, `'light' | 'dark' | 'system'`:
 
 `colorMode` writes Bulma's **`data-theme`** attribute on `<html>`, so it is always **global** (even
 on a scoped `Theme`). `'system'` removes the attribute, so Bulma falls back to the OS
-`@media (prefers-color-scheme: dark)`. Omitting `colorMode` leaves the current setting untouched.
+`@media (prefers-color-scheme: dark)`. Once a color mode control or `useColorMode` has run on the
+page, `'system'` lets the visitor's choice show instead, or a scheme `<html>` pins. Omitting `colorMode` leaves the current setting untouched.
 
 Under the hood this is Bulma 1.x's own mechanism — `[data-theme="dark"]` / `.theme-dark` selectors
 (plus the `prefers-color-scheme` media query). Setting the attribute by hand still works
@@ -1727,8 +1728,9 @@ flips. So the scheme for that frame comes from `index.html`:
 A prefixed flavor reads `data-bestax-theme`, so with one, a scheme pinned in `index.html` sets that
 attribute as well.
 
-While the choice is `system`, or there's none yet, there's no attribute, and Bulma's
-`prefers-color-scheme` rules apply. So custom tokens need both dark-mode paths (below).
+A saved `system` removes the attribute, and Bulma's `prefers-color-scheme` rules apply. With no
+saved choice, the page keeps what `<html>` has: a scheme pinned there, or with none, those same
+rules. So custom tokens need both dark-mode paths (below).
 
 ### The single-mode contrast trap
 

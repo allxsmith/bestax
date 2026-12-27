@@ -991,7 +991,10 @@ export interface ThemeProps extends Omit<
    * Set Bulma's light/dark scheme by writing its theme attribute on the
    * document root (`<html>`). This is always global, even on a scoped Theme.
    * `'system'` removes the attribute so Bulma follows the OS
-   * `prefers-color-scheme`. Omit to leave the current setting untouched.
+   * `prefers-color-scheme`. Once a `ColorModeToggle`, `ColorModeSwitch` or
+   * `useColorMode` has run on the page, `'system'` shows the visitor's choice
+   * instead, or a scheme `<html>` pins. Omit to leave the current setting
+   * untouched.
    *
    * The attribute is `data-theme`. A stylesheet built with a class prefix
    * reads Bulma's prefixed form instead (`data-bestax-theme` for the

@@ -54,6 +54,7 @@ export interface ColorModeSwitchIcons {
  * `<div>` attributes and the `ref` all land on the row.
  *
  * @extraProp {React.Ref<HTMLDivElement>} [ref] - Ref forwarded to the row's `<div>`.
+ * @extraProp {string} [aria-label] - Names the group for a screen reader. Without it or `aria-labelledby`, the name is `labels.group`, or "Color scheme".
  */
 export interface ColorModeSwitchProps extends Omit<
   SegmentedControlProps,
