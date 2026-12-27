@@ -178,6 +178,9 @@ change them, and keep the two at a contrast of 4.5:1 or more.
 }
 ```
 
+`--bulma-skip-link-offset` is its distance from the window's edges, and `--bulma-skip-link-padding`
+the space around its text.
+
 ---
 
 ## Accessibility
@@ -242,5 +245,7 @@ change them, and keep the two at a contrast of 4.5:1 or more.
 | ------------------------------ | ----------------------- | -------------------------- |
 | `--bulma-skip-link-background` | `$skip-link-background` | `var(--bulma-scheme-main)` |
 | `--bulma-skip-link-color`      | `$skip-link-color`      | `var(--bulma-link-text)`   |
+| `--bulma-skip-link-offset`     | `$skip-link-offset`     | `0.5rem`                   |
+| `--bulma-skip-link-padding`    | `$skip-link-padding`    | `0.5em 1em`                |
 
 <!-- /bestax:generated cssvars -->

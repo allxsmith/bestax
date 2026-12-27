@@ -405,13 +405,26 @@ A highly composable, Bulma-styled table system with full support for Bulma's tab
 
 ### SkipLink
 
-A link to the page's main content that shows only while it has focus, so a keyboard user can pass the navigation. Render it first on the page, and give the main content `id="main-content"` and `tabIndex={-1}`. In the example, click the button and press Shift+Tab. [View full documentation.](../../../api/elements/skiplink.md)
+A link to the page's main content that shows only while it has focus, so a keyboard user can pass the navigation. Render it first on the page, and give the main content `id="main-content"` and `tabIndex={-1}`. In the example, click the button and press Shift+Tab, then Enter; it moves the focus itself, since a link can't reach an id inside the preview. [View full documentation.](../../../api/elements/skiplink.md)
 
 ```tsx live
-<>
-  <SkipLink />
-  <Button>Start here</Button>
-</>
+function Example() {
+  const main = React.useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <SkipLink
+        onClick={event => {
+          event.preventDefault();
+          main.current?.focus();
+        }}
+      />
+      <Button mb="4">Start here</Button>
+      <div id="main-content" tabIndex={-1} ref={main}>
+        <Box>The main content</Box>
+      </div>
+    </>
+  );
+}
 ```
 
 ---
