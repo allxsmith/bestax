@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import typescript from '@rollup/plugin-typescript';
 import { visualizer } from 'rollup-plugin-visualizer';
 // bulma-ui's build solved the same problems first, so this one reuses its
@@ -57,34 +57,31 @@ const libraryManifest = () => {
  * under `src/scss` instead. A path the map names outright resolves through
  * it. A partial, which `./scss/*` names without Sass's `_` and extension,
  * becomes the path that pattern maps it to, and Sass finds the partial from
- * there. Anything else is Sass's to load. It takes the place of
- * rollup-plugin-scss's own importer, which reads an exports map but finds no
- * partial through one.
+ * there. Anything else is Sass's to load.
  *
  * @param {string} url
- * @returns {{ file: string } | null}
+ * @returns {URL | null}
  */
 export const libraryScss = url => {
   if (url !== LIBRARY_SCSS && !url.startsWith(`${LIBRARY_SCSS}/`)) {
     return null;
   }
   try {
-    return { file: requireHere.resolve(url) };
+    return pathToFileURL(requireHere.resolve(url));
   } catch (error) {
     if (error.code !== 'MODULE_NOT_FOUND') throw error;
   }
   const { dir, exports } = libraryManifest();
   const pattern = exports['./scss/*'].default;
   const path = url.slice(`${LIBRARY_SCSS}/`.length);
-  return { file: join(dir, pattern.replaceAll('*', path)) };
+  return pathToFileURL(join(dir, pattern.replaceAll('*', path)));
 };
 
 /**
  * The stylesheet builds, from the Sass in `root`'s `src/scss` to its `dist`.
  * `root` is the package, unless a test builds a copy of the Sass. Bulma loads
  * from this package's own `node_modules`, where it's a dev dependency. A watch
- * rebuilds them when the kit's Sass or bestax-bulma's changes, since the
- * plugin doesn't follow `@use`.
+ * rebuilds them when the kit's Sass or bestax-bulma's changes.
  *
  * @param {string} [root]
  */
@@ -92,8 +89,8 @@ export const stylesheetBuilds = (root = PACKAGE) => {
   const scss = join(root, 'src', 'scss');
   return Object.entries(STYLESHEETS).map(([entry, sheet]) =>
     stylesheetBuild(join(scss, entry), join(root, 'dist', sheet), {
-      includePaths: [scss, join(PACKAGE, 'node_modules')],
-      importer: libraryScss,
+      loadPaths: [scss, join(PACKAGE, 'node_modules')],
+      importers: [{ findFileUrl: libraryScss }],
       watch: [scss, dirname(requireHere.resolve(LIBRARY_SCSS))],
     })
   );
