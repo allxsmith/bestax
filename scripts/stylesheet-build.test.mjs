@@ -48,7 +48,7 @@ describe("bulma-ui's stylesheets", () => {
     const files = targets.flatMap(target =>
       target.includes('*')
         ? readdirSync(join(PACKAGE, 'src/scss/versions')).map(entry =>
-            target.replace('*', entry.replace(/\.scss$/, ''))
+            target.replaceAll('*', entry.replace(/\.scss$/, ''))
           )
         : [target]
     );
