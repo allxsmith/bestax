@@ -385,6 +385,7 @@ export const SCSS_SOURCES = {
   Progress: [{ pkg: 'bulma', path: 'sass/elements/progress.scss' }],
   RadarChart: [],
   RadialBarChart: [],
+  QRCode: [],
   Radio: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radio.scss' }],
   RadioCard: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radiocard.scss' }],
   Radios: [],

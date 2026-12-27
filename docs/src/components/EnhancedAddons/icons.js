@@ -406,6 +406,18 @@ function StatIcon() {
   );
 }
 
+// A QR code's three corner squares, with a few modules in the fourth corner
+function QRCodeIcon() {
+  return (
+    <svg {...iconProps}>
+      <rect x="4" y="4" width="6" height="6" rx="1" />
+      <rect x="14" y="4" width="6" height="6" rx="1" />
+      <rect x="4" y="14" width="6" height="6" rx="1" />
+      <path d="M14 14h2M20 14v2M17 17v3M20 20h.01M14 20h.01" />
+    </svg>
+  );
+}
+
 // A ring with its arc filled most of the way round
 function RingProgressIcon() {
   return (
@@ -614,6 +626,7 @@ const ADDON_ICONS = {
   stat: StatIcon,
   pininput: PinInputIcon,
   popover: PopoverIcon,
+  qrcode: QRCodeIcon,
   reveal: RevealIcon,
   ringprogress: RingProgressIcon,
   scrollarea: ScrollAreaIcon,

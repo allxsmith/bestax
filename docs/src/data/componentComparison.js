@@ -54,6 +54,7 @@ const BESTAX = {
   Paragraph: 'elements/paragraph',
   Pre: 'elements/pre',
   Progress: 'elements/progress',
+  QRCode: 'elements/qrcode',
   Skeleton: 'elements/skeleton',
   Span: 'elements/span',
   Stat: 'elements/stat',
@@ -1939,7 +1940,7 @@ export const categories = [
         0,
         0,
       ],
-      ['QR code', 0, 'QRCode', 0, 0, 0, 'QrCode', 0, 'QRCode'],
+      ['QR code', 'QRCode', 'QRCode', 0, 0, 0, 'QrCode', 0, 'QRCode'],
       [
         'Background image',
         0,

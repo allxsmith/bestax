@@ -121,6 +121,7 @@ const DOM_ELEMENT_LABELS = {
   HTMLTableSectionElement: '`<thead>`/`<tbody>`',
   HTMLTextAreaElement: '`<textarea>`',
   HTMLUListElement: '`<ul>`',
+  SVGSVGElement: '`<svg>`',
 };
 
 let cachedProgram = null;
@@ -1544,7 +1545,7 @@ function catchAllRow(external, markdown = true) {
     // — was described by whichever one came first, so its page and the MCP index
     // both said "<div> attributes" and named neither the `<p>` nor the `<a>` it
     // also renders.
-    for (const m of e.text.matchAll(/HTML\w*Element/g)) {
+    for (const m of e.text.matchAll(/(?:HTML|SVG)\w*Element/g)) {
       elements.add(DOM_ELEMENT_LABELS[m[0]] ?? 'HTML');
     }
   }

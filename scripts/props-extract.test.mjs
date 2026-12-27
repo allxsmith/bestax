@@ -995,6 +995,14 @@ test('a chart resolves from its own package, with its shared bases expanded', ()
   );
 });
 
+test('a component on an <svg> names its attributes in the catch-all', () => {
+  const [table] = extractComponent('QRCode').tables;
+  assert.deepEqual(table.catchAll, {
+    text: 'All standard `<svg>` attributes and Bulma helper props',
+    helpers: true,
+  });
+});
+
 test('a member an interface redeclares overrides the one its base declares', () => {
   // BarChartProps narrows the `series` of the CartesianChartProps it
   // extends. Merged like a union branch's, its cell read

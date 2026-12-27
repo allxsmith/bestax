@@ -309,6 +309,7 @@ Notes:
 - `CopyButton` is a Bulma button holding an icon and a label, with no partial of its own, so an app
   using it needs `bulma/sass/elements/button` and `bulma/sass/elements/icon`. With
   `showLabel={false}` it's an `IconButton`, so add `iconbutton` for a rounded one to be a circle.
+- `QRCode` has no styles, so it needs neither a partial nor a Bulma module.
 - `CodeBlock` draws its code in Bulma's `<pre>`, from `bulma/sass/base`, which every build has,
   with the `pre` partial's focus ring, and its copy button and wrap toggle are Bulma buttons
   holding an icon, so an app using it needs `bulma/sass/elements/button`,
