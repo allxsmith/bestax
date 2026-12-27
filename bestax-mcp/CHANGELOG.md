@@ -1,3 +1,10 @@
+## [1.21.25](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.24...bestax-mcp@1.21.25) (2026-12-27)
+
+
+### Features
+
+* **bulma-ui:** add ColorModeToggle, ColorModeSwitch and useColorMode ([c096de4](https://github.com/allxsmith/bestax/commit/c096de4dd4e2ef07b8ec219a886a5a50e1cf4ade))
+
 ## [1.21.24](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.23...bestax-mcp@1.21.24) (2026-12-27)
 
 

@@ -1,3 +1,10 @@
+# [5.99.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.13...@allxsmith/bestax-bulma@5.99.0) (2026-12-27)
+
+
+### Features
+
+* **bulma-ui:** add ColorModeToggle, ColorModeSwitch and useColorMode ([c096de4](https://github.com/allxsmith/bestax/commit/c096de4dd4e2ef07b8ec219a886a5a50e1cf4ade))
+
 ## [5.98.13](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.12...@allxsmith/bestax-bulma@5.98.13) (2026-12-27)
 
 
