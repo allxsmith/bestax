@@ -1546,6 +1546,25 @@ describe('Theme', () => {
   // of every Theme writing it. Only the latest writer leaving changes the
   // page, and the last one leaving restores what was there before.
   describe('colorMode across several Themes', () => {
+    it('goes back to an outer system Theme when one inside it unmounts', () => {
+      const page = (inner: boolean) => (
+        <Theme isRoot colorMode="system">
+          {inner && <Theme colorMode="dark">inner</Theme>}
+        </Theme>
+      );
+      // Nor does the page's own scheme show, until the last Theme is gone.
+      document.documentElement.setAttribute('data-theme', 'light');
+      const { rerender, unmount } = render(page(false));
+      expect(document.documentElement).not.toHaveAttribute('data-theme');
+      rerender(page(true));
+      expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+      rerender(page(false));
+      expect(document.documentElement).not.toHaveAttribute('data-theme');
+      unmount();
+      expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+      document.documentElement.removeAttribute('data-theme');
+    });
+
     afterEach(() => {
       cleanup();
       document.documentElement.removeAttribute('data-theme');
