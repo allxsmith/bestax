@@ -292,6 +292,11 @@ Centered; a collection of items → Card grid. For mixed requests, pick the domi
   does nothing (no error, silent failure). For a `fixed="top"` `Navbar`, add the
   `has-navbar-fixed-top` class to `<html>` so content is not hidden behind it — the library
   does not do this automatically, and an inline padding offset is not a substitute.
+- A page with a `Navbar` starts with `<SkipLink />`, before the `Navbar`, and its main content takes
+  `id="main-content"` and `tabIndex={-1}`: `<main id="main-content" tabIndex={-1}>`. Don't write
+  one from a `Link` and CSS. `AppFrame` renders its own, so a page in one takes neither. Under a
+  hash router, add
+  `onClick={event => { event.preventDefault(); mainRef.current?.focus(); }}`.
 - **Style with helper props — no inline `style`, no raw Bulma `className`s.** Before writing
   `style={{ … }}` anywhere, translate each declaration with the mapping table below — the helper
   props cover the common cases. Bare markup has wrapper elements that take all
