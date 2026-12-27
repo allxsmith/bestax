@@ -99,8 +99,23 @@ export interface TagProps
    * background, and bestax's stylesheets give their text the lightness a
    * light tag's text has. With Bulma's CSS alone, their text inherits the
    * color around it, which on a dark page is hard to read.
+   *
+   * The tag stays pale on a dark page. `isSoft` follows the color scheme.
    */
   isLight?: boolean;
+  /**
+   * Use the light color variant with a tint that follows the color scheme.
+   * On a light page it looks as `isLight` does, and on a dark one it's a dark
+   * tint of the same color with light text, where `isLight` stays pale. It
+   * follows the scheme of the OS, of the page (`Theme`'s `colorMode`), or of
+   * an element around the tag with Bulma's `theme-light` or `theme-dark`
+   * class (with the class prefix in a prefixed build). It works with every
+   * `color`, and with none, and doesn't need `isLight`.
+   *
+   * The dark tint comes from bestax's stylesheets. With Bulma's CSS alone,
+   * or a build with no dark mode, it looks as `isLight` does.
+   */
+  isSoft?: boolean;
   /** Renders a rounded tag. */
   isRounded?: boolean;
   /**
@@ -140,6 +155,7 @@ export const Tag: React.FC<TagProps> = ({
   color,
   size,
   isLight,
+  isSoft,
   isRounded,
   isDelete,
   isHoverable,
@@ -157,7 +173,9 @@ export const Tag: React.FC<TagProps> = ({
     [`is-${size}`]: size && size !== 'normal' && validTagSizes.includes(size),
     // The light color's own class is this key too, and this one comes later,
     // so it has to set the class for `light` as well or it erases it.
-    'is-light': isLight || color === 'light',
+    // A soft tag is the light variant plus the class that lets it turn dark.
+    'is-light': isLight || isSoft || color === 'light',
+    'is-soft': isSoft,
     'is-rounded': isRounded,
     'is-delete': isDelete,
     'is-hoverable': isHoverable,

@@ -1026,6 +1026,11 @@ of each of those colors would otherwise give it text that inherits the color aro
 outrank a selector like `.notification.is-dark`, so set either variable on such a notification
 through `style`. Bulma's own `--bulma-notification-*` variables set the rest.
 
+A notification with `isSoft` reads the same two variables on a light page. On a dark one it takes
+`--bulma-soft-l` for its background and `--bulma-soft-invert-l` for its text (`Theme`'s `softL` and
+`softInvertL`), and either variable of its own only where it makes the background darker or the
+text lighter.
+
 ### Numberinput
 
 `--bulma-numberinput-disabled-opacity`, `--bulma-numberinput-rounded-button-size`,
@@ -1381,6 +1386,10 @@ A light tag, with or without `isLight`, and a white, black or dark one with `isL
 light button's does. Bulma's light variant of each of those colors would otherwise give it text
 that inherits the color around it. That rule outranks a selector like `.tag.is-light`, so set the
 variable on such a tag through `style`. Bulma's own `--bulma-tag-*` variables set the rest.
+
+A tag with `isSoft` reads `--bulma-tag-background-l` and `--bulma-tag-color-l` on a light page. On
+a dark one it takes `--bulma-soft-l` and `--bulma-soft-invert-l`, as a soft notification does, and
+darkens under the pointer by the tag's hover and active deltas.
 
 ### Taginput
 

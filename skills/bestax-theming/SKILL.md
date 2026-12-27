@@ -74,6 +74,9 @@ color tokens or fixed-color surfaces exist:
   dark mode. Keep the derive-from-scheme-vars CSS for other custom surfaces. `Theme
 bulmaVars` now accepts `--bulma-scheme-main`/`-bis`/`-ter` (and the `-invert` trio)
   overrides, so one Theme re-tints every band at once.
+- **Pale tags and notifications → `isSoft`.** `isLight` stays pale on a dark page, where it stands
+  out as a bright box. On `Tag`, `Notification` and `notification.show()`, `isSoft` looks the same
+  on a light page and turns to a dark tint with light text on a dark one.
 - **Fixed-color surface → fixed-color content.** On a surface that never changes (a dark hero,
   a brand banner), pin the content's colors too: solid/filled buttons and explicit text colors,
   never scheme-derived defaults or thin outlines that depend on the flipping scheme.
@@ -82,7 +85,8 @@ Reach for the helper props (`color` / `textColor` / `bgColor` / `colorShade`, `t
 `textWeight`, `fontFamily`) to apply themed colors and type to individual components.
 Variant flags and value unions are component-specific — never carry one over by analogy:
 `isLight` exists on `Button`, `IconButton`, `CopyButton`, `Popover.Close`, `Notification` and
-`Tag`, but `LinkButton`, `ToggleButton` and `SegmentedControl` leave it out;
+`Tag`, but `LinkButton`, `ToggleButton` and `SegmentedControl` leave it out; `isSoft` exists only
+on `Notification` and `Tag`;
 `Tag size` is `normal | medium | large` (no `small`, unlike `Button`); `Buttons` has
 `isCentered`, `Tags` does not (center tags with `justifyContent="center"`); the verbatim
 truth table is `references/themeable-components.md`.
