@@ -15,6 +15,7 @@ import { useIsHydrated } from '../helpers/useIsHydrated';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { flattenChildren } from '../helpers/flattenChildren';
 import { warnOnce } from '../helpers/devWarnings';
 import { useLocaleMatcher } from '../helpers/localeFormat';
@@ -41,7 +42,12 @@ import {
   useInsideField,
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
-import { joinIds, splitControlState, useFieldMessage } from './useFieldMessage';
+import {
+  fieldInvalid,
+  joinIds,
+  splitControlState,
+  useFieldMessage,
+} from './useFieldMessage';
 import { useControlLoading } from './controlLoading';
 import { HiddenValues, ValueTags, tagIds } from './_selectInternals/ValueTags';
 
@@ -262,7 +268,12 @@ export interface ComboboxSingleDataProps extends ComboboxDataBaseProps {
    * A field emptied and left like that clears the value.
    */
   value?: string | null | undefined;
-  /** The value to start with when uncontrolled, with `data`. */
+  /**
+   * The value to start with when uncontrolled, with `data`. A reset of the
+   * control's form puts the value back to this, and calls `onChange` with it
+   * when that changes the value. A `value` you hold is left as it is, and
+   * `onChange` isn't called.
+   */
   defaultValue?: string | null | undefined;
   /**
    * Called with the new value, with `data`, when a pick, a tag's button or
@@ -289,7 +300,12 @@ export interface ComboboxMultipleDataProps extends ComboboxDataBaseProps {
   multiple: true;
   /** The values, controlled: the picked items' `value`s. */
   value?: string[] | undefined;
-  /** The values to start with when uncontrolled. */
+  /**
+   * The values to start with when uncontrolled. A reset of the control's form
+   * puts the value back to this, and calls `onChange` with it when that changes
+   * the value. A `value` you hold is left as it is, and `onChange` isn't
+   * called.
+   */
   defaultValue?: string[] | undefined;
   /** Called with the new array when a pick or a tag's button changes it. */
   onChange?: ((value: string[]) => void) | undefined;
@@ -479,6 +495,13 @@ interface ComboboxContextValue {
   ownLabelId: string | undefined;
   /** The id of the Combobox's `message`, which describes the field, or undefined with none. */
   messageId: string | undefined;
+  /** The color of that `message`, which marks the field invalid when it's danger. */
+  messageColor: ComboboxProps['messageColor'];
+  /**
+   * The Combobox was given an `aria-invalid` of its own. That lands on its
+   * root, and the `message` marks nothing on the field then.
+   */
+  ownInvalid: boolean;
   /** Tells the Combobox the field's `isLoading`, which holds the empty message's announcement. */
   reportLoading: (loading: boolean) => void;
   /** Records the empty message while it's on screen. Returns the function that forgets it. */
@@ -535,6 +558,8 @@ const standalone: ComboboxContextValue = {
   labelId: undefined,
   ownLabelId: undefined,
   messageId: undefined,
+  messageColor: undefined,
+  ownInvalid: false,
   reportLoading: noop,
   reportEmpty: registerNothing,
   onFieldChange: noop,
@@ -733,6 +758,8 @@ const ComboboxParts = forwardRef<HTMLDivElement, ComboboxPartsRootProps>(
       labelId: listLabelId,
       ownLabelId: label && ownField ? listLabelId : undefined,
       messageId,
+      messageColor,
+      ownInvalid: props['aria-invalid'] != null,
       reportLoading: setInputLoading,
       reportEmpty,
       onFieldChange,
@@ -864,6 +891,12 @@ export const ComboboxInput = forwardRef<HTMLInputElement, ComboboxInputProps>(
         aria-labelledby={labelledBy}
         // The Combobox's message after the caller's ids, as on an `Input`.
         aria-describedby={joinIds(props['aria-describedby'], context.messageId)}
+        aria-invalid={fieldInvalid(
+          context.ownInvalid ? undefined : context.messageId,
+          props.color,
+          context.messageColor,
+          props['aria-invalid']
+        )}
         isLoading={isLoading}
         size={context.size}
         controlSize={controlSize ?? (insideControl ? undefined : context.size)}
@@ -1265,6 +1298,20 @@ const ComboboxFromData = forwardRef<HTMLDivElement, ComboboxDataProps>(
         : labelOf(item).toLowerCase().includes(term)
     );
     const inputRef = useRef<HTMLInputElement>(null);
+
+    // A reset of the form puts the picks back to `defaultValue` and drops
+    // what was typed. Held picks stay as their owner has them.
+    useFormReset(inputRef, () => {
+      setQuery(null);
+      if (controlled) return;
+      const back = asList(defaultValue);
+      if (
+        back.length !== picked.length ||
+        back.some((pick, i) => pick !== picked[i])
+      ) {
+        change(back);
+      }
+    });
 
     const select = (pick: string) => {
       onSelect?.(pick);

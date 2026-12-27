@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Newsletter sign-up",
+  "description": "An email and a button for a mailing list, stacked in a card or joined in one row, with a word of thanks in its place once it's sent.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

@@ -1,0 +1,10 @@
+/* The library marks the visitor's own today on every calendar. The demo's
+   today is December 16, 2026, which the pages fill themselves, so the other
+   mark comes off. Both rules can go once a calendar takes its own today
+   (allxsmith/bestax#3295). */
+.dateinput-cell.is-today:not(.is-selected) {
+  font-weight: inherit;
+}
+.dateinput-cell.is-today:not(.is-selected, .is-other-month, :disabled) {
+  color: var(--bulma-dateinput-cell-color);
+}

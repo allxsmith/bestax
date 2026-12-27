@@ -1,44 +1,22 @@
-import { useState, type FormEvent } from 'react';
 import {
-  Button,
   Control,
   CopyButton,
   Divider,
   Field,
-  Icon,
   Input,
   Modal,
   Paragraph,
   Strong,
 } from '@allxsmith/bestax-bulma';
+import { NewsletterForm } from '../blocks/newsletter';
 import { SHOW } from '../content';
-import { focusOnArrival } from './focusOnArrival';
-import { useSay } from './useSay';
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Two ways to follow the show: copy its feed into a podcast app, or leave
- * an email. Nothing leaves the page: hand the address to your mailing list.
+ * an email. Nothing leaves the page: give the form an `onJoin` that hands the
+ * address to your mailing list.
  */
 export function FollowDialog({ onClose }: { onClose: () => void }) {
-  const [email, setEmail] = useState('');
-  const [problem, setProblem] = useState('');
-  const [sent, setSent] = useState(false);
-  const [say, said] = useSay();
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!EMAIL.test(email.trim())) {
-      const wrong = 'Enter an email address, like you@example.com.';
-      setProblem(wrong);
-      say(wrong);
-      return;
-    }
-    setProblem('');
-    setSent(true);
-  };
-
   return (
     <Modal
       active
@@ -68,46 +46,14 @@ export function FollowDialog({ onClose }: { onClose: () => void }) {
       <Paragraph textSize="7">
         One email when an episode comes out, and nothing else.
       </Paragraph>
-      {sent ? (
-        <div ref={focusOnArrival} tabIndex={-1}>
-          <Paragraph textColor="success" colorShade="on-scheme">
-            <Icon name="circle-check" /> You’re signed up. The next episode
-            comes to {email.trim()}.
-          </Paragraph>
-        </div>
-      ) : (
-        <form noValidate onSubmit={submit}>
-          {said}
-          <Field hasAddons mb="1">
-            <Control isExpanded hasIconsLeft iconLeftName="envelope">
-              <Input
-                type="email"
-                aria-label="Your email address"
-                aria-invalid={problem ? true : undefined}
-                aria-describedby={problem ? 'follow-problem' : undefined}
-                color={problem ? 'danger' : undefined}
-                placeholder="you@example.com"
-                autoComplete="email"
-                value={email}
-                onChange={event => setEmail(event.target.value)}
-              />
-            </Control>
-            <Control>
-              <Button type="submit">Sign up</Button>
-            </Control>
-          </Field>
-          {problem && (
-            <Paragraph
-              id="follow-problem"
-              textSize="7"
-              textColor="danger"
-              colorShade="on-scheme"
-            >
-              {problem}
-            </Paragraph>
-          )}
-        </form>
-      )}
+      <NewsletterForm
+        layout="row"
+        button="Sign up"
+        problem="Enter an email address, like you@example.com."
+        thanks={email =>
+          `You’re signed up. The next episode comes to ${email}.`
+        }
+      />
     </Modal>
   );
 }

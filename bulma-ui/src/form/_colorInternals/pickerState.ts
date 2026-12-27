@@ -16,6 +16,7 @@ import {
 } from '../../helpers/localeFormat';
 import { useClientLayoutEffect } from '../../helpers/useClientLayoutEffect';
 import { warnOnce } from '../../helpers/devWarnings';
+import { useFormReset } from '../../helpers/useFormReset';
 import { useNativeMobilePicker } from '../_pickerInternals/useNativeMobilePicker';
 import {
   ColorFormat,
@@ -173,7 +174,15 @@ export interface PickerOptions {
    * color, is reported, so it fills the field.
    */
   empty?: boolean;
+  /**
+   * An element of a picker that is a form control of its own, as ColorPicker
+   * is: a reset of its form puts the color back.
+   */
+  formRef?: { readonly current: Element | null };
 }
+
+/** For a picker that is part of another control, which hears the reset. */
+const NO_FORM = { current: null };
 
 /**
  * Holds a picker's color and builds what its parts read. Controlled, the
@@ -192,6 +201,7 @@ export function useColorPicker({
   eyeDropper,
   labels,
   empty = false,
+  formRef = NO_FORM,
 }: PickerOptions): ColorPickerContextValue {
   const isControlled = value !== undefined;
   // The color the picker last set or started with, and its text. While
@@ -215,6 +225,11 @@ export function useColorPicker({
   }
   const color = alpha ? own.color : { ...own.color, a: 1 };
   const text = formatColor(color, format, alpha);
+  // A picker whose owner held its value keeps the last color once the owner
+  // lets go, as an owner that clears its state on a reset does. That color
+  // is still the owner's, so a reset leaves it alone.
+  const [wasControlled, setWasControlled] = useState(isControlled);
+  if (isControlled && !wasControlled) setWasControlled(true);
 
   // The latest text handed out, so a step that writes the same text
   // doesn't call onChange again, and a drag's end reports the last one.
@@ -237,6 +252,21 @@ export function useColorPicker({
     },
     [disabled, alpha, format, onChange, onChangeEnd, empty]
   );
+  // A reset of the form puts the color back to `defaultValue`, or to the
+  // black a picker with none starts on. A held value stays as its owner has
+  // it. A reset ends no drag, so `onChangeEnd` stays out of it.
+  useFormReset(formRef, () => {
+    if (wasControlled) return;
+    const parsed = parseColor(defaultValue) ?? BLACK;
+    const solid = alpha ? parsed : { ...parsed, a: 1 };
+    const nextText = formatColor(solid, format, alpha);
+    setOwn({ text: defaultValue ?? '', color: parsed });
+    if (nextText !== lastTextRef.current) {
+      lastTextRef.current = nextText;
+      onChange?.(nextText);
+    }
+  });
+
   const end = useCallback(
     () => onChangeEnd?.(lastTextRef.current),
     [onChangeEnd]

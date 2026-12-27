@@ -40,9 +40,11 @@ account of your own. Whoever signs in is the children's parent.
 The app calls `/api/...` with `fetch`, through `src/api.ts`, and a mock answers in the browser: the
 auth kit's handlers for accounts and `src/mocks/handlers.ts` for the portal's data. To use a server,
 answer the same paths there, check on each that the children belong to whoever is signed in, and set
-`VITE_API_MOCK=off` in a `.env` file, which leaves the mock out of the build. Then set `TODAY` and
-`NOW` in `src/data/seed.ts` to the real day and time. The auth kit's README, in
-`src/blocks/auth-kit/`, says the same for the account side.
+`VITE_API_MOCK=off` in a `.env` file, which leaves the mock out of the build. Then, in
+`src/data/seed.ts`, set `TODAY` and `NOW` to the real day and time, `LAST_DAY` to the end of your
+school year, and the days off in `EVENTS` to yours: an absence can be reported on any school day from
+`TODAY` to `LAST_DAY`. The auth kit's README, in `src/blocks/auth-kit/`, says the same for the
+account side.
 
 ## Images
 

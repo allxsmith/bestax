@@ -104,6 +104,13 @@
   --bulma-modal-content-width: min(72rem, calc(100vw - 2.5rem));
 }
 
+/* A long title wraps, where Bulma's would push the panel wider than a phone. */
+.dashboard-fullscreen .modal-card-title {
+  --bulma-modal-card-title-line-height: 1.25;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
 /* The range's button gives way to a narrow window, so the steps beside it
    stay on the page, and cuts a label longer than the room left. */
 .dashboard-range-picker {

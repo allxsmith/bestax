@@ -13,8 +13,26 @@ $picker-popover-offset: 4px !default;
 $picker-popover-animation-duration: 0.15s !default;
 $picker-popover-months-max-width: calc(100vw - 2rem) !default;
 $picker-trigger-width: 2.5em !default;
-$picker-trigger-color: cv.getVar('text') !default;
-$picker-trigger-hover-color: cv.getVar('text-strong') !default;
+// The launcher's icon sits quietly beside the field's own. On the light
+// scheme's white field that's a soft gray at 60%, as light as it can go and
+// stay at 3:1, the least a control needs, and it darkens with a theme's darker
+// field. On a dark field it lifts to the 89% of Bulma's `text-light`, which
+// the icon on the field's left is drawn in.
+$picker-trigger-color: hsl(
+  cv.getVar('scheme-h'),
+  cv.getVar('scheme-s'),
+  max(
+    calc(#{cv.getVar('scheme-main-l')} - 40%),
+    min(89%, calc((50% - #{cv.getVar('scheme-main-l')}) * 10))
+  )
+) !default;
+// `text-strong` is too close to that 89% for a hover to show, so this is the
+// lightness of Bulma's titles.
+$picker-trigger-hover-color: hsl(
+  cv.getVar('scheme-h'),
+  cv.getVar('scheme-s'),
+  cv.getVar('text-title-l')
+) !default;
 $picker-trigger-disabled-opacity: 0.5 !default;
 
 .#{iv.$class-prefix}picker-popover {
@@ -89,7 +107,11 @@ $picker-trigger-disabled-opacity: 0.5 !default;
   }
   // Several months take their own width rather than the field's, so they
   // sit side by side, up to the window's width, where they wrap to a column.
-  &:has(> .#{iv.$class-prefix}calendar-months) {
+  // So does a calendar with `presets` beside it. The months are the popover's
+  // own child in DateRangeInput and sit inside a panel in DateTimeRangeInput,
+  // so this asks for them at any depth.
+  &:has(.#{iv.$class-prefix}calendar-months),
+  &:has(> .#{iv.$class-prefix}dateinput-with-presets) {
     width: max-content;
     max-width: cv.getVar('picker-popover-months-max-width');
   }

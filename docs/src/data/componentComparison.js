@@ -55,6 +55,7 @@ const BESTAX = {
   Pre: 'elements/pre',
   Progress: 'elements/progress',
   Skeleton: 'elements/skeleton',
+  SkipLink: 'elements/skiplink',
   Span: 'elements/span',
   Stat: 'elements/stat',
   'Stat / Stats': 'elements/stat',
@@ -82,6 +83,9 @@ const BESTAX = {
   CodeBlock: 'components/codeblock',
   'CodeBlock (diff lines)': 'components/codeblock#diff-lines',
   Collapse: 'components/collapse',
+  ColorModeSwitch: 'components/colormodeswitch',
+  ColorModeToggle: 'components/colormodetoggle',
+  'ColorModeToggle / ColorModeSwitch': 'components/colormodetoggle',
   Collapses: 'components/collapses',
   Command: 'components/command',
   ContextMenu: 'components/contextmenu',
@@ -144,7 +148,9 @@ const BESTAX = {
   Calendar: 'form/datetime/calendar',
   DateInput: 'form/datetime/dateinput',
   DateRangeInput: 'form/datetime/daterangeinput',
+  MultiDateInput: 'form/datetime/multidateinput',
   DateTimeInput: 'form/datetime/datetimeinput',
+  DateTimeRangeInput: 'form/datetime/datetimerangeinput',
   TimeInput: 'form/datetime/timeinput',
   TimeGrid: 'form/datetime/timegrid',
   TimeRangeInput: 'form/datetime/timerangeinput',
@@ -211,6 +217,7 @@ const bestaxHref = name => {
 
 // Mantine: core kebab by default; dates/charts/extensions + irregulars overridden.
 const MANTINE = {
+  useMantineColorScheme: 'theming/color-schemes',
   DateInput: 'dates/date-input',
   DatePickerInput: 'dates/date-picker-input',
   DateTimePicker: 'dates/date-time-picker',
@@ -264,6 +271,7 @@ const mantineHref = name => {
 
 // MUI: material-ui/react-<kebab> by default; many irregular slugs + MUI X/System.
 const MUI = {
+  useColorScheme: 'material-ui/customization/dark-mode',
   // MUI documents MenuList only on its API page, not a react-menu-list guide.
   MenuList: 'material-ui/api/menu-list',
   LinearProgress: 'material-ui/react-progress',
@@ -320,6 +328,7 @@ const MUI = {
   TimePicker: 'x/react-date-pickers/time-picker',
   DigitalClock: 'x/react-date-pickers/digital-clock',
   DateRangePicker: 'x/react-date-pickers/date-range-picker',
+  DateTimeRangePicker: 'x/react-date-pickers/date-time-range-picker',
   TimeRangePicker: 'x/react-date-pickers/time-range-picker',
   DateCalendar: 'x/react-date-pickers/date-calendar',
   MonthCalendar:
@@ -364,6 +373,7 @@ const muiHref = name => {
 
 // Chakra v3: docs/components/<kebab> is reliable; a few page-name overrides.
 const CHAKRA = {
+  ColorModeButton: '/docs/styling/dark-mode',
   Toaster: 'toast',
   FormatNumber: 'format-number',
   Prose: 'prose',
@@ -414,6 +424,7 @@ const chakraHref = name => {
 // describes the Base UI default, so link base/<kebab>; the site redirects retired
 // pages (Sonner → Toast) there. Irregular page names are mapped.
 const SHADCN = {
+  ModeToggle: 'https://ui.shadcn.com/docs/dark-mode',
   AvatarGroup: 'avatar',
   AvatarBadge: 'avatar',
   FieldSet: 'field',
@@ -1257,6 +1268,28 @@ export const categories = [
         'DatePicker.RangePicker',
       ],
       [
+        'Multiple date picker',
+        'MultiDateInput',
+        '~DatePickerInput',
+        0,
+        0,
+        0,
+        '~DatePicker',
+        '~Calendar',
+        '~DatePicker',
+      ],
+      [
+        'Date presets',
+        '~DateInput',
+        '~DatePickerInput',
+        0,
+        '~DatePicker',
+        0,
+        '~DatePicker',
+        '~Calendar',
+        '~DatePicker',
+      ],
+      [
         'Date-time picker',
         'DateTimeInput',
         'DateTimePicker',
@@ -1289,6 +1322,17 @@ export const categories = [
         0,
         0,
         'TimePicker.RangePicker',
+      ],
+      [
+        'Date-time range picker',
+        'DateTimeRangeInput',
+        0,
+        0,
+        'DateTimeRangePicker',
+        0,
+        0,
+        0,
+        '~DatePicker.RangePicker',
       ],
       [
         'Calendar (inline)',
@@ -2438,6 +2482,17 @@ export const categories = [
         'ConfigProvider',
       ],
       [
+        'Color scheme toggle (saved)',
+        'ColorModeToggle / ColorModeSwitch',
+        '~useMantineColorScheme',
+        0,
+        '~useColorScheme',
+        0,
+        '~ColorModeButton',
+        '~ModeToggle',
+        0,
+      ],
+      [
         'Global config provider',
         'ConfigProvider',
         '~MantineProvider',
@@ -2527,7 +2582,7 @@ export const categories = [
         0,
         0,
       ],
-      ['Skip link (a11y)', '~AppFrame', 0, 0, 0, 0, 'SkipNavLink', 0, 0],
+      ['Skip link (a11y)', 'SkipLink', 0, 0, 0, 0, 'SkipNavLink', 0, 0],
       [
         'No-SSR guard',
         'ClientOnly',

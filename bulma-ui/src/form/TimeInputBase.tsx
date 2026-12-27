@@ -11,6 +11,7 @@ import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -103,9 +104,17 @@ export interface TimeInputBaseProps
    * there.
    */
   value?: Date | null | undefined;
-  /** Initial value for uncontrolled usage. */
+  /**
+   * Initial value for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: Date | null | undefined;
-  /** Fired when the value changes. */
+  /**
+   * Fired when the value changes. Typing with a token `format` commits on
+   * each key, and in an empty field it starts from noon today: hours typed
+   * and left are a whole value, on the hour.
+   */
   onChange?: ((d: Date | null) => void) | undefined;
   /** Fired when the popover opens. */
   onOpen?: () => void;
@@ -224,7 +233,11 @@ export interface TimeInputBaseProps
   incrementMinutes?: number;
   /** Second step. Default `1`. */
   incrementSeconds?: number;
-  /** Predicate returning `true` for times that should be skipped. Blocked times are also rejected during manual typing. */
+  /**
+   * Predicate returning `true` for times that should be skipped. Blocked
+   * times are also rejected during manual typing. The wheels ask it about
+   * each time on the value's date, or on today's with no value.
+   */
   unselectableTimes?: (d: Date) => boolean;
   /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. */
   iconLeftName?: string;
@@ -452,13 +465,26 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
       [setOwnValue, onChange]
     );
 
+    // A reset of the form puts the value back to `defaultValue` and drops text
+    // that was typed and not committed. A held value stays as its owner has it.
+    useFormReset(
+      containerRef,
+      () => {
+        setText(value ? formatTime(value, defaultFormat, locale) : '');
+        dropTyped();
+        if (controlledValue !== undefined) return;
+        const back = defaultValue ?? null;
+        if (!Object.is(back?.getTime(), value?.getTime())) {
+          commitValue(back);
+        }
+      },
+      { otherRef: inputRef, form }
+    );
+
     // An empty field starts from today, at the whole minute or second the
     // wheels show.
     const handleSpinnerChange = useCallback(
       (parts: { hours: number; minutes: number; seconds?: number }) => {
-        // The wheels start nothing while read-only. This catches a drag or a
-        // fling already under way when `readOnly` turns on.
-        if (readOnly) return;
         const next = value
           ? setTimeOfDay(value, parts)
           : setTimeOfDay(new Date(), {
@@ -466,10 +492,14 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
               seconds: parts.seconds ?? 0,
               milliseconds: 0,
             });
-        if (!isWithin(next, lowerBound, max)) return;
+        // The wheels skip a blocked time themselves. This holds for a turn
+        // they let through all the same.
+        if (!isWithin(next, lowerBound, max) || unselectableTimes?.(next)) {
+          return;
+        }
         commitValue(next);
       },
-      [readOnly, value, lowerBound, max, commitValue]
+      [value, lowerBound, max, unselectableTimes, commitValue]
     );
 
     const tryParse = useCallback(
@@ -501,7 +531,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     const inputReadOnlyAttr = !!readOnly || !editable;
     const canOpen = !!popover && !disabled && !readOnly;
 
-    const { inputHandlers, leave } = useSegmentedEntry({
+    const { inputHandlers, leave, dropTyped } = useSegmentedEntry({
       format: defaultFormat,
       value,
       commitValue,
@@ -605,6 +635,8 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
           incrementMinutes={incrementMinutes}
           incrementSeconds={incrementSeconds}
           unselectableTimes={unselectableTimes}
+          // Where a turn lands. With no value that's today, the default.
+          day={value ?? undefined}
           color={color}
           size={size}
           disabled={disabled}

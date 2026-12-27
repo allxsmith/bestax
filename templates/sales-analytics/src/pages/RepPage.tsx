@@ -10,10 +10,10 @@ import {
   Flex,
   Icon,
   Span,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { BarChart, ComposedChart, RadarChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { ActivityFeed } from '../blocks/activity-feed';
 import { ChartPanel, Sparkline } from '../blocks/chart-panel';
 import { KpiTile } from '../blocks/kpi-tile';
@@ -67,9 +67,8 @@ export function RepPage() {
               <Title as="h1" textSize="4" mb="0">
                 {rep.name}
               </Title>
-              <Tag
+              <PaleTag
                 color={rep.attainment >= 100 ? 'success' : 'warning'}
-                isLight
                 isRounded
               >
                 <Icon
@@ -78,11 +77,11 @@ export function RepPage() {
                   }
                 />
                 <Span>{rep.attainment}% of quota</Span>
-              </Tag>
+              </PaleTag>
               {rep.ramping && (
-                <Tag color="info" isLight isRounded>
+                <PaleTag color="info" isRounded>
                   Ramping
-                </Tag>
+                </PaleTag>
               )}
             </Flex>
             <Flex flexWrap="wrap" gap="3" mt="1" textColor="grey" textSize="7">

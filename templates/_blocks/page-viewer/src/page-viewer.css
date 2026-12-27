@@ -1,6 +1,7 @@
 /*
- * The viewer's button on a phone, which no helper prop gives. The classes are
- * unprefixed, as in the stylesheet every template loads.
+ * The viewer's button on a phone, and the "Built with bestax" tab under it,
+ * neither of which a helper prop gives. The classes are unprefixed, as in the
+ * stylesheet every template loads.
  */
 
 /* A tab against the right edge of the screen, narrow enough for the page's
@@ -13,7 +14,7 @@
   --bulma-affix-offset-horizontal: calc(-1 * env(safe-area-inset-right, 0px));
 }
 
-.button.icon-button.page-viewer-tab {
+.button.float-button.page-viewer-tab {
   width: calc(16px + env(safe-area-inset-right, 0px));
   min-width: 0;
   height: 48px;
@@ -24,19 +25,42 @@
 }
 
 /* A finger needs more than the tab shows: 24px across. */
-.button.icon-button.page-viewer-tab::before {
+.button.float-button.page-viewer-tab::before {
   content: '';
   position: absolute;
   inset: 0 0 0 -8px;
+}
+
+/* "Built with bestax", on the gallery's live demos: its words run down the
+   edge, so it's no wider than the margin a page keeps there. */
+.button.float-button.page-viewer-credit {
+  writing-mode: vertical-rl;
+  height: auto;
+  padding: 10px 0;
+}
+
+.button.float-button.page-viewer-credit:not(.page-viewer-tab) {
+  width: 24px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* On a phone it keeps clear of a screen's cutout, as the tab does. */
+.button.float-button.page-viewer-credit.page-viewer-tab {
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 /* Bulma's ring takes the size of the tab's small text and most of its color
    is let through, which is hard to see on a tab this slim. This one goes all
    the way round, so the tab stands off the edge while it has focus. It has a
    light band and a dark one, since a page may put anything behind the tab. */
-.button.icon-button.page-viewer-tab:focus-visible {
+.button.float-button.page-viewer-tab:focus-visible {
   margin-right: 4px;
   border-radius: 8px;
+}
+
+.button.float-button.page-viewer-tab:focus-visible,
+.button.float-button.page-viewer-credit:focus-visible {
   outline: 2px solid var(--bulma-text-strong);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--bulma-scheme-main);

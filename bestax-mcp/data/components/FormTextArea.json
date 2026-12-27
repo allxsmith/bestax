@@ -144,7 +144,7 @@
           "name": "message",
           "type": "React.ReactNode",
           "default": null,
-          "description": "Help or validation text under the textarea. It describes the textarea through `aria-describedby`, after any ids you pass there.",
+          "description": "Help or validation text under the textarea. It describes the textarea through `aria-describedby`, after any ids you pass there. With `color=\"danger\"`, or `messageColor=\"danger\"` and no `color`, it's an error, so the textarea is also marked `aria-invalid`. Pass `aria-invalid={false}` for a red field that isn't invalid.",
           "required": false,
           "inherited": true,
           "deprecated": false

@@ -13,6 +13,7 @@ import {
   pagesFromSitemap,
   parseArgs,
   settleAnimations,
+  withTimeout,
 } from './a11y-scan-lib.mjs';
 
 describe('parseArgs', () => {
@@ -594,5 +595,36 @@ describe('settleAnimations', () => {
     const settling = isolated(10_000, rootWith([fade]));
     fade.end();
     expect(await settling).toEqual({ timedOut: false });
+  });
+});
+
+describe('withTimeout', () => {
+  it('resolves when the promise finishes before the deadline', async () => {
+    let timedOut = false;
+    const result = await withTimeout(
+      Promise.resolve('ok'),
+      1_000,
+      'Timed out.',
+      () => {
+        timedOut = true;
+      }
+    );
+    expect(result).toBe('ok');
+    expect(timedOut).toBe(false);
+  });
+
+  it('rejects with the message and invokes onTimeout when the deadline passes', async () => {
+    let timedOut = false;
+    let rejectLate;
+    const stalled = new Promise((_resolve, reject) => {
+      rejectLate = reject;
+    });
+    await expect(
+      withTimeout(stalled, 20, 'Timed out after 120s.', () => {
+        timedOut = true;
+        rejectLate(new Error('tab closed'));
+      })
+    ).rejects.toThrow('Timed out after 120s.');
+    expect(timedOut).toBe(true);
   });
 });

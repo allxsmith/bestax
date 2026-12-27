@@ -20,6 +20,9 @@ Cursor, Copilot, and ChatGPT:
   `https://bestax.io/llms-full.txt`.
 - **Fetch a single page.** For a focused question, link the page's Markdown directly —
   e.g. `https://bestax.io/docs/api/elements/button.md` — to keep the context small.
+- **Show it a whole app.** Each [template](/templates) has its main code as text too, at its
+  page's address with `.md` on the end, e.g. `https://bestax.io/templates/crm.md`, so the model
+  can see how the components go together. `llms.txt` lists them all.
 
 ## Skills
 
@@ -232,10 +235,11 @@ The LLM docs are generated at build time by
 [llmstxt.org](https://llmstxt.org) standard. These artifacts are produced and served
 from the site root:
 
-| File                                                | What it is                                                                                                                          |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| [`/llms.txt`](https://bestax.io/llms.txt)           | Curated **index** — a table of contents linking every doc page (per the llmstxt.org spec).                                          |
-| [`/llms-full.txt`](https://bestax.io/llms-full.txt) | The **entire documentation** concatenated into a single plain-text file.                                                            |
-| Per-page `.md`                                      | Every page is also served as clean Markdown at `<page>.md`, e.g. [`/docs/guides/intro.md`](https://bestax.io/docs/guides/intro.md). |
+| File                                                | What it is                                                                                                                               |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [`/llms.txt`](https://bestax.io/llms.txt)           | Curated **index** — a table of contents linking every doc page and template (per the llmstxt.org spec).                                  |
+| [`/llms-full.txt`](https://bestax.io/llms-full.txt) | The **entire documentation** concatenated into a single plain-text file.                                                                 |
+| Per-page `.md`                                      | Every page is also served as clean Markdown at `<page>.md`, e.g. [`/docs/guides/intro.md`](https://bestax.io/docs/guides/intro.md).      |
+| Per-template `.md`                                  | A template's main code, with links to the blocks and components it uses, e.g. [`/templates/crm.md`](https://bestax.io/templates/crm.md). |
 
 They are regenerated on every docs build, so they always match the deployed site.
