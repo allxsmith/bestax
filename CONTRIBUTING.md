@@ -696,13 +696,23 @@ accepts signed commits. If you haven't signed commits before,
 [GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
 walks you through setting it up.
 
-Already have unsigned commits on your branch? Once signing is set up and your key is added to GitHub
-as a signing key, this signs them and updates your pull request. Change the `2` to the number of
-commits on your branch:
+Already have unsigned commits on your branch? Commit or stash anything unfinished. Once signing is
+set up and your key is added to GitHub as a signing key, this signs every commit on the branch:
 
 ```bash
-git rebase --exec 'git commit --amend --no-edit -S' HEAD~2
-git push --force-with-lease
+git fetch https://github.com/allxsmith/bestax.git main
+git rebase --exec 'git commit --amend --no-edit -S' "$(git merge-base HEAD FETCH_HEAD)"
+git diff ORIG_HEAD
+```
+
+If you've merged `main` into your branch, the rebase leaves out the merge commits and may ask you to
+resolve their conflicts again. The last command should print nothing. If it prints a change, your
+files are no longer what they were, so undo the rebase with `git reset --hard ORIG_HEAD` and ask us.
+
+Then update your pull request:
+
+```bash
+git push --force-with-lease origin HEAD
 ```
 
 If you get stuck, ask in your pull request and we'll help.
