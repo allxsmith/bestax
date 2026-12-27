@@ -55,6 +55,7 @@ const BESTAX = {
   Pre: 'elements/pre',
   Progress: 'elements/progress',
   Skeleton: 'elements/skeleton',
+  SkipLink: 'elements/skiplink',
   Span: 'elements/span',
   Stat: 'elements/stat',
   'Stat / Stats': 'elements/stat',
@@ -2581,7 +2582,7 @@ export const categories = [
         0,
         0,
       ],
-      ['Skip link (a11y)', '~AppFrame', 0, 0, 0, 0, 'SkipNavLink', 0, 0],
+      ['Skip link (a11y)', 'SkipLink', 0, 0, 0, 0, 'SkipNavLink', 0, 0],
       [
         'No-SSR guard',
         'ClientOnly',

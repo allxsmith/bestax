@@ -1238,6 +1238,14 @@ button is `disabled` or `aria-disabled`, whatever `--bulma-sidebar-close-color` 
 `--bulma-sidebar-title-size`, `--bulma-sidebar-title-weight`,
 `--bulma-sidebar-transition-duration`, `--bulma-sidebar-width`
 
+### SkipLink
+
+Declared on the link, `.skip-link-anchor`. `AppFrame`'s own skip link reads
+`--bulma-app-frame-skip-link-*` instead.
+
+`--bulma-skip-link-background`, `--bulma-skip-link-color`,
+`--bulma-skip-link-offset`, `--bulma-skip-link-padding`
+
 ### Slider
 
 A mark's label sits inside its tick, so outside forced colors `--bulma-slider-tick-opacity` dims
