@@ -1,11 +1,13 @@
 // Notification Styles
 // Bulma already styles the notification; this keeps its text clear of the
-// close button, gives the dark and light colors back their own looks, and
-// gives a white or black one with isLight readable text
+// close button, gives the dark and light colors back their own looks, gives a
+// white or black one with isLight readable text, and gives a soft one a tint
+// that follows the color scheme
 
 @use "bulma/sass/utilities/initial-variables" as iv;
 @use "bulma/sass/utilities/css-variables" as cv;
 @use "../color-classes" as *;
+@use "../soft-tone" as *;
 
 // Bulma pads a notification 1.5em at each end and puts its close button 1rem
 // in from the end, 1.25rem square, so the button reaches further in than the
@@ -134,4 +136,31 @@ $-delete-sizes: (
       )
     );
   }
+}
+
+// A soft notification, from `isSoft`: the light variant on a light page, and a
+// dark tint of the same color with light text on a dark one, the way a soft
+// tag is. It reads the lightness every `is-light` rule above and in Bulma
+// sets, so each color matches its light variant with no rule of its own, and
+// Bulma gives the links, bold text and titles inside the notification's text
+// color. Without the class nothing here applies, so `isLight` alone stays
+// pale on both schemes.
+//
+// It weighs one class more than Bulma's `.notification`, so it wins whichever
+// stylesheet loads first, and `:where()` keeps the rest from adding to that.
+// A loading one, from `skeleton`, keeps the skeleton's color, as a light one
+// does.
+.#{iv.$class-prefix}notification.#{iv.$class-prefix}is-soft:where(
+    .#{iv.$class-prefix}is-light:not(.#{iv.$class-prefix}is-skeleton)
+  ) {
+  background-color: hsl(
+    cv.getVar("notification-h"),
+    cv.getVar("notification-s"),
+    extras-soft-background-l(cv.getVar("notification-background-l"))
+  );
+  color: hsl(
+    cv.getVar("notification-h"),
+    cv.getVar("notification-s"),
+    extras-soft-color-l(cv.getVar("notification-color-l"))
+  );
 }
