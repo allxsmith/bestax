@@ -89,6 +89,8 @@ function Root() {
 }
 ```
 
+To let visitors pick, add [`ColorModeToggle`](https://bestax.io/docs/api/components/colormodetoggle) or [`ColorModeSwitch`](https://bestax.io/docs/api/components/colormodeswitch), which remember the choice.
+
 [Installation guide](https://bestax.io/docs/guides/getting-started/installation) · [Configuration](https://bestax.io/docs/guides/features/configuration)
 
 ---
