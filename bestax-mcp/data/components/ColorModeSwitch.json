@@ -1,0 +1,186 @@
+{
+  "name": "ColorModeSwitch",
+  "kind": "component",
+  "category": "components",
+  "slug": "components/colormodeswitch",
+  "docsUrl": "https://bestax.io/docs/api/components/colormodeswitch",
+  "examples": [
+    { "title": "Default ColorModeSwitch", "code": "<ColorModeSwitch />" },
+    {
+      "title": "In a Footer",
+      "code": "<Footer>\n  <ColorModeSwitch size=\"small\" isCentered />\n</Footer>"
+    },
+    {
+      "title": "Glyphs Alone",
+      "code": "<ColorModeSwitch showLabel={false} />"
+    },
+    {
+      "title": "Your Own Words",
+      "code": "<ColorModeSwitch\n  labels={{\n    group: 'Thème',\n    light: 'Clair',\n    dark: 'Sombre',\n    system: 'Système',\n  }}\n/>"
+    },
+    {
+      "title": "Your Own Icons",
+      "code": "<ColorModeSwitch icons={{ system: 'circle-half-stroke' }} />"
+    },
+    {
+      "title": "Colors and Sizes",
+      "code": "<>\n  <ColorModeSwitch size=\"small\" color=\"primary\" />\n  <ColorModeSwitch hasAddons={false} />\n</>"
+    },
+    {
+      "title": "On a Settings Page",
+      "code": "<>\n  <Title as=\"h2\" size=\"5\" id=\"appearance\">\n    Appearance\n  </Title>\n  <ColorModeSwitch aria-labelledby=\"appearance\" />\n</>"
+    },
+    {
+      "title": "A Key of Your Own",
+      "code": "<ColorModeSwitch storageKey=\"tallypost-mode\" />"
+    }
+  ],
+  "accessibility": "- **A named radio group:** the row is a `radiogroup` named \"Color scheme\", and each choice is a\n  `radio` with `aria-checked`, so a screen reader says which one is picked.\n- **Keyboard:** it's one tab stop. The arrow keys, <kbd>Home</kbd> and <kbd>End</kbd> move and pick,\n  so the page changes as they go, as\n  [`SegmentedControl`](https://bestax.io/docs/api/components/segmentedcontrol#keyboard) describes.\n- **Not by color alone:** the picked segment is filled, a change in lightness and not only in hue, and\n  `aria-checked` says so too.\n- **Glyphs alone, it's still named:** with `showLabel` off, each segment has its word as\n  `aria-label`.\n- **Forced colors:** the picked segment is drawn in the system's highlight colors, which needs\n  bestax's CSS. Windows' contrast themes choose the page's colors themselves, so a choice may change\n  little there.",
+  "related": [
+    "ColorModeToggle",
+    "SegmentedControl",
+    "Theme",
+    "getColorModeScript",
+    "useBulmaClasses",
+    "useColorMode"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/components-colormodeswitch--default",
+  "summary": "The `ColorModeSwitch` component renders the light, dark and system choices as three segments, and remembers the one a visitor picks. It's `useColorMode` on a `SegmentedControl`, so it needs no `Theme`, takes the same colors and sizes, and is a named radio group with the same keys. It stays in step with every `ColorModeToggle`, `ColorModeSwitch` and `useColorMode` that shares its `storageKey`, in every open tab. The server can't know a visitor's choice, so its markup always has System checked, until React hydrates it.",
+  "package": "@allxsmith/bestax-bulma",
+  "import": "import { ColorModeSwitch } from '@allxsmith/bestax-bulma';",
+  "sourceFile": "bulma-ui/src/components/ColorModeSwitch.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "ColorModeSwitch",
+      "summary": "The `ColorModeSwitch` component renders the light, dark and system choices as three segments, and remembers the one a visitor picks. It's `useColorMode` on a `SegmentedControl`, so it needs no `Theme`, takes the same colors and sizes, and is a named radio group with the same keys. It stays in step with every `ColorModeToggle`, `ColorModeSwitch` and `useColorMode` that shares its `storageKey`, in every open tab. The server can't know a visitor's choice, so its markup always has System checked, until React hydrates it.",
+      "component": null,
+      "props": [
+        {
+          "name": "storageKey",
+          "type": "string",
+          "default": "'theme'",
+          "description": "The `localStorage` key the choice is saved under. Give `useColorMode`, every other control and `getColorModeScript` the same one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows each choice's word beside its glyph. Turned off, each is a glyph alone, named by its word through `aria-label`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ group?: string; light?: string; dark?: string; system?: string }",
+          "default": null,
+          "description": "Translations for the three choices and the group's name.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "icons",
+          "type": "{ light?: React.ReactNode; dark?: React.ReactNode; system?: React.ReactNode }",
+          "default": null,
+          "description": "Glyphs of your own, in place of the sun, the moon and the screen, which are drawn as SVG and need no icon font.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": "'link'",
+          "description": "The checked segment's fill. The others are plain buttons, so the fill is the difference people see. Takes the same colors as `ToggleButton`, for the same reason: `white`, `light`, `dark` and `black` fill about as light or dark as a plain button already is in one theme or the other. Forced colors (Windows' contrast themes) replaces the fill, so there the checked segment is drawn in the system's highlight colors instead, whatever the `color`, which needs bestax's CSS.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size of every segment, through Bulma's `are-<size>` on the row.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasAddons",
+          "type": "boolean",
+          "default": "true",
+          "description": "Joins the segments into one row with no gap between them, Bulma's `has-addons`. Set it to `false` for separate buttons.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isCentered",
+          "type": "boolean",
+          "default": "false",
+          "description": "Centers the row.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isRight",
+          "type": "boolean",
+          "default": "false",
+          "description": "Aligns the row to the right.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement>",
+          "default": null,
+          "description": "Ref forwarded to the row's `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "aria-label",
+          "type": "string",
+          "default": null,
+          "description": "Names the group for a screen reader, such as \"Text alignment\". A radio group needs a name, so pass this or `aria-labelledby`, and a development build warns when it has neither.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "default": null,
+          "description": "The id of a visible heading or label that names the group, in place of `aria-label`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": []
+    }
+  ],
+  "cssVars": [],
+  "cssVarsFrom": "Button"
+}
