@@ -161,7 +161,7 @@
           "name": "aria-label",
           "type": "string",
           "default": null,
-          "description": "Names the group for a screen reader, such as \"Text alignment\". A radio group needs a name, so pass this or `aria-labelledby`, and a development build warns when it has neither.",
+          "description": "Names the group for a screen reader. Without it or `aria-labelledby`, the name is `labels.group`, or \"Color scheme\".",
           "required": false,
           "inherited": false,
           "deprecated": false
