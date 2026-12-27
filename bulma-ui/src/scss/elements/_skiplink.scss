@@ -12,12 +12,16 @@
 
 $skip-link-background: cv.getVar('scheme-main') !default;
 $skip-link-color: cv.getVar('link-text') !default;
+$skip-link-offset: 0.5rem !default;
+$skip-link-padding: 0.5em 1em !default;
 
 .#{iv.$class-prefix}skip-link-anchor {
   @include cv.register-vars(
     (
       'skip-link-background': #{$skip-link-background},
       'skip-link-color': #{$skip-link-color},
+      'skip-link-offset': #{$skip-link-offset},
+      'skip-link-padding': #{$skip-link-padding},
     )
   );
   @include extras-skip-link-hidden;
@@ -26,9 +30,13 @@ $skip-link-color: cv.getVar('link-text') !default;
   // down on it, and one hidden by then never gets the click.
   &:focus,
   &:active {
-    @include extras-skip-link-shown('skip-link');
+    @include extras-skip-link-shown(
+      'skip-link',
+      cv.getVar('skip-link-offset'),
+      cv.getVar('skip-link-padding')
+    );
     // As far from the window's other edge, so a long label wraps with its
     // whole focus ring in view.
-    max-inline-size: calc(100% - 1rem);
+    max-inline-size: calc(100% - 2 * #{cv.getVar('skip-link-offset')});
   }
 }

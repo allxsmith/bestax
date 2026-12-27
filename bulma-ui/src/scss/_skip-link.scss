@@ -17,15 +17,15 @@
 }
 
 // Shown over the page's start, above a fixed navbar.
-@mixin extras-skip-link-shown($name) {
+@mixin extras-skip-link-shown($name, $offset: 0.5rem, $padding: 0.5em 1em) {
   position: fixed;
-  inset-block-start: 0.5rem;
-  inset-inline-start: 0.5rem;
+  inset-block-start: $offset;
+  inset-inline-start: $offset;
   z-index: $extras-z-index-fixed;
   width: auto;
   height: auto;
   margin: 0;
-  padding: 0.5em 1em;
+  padding: $padding;
   overflow: visible;
   clip: auto;
   white-space: normal;

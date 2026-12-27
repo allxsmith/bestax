@@ -44,10 +44,12 @@ describe.each(['', 'bestax-'])('SkipLink styles, prefix "%s"', prefix => {
     expect(Object.keys(rules)).toEqual([link, shown]);
   });
 
-  it('registers its colors from Bulma tokens', () => {
+  it('registers its colors, offset and padding', () => {
     expect(rules[link]).toMatchObject({
       '--bulma-skip-link-background': 'var(--bulma-scheme-main)',
       '--bulma-skip-link-color': 'var(--bulma-link-text)',
+      '--bulma-skip-link-offset': '0.5rem',
+      '--bulma-skip-link-padding': '0.5em 1em',
     });
   });
 
@@ -67,11 +69,12 @@ describe.each(['', 'bestax-'])('SkipLink styles, prefix "%s"', prefix => {
   it('shows it while focused or pressed, above a fixed navbar, with a ring', () => {
     expect(rules[shown]).toMatchObject({
       position: 'fixed',
-      'inset-block-start': '0.5rem',
-      'inset-inline-start': '0.5rem',
+      'inset-block-start': 'var(--bulma-skip-link-offset)',
+      'inset-inline-start': 'var(--bulma-skip-link-offset)',
       width: 'auto',
       height: 'auto',
-      'max-inline-size': 'calc(100% - 1rem)',
+      'max-inline-size': 'calc(100% - 2 * var(--bulma-skip-link-offset))',
+      padding: 'var(--bulma-skip-link-padding)',
       clip: 'auto',
       'white-space': 'normal',
       'background-color': 'var(--bulma-skip-link-background)',
