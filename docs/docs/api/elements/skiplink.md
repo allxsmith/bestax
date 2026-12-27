@@ -75,7 +75,7 @@ look for an id a link points at, so this one moves the focus [itself](#with-a-ha
 
 ```tsx live
 function Example() {
-  const main = useRef(null);
+  const main = React.useRef<HTMLDivElement>(null);
   return (
     <>
       <SkipLink
