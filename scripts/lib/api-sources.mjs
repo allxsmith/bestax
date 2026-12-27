@@ -414,6 +414,9 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_sidebar.scss' },
   ],
   Skeleton: [{ pkg: 'bulma', path: 'sass/base/skeleton.scss' }],
+  SkipLink: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_skiplink.scss' },
+  ],
   Slider: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_slider.scss' }],
   Span: [],
   Splitter: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_splitter.scss' }],

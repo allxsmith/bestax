@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-215 documented components. Generated from the API docs — every exported
+216 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -76,6 +76,7 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [Progress](https://bestax.io/docs/api/elements/progress) — The `Progress` component displays a Bulma-styled progress bar.
 - [RingProgress](https://bestax.io/docs/api/elements/ringprogress) — The `RingProgress` component draws a value as a ring that fills as it grows, with anything you pass shown in the middle.
 - [Skeleton](https://bestax.io/docs/api/elements/skeleton) — The `Skeleton` component provides a Bulma-styled skeleton loader for React applications, useful for indicating that content is loading.
+- [SkipLink](https://bestax.io/docs/api/elements/skiplink) — The `SkipLink` component renders a link to the page's main content that shows only while it has focus, so a keyboard user can pass the navigation.
 - [Span](https://bestax.io/docs/api/elements/span) — The `Span` component renders a styled inline `<span>` element with Bulma helper class integration.
 - [Stat](https://bestax.io/docs/api/elements/stat) — The `Stat` component shows a figure with its name, and often a change and a note, such as a dashboard's revenue or an account's storage used.
 - [Stats](https://bestax.io/docs/api/elements/stats) — The `Stats` component lays out a row of `Stat`s, such as the key figures at the top of a dashboard, as one description list on Bulma's smart grid.

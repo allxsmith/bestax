@@ -93,6 +93,7 @@
         "Progress",
         "RingProgress",
         "Skeleton",
+        "SkipLink",
         "Span",
         "Stat",
         "Stats",
@@ -2257,6 +2258,18 @@
       "compound": false,
       "propCount": 4,
       "exampleCount": 14
+    },
+    {
+      "name": "SkipLink",
+      "kind": "component",
+      "category": "elements",
+      "purpose": "The `SkipLink` component renders a link to the page's main content that shows only while it has focus, so a keyboard user can pass the navigation.",
+      "slug": "elements/skiplink",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { SkipLink } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 5,
+      "exampleCount": 5
     },
     {
       "name": "Slider",
@@ -4755,6 +4768,10 @@
     "--bulma-skeleton-line-height": ["Skeleton"],
     "--bulma-skeleton-lines-gap": ["Skeleton"],
     "--bulma-skeleton-radius": ["Skeleton"],
+    "--bulma-skip-link-background": ["SkipLink"],
+    "--bulma-skip-link-color": ["SkipLink"],
+    "--bulma-skip-link-offset": ["SkipLink"],
+    "--bulma-skip-link-padding": ["SkipLink"],
     "--bulma-slider-disabled-opacity": ["Slider"],
     "--bulma-slider-fill-color": ["Slider"],
     "--bulma-slider-output-background": ["Slider"],

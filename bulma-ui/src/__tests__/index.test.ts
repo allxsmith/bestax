@@ -231,6 +231,7 @@ const PUBLIC_EXPORTS = [
   'SidebarHeader',
   'SidebarTitle',
   'Skeleton',
+  'SkipLink',
   'Slider',
   'Span',
   'Splitter',

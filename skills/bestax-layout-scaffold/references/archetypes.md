@@ -68,6 +68,7 @@ pricing page. The default for "build me a site/page".
 const [open, setOpen] = useState(false); // controls the burger + mobile menu
 
 <>
+  <SkipLink />
   <Navbar fixed="top">
     <Navbar.Brand>
       <Navbar.Item href="#">Brand</Navbar.Item>
@@ -88,35 +89,37 @@ const [open, setOpen] = useState(false); // controls the burger + mobile menu
     </Navbar.Menu>
   </Navbar>
 
-  <Hero color="primary" size="medium">
-    <Hero.Body>
-      <Container textAlign="centered">
-        <Title size="1">Headline</Title>
-        <SubTitle size="3">Supporting line.</SubTitle>
-        <Buttons isCentered>
-          <Button color="light" size="large">
-            Primary CTA
-          </Button>
-        </Buttons>
-      </Container>
-    </Hero.Body>
-  </Hero>
+  <main id="main-content" tabIndex={-1}>
+    <Hero color="primary" size="medium">
+      <Hero.Body>
+        <Container textAlign="centered">
+          <Title size="1">Headline</Title>
+          <SubTitle size="3">Supporting line.</SubTitle>
+          <Buttons isCentered>
+            <Button color="light" size="large">
+              Primary CTA
+            </Button>
+          </Buttons>
+        </Container>
+      </Hero.Body>
+    </Hero>
 
-  <Section size="large">
-    <Container>
-      <Columns>
-        <Column>
-          <Box>{/* feature */}</Box>
-        </Column>
-        <Column>
-          <Box>{/* feature */}</Box>
-        </Column>
-        <Column>
-          <Box>{/* feature */}</Box>
-        </Column>
-      </Columns>
-    </Container>
-  </Section>
+    <Section size="large">
+      <Container>
+        <Columns>
+          <Column>
+            <Box>{/* feature */}</Box>
+          </Column>
+          <Column>
+            <Box>{/* feature */}</Box>
+          </Column>
+          <Column>
+            <Box>{/* feature */}</Box>
+          </Column>
+        </Columns>
+      </Container>
+    </Section>
+  </main>
 
   <Footer>
     <Container>
@@ -131,7 +134,9 @@ both: `active` on `Navbar.Menu` shows/hides the mobile menu, and `active` + `onC
 `Navbar.Burger` make the burger toggle it and animate (a bare `<Navbar.Burger />` does nothing
 when clicked, with no error). And add
 `has-navbar-fixed-top` to `<html>` (see `examples/landing.tsx`) so content is not hidden behind
-the fixed navbar — never an inline padding offset.
+the fixed navbar — never an inline padding offset. `SkipLink` comes before the `Navbar`, and the
+`<main>` it points at keeps `id="main-content"` and `tabIndex={-1}`, or following it does nothing
+or leaves nothing focused.
 
 **Responsive:** the navbar collapses to a burger on mobile (`Navbar.Burger` + `Navbar.Menu active`).
 `Section`s already stack vertically. The feature `Columns` collapse to one feature
