@@ -79,7 +79,7 @@
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "rimraf": "^6.1.6",
-    "rollup": "^4.71.0",
+    "rollup": "^5.1.0",
     "rollup-plugin-visualizer": "^7.3.0",
     "sass": "^2.2.0",
     "sass-embedded": "^2.2.0",
