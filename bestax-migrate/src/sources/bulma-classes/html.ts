@@ -1029,6 +1029,9 @@ const SCHEME_ON_HTML =
   "put it on the `<html>` in the app's index.html, where the first paint has it";
 const SCHEME_TOGGLE =
   "for a scheme the visitor switches, use bestax's `ColorModeToggle` or `ColorModeSwitch`, and `getColorModeScript` for a saved choice's first paint, as the `html-script:theme` recipe says and the bestax-theming skill's `examples/dark-mode.tsx` does";
+/** The switch writes `data-theme`, and Bulma reads a theme class beside it. */
+const schemeClassToggle = (scheme: string): string =>
+  `${SCHEME_TOGGLE}, with \`data-theme="${scheme}"\` in place of the class, which the switch can't change`;
 
 function documentAttributeNotes(
   where: 'html' | 'body',
@@ -1063,7 +1066,7 @@ function documentAttributeNotes(
         } else if (THEME_CLASSES.includes(token)) {
           notes.push({
             rule: htmlRuleId('html-document', token),
-            message: `the page's \`<${where}>\` has \`${token}\`, which sets Bulma's ${token.slice(6)} scheme: ${SCHEME_ON_HTML}; ${SCHEME_TOGGLE}`,
+            message: `the page's \`<${where}>\` has \`${token}\`, which sets Bulma's ${token.slice(6)} scheme: ${SCHEME_ON_HTML}; ${schemeClassToggle(token.slice(6))}`,
             line,
           });
         } else {

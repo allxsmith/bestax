@@ -803,7 +803,7 @@ read for the burger, a carousel and a theme toggle too, and its TODO names the f
   and save the choice in `localStorage`, or `useColorMode` for a control of your own. They start with
   the app, after the first paint, so put the script `getColorModeScript` returns in the `<head>` of
   the app's `index.html`. If the page saved `light` or `dark` under a key other than `theme`, pass
-  that key as `storageKey` to the control and the script, and the choice carries over. The
+  that key as `storageKey` to every control and `useColorMode` call and to the script, and the choice carries over. The
   bestax-theming skill's `examples/dark-mode.tsx` has both sides.
 - **`html-script:json-ld`** is structured data for search engines. Data about the whole site, or
   about a single-page app's one page, goes in the app's `index.html` as it is, where a crawler that
@@ -862,7 +862,9 @@ The app's document has its own `<html>` and `<body>`, which a component can't re
 - **`html-document:data-theme`**, **`html-document:theme-dark`**, **`html-document:theme-light`**:
   the page's color scheme. Put it on the `<html>` in `index.html`, where the first paint has it.
   For a scheme the visitor switches, use `ColorModeToggle` or `ColorModeSwitch`, with
-  `getColorModeScript` for a saved choice's first paint, as `html-script:theme` says.
+  `getColorModeScript` for a saved choice's first paint, as `html-script:theme` says, and replace a
+  `theme-dark` or `theme-light` class with `data-theme="dark"` or `"light"`: the switch writes the
+  attribute, and leaves a class that Bulma reads as well.
 - **`html-document:lang`**, **`html-document:dir`**: set them on the `<html>` in `index.html`.
 - **`html-document:class`**: the page's own classes on `<html>` or `<body>`. Put them on the
   app's own `<body>` (or `<html>`), or on an element around the page's content if the styles

@@ -495,6 +495,11 @@ describe('the report', () => {
       expect(message).not.toContain('OS scheme');
       expect(message).not.toContain('<Theme colorMode');
     }
+    // The switch writes the attribute, and Bulma would still read the class.
+    const swap =
+      'with `data-theme="dark"` in place of the class, which the switch can\'t change';
+    expect(entries[0].message).not.toContain('in place of the class');
+    expect(entries[1].message).toContain(swap);
   });
 
   it("says a stray character in a tag is one, rather than a framework's directive", () => {
