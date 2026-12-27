@@ -1064,6 +1064,7 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
       form,
       labels,
       children,
+      bind,
       ...props
     },
     ref
@@ -1135,6 +1136,8 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
         role="group"
         aria-labelledby={ariaLabelledBy}
         {...rest}
+        // A field's error marks the value field, through context, as above.
+        {...(bind && { 'aria-invalid': undefined })}
         {...focusWithin}
         aria-describedby={describedBy}
       >
@@ -1229,6 +1232,7 @@ export const ColorPicker = withSubComponents(
   bindable(ColorPickerRoot, {
     empty: '',
     hasNoColor: true,
+    readsBind: true,
     Holder: ColorPickerHolder,
   }),
   {

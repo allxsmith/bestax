@@ -4,7 +4,13 @@
  * Form.
  */
 import React, { createRef, useState } from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as library from '../../index';
 import {
@@ -163,6 +169,10 @@ describe.each(Object.entries(controls))('bind on %s', (name, control) => {
     expect(screen.getByText('Not that one')).toHaveClass('help', 'is-danger');
     expect(ref).toHaveBeenCalledWith(expect.any(HTMLElement));
     expect(container.querySelector('[bind]')).toBeNull();
+    // ARIA supports no `aria-invalid` on a group.
+    expect(
+      container.querySelector(':is([role="group"], fieldset)[aria-invalid]')
+    ).toBeNull();
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -358,9 +368,107 @@ describe('what a control does with its field', () => {
     expect(screen.getByRole('combobox')).toHaveValue('');
   });
 
+  it('starts an empty TreeSelect of several with none picked', async () => {
+    const user = userEvent.setup();
+    const { bind, seen } = store<string[]>(null);
+    render(<TreeSelect selectionMode="checkbox" data={nodes} bind={bind} />);
+    await user.click(screen.getByRole('combobox'));
+    await user.click(screen.getByRole('treeitem', { name: 'Ada' }));
+    expect(seen).toEqual([['a']]);
+  });
+
   it('leaves the text of a group alone when it has an error', () => {
     render(controls.Radios({ error: 'Pick one' }));
     expect(document.querySelector('.has-text-danger')).toBeNull();
+  });
+});
+
+describe.each(['Checkbox', 'CheckboxCard', 'Switch'] as const)(
+  'a bound %s',
+  name => {
+    it('gives its field a boolean each time it is clicked', async () => {
+      const user = userEvent.setup();
+      const { bind, seen } = store<boolean>(true);
+      const Control = { Checkbox, CheckboxCard, Switch }[name];
+      render(<Control aria-label="Terms" value="yes" bind={bind} />);
+      const input = screen.getByRole('checkbox', { name: 'Terms' });
+      expect(input).toBeChecked();
+      await user.click(input);
+      expect(input).not.toBeChecked();
+      await user.click(input);
+      expect(input).toBeChecked();
+      expect(seen).toEqual([false, true]);
+    });
+  }
+);
+
+describe('a bound ColorPicker', () => {
+  const across = () =>
+    document.querySelector<HTMLInputElement>('.color-area-input')!;
+
+  it('gives an empty field the black it shows, once, when that is picked', () => {
+    const { bind, seen } = text('');
+    const onChangeEnd = vi.fn();
+    render(<ColorPicker format="hex" bind={bind} onChangeEnd={onChangeEnd} />);
+    // Already at the left edge, so the picker sees no change, only its end.
+    fireEvent.keyDown(across(), { key: 'ArrowLeft' });
+    expect(seen).toEqual(['#000000']);
+    // The field holds it now, so ending there again is no change.
+    fireEvent.keyDown(across(), { key: 'ArrowLeft' });
+    expect(seen).toEqual(['#000000']);
+    expect(onChangeEnd).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a change to its field once', () => {
+    // A field that keeps nothing, so it's still empty when the pick ends.
+    const setValue = vi.fn();
+    const { bind } = text('', { setValue });
+    render(<ColorPicker format="hex" bind={bind} />);
+    const up = document.querySelectorAll('.color-area-input')[1];
+    fireEvent.keyDown(up, { key: 'ArrowUp' });
+    expect(setValue).toHaveBeenCalledTimes(1);
+    expect(setValue).not.toHaveBeenCalledWith('#000000');
+  });
+
+  it('marks its value field for an error with nothing to say', () => {
+    render(<ColorPicker bind={text('', { error: true }).bind} />);
+    expect(screen.getByRole('textbox')).toBeInvalid();
+  });
+});
+
+describe('a reset of the form around a bound control', () => {
+  const file = new File(['a'], 'a.txt');
+  // These three report an empty value on a reset when their owner holds the
+  // value, which would overwrite the default the form had just put back.
+  it.each([
+    [
+      'TreeSelect',
+      (setValue: () => void) => (
+        <TreeSelect data={nodes} bind={text('a', { setValue }).bind} />
+      ),
+    ],
+    [
+      'Cascader',
+      (setValue: () => void) => (
+        <Cascader data={nodes} bind={text('a', { setValue }).bind} />
+      ),
+    ],
+    [
+      'Dropzone',
+      (setValue: () => void) => (
+        <Dropzone bind={store<File[]>([file], { setValue }).bind} />
+      ),
+    ],
+  ])('leaves the field of a %s alone', async (_name, control) => {
+    const setValue = vi.fn();
+    render(<form aria-label="Order">{control(setValue)}</form>);
+    await act(async () => {
+      screen.getByRole<HTMLFormElement>('form').reset();
+      // The controls answer in a task of their own, after the form's.
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    expect(setValue).not.toHaveBeenCalled();
   });
 });
 

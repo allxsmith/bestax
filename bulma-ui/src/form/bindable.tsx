@@ -34,6 +34,8 @@ export interface FieldShape {
   read?: (argument: never, props: never) => unknown;
   /** The control's `color` is the text color helper, or missing, so an error leaves it alone. */
   hasNoColor?: boolean;
+  /** The control's `aria-invalid` lands on a group, which ARIA doesn't support it on, so the field sets none. */
+  hasNoInvalid?: boolean;
   /** The control reads `bind` itself, and gets it with its other props. */
   readsBind?: boolean;
   /** The last word on the props, given the field's props and whether it has an error. */
@@ -62,6 +64,7 @@ function fieldProps(props: Props, field: FieldState, shape: FieldShape): Props {
   // in the field the red is only the caller's look, so it says so, unless the
   // caller has set `aria-invalid`.
   const isRedButValid =
+    !shape.hasNoInvalid &&
     !hasError &&
     !!props.message &&
     props['aria-invalid'] === undefined &&
@@ -94,7 +97,7 @@ function fieldProps(props: Props, field: FieldState, shape: FieldShape): Props {
     },
     disabled: field.disabled ?? props.disabled,
     ...(isRedButValid && { 'aria-invalid': false }),
-    ...(hasError && { 'aria-invalid': true }),
+    ...(hasError && !shape.hasNoInvalid && { 'aria-invalid': true }),
     ...(hasError && !shape.hasNoColor && { color: 'danger' }),
     ...(says && { message: field.error, messageColor: 'danger' }),
   };

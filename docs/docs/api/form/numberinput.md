@@ -530,7 +530,7 @@ Set `editable={false}` when you want users to step the value with the buttons or
   - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
   - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
   - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
-  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes is never marked, since ARIA doesn't support that, so give it an error with words.
 
 <!-- /bestax:generated props -->
 

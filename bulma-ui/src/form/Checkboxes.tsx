@@ -392,6 +392,7 @@ export const Checkboxes = withSubComponents(
   bindable(CheckboxesComponent, {
     empty: [],
     hasNoColor: true,
+    hasNoInvalid: true,
   }),
   { Checkbox },
   'Checkboxes'
