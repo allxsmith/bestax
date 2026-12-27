@@ -43,6 +43,12 @@ const ADDONS = [
     desc: 'The frame an app’s pages sit in: a sticky header and nav column, a drawer on phones, and a skip link.',
   },
   {
+    name: 'SkipLink',
+    icon: 'skiplink',
+    link: '/docs/api/elements/skiplink',
+    desc: 'A “Skip to main content” link that shows when the keyboard reaches it, so nobody has to tab through the navbar.',
+  },
+  {
     name: 'Affix',
     icon: 'affix',
     link: '/docs/api/components/affix',

@@ -418,6 +418,17 @@ function QRCodeIcon() {
   );
 }
 
+// An arrow curving over a faint bar and down to the lines of content below it
+function SkipLinkIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M9 7.5h11" strokeOpacity="0.45" />
+      <path d="M9 14h11M9 18.5h7" />
+      <path d="M9 3.5H7A3.5 3.5 0 0 0 3.5 7v7M1.5 12l2 2 2-2" />
+    </svg>
+  );
+}
+
 // A ring with its arc filled most of the way round
 function RingProgressIcon() {
   return (
@@ -631,6 +642,7 @@ const ADDON_ICONS = {
   ringprogress: RingProgressIcon,
   scrollarea: ScrollAreaIcon,
   sidebar: SidebarIcon,
+  skiplink: SkipLinkIcon,
   splitter: SplitterIcon,
   stack: StackIcon,
   steps: StepsIcon,

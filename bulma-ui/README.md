@@ -98,6 +98,8 @@ import { Theme } from '@allxsmith/bestax-bulma';
 </Theme>;
 ```
 
+To let visitors pick, add [`ColorModeToggle`](https://bestax.io/docs/api/components/colormodetoggle) or [`ColorModeSwitch`](https://bestax.io/docs/api/components/colormodeswitch). They remember the choice, and [`getColorModeScript`](https://bestax.io/docs/api/helpers/getcolormodescript) puts it on the page before the first paint.
+
 ---
 
 ## ⭐ Why Choose bestax-bulma?

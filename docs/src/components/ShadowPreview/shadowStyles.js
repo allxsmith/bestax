@@ -167,7 +167,9 @@ export const overlayLayerStyles = `
   .loading.is-full-page { z-index: calc(var(--ifm-z-index-fixed, 200) + 70); }
   .app-frame-backdrop { z-index: calc(var(--ifm-z-index-fixed, 200) + 39); }
   .app-frame-nav { z-index: calc(var(--ifm-z-index-fixed, 200) + 40); }
-  .app-frame-skip-link:focus {
+  .app-frame-skip-link:focus,
+  .skip-link-anchor:focus,
+  .skip-link-anchor:active {
     z-index: calc(var(--ifm-z-index-fixed, 200) + 40);
   }
 `;

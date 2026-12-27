@@ -10,11 +10,15 @@
 // also needs the `has-navbar-fixed-top` class on <html> so the page is padded
 // below it (never an inline padding offset) — Bulma requires this and the
 // library does NOT add it for you.
+//
+// SkipLink comes first, so a keyboard user can pass the Navbar. It points at
+// #main-content, which takes the focus through its tabIndex.
 import { useEffect, useState } from 'react';
 import {
   Navbar,
   Hero,
   Section,
+  SkipLink,
   Container,
   Footer,
   Columns,
@@ -45,6 +49,7 @@ export default function LandingPage() {
 
   return (
     <>
+      <SkipLink />
       <Navbar fixed="top">
         <Navbar.Brand>
           <Navbar.Item href="#">Acme</Navbar.Item>
@@ -66,47 +71,49 @@ export default function LandingPage() {
         </Navbar.Menu>
       </Navbar>
 
-      <Hero color="primary" size="medium">
-        <Hero.Body>
-          <Container textAlign="centered">
-            <Title size="1">Ship faster with Acme</Title>
-            <SubTitle size="3">
-              The all-in-one platform for modern teams.
-            </SubTitle>
-            {/* Both CTAs are FILLED: on a fixed-color hero a thin outlined
-                button (light outline + light label) reads washed out, and
-                worse under OS dark mode. isInverted (no isOutlined) gives a
-                solid white button with primary text — high contrast in both
-                schemes. */}
-            <Buttons isCentered mt="5">
-              <Button color="light" size="large">
-                Get started
-              </Button>
-              <Button color="primary" isInverted size="large">
-                Live demo
-              </Button>
-            </Buttons>
-          </Container>
-        </Hero.Body>
-      </Hero>
+      <main id="main-content" tabIndex={-1}>
+        <Hero color="primary" size="medium">
+          <Hero.Body>
+            <Container textAlign="centered">
+              <Title size="1">Ship faster with Acme</Title>
+              <SubTitle size="3">
+                The all-in-one platform for modern teams.
+              </SubTitle>
+              {/* Both CTAs are FILLED: on a fixed-color hero a thin outlined
+                  button (light outline + light label) reads washed out, and
+                  worse under OS dark mode. isInverted (no isOutlined) gives a
+                  solid white button with primary text — high contrast in both
+                  schemes. */}
+              <Buttons isCentered mt="5">
+                <Button color="light" size="large">
+                  Get started
+                </Button>
+                <Button color="primary" isInverted size="large">
+                  Live demo
+                </Button>
+              </Buttons>
+            </Container>
+          </Hero.Body>
+        </Hero>
 
-      <Section size="large">
-        <Container>
-          <Title size="3" textAlign="centered" mb="6">
-            Why Acme
-          </Title>
-          <Columns>
-            {FEATURES.map(feature => (
-              <Column key={feature.title}>
-                <Box>
-                  <Title size="5">{feature.title}</Title>
-                  <Content>{feature.body}</Content>
-                </Box>
-              </Column>
-            ))}
-          </Columns>
-        </Container>
-      </Section>
+        <Section size="large">
+          <Container>
+            <Title size="3" textAlign="centered" mb="6">
+              Why Acme
+            </Title>
+            <Columns>
+              {FEATURES.map(feature => (
+                <Column key={feature.title}>
+                  <Box>
+                    <Title size="5">{feature.title}</Title>
+                    <Content>{feature.body}</Content>
+                  </Box>
+                </Column>
+              ))}
+            </Columns>
+          </Container>
+        </Section>
+      </main>
 
       <Footer>
         <Container>
