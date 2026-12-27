@@ -117,7 +117,7 @@ describe('QRCode', () => {
       rerender(<QRCode label="Code" value={LINK} size={10} />);
       expectSize(33);
       // And the default for what isn't a size.
-      for (const size of [0, -5, NaN, 'small']) {
+      for (const size of [0, -5, NaN, Infinity, 'small']) {
         rerender(<QRCode {...untyped({ label: 'Code', value: LINK, size })} />);
         expectSize(33 * 5);
       }

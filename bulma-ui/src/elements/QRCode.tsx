@@ -160,7 +160,10 @@ export const QRCode = forwardRef<SVGSVGElement, QRCodeProps>(
     const tooLong = text !== '' && !code;
     const modules = code?.modules ?? 1;
     // What isn't a size gets the default.
-    const scale = Math.max(1, Math.round((size > 0 ? size : 168) / modules));
+    const scale = Math.max(
+      1,
+      Math.round((size > 0 && size < Infinity ? size : 168) / modules)
+    );
     const tooSmall = code !== null && scale === 1;
     useEffect(() => {
       if (unnamed) {
