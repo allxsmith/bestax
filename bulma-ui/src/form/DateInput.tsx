@@ -15,7 +15,7 @@ import {
   useFieldMessage,
 } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
-import { bindable } from './bindable';
+import { bindable, isInline } from './bindable';
 import type { FieldBinding } from './fieldBinding';
 
 /**
@@ -288,7 +288,10 @@ const DateInputControl = forwardRef<HTMLInputElement, DateInputProps>(
  *   shouldDisableDate={d => d.getDay() === 0 || d.getDay() === 6}
  * />
  */
-export const DateInput = bindable(DateInputControl, { empty: null });
+export const DateInput = bindable(DateInputControl, {
+  empty: null,
+  hasNoInvalid: isInline,
+});
 
 DateInput.displayName = 'DateInput';
 

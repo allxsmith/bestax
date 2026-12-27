@@ -19,7 +19,7 @@ import {
   useFieldMessage,
 } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
-import { bindable } from './bindable';
+import { bindable, isInline } from './bindable';
 import type { FieldBinding } from './fieldBinding';
 
 /**
@@ -239,7 +239,10 @@ const MultiDateInputControl = forwardRef<HTMLInputElement, MultiDateInputProps>(
  *   shouldDisableDate={d => d.getDay() === 0 || d.getDay() === 6}
  * />
  */
-export const MultiDateInput = bindable(MultiDateInputControl, { empty: [] });
+export const MultiDateInput = bindable(MultiDateInputControl, {
+  empty: [],
+  hasNoInvalid: isInline,
+});
 
 MultiDateInput.displayName = 'MultiDateInput';
 

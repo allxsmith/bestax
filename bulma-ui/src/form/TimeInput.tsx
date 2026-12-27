@@ -15,7 +15,7 @@ import {
   useFieldMessage,
 } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
-import { bindable } from './bindable';
+import { bindable, isInline } from './bindable';
 import type { FieldBinding } from './fieldBinding';
 
 /**
@@ -280,7 +280,10 @@ const TimeInputControl = forwardRef<HTMLInputElement, TimeInputProps>(
  * @example
  * <TimeInput label="Slot" hourFormat="12" incrementMinutes={15} />
  */
-export const TimeInput = bindable(TimeInputControl, { empty: null });
+export const TimeInput = bindable(TimeInputControl, {
+  empty: null,
+  hasNoInvalid: isInline,
+});
 
 TimeInput.displayName = 'TimeInput';
 

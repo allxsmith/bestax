@@ -15,7 +15,7 @@ import {
 import { useAutoLabelledBy } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
-import { bindable } from './bindable';
+import { bindable, isInline } from './bindable';
 import type { FieldBinding } from './fieldBinding';
 
 /**
@@ -262,6 +262,7 @@ const TimeRangeInputControl = forwardRef<HTMLInputElement, TimeRangeInputProps>(
  */
 export const TimeRangeInput = bindable(TimeRangeInputControl, {
   empty: [null, null],
+  hasNoInvalid: isInline,
 });
 
 TimeRangeInput.displayName = 'TimeRangeInput';

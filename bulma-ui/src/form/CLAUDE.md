@@ -81,7 +81,7 @@ Conventions:
   controls don't use it yet (#2911). A control
   gets it by exporting `bindable(XControl, shape)` (`bindable.tsx`), where `XControl` is the
   `forwardRef` and `shape` says what's the control's own: its empty value, the prop that holds the
-  value, how to read a change, and whether it has a `color` and takes `aria-invalid`. Without `bind`, the wrapper renders the
+  value, how to read a change, and whether it has a `color` and in which modes it takes `aria-invalid`. Without `bind`, the wrapper renders the
   control as it is. The TSDoc stays above the exported const, which is where the docs generator
   reads it. An option of a group (`Radio`, `RadioCard`) and a `*Base` control take none.
 - Basic inputs (Input, Select, TextArea, …) ship no CSS, but more of this folder has SCSS

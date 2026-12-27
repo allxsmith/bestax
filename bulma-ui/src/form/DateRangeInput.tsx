@@ -15,7 +15,7 @@ import {
 import { useAutoLabelledBy } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
-import { bindable } from './bindable';
+import { bindable, isInline } from './bindable';
 import type { FieldBinding } from './fieldBinding';
 
 /**
@@ -259,6 +259,7 @@ const DateRangeInputControl = forwardRef<HTMLInputElement, DateRangeInputProps>(
  */
 export const DateRangeInput = bindable(DateRangeInputControl, {
   empty: [null, null],
+  hasNoInvalid: isInline,
 });
 
 DateRangeInput.displayName = 'DateRangeInput';

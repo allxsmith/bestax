@@ -670,7 +670,7 @@ Set `allowNew={false}` when you need strict control over allowed values, such as
   - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
   - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
   - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
-  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes is never marked, since ARIA doesn't support that, so give it an error with words.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 - `TaginputItem`: Represents a tag item object with a value and optional label. Its fields:
   - `value`: `string` — **Required.** The tag value.
   - `label`: `string` — Display label (optional).

@@ -34,8 +34,12 @@ export interface FieldShape {
   read?: (argument: never, props: never) => unknown;
   /** The control's `color` is the text color helper, or missing, so an error leaves it alone. */
   hasNoColor?: boolean;
-  /** The control's `aria-invalid` lands on a group, which ARIA doesn't support it on, so the field sets none. */
-  hasNoInvalid?: boolean;
+  /**
+   * The control's `aria-invalid` lands on a group or a plain `<div>`, which
+   * ARIA doesn't support it on, so the field sets none. A function reads the
+   * control's own props, for one where only some of its modes do.
+   */
+  hasNoInvalid?: boolean | ((props: never) => boolean);
   /** The control reads `bind` itself, and gets it with its other props. */
   readsBind?: boolean;
   /** The last word on the props, given the field's props and whether it has an error. */
@@ -52,6 +56,10 @@ export const readText = (event: React.ChangeEvent<{ value: string }>) =>
 export const readChecked = (event: React.ChangeEvent<{ checked: boolean }>) =>
   event.target.checked;
 
+/** Whether a picker is `inline`, with no input to mark invalid. Internal. */
+export const isInline = ({ inline }: { inline?: boolean | undefined }) =>
+  !!inline;
+
 /** The control's props with a field's over them. */
 function fieldProps(props: Props, field: FieldState, shape: FieldShape): Props {
   const { valueProp = 'value', changeProp = 'onChange', read, empty } = shape;
@@ -63,8 +71,12 @@ function fieldProps(props: Props, field: FieldState, shape: FieldShape): Props {
   // A red control with a `message` marks itself invalid (#2917). With no error
   // in the field the red is only the caller's look, so it says so, unless the
   // caller has set `aria-invalid`.
+  const { hasNoInvalid } = shape;
+  const takesInvalid = !(typeof hasNoInvalid === 'function'
+    ? (hasNoInvalid as (props: Props) => boolean)(props)
+    : hasNoInvalid);
   const isRedButValid =
-    !shape.hasNoInvalid &&
+    takesInvalid &&
     !hasError &&
     !!props.message &&
     props['aria-invalid'] === undefined &&
@@ -97,7 +109,7 @@ function fieldProps(props: Props, field: FieldState, shape: FieldShape): Props {
     },
     disabled: field.disabled ?? props.disabled,
     ...(isRedButValid && { 'aria-invalid': false }),
-    ...(hasError && !shape.hasNoInvalid && { 'aria-invalid': true }),
+    ...(hasError && takesInvalid && { 'aria-invalid': true }),
     ...(hasError && !shape.hasNoColor && { color: 'danger' }),
     ...(says && { message: field.error, messageColor: 'danger' }),
   };

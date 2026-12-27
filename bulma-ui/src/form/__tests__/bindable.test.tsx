@@ -89,6 +89,7 @@ afterEach(() => warn.mockRestore());
 const text = (initial: string, state?: Partial<FieldState<string>>) =>
   store<string>(initial, state);
 const day = new Date(2026, 5, 15, 9);
+type Days = [Date | null, Date | null];
 const nodes = [{ value: 'a', label: 'Ada' }];
 
 type State = Pick<FieldState<never>, 'error' | 'ref'> & { value?: undefined };
@@ -471,6 +472,38 @@ describe('a reset of the form around a bound control', () => {
     expect(setValue).not.toHaveBeenCalled();
   });
 });
+
+// Inline, each has no input, and its element is a group or a plain `<div>`.
+describe.each([
+  ['DateInput', s => <DateInput inline bind={store(day, s).bind} />],
+  ['TimeInput', s => <TimeInput inline bind={store(day, s).bind} />],
+  ['DateTimeInput', s => <DateTimeInput inline bind={store(day, s).bind} />],
+  [
+    'MultiDateInput',
+    s => <MultiDateInput inline bind={store([day], s).bind} />,
+  ],
+  [
+    'DateRangeInput',
+    s => <DateRangeInput inline bind={store<Days>([day, day], s).bind} />,
+  ],
+  [
+    'DateTimeRangeInput',
+    s => <DateTimeRangeInput inline bind={store<Days>([day, day], s).bind} />,
+  ],
+  [
+    'TimeRangeInput',
+    s => <TimeRangeInput inline bind={store<Days>([day, day], s).bind} />,
+  ],
+] satisfies [string, (state: State) => React.ReactElement][])(
+  'an inline %s',
+  (_name, control) => {
+    it('says its error and marks nothing invalid', () => {
+      const { container } = render(control({ error: 'Not that one' }));
+      expect(screen.getByText('Not that one')).toHaveClass('is-danger');
+      expect(container.querySelector('[aria-invalid]')).toBeNull();
+    });
+  }
+);
 
 describe('a File control', () => {
   const file = new File(['a'], 'a.txt');
