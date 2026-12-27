@@ -24,10 +24,10 @@ import {
   Select,
   Span,
   Strong,
-  Tag,
   Title,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../pale-tones';
 import { OrderSummary, type SummaryPromo } from '../cart';
 import { formatMoney, type CartLine, type MoneyOptions } from '../store-kit';
 import { TestCardField } from '../test-card-field';
@@ -211,16 +211,15 @@ export function CheckoutSection({
         mb="4"
       >
         <Flex alignItems="center" gap="3">
-          <Tag
+          <PaleTag
             isRounded
             size="medium"
             textWeight="semibold"
             color={done ? 'success' : 'primary'}
-            isLight
             aria-hidden="true"
           >
             {done ? <Icon name="check" size="small" /> : n}
-          </Tag>
+          </PaleTag>
           <Title as="h2" id={id} textSize="5" textWeight="semibold" mb="0">
             {title}
             {done ? <Span visibility="sr-only">, done</Span> : null}
@@ -487,10 +486,10 @@ export function CheckoutPayment({
       n={n}
       title={title}
       aside={
-        <Tag color="warning" isLight isRounded>
+        <PaleTag color="warning" isRounded>
           <Icon name="flask" size="small" />
           <span>Test cards only</span>
-        </Tag>
+        </PaleTag>
       }
     >
       {children}

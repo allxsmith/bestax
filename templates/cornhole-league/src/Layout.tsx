@@ -1,13 +1,7 @@
 import { useEffect } from 'react';
 import { Form, Link as RouterLink, Outlet, useMatches } from 'react-router';
-import {
-  Button,
-  Flex,
-  Icon,
-  IconButton,
-  Link,
-  Tag,
-} from '@allxsmith/bestax-bulma';
+import { Button, Flex, Icon, IconButton, Link } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import { useSession } from './blocks/auth-kit';
 import { LeagueProvider } from './blocks/league-kit';
 import { SiteFooter } from './blocks/site-footer';
@@ -69,10 +63,10 @@ export function Layout() {
         actions={
           session ? (
             <Flex alignItems="center" gap="2">
-              <Tag color="warning" isLight>
+              <PaleTag color="warning">
                 <Icon name="user-shield" size="small" />
                 <span>Admin</span>
-              </Tag>
+              </PaleTag>
               <Form method="post" action="/sign-out">
                 <IconButton
                   type="submit"

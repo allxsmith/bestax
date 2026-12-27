@@ -1,0 +1,15 @@
+{
+  "template": "tallypost",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "cd0a8c571fb575859b9c98421c487cf2b28f29632c09dff82656cff16585f8c5",
+      "origin": "original",
+      "made": "2026-12-23",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and five strokes, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Tallypost's mark: a tally of five on a rounded square.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

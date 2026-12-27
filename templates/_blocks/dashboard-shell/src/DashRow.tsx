@@ -24,10 +24,10 @@ import {
   Span,
   Splitter,
   Strong,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import { PaleTag } from '../pale-tones';
 import { moved, orderOf, useDashboard } from './state.tsx';
 import { useWide } from './useWide.ts';
 
@@ -204,10 +204,10 @@ export function DashRow({
               </Span>
             )}
             {firing > 0 && (
-              <Tag color="danger" isLight isRounded>
+              <PaleTag color="danger" isRounded>
                 <Icon name="bell" size="small" />
                 <Span>{firing} firing</Span>
-              </Tag>
+              </PaleTag>
             )}
             <Divider flexGrow="1" my="0" mx="2" />
             {!open && summary && (

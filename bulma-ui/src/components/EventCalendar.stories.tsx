@@ -196,6 +196,16 @@ const meta: Meta<typeof EventCalendar> = {
       control: 'number',
       description: 'The length of a time slot, in minutes',
     },
+    maxHeight: {
+      control: 'text',
+      description:
+        'The tallest the week and day views get before their hours scroll inside the calendar',
+    },
+    scrollToTime: {
+      control: 'text',
+      description:
+        'The time a week or day view with a maxHeight opens at, as "HH:mm"',
+    },
     loading: {
       control: 'boolean',
       description: 'Marks the view busy and dims the events',
@@ -263,6 +273,11 @@ export const WorkingHours: Story = {
     hourFormat: '12',
     firstDayOfWeek: 1,
   },
+};
+
+/** `maxHeight` caps the week and day views, whose hours then scroll under the day heads and the all-day row. `scrollToTime` is where they open, and hides nothing. */
+export const ScrollingHours: Story = {
+  args: { defaultView: 'week', maxHeight: 420, scrollToTime: '08:00' },
 };
 
 /** `color` sets the events with none of their own, today's mark and the focus ring. Here it's `link`, and unset it's Bulma's primary. */

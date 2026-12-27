@@ -7,22 +7,27 @@ name: Template previews
 # an index of them (scripts/lib/template-shots.mjs holds its shape). The
 # images live in Cloudflare R2, never in git. The same build is the
 # template's demo, which `deploy-demos` publishes to a Cloudflare Pages
-# branch of its own (scripts/lib/template-demos.mjs says where).
+# branch of its own, served at a subdomain of templates.bestax.io
+# (scripts/lib/template-demos.mjs says how).
 #
 # Triggers.
 #
 #   pull_request touching a template or the capture code: the templates the
 #     PR reaches, captured and kept as an artifact a reviewer can open. It
 #     uploads nothing.
-#   push to main, the same paths: the templates the push reaches, captured
-#     and uploaded.
+#   push to main, the same paths: the templates the push reaches, and those
+#     the indexes in storage lack or record another source for, captured and
+#     uploaded.
 #   schedule, weekly: every template, against the newest releases its
 #     ranges admit, so a template a release broke fails here rather than in
-#     front of a visitor.
-#   workflow_dispatch: every template, on demand. Dispatch needs write
-#     access, and a ref other than main captures without uploading or
-#     deploying. Its `start-demo-index` input lets a run that can't read
-#     the demo index start it anew (see Demos, below).
+#     front of a visitor. It deploys every demo it builds, changed or not,
+#     since Pages deletes a deployment past 30 days old that isn't among the
+#     project's newest 100, a quiet demo's only one included. So a template
+#     that fails here for a month loses its demo until it passes.
+#   workflow_dispatch: every template and demo, as weekly, on demand.
+#     Dispatch needs write access, and a ref other than main captures
+#     without uploading or deploying. Its `start-demo-index` input lets a
+#     run that can't read the demo index start it anew (see Demos, below).
 #
 # The jobs are split so no credential shares a job with code a change
 # brought in. `capture` checks out the event's code, installs the templates
@@ -80,10 +85,12 @@ name: Template previews
 # Each demo is a preview deployment of its own branch, which Pages serves
 # with X-Robots-Tag: noindex, so search engines index the gallery's pages
 # rather than the demos. A deploy supersedes the branch's last one without
-# deleting it; an old deployment stays at its own address until someone
-# deletes it. So does the last demo of a template that leaves templates/:
-# it drops out of the index, but its branch serves it until its
-# deployments are deleted.
+# deleting it; an old deployment stays at its own address until Pages'
+# retention, or someone, deletes it. So does the last demo of a template that
+# leaves templates/: it drops out of the index, but its branch serves it
+# until then. A visitor reaches a demo through the Worker in demos-worker/,
+# which reads the branch at its pages.dev address; deploy-worker.yml deploys
+# it.
 
 on:
   pull_request:
@@ -122,10 +129,13 @@ permissions: {}
 # Runs that write the index go one at a time, since each merges its
 # captures into the index the last one uploaded, and a running one is never
 # cancelled. GitHub keeps one run waiting behind it and cancels an older
-# waiting run for a newer one, whose --since starts at its own push, so the
-# templates only the cancelled push reached wait for the weekly run of every
-# template. A pull request's runs take a group of their own, and a newer
-# push to it supersedes one.
+# waiting run for a newer one, whose --since starts at its own push. The
+# templates whose own source only the cancelled push changed are still behind
+# the indexes, so the newer run captures them with --stale (see Choose the
+# templates). A cancelled push that changed only the capture code leaves the
+# indexes looking current, so its new captures wait for the weekly run. A pull
+# request's runs take a group of their own, and a newer push to it
+# supersedes one.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('template-previews-pr-{0}', github.event.pull_request.number) || 'template-previews-main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -135,7 +145,9 @@ jobs:
     name: Capture the templates
     if: github.repository == 'allxsmith/bestax'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Room for a run of every template, and for the gallery to grow. A job
+    # that reaches its limit hands on nothing, not even what it captured.
+    timeout-minutes: 180
     permissions:
       contents: read # checkout of a public repository
     outputs:
@@ -198,7 +210,16 @@ jobs:
       # A pull request and a push capture what they reach; every other
       # trigger captures everything, and so does a push while storage holds
       # no index yet, so the first index the bucket gets has every template.
-      # The SHAs come from the event, so each is checked before it reaches a
+      # A push that read the index also passes --stale, for what the indexes
+      # are behind on, such as the push of a run GitHub cancelled while it
+      # waited. Without an index --stale would take every template, so a push
+      # with TEMPLATE_SHOTS_BASE unset leaves it off. So does a pull request,
+      # whose artifact shows what the PR reaches.
+      # A pull request is compared with the first parent of the test merge
+      # checked out here, the commit of main it was merged into. The event's
+      # base SHA can be older, and then what main changed in between counts
+      # as the PR's. A checkout that isn't a merge of two commits warns and
+      # uses the event's base SHA. Each SHA is checked before it reaches a
       # command line.
       - name: Choose the templates
         id: which
@@ -207,10 +228,20 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
           MISSING: ${{ steps.stored.outputs.missing }}
+          STORED: ${{ steps.stored.outcome }}
         run: |
           set -euo pipefail
           case "$EVENT" in
-            pull_request) since="$PR_BASE" ;;
+            pull_request)
+              commit=$(git rev-list --parents -n 1 HEAD)
+              read -r -a shas <<< "$commit"
+              if [ "${#shas[@]}" -eq 3 ]; then
+                since="${shas[1]}"
+              else
+                echo "::warning::The checkout is not a merge of two commits, so this run compares with the event's base SHA and may capture templates the pull request doesn't reach."
+                since="$PR_BASE"
+              fi
+              ;;
             push) since="$BEFORE" ;;
             *) since="" ;;
           esac
@@ -218,7 +249,11 @@ jobs:
             since=""
           fi
           if [[ "$since" =~ ^[0-9a-f]{40}$ && "$since" != 0000000000000000000000000000000000000000 ]]; then
-            echo "args=--since $since" >> "$GITHUB_OUTPUT"
+            args="--since $since"
+            if [[ "$EVENT" == push && "$STORED" == success ]]; then
+              args="$args --stale"
+            fi
+            echo "args=$args" >> "$GITHUB_OUTPUT"
           else
             echo "args=--all" >> "$GITHUB_OUTPUT"
           fi
@@ -277,13 +312,17 @@ jobs:
           DEMOS: ${{ runner.temp }}/template-demos
           DEMOS_ENABLED: ${{ vars.TEMPLATE_DEMOS_ENABLED }}
           DEMO_INDEX_FAILED: ${{ steps.demo-index.outputs.failed }}
+          REFRESH_DEMOS: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           npm_config_prefer_offline: 'true'
-        # $ARGS is one of the two shapes the step above writes, and splits
+        # $ARGS is one of the shapes "Choose the templates" writes, and splits
         # into its words on purpose.
         run: |
           demos=()
           if [ "$DEMOS_ENABLED" = true ] && [ "$DEMO_INDEX_FAILED" != true ]; then
             demos=(--demos "$DEMOS")
+            if [ "$REFRESH_DEMOS" = true ]; then
+              demos+=(--refresh-demos)
+            fi
           fi
           node docs/scripts/screenshot-template.mjs $ARGS --out "$OUT" --base "$BASE" "${demos[@]}" --no-card-jpg
 
@@ -631,9 +670,9 @@ jobs:
 
       # deploy_demo is the one place that knows where a demo is served: the
       # branch named by the slug, whose alias Pages reports and the step
-      # holds to demoUrl's https://<slug>.<project>.pages.dev/. The index
-      # goes last, to the production branch, only once every demo is up, so
-      # it never names a demo that failed.
+      # holds to the https://<slug>.<project>.pages.dev/ demos-worker reads.
+      # The index goes last, to the production branch, only once every demo is
+      # up, so it never names a demo that failed.
       - name: Deploy
         timeout-minutes: 25
         env:

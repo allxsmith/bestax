@@ -15,6 +15,7 @@ import {
   Tags,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { Callout } from '../blocks/auth-kit';
 import { IconTile } from '../blocks/marketing-kit';
 import { PageHead } from '../composites/PageHead.tsx';
@@ -54,16 +55,16 @@ export function Rinks() {
                       </Paragraph>
                     </Block>
                     {closed && (
-                      <Tag color="danger" isLight>
+                      <PaleTag color="danger">
                         <Icon name="ban" size="small" />
                         <span>Closed this weekend</span>
-                      </Tag>
+                      </PaleTag>
                     )}
                     {rink.outdoor && (
-                      <Tag color="warning" isLight>
+                      <PaleTag color="warning">
                         <Icon name="cloud-sun" size="small" />
                         <span>Outdoor ice</span>
-                      </Tag>
+                      </PaleTag>
                     )}
                   </Flex>
                   {closed && (

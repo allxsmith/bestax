@@ -23,7 +23,10 @@ configureAuth({
   brand: { logo: <Mark size={32} /> },
 });
 
-const router = await startApp(createAppRouter);
+const router = await startApp(createAppRouter, {
+  // A page says a change is made only once the change shows.
+  useTransitions: false,
+});
 
 // The page viewer, the bestax template gallery's button on the right edge
 // that lists every page. Delete this line to turn it off.

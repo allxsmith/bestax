@@ -1,0 +1,12 @@
+name = "bestax-demos-worker"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+# Every host one level under DEMO_DOMAIN. scripts/template-demos.test.mjs holds
+# this file to DEMO_DOMAIN and DEMO_PROJECT in scripts/lib/template-demos.mjs.
+routes = [{ pattern = "*.templates.bestax.io/*", zone_name = "bestax.io" }]
+
+[vars]
+DEMO_DOMAIN = "templates.bestax.io"
+DEMO_PROJECT = "bestax-demos"

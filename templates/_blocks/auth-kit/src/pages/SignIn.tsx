@@ -117,8 +117,9 @@ function DemoAccountNotice({
       mb="4"
       data-testid="demo-account"
     >
-      Sign in with <Strong>{demo.email}</Strong> and the password{' '}
-      <Strong>{demo.password}</Strong>.{' '}
+      Sign in with{' '}
+      <Strong style={{ overflowWrap: 'anywhere' }}>{demo.email}</Strong> and the
+      password <Strong>{demo.password}</Strong>.{' '}
       <Button
         type="button"
         size="small"

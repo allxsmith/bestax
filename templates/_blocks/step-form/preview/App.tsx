@@ -7,12 +7,12 @@ import {
   Container,
   Icon,
   Input,
-  Notification,
   Paragraph,
   Section,
   Select,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from './blocks/pale-tones';
 import { StepForm, type FormStep } from './blocks/step-form';
 
 // The block on its own: joining an invented tool library. The address picks
@@ -145,9 +145,9 @@ const steps: FormStep<Answers>[] = [
     summary: ({ street }) => [['Street', street]],
     render: ({ answers, set, field }) => (
       <>
-        <Notification color="info" isLight>
+        <PaleNotice color="info">
           {answers.shelf}, {answers.firstName}.
-        </Notification>
+        </PaleNotice>
         <Input
           label="Street"
           {...field('street')}
@@ -228,12 +228,12 @@ export default function App() {
             return { reference: `TL-${answers.tool.toUpperCase()}-0042` };
           }}
           sent={({ reference }, answers) => (
-            <Notification color="success" isLight>
+            <PaleNotice color="success">
               <Title as="h2" textSize="4">
                 You are in, {answers.firstName}
               </Title>
               <Paragraph>Your reference is {reference}.</Paragraph>
-            </Notification>
+            </PaleNotice>
           )}
           aside={(_, id) =>
             id === 'review' ? null : (

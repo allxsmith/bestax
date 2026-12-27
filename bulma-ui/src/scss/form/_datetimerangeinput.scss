@@ -1,0 +1,39 @@
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+
+// DateTimeRangeInput's field on a small viewport. Its field is the range
+// pickers' own, in `_daterangeinput.scss`, and its panel is DateTimeInput's,
+// in `_datetimeinput.scss`. A date and a time is about twice as long as a
+// date, so two of them side by side don't fit a phone: there the two inputs
+// stack, the start over the end.
+$datetimerangeinput-stacked-gap: 0.25em !default;
+
+.#{iv.$class-prefix}datetimerangeinput {
+  @include cv.register-vars(
+    (
+      'datetimerangeinput-stacked-gap': #{$datetimerangeinput-stacked-gap},
+    )
+  );
+}
+
+// 768px is the width `_datetimeinput.scss` goes to its small-viewport panel
+// at. Bulma's `.input` holds one line, so the field gives up that height for
+// the two it has here. The separator, which stood between the two ends on
+// one line, has nothing to separate once each has a line of its own.
+@media (max-width: 768px) {
+  .#{iv.$class-prefix}datetimerangeinput {
+    .#{iv.$class-prefix}daterangeinput-field {
+      flex-wrap: wrap;
+      row-gap: cv.getVar('datetimerangeinput-stacked-gap');
+      height: auto;
+    }
+
+    .#{iv.$class-prefix}daterangeinput-input {
+      flex-basis: 100%;
+    }
+
+    .#{iv.$class-prefix}daterangeinput-separator {
+      display: none;
+    }
+  }
+}

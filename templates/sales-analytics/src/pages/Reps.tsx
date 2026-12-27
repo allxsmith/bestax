@@ -12,9 +12,9 @@ import {
   Span,
   Strong,
   Table,
-  Tag,
 } from '@allxsmith/bestax-bulma';
 import { ScatterChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { ChartPanel, Sparkline } from '../blocks/chart-panel';
 import { Leaderboard } from '../blocks/leaderboard';
 import { SectionBox } from '../blocks/section-box';
@@ -194,9 +194,9 @@ export function Reps() {
                         </Paragraph>
                       </Block>
                       {rep.title.includes('ramping') && (
-                        <Tag color="info" isLight isRounded>
+                        <PaleTag color="info" isRounded>
                           Ramping
-                        </Tag>
+                        </PaleTag>
                       )}
                     </Flex>
                   </Table.Td>
@@ -204,7 +204,7 @@ export function Reps() {
                     {money(rep.booked)}
                   </Table.Td>
                   <Table.Td isVcentered>
-                    <Tag
+                    <PaleTag
                       color={
                         rep.attainment >= 100
                           ? 'success'
@@ -214,11 +214,10 @@ export function Reps() {
                               ? 'warning'
                               : 'danger'
                       }
-                      isLight
                       isRounded
                     >
                       {rep.attainment}%
-                    </Tag>
+                    </PaleTag>
                   </Table.Td>
                   <Table.Td isVcentered textAlign="right">
                     {rep.winRate === null

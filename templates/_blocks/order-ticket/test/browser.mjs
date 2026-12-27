@@ -11,7 +11,58 @@ const amount = page => page.getByLabel(/^Amount/);
 const total = page =>
   page.getByText('Total', { exact: true }).locator('xpath=following::dd[1]');
 
+/**
+ * Each pale tag and notice on the page once it is dark: its words, how light
+ * its background is, and how its text reads on it.
+ */
+const paleOnDark = async page => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  return page.evaluate(() => {
+    const light = color => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)
+        .map(value => value / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [
+      ...document.querySelectorAll(':is(.tag, .notification).is-light'),
+    ].map(node => {
+      const { color, backgroundColor } = getComputedStyle(node);
+      const [low, high] = [light(color), light(backgroundColor)].sort(
+        (a, b) => a - b
+      );
+      return {
+        text: node.textContent.trim().slice(0, 30),
+        ground: light(backgroundColor),
+        contrast: (high + 0.05) / (low + 0.05),
+      };
+    });
+  });
+};
+/** Whether they include `words`, and are all dark and read there. */
+const allDark = (found, words) =>
+  found.some(({ text }) => text.includes(words)) &&
+  found.every(({ ground, contrast }) => ground < 0.12 && contrast >= 4.5);
+
 const SCENARIOS = {
+  async 'its-notices-are-dark-on-a-dark-page'({ page, expect }) {
+    await amount(page).fill('13');
+    await page.getByRole('button', { name: 'Buy 13 BMTH' }).click();
+    await page.getByRole('alert').first().waitFor();
+    const failed = await paleOnDark(page);
+    expect(
+      'an order turned down is dark, and reads',
+      failed.length === 1 && allDark(failed, ''),
+      failed
+    );
+    await amount(page).fill('10');
+    await page.getByRole('button', { name: 'Buy 10 BMTH' }).click();
+    await page.getByText('Bought 10 BMTH').waitFor();
+    const placed = await paleOnDark(page);
+    expect('so is one placed', allDark(placed, 'Bought 10 BMTH'), placed);
+  },
+
   // The amount is the caller's: what it types reaches the sums and the
   // button's words.
   async 'the-amount-drives-the-sums'({ page, expect }) {
