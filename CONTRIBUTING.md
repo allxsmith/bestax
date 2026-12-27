@@ -705,14 +705,17 @@ git rebase --exec 'git commit --amend --no-edit -S' "$(git merge-base HEAD FETCH
 git diff ORIG_HEAD
 ```
 
-If you've merged `main` into your branch, the rebase leaves out the merge commits and may ask you to
-resolve their conflicts again. The last command should print nothing. If it prints a change, your
-files are no longer what they were, so undo the rebase with `git reset --hard ORIG_HEAD` and ask us.
+If you've merged `main` into your branch, the rebase leaves out the merge commits and may stop and ask
+you to resolve their conflicts again. `git rebase --abort` puts everything back if you'd rather not.
 
-Then update your pull request:
+Once the rebase has finished, the last command should print nothing. If it prints a change, your files
+are no longer what they were, so undo the rebase with `git reset --hard ORIG_HEAD` and ask us.
+
+Then update your pull request. Here `origin` is your fork and `my-branch` is the pull request's branch,
+so change either one if yours has another name:
 
 ```bash
-git push --force-with-lease origin HEAD
+git push --force-with-lease origin HEAD:my-branch
 ```
 
 If you get stuck, ask in your pull request and we'll help.
