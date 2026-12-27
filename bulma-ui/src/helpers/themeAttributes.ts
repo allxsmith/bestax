@@ -40,8 +40,10 @@ interface SchemeAttribute {
 const schemeAttributes = new Map<string, SchemeAttribute>();
 
 /**
- * The attributes a visitor's color mode has a say in. Empty on a page that
- * doesn't use `useColorMode`, where Theme alone decides.
+ * The attributes a visitor's color mode has a say in. Empty until something
+ * on the page uses `useColorMode`, and while it is, Theme alone decides. A
+ * name stays once it's in: a choice outlives the control that made it, so a
+ * later route with a system Theme and no control still shows it.
  */
 const colorModeNames = new Set<string>();
 

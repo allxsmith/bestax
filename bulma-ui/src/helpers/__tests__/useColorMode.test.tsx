@@ -1,7 +1,6 @@
 import { StrictMode, type ReactNode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { hydrateRoot, type Root } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
 import type { MockInstance } from 'vitest';
 import { ConfigProvider } from '../Config';
 import { resetDevWarnings } from '../devWarnings';
@@ -702,12 +701,20 @@ describe('useColorMode after a server render', () => {
     host?.remove();
   });
 
-  /** Hydrates server markup, which always says system and light. */
-  const hydrate = (element: ReactNode) => {
+  /**
+   * Puts a server's markup on the page. It's written out, since a render
+   * here would have a window, which a server doesn't. Hydrating it fails if
+   * it isn't what the component renders first, and ColorMode.ssr.test.tsx
+   * holds the server to the same words with no window.
+   */
+  const serve = (markup: string) => {
     host = document.createElement('div');
-    host.innerHTML = renderToString(element);
-    expect(host.querySelector('p')?.textContent).toBe('system light');
+    host.innerHTML = markup;
     document.body.append(host);
+  };
+
+  const hydrate = (element: ReactNode, markup: string) => {
+    serve(markup);
     act(() => {
       app = hydrateRoot(host!, element, {
         onRecoverableError: error => {
@@ -723,7 +730,12 @@ describe('useColorMode after a server render', () => {
       os.dark = true;
       localStorage.setItem(storageKey, mode);
       new Function(getColorModeScript({ storageKey }))();
-      hydrate(<Probe />);
+      hydrate(
+        <Probe />,
+        '<div data-testid="probe"><p>system light</p>' +
+          '<button>light</button><button>dark</button>' +
+          '<button>system</button></div>'
+      );
       expect(shown()).toBe(
         mode === 'system' ? 'system dark' : `${mode} ${mode}`
       );
@@ -743,9 +755,7 @@ describe('useColorMode after a server render', () => {
         </Theme>
       );
     };
-    host = document.createElement('div');
-    host.innerHTML = renderToString(<App />);
-    document.body.append(host);
+    serve('<p>system light</p>');
     // Outside `act`, which would run the passive effects too. The Theme takes
     // the attribute off as it hydrates, and the observer reports that in a
     // microtask right after the commit, before anything can be painted.
@@ -776,7 +786,7 @@ describe('useColorMode after a server render', () => {
         </Theme>
       );
     };
-    hydrate(<App />);
+    hydrate(<App />, '<div data-testid="probe"><p>system light</p></div>');
     expect(shown()).toBe('dark dark');
     expect(root).toHaveAttribute('data-theme', 'dark');
   });
