@@ -69,7 +69,7 @@ Add the `isLight` prop to render the light variant of the chosen color — a sof
 
 ### Soft Tag
 
-A light tag stays pale on a dark page. Use `isSoft` instead for a tint that follows the color scheme: it looks as `isLight` does on a light page, and turns to a dark tint of the same color with light text on a dark one. It works with every `color`, and with none. Switch this site's color mode to see the two differ.
+A light tag stays pale on a dark page. Use `isSoft` instead for a tint that follows the color scheme: it looks as `isLight` does on a light page, and turns to a dark tint of the same color with light text on a dark one. It works with every `color`, and with none. The example below is on a dark surface, where the two differ.
 
 ```tsx live
 <Tags>
