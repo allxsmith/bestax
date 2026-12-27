@@ -211,7 +211,7 @@ Each input has the segmented entry `DateTimeInput` has. With `openOnFocus={false
 
 ### Mobile Native
 
-With `mobileNative` (`'auto'` by default) a touch device with a small screen gets two native `<input type="datetime-local">`s. The end input's `min` follows the start, and a change is held to the same rules as typing. Pass `true` to force them, or `false` to keep the calendar. What a phone's own picker does with `min`, `max`, the steps and seconds is covered on [`DateTimeInput`'s page](./datetimeinput.md#mobile-native).
+With `mobileNative` (`'auto'` by default) a touch device with a small screen gets two native `<input type="datetime-local">`s. The end input's `min` follows the start, and a change is held to the same rules as typing. The inputs show no more than the picker does, so under a `min` with seconds, such as `new Date()`, picking the minute it's in gives `min` itself. Pass `true` to force them, or `false` to keep the calendar. What a phone's own picker does with `min`, `max`, the steps and seconds is covered on [`DateTimeInput`'s page](./datetimeinput.md#mobile-native).
 
 ```tsx live
 <DateTimeRangeInput label="Stay" mobileNative />

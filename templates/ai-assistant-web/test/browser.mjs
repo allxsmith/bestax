@@ -302,7 +302,9 @@ const SCENARIOS = {
         await page.locator('.app-frame-burger').click();
       await pinned.click();
       await panelFits(page, expect, `the pinned chats, ${size.width}`);
-      await page.keyboard.press('Tab');
+      // Safari's Tab passes over links, and Option and Tab stop at them.
+      const isSafari = browser.browserType().name() === 'webkit';
+      await page.keyboard.press(isSafari ? 'Alt+Tab' : 'Tab');
       const focused = await page.evaluate(
         () => document.activeElement.textContent
       );
@@ -664,120 +666,139 @@ const SCENARIOS = {
   },
 
   // A press that takes away the button it was on leaves focus somewhere
-  // near, rather than at the top of the page.
-  async 'focus-keeps-its-place'({ browser, app, expect }) {
-    const page = await signedIn(browser, app, SIZES[0]);
-    const lands = (step, wanted) =>
-      page
-        .waitForFunction(
-          selector => document.activeElement?.matches(selector),
-          wanted,
-          { timeout: 4000 }
-        )
-        .then(
-          () => expect(step, true),
-          async () =>
-            expect(
-              step,
-              false,
-              await page.evaluate(() =>
-                document.activeElement.outerHTML.slice(0, 120)
-              )
+  // near, rather than at the top of the page. Safari gives a clicked button
+  // no focus at all, so each engine is tried.
+  async 'focus-keeps-its-place'({ playwright, app, expect: say }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      const expect = (step, ...rest) => say(`${step}, ${type}`, ...rest);
+      try {
+        const page = await signedIn(browser, app, SIZES[0]);
+        const lands = (step, wanted) =>
+          page
+            .waitForFunction(
+              selector => document.activeElement?.matches(selector),
+              wanted,
+              { timeout: 4000 }
             )
-        );
-    await page.goto(`${app}/app/chats`);
-    await press(page, /^Options for /)
-      .last()
-      .click();
-    await page.locator(PANEL).getByRole('button', { name: 'Archive' }).click();
-    await lands('archiving a chat moves to one near it', '[id^="chat-"]');
-    await press(page, /^Options for /)
-      .last()
-      .click();
-    await page.locator(PANEL).getByRole('button', { name: 'Delete' }).click();
-    await page
-      .getByRole('alertdialog')
-      .or(page.getByRole('dialog'))
-      .getByRole('button', { name: 'Delete' })
-      .click();
-    await lands('deleting a chat moves to one near it', '[id^="chat-"]');
+            .then(
+              () => expect(step, true),
+              async () =>
+                expect(
+                  step,
+                  false,
+                  await page.evaluate(() =>
+                    document.activeElement.outerHTML.slice(0, 120)
+                  )
+                )
+            );
+        await page.goto(`${app}/app/chats`);
+        await press(page, /^Options for /)
+          .last()
+          .click();
+        await page
+          .locator(PANEL)
+          .getByRole('button', { name: 'Archive' })
+          .click();
+        await lands('archiving a chat moves to one near it', '[id^="chat-"]');
+        await press(page, /^Options for /)
+          .last()
+          .click();
+        await page
+          .locator(PANEL)
+          .getByRole('button', { name: 'Delete' })
+          .click();
+        await page
+          .getByRole('alertdialog')
+          .or(page.getByRole('dialog'))
+          .getByRole('button', { name: 'Delete' })
+          .click();
+        await lands('deleting a chat moves to one near it', '[id^="chat-"]');
 
-    await page.goto(`${app}/app/settings/memory`);
-    await page
-      .getByRole('button', { name: /^Edit: / })
-      .first()
-      .click();
-    await lands('editing a memory moves to its box', '#memory-edit');
-    await page.keyboard.press('Enter');
-    await lands('saving it moves back to its button', '[id^="edit-"]');
-    await page
-      .getByRole('button', { name: /^Forget: / })
-      .first()
-      .click();
-    await lands('forgetting one moves to the next', '[id^="forget-"]');
+        await page.goto(`${app}/app/settings/memory`);
+        await page
+          .getByRole('button', { name: /^Edit: / })
+          .first()
+          .click();
+        await lands('editing a memory moves to its box', '#memory-edit');
+        await page.keyboard.press('Enter');
+        await lands('saving it moves back to its button', '[id^="edit-"]');
+        await page
+          .getByRole('button', { name: /^Forget: / })
+          .first()
+          .click();
+        await lands('forgetting one moves to the next', '[id^="forget-"]');
 
-    await page.goto(`${app}/app/settings/team`);
-    await page.getByLabel('Their email').fill('someone@example.com');
-    await press(page, 'Send invitation').click();
-    await lands('sending an invitation stays in the form', '#invite-email');
-    await press(page, 'Revoke the invitation to someone@example.com').click();
-    await lands('revoking one moves to the next', '[data-revoke]');
+        await page.goto(`${app}/app/settings/team`);
+        await page.getByLabel('Their email').fill('someone@example.com');
+        await press(page, 'Send invitation').click();
+        await lands('sending an invitation stays in the form', '#invite-email');
+        await press(
+          page,
+          'Revoke the invitation to someone@example.com'
+        ).click();
+        await lands('revoking one moves to the next', '[data-revoke]');
 
-    // A new account is an owner too, so everyone else's role has a menu:
-    // enough rows for the last one's neighbor not to be the first.
-    await page.evaluate(async () => {
-      const email = 'nia@example.com';
-      const post = async (path, body) => {
-        const answer = await fetch(path, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
+        // A new account is an owner too, so everyone else's role has a menu:
+        // enough rows for the last one's neighbor not to be the first.
+        await page.evaluate(async () => {
+          const email = 'nia@example.com';
+          const post = async (path, body) => {
+            const answer = await fetch(path, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            });
+            if (!answer.ok)
+              throw new Error(`${path} answered ${answer.status}`);
+          };
+          await post('/api/sign-up', { name: 'Nia Test', email, terms: true });
+          const sent = await fetch(`/api/demo/outbox?to=${email}`);
+          const { messages } = await sent.json();
+          await post('/api/sign-up/verify', { code: messages[0].code });
+          await post('/api/sign-up/password', {
+            password: 'correct horse battery staple',
+          });
         });
-        if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
-      };
-      await post('/api/sign-up', { name: 'Nia Test', email, terms: true });
-      const sent = await fetch(`/api/demo/outbox?to=${email}`);
-      const { messages } = await sent.json();
-      await post('/api/sign-up/verify', { code: messages[0].code });
-      await post('/api/sign-up/password', {
-        password: 'correct horse battery staple',
-      });
-    });
-    await page.goto(`${app}/app/settings/team`);
-    await page.getByText('Nia Test (you)').waitFor();
-    await page
-      .getByRole('columnheader', { name: 'Name' })
-      .getByRole('button')
-      .click();
-    const roles = page.locator('[data-role-menu]');
-    const names = await roles.evaluateAll(all =>
-      all.map(each => each.getAttribute('aria-label'))
-    );
-    expect('three people have a role menu', names.length === 3, names);
-    await roles.last().click();
-    await page
-      .locator(PANEL)
-      .getByRole('button', { name: 'Remove from the team' })
-      .click();
-    await page
-      .getByRole('alertdialog')
-      .or(page.getByRole('dialog'))
-      .getByRole('button', { name: 'Remove' })
-      .click();
-    await lands(
-      'removing the last person moves to the one before',
-      `[aria-label="${names.at(-2)}"]`
-    );
+        await page.goto(`${app}/app/settings/team`);
+        await page.getByText('Nia Test (you)').waitFor();
+        await page
+          .getByRole('columnheader', { name: 'Name' })
+          .getByRole('button')
+          .click();
+        const roles = page.locator('[data-role-menu]');
+        const names = await roles.evaluateAll(all =>
+          all.map(each => each.getAttribute('aria-label'))
+        );
+        expect('three people have a role menu', names.length === 3, names);
+        await roles.last().click();
+        await page
+          .locator(PANEL)
+          .getByRole('button', { name: 'Remove from the team' })
+          .click();
+        await page
+          .getByRole('alertdialog')
+          .or(page.getByRole('dialog'))
+          .getByRole('button', { name: 'Remove' })
+          .click();
+        await lands(
+          'removing the last person moves to the one before',
+          `[aria-label="${names.at(-2)}"]`
+        );
 
-    await page.goto(`${app}/app/chats/slides`);
-    await press(page, 'Switch to Current').click();
-    await lands('switching models moves to the composer', 'textarea');
-    await press(page, 'Chat options').click();
-    await press(page, 'Delete this chat').click();
-    await press(page, 'Yes, delete it').click();
-    await page.waitForURL(`${app}/app`);
-    await lands('deleting the open chat moves to the page', 'main');
-    await page.close();
+        await page.goto(`${app}/app/chats/slides`);
+        await press(page, 'Switch to Current').click();
+        await lands('switching models moves to the composer', 'textarea');
+        await press(page, 'Chat options').click();
+        await press(page, 'Delete this chat').click();
+        await press(page, 'Yes, delete it').click();
+        await page.waitForURL(`${app}/app`);
+        await lands('deleting the open chat moves to the page', 'main');
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
   },
 
   // The public pages: a search that covers what an article says, a question

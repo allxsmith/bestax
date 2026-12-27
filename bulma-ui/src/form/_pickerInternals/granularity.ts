@@ -36,7 +36,16 @@ export const SKIPPED_SEGMENTS: Record<
   readonly SegmentKind[] | undefined
 > = {
   day: undefined,
-  week: ['year', 'month', 'quarter', 'day'],
+  week: [
+    'year',
+    'month',
+    'quarter',
+    'day',
+    'hours',
+    'minutes',
+    'seconds',
+    'ampm',
+  ],
   month: ['day'],
   quarter: ['month', 'day'],
   year: ['month', 'quarter', 'day'],

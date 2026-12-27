@@ -264,7 +264,7 @@ describe('the WebKit it hands a test', () => {
     const off = fake(({ x, y }) => ({ x: x - 1200, y: y + 1085 }));
     await expect(
       withCheckedWebkit(off.playwright).webkit.launch()
-    ).rejects.toThrow(/landed at -1000,1235.*lock screen/);
+    ).rejects.toThrow(/landed at -1000,1235.*screen is locked.*display is off/);
     expect(off.state.closed).toBe(1);
 
     const lost = fake(() => null);

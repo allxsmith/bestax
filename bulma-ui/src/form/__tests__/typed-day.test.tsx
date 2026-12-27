@@ -127,7 +127,7 @@ describe.each([
     expect(field().value.slice(0, 10)).toBe('02/29/2000');
   });
 
-  it('forgets the typed day when another is typed and refused', () => {
+  it('takes a day February refuses in the month typed next, not an older day', () => {
     const { last, shown } = setup('DD/MM/YYYY', {
       min: new Date(2026, 1, 10),
     });
@@ -139,7 +139,7 @@ describe.each([
     digits('5');
     expect(shown()).toBe('28/02/2026');
     digits('04');
-    expect(last()).toEqual([2026, 4, 28]);
+    expect(last()).toEqual([2026, 4, 5]);
   });
 
   it('forgets the typed day on an arrow step', () => {

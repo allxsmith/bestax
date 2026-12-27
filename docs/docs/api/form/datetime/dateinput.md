@@ -553,7 +553,7 @@ function example() {
 
 Type digits to overwrite the active segment. Auto-advance honors each segment's range: the month advances after a first digit ≥ 2 (no month 20+) but waits after `1` (for 10/11/12); the day advances after ≥ 4 but waits after `3` (for 30/31); the year buffers all four digits. Two-digit values clamp (month → 12, day → the month's length). A month or year typed after the day clamps the day you typed again, so `02292000` in `MM/DD/YYYY` ends on February 29 even though the current year may not have one.
 
-Each key commits, so `onChange` can fire several times while a date is typed, with a year that isn't finished yet. An empty field starts from today, and the parts nobody typed stay today's: `0517` typed into `MM/DD/YYYY` and left is May 17 of this year. Check the date when the form is submitted rather than on each change.
+Each key commits, so `onChange` can fire several times while a date is typed, with a year that isn't finished yet. A part that `min`, `max` or a blocked date doesn't allow yet waits for the parts after it, and a whole entry that isn't allowed puts back the value from before it. An empty field starts from today, and the parts nobody typed stay today's: `0517` typed into `MM/DD/YYYY` and left is May 17 of this year. Check the date when the form is submitted rather than on each change.
 
 ```tsx live
 function example() {

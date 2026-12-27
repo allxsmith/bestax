@@ -33,6 +33,7 @@ import {
   Strong,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { focusIfLost } from '../blocks/lost-focus';
 import { SkimLake } from '../scenes/skim-lake';
 import { mailApi } from '../api';
 import { BOXES, inBox, labelBox, type Box } from '../boxes';
@@ -314,14 +315,10 @@ function Shown({ box, id }: { box: Box; id?: string }) {
   // Its buttons went with it, so focus lands on the list.
   const wasPickingRef = useRef(false);
   useEffect(() => {
-    if (
-      wasPickingRef.current &&
-      !isPicking &&
-      document.activeElement === document.body
-    )
-      document
-        .querySelector<HTMLElement>('.mail-link, .list-head button')
-        ?.focus();
+    if (wasPickingRef.current && !isPicking)
+      focusIfLost(
+        document.querySelector<HTMLElement>('.mail-link, .list-head button')
+      );
     wasPickingRef.current = isPicking;
   }, [isPicking]);
   // Where J and K are while picking, as long as that one is in the list.
