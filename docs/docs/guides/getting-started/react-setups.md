@@ -874,7 +874,8 @@ import '@allxsmith/bestax-bulma/bestax.css';
 **Server Components.** Every bestax-bulma component is marked as client code (`'use client'`), so
 a Server Component, the App Router's default, can import and render them directly. They render on
 the server and hydrate on the client, like any client component. The helpers that don't use React,
-such as `classNames`, run on the server as plain functions. `ConfigProvider` can wrap the whole app
+such as `classNames` and
+[`getColorModeScript`](../../api/helpers/getcolormodescript.md#nextjs), run on the server as plain functions. `ConfigProvider` can wrap the whole app
 from the root layout, and a class prefix or icon library set there reaches every page.
 
 Worth knowing:

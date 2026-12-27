@@ -49,6 +49,8 @@ const NAMED_INDIVIDUALLY = [
   'CarouselItem',
   'Center',
   'CodeBlock',
+  'ColorModeSwitch',
+  'ColorModeToggle',
   'ColorSwatch',
   'Command',
   'Command.Dialog',

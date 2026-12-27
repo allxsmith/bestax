@@ -161,6 +161,8 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_colorinput.scss' },
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
   ],
+  ColorModeSwitch: [],
+  ColorModeToggle: [],
   ColorPicker: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_colorpicker.scss' },
   ],
@@ -527,6 +529,8 @@ export const SCSS_SOURCES = {
 export const RENDERS_ELEMENT_OF = {
   Calendar: 'DateInput', // each month on show is the pickers' `.dateinput`
   CheckboxCard: 'Card', // its label is a `.card.checkbox-card`
+  ColorModeSwitch: 'Button', // its segments are `.button`s, through SegmentedControl
+  ColorModeToggle: 'Button', // renders a `.button` through IconButton
   CopyButton: 'Button', // renders a `.button` through Button, or IconButton's
   Dropzone: 'File', // its zone is a `.file.is-boxed.is-fullwidth`
   FloatButton: 'Button', // renders `.button.float-button` through IconButton
