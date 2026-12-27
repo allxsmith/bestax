@@ -292,8 +292,8 @@ Centered; a collection of items → Card grid. For mixed requests, pick the domi
   does nothing (no error, silent failure). For a `fixed="top"` `Navbar`, add the
   `has-navbar-fixed-top` class to `<html>` so content is not hidden behind it — the library
   does not do this automatically, and an inline padding offset is not a substitute.
-- A page with a `Navbar` starts with `<SkipLink />`, before the `Navbar`, and its main content takes
-  `id="main-content"` and `tabIndex={-1}`: `<main id="main-content" tabIndex={-1}>`. Don't write
+- A page with a `Navbar` and no `AppFrame` starts with `<SkipLink />`, before the `Navbar`, and its
+  content sits in the element it points at, `<main id="main-content" tabIndex={-1}>`. Don't write
   one from a `Link` and CSS. `AppFrame` renders its own, so a page in one takes neither. Under a
   hash router, add
   `onClick={event => { event.preventDefault(); mainRef.current?.focus(); }}`.
@@ -429,6 +429,8 @@ bestax's too, but only while the starter's `App` imports it.
       `has-navbar-fixed-top`, and never inside a `<main>`.
 - [ ] Elsewhere, wire `active` state to **both** `Navbar.Burger` and `Navbar.Menu` (they are
       controlled), and for a fixed navbar add `has-navbar-fixed-top` to `<html>`.
+- [ ] A page with a `Navbar` and no `AppFrame` starts with `<SkipLink />`, and its content sits in
+      `<main id="main-content" tabIndex={-1}>`.
 - [ ] Do not use `Tile` — it is not shipped.
 - [ ] Action feedback goes through `Toast`, a confirmation through `Dialog`, a text-styled
       action through `LinkButton` — not `Notification`, `Modal` or a bare `<a>`.
