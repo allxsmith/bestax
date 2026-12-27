@@ -103,6 +103,26 @@ A row of buttons where only one can be on, for switching a view or picking a set
 
 ---
 
+### ColorModeToggle
+
+One icon button that switches the page between light and dark, and remembers the choice. It changes the whole page, so there's no live example here. [Try it in Storybook](https://bestax.io/storybook/?path=/story/components-colormodetoggle--default), or [view full documentation.](../../api/components/colormodetoggle.md)
+
+```tsx
+<ColorModeToggle />
+```
+
+---
+
+### ColorModeSwitch
+
+Light, dark and system as three segments, for a footer or a settings page, with System following the OS. It changes the whole page, so there's no live example here. [Try it in Storybook](https://bestax.io/storybook/?path=/story/components-colormodeswitch--default), or [view full documentation.](../../api/components/colormodeswitch.md)
+
+```tsx
+<ColorModeSwitch />
+```
+
+---
+
 ### Steps
 
 Multi-step progress indicator for wizard flows. Supports horizontal and vertical layouts with customizable markers. [View full documentation.](../../api/components/steps.md)
@@ -189,6 +209,8 @@ A long page's sections as links in Bulma's menu look, marking the one being read
     { id: 'navbar', label: 'Navbar' },
     { id: 'tabs', label: 'Tabs' },
     { id: 'segmentedcontrol', label: 'SegmentedControl' },
+    { id: 'colormodetoggle', label: 'ColorModeToggle' },
+    { id: 'colormodeswitch', label: 'ColorModeSwitch' },
     { id: 'steps', label: 'Steps' },
     { id: 'timeline', label: 'Timeline' },
     { id: 'scrollarea', label: 'ScrollArea' },

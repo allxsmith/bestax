@@ -1678,20 +1678,22 @@ window's right edge reads the `-right` one on a right-to-left page too. Neither 
 lock is on, or where the scrollbar takes no room, so the fallback applies. The lock writes them and
 removes them when the last overlay closes, so don't set them in a theme.
 
-## Dark mode (`Theme colorMode`)
+## Dark mode
 
-Drive the light/dark scheme with the `Theme` component's **`colorMode`** prop —
-`'light' | 'dark' | 'system'`:
+A visitor's own choice is `ColorModeToggle`, `ColorModeSwitch` or `useColorMode`, which save it and
+write the attributes below themselves, with no `Theme`. A scheme the app picks is the `Theme`
+component's **`colorMode`** prop, `'light' | 'dark' | 'system'`:
 
 ```tsx
-<Theme isRoot colorMode={mode}>
-  <App />
+<Theme colorMode="dark">
+  <ShowroomPage />
 </Theme>
 ```
 
 `colorMode` writes Bulma's **`data-theme`** attribute on `<html>`, so it is always **global** (even
 on a scoped `Theme`). `'system'` removes the attribute, so Bulma falls back to the OS
-`@media (prefers-color-scheme: dark)`. Omitting `colorMode` leaves the current setting untouched.
+`@media (prefers-color-scheme: dark)`. Once a color mode control or `useColorMode` has run on the
+page, `'system'` lets the visitor's choice show instead, or a scheme `<html>` pins. Omitting `colorMode` leaves the current setting untouched.
 
 Under the hood this is Bulma 1.x's own mechanism — `[data-theme="dark"]` / `.theme-dark` selectors
 (plus the `prefers-color-scheme` media query). Setting the attribute by hand still works
@@ -1720,23 +1722,19 @@ flips. So the scheme for that frame comes from `index.html`:
 
 - **A scheme that never changes** goes on the `<html>` itself,
   `<html lang="en" data-theme="light">`, and needs no `colorMode`.
-- **A scheme the visitor picks** is written by an inline script in `<head>`, from the saved
-  choice or else the OS preference, before anything renders. `examples/dark-mode.tsx` has the
-  script and the app's side: the app starts from the attribute the script wrote, passes its
-  state to `Theme colorMode` for the toggle, and saves each choice in `localStorage` under the
-  key the script reads. Keep it a plain inline script: one with `type="module"`, like the app's
-  own, waits until the whole page is parsed, which can be after the first paint.
+- **A scheme the visitor picks** is written by the script `getColorModeScript()` returns, in a plain
+  inline `<script>` in `<head>`: one with `type="module"`, like the app's own, waits until the whole
+  page is parsed, which can be after the first paint. It reads the choice that `useColorMode` and its
+  controls saved. Pass it their `storageKey` if it isn't `theme`, and the app's `classPrefix` if there
+  is one. `examples/dark-mode.tsx` has the Vite and Next.js ways to put it there. A strict
+  Content-Security-Policy needs a nonce or a hash for it.
 
-A prefixed flavor reads `data-bestax-theme`, so with one, `index.html` and the script write that
+A prefixed flavor reads `data-bestax-theme`, so with one, a scheme pinned in `index.html` sets that
 attribute as well.
 
-Because the script always writes an attribute, custom dark-mode CSS keyed on `[data-theme='dark']`
-reaches every visitor. To offer the OS preference as a third choice, both sides change. The script
-writes no attribute for a saved `'system'`. The app adds `'system'` to its `ColorMode` and to what
-it reads back from storage, so it passes `colorMode="system"`, which keeps the attribute off, and
-its toggle becomes a choice of three, such as a `SegmentedControl`. With no attribute, Bulma's
-`prefers-color-scheme` rules apply from the first frame and follow the OS when it changes, and
-custom tokens then need both dark-mode paths (below).
+A saved `system` removes the attribute, and Bulma's `prefers-color-scheme` rules apply. With no
+saved choice, the page keeps what `<html>` has: a scheme pinned there, or with none, those same
+rules. So custom tokens need both dark-mode paths (below).
 
 ### The single-mode contrast trap
 

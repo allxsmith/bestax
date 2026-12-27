@@ -38,6 +38,8 @@ const categories = [
     items: [
       { name: 'Breadcrumb', link: '/docs/api/components/breadcrumb' },
       { name: 'Card', link: '/docs/api/components/card' },
+      { name: 'ColorModeSwitch', link: '/docs/api/components/colormodeswitch' },
+      { name: 'ColorModeToggle', link: '/docs/api/components/colormodetoggle' },
       { name: 'Dropdown', link: '/docs/api/components/dropdown' },
       { name: 'Menu', link: '/docs/api/components/menu' },
       { name: 'Message', link: '/docs/api/components/message' },
