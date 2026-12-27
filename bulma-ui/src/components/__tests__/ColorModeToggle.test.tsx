@@ -123,6 +123,16 @@ describe('ColorModeToggle', () => {
     expect(root).not.toHaveAttribute('data-theme');
   });
 
+  it('switches nothing while loading, and runs no onClick', () => {
+    const onClick = vi.fn();
+    render(<ColorModeToggle isLoading onClick={onClick} />);
+    fireEvent.click(button());
+    expect(onClick).not.toHaveBeenCalled();
+    expect(root).not.toHaveAttribute('data-theme');
+    expect(button()).toHaveAttribute('aria-busy', 'true');
+    expect(button()).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('saves under the storageKey, and moves a switch that shares it', () => {
     render(
       <>

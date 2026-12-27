@@ -61,6 +61,20 @@ export interface ColorModeToggleProps
    * SVG and need no icon font.
    */
   icons?: ColorModeToggleIcons;
+  /**
+   * Displays a loading spinner in place of the glyph and holds the button
+   * still, so a press changes nothing and `onClick` doesn't run, until it's
+   * cleared. The button stays focusable, with `aria-busy` and `aria-disabled`
+   * to say it won't respond.
+   */
+  isLoading?: boolean;
+  /**
+   * Draws Bulma's static look and stops the pointer. It's still a tab stop
+   * that Enter and Space press, so use `isDisabled` to stop the switch.
+   */
+  isStatic?: boolean;
+  /** Disables the button, with the `disabled` attribute. */
+  isDisabled?: boolean;
 }
 
 /**
