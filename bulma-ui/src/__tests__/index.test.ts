@@ -210,6 +210,7 @@ const PUBLIC_EXPORTS = [
   'Portal',
   'Pre',
   'Progress',
+  'QRCode',
   'Radio',
   'RadioCard',
   'Radios',
