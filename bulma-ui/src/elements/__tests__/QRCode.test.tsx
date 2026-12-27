@@ -113,10 +113,13 @@ describe('QRCode', () => {
       expectSize(33 * 5);
       rerender(<QRCode label="Code" value={LINK} size={200} />);
       expectSize(33 * 6);
-      // Never less than one, whatever it's given.
-      for (const size of [10, 0, -5, NaN]) {
-        rerender(<QRCode label="Code" value={LINK} size={size} />);
-        expectSize(33);
+      // Never less than one.
+      rerender(<QRCode label="Code" value={LINK} size={10} />);
+      expectSize(33);
+      // And the default for what isn't a size.
+      for (const size of [0, -5, NaN, 'small']) {
+        rerender(<QRCode {...untyped({ label: 'Code', value: LINK, size })} />);
+        expectSize(33 * 5);
       }
     });
 
@@ -278,6 +281,8 @@ describe('QRCode', () => {
             viewBox: '0 0 1 1',
             shapeRendering: 'auto',
             fill: 'white',
+            stroke: 'black',
+            strokeWidth: 1,
           })}
         />
       );
@@ -286,6 +291,9 @@ describe('QRCode', () => {
       expect(svg).toHaveAttribute('height', '165');
       expect(svg).toHaveAttribute('shape-rendering', 'crispEdges');
       expect(scan(svg)).toBe(LINK);
+      for (const shape of svg.children) {
+        expect(shape).toHaveAttribute('stroke', 'none');
+      }
     });
 
     it('prefixes its helper classes with classPrefix', () => {

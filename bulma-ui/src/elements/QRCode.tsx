@@ -29,6 +29,8 @@ export interface QRCodeOwnProps extends Omit<
   value: string;
   /**
    * How wide and tall to draw it in pixels, with the white margin included.
+   * It stands in for the `width` and `height` of an `<svg>`, which this
+   * doesn't take.
    * Each module, one of the code's small squares, gets the nearest whole
    * number of pixels, so the code comes out near `size` rather than exactly
    * at it: a few pixels off for a short link, and up to a third larger or
@@ -157,7 +159,8 @@ export const QRCode = forwardRef<SVGSVGElement, QRCodeProps>(
     const unnamed = !String(name || rest['aria-labelledby'] || '').trim();
     const tooLong = text !== '' && !code;
     const modules = code?.modules ?? 1;
-    const scale = Math.max(1, Math.round(size / modules) || 1);
+    // What isn't a size gets the default.
+    const scale = Math.max(1, Math.round((size > 0 ? size : 168) / modules));
     const tooSmall = code !== null && scale === 1;
     useEffect(() => {
       if (unnamed) {
@@ -207,8 +210,10 @@ export const QRCode = forwardRef<SVGSVGElement, QRCodeProps>(
         style={{ boxSizing: 'content-box', ...rest.style }}
         shapeRendering="crispEdges"
       >
-        <rect width={modules} height={modules} fill="white" />
-        <path d={code.path} fill="black" />
+        {/* A stroke, passed in or from the page's CSS for its icons, would
+            thicken the dark modules over the light ones. */}
+        <rect width={modules} height={modules} fill="white" stroke="none" />
+        <path d={code.path} fill="black" stroke="none" />
       </svg>
     );
   }
