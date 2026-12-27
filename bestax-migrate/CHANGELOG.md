@@ -1,3 +1,12 @@
+## [2.41.13](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.12...bestax-migrate@2.41.13) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** name the color mode controls among the components that forward a ref ([32067ca](https://github.com/allxsmith/bestax/commit/32067cae21c3f065d95cd3dcf6bea51baa4f3cc0))
+* **bestax-migrate:** point a page's dark mode script at the color mode controls ([429c55a](https://github.com/allxsmith/bestax/commit/429c55a4bb725ff7d3603012b351384455355110))
+* **bestax-migrate:** replace a page's theme class when it gets a switch ([c64f183](https://github.com/allxsmith/bestax/commit/c64f183e535f3b9f7d60bd00981f4b461620b372))
+
 ## [2.41.12](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.11...bestax-migrate@2.41.12) (2026-12-24)
 
 

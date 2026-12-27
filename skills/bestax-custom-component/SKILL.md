@@ -112,6 +112,10 @@ where it's also `Buttons.CopyButton`. `showLabel={false}` makes it an icon-only 
 are DOM events), and an `onClick` that calls `preventDefault()` stops the copy. For a trigger of your
 own, use `useClipboard`.
 
+A light and dark mode control is `ColorModeToggle` (one button) or `ColorModeSwitch` (light, dark and
+system), and one of your own reads `useColorMode`: don't write the storage, the OS listener or the
+`data-theme` attribute by hand. The `bestax-theming` skill has the `<head>` script for the first paint.
+
 A button that turns something on or off and stays that way (Bold, Mute, Show archived) is
 `ToggleButton`: use it rather than `Button isActive`, which only draws a shade and sets no
 `aria-pressed`. It's always `type="button"`, holds its own state (`defaultPressed`) or takes

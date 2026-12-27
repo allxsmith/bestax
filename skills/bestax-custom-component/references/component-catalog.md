@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-211 documented components. Generated from the API docs — every exported
+215 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -100,6 +100,8 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [CodeBlock](https://bestax.io/docs/api/components/codeblock) — The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color.
 - [Collapse](https://bestax.io/docs/api/components/collapse) — The `Collapse` component provides an expandable/collapsible content panel.
 - [Collapses](https://bestax.io/docs/api/components/collapses) — The `Collapses` component groups `Collapse` items into an accordion that keeps one item open at a time, or any number with `multiple`.
+- [ColorModeSwitch](https://bestax.io/docs/api/components/colormodeswitch) — The `ColorModeSwitch` component renders the light, dark and system choices as three segments, and remembers the one a visitor picks.
+- [ColorModeToggle](https://bestax.io/docs/api/components/colormodetoggle) — The `ColorModeToggle` component renders one icon button that switches the page between light and dark, and remembers the choice.
 - [Command](https://bestax.io/docs/api/components/command) — The `Command` component is a search field over a list of things to do, which narrows as you type and runs the top match on Enter: inline by default…
 - [ContextMenu](https://bestax.io/docs/api/components/contextmenu) — The `ContextMenu` component opens a menu of actions where you right-click an element, such as a table row or a card, or long press it on a touch screen.
 - [DataTable](https://bestax.io/docs/api/components/datatable) — The `DataTable` component is a table of records that people can sort, search, page through and select rows from, rendered with bestax's own `Table` parts…
@@ -281,8 +283,10 @@ From `@allxsmith/bestax-forms`, a package of its own: install it with `npm insta
 - [classNames](https://bestax.io/docs/api/helpers/classnames) — `classNames` is a utility function for conditionally joining class names together.
 - [filesFromTransfer](https://bestax.io/docs/api/helpers/filesfromtransfer) — `filesFromTransfer` reads the files a drop or a paste brings, in order, and marks each one that's really a folder, the way `Dropzone` reads them.
 - [focusControl](https://bestax.io/docs/api/helpers/focuscontrol) — `focusControl` moves focus to a form control through its ref, whatever element the ref holds, such as the first field with an error after a failed submit.
+- [getColorModeScript](https://bestax.io/docs/api/helpers/getcolormodescript) — `getColorModeScript` returns the script that puts a visitor's saved light, dark or system choice on the page before the first paint…
 - [useBulmaClasses](https://bestax.io/docs/api/helpers/usebulmaclasses) — `useBulmaClasses` is a custom React hook that generates Bulma helper class strings from a set of props.
 - [useClipboard](https://bestax.io/docs/api/helpers/useclipboard) — `useClipboard` copies text to the clipboard through the Clipboard API, falling back to the copy command where that's missing or refused…
+- [useColorMode](https://bestax.io/docs/api/helpers/usecolormode) — `useColorMode` keeps the visitor's light, dark or system choice between visits, and gives the scheme on screen and the function that changes it.
 - [useControlled](https://bestax.io/docs/api/helpers/usecontrolled) — `useControlled` holds a component's state when the caller doesn't: the `value` / `defaultValue` pair of its props, or `open` / `defaultOpen`…
 - [useFieldsetDisabled](https://bestax.io/docs/api/helpers/usefieldsetdisabled) — `useFieldsetDisabled` works out a control's `disabled`: its own `disabled` prop when the caller set one, otherwise whether a disabled `Fieldset` holds it.
 - [useFileSizeFormat](https://bestax.io/docs/api/helpers/usefilesizeformat) — `useFileSizeFormat` returns a function that writes a file size for display, the way `Dropzone` writes one: in decimal units, to one decimal place ("1.2 MB"…

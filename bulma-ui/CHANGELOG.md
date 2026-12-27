@@ -1,3 +1,19 @@
+# [5.99.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.13...@allxsmith/bestax-bulma@5.99.0) (2026-12-27)
+
+
+### Features
+
+* **bulma-ui:** add ColorModeToggle, ColorModeSwitch and useColorMode ([c096de4](https://github.com/allxsmith/bestax/commit/c096de4dd4e2ef07b8ec219a886a5a50e1cf4ade))
+
+## [5.98.13](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.12...@allxsmith/bestax-bulma@5.98.13) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep the pickers' launcher icon visible on tinted fields and on hover ([a936bf5](https://github.com/allxsmith/bestax/commit/a936bf5c44fa1907e1496ba6ae76ab386fab2dcf))
+* **bulma-ui:** let an app's CSS color the launcher icon inside an input ([8bbc653](https://github.com/allxsmith/bestax/commit/8bbc65336ff681cf93def841973b7e949aad970b))
+* **bulma-ui:** soften the date and time pickers' launcher icon ([997d730](https://github.com/allxsmith/bestax/commit/997d7306d7ef3589f691e0e52f0c6bbaa97d7aaf))
+
 ## [5.98.12](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.11...@allxsmith/bestax-bulma@5.98.12) (2026-12-26)
 
 
