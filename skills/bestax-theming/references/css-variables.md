@@ -1239,7 +1239,8 @@ button is `disabled` or `aria-disabled`, whatever `--bulma-sidebar-close-color` 
 Declared on the link, `.skip-link-anchor`. `AppFrame`'s own skip link reads
 `--bulma-app-frame-skip-link-*` instead.
 
-`--bulma-skip-link-background`, `--bulma-skip-link-color`
+`--bulma-skip-link-background`, `--bulma-skip-link-color`,
+`--bulma-skip-link-offset`, `--bulma-skip-link-padding`
 
 ### Slider
 
