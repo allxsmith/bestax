@@ -333,6 +333,12 @@ export const DEPRECATED_PROPS: Readonly<
       note: 'The prop renders nothing and will be removed in the next major version. Use `textColor` / `bgColor` instead.',
     },
   },
+  ColorModeToggle: {
+    isFullWidth: {
+      replacement: 'isFullwidth',
+      note: 'Use `isFullwidth` instead — `isFullwidth` wins if both are set.',
+    },
+  },
   Column: {
     color: {
       replacement: null,
