@@ -62,7 +62,7 @@
           "name": "size",
           "type": "number",
           "default": "168",
-          "description": "How wide and tall to draw it in pixels, with the white margin included. Each module, one of the code's small squares, gets the nearest whole number of pixels, so the code comes out near `size` rather than exactly at it: a few pixels off for a short link, and up to a third larger or smaller for a long value, which has many more modules. Give a long value more room. One with too little is drawn at a pixel a module, which few cameras can read, and warns in development. It doesn't shrink to fit a narrow container.",
+          "description": "How wide and tall to draw it in pixels, with the white margin included. It stands in for the `width` and `height` of an `<svg>`, which this doesn't take. Each module, one of the code's small squares, gets the nearest whole number of pixels, so the code comes out near `size` rather than exactly at it: a few pixels off for a short link, and up to a third larger or smaller for a long value, which has many more modules. Give a long value more room. One with too little is drawn at a pixel a module, which few cameras can read, and warns in development. It doesn't shrink to fit a narrow container.",
           "required": false,
           "inherited": false,
           "deprecated": false
