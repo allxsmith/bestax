@@ -21,6 +21,7 @@ import {
 } from '../templates/_blocks/scripted-team/src/link.ts';
 import { marrowby } from '../templates/_blocks/scripted-team/src/marrowby.ts';
 import { createTeam } from '../templates/_blocks/scripted-team/src/team.ts';
+import { timelineOf } from '../templates/_blocks/scripted-team/src/view.ts';
 
 const SECOND = 1000;
 
@@ -365,16 +366,37 @@ describe('answers', () => {
     }
   });
 
-  it('has nobody type two answers at once', () => {
-    const answers = answersTo(marrowby, [
-      post('a', 0, 'Brakes?', { channel: 'wheels' }),
-      post('b', 100, 'Biscuits?', { channel: 'tea-break' }),
+  it('has nobody type in two places at once, whenever a post comes', () => {
+    const questions = {
+      orders: 'Can one Haywain be ready before the launch?',
+      'tea-break': 'Any biscuits?',
+      haywain: 'Is it heavy?',
+      frames: 'Is the jig free?',
+      wheels: 'Brakes?',
+    };
+    for (let first = 0; first < 60; first++) {
+      const posts = Object.entries(questions).map(([channel, text], k) =>
+        post(`p${k}`, first * 5000 + k * 700, text, { channel })
+      );
+      const { typing } = timelineOf(marrowby, posts);
+      assert.ok(typing.length > posts.length);
+      for (const a of typing)
+        for (const b of typing)
+          if (a !== b && a.who === b.who)
+            assert.ok(
+              a.to <= b.from || b.to <= a.from,
+              `${a.who} in ${a.channel} and ${b.channel}, from ${a.from}`
+            );
+    }
+  });
+
+  it('has someone finish what they are typing before they answer', () => {
+    // Greer types in Haywain launch from 12 to 19 seconds in.
+    const [answer] = answersTo(marrowby, [
+      post('a', 12_000, 'Can one Haywain be ready before the launch?'),
     ]);
-    assert.deepEqual(
-      answers.map(({ who }) => who),
-      ['joss', 'joss']
-    );
-    assert.ok(answers[1].typingFrom > answers[0].at);
+    assert.equal(answer.who, 'greer');
+    assert.equal(answer.typingFrom, 19_800);
   });
 
   it('keeps an answer in a thread off the typing line', () => {

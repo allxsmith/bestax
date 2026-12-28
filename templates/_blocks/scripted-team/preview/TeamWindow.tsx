@@ -59,7 +59,7 @@ function CallStrip() {
   const isHandUp = hands.some(({ who }) => who === me);
   const soundOnly = call.people.filter(({ isSoundOnly }) => isSoundOnly);
   return (
-    <Block mb="3">
+    <Block mb="5">
       <Flex justifyContent="space-between" alignItems="center" gap="3" mb="2">
         <Paragraph textSize="7">
           <Strong>{title}</Strong>, live for {mmss(call.seconds)}.{' '}

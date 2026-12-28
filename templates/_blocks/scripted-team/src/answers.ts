@@ -34,7 +34,7 @@ export interface TimedAnswer {
 const PAUSE_TO_READ = 2000;
 /** How long after an answer someone reacts to it. */
 const PAUSE_TO_REACT = 1200;
-/** The rest someone takes between two answers. */
+/** The rest someone takes between two things they type. */
 const BREATH = 800;
 
 /** How long a line takes to type, in milliseconds. */
@@ -106,6 +106,28 @@ function choose(
   );
 }
 
+/** A stretch someone spends typing, in milliseconds into the visit. */
+interface Spell {
+  who: string;
+  from: number;
+  to: number;
+}
+
+/**
+ * The first moment from `wanted` on at which someone can type for `takes`
+ * milliseconds, since nobody types two things at once.
+ */
+function whenFree(spells: Spell[], who: string, wanted: number, takes: number) {
+  let from = wanted;
+  const theirs = spells
+    .filter(spell => spell.who === who)
+    .sort((a, b) => a.from - b.from);
+  for (const spell of theirs)
+    if (from < spell.to + BREATH && spell.from < from + takes + BREATH)
+      from = spell.to + BREATH;
+  return from;
+}
+
 /**
  * The team's answers to `posts`. Someone who posts again before the team
  * starts to type gets one answer to all of it. An answer that has begun never
@@ -117,7 +139,17 @@ export function answersTo(
 ): TimedAnswer[] {
   const people = new Map(script.people.map(person => [person.id, person]));
   const used = new Map<string, Map<TeamAnswer, number>>();
-  const free = new Map<string, number>();
+  const spells: Spell[] = script.beats.flatMap(beat =>
+    beat.kind === 'post' && beat.typing
+      ? [
+          {
+            who: beat.who,
+            from: (beat.at - beat.typing) * 1000,
+            to: beat.at * 1000,
+          },
+        ]
+      : []
+  );
   const answers: TimedAnswer[] = [];
   /** What each visitor has said, in each place, that nobody has answered yet. */
   const unread = new Map<string, string[]>();
@@ -149,12 +181,15 @@ export function answersTo(
     const answer = choose(replies, text, counts, named);
     if (!answer) return;
     counts.set(answer, (counts.get(answer) ?? 0) + 1);
-    const typingFrom = Math.max(
+    const takes = typingTime(answer.text);
+    const typingFrom = whenFree(
+      spells,
+      answer.who,
       post.at + PAUSE_TO_READ + (people.get(answer.who)?.slow ?? 0) * 1000,
-      (free.get(answer.who) ?? -Infinity) + BREATH
+      takes
     );
-    const at = typingFrom + typingTime(answer.text);
-    free.set(answer.who, at);
+    const at = typingFrom + takes;
+    spells.push({ who: answer.who, from: typingFrom, to: at });
     answers.push({
       id: `${post.id}-answer`,
       who: answer.who,
