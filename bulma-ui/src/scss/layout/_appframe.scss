@@ -243,7 +243,8 @@ html:has(.#{iv.$class-prefix}app-frame) {
 .#{iv.$class-prefix}app-frame-skip-link {
   @include extras-skip-link-hidden;
 
-  &:focus {
+  &:focus,
+  &:active {
     @include extras-skip-link-shown('app-frame-skip-link');
   }
 }
