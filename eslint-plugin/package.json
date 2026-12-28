@@ -1,6 +1,6 @@
 {
   "name": "@allxsmith/eslint-plugin-bestax",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "ESLint rules for @allxsmith/bestax-bulma and the charts and AI kit built on it — catches helper-prop values the library silently drops, deprecated props, and the color-as-surface mistake",
   "type": "module",
   "main": "dist/index.js",
@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@typescript-eslint/parser": "^8.75.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "@vitest/coverage-istanbul": "^5.1.2",
     "eslint": "^10.17.0",
     "typescript": "^6.0.3",

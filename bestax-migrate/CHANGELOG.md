@@ -1,3 +1,33 @@
+## [2.41.16](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.15...bestax-migrate@2.41.16) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** name QRCode among the components that forward a ref ([3724125](https://github.com/allxsmith/bestax/commit/3724125e9e8749f9a76381f828f6965de6716852)), closes [#3378](https://github.com/allxsmith/bestax/issues/3378)
+
+## [2.41.15](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.14...bestax-migrate@2.41.15) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** read Tag's and Notification's new isSoft prop as their own ([cbf0e49](https://github.com/allxsmith/bestax/commit/cbf0e4927614fd49e0ac28a58564f5d3e350b998))
+
+## [2.41.14](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.13...bestax-migrate@2.41.14) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** name SkipLink among the components that take a ref ([06003c2](https://github.com/allxsmith/bestax/commit/06003c20e149ec9d656286af89e0fec6e0a5b2af))
+
+## [2.41.13](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.12...bestax-migrate@2.41.13) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** name the color mode controls among the components that forward a ref ([32067ca](https://github.com/allxsmith/bestax/commit/32067cae21c3f065d95cd3dcf6bea51baa4f3cc0))
+* **bestax-migrate:** point a page's dark mode script at the color mode controls ([429c55a](https://github.com/allxsmith/bestax/commit/429c55a4bb725ff7d3603012b351384455355110))
+* **bestax-migrate:** replace a page's theme class when it gets a switch ([c64f183](https://github.com/allxsmith/bestax/commit/c64f183e535f3b9f7d60bd00981f4b461620b372))
+
 ## [2.41.12](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.11...bestax-migrate@2.41.12) (2026-12-24)
 
 

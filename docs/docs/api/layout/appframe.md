@@ -494,7 +494,8 @@ function example() {
 nav's name, "Sections" by default), `closeNav`, `burger`, and `shrinkNav` and `growNav`, the
 names of the step buttons `AppFrame.Nav stepButtons` shows. An `aria-label` or `aria-labelledby`
 on `AppFrame.Nav`, or an `aria-label` on `AppFrame.Burger`, wins over its label.
-`skipLink={false}` leaves the skip link out, for a page that has its own.
+`skipLink={false}` leaves the skip link out, for a page that has its own, such as a
+[`SkipLink`](../elements/skiplink.md).
 
 ```tsx
 <AppFrame
@@ -628,6 +629,7 @@ The parts are attached to `AppFrame`, and also exported on their own as `AppFram
 - [`Menu`](../components/menu.md): The links in the nav.
 - [`Sidebar`](../components/sidebar.md): A panel that slides out over any page, on its own.
 - [`Splitter`](./splitter.md): Panes the reader resizes, inside the page.
+- [`SkipLink`](../elements/skiplink.md): The skip link, for a page without a frame.
 - [`Footer`](./footer.md): Bulma's footer, with `as="div"` inside `AppFrame.Footer`.
 - [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.
 

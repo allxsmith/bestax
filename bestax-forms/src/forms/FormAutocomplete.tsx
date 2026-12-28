@@ -24,7 +24,10 @@ export interface FormAutocompleteProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<AutocompleteProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      AutocompleteProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field, whether typed or picked from the suggestions, and the field's error shows as its own `color` and `message`.

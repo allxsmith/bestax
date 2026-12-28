@@ -161,6 +161,8 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_colorinput.scss' },
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
   ],
+  ColorModeSwitch: [],
+  ColorModeToggle: [],
   ColorPicker: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_colorpicker.scss' },
   ],
@@ -385,6 +387,7 @@ export const SCSS_SOURCES = {
   Progress: [{ pkg: 'bulma', path: 'sass/elements/progress.scss' }],
   RadarChart: [],
   RadialBarChart: [],
+  QRCode: [],
   Radio: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radio.scss' }],
   RadioCard: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radiocard.scss' }],
   Radios: [],
@@ -412,6 +415,9 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_sidebar.scss' },
   ],
   Skeleton: [{ pkg: 'bulma', path: 'sass/base/skeleton.scss' }],
+  SkipLink: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_skiplink.scss' },
+  ],
   Slider: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_slider.scss' }],
   Span: [],
   Splitter: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_splitter.scss' }],
@@ -524,6 +530,8 @@ export const SCSS_SOURCES = {
 export const RENDERS_ELEMENT_OF = {
   Calendar: 'DateInput', // each month on show is the pickers' `.dateinput`
   CheckboxCard: 'Card', // its label is a `.card.checkbox-card`
+  ColorModeSwitch: 'Button', // its segments are `.button`s, through SegmentedControl
+  ColorModeToggle: 'Button', // renders a `.button` through IconButton
   CopyButton: 'Button', // renders a `.button` through Button, or IconButton's
   Dropzone: 'File', // its zone is a `.file.is-boxed.is-fullwidth`
   FloatButton: 'Button', // renders `.button.float-button` through IconButton

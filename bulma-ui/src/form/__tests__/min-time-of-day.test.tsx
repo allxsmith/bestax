@@ -1,5 +1,5 @@
-// A `min` with a time of day, as `min={new Date()}` is, on every picker that
-// picks a day (#2995): the day it falls on can be picked, and no earlier one.
+// A time of day on min (#2995) or the clock (#3055) must leave the first
+// and last days in reach.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import {
   isDayUnselectable,
@@ -10,6 +10,7 @@ import { Calendar } from '../Calendar';
 import { DateInput } from '../DateInput';
 import { DateRangeInput } from '../DateRangeInput';
 import { DateTimeInput } from '../DateTimeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 
 /** A moment in December 2026. */
 const dec = (day: number, h = 0, m = 0, s = 0, ms = 0) =>
@@ -26,7 +27,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** December's cell for a day, by the number it shows. */
+/** The current month's cell for a day, by the number it shows. */
 const cell = (day: number): HTMLButtonElement => {
   const found = Array.from(
     document.querySelectorAll<HTMLButtonElement>('[role="gridcell"]')
@@ -132,6 +133,34 @@ describe('Calendar', () => {
     expect(tabStop()).toHaveTextContent('16');
     press('Enter');
     expect(onChange).toHaveBeenCalledExactlyOnceWith(dec(16));
+  });
+});
+
+describe.each([
+  ['DateInput', DateInput],
+  ['DateRangeInput', DateRangeInput],
+  ['DateTimeInput', DateTimeInput],
+  ['DateTimeRangeInput', DateTimeRangeInput],
+] as const)('%s with no value and max at midnight', (_, Picker) => {
+  it('reaches max with ArrowRight and stops there', () => {
+    render(<Picker inline max={dec(18)} />);
+    for (const day of [17, 18, 18]) {
+      press('ArrowRight');
+      expect(tabStop()).toBe(cell(day));
+    }
+  });
+
+  it('reaches max with End', () => {
+    render(<Picker inline max={dec(19)} firstDayOfWeek={0} />);
+    press('End');
+    expect(tabStop()).toBe(cell(19));
+  });
+
+  it('reaches max with PageDown', () => {
+    render(<Picker inline max={new Date(2027, 0, 16)} locale="en-US" />);
+    press('PageDown');
+    expect(screen.getByRole('grid')).toHaveAccessibleName('January 2027');
+    expect(tabStop()).toBe(cell(16));
   });
 });
 

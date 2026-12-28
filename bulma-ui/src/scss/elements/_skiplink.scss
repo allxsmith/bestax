@@ -1,0 +1,42 @@
+// Bestax Extras - SkipLink Styles
+// A link to the page's main content, out of sight until the keyboard reaches
+// it, then over the top of the page. AppFrame draws its own through the same
+// mixins.
+//
+// The class is `skip-link-anchor` rather than `skip-link`, which many sites
+// write for a link of their own, and these rules would restyle.
+
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+@use '../skip-link' as *;
+
+$skip-link-background: cv.getVar('scheme-main') !default;
+$skip-link-color: cv.getVar('link-text') !default;
+$skip-link-offset: 0.5rem !default;
+$skip-link-padding: 0.5em 1em !default;
+
+.#{iv.$class-prefix}skip-link-anchor {
+  @include cv.register-vars(
+    (
+      'skip-link-background': #{$skip-link-background},
+      'skip-link-color': #{$skip-link-color},
+      'skip-link-offset': #{$skip-link-offset},
+      'skip-link-padding': #{$skip-link-padding},
+    )
+  );
+  @include extras-skip-link-hidden;
+
+  // `:active` as well, since Safari takes focus off a link as the mouse goes
+  // down on it, and one hidden by then never gets the click.
+  &:focus,
+  &:active {
+    @include extras-skip-link-shown(
+      'skip-link',
+      cv.getVar('skip-link-offset'),
+      cv.getVar('skip-link-padding')
+    );
+    // As far from the window's other edge, so a long label wraps with its
+    // whole focus ring in view.
+    max-inline-size: calc(100% - 2 * #{cv.getVar('skip-link-offset')});
+  }
+}

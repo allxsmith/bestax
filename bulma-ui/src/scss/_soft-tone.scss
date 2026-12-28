@@ -1,0 +1,35 @@
+// Bestax Extras - a pale tint that follows the color scheme
+// The two lightnesses Tag and Notification draw `isSoft` with, so the two
+// can't drift apart. Each takes the variable the element's own `isLight` look
+// reads, and gives that value back untouched on a light page and Bulma's soft
+// one on a dark page.
+//
+// Bulma's page variables turn over with the scheme wherever it's set, by the
+// OS, on the page or on an element inside it, so the page's own lightness,
+// `--bulma-scheme-main-l`, says which scheme an element is on. The switch is
+// how far that is from the middle, times a hundred: far above any lightness
+// on one scheme and far below zero on the other, so `min()` and `max()` keep
+// one side of each pair and drop the other.
+
+@use 'bulma/sass/utilities/css-variables' as cv;
+
+// The background's lightness: `$light` on a light page, and the darker of it
+// and Bulma's soft lightness on a dark one. `$delta` is what a hover or a
+// press adds to it. Bulma's is negative on a light page and positive on a
+// dark one, which would lighten a dark tint toward its light text and take
+// the text under 4.5:1, so the tint takes it the other way and darkens on
+// both.
+@function extras-soft-background-l($light, $delta: 0%) {
+  $on-light: calc((#{cv.getVar('scheme-main-l')} - 50%) * 100);
+  @return min(
+    #{$light} + #{$delta},
+    max(#{cv.getVar('soft-l')} - #{$delta}, #{$on-light})
+  );
+}
+
+// The text's lightness: `$light` on a light page, and the lighter of it and
+// Bulma's soft invert on a dark one.
+@function extras-soft-color-l($light) {
+  $on-dark: calc((50% - #{cv.getVar('scheme-main-l')}) * 100);
+  @return max(#{$light}, min(#{cv.getVar('soft-invert-l')}, #{$on-dark}));
+}

@@ -1,3 +1,131 @@
+## [1.21.31](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.30...bestax-mcp@1.21.31) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep required non-editable pickers in form validation ([#3351](https://github.com/allxsmith/bestax/issues/3351)) ([b6d5e34](https://github.com/allxsmith/bestax/commit/b6d5e34c5d760492fea77da5ae7c34700b808ab8))
+
+## [1.21.30](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.29...bestax-mcp@1.21.30) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** skip missing DST hour when stepping hour wheel ([#3347](https://github.com/allxsmith/bestax/issues/3347)) ([d32c7b5](https://github.com/allxsmith/bestax/commit/d32c7b50be0b68bf398910b800e74457c0e54a71))
+
+## [1.21.29](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.28...bestax-mcp@1.21.29) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** leave aria-invalid off an inline picker's group ([49e17b5](https://github.com/allxsmith/bestax/commit/49e17b5abff3e41b4a2e4a1a4148f65187519fb9))
+* **bulma-ui:** leave aria-invalid off the group of a bound control ([4ef4788](https://github.com/allxsmith/bestax/commit/4ef478896f9e23a449e58effbf1a55154b181def)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+* **bulma-ui:** set a CheckboxCard's help text close under the card ([8952d94](https://github.com/allxsmith/bestax/commit/8952d94fbc99acdc700f9dce34d1547e44c39605)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
+
+### Features
+
+* **bulma-ui:** bind a form control to a field of a form ([646f537](https://github.com/allxsmith/bestax/commit/646f537c733e77bdbdf30d69a1ac615aa93a5f6f)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
+## [1.21.28](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.27...bestax-mcp@1.21.28) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** give an infinite QRCode size the default ([b959310](https://github.com/allxsmith/bestax/commit/b9593104f25a06990565875b1791017e40ab77e3))
+* **bulma-ui:** keep a stroke off QRCode's modules ([51d08ad](https://github.com/allxsmith/bestax/commit/51d08adc17607d34c718c3c99e8432719261cce9))
+
+
+### Features
+
+* **bulma-ui:** add QRCode, with an encoder of its own ([e6c6ea4](https://github.com/allxsmith/bestax/commit/e6c6ea44a645f382b2a8830b5765ed95bdf18e33)), closes [#3378](https://github.com/allxsmith/bestax/issues/3378)
+
+## [1.21.27](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.26...bestax-mcp@1.21.27) (2026-12-28)
+
+
+### Features
+
+* **bulma-ui:** add isSoft, a pale Tag and Notification that turn dark on a dark page ([b0c96fb](https://github.com/allxsmith/bestax/commit/b0c96fb32ecb157c9f66ac28babcf7891bc152ce)), closes [#3379](https://github.com/allxsmith/bestax/issues/3379)
+
+## [1.21.26](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.25...bestax-mcp@1.21.26) (2026-12-28)
+
+
+### Features
+
+* **bulma-ui:** add SkipLink, a skip link for a page without AppFrame ([c32f5c6](https://github.com/allxsmith/bestax/commit/c32f5c6e7f56cc86b94524dccfc47355a7152c1f)), closes [#main-content](https://github.com/allxsmith/bestax/issues/main-content) [#3377](https://github.com/allxsmith/bestax/issues/3377)
+* **bulma-ui:** let a theme set SkipLink's offset and padding ([b86f6bf](https://github.com/allxsmith/bestax/commit/b86f6bf68d8c2523dc5cc71848020223e2e02a45))
+
+## [1.21.25](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.24...bestax-mcp@1.21.25) (2026-12-27)
+
+
+### Features
+
+* **bulma-ui:** add ColorModeToggle, ColorModeSwitch and useColorMode ([c096de4](https://github.com/allxsmith/bestax/commit/c096de4dd4e2ef07b8ec219a886a5a50e1cf4ade))
+
+## [1.21.24](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.23...bestax-mcp@1.21.24) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep the pickers' launcher icon visible on tinted fields and on hover ([a936bf5](https://github.com/allxsmith/bestax/commit/a936bf5c44fa1907e1496ba6ae76ab386fab2dcf))
+* **bulma-ui:** let an app's CSS color the launcher icon inside an input ([8bbc653](https://github.com/allxsmith/bestax/commit/8bbc65336ff681cf93def841973b7e949aad970b))
+* **bulma-ui:** soften the date and time pickers' launcher icon ([997d730](https://github.com/allxsmith/bestax/commit/997d7306d7ef3589f691e0e52f0c6bbaa97d7aaf))
+
+## [1.21.23](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.22...bestax-mcp@1.21.23) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** load Bulma before bestax rules in bestax-no-dark-mode ([#3370](https://github.com/allxsmith/bestax/issues/3370)) ([a0b3b5f](https://github.com/allxsmith/bestax/commit/a0b3b5fe9bfe634ad442d14f6de1312cf129b1fe))
+
+## [1.21.22](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.21...bestax-mcp@1.21.22) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** let full-width Calendar months shrink below 16rem ([#3368](https://github.com/allxsmith/bestax/issues/3368)) ([ac4ba3a](https://github.com/allxsmith/bestax/commit/ac4ba3adc685621bfa1e2e2b31612238b4a0c5ff))
+
+## [1.21.21](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.20...bestax-mcp@1.21.21) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** skip time segments in week granularity pickers ([#3367](https://github.com/allxsmith/bestax/issues/3367)) ([00d964d](https://github.com/allxsmith/bestax/commit/00d964d2f36b6e602fe1dfc66f6e32da4956a2d5))
+
+## [1.21.20](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.19...bestax-mcp@1.21.20) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** let keyboard users reach the last allowed date ([#3366](https://github.com/allxsmith/bestax/issues/3366)) ([9e7605c](https://github.com/allxsmith/bestax/commit/9e7605cc1b73f0d60797c29079eb1b1619bd76c2))
+
+## [1.21.19](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.18...bestax-mcp@1.21.19) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** pass empty style object to cascaded Reveal children without one ([#3362](https://github.com/allxsmith/bestax/issues/3362)) ([0807988](https://github.com/allxsmith/bestax/commit/0807988b7955f0f52f91ca416935c585ad7f1c6d))
+
+## [1.21.18](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.17...bestax-mcp@1.21.18) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** pass preventScroll when focusing Dropdown and SpeedDial triggers ([#3360](https://github.com/allxsmith/bestax/issues/3360)) ([fd323bb](https://github.com/allxsmith/bestax/commit/fd323bb5637b0e022cc64957da642950c04073e4))
+
+## [1.21.17](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.16...bestax-mcp@1.21.17) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** focus Dropdown and SpeedDial trigger on pointer click ([#3352](https://github.com/allxsmith/bestax/issues/3352)) ([c5cfe92](https://github.com/allxsmith/bestax/commit/c5cfe929a6573b5a7c6ba6b8453f81ae1c05e2aa))
+
+## [1.21.16](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.15...bestax-mcp@1.21.16) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** forget held end when app sets a new end ([#3346](https://github.com/allxsmith/bestax/issues/3346)) ([bc9fc35](https://github.com/allxsmith/bestax/commit/bc9fc35c7170f43c877faaf8ac342933f77ef8c3))
+
 ## [1.21.15](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.14...bestax-mcp@1.21.15) (2026-12-25)
 
 

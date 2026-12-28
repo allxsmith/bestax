@@ -1070,6 +1070,34 @@ describe('TimeRangeInput', () => {
       expect(launcher()).toBeDisabled();
     });
 
+    it('keeps required non-editable inputs in constraint validation (#3349)', () => {
+      const { rerender } = render(<TimeRangeInput required editable={false} />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).not.toHaveAttribute('readonly');
+        expect(input).toHaveAttribute('aria-readonly', 'true');
+        expect(input).toHaveAttribute('inputmode', 'none');
+        expect(input.checkValidity()).toBe(false);
+      }
+      fireEvent.change(startInput(), { target: { value: '13:45' } });
+      expect(startInput()).toHaveValue('');
+
+      rerender(<TimeRangeInput required editable={false} readOnly />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
+
+      rerender(<TimeRangeInput required editable={false} popover={false} />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
+    });
+
     it('can render the popover into the body', () => {
       const { container } = render(<TimeRangeInput appendToBody />);
       open();
@@ -1284,6 +1312,60 @@ describe('TimeRangeInput', () => {
       );
       typeInto(startInput(), '13');
       expect(lastRange(onChange)).toEqual([at(13), null]);
+    });
+
+    it('forgets a held end when the app sets and clears another one', () => {
+      const onChange = vi.fn();
+      let setRange!: (next: TimeRangeValue) => void;
+      function Controlled() {
+        const [range, set] = React.useState<TimeRangeValue>([at(9), at(11)]);
+        setRange = set;
+        return (
+          <TimeRangeInput
+            openOnFocus={false}
+            mobileNative={false}
+            value={range}
+            onChange={next => {
+              onChange(next);
+              set(next);
+            }}
+          />
+        );
+      }
+      render(<Controlled />);
+      typeInto(startInput(), '12');
+      expect(lastRange(onChange)).toEqual([at(12), null]);
+      act(() => setRange([at(12), at(13)]));
+      act(() => setRange([at(12), null]));
+      fireEvent.keyDown(startInput(), { key: 'ArrowLeft' });
+      fireEvent.keyDown(startInput(), { key: '0' });
+      fireEvent.keyDown(startInput(), { key: '9' });
+      expect(lastRange(onChange)).toEqual([at(9), null]);
+    });
+
+    it('keeps a held end when the app leaves it cleared', () => {
+      const onChange = vi.fn();
+      function Controlled() {
+        const [range, set] = React.useState<TimeRangeValue>([at(9), at(11)]);
+        return (
+          <TimeRangeInput
+            openOnFocus={false}
+            mobileNative={false}
+            value={range}
+            onChange={next => {
+              onChange(next);
+              set(next);
+            }}
+          />
+        );
+      }
+      render(<Controlled />);
+      typeInto(startInput(), '12');
+      expect(lastRange(onChange)).toEqual([at(12), null]);
+      fireEvent.keyDown(startInput(), { key: 'ArrowLeft' });
+      fireEvent.keyDown(startInput(), { key: '0' });
+      fireEvent.keyDown(startInput(), { key: '9' });
+      expect(lastRange(onChange)).toEqual([at(9), at(11)]);
     });
 
     it('keeps the end while the digits of a start hour are still coming', () => {

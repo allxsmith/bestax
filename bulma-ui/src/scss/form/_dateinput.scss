@@ -844,6 +844,7 @@ $calendar-radius: cv.getVar('radius') !default;
   }
   .#{iv.$class-prefix}calendar-months > .#{iv.$class-prefix}dateinput {
     flex: 1 1 cv.getVar('dateinput-min-width');
+    min-width: min(#{cv.getVar('dateinput-min-width')}, 100%);
   }
   .#{iv.$class-prefix}dateinput-cell {
     width: 100%;

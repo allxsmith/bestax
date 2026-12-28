@@ -18,7 +18,7 @@ export interface FormDropzoneProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<DropzoneProps, 'name' | 'files' | 'disabled'> {}
+    Omit<DropzoneProps, 'bind' | 'name' | 'files' | 'disabled'> {}
 
 /**
  * The `FormDropzone` component is a `Dropzone` bound to a field of a form: the form holds the chosen files as an array, whether picked, dropped or pasted, and the field's error shows as its own `color` and `message`.
@@ -68,5 +68,5 @@ export const FormDropzone = forwardRef(function FormDropzone(
   File[] | null | undefined,
   DropzoneProps,
   HTMLInputElement,
-  'name' | 'files' | 'disabled'
+  'bind' | 'name' | 'files' | 'disabled'
 >;

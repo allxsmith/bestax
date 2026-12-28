@@ -21,7 +21,7 @@ export interface FormFileProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<FileProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<FileProps, 'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'> {}
 
 /** The same files in the same order. */
 const sameFiles = (a: readonly File[], b: readonly File[]) =>

@@ -44,6 +44,8 @@ import { useFieldsetDisabled } from './FormContext';
 import type { PickerPosition } from './_pickerInternals/pickerTypes';
 import { DialogSelect, type PanelName } from './_selectInternals/DialogSelect';
 import type { TreeItemData } from './TreeSelect';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /** The visible and accessible strings, in your app's language. */
 export interface CascaderLabels {
@@ -242,6 +244,14 @@ export interface CascaderProps
   appendToBody?: boolean;
   /** The visible and accessible strings, in your app's language. */
   labels?: CascaderLabels;
+  /**
+   * Ties the pick to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * picked `value`, or `null` with nothing picked, a change and a blur reach
+   * it, and the field's error shows as its `color` and `message`. It takes the
+   * place of `name`, `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
 /** What takes focus as the panel opens. */
@@ -462,41 +472,7 @@ function CascaderList({ context, column, at, name }: ColumnProps) {
   );
 }
 
-/**
- * The `Cascader` component is a form field whose value sits at the end of a path, such as a city picked by country, then region, then city: it opens a panel of columns, one per level, and shows the path in the field.
- *
- * It's TreeSelect's field and `data` with columns in place of a tree. The
- * field is a read-only `role="combobox"` that opens a dialog, wired as
- * DateInput's is, holding one `role="listbox"` per open level, each named
- * after the item that opened it, with real focus moving through them. Up,
- * Down, Home, End and type-ahead move within a column, and the path you've
- * opened follows focus, drawn with a tint, Right opens the next column and
- * moves into it, and Left goes back. Only the picked node's path is
- * `aria-selected`, filled in the colors Bulma gives an active dropdown item,
- * so moving around never announces an item as selected that isn't.
- *
- * The value is the picked node's own `value`, unique across the tree, as in
- * TreeView and TreeSelect, and the field works the path out from `data`, so
- * it's right on the server. Leaves are picked, and any level with
- * `parentsSelectable`. A value no node has is kept and shown as it is, with
- * a warning in development.
- *
- * @function
- * @param {CascaderProps} props - Props for the Cascader component.
- * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the field.
- * @returns {JSX.Element} The field and its panel, in a `Field` with the label unless one is around it.
- * @see {@link https://www.w3.org/WAI/ARIA/apg/patterns/combobox/ | APG Combobox Pattern}
- *
- * @example
- * <Cascader
- *   label="City"
- *   name="city"
- *   data={[
- *     { value: 'germany', label: 'Germany', children: [{ value: 'berlin', label: 'Berlin' }] },
- *   ]}
- * />
- */
-export const Cascader = forwardRef<HTMLInputElement, CascaderProps>(
+const CascaderControl = forwardRef<HTMLInputElement, CascaderProps>(
   (props, ref) => {
     const {
       data,
@@ -522,6 +498,7 @@ export const Cascader = forwardRef<HTMLInputElement, CascaderProps>(
       clearable = false,
       size,
       labels,
+      bind,
       ...rest
     } = props;
     const disabled = useFieldsetDisabled(disabledProp);
@@ -698,6 +675,8 @@ export const Cascader = forwardRef<HTMLInputElement, CascaderProps>(
         fieldRef={fieldRef}
         initialFocusSelector={INITIAL_FOCUS}
         onFormReset={() => {
+          // The form a bound control belongs to puts its own default back.
+          if (bind) return;
           // Back to `defaultValue`, or to nothing for a held value, which
           // its owner sets from `onChange`.
           const back = valueProp === undefined ? (defaultValue ?? null) : null;
@@ -801,6 +780,45 @@ export const Cascader = forwardRef<HTMLInputElement, CascaderProps>(
     );
   }
 );
+
+/**
+ * The `Cascader` component is a form field whose value sits at the end of a path, such as a city picked by country, then region, then city: it opens a panel of columns, one per level, and shows the path in the field.
+ *
+ * It's TreeSelect's field and `data` with columns in place of a tree. The
+ * field is a read-only `role="combobox"` that opens a dialog, wired as
+ * DateInput's is, holding one `role="listbox"` per open level, each named
+ * after the item that opened it, with real focus moving through them. Up,
+ * Down, Home, End and type-ahead move within a column, and the path you've
+ * opened follows focus, drawn with a tint, Right opens the next column and
+ * moves into it, and Left goes back. Only the picked node's path is
+ * `aria-selected`, filled in the colors Bulma gives an active dropdown item,
+ * so moving around never announces an item as selected that isn't.
+ *
+ * The value is the picked node's own `value`, unique across the tree, as in
+ * TreeView and TreeSelect, and the field works the path out from `data`, so
+ * it's right on the server. Leaves are picked, and any level with
+ * `parentsSelectable`. A value no node has is kept and shown as it is, with
+ * a warning in development.
+ *
+ * @function
+ * @param {CascaderProps} props - Props for the Cascader component.
+ * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the field.
+ * @returns {JSX.Element} The field and its panel, in a `Field` with the label unless one is around it.
+ * @see {@link https://www.w3.org/WAI/ARIA/apg/patterns/combobox/ | APG Combobox Pattern}
+ *
+ * @example
+ * <Cascader
+ *   label="City"
+ *   name="city"
+ *   data={[
+ *     { value: 'germany', label: 'Germany', children: [{ value: 'berlin', label: 'Berlin' }] },
+ *   ]}
+ * />
+ */
+export const Cascader = bindable(CascaderControl, {
+  empty: null,
+  readsBind: true,
+});
 
 Cascader.displayName = 'Cascader';
 

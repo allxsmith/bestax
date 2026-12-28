@@ -1,3 +1,10 @@
+## [1.6.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.6.0...@allxsmith/bestax-forms@1.6.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bestax-forms:** leave the controls' bind prop off the bound controls ([0fbec00](https://github.com/allxsmith/bestax/commit/0fbec006d4712ff2629c85b3da73514c66e8ff9a))
+
 # [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.5.1...@allxsmith/bestax-forms@1.6.0) (2026-12-24)
 
 
