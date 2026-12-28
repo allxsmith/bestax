@@ -17,12 +17,14 @@
   }
 }
 
-[data-theme='light'] {
+[data-theme='light'],
+.theme-light {
   --humbrook-stem: #0f6a65;
   --humbrook-ripple: #37a297;
 }
 
-[data-theme='dark'] {
+[data-theme='dark'],
+.theme-dark {
   --humbrook-stem: #6fcfc3;
   --humbrook-ripple: #d9f2ec;
 }

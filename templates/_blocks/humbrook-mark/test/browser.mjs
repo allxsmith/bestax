@@ -68,31 +68,37 @@ const SCENARIOS = {
     }
   },
 
-  // A light box on a dark page, and the other way round.
+  // A light box on a dark page, and the other way round, by the attribute
+  // and by the class, since Bulma sets a scheme by either.
   async 'follows-the-nearest-scheme'({ page, expect }) {
     for (const [inner, outer, color] of [
       ['light', 'dark', 'rgb(15, 106, 101)'],
       ['dark', 'light', 'rgb(111, 207, 195)'],
-    ]) {
-      // Afresh, since each case moves a part of the page.
-      await page.reload();
-      await page.locator('.humbrook-mark').first().waitFor();
-      const stroke = await page.evaluate(
-        ([near, far]) => {
-          const mark = document.querySelector(
-            `[data-theme=${near}] .humbrook-mark-stem`
-          );
-          const box = document.createElement('div');
-          box.dataset.theme = far;
-          const part = mark.closest('[data-theme]');
-          part.replaceWith(box);
-          box.append(part);
-          return getComputedStyle(mark).stroke;
-        },
-        [inner, outer]
-      );
-      expect(`${inner} inside ${outer}`, stroke === color, stroke);
-    }
+    ])
+      for (const by of ['attribute', 'class']) {
+        // Afresh, since each case moves a part of the page.
+        await page.reload();
+        await page.locator('.humbrook-mark').first().waitFor();
+        const stroke = await page.evaluate(
+          ([near, far, how]) => {
+            const mark = document.querySelector(
+              `[data-theme=${near}] .humbrook-mark-stem`
+            );
+            const box = document.createElement('div');
+            box.dataset.theme = far;
+            const part = mark.closest('[data-theme]');
+            part.replaceWith(box);
+            box.append(part);
+            if (how === 'class') {
+              delete part.dataset.theme;
+              part.classList.add(`theme-${near}`);
+            }
+            return getComputedStyle(mark).stroke;
+          },
+          [inner, outer, by]
+        );
+        expect(`${inner} inside ${outer}, by ${by}`, stroke === color, stroke);
+      }
   },
 
   async 'is-named-only-when-told'({ page, expect }) {
