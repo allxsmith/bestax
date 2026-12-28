@@ -528,8 +528,13 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
       return d;
     }, []);
 
-    const inputReadOnlyAttr = !!readOnly || !editable;
     const canOpen = !!popover && !disabled && !readOnly;
+    // A browser leaves a read-only input out of constraint validation, so a
+    // required non-editable field drops native readOnly while staying
+    // non-typeable with aria-readonly and inputMode="none" (#3349). Only when
+    // the picker can open, so popover={false} never blocks a form for good.
+    const takesFocusAsText = !editable && !!required && canOpen;
+    const inputReadOnlyAttr = !takesFocusAsText && (!!readOnly || !editable);
 
     const { inputHandlers, leave, dropTyped } = useSegmentedEntry({
       format: defaultFormat,
@@ -792,6 +797,8 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
           placeholder={placeholder}
           disabled={disabled}
           readOnly={inputReadOnlyAttr}
+          inputMode={takesFocusAsText ? 'none' : undefined}
+          aria-readonly={takesFocusAsText || undefined}
           name={name}
           form={form}
           required={required}
