@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { MARKER, DUPLICATE_RE } from './auto-close-duplicates.mjs';
 import { hostileText } from './lib/hostile-text.mjs';
 import {
@@ -236,8 +236,8 @@ function liveVector(text) {
 /** Text as sanitizeDraft sees it: UTF-8 bytes read back as latin1. */
 const asDecoded = text => Buffer.from(text, 'utf8').toString('latin1');
 
-test('property: sanitized text keeps nothing a reader could act on', () => {
-  fc.assert(
+test('property: sanitized text keeps nothing a reader could act on', async () => {
+  await fc.assert(
     fc.property(hostileText(), text => {
       assert.equal(liveVector(sanitizeText(text)), null);
       assert.equal(liveVector(sanitizeText(asDecoded(text))), null);
@@ -246,8 +246,8 @@ test('property: sanitized text keeps nothing a reader could act on', () => {
   );
 });
 
-test('property: sanitizing twice changes nothing, so no rule has work left', () => {
-  fc.assert(
+test('property: sanitizing twice changes nothing, so no rule has work left', async () => {
+  await fc.assert(
     fc.property(hostileText(), text => {
       for (const input of [text, asDecoded(text)]) {
         const once = sanitizeText(input);
@@ -258,7 +258,7 @@ test('property: sanitizing twice changes nothing, so no rule has work left', () 
   );
 });
 
-test('property: bytes no rule can match pass through untouched, invalid UTF-8 included', () => {
+test('property: bytes no rule can match pass through untouched, invalid UTF-8 included', async () => {
   // Every rule needs one of these characters to match, so a draft without
   // them must come out as it went in, cut at MAX_BYTES and nothing else.
   const inert = fc
@@ -268,7 +268,7 @@ test('property: bytes no rule can match pass through untouched, invalid UTF-8 in
     fc.constant(0),
     fc.integer({ min: MAX_BYTES - 64, max: MAX_BYTES })
   );
-  fc.assert(
+  await fc.assert(
     fc.property(padding, fc.array(inert, { maxLength: 128 }), (pad, bytes) => {
       const input = Buffer.concat([Buffer.alloc(pad, 'x'), Buffer.from(bytes)]);
       assert.deepEqual(sanitizeDraft(input), input.subarray(0, MAX_BYTES));
@@ -277,10 +277,10 @@ test('property: bytes no rule can match pass through untouched, invalid UTF-8 in
   );
 });
 
-test('property: a draft cut at MAX_BYTES stays within it and keeps nothing live', () => {
+test('property: a draft cut at MAX_BYTES stays within it and keeps nothing live', async () => {
   // Entities make the text longer before the cut, so hostile text near the
   // limit is where a reordered pipeline would overrun it.
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 64 }),
       hostileText(),

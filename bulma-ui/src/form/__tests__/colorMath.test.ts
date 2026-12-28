@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   formatColor,
   hslaToHsva,
@@ -283,8 +283,8 @@ describe('colorMath', () => {
     /** Well-formed color functions with any number in each argument. */
     const colorFunction = functionParts.map(writeFunction);
 
-    it('reads any text without throwing, and every color it reads is in range', () => {
-      fc.assert(
+    it('reads any text without throwing, and every color it reads is in range', async () => {
+      await fc.assert(
         fc.property(fc.oneof(colorish, colorFunction), text => {
           const color = parseColor(text);
           if (color === null) return;
@@ -299,11 +299,11 @@ describe('colorMath', () => {
       );
     });
 
-    it('reads hex and rgb text at the precision it writes back unchanged', () => {
+    it('reads hex and rgb text at the precision it writes back unchanged', async () => {
       // 8-bit channels, and alpha in hundredths, as formatColor writes them.
       const byte = fc.integer({ min: 0, max: 255 });
       const hundredths = fc.integer({ min: 0, max: 100 }).map(n => n / 100);
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.array(byte, { minLength: 4, maxLength: 4 }),
           hundredths,
@@ -319,11 +319,11 @@ describe('colorMath', () => {
       );
     });
 
-    it('turns down a color function with any argument it cannot read as a number', () => {
+    it('turns down a color function with any argument it cannot read as a number', async () => {
       // A word in place of a number is not a color the picker can know, so
       // it reads as nothing rather than as a guess.
       const word = fc.stringMatching(/^[a-z]{1,8}$/);
-      fc.assert(
+      await fc.assert(
         fc.property(
           functionParts,
           word,
@@ -341,8 +341,8 @@ describe('colorMath', () => {
       );
     });
 
-    it('writes hex and rgb that read back as exactly the text written', () => {
-      fc.assert(
+    it('writes hex and rgb that read back as exactly the text written', async () => {
+      await fc.assert(
         fc.property(
           anyColor,
           fc.constantFrom('hex' as const, 'rgb' as const),
@@ -356,12 +356,12 @@ describe('colorMath', () => {
       );
     });
 
-    it('writes hsl that reads back as the same color, and settles after one read', () => {
+    it('writes hsl that reads back as the same color, and settles after one read', async () => {
       // HSL is written in whole numbers, so a saturation written for a color
       // a hair off black or white reads back as none: `hsl(0, 1%, 0%)` is
       // black and is written again as `hsl(0, 0%, 0%)`. The color is the
       // same, and the text written from it is then stable.
-      fc.assert(
+      await fc.assert(
         fc.property(anyColor, fc.boolean(), (color, alpha) => {
           const first = formatColor(color, 'hsl', alpha);
           const second = roundTrip(first, 'hsl', alpha);
