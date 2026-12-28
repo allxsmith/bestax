@@ -1,3 +1,10 @@
+## [5.103.2](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.103.1...@allxsmith/bestax-bulma@5.103.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep required non-editable pickers in form validation ([#3351](https://github.com/allxsmith/bestax/issues/3351)) ([b6d5e34](https://github.com/allxsmith/bestax/commit/b6d5e34c5d760492fea77da5ae7c34700b808ab8))
+
 ## [5.103.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.103.0...@allxsmith/bestax-bulma@5.103.1) (2026-12-28)
 
 
