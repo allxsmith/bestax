@@ -15,24 +15,17 @@ import {
   Flex,
   Grid,
   Icon,
+  Input,
   Paragraph,
   RadioCard,
   Radios,
+  Select,
   Span,
   Strong,
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckboxes,
-  FormField,
-  FormInput,
-  FormRadios,
-  FormSelect,
-  FormSubmit,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { Faq } from '../blocks/faq';
 import { Band, SectionHead } from '../blocks/marketing-kit';
 import { ErrorNote } from '../composites/ErrorNote';
@@ -272,65 +265,69 @@ export function Join() {
               )}
               <Columns isMultiline>
                 <Column sizeTablet="half">
-                  <FormInput
+                  <Input
                     label="Your name"
                     iconLeftName="user"
                     autoComplete="name"
                     required
-                    name="name"
+                    bind={form.field('name')}
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <FormInput
+                  <Input
                     label={<Optional>A second adult</Optional>}
                     iconLeftName="user-plus"
-                    name="second"
+                    bind={form.field('second')}
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <FormInput
+                  <Input
                     label="Email"
                     type="email"
                     iconLeftName="envelope"
                     autoComplete="email"
                     required
-                    name="email"
+                    bind={form.field('email')}
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <FormSelect
+                  <Select
                     label={<Optional>Your child’s teacher</Optional>}
                     isFullwidth
                     message="So the room parent can say hello."
-                    name="teacher"
+                    bind={form.field('teacher')}
                   >
                     <option value="">Choose a teacher</option>
                     {TEACHERS.map(teacher => (
                       <option key={teacher}>{teacher}</option>
                     ))}
-                  </FormSelect>
+                  </Select>
                 </Column>
               </Columns>
               <Block>
-                <FormCheckboxes
+                <Checkboxes
                   as="fieldset"
                   label={<Optional>What would you like to help with?</Optional>}
-                  name="help"
+                  bind={form.field('help')}
                 >
                   {HELP.map(what => (
                     <Checkboxes.Checkbox key={what} value={what}>
                       {what}
                     </Checkboxes.Checkbox>
                   ))}
-                </FormCheckboxes>
+                </Checkboxes>
               </Block>
               <Block>
-                <FormRadios as="fieldset" label="How you’ll pay" name="pay">
+                <Radios
+                  as="fieldset"
+                  label="How you’ll pay"
+                  bind={form.field('pay')}
+                >
                   <Radios.Radio value="online">Online</Radios.Radio>
                   <Radios.Radio value="office">
                     Cash or check at the front office
                   </Radios.Radio>
-                </FormRadios>
+                </Radios>
               </Block>
               <Block mb="5">
                 <Note icon="circle-info" title="Demo form" tone="warning">

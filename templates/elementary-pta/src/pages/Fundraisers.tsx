@@ -7,25 +7,20 @@ import {
   Box,
   Button,
   Buttons,
+  Checkbox,
   Column,
   Columns,
   Flex,
   Icon,
+  Input,
   Paragraph,
   Progress,
   SegmentedControl,
+  Select,
   Strong,
   Title,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckbox,
-  FormField,
-  FormInput,
-  FormSelect,
-  FormSubmit,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { Band } from '../blocks/marketing-kit';
 import { Steps } from '../blocks/steps';
 import { ErrorNote } from '../composites/ErrorNote';
@@ -159,49 +154,49 @@ function GiveForm({ onSent }: { onSent: (values: Values) => void }) {
           />
         </Block>
         {amount === OTHER && (
-          <FormInput
+          <Input
             label="Another amount, in dollars"
             iconLeftName="dollar-sign"
             inputMode="decimal"
             required
-            name="other"
+            bind={form.field('other')}
           />
         )}
-        <FormSelect
+        <Select
           label={<Optional>In honor of a classroom</Optional>}
           isFullwidth
-          name="room"
+          bind={form.field('room')}
         >
           <option value="">The whole school</option>
           {TEACHERS.map(teacher => (
             <option key={teacher}>{teacher}</option>
           ))}
-        </FormSelect>
+        </Select>
         <Columns mt="3">
           <Column>
-            <FormInput
+            <Input
               label="Your name"
               iconLeftName="user"
               autoComplete="name"
               required
-              name="name"
+              bind={form.field('name')}
             />
           </Column>
           <Column>
-            <FormInput
+            <Input
               label="Email for the receipt"
               type="email"
               iconLeftName="envelope"
               autoComplete="email"
               required
-              name="email"
+              bind={form.field('email')}
             />
           </Column>
         </Columns>
         <Block>
-          <FormCheckbox name="isQuiet">
+          <Checkbox bind={form.field('isQuiet')}>
             Leave my name off the thank-you list
-          </FormCheckbox>
+          </Checkbox>
         </Block>
         <Block mb="5">
           <Note icon="circle-info" title="Demo form" tone="warning">
