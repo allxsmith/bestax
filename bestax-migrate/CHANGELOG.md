@@ -1,3 +1,10 @@
+## [2.41.15](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.14...bestax-migrate@2.41.15) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** read Tag's and Notification's new isSoft prop as their own ([cbf0e49](https://github.com/allxsmith/bestax/commit/cbf0e4927614fd49e0ac28a58564f5d3e350b998))
+
 ## [2.41.14](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.13...bestax-migrate@2.41.14) (2026-12-28)
 
 
