@@ -354,13 +354,14 @@ Notes:
   extras partial pads the end of one with a close button (`hasDelete`, or a `Delete` passed in)
   so its text clears the button, and gives a dark or light one its color's own text and
   background, and a white or black one with `isLight` the light color's text, where Bulma's module
-  lets its text inherit the color around it. Include it (`as bestax-notification`) next to the
-  Bulma module in any build that shows a dismissible, dark or light notification, or a white or
-  black one with `isLight`. It doesn't depend on the order of the two `@use` lines either.
+  lets its text inherit the color around it. It also turns one with `isSoft` to a dark tint on a
+  dark page, where Bulma's module alone leaves it pale. Include it (`as bestax-notification`) next
+  to the Bulma module in any build that shows a dismissible, dark, light or soft notification, or a
+  white or black one with `isLight`. It doesn't depend on the order of the two `@use` lines either.
 - `Tag` is stock Bulma too (`bulma/sass/elements/tag`). The `tag` extras partial gives a light tag,
   and a white, black or dark one with `isLight`, text that reads on its light background, where
   Bulma's module lets its text inherit the color around it, which on the dark scheme leaves it hard
-  to read, sets a normal-size tag in a table cell at the bottom of its line, where Bulma's
+  to read, turns one with `isSoft` to a dark tint on a dark page, sets a normal-size tag in a table cell at the bottom of its line, where Bulma's
   baseline makes the row taller than a row of text, and gives a button tag (`as="button"`,
   `isDelete`) the weight, spacing and other text a span tag takes from the text around it, where
   the browser gives a button its own. Include it (`as bestax-tag`) next to the Bulma module in any

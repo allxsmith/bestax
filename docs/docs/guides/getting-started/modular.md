@@ -190,13 +190,13 @@ For example, an app with a `Dialog`, a `Tooltip` and an `Autocomplete`, that als
 
 Some partials adjust a stock Bulma component rather than add one of bestax's.
 
-- `elements/notification` keeps a `Notification`'s text clear of its close button, and gives a dark or light one its color's own text and background, and a white or black one with `isLight` the light color's text, where Bulma's module lets its text inherit the color around it, so a build that uses `bulma/sass/elements/notification` wants it too.
+- `elements/notification` keeps a `Notification`'s text clear of its close button, and gives a dark or light one its color's own text and background, and a white or black one with `isLight` the light color's text, where Bulma's module lets its text inherit the color around it, and turns one with `isSoft` to a dark tint on a dark page, so a build that uses `bulma/sass/elements/notification` wants it too.
 
 - `elements/pre` draws a `Pre`'s keyboard focus ring, which is a tab stop while its content overflows, so a build that shows a `Pre` wants it. Bulma draws the `<pre>` in its base, which every build has, so it needs no Bulma module of its own.
 
 - `elements/table` positions a responsive table's container, so an element placed absolutely in the table, such as a visually hidden header, stays in its scroll box rather than widen the page, draws the container's keyboard focus ring, which is a tab stop while the table overflows it, and marks a selected row or cell with a double line in forced colors, where Bulma's fill for it is replaced, so a build that uses `bulma/sass/elements/table` for a `Table` with `isResponsive` or selected rows, or for a `DataTable` that selects rows, wants it too.
 
-- `elements/tag` gives a light tag, and a white, black or dark one with `isLight`, readable text, sets a normal-size tag in a table cell at the bottom of its line, where Bulma's baseline makes the row taller than a row of text, and gives a button tag (`as="button"`, `isDelete`) the weight, spacing and other text a span tag takes from the text around it, where the browser gives a button its own, so a build that uses `bulma/sass/elements/tag` wants it too.
+- `elements/tag` gives a light tag, and a white, black or dark one with `isLight`, readable text, turns one with `isSoft` to a dark tint on a dark page, sets a normal-size tag in a table cell at the bottom of its line, where Bulma's baseline makes the row taller than a row of text, and gives a button tag (`as="button"`, `isDelete`) the weight, spacing and other text a span tag takes from the text around it, where the browser gives a button its own, so a build that uses `bulma/sass/elements/tag` wants it too.
 
 - `components/modal` keeps a modal card's edge in forced colors (Windows' contrast themes), where Bulma's card has none and the backdrop's dark fill is replaced, so a build that uses `bulma/sass/components/modal` for a `Modal` with a card wants it too.
 
