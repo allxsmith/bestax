@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
+import { wholeAddress } from '../../address.ts';
 import type { Role } from '../../api/auth.ts';
 import { authConfig, teamName } from '../../config.ts';
 import {
@@ -121,7 +122,7 @@ async function sendInvitation(invitation: InvitationRecord, token: string) {
     channel: 'email',
     to: invitation.email,
     subject: `${invitation.invitedByName} invited you to ${teamName()} on ${authConfig.appName}`,
-    text: `Join ${teamName()} on ${authConfig.appName} as ${A_ROLE[invitation.role]}. The link works once, for 7 days: ${location.origin}${link} If you weren't expecting this, ignore it: nothing happens unless you accept.`,
+    text: `Join ${teamName()} on ${authConfig.appName} as ${A_ROLE[invitation.role]}. The link works once, for 7 days: ${wholeAddress(link)} If you weren't expecting this, ignore it: nothing happens unless you accept.`,
     link,
   });
 }

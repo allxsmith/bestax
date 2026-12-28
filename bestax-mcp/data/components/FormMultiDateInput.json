@@ -93,6 +93,15 @@
           "deprecated": false
         },
         {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show a clear button in the field while it holds a value. A press empties the picker, calls `onChange` with `[]`, closes the popover and puts focus on the field. It isn't shown while the picker is disabled or read-only, while a `Control` it sits in is loading, or with `inline`. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "onChange",
           "type": "(dates: Date[]) => void",
           "default": null,

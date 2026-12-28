@@ -2,6 +2,7 @@ import type { RequestHandler } from 'msw';
 import { setupWorker } from 'msw/browser';
 import { defineNetwork, InterceptorSource } from 'msw/experimental';
 import { FetchInterceptor } from '@mswjs/interceptors/fetch';
+import { withFolder } from '../address.ts';
 import { authHandlers } from './handlers/index.ts';
 
 export type MockMode = 'service worker' | 'fetch interceptor';
@@ -49,7 +50,11 @@ export async function startMockApi(
     const worker = setupWorker(...all);
     try {
       await withTimeout(
-        worker.start({ onUnhandledFrame: 'bypass', quiet: true }),
+        worker.start({
+          onUnhandledFrame: 'bypass',
+          quiet: true,
+          serviceWorker: { url: withFolder('/mockServiceWorker.js') },
+        }),
         8000,
         'Starting the mock API worker'
       );

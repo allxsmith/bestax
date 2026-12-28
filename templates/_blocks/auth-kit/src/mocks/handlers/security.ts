@@ -26,6 +26,7 @@ import {
   authenticatorSelection,
   expectedOrigin,
   rpID,
+  passkeyUser,
   rpName,
   supportedAlgorithmIDs,
 } from '../rp.ts';
@@ -313,7 +314,7 @@ export const securityHandlers = [
     const options = await generateRegistrationOptions({
       rpName: rpName(),
       rpID: rpID(),
-      userName: user.email,
+      userName: passkeyUser(user.email),
       userDisplayName: user.name,
       userID: isoBase64URL.toBuffer(user.webauthnUserId),
       attestationType: 'none',

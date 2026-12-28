@@ -13,7 +13,16 @@ configureAuth({
   tagline: 'Your children’s school day, in one place.',
   art: <SchoolhouseHill palette="dusk" />,
   artFit: 'cover',
-  brand: { logo: <img src="/favicon.svg" alt="" width={32} height={32} /> },
+  brand: {
+    logo: (
+      <img
+        src={`${import.meta.env.BASE_URL}favicon.svg`}
+        alt=""
+        width={32}
+        height={32}
+      />
+    ),
+  },
   personalAccounts: true,
 });
 

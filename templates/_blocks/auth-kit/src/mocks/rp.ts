@@ -1,4 +1,5 @@
 import { COSEALG } from '@simplewebauthn/server/helpers';
+import { isInFolder } from '../address.ts';
 import { authConfig } from '../config.ts';
 
 // The relying party: who the passkeys belong to. A real server reads these
@@ -6,6 +7,11 @@ import { authConfig } from '../config.ts';
 // own address, so the same code works on localhost, a demo's own domain and
 // a StackBlitz preview.
 export const rpName = () => authConfig.appName;
+
+// The name a browser lists a passkey under. Passkeys belong to a host, so
+// apps in folders of one host share a list, and each names itself in it.
+export const passkeyUser = (email: string) =>
+  isInFolder ? `${email} (${rpName()})` : email;
 
 // The page's hostname, never a parent domain, whose passkeys every other
 // subdomain could ask for. The session cookie stays host-only for the same
