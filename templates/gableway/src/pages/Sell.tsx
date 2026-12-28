@@ -14,10 +14,14 @@ import {
   Flex,
   Grid,
   Icon,
+  Input,
+  Numberinput,
   Paragraph,
-  RadioCard,
   Radio,
+  RadioCard,
+  Radios,
   Section,
+  Select,
   Span,
   Stack,
   Steps,
@@ -25,16 +29,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
-import {
-  Form,
-  FormField,
-  FormInput,
-  FormNumberinput,
-  FormRadios,
-  FormSelect,
-  FormSubmit,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { isPhone } from '../blocks/booking-form';
 import { ChartNote, ChartPanel } from '../blocks/chart-panel';
 import { AskUs, Faq } from '../blocks/faq';
@@ -304,13 +299,13 @@ function ValuationForm() {
           hint={step < 2 ? 'Fix it below, then go on.' : undefined}
         />
         {step === 0 ? (
-          <FormInput
+          <Input
             label="Your home's address"
             autoComplete="street-address"
             iconLeftName="location-dot"
             placeholder="22 Gull Street, Old Harbor"
             id="address"
-            name="address"
+            bind={form.field('address')}
           />
         ) : (
           <Box bgColor="scheme-main-bis" shadow="shadowless" p="3">
@@ -333,24 +328,24 @@ function ValuationForm() {
           <>
             <Grid minCol={8} columnGap="2" mb="3">
               <Cell>
-                <FormSelect label="Type" isFullwidth name="type">
+                <Select label="Type" isFullwidth bind={form.field('type')}>
                   <option>House</option>
                   <option>Condo</option>
                   <option>Townhouse</option>
-                </FormSelect>
+                </Select>
               </Cell>
               <Cell>
-                <FormNumberinput
+                <Numberinput
                   label="Bedrooms"
-                  name="beds"
+                  bind={form.field('beds')}
                   min={0}
                   max={12}
                 />
               </Cell>
               <Cell>
-                <FormNumberinput
+                <Numberinput
                   label="Bathrooms"
-                  name="baths"
+                  bind={form.field('baths')}
                   min={0}
                   max={12}
                   step={0.5}
@@ -394,10 +389,10 @@ function ValuationForm() {
                 </Grid>
               )}
             />
-            <FormRadios
+            <Radios
               as="fieldset"
               label="When might you move?"
-              name="moving"
+              bind={form.field('moving')}
             >
               {['Within 3 months', 'In 3 to 6 months', 'Just curious'].map(
                 each => (
@@ -406,28 +401,33 @@ function ValuationForm() {
                   </Radio>
                 )
               )}
-            </FormRadios>
+            </Radios>
           </>
         )}
         {step === 2 && (
           <Block>
-            <FormInput label="Name" autoComplete="name" id="name" name="name" />
-            <FormInput
+            <Input
+              label="Name"
+              autoComplete="name"
+              id="name"
+              bind={form.field('name')}
+            />
+            <Input
               label="Phone"
               type="tel"
               autoComplete="tel"
               iconLeftName="phone"
               id="phone"
-              name="phone"
+              bind={form.field('phone')}
             />
-            <FormInput
+            <Input
               label="Email"
               type="email"
               autoComplete="email"
               iconLeftName="envelope"
               placeholder="name@example.com"
               id="email"
-              name="email"
+              bind={form.field('email')}
             />
           </Block>
         )}

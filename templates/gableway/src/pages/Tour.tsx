@@ -13,20 +13,15 @@ import {
   Flex,
   Grid,
   Icon,
+  Input,
   Paragraph,
   Radio,
+  Radios,
   Section,
   SegmentedControl,
   Title,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormField,
-  FormInput,
-  FormRadios,
-  FormSubmit,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import {
   DayAndTime,
   bookingId,
@@ -220,38 +215,38 @@ function TourForm({ home }: { home: Home }) {
                 </Title>
                 <Grid minCol={10} columnGap="3" mb="3">
                   <Cell>
-                    <FormInput
+                    <Input
                       label="Name"
                       autoComplete="name"
                       id="name"
-                      name="name"
+                      bind={form.field('name')}
                     />
                   </Cell>
                   <Cell>
-                    <FormInput
+                    <Input
                       label="Phone"
                       type="tel"
                       autoComplete="tel"
                       iconLeftName="phone"
                       id="phone"
-                      name="phone"
+                      bind={form.field('phone')}
                       message={`${first} texts you the day before.`}
                     />
                   </Cell>
                 </Grid>
-                <FormInput
+                <Input
                   label="Email"
                   type="email"
                   autoComplete="email"
                   iconLeftName="envelope"
                   placeholder="name@example.com"
                   id="email"
-                  name="email"
+                  bind={form.field('email')}
                 />
-                <FormRadios
+                <Radios
                   as="fieldset"
                   label="Are you working with an agent?"
-                  name="working"
+                  bind={form.field('working')}
                 >
                   {['No', 'Yes, with Gableway', 'Yes, with someone else'].map(
                     answer => (
@@ -260,7 +255,7 @@ function TourForm({ home }: { home: Home }) {
                       </Radio>
                     )
                   )}
-                </FormRadios>
+                </Radios>
                 <Divider />
                 <Flex
                   justifyContent="space-between"

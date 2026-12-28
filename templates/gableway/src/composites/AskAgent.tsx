@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
-import { Button, Icon, Strong } from '@allxsmith/bestax-bulma';
 import {
-  Form,
-  FormCheckbox,
-  FormInput,
-  FormSelect,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+  Button,
+  Checkbox,
+  Icon,
+  Input,
+  Select,
+  Strong,
+  TextArea,
+} from '@allxsmith/bestax-bulma';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import {
   ErrorSummary,
   SentCard,
@@ -95,43 +95,43 @@ export function AskAgent({ agent, home }: { agent: Agent; home?: Home }) {
       }
     >
       <ErrorSummary problems={problems} />
-      <FormInput
+      <Input
         label="Name"
         autoFocus={again}
         autoComplete="name"
         id="ask-name"
-        name="name"
+        bind={form.field('name')}
       />
-      <FormInput
+      <Input
         label="Email"
         type="email"
         autoComplete="email"
         iconLeftName="envelope"
         placeholder="name@example.com"
         id="ask-email"
-        name="email"
+        bind={form.field('email')}
       />
       {!home && (
-        <FormSelect label="I am" isFullwidth name="topic">
+        <Select label="I am" isFullwidth bind={form.field('topic')}>
           <option>Thinking of selling</option>
           <option>Looking to buy</option>
           <option>Looking to rent</option>
           <option>Just curious</option>
-        </FormSelect>
+        </Select>
       )}
-      <FormTextArea
+      <TextArea
         label="Message"
         rows={4}
         placeholder={
           home ? `What would you like to know?` : `What can ${first} help with?`
         }
         id="ask-text"
-        name="text"
+        bind={form.field('text')}
       />
       {home && (
-        <FormCheckbox name="tour">
+        <Checkbox bind={form.field('tour')}>
           I would also like to book a tour
-        </FormCheckbox>
+        </Checkbox>
       )}
       <FormSubmit color="primary" isFullwidth mt="4">
         <Icon name="paper-plane" />
