@@ -5,33 +5,28 @@ import { z } from 'zod';
 import {
   Block,
   Box,
+  Checkbox,
   Column,
   Columns,
   DescriptionList,
   Flex,
   Icon,
   IconText,
+  Input,
   Link,
   ListItem,
   Paragraph,
   Progress,
   RadioCard,
+  Radios,
   SegmentedControl,
+  Select,
   Span,
   Strong,
   Title,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckbox,
-  FormField,
-  FormInput,
-  FormRadios,
-  FormSelect,
-  FormSubmit,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { SectionBox } from '../blocks/section-box';
 import { Page } from '../composites/Page';
 import { PageHead } from '../composites/PageHead';
@@ -244,15 +239,15 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
             )}
 
             <SectionBox title="1. Your team" mb="5">
-              <FormInput
+              <Input
                 label="Team name"
                 iconLeftName="people-group"
                 autoComplete="off"
                 id={`${id}-team`}
-                name="team"
+                bind={form.field('team')}
                 message="Keep it friendly; it goes on the standings."
               />
-              <FormRadios name="night" label="Which night?">
+              <Radios bind={form.field('night')} label="Which night?">
                 <Columns isMultiline mb="0">
                   {(Object.keys(NIGHTS) as Night[]).map(key => (
                     <Column sizeTablet="half" key={key}>
@@ -273,7 +268,7 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                     </Column>
                   ))}
                 </Columns>
-              </FormRadios>
+              </Radios>
               <Block mt="4" mb="0">
                 <Paragraph
                   textWeight="semibold"
@@ -319,62 +314,62 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
             >
               <Columns isMultiline mb="0">
                 <Column sizeTablet="half">
-                  <FormInput
+                  <Input
                     label="Captain's name"
                     iconLeftName="user"
                     autoComplete="name"
                     id={`${id}-captain`}
-                    name="captain"
+                    bind={form.field('captain')}
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <FormInput
+                  <Input
                     label="Captain's email"
                     type="email"
                     iconLeftName="envelope"
                     autoComplete="email"
                     id={`${id}-captainEmail`}
-                    name="captainEmail"
+                    bind={form.field('captainEmail')}
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <FormInput
+                  <Input
                     label="Partner's name"
                     iconLeftName="user"
                     autoComplete="off"
                     id={`${id}-partner`}
-                    name="partner"
+                    bind={form.field('partner')}
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <FormInput
+                  <Input
                     label="Partner's email"
                     type="email"
                     iconLeftName="envelope"
                     autoComplete="off"
                     id={`${id}-partnerEmail`}
-                    name="partnerEmail"
+                    bind={form.field('partnerEmail')}
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <FormInput
+                  <Input
                     label="Captain's phone"
                     type="tel"
                     iconLeftName="phone"
                     autoComplete="tel"
                     id={`${id}-phone`}
-                    name="phone"
+                    bind={form.field('phone')}
                     message="Only for a night we have to call off."
                   />
                 </Column>
                 <Column sizeTablet="half">
-                  <FormInput
+                  <Input
                     label="A sub, if you have one"
                     iconLeftName="user-plus"
                     placeholder="Optional"
                     autoComplete="off"
                     id={`${id}-sub`}
-                    name="sub"
+                    bind={form.field('sub')}
                   />
                 </Column>
               </Columns>
@@ -383,32 +378,32 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
             <SectionBox title="3. Shirts and the fine print" mb="5">
               <Columns isMultiline mb="4">
                 <Column sizeTablet="half">
-                  <FormSelect
+                  <Select
                     label={`${first(captain, 'The captain')}'s shirt`}
                     iconLeftName="shirt"
                     isFullwidth
-                    name="captainShirt"
+                    bind={form.field('captainShirt')}
                   >
                     {SHIRTS.map(size => (
                       <option key={size}>{size}</option>
                     ))}
-                  </FormSelect>
+                  </Select>
                 </Column>
                 <Column sizeTablet="half">
-                  <FormSelect
+                  <Select
                     label={`${first(partner, 'Your partner')}'s shirt`}
                     iconLeftName="shirt"
                     isFullwidth
-                    name="partnerShirt"
+                    bind={form.field('partnerShirt')}
                   >
                     {SHIRTS.map(size => (
                       <option key={size}>{size}</option>
                     ))}
-                  </FormSelect>
+                  </Select>
                 </Column>
               </Columns>
               <Block mb="3">
-                <FormCheckbox id={`${id}-rules`} name="rules">
+                <Checkbox id={`${id}-rules`} bind={form.field('rules')}>
                   We've read the{' '}
                   {/* In a tab of its own, so the form keeps what's typed. */}
                   <Link as={RouterLink} to="/rules" target="_blank">
@@ -416,11 +411,11 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                     <Span visibility="sr-only"> (opens in a new tab)</Span>
                   </Link>{' '}
                   and agree to play by them.
-                </FormCheckbox>
+                </Checkbox>
               </Block>
-              <FormCheckbox name="results">
+              <Checkbox bind={form.field('results')}>
                 Send us the results email after each league night.
-              </FormCheckbox>
+              </Checkbox>
             </SectionBox>
 
             <Flex alignItems="center" gap="4" flexWrap="wrap">
