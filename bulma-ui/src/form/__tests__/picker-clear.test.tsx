@@ -13,6 +13,7 @@ import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { MultiDateInput } from '../MultiDateInput';
 import { TimeInput } from '../TimeInput';
 import { TimeRangeInput } from '../TimeRangeInput';
+import type { FieldBinding } from '../fieldBinding';
 
 beforeAll(() => {
   // jsdom has no layout, and the wheels scroll their value into view.
@@ -662,6 +663,99 @@ describe.each([
     expect(screen.getByRole('dialog')).toHaveTextContent('June 2024');
   });
 });
+
+// Six of them drop the input's own `readOnly` for `aria-readonly` here, so the
+// browser holds the emptied field to `required` (#3349).
+it.each(pickers)(
+  '%s, picker-only and required, stops its form once cleared',
+  async (_name, Picker, held, empty) => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <form>
+        <Picker
+          clearable
+          required
+          {...(_name !== 'MultiDateInput' && { editable: false })}
+          openOnFocus={false}
+          defaultValue={held}
+          onChange={onChange}
+        />
+      </form>
+    );
+    const form = container.querySelector('form')!;
+    expect(form.checkValidity()).toBe(true);
+    await press();
+    expect(onChange.mock.calls).toEqual([[empty]]);
+    expect(form.checkValidity()).toBe(false);
+    for (const field of fields()) {
+      expect(field).toHaveAttribute('aria-readonly', 'true');
+      expect(field).toBeInvalid();
+    }
+    // The focus the clear leaves on the field takes no typing.
+    expect(fields()[0]).toHaveFocus();
+    await userEvent.keyboard('1');
+    expect(texts().join('')).toBe('');
+    expect(onChange).toHaveBeenCalledTimes(1);
+  }
+);
+
+describe.each(pickers)(
+  '%s, clearable and bound',
+  (_name, Picker, held, empty) => {
+    /** A form of one field, which `answer` may turn a value away from. */
+    const Form = ({
+      log,
+      answer = () => true,
+    }: {
+      log: string[];
+      answer?: () => boolean;
+    }) => {
+      const [value, setValue] = useState<unknown>(held);
+      const bind: FieldBinding = {
+        connect: draw =>
+          draw({
+            name: 'when',
+            value,
+            setValue: next => {
+              log.push(JSON.stringify(next));
+              if (answer()) setValue(next);
+            },
+            onBlur: () => log.push('blur'),
+          }),
+      };
+      return (
+        <>
+          <Picker clearable openOnFocus={false} bind={bind} />
+          <output>{JSON.stringify(value)}</output>
+        </>
+      );
+    };
+
+    it('empties the form’s field, once, without leaving it', async () => {
+      const log: string[] = [];
+      render(<Form log={log} />);
+      await userEvent.click(fields()[0]);
+      await press();
+      expect(log).toEqual([JSON.stringify(empty)]);
+      expect(screen.getByRole('status')).toHaveTextContent(
+        JSON.stringify(empty)
+      );
+      expect(texts().join('')).toBe('');
+      expect(clear()).toBeNull();
+      expect(fields()[0]).toHaveFocus();
+    });
+
+    it('shows the field’s value still when the form keeps it', async () => {
+      const log: string[] = [];
+      render(<Form log={log} answer={() => false} />);
+      const before = texts();
+      await press();
+      expect(log).toEqual([JSON.stringify(empty)]);
+      expect(texts()).toEqual(before);
+      expect(clear()).toBeInTheDocument();
+    });
+  }
+);
 
 it('leaves Escape and Backspace as they were', async () => {
   const onChange = vi.fn();
