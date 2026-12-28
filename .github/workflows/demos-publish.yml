@@ -62,6 +62,8 @@ on:
       - 'scripts/lib/demo-host.mjs'
       - 'scripts/lib/demo-storage.mjs'
       - 'scripts/lib/template-demos.mjs'
+      - 'scripts/lib/template-shots.mjs'
+      - 'scripts/lib/templates.mjs'
   push:
     branches: [main]
     paths:
@@ -73,6 +75,7 @@ on:
       - 'scripts/lib/demo-host.mjs'
       - 'scripts/lib/demo-storage.mjs'
       - 'scripts/lib/template-demos.mjs'
+      - 'scripts/lib/template-shots.mjs'
       - 'scripts/lib/templates.mjs'
   schedule:
     # Mondays, 11:17 UTC, after template-previews.yml's own weekly run.
