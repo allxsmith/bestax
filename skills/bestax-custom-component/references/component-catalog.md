@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-207 documented components. Generated from the API docs — every exported
+216 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -76,6 +76,7 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [Progress](https://bestax.io/docs/api/elements/progress) — The `Progress` component displays a Bulma-styled progress bar.
 - [RingProgress](https://bestax.io/docs/api/elements/ringprogress) — The `RingProgress` component draws a value as a ring that fills as it grows, with anything you pass shown in the middle.
 - [Skeleton](https://bestax.io/docs/api/elements/skeleton) — The `Skeleton` component provides a Bulma-styled skeleton loader for React applications, useful for indicating that content is loading.
+- [SkipLink](https://bestax.io/docs/api/elements/skiplink) — The `SkipLink` component renders a link to the page's main content that shows only while it has focus, so a keyboard user can pass the navigation.
 - [Span](https://bestax.io/docs/api/elements/span) — The `Span` component renders a styled inline `<span>` element with Bulma helper class integration.
 - [Stat](https://bestax.io/docs/api/elements/stat) — The `Stat` component shows a figure with its name, and often a change and a note, such as a dashboard's revenue or an account's storage used.
 - [Stats](https://bestax.io/docs/api/elements/stats) — The `Stats` component lays out a row of `Stat`s, such as the key figures at the top of a dashboard, as one description list on Bulma's smart grid.
@@ -100,6 +101,8 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [CodeBlock](https://bestax.io/docs/api/components/codeblock) — The `CodeBlock` component renders a block of code with a header that labels its language and copies it, and lines a highlighter can color.
 - [Collapse](https://bestax.io/docs/api/components/collapse) — The `Collapse` component provides an expandable/collapsible content panel.
 - [Collapses](https://bestax.io/docs/api/components/collapses) — The `Collapses` component groups `Collapse` items into an accordion that keeps one item open at a time, or any number with `multiple`.
+- [ColorModeSwitch](https://bestax.io/docs/api/components/colormodeswitch) — The `ColorModeSwitch` component renders the light, dark and system choices as three segments, and remembers the one a visitor picks.
+- [ColorModeToggle](https://bestax.io/docs/api/components/colormodetoggle) — The `ColorModeToggle` component renders one icon button that switches the page between light and dark, and remembers the choice.
 - [Command](https://bestax.io/docs/api/components/command) — The `Command` component is a search field over a list of things to do, which narrows as you type and runs the top match on Enter: inline by default…
 - [ContextMenu](https://bestax.io/docs/api/components/contextmenu) — The `ContextMenu` component opens a menu of actions where you right-click an element, such as a table row or a card, or long press it on a touch screen.
 - [DataTable](https://bestax.io/docs/api/components/datatable) — The `DataTable` component is a table of records that people can sort, search, page through and select rows from, rendered with bestax's own `Table` parts…
@@ -168,7 +171,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 ## Form
 
 - [Autocomplete](https://bestax.io/docs/api/form/autocomplete) — The `Autocomplete` component provides an input field with dropdown suggestions that filter based on user input.
-- [Calendar](https://bestax.io/docs/api/form/datetime/calendar) — The `Calendar` component shows months on the page, not behind an input, where a click picks a day or a range and each day can show what's on it.
+- [Calendar](https://bestax.io/docs/api/form/datetime/calendar) — The `Calendar` component shows months on the page, not behind an input, where a click picks a day, several days or a range and each day can show what's on it.
 - [Cascader](https://bestax.io/docs/api/form/cascader) — The `Cascader` component is a form field whose value sits at the end of a path, such as a city picked by country, then region, then city…
 - [Checkbox](https://bestax.io/docs/api/form/checkbox) — The `Checkbox` component provides a Bulma-styled checkbox input.
 - [CheckboxCard](https://bestax.io/docs/api/form/checkboxcard) — The `CheckboxCard` component is a checkbox drawn as a card, with a title and a description, that toggles wherever you click it.
@@ -180,11 +183,13 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [DateInput](https://bestax.io/docs/api/form/datetime/dateinput) — The `DateInput` component is a form input that opens a popover calendar for date selection.
 - [DateRangeInput](https://bestax.io/docs/api/form/datetime/daterangeinput) — The `DateRangeInput` component is a form input for a start and end date, picked from one popover calendar or typed into two segmented inputs.
 - [DateTimeInput](https://bestax.io/docs/api/form/datetime/datetimeinput) — The `DateTimeInput` combines a calendar and a time **wheel spinner** in a single popover — an iOS-style layout.
+- [DateTimeRangeInput](https://bestax.io/docs/api/form/datetime/datetimerangeinput) — The `DateTimeRangeInput` component is a form input for a range from one date and time to another, picked on a calendar with a set of time wheels for each end…
 - [Dropzone](https://bestax.io/docs/api/form/dropzone) — The `Dropzone` component is an area to drop files on or click to pick them, which checks each file and lists the chosen ones with a way to remove each.
 - [Field](https://bestax.io/docs/api/form/field) — The `Field` component is a Bulma-styled form field container.
 - [Fieldset](https://bestax.io/docs/api/form/fieldset) — The `Fieldset` component groups a section of a form in a native `<fieldset>`, named by its `legend`, which a `disabled` switches off as a whole.
 - [File](https://bestax.io/docs/api/form/file) — The `File` component provides a Bulma-styled file input, supporting color, size, boxed/fullwidth/align styles, icons, "has name", and filename display.
 - [Input](https://bestax.io/docs/api/form/input) — The `Input` component provides a Bulma-styled text input, supporting colors, sizes, rounded corners, static state, hover/focus/loading states…
+- [MultiDateInput](https://bestax.io/docs/api/form/datetime/multidateinput) — The `MultiDateInput` component is a form input for a list of separate dates, picked one click at a time from a popover calendar.
 - [Numberinput](https://bestax.io/docs/api/form/numberinput) — The `Numberinput` component provides a number input with increment/decrement buttons.
 - [PasswordInput](https://bestax.io/docs/api/form/passwordinput) — The `PasswordInput` component is a password field with a button inside it that shows what was typed.
 - [PinInput](https://bestax.io/docs/api/form/pininput) — The `PinInput` component is a field for a short code, such as a one-time code or a PIN, drawn as a row of boxes with one character in each.
@@ -204,7 +209,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 
 ## Forms
 
-From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.93.0, and import from `@allxsmith/bestax-forms`.
+From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.95.0, and import from `@allxsmith/bestax-forms`.
 
 - [Form](https://bestax.io/docs/api/forms/form) — The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values…
 - [FormAutocomplete](https://bestax.io/docs/api/forms/formautocomplete) — The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field…
@@ -222,6 +227,7 @@ From `@allxsmith/bestax-forms`, a package of its own: install it with `npm insta
 - [FormField](https://bestax.io/docs/api/forms/formfield) — The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them.
 - [FormFile](https://bestax.io/docs/api/forms/formfile) — The `FormFile` component is a `File` bound to a field of a form: the form holds the picked files as an array…
 - [FormInput](https://bestax.io/docs/api/forms/forminput) — The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form…
+- [FormMultiDateInput](https://bestax.io/docs/api/forms/formmultidateinput) — The `FormMultiDateInput` component is a `MultiDateInput` bound to a field of a form: the form holds the picked dates as an array, earliest first…
 - [FormNumberinput](https://bestax.io/docs/api/forms/formnumberinput) — The `FormNumberinput` component is a `Numberinput` bound to a field of a form: the form holds a number, whether typed or stepped to…
 - [FormPasswordInput](https://bestax.io/docs/api/forms/formpasswordinput) — The `FormPasswordInput` component is a `PasswordInput` bound to a field of a form: it shows the field's value behind its show and hide toggle…
 - [FormPinInput](https://bestax.io/docs/api/forms/formpininput) — The `FormPinInput` component is a `PinInput` bound to a field of a form: it shows the field's code, reports each change and blur to the form…
@@ -235,6 +241,7 @@ From `@allxsmith/bestax-forms`, a package of its own: install it with `npm insta
 - [FormTextArea](https://bestax.io/docs/api/forms/formtextarea) — The `FormTextArea` component is a `TextArea` bound to a field of a form: it shows the field's text, reports each change and blur to the form…
 - [FormTimeGrid](https://bestax.io/docs/api/forms/formtimegrid) — The `FormTimeGrid` component is a `TimeGrid` bound to a field of a form: the form holds a `Date` whose time of day is the slot picked…
 - [FormTimeInput](https://bestax.io/docs/api/forms/formtimeinput) — The `FormTimeInput` component is a `TimeInput` bound to a field of a form: the form holds a `Date` whose time of day is the one picked…
+- [FormTimeRangeInput](https://bestax.io/docs/api/forms/formtimerangeinput) — The `FormTimeRangeInput` component is a `TimeRangeInput` bound to a field of a form: the form holds the two times as a pair of `Date`s, start first…
 - [FormTreeSelect](https://bestax.io/docs/api/forms/formtreeselect) — The `FormTreeSelect` component is a `TreeSelect` bound to a field of a form: the form holds the picked item's value, or an array of the checked ones…
 - [useForm](https://bestax.io/docs/api/forms/useform) — `useForm` is React Hook Form's `useForm` with one more option, `schema`…
 - [useFormField](https://bestax.io/docs/api/forms/useformfield) — `useFormField` binds one field of a form to a bestax form control, and returns the control's props with the field's value, handlers and error merged in.
@@ -277,8 +284,10 @@ From `@allxsmith/bestax-forms`, a package of its own: install it with `npm insta
 - [classNames](https://bestax.io/docs/api/helpers/classnames) — `classNames` is a utility function for conditionally joining class names together.
 - [filesFromTransfer](https://bestax.io/docs/api/helpers/filesfromtransfer) — `filesFromTransfer` reads the files a drop or a paste brings, in order, and marks each one that's really a folder, the way `Dropzone` reads them.
 - [focusControl](https://bestax.io/docs/api/helpers/focuscontrol) — `focusControl` moves focus to a form control through its ref, whatever element the ref holds, such as the first field with an error after a failed submit.
+- [getColorModeScript](https://bestax.io/docs/api/helpers/getcolormodescript) — `getColorModeScript` returns the script that puts a visitor's saved light, dark or system choice on the page before the first paint…
 - [useBulmaClasses](https://bestax.io/docs/api/helpers/usebulmaclasses) — `useBulmaClasses` is a custom React hook that generates Bulma helper class strings from a set of props.
 - [useClipboard](https://bestax.io/docs/api/helpers/useclipboard) — `useClipboard` copies text to the clipboard through the Clipboard API, falling back to the copy command where that's missing or refused…
+- [useColorMode](https://bestax.io/docs/api/helpers/usecolormode) — `useColorMode` keeps the visitor's light, dark or system choice between visits, and gives the scheme on screen and the function that changes it.
 - [useControlled](https://bestax.io/docs/api/helpers/usecontrolled) — `useControlled` holds a component's state when the caller doesn't: the `value` / `defaultValue` pair of its props, or `open` / `defaultOpen`…
 - [useFieldsetDisabled](https://bestax.io/docs/api/helpers/usefieldsetdisabled) — `useFieldsetDisabled` works out a control's `disabled`: its own `disabled` prop when the caller set one, otherwise whether a disabled `Fieldset` holds it.
 - [useFileSizeFormat](https://bestax.io/docs/api/helpers/usefilesizeformat) — `useFileSizeFormat` returns a function that writes a file size for display, the way `Dropzone` writes one: in decimal units, to one decimal place ("1.2 MB"…

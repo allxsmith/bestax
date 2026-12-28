@@ -267,6 +267,34 @@ export const IconsBySize: Story = {
 };
 
 /**
+ * A red field with a `message` is marked `aria-invalid`, so a screen reader
+ * hears the error the color shows. The second field is red to warn of
+ * something, and its value is fine, so it passes `aria-invalid={false}`.
+ */
+export const ErrorsAnnounced: Story = {
+  render: () => (
+    <>
+      <Input
+        label="Work email"
+        type="email"
+        defaultValue="hello@"
+        color="danger"
+        message="Enter a full email address"
+        messageColor="danger"
+      />
+      <Input
+        label="Project to delete"
+        defaultValue="Website"
+        color="danger"
+        message="Deleting a project can't be undone"
+        messageColor="danger"
+        aria-invalid={false}
+      />
+    </>
+  ),
+};
+
+/**
  * Pair `color` and `messageColor` to produce success and danger validation
  * states with matching help text.
  */

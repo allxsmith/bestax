@@ -18,6 +18,7 @@ import { Callout, StatusTag, useChange } from '../blocks/fintech-kit';
 import { formatPrice } from '../blocks/market-data';
 import { exchangeApi, type Order, type Side } from '../api';
 import { coinOf, writeCoins } from '../data/coins';
+import { writeDate } from '../data/days';
 
 const STATUS = {
   open: { label: 'Open', color: 'info' },
@@ -139,7 +140,7 @@ export function OrdersTable({
                 <Tr key={order.id}>
                   {history && (
                     <Td displayMobile="none" style={{ whiteSpace: 'nowrap' }}>
-                      {order.when}
+                      {writeDate(order.when)}
                     </Td>
                   )}
                   <Th scope="row" style={{ whiteSpace: 'nowrap' }}>
@@ -152,7 +153,7 @@ export function OrdersTable({
                           textColor="grey"
                           textWeight="normal"
                         >
-                          {order.when}, {order.type}
+                          {writeDate(order.when)}, {order.type}
                         </Paragraph>
                       )}
                       <Flex flexWrap="wrap" gap="1" mt="1">

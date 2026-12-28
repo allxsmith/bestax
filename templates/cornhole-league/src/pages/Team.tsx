@@ -14,6 +14,7 @@ import {
   Icon,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { ChartPanel } from '../blocks/chart-panel';
 import { KpiTile } from '../blocks/kpi-tile';
 import { TeamName } from '../blocks/league-kit';
@@ -77,10 +78,10 @@ export function Team() {
           <>
             <TeamTags team={team} />
             {seedOf(team)?.endsWith('1') && (
-              <Tag isRounded color="warning" isLight>
+              <PaleTag isRounded color="warning">
                 <Icon name="trophy" size="small" />
                 <span>Division winner</span>
-              </Tag>
+              </PaleTag>
             )}
           </>
         }
@@ -247,9 +248,9 @@ export function Team() {
                         to={`/schedule/${match.id}`}
                         aria-label={`${win ? 'Won' : 'Lost'} ${mine}–${theirs}: box score`}
                       >
-                        <Tag color={win ? 'success' : 'danger'} isLight>
+                        <PaleTag color={win ? 'success' : 'danger'}>
                           {win ? 'W' : 'L'} {mine}–{theirs}
-                        </Tag>
+                        </PaleTag>
                       </Link>
                     </Flex>
                   </Flex>

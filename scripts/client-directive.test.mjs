@@ -117,6 +117,35 @@ describe("bulma-ui's 'use client' directives", () => {
     }
   });
 
+  // A Server Component calls it while it renders the layout. Through a client
+  // module it would get a reference instead, which Next.js fails the build on.
+  it("keep getColorModeScript, and all it imports, out of the client's modules", () => {
+    requireBuilt();
+    const entry = join(DIST, 'index.esm.js');
+    const from = parse(entry).statements.find(
+      statement =>
+        ts.isExportDeclaration(statement) &&
+        statement.exportClause?.elements?.some(
+          element => element.name.text === 'getColorModeScript'
+        )
+    );
+    assert.ok(from, 'the entry re-exports getColorModeScript');
+    const queue = [join(DIST, from.moduleSpecifier.text)];
+    const seen = new Set();
+    while (queue.length > 0) {
+      const file = queue.pop();
+      if (seen.has(file)) continue;
+      seen.add(file);
+      const source = parse(file);
+      assert.equal(startsUseClient(source), false, relative(REPO, file));
+      for (const { moduleSpecifier } of source.statements) {
+        if (moduleSpecifier?.text.startsWith('.')) {
+          queue.push(join(dirname(file), moduleSpecifier.text));
+        }
+      }
+    }
+  });
+
   it('read a directive only where one is, as the first statement', () => {
     const source = text =>
       ts.createSourceFile('x.js', text, ts.ScriptTarget.Latest, true);

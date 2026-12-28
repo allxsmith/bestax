@@ -36,6 +36,12 @@ export type DateRangeValue = [Date | null, Date | null];
  */
 export type TimeRangeValue = [Date | null, Date | null];
 
+/**
+ * A range from one date and time to another, start first. Either end may be
+ * `null` while the range is half filled, and `[null, null]` is empty.
+ */
+export type DateTimeRangeValue = [Date | null, Date | null];
+
 /** What `Calendar`'s `dayTemplate` is told about the day it draws. */
 export interface CalendarDayState {
   /** It's today. Always `false` on the server and until the page hydrates. */
@@ -45,7 +51,8 @@ export interface CalendarDayState {
   /**
    * It can't be picked: the Calendar is `disabled`, or the day is outside
    * `min` and `max`, or ruled out by `shouldDisableDate` or
-   * `unselectableDates`.
+   * `unselectableDates`, or `maxSelected` days are picked and it isn't one
+   * of them.
    */
   isDisabled: boolean;
   /** It belongs to the month before or after, shown because of `nearbyMonthDays`. */
@@ -99,6 +106,23 @@ export interface PickerLabels {
   rangeSeparator?: string;
   /** Range picking: names the launcher and the popover. */
   chooseDateRange?: string;
+  /** Picking several dates: names the launcher and the popover. */
+  chooseDates?: string;
+  /**
+   * Picking several dates: goes before how many are picked, which a screen
+   * reader hears after each pick, "Selected dates: 3".
+   */
+  selectedDates?: string;
+  /**
+   * Picking several dates: written between the dates in the field.
+   * @defaultValue ', '
+   */
+  dateSeparator?: string;
+  /**
+   * Names the list of `presets` beside the calendar.
+   * @defaultValue 'Presets'
+   */
+  presets?: string;
   // Time spinner
   hours?: string;
   minutes?: string;
@@ -130,6 +154,8 @@ export interface PickerLabels {
   /** Time range picking: names the launcher and the popover. */
   chooseTimeRange?: string;
   chooseDateTime?: string;
+  /** Date and time range picking: names the launcher and the popover. */
+  chooseDateTimeRange?: string;
   // Footer buttons
   now?: string;
   today?: string;
@@ -161,6 +187,10 @@ export const DEFAULT_PICKER_LABELS: Required<PickerLabels> = {
   rangePreviewEnd: 'Choose as end date',
   rangeSeparator: '–',
   chooseDateRange: 'Choose date range',
+  chooseDates: 'Choose dates',
+  selectedDates: 'Selected dates',
+  dateSeparator: ', ',
+  presets: 'Presets',
   hours: 'hours',
   minutes: 'minutes',
   seconds: 'seconds',
@@ -177,6 +207,7 @@ export const DEFAULT_PICKER_LABELS: Required<PickerLabels> = {
   timeRangeEnd: 'End time',
   chooseTimeRange: 'Choose time range',
   chooseDateTime: 'Choose date and time',
+  chooseDateTimeRange: 'Choose date and time range',
   now: 'Now',
   today: 'Today',
   clear: 'Clear',

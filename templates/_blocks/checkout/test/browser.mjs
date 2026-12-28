@@ -11,7 +11,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, window, getComputedStyle */
 
 const WIDTHS = [320, 390, 768, 1280];
 const GOOD = '0000 0000 0000 0000';
@@ -78,7 +78,61 @@ const inbox = page =>
   });
 const stored = page => page.evaluate(() => JSON.stringify({ ...localStorage }));
 
+/**
+ * Each pale tag and notice on the page once it is dark: its words, how light
+ * its background is, and how its text reads on it.
+ */
+const paleOnDark = async page => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  return page.evaluate(() => {
+    const light = color => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)
+        .map(value => value / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [
+      ...document.querySelectorAll(':is(.tag, .notification).is-light'),
+    ].map(node => {
+      const { color, backgroundColor } = getComputedStyle(node);
+      const [low, high] = [light(color), light(backgroundColor)].sort(
+        (a, b) => a - b
+      );
+      return {
+        text: node.textContent.trim().slice(0, 30),
+        ground: light(backgroundColor),
+        contrast: (high + 0.05) / (low + 0.05),
+      };
+    });
+  });
+};
+/** Whether they include `words`, and are all dark and read there. */
+const allDark = (found, words) =>
+  found.some(({ text }) => text.includes(words)) &&
+  found.every(({ ground, contrast }) => ground < 0.12 && contrast >= 4.5);
+
 const SCENARIOS = {
+  async 'its-tags-are-dark-on-a-dark-page'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const form = await paleOnDark(page);
+    expect(
+      "the sections' numbers and the test cards' tag are dark, and read",
+      allDark(form, 'Test cards only') && allDark(form, '1'),
+      form
+    );
+    await fill(page);
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    const thanks = await paleOnDark(page);
+    expect(
+      "so are the thank-you's tick and note",
+      thanks.length > 1 && allDark(thanks, 'Demo: see the viewer'),
+      thanks
+    );
+    await page.context().close();
+  },
+
   async 'the-page-keeps-its-width'({ browser, url, expect }) {
     const measure = page =>
       page.evaluate(() => ({

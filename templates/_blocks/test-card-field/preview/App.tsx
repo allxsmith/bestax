@@ -5,10 +5,10 @@ import {
   Column,
   Columns,
   Container,
-  Notification,
   Section,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from './blocks/pale-tones';
 import {
   EMPTY_CARD,
   TEST_CARDS,
@@ -91,13 +91,12 @@ export default function App() {
                 Add a debit card
               </Title>
               {said && (
-                <Notification
+                <PaleNotice
                   color={said[0] as 'success' | 'danger' | 'warning'}
-                  isLight
                   role="status"
                 >
                   {said[1]}
-                </Notification>
+                </PaleNotice>
               )}
               <form noValidate onSubmit={add}>
                 <TestCardField

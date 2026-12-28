@@ -451,6 +451,20 @@ const SCENARIOS = {
     );
   },
 
+  // A page may hold the form in a box of its own, narrower than the preview's,
+  // where the example address in a problem is wider than its line.
+  async 'a-long-word-wraps-in-the-problems'({ page, expect }) {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.locator('form').evaluate(form => {
+      form.style.maxWidth = '200px';
+    });
+    await next(page);
+    const words = page.getByRole('alert').locator('.media-content');
+    await words.waitFor();
+    const cut = await words.evaluate(box => box.scrollWidth - box.clientWidth);
+    expect('none of a problem is hidden', cut <= 0, cut);
+  },
+
   // No step pans sideways on a phone, its problems and its review included.
   async 'fits-a-phone'({ page, expect }) {
     for (const width of [320, 390]) {

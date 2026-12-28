@@ -9,7 +9,6 @@ import {
   EmptyState,
   Icon,
   Input,
-  Notification,
   Paragraph,
   Radio,
   Radios,
@@ -19,6 +18,7 @@ import {
   TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from '../blocks/pale-tones';
 import { toggle, usePlayer } from '../blocks/audio-player';
 import { focusOnArrival } from '../composites/focusOnArrival';
 import { trackOf } from '../composites/track';
@@ -153,7 +153,7 @@ export function Pitch() {
             </Paragraph>
             {count > 0 && (
               <div ref={summaryRef} role="alert" tabIndex={-1}>
-                <Notification color="danger" isLight mb="5">
+                <PaleNotice color="danger" mb="5">
                   <Paragraph textWeight="semibold" mb="2">
                     {count === 1
                       ? 'One thing to fix before we can send this'
@@ -166,7 +166,7 @@ export function Pitch() {
                       </li>
                     ))}
                   </Stack>
-                </Notification>
+                </PaleNotice>
               </div>
             )}
             <form noValidate onSubmit={submit} aria-label="Pitch a song">

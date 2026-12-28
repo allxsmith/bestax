@@ -1,0 +1,15 @@
+{
+  "scene": "sextant",
+  "images": [
+    {
+      "path": "test/sextant.svg",
+      "sha256": "9ccae1cd1ababe34faafafb7b6aa1e4c499ffa2248bcb111d494246ef8e1ead7",
+      "origin": "original",
+      "made": "2026-12-24",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sextant/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A sextant over open water, its arm swung so the mirrors bring the sun down to the horizon, with a small sail far off.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

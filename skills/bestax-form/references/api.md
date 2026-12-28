@@ -202,7 +202,7 @@ them with no wiring.
 
 ## Date / time inputs
 
-`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `TimeRangeInput` (convenience) and their `*Base`
+`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `TimeRangeInput`, `DateTimeRangeInput`, `MultiDateInput` (convenience) and their `*Base`
 variants. Field/Control composition like the other convenience inputs, with picker UIs (native
 with custom fallback). An `inline` picker renders no `Control` anywhere, so leave its
 Control-level props out: they do nothing there and warn in development.
@@ -269,7 +269,7 @@ any day picks its whole week, and `granularity="quarter"` shows the year's four 
 value is the first day of the week (by `firstDayOfWeek`) or of the quarter. A quarter's field
 reads `2026-Q3` (the `Q` format token), and a week's shows its first day and takes a typed date
 as free text. `weekNumbers` adds a week-number column to the day grid, on `DateInput`,
-`DateRangeInput`, `DateTimeInput` and `Calendar`: ISO 8601 numbers when the week starts on
+`DateRangeInput`, `DateTimeInput`, `DateTimeRangeInput` and `Calendar`: ISO 8601 numbers when the week starts on
 Monday, else counted from the week holding 1 January. Don't build either from a `Select` of
 weeks or quarters.
 
@@ -329,6 +329,28 @@ const [stay, setStay] = useState<DateRangeValue>([null, null]);
 />;
 ```
 
+For several dates that don't run together (days off, shifts, the dates of a class), use
+`MultiDateInput` rather than a list of `DateInput`s or a `DateInput` with an "Add" button. Its value
+is a `Date[]`: a click adds a day and another takes it out, and `onChange` gets the whole list,
+earliest first. `maxSelected` caps it, and `granularity` picks weeks, months, quarters or years
+instead. The field shows the dates and takes no typing, with no native mode for phones, and the
+popover stays open between picks unless you set `closeOnSelect`. With a `name`, each date submits
+under it, so read them with `formData.getAll('days')`. On the page, use its `inline`, or
+`Calendar selectionMode="multiple"` outside a form.
+
+```tsx
+const [days, setDays] = useState<Date[]>([]);
+
+<MultiDateInput
+  label="Days off"
+  name="days"
+  message="Pick up to five."
+  maxSelected={5}
+  value={days}
+  onChange={setDays}
+/>;
+```
+
 For a start and an end time (opening hours, a shift, a meeting slot), use `TimeRangeInput`
 rather than two `TimeInput`s. Its value is the same `[start, end]` pair of `Date | null`
 (`TimeRangeValue`), each end read for its time of day, and it takes `TimeInput`'s time props
@@ -354,12 +376,39 @@ const [hours, setHours] = useState<TimeRangeValue>([null, null]);
 />;
 ```
 
+For a range from one date and time to another (a booking, a stay with check-in and check-out
+times, an outage window), use `DateTimeRangeInput` rather than a `DateRangeInput` beside two
+`TimeInput`s. Its value is the same `[start, end]` pair (`DateTimeRangeValue`), each end a
+whole date and time. It takes `DateRangeInput`'s calendar props (`monthsToShow`,
+`shouldDisableDate`, `unselectableDates`, `allowDisabledInRange`) and `DateTimeInput`'s time
+props (`hourFormat`, `enableSeconds`, `incrementMinutes`, `unselectableTimes`), and `min` and
+`max` bound both ends as date-times. The calendar commits a finished range of days, each with
+the time its end had (midnight for a new range), and a time button for each end opens its
+wheels. The end can't come before the start, and a start typed or turned past the end clears
+the end, so handle `[start, null]`. `closeOnSelect` is off by default, as in `DateTimeInput`,
+since the times are still to set. With a `name`, two hidden inputs submit `name[start]` and
+`name[end]` as `YYYY-MM-DDTHH:mm`. `label` names the whole field as a group; the two inputs
+are named by `labels.rangeStart` / `labels.rangeEnd`.
+
+```tsx
+const [booking, setBooking] = useState<DateTimeRangeValue>([null, null]);
+
+<DateTimeRangeInput
+  label="Booking"
+  name="booking"
+  incrementMinutes={15}
+  value={booking}
+  onChange={setBooking}
+/>;
+```
+
 For months on the page that say something about each day (free slots, fares, holidays, an
 agenda), use `Calendar` rather than an `inline` picker with content drawn over it. It's the
 pickers' grid with no `Field`, label or hidden input, so a form that posts a date still uses
 `DateInput inline`. A click picks: `selectionMode` is `'single'` (`Date | null`, as on
-`DateInput`) or `'range'` (`[start, end]`, as on `DateRangeInput`, reported once both ends are
-picked), and either takes `granularity` for weeks, months, quarters or years. `readOnly` reads days without picking
+`DateInput`), `'multiple'` (`Date[]`, as on `MultiDateInput`, capped by `maxSelected`) or `'range'`
+(`[start, end]`, as on `DateRangeInput`, reported once both ends are picked), and each takes
+`granularity` for weeks, months, quarters or years. `readOnly` reads days without picking
 them and `disabled` stops both. `dayTemplate(date, state)` draws short content under a day's
 number, and because a day's name is its full date, which a screen reader reads instead, pair it
 with `getDayLabel(date, label, shownNumber)` to say the same thing: `shownNumber` (the day's
@@ -464,6 +513,7 @@ There is no validation engine. The props you use to reflect externally-computed 
 - `message` — the help/validation text (rendered as `<p class="help">`), which describes the control
   through `aria-describedby`, so it's read when the field takes focus.
 - `messageColor` — colors that help text to match (`'danger'`, `'success'`, …).
-- `aria-invalid` — tells a screen reader the field is invalid, which the colors don't. Set it with
-  the error, on the wrappers whose attributes reach the input (the skill's validation section
-  lists them).
+- `aria-invalid` — tells a screen reader the field is invalid. A danger `color` (or `messageColor`
+  with no `color`) and a `message` set it for you. Pass `aria-invalid={false}` for a red field that
+  isn't an error, and pass it yourself on a control with no `message` (the skill's validation
+  section says which).

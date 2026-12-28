@@ -538,7 +538,9 @@ export function StepFormBody<A extends object, R = void>({
                   colorShade="bold"
                 />
               </Media.Left>
-              <Media.Content>
+              {/* Bulma scrolls this sideways, which hides the end of a word
+                  too long for a small phone. */}
+              <Media.Content style={{ overflowWrap: 'anywhere' }}>
                 <Paragraph
                   textColor="danger"
                   colorShade="bold"
