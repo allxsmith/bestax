@@ -124,18 +124,6 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ['Composer', ['backgroundColor', 'color']],
     ['FileCard', ['backgroundColor', 'color']],
     ['Form', ['backgroundColor', 'color']],
-    ['FormAutocomplete', ['bgColor', 'textColor']],
-    ['FormCascader', ['bgColor', 'textColor']],
-    ['FormCheckbox', ['backgroundColor', 'bgColor']],
-    ['FormCheckboxCard', ['backgroundColor', 'bgColor']],
-    ['FormCheckboxes', ['bgColor', 'color', 'textColor']],
-    ['FormColorInput', ['bgColor', 'textColor']],
-    ['FormColorPicker', ['backgroundColor', 'bgColor', 'color', 'textColor']],
-    ['FormCombobox', ['bgColor', 'color', 'textColor']],
-    ['FormDateInput', ['bgColor', 'textColor']],
-    ['FormDateRangeInput', ['bgColor', 'textColor']],
-    ['FormDateTimeInput', ['bgColor', 'textColor']],
-    ['FormDropzone', ['bgColor', 'textColor']],
     [
       'FormField',
       [
@@ -225,33 +213,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
         'visibilityWidescreenOnly',
       ],
     ],
-    ['FormFile', ['bgColor', 'textColor']],
-    ['FormInput', ['bgColor', 'textColor']],
-    ['FormMultiDateInput', ['bgColor', 'textColor']],
-    ['FormNumberinput', ['backgroundColor', 'bgColor', 'textColor']],
-    ['FormPasswordInput', ['bgColor', 'textColor']],
-    ['FormPinInput', ['backgroundColor', 'bgColor', 'textColor']],
-    ['FormRadios', ['bgColor', 'color', 'textColor']],
-    ['FormRate', ['bgColor', 'textColor']],
-    ['FormSelect', ['bgColor', 'textColor']],
-    ['FormSlider', ['backgroundColor', 'bgColor', 'textColor']],
     ['FormSubmit', ['backgroundColor']],
-    ['FormSwitch', ['backgroundColor', 'bgColor']],
-    ['FormTaginput', ['bgColor', 'textColor']],
-    ['FormTextArea', ['bgColor', 'textColor']],
-    [
-      'FormTimeGrid',
-      [
-        'backgroundColor',
-        'backgroundColorShade',
-        'bgColor',
-        'colorShade',
-        'textColor',
-      ],
-    ],
-    ['FormTimeInput', ['bgColor', 'textColor']],
-    ['FormTimeRangeInput', ['bgColor', 'textColor']],
-    ['FormTreeSelect', ['bgColor', 'textColor']],
     ['FunnelChart', ['bgColor', 'textColor']],
     ['Heatmap', ['bgColor', 'textColor']],
     ['LineChart', ['bgColor', 'textColor']],
@@ -406,28 +368,6 @@ export const DEPRECATED_PROPS: Readonly<
     },
   },
   File: {
-    isFullWidth: {
-      replacement: 'isFullwidth',
-      note: 'Use `isFullwidth` instead — `isFullwidth` wins if both are set.',
-    },
-  },
-  FormAutocomplete: {
-    dropdown: {
-      replacement: null,
-      note: 'It will be removed in the next major version, with nothing in its place.',
-    },
-    selected: {
-      replacement: null,
-      note: 'Nothing reads it, and `onSelect` is what reports a pick. It will be removed in the next major version.',
-    },
-  },
-  FormFile: {
-    isFullWidth: {
-      replacement: 'isFullwidth',
-      note: 'Use `isFullwidth` instead — `isFullwidth` wins if both are set.',
-    },
-  },
-  FormSelect: {
     isFullWidth: {
       replacement: 'isFullwidth',
       note: 'Use `isFullwidth` instead — `isFullwidth` wins if both are set.',
