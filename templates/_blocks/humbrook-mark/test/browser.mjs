@@ -8,16 +8,25 @@
 /* global document, getComputedStyle */
 import { readFileSync } from 'node:fs';
 
-/** A drawing's shapes, in order, with the colors they are painted in. */
-const shapes = svg =>
-  [...svg.querySelectorAll('rect, path')].map(shape => {
-    const { fill, stroke } = getComputedStyle(shape);
+/** A drawing's box and its shapes, in order, as they are painted. */
+const shapes = svg => [
+  svg.getAttribute('viewBox'),
+  ...[...svg.querySelectorAll('rect, path')].map(shape => {
+    const { fill, stroke, strokeWidth, strokeLinecap } =
+      getComputedStyle(shape);
     return [
-      shape.getAttribute('d') ?? shape.getAttribute('rx'),
-      shape.tagName === 'rect' ? fill : stroke,
+      shape.tagName,
+      ...['d', 'x', 'y', 'width', 'height', 'rx'].map(name =>
+        shape.getAttribute(name)
+      ),
+      fill,
+      stroke,
+      strokeWidth,
+      strokeLinecap,
       shape.parentElement.getAttribute('transform'),
     ].join(' ');
-  });
+  }),
+];
 
 const recorded = name =>
   readFileSync(new URL(`${name}.svg`, import.meta.url), 'utf8');
@@ -36,7 +45,10 @@ const SCENARIOS = {
           const box = document.createElement('div');
           box.innerHTML = markup;
           document.body.append(box);
-          const both = [read(document.querySelector(at)), read(box)];
+          const both = [
+            read(document.querySelector(at)),
+            read(box.querySelector('svg')),
+          ];
           box.remove();
           return both;
         },
@@ -44,7 +56,7 @@ const SCENARIOS = {
       );
       expect(
         `${name} is what ${selector} draws`,
-        drawn.length > 1 && drawn.join('\n') === file.join('\n'),
+        drawn.length > 2 && drawn.join('\n') === file.join('\n'),
         { drawn, file }
       );
     }
@@ -127,8 +139,10 @@ export async function run({ playwright, url, scenarios = [], log }) {
       await page.locator('.humbrook-mark').first().waitFor();
       await scenario({
         page,
-        expect: (step, ok, detail) =>
-          results.push({ scenario: name, step, ok, detail }),
+        expect: (step, ok, detail) => {
+          results.push({ scenario: name, step, ok, detail });
+          if (!ok) log?.(`  FAIL ${step} ${JSON.stringify(detail)}`);
+        },
       });
       await page.close();
     }

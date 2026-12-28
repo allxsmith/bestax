@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Column,
   Columns,
@@ -37,13 +37,24 @@ const POSES: { value: Pose; label: string }[] = [
 // its own, or its captions keep the page's.
 const SCHEME_TEXT = { color: 'var(--bulma-text)' };
 
+/** Whether the page is the card's, kept up to date as the hash changes. */
+function useCard() {
+  const [card, setCard] = useState(() => window.location.hash === '#card');
+  useEffect(() => {
+    const changed = () => setCard(window.location.hash === '#card');
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
+  return card;
+}
+
 // Every room in daylight on a light page and by lamplight on a dark one, at a
 // desktop tile's size and a phone's, in the pose the control picks. At `#card`
 // the page shows one room alone, the picture the gallery uses.
 export default function App() {
+  const card = useCard();
   const [pose, setPose] = useState<Pose>('rest');
-  if (window.location.hash === '#card')
-    return <TeamRoom fit="cover" style={{ height: '100vh' }} />;
+  if (card) return <TeamRoom fit="cover" style={{ height: '100vh' }} />;
   return (
     <>
       <Section>
