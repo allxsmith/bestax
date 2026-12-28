@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Input } from '@allxsmith/bestax-bulma';
 import { Form } from './Form';
-import { FormField } from './FormField';
 import { FormSubmit, type FormSubmitProps } from './FormSubmit';
 import { useForm } from './useForm';
 
@@ -55,11 +54,7 @@ function SaveForm({ wait = 0, ...props }: ButtonArgs & { wait?: number }) {
       aria-label="Rename"
       onSubmit={() => new Promise<void>(resolve => setTimeout(resolve, wait))}
     >
-      <FormField
-        name="title"
-        control={form.control}
-        render={({ field }) => <Input label="Title" {...field} />}
-      />
+      <Input label="Title" bind={form.field('title')} />
       <FormSubmit {...props} />
     </Form>
   );
@@ -87,11 +82,7 @@ function OutsideForm(props: ButtonArgs) {
   return (
     <>
       <Form form={form} id="rename" aria-label="Rename" onSubmit={() => {}}>
-        <FormField
-          name="title"
-          control={form.control}
-          render={({ field }) => <Input label="Title" {...field} />}
-        />
+        <Input label="Title" bind={form.field('title')} />
       </Form>
       <FormSubmit {...props} control={form.control} form="rename" />
     </>
