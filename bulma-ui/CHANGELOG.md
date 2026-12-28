@@ -1,3 +1,17 @@
+# [5.103.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.102.0...@allxsmith/bestax-bulma@5.103.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** leave aria-invalid off an inline picker's group ([49e17b5](https://github.com/allxsmith/bestax/commit/49e17b5abff3e41b4a2e4a1a4148f65187519fb9))
+* **bulma-ui:** leave aria-invalid off the group of a bound control ([4ef4788](https://github.com/allxsmith/bestax/commit/4ef478896f9e23a449e58effbf1a55154b181def)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+* **bulma-ui:** set a CheckboxCard's help text close under the card ([8952d94](https://github.com/allxsmith/bestax/commit/8952d94fbc99acdc700f9dce34d1547e44c39605)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
+
+### Features
+
+* **bulma-ui:** bind a form control to a field of a form ([646f537](https://github.com/allxsmith/bestax/commit/646f537c733e77bdbdf30d69a1ac615aa93a5f6f)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
 # [5.102.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.101.0...@allxsmith/bestax-bulma@5.102.0) (2026-12-28)
 
 

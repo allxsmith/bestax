@@ -5,9 +5,8 @@ import { useBoundControl, type FormBindingProps } from './bound';
 
 /**
  * The help text a bound checkbox, card or switch shows under it. It draws the
- * text itself, since the control took a `message` only from bestax-bulma 5.99,
- * and the peer range starts below that. The names are the ones the other form
- * controls take it by.
+ * text itself, since the control's own `message` is newer than the peer range's
+ * floor. The names are the ones the other form controls take it by.
  */
 export interface FormMessageProps {
   /**
