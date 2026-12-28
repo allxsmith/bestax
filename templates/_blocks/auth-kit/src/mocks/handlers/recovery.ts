@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
+import { wholeAddress } from '../../address.ts';
 import { authConfig } from '../../config.ts';
 import { db } from '../db.ts';
 import {
@@ -40,8 +41,6 @@ export const RECOVERY_COOKIE = 'recovery';
 const RECOVERY_TTL_MS = 1000 * 60 * 60 * 72;
 export const RECOVERY_HOLD_MS = 1000 * 60 * 60 * 24;
 const MAX_ATTEMPTS = 5;
-
-const address = (path: string) => `${location.origin}${path}`;
 
 async function pendingRecovery(cookies: Record<string, string>) {
   const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
@@ -214,7 +213,7 @@ export const recoveryHandlers = [
     const link = `/account-recovery/cancel?token=${cancel}`;
     // The warning goes everywhere the owner might see it: the email, the
     // backup phone, and the next time they sign in, which cancels it.
-    const warning = `A request to recover your ${authConfig.appName} account will finish after ${new Date(readyAt).toLocaleString()}, and then take off two-factor and every passkey. If this isn't you, cancel it now, or just sign in: ${address(link)}`;
+    const warning = `A request to recover your ${authConfig.appName} account will finish after ${new Date(readyAt).toLocaleString()}, and then take off two-factor and every passkey. If this isn't you, cancel it now, or just sign in: ${wholeAddress(link)}`;
     await send({
       channel: 'email',
       to: user.email,

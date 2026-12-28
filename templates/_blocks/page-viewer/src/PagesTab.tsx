@@ -11,6 +11,7 @@ import {
   Span,
   Tag,
 } from '@allxsmith/bestax-bulma';
+import { browserPath } from './folder.ts';
 import type { PageGroup } from './handle.ts';
 import { groupPages, type ViewerPage } from './pages.ts';
 
@@ -225,7 +226,7 @@ export function PagesTab({
                   {list.map(page => (
                     <Menu.Item
                       key={page.path}
-                      href={page.path}
+                      href={browserPath(page.path)}
                       active={page === current}
                       onClick={event => {
                         // A click with a modifier opens a tab, as a link does.

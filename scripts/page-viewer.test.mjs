@@ -319,6 +319,8 @@ describe('"Built with bestax" on the page', () => {
     // The demos' address under bestax.io (#3178), and the one they had before,
     // which links shared since still open.
     assert.ok(onLiveDemo('one.templates.bestax.io'));
+    // The one address they are to share, each in a folder of it.
+    assert.ok(onLiveDemo('templates.bestax.io'));
     assert.ok(onLiveDemo('one.bestax-demos.pages.dev'));
   });
 

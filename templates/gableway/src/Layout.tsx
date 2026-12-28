@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, Outlet, useMatches, useNavigate } from 'react-router';
+import { Link, Outlet, useMatches, useNavigate, useHref } from 'react-router';
 import { Button, Flex, Icon, Theme } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
 import { SavedCount, useSaved } from './blocks/saved-items';
@@ -35,14 +35,15 @@ export function Layout() {
   const { mode } = useColorMode();
   const saved = useSaved(savedHomes);
   const navigate = useNavigate();
+  const savedHref = useHref('/saved');
   usePageTitle();
   const count = (
     <Flex alignItems="center" gap="0.5">
       <SavedCount
         count={saved.count}
         label="Saved homes"
-        href="/saved"
-        onNavigate={href => void navigate(href)}
+        href={savedHref}
+        onNavigate={() => void navigate('/saved')}
       />
       <SchemeToggle />
     </Flex>
