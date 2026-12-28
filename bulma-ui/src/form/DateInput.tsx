@@ -51,6 +51,9 @@ export interface DateInputProps extends DateInputBaseProps {
    * Icon props for the left icon.
    * Bulma gives control icons `pointer-events: none`, so a clickable node here
    * never receives a click. Put a button beside the input in its own addon `Control` instead.
+   * On touch devices when `mobileNative` renders a native date input, the browser may also
+   * draw its own calendar indicator next to the value; set `mobileNative={false}` to keep
+   * bestax's calendar and single launcher icon.
    */
   iconLeft?: ControlBaseProps['iconLeft'];
   /**
