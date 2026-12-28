@@ -213,7 +213,7 @@
   .message-feed-actions {
     position: absolute;
     top: -0.625rem;
-    right: 0;
+    inset-inline-end: 0;
     z-index: 1;
     border: 1px solid var(--bulma-border);
     border-radius: var(--bulma-radius);
@@ -236,7 +236,7 @@
 .message-feed-wave {
   position: absolute;
   top: 0;
-  left: calc(var(--message-feed-side) / 2 - 0.5rem);
+  inset-inline-start: calc(var(--message-feed-side) / 2 - 0.5rem);
   width: 1rem;
   height: 100%;
   color: var(--bulma-text-weak);

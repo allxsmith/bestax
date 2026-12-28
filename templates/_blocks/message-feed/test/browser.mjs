@@ -140,6 +140,36 @@ const SCENES = {
     );
   },
 
+  async 'follows-the-page-direction'({ open, expect }) {
+    const page = await open();
+    for (const dir of ['ltr', 'rtl']) {
+      const off = await page.evaluate(to => {
+        document.documentElement.dir = to;
+        const middle = selector => {
+          const box = document.querySelector(selector).getBoundingClientRect();
+          return box.left + box.width / 2;
+        };
+        return Math.abs(
+          middle('.message-feed-wave') - middle('.message-feed-call-mark')
+        );
+      }, dir);
+      expect(`the wave runs under the call's mark, ${dir}`, off < 1, off);
+    }
+  },
+
+  async 'keeps-the-clock-quiet'({ open, expect }) {
+    const page = await open();
+    const heard = await page.locator('.message-feed-call').evaluate(call =>
+      ['1:15', '3 talking'].filter(words => {
+        const at = [...call.querySelectorAll('strong, p')].filter(node =>
+          node.textContent.includes(words)
+        );
+        return at.pop().closest('[aria-live]')?.ariaLive !== 'off';
+      })
+    );
+    expect('what ticks in the call is not read out', !heard.length, heard);
+  },
+
   async reacts({ open, expect }) {
     const page = await open();
     const thumbs = page.getByRole('button', { name: /^Thumbs up:/ });

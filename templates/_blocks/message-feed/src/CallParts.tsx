@@ -81,12 +81,13 @@ export function CallCard({
             <Paragraph textSize="6" mb="0">
               {openedBy} opened it at {openedAt}.{' '}
               {call.isLive ? 'Live for ' : 'It took '}
-              <Strong>{clockTime(call.seconds)}</Strong>.
+              {/* The feed is a live region, and a clock isn't news. */}
+              <Strong aria-live="off">{clockTime(call.seconds)}</Strong>.
             </Paragraph>
           </div>
           {actions}
         </div>
-        <Paragraph textSize="7" mt="2" mb="0">
+        <Paragraph aria-live="off" textSize="7" mt="2" mb="0">
           <Icon name="eye" size="small" mr="1" />
           {call.isLive && call.people.length > 0
             ? `${countsText(call.people)}. Everyone in ${call.channel} can read this call.`
