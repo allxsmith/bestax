@@ -1,3 +1,11 @@
+# [5.100.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.99.0...@allxsmith/bestax-bulma@5.100.0) (2026-12-28)
+
+
+### Features
+
+* **bulma-ui:** add SkipLink, a skip link for a page without AppFrame ([c32f5c6](https://github.com/allxsmith/bestax/commit/c32f5c6e7f56cc86b94524dccfc47355a7152c1f)), closes [#main-content](https://github.com/allxsmith/bestax/issues/main-content) [#3377](https://github.com/allxsmith/bestax/issues/3377)
+* **bulma-ui:** let a theme set SkipLink's offset and padding ([b86f6bf](https://github.com/allxsmith/bestax/commit/b86f6bf68d8c2523dc5cc71848020223e2e02a45))
+
 # [5.99.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.13...@allxsmith/bestax-bulma@5.99.0) (2026-12-27)
 
 
