@@ -18,6 +18,10 @@ says how to move to a real backend.
 - For a fresh check before one of the app's own changes, guard its mock handler with
   `requireFreshCheck` from `mocks/freshCheck.ts`, wrap the route's action in `withStepUp`, and
   show `StepUpDialog` with the `stepUp` it answers. Never write a second "confirm it's you".
+- On a long page whose changes are spread down it, say how one went with `PageResult`, not with a
+  notice at the top, which is out of view further down.
+- Say a change is made only once it shows. Give `startApp` `useTransitions: false`, and await
+  `revalidate()` before setting the words. `PageResult` waits for an action's reload by itself.
 - Roles live on the account (`owner`, `admin`, `member`), and the team is every account. Change
   one through `teamApi.setRole`, which keeps the team an owner. Take someone off the team with
   `RemoveButton`, `RemoveDialog` and `removeAction(form)`, which only an owner may do and which

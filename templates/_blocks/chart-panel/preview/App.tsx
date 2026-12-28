@@ -4,9 +4,9 @@ import {
   Container,
   Section,
   SegmentedControl,
-  Tag,
 } from '@allxsmith/bestax-bulma';
 import { BarChart, AreaChart, PieChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from './blocks/pale-tones';
 import { ChartPanel, Sparkline } from './blocks/chart-panel';
 
 // The block on its own: the panels a dashboard's overview is made of, with
@@ -116,11 +116,7 @@ export default function App() {
               icon="chart-column"
               title="Signups and cancellations"
               note="Workspaces a week"
-              actions={
-                <Tag color="success" isLight>
-                  Net +1,018
-                </Tag>
-              }
+              actions={<PaleTag color="success">Net +1,018</PaleTag>}
             >
               <BarChart
                 label="Signups and cancellations a week"

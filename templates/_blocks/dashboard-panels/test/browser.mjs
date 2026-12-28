@@ -9,9 +9,9 @@
  * nothing.
  */
 
-/* global document */
+/* global document, getComputedStyle */
 
-export const SCENARIOS = ['panels', 'phone'];
+export const SCENARIOS = ['panels', 'phone', 'colors'];
 
 export async function run({
   playwright,
@@ -73,7 +73,50 @@ export async function run({
     );
   };
 
+  /** Each pale tag and notice on the page: how its text reads, and how light it is. */
+  const paleOnes = page =>
+    page.evaluate(() => {
+      const light = color => {
+        const [r, g, b] = color
+          .match(/[\d.]+/g)
+          .map(value => value / 255)
+          .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      return [
+        ...document.querySelectorAll(':is(.tag, .notification).is-light'),
+      ].map(node => {
+        const { color, backgroundColor } = getComputedStyle(node);
+        const [low, high] = [light(color), light(backgroundColor)].sort(
+          (a, b) => a - b
+        );
+        return {
+          text: node.textContent.trim().slice(0, 20),
+          contrast: (high + 0.05) / (low + 0.05),
+          ground: light(backgroundColor),
+        };
+      });
+    });
+  /** Whether they are all dark on a dark page and read there. */
+  const darkOnDark = async (page, record, what) => {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    const found = await paleOnes(page);
+    record(
+      `${what} are dark on a dark page and read there`,
+      found.length > 0 &&
+        found.every(one => one.contrast >= 4.5 && one.ground < 0.12),
+      JSON.stringify(found)
+    );
+  };
+
   const all = {
+    async colors() {
+      const record = recorder('colors');
+      const page = await open();
+      await darkOnDark(page, record, "the logs' and alerts' tags");
+      await page.context().close();
+    },
+
     async panels() {
       const record = recorder('panels');
       const page = await open({ width: 1280, height: 900 });
@@ -110,6 +153,23 @@ export async function run({
             .getBoundingClientRect();
           return text.getBoundingClientRect().right < box.left + box.width / 2;
         })
+      );
+      // 9% is over 15% of either series, and under it of the two stacked.
+      const low = await page.locator('#low').evaluate(async node => {
+        const texts = [...node.querySelectorAll('svg text')];
+        const label = texts.find(
+          ({ textContent }) => textContent === 'Idle under 9%'
+        );
+        const line = node.querySelector('.recharts-reference-line line');
+        return {
+          label: label.getBoundingClientRect().bottom,
+          line: line.getBoundingClientRect().top,
+        };
+      });
+      record(
+        'a line low on a stack has its label above it',
+        low.label <= low.line + 1,
+        JSON.stringify(low)
       );
       const legend = cpu.getByRole('columnheader', { name: 'Mean' });
       record(
@@ -206,6 +266,13 @@ export async function run({
         (await line.getAttribute('aria-expanded')) === 'true' &&
           (await page.locator('#log').getByText('4410').count()) === 1
       );
+      record(
+        'and what to do with it',
+        (await page
+          .locator('#log')
+          .getByRole('button', { name: 'Copy' })
+          .count()) === 1
+      );
       const rules = await page.locator('#alerts li').allInnerTexts();
       record(
         'alerts list the firing rule first and the healthy one last',
@@ -282,6 +349,30 @@ export async function run({
         )
       );
       await axes(page, record);
+      // The tiles share a line at 1024 px, where each is narrower than on a phone.
+      // The layout can also be edited to a narrower one, as the last is.
+      for (const [width, tile] of [[1024], [390], [390, 130]]) {
+        await page.setViewportSize({ width, height: 844 });
+        const [figure, room] = await page
+          .locator('#sent')
+          .evaluate((node, px) => {
+            if (px) node.style.width = `${px}px`;
+            const line = [...node.querySelectorAll('p')].find(
+              ({ textContent }) => textContent.startsWith('21,204,881')
+            );
+            const words = document.createRange();
+            words.selectNodeContents(line);
+            return [
+              words.getBoundingClientRect().right,
+              line.getBoundingClientRect().right,
+            ];
+          }, tile);
+        record(
+          `a long figure and its unit fit ${tile ? `a ${tile} px tile` : `their tile at ${width} px`}`,
+          figure <= room + 1,
+          `${figure} in ${room}`
+        );
+      }
       await page.close();
     },
   };

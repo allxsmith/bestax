@@ -60,6 +60,12 @@ Conventions:
   the event's `target` has the field's `name` and `value` whichever part focus left from, and
   `currentTarget` when the handlers were on another element before.
   `__tests__/control-focus.test.tsx` has a case per control and mode, and a new one joins it.
+- A red control with a `message` is announced as invalid (#2917). A control that renders a `message`
+  puts `fieldInvalid(…)` (`useFieldMessage.tsx`) in `aria-invalid`, after any props spread, on the
+  element that takes the caller's own `aria-invalid`, so `aria-invalid={false}` still wins. Give it
+  the `color` the caller passed rather than a default, and `undefined` where `color` is the text
+  color helper or, as on `Rate`, the icons' look. Leave it off a `role="group"` or a plain
+  `<div>`, which ARIA doesn't support it on.
 - A control that keeps its own value answers a reset of its form through `useFormReset`
   (`../helpers/useFormReset.ts`), since nothing else tells React state the form was reset
   (#2920). Uncontrolled, it goes back to `defaultValue` and calls `onChange` with it when that

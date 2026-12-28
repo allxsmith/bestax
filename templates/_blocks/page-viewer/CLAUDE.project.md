@@ -26,8 +26,11 @@ bestax template gallery, not part of the app's design.
   (`/app/customers/cedar-analytics`), under the route's title. Where none fits, it isn't listed,
   and the viewer says so in the browser's console, naming the route: add a page at a real
   address of it to fix that.
-- `template.ts` beside it is written from the template when the project is made: its name, where
-  its source opens in StackBlitz, its color schemes, its pages (the list for a template without a
+- "Built with bestax", at the foot of the panel, links to the template's page on bestax.io and to
+  bestax's repository. The gallery's live demos show it under the button too, as a slim tab. A copy
+  of the project never does, wherever you deploy it (`onLiveDemo` in `src/credit.ts`).
+- `template.ts` beside it is written from the template when the project is made: its name, its page
+  on bestax.io, where its source opens in StackBlitz, its color schemes, its pages (the list for a template without a
   router, and the addresses of the routes that take a parameter for one with), whether its mock
   API answers the demo paths, and whether the viewer may switch the scheme. It offers a switch
   only where the template keeps its scheme in `./blocks/color-scheme`'s store, so it never falls

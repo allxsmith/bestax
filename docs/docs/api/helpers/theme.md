@@ -90,80 +90,20 @@ colors — see [Dark Mode & Contrast](../../guides/features/css-variables.md#dar
 
 `colorMode` writes the attribute before the browser paints what `Theme` rendered, but the page can
 paint before the app's script runs at all, with whatever `<html>` already has, which is why a
-fixed scheme belongs in `index.html`. A toggle that remembers the visitor's choice has two parts.
-First, an inline script in the `<head>` of `index.html` writes the saved choice, or else the OS
-preference, before the first paint. Make it a plain `<script>`, not `type="module"`, so it runs
-before the body renders. With a prefixed stylesheet, have it set `data-bestax-theme` as well.
+fixed scheme belongs in `index.html`.
 
-```html
-<script>
-  // Bulma's scheme on <html> before the first paint: the saved choice,
-  // or else the OS preference. The app saves under the same key.
-  (() => {
-    let saved = null;
-    try {
-      saved = localStorage.getItem('theme');
-    } catch {
-      // Storage is blocked, so fall back to the OS preference.
-    }
-    const dark =
-      saved === 'light' || saved === 'dark'
-        ? saved === 'dark'
-        : window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.setAttribute(
-      'data-theme',
-      dark ? 'dark' : 'light'
-    );
-  })();
-</script>
-```
-
-Second, the app starts `colorMode` from the attribute the script wrote, and saves each choice
-under the key the script reads. The `bestax-theming` skill's
-[dark-mode example](https://github.com/allxsmith/bestax/blob/main/skills/bestax-theming/examples/dark-mode.tsx)
-is the same recipe, and also covers a page that has no script.
+To let visitors pick, and to remember what they picked, use
+[`ColorModeToggle`](../components/colormodetoggle.md) or
+[`ColorModeSwitch`](../components/colormodeswitch.md), or
+[`useColorMode`](./usecolormode.md) for a control of your own. They save the choice and write the
+attribute themselves, so leave `colorMode` off.
+[`getColorModeScript`](./getcolormodescript.md) gives you the `<head>` script that puts the saved
+choice on the page before the first paint.
 
 ```tsx
-// Pairs with an inline <head> script in index.html that writes data-theme
-// before the first paint: the choice saved under STORAGE_KEY, or else the
-// OS preference. The Theme API page's Dark Mode section has the script.
-import { useState } from 'react';
-import { Theme, ToggleButton } from '@allxsmith/bestax-bulma';
-
-type ColorMode = 'light' | 'dark';
-
-// The key the index.html script reads the saved choice from.
-const STORAGE_KEY = 'theme';
-
-// The scheme the index.html script wrote on <html>.
-function initialColorMode(): ColorMode {
-  if (typeof document === 'undefined') return 'light';
-  return document.documentElement.getAttribute('data-theme') === 'dark'
-    ? 'dark'
-    : 'light';
-}
-
-function App() {
-  const [mode, setMode] = useState<ColorMode>(initialColorMode);
-
-  const setDark = (dark: boolean) => {
-    const next: ColorMode = dark ? 'dark' : 'light';
-    setMode(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Storage is blocked, so the choice lasts until the page reloads.
-    }
-  };
-
-  return (
-    <Theme isRoot colorMode={mode}>
-      <ToggleButton pressed={mode === 'dark'} onPressedChange={setDark}>
-        Dark mode
-      </ToggleButton>
-    </Theme>
-  );
-}
+<Theme isRoot primaryH="262" primaryS="52%" primaryL="56%">
+  <ColorModeToggle />
+</Theme>
 ```
 
 ### Label and Text Lightnesses
@@ -638,15 +578,15 @@ to typecheck, so a typo in it is silently dropped; annotate it with
 
 ## Props
 
-| Prop        | Type                                                          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`  | `ReactNode`                                                   | **Required.** The child components to apply the theme to.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `className` | `string`                                                      | Additional CSS classes for the theme wrapper. A root theme has no wrapper, so under `isRoot` it does nothing and warns in development.                                                                                                                                                                                                                                                                                                                                                                                    |
-| `isRoot`    | `boolean`                                                     | When `true`, applies CSS variables globally at `:root` level. When `false` (default), applies variables only to the wrapper div. Several root themes compose; an inner or later-mounted one wins a variable they share. The variables are written before the browser paints the theme's content, and a server render doesn't include them. A root theme renders no wrapper, so `className` and the helper props, such as `m` or `shadow`, do nothing on it and warn in development.                                       |
-| `colorMode` | `'light' \| 'dark' \| 'system'`                               | Sets Bulma's light/dark scheme by writing the `data-theme` attribute on `<html>`, plus `data-<prefix>theme` inside a `ConfigProvider` with a `classPrefix`. If the prefix cannot form an attribute name, `'light'` and `'dark'` write only `data-theme` and warn in development. Always global (even on a scoped `Theme`). `'system'` removes them so Bulma follows the OS `prefers-color-scheme`. Omit to leave the current setting untouched.                                                                           |
-| `bulmaVars` | `ThemeProps['bulmaVars']`                                     | Object mapping Bulma CSS variable names to string values (e.g., `{'--bulma-primary-h': '210'}`). Keys are limited to the `BulmaVars` type; anything else is not applied. Each color's `--bulma-<color>-on-scheme-l` also takes `{ light, dark }` on a root theme, as [Label and Text Lightnesses](#label-and-text-lightnesses) says. A variable Bulma declares on the component itself changes nothing from here and warns in development; see [Which Variables a Theme Can Change](#which-variables-a-theme-can-change). |
-| `columnGap` | [`BulmaGapStep`](./valid-values.md)                           | The column gap helper: a gap step adds `is-column-gap-<step>` to the wrapper div and sets no variable, so under `isRoot` it does nothing and warns in development. Set `--bulma-column-gap` through `bulmaVars`. Any other string still sets `--bulma-column-gap`, a deprecated route that warns in development.                                                                                                                                                                                                          |
-| `radius`    | `'radiusless' \| 'small' \| 'normal' \| 'large' \| 'rounded'` | The border radius helper. `radiusless` adds `is-radiusless` to the wrapper div and sets `--bulma-radius` to `0`, at `:root` under `isRoot`. The sizes add their `has-radius-*` class to the wrapper and set no variable, so under `isRoot` they do nothing and warn in development. Any other string still sets `--bulma-radius`, a deprecated route that warns in development.                                                                                                                                           |
+| Prop        | Type                                                          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `children`  | `ReactNode`                                                   | **Required.** The child components to apply the theme to.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `className` | `string`                                                      | Additional CSS classes for the theme wrapper. A root theme has no wrapper, so under `isRoot` it does nothing and warns in development.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `isRoot`    | `boolean`                                                     | When `true`, applies CSS variables globally at `:root` level. When `false` (default), applies variables only to the wrapper div. Several root themes compose; an inner or later-mounted one wins a variable they share. The variables are written before the browser paints the theme's content, and a server render doesn't include them. A root theme renders no wrapper, so `className` and the helper props, such as `m` or `shadow`, do nothing on it and warn in development.                                                                                                        |
+| `colorMode` | `'light' \| 'dark' \| 'system'`                               | Sets Bulma's light/dark scheme by writing the `data-theme` attribute on `<html>`, plus `data-<prefix>theme` inside a `ConfigProvider` with a `classPrefix`. If the prefix cannot form an attribute name, `'light'` and `'dark'` write only `data-theme` and warn in development. Always global (even on a scoped `Theme`). `'system'` removes them so Bulma follows the OS `prefers-color-scheme`. Once a color mode control or `useColorMode` has run on the page, `'system'` shows the visitor's choice instead, or a scheme `<html>` pins. Omit to leave the current setting untouched. |
+| `bulmaVars` | `ThemeProps['bulmaVars']`                                     | Object mapping Bulma CSS variable names to string values (e.g., `{'--bulma-primary-h': '210'}`). Keys are limited to the `BulmaVars` type; anything else is not applied. Each color's `--bulma-<color>-on-scheme-l` also takes `{ light, dark }` on a root theme, as [Label and Text Lightnesses](#label-and-text-lightnesses) says. A variable Bulma declares on the component itself changes nothing from here and warns in development; see [Which Variables a Theme Can Change](#which-variables-a-theme-can-change).                                                                  |
+| `columnGap` | [`BulmaGapStep`](./valid-values.md)                           | The column gap helper: a gap step adds `is-column-gap-<step>` to the wrapper div and sets no variable, so under `isRoot` it does nothing and warns in development. Set `--bulma-column-gap` through `bulmaVars`. Any other string still sets `--bulma-column-gap`, a deprecated route that warns in development.                                                                                                                                                                                                                                                                           |
+| `radius`    | `'radiusless' \| 'small' \| 'normal' \| 'large' \| 'rounded'` | The border radius helper. `radiusless` adds `is-radiusless` to the wrapper div and sets `--bulma-radius` to `0`, at `:root` under `isRoot`. The sizes add their `has-radius-*` class to the wrapper and set no variable, so under `isRoot` they do nothing and warn in development. Any other string still sets `--bulma-radius`, a deprecated route that warns in development.                                                                                                                                                                                                            |
 
 ### CSS Variable Props
 

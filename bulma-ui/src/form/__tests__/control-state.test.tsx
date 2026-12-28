@@ -13,9 +13,22 @@ import { TimeInputBase } from '../TimeInputBase';
 import { DateTimeInputBase } from '../DateTimeInputBase';
 import { DateRangeInput } from '../DateRangeInput';
 import { DateRangeInputBase } from '../DateRangeInputBase';
+import { MultiDateInput } from '../MultiDateInput';
 import { TimeRangeInput } from '../TimeRangeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { TimeRangeInputBase } from '../TimeRangeInputBase';
+import { DateTimeRangeInputBase } from '../DateTimeRangeInputBase';
+import { ColorInput } from '../ColorInput';
 import { ColorPicker } from '../ColorPicker';
+import { Checkbox } from '../Checkbox';
+import { Checkboxes } from '../Checkboxes';
+import { Field } from '../Field';
+import { Fieldset } from '../Fieldset';
+import { Numberinput } from '../Numberinput';
+import { Radio } from '../Radio';
+import { Radios } from '../Radios';
+import { Rate } from '../Rate';
+import { TimeGrid } from '../TimeGrid';
 
 // #2002: these wrappers put the caller's other attributes on an element
 // around their control, so `aria-invalid` and `aria-errormessage`, which
@@ -173,6 +186,8 @@ describe.each([
   ['DateRangeInputBase', DateRangeInputBase],
   ['TimeRangeInput', TimeRangeInput],
   ['TimeRangeInputBase', TimeRangeInputBase],
+  ['DateTimeRangeInput', DateTimeRangeInput],
+  ['DateTimeRangeInputBase', DateTimeRangeInputBase],
 ] as const)('%s', (_name, Range) => {
   const inputs = () =>
     Array.from(
@@ -356,5 +371,185 @@ describe('ColorPicker', () => {
     expect(field()).toHaveAttribute('aria-invalid', 'false');
     fireEvent.change(field(), { target: { value: 'not a color' } });
     expect(field()).toHaveAttribute('aria-invalid', 'true');
+  });
+});
+
+// #2917: a control in the danger color with a message is marked invalid. The
+// contract test holds every control to the rule. These are the cases a single
+// row can't show.
+describe('a danger color with a message', () => {
+  const red = { message: 'Bad value', messageColor: 'danger' } as const;
+  const invalid = () => document.querySelectorAll('[aria-invalid]');
+
+  it("marks a Combobox's own Input, by the Input's color or the message's", () => {
+    const parts = (color?: 'danger' | 'success', off?: false) => (
+      <Combobox label="Field" {...red}>
+        <Combobox.Input color={color} aria-invalid={off} />
+      </Combobox>
+    );
+    const { rerender } = render(parts());
+    expect(combobox()).toHaveAttribute('aria-invalid', 'true');
+    rerender(parts('danger'));
+    expect(combobox()).toHaveAttribute('aria-invalid', 'true');
+    rerender(parts('success'));
+    expect(invalid()).toHaveLength(0);
+    rerender(parts('danger', false));
+    expect(combobox()).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it("doesn't mark the field of a Combobox given its own aria-invalid", () => {
+    render(
+      <Combobox label="Field" {...red} aria-invalid={false}>
+        <Combobox.Input />
+      </Combobox>
+    );
+    expect(combobox()).not.toHaveAttribute('aria-invalid');
+  });
+
+  it("reads a Numberinput's inputColor before its buttons' color", () => {
+    const { rerender } = render(
+      <Numberinput label="Field" message="Bad value" inputColor="danger" />
+    );
+    const field = () => screen.getByRole('spinbutton', { name: 'Field' });
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    rerender(
+      <Numberinput
+        label="Field"
+        message="Bad value"
+        inputColor="success"
+        color="danger"
+      />
+    );
+    expect(field()).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('leaves a bare Numberinput alone, since it renders no message', () => {
+    render(
+      <Field label="Field">
+        <Numberinput {...red} inputColor="danger" />
+      </Field>
+    );
+    expect(invalid()).toHaveLength(0);
+  });
+
+  it("doesn't take TimeGrid's default color for one you gave", () => {
+    render(<TimeGrid label="Field" data={['09:00']} {...red} />);
+    expect(screen.getByRole('radiogroup', { name: 'Field' })).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+  });
+
+  it("doesn't take the text color helper of Radios for its color", () => {
+    const radios = (props: object) => (
+      <Radios label="Field" message="Bad value" {...props}>
+        <Radio value="a">A</Radio>
+      </Radios>
+    );
+    const { rerender } = render(radios({ color: 'danger' }));
+    expect(invalid()).toHaveLength(0);
+    rerender(radios({ color: 'primary', messageColor: 'danger' }));
+    expect(screen.getByRole('radiogroup', { name: 'Field' })).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+  });
+
+  it("doesn't take a Rate's icon color for an error, only its message's", () => {
+    const { rerender } = render(
+      <Rate label="Field" color="danger" message="Tap a heart" />
+    );
+    const group = () => screen.getByRole('radiogroup', { name: 'Field' });
+    expect(group()).not.toHaveAttribute('aria-invalid');
+    rerender(
+      <Rate
+        label="Field"
+        color="danger"
+        message="Tap a heart"
+        messageColor="info"
+      />
+    );
+    expect(group()).not.toHaveAttribute('aria-invalid');
+    // A red message marks it, whatever the icons' color.
+    rerender(<Rate label="Field" color="warning" {...red} />);
+    expect(group()).toHaveAttribute('aria-invalid', 'true');
+    // The caller's own wins both ways.
+    rerender(<Rate label="Field" {...red} aria-invalid={false} />);
+    expect(group()).toHaveAttribute('aria-invalid', 'false');
+    rerender(
+      <Rate label="Field" color="danger" message="Tap a heart" aria-invalid />
+    );
+    expect(group()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it("marks both of a DateTimeRangeInput's inputs, and not its group", () => {
+    const { rerender } = render(<DateTimeRangeInput label="Stay" {...red} />);
+    expect([...invalid()]).toEqual(screen.getAllByRole('combobox'));
+    expect(invalid()).toHaveLength(2);
+    rerender(<DateTimeRangeInput label="Stay" {...red} aria-invalid={false} />);
+    screen
+      .getAllByRole('combobox')
+      .forEach(input => expect(input).toHaveAttribute('aria-invalid', 'false'));
+  });
+
+  it('marks nothing on a group, which has no aria-invalid in ARIA', () => {
+    render(
+      <>
+        <Checkboxes label="Field" {...red}>
+          <Checkbox value="a">A</Checkbox>
+        </Checkboxes>
+        <Fieldset legend="Section" {...red} />
+        <DateInput label="Day" inline {...red} />
+        <DateRangeInput label="Stay" inline {...red} />
+        <TimeRangeInput label="Hours" inline {...red} />
+        <DateTimeRangeInput label="Visit" inline {...red} />
+        <MultiDateInput label="Days" inline {...red} />
+      </>
+    );
+    expect(invalid()).toHaveLength(0);
+  });
+
+  it("marks a ColorPicker's value field, and not its group", () => {
+    const { rerender } = render(<ColorPicker label="Field" {...red} />);
+    const value = () => screen.getByRole('textbox', { name: 'Color value' });
+    expect(value()).toHaveAttribute('aria-invalid', 'true');
+    expect(invalid()).toHaveLength(1);
+    // With no value field, there's nothing to mark.
+    rerender(
+      <ColorPicker label="Field" {...red}>
+        <ColorPicker.HueSlider />
+      </ColorPicker>
+    );
+    expect(invalid()).toHaveLength(0);
+  });
+
+  it.each([
+    [
+      'ColorInput',
+      () => <ColorInput label="Field" {...red} aria-invalid={false} />,
+      combobox,
+    ],
+    [
+      'ColorPicker',
+      () => <ColorPicker label="Field" {...red} aria-invalid={false} />,
+      () => screen.getByRole('textbox', { name: 'Color value' }),
+    ],
+  ])(
+    '%s takes aria-invalid={false}, and still marks text it cannot read',
+    (_name, ui, field) => {
+      render(ui());
+      expect(field()).not.toHaveAttribute('aria-invalid', 'true');
+      fireEvent.change(field(), { target: { value: 'not a color' } });
+      expect(field()).toHaveAttribute('aria-invalid', 'true');
+    }
+  );
+
+  it("marks the field TreeSelect's required check focuses", () => {
+    const { container } = render(
+      <TreeSelect label="Field" data={[]} required {...red} />
+    );
+    const proxy = container.querySelector<HTMLElement>('input[required]')!;
+    fireEvent.focus(proxy);
+    expect(proxy).toHaveAttribute('aria-invalid', 'true');
   });
 });

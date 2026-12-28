@@ -20,6 +20,7 @@
 @use '../variables' as *;
 @use '../mixins' as *;
 @use '../resize-buttons' as *;
+@use '../skip-link' as *;
 
 // How far down the nav column starts sticking, and how far an in-page link
 // or a Tab scrolls clear of the sticky header. A header taller than Bulma's
@@ -238,30 +239,12 @@ html:has(.#{iv.$class-prefix}app-frame) {
   display: inline-flex;
 }
 
-// Hidden until it has focus, then over the header's start. It shows at once,
-// rather than fading its background in with Bulma's link transition, which
-// leaves its text over the header's while it fades.
+// Hidden until it has focus, then over the header's start.
 .#{iv.$class-prefix}app-frame-skip-link {
-  @include extras-sr-only;
-  transition: none;
+  @include extras-skip-link-hidden;
 
   &:focus {
-    position: fixed;
-    inset-block-start: 0.5rem;
-    inset-inline-start: 0.5rem;
-    z-index: $extras-z-index-fixed;
-    width: auto;
-    height: auto;
-    margin: 0;
-    padding: 0.5em 1em;
-    overflow: visible;
-    clip: auto;
-    white-space: normal;
-    border-radius: cv.getVar('radius');
-    background-color: cv.getVar('app-frame-skip-link-background');
-    color: cv.getVar('app-frame-skip-link-color');
-    box-shadow: cv.getVar('shadow');
-    @include extras-focus-outline;
+    @include extras-skip-link-shown('app-frame-skip-link');
   }
 }
 

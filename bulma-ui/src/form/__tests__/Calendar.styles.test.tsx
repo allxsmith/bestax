@@ -194,6 +194,9 @@ describe.each([
       expect(value(q('.calendar-months > .dateinput'), css(), 'flex')).toBe(
         '1 1 var(--bulma-dateinput-min-width)'
       );
+      expect(
+        value(q('.calendar-months > .dateinput'), css(), 'min-width')
+      ).toBe('min(var(--bulma-dateinput-min-width), 100%)');
     }
   );
 

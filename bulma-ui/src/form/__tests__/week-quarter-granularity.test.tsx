@@ -271,7 +271,7 @@ describe('week and quarter values', () => {
 // The grid
 // ---------------------------------------------------------------------------
 
-type SingleProps = Extract<GridProps, { onSelect: (d: Date) => void }>;
+type SingleProps = Extract<GridProps, { value: Date | null }>;
 
 const Grid: React.FC<Partial<SingleProps> & { initialValue?: Date | null }> = ({
   onSelect,
@@ -1016,6 +1016,26 @@ describe('DateInput week granularity', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(ymd(onChange.mock.calls[0][0])).toEqual([2024, 6, 16]);
     expect(field.value).toBe('2024-06-16');
+  });
+
+  it('takes a typed date as free text when a week format includes a time', () => {
+    const onChange = vi.fn();
+    const r = render(
+      <DateInput
+        granularity="week"
+        format="YYYY-MM-DD HH:mm"
+        popover={false}
+        defaultValue={new Date(2024, 5, 9)}
+        onChange={onChange}
+      />
+    );
+    const field = input(r);
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: '2024-06-20 10:00' } });
+    fireEvent.blur(field);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(ymd(onChange.mock.calls[0][0])).toEqual([2024, 6, 16]);
+    expect(field.value).toBe('2024-06-16 00:00');
   });
 
   it('commits nothing for a typed date in the week it already holds', () => {

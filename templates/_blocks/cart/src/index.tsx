@@ -7,6 +7,7 @@
  * (`OrderSummary`), which a checkout page shows too.
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import { PaleTag } from '../pale-tones';
 import './cart.css';
 import {
   createContext,
@@ -36,7 +37,6 @@ import {
   Sidebar,
   Span,
   Strong,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
 import {
@@ -503,7 +503,7 @@ export function OrderSummary({
           <div role="status">
             {promo.applied ? (
               <Paragraph mt="2">
-                <Tag color="success" isLight isRounded size="medium">
+                <PaleTag color="success" isRounded size="medium">
                   {promo.applied}
                   {promo.onRemove ? (
                     <Delete
@@ -516,7 +516,7 @@ export function OrderSummary({
                       }}
                     />
                   ) : null}
-                </Tag>
+                </PaleTag>
               </Paragraph>
             ) : null}
           </div>

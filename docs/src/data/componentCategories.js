@@ -38,6 +38,8 @@ const categories = [
     items: [
       { name: 'Breadcrumb', link: '/docs/api/components/breadcrumb' },
       { name: 'Card', link: '/docs/api/components/card' },
+      { name: 'ColorModeSwitch', link: '/docs/api/components/colormodeswitch' },
+      { name: 'ColorModeToggle', link: '/docs/api/components/colormodetoggle' },
       { name: 'Dropdown', link: '/docs/api/components/dropdown' },
       { name: 'Menu', link: '/docs/api/components/menu' },
       { name: 'Message', link: '/docs/api/components/message' },
@@ -191,7 +193,15 @@ const categories = [
         name: 'FormDateRangeInput',
         link: '/docs/api/forms/formdaterangeinput',
       },
+      {
+        name: 'FormMultiDateInput',
+        link: '/docs/api/forms/formmultidateinput',
+      },
       { name: 'FormTimeInput', link: '/docs/api/forms/formtimeinput' },
+      {
+        name: 'FormTimeRangeInput',
+        link: '/docs/api/forms/formtimerangeinput',
+      },
       { name: 'FormDateTimeInput', link: '/docs/api/forms/formdatetimeinput' },
       { name: 'FormTimeGrid', link: '/docs/api/forms/formtimegrid' },
       { name: 'FormColorInput', link: '/docs/api/forms/formcolorinput' },

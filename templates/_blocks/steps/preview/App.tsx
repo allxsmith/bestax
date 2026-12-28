@@ -8,6 +8,7 @@ import {
   Tags,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import { Steps } from './blocks/steps';
 
 // The block on its own, as an invented community garden's plot sign-up.
@@ -33,9 +34,7 @@ export default function App() {
               text: 'Tell us which size of plot you would like and when you can start.',
               picture: (
                 <Tags>
-                  <Tag color="primary" isLight>
-                    Half plot
-                  </Tag>
+                  <PaleTag color="primary">Half plot</PaleTag>
                   <Tag>Full plot</Tag>
                   <Tag>Raised bed</Tag>
                 </Tags>

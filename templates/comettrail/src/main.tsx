@@ -4,6 +4,7 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
+import './index.css';
 import { Icon } from '@allxsmith/bestax-bulma';
 import { configureAuth, startApp } from './blocks/auth-kit';
 import { CometCoin } from './scenes/comet-coin';
@@ -24,6 +25,8 @@ configureAuth({
 });
 
 const router = await startApp(createAppRouter, {
+  // A page says a change is made only once the change shows.
+  useTransitions: false,
   mockHandlers: async () =>
     (await import('./mocks/handlers.ts')).exchangeHandlers,
 });

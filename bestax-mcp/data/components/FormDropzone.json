@@ -252,7 +252,7 @@
           "name": "message",
           "type": "React.ReactNode",
           "default": null,
-          "description": "Help or validation message under the Dropzone. It describes the input through `aria-describedby`, after the hint and any refusals.",
+          "description": "Help or validation message under the Dropzone. It describes the input through `aria-describedby`, after the hint and any refusals. With `color=\"danger\"`, or `messageColor=\"danger\"` and no `color`, it's an error, so the input is also marked `aria-invalid`. Pass `aria-invalid={false}` for a red field that isn't invalid.",
           "required": false,
           "inherited": true,
           "deprecated": false

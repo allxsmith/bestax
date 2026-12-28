@@ -14,17 +14,54 @@
  * window, the width comes back on the next visit, and the rail and the
  * drawer keep their own. A shell that doesn't ask for it has no handle.
  *
+ * `dark` is a dark page, where a row's alert and the bell's count are dark
+ * and read.
+ *
  * Across the widths, the header's row fits the window: on the narrowest
  * phone, either side of the tablet breakpoint, at the desktop one and on a
  * wide screen, with the brand's name whole and on one line, and a name too
- * long for a phone's row cut at its end.
+ * long for a phone's row cut at its end. On a phone the bell's list fits too.
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document, window */
+/* global document, window, getComputedStyle */
 
-export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows', 'resize'];
+/**
+ * Each pale tag and notice on the page once it is dark: its words, how light
+ * its background is, and how its text reads on it.
+ */
+const paleOnDark = async page => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  return page.evaluate(() => {
+    const light = color => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)
+        .map(value => value / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [
+      ...document.querySelectorAll(':is(.tag, .notification).is-light'),
+    ].map(node => {
+      const { color, backgroundColor } = getComputedStyle(node);
+      const [low, high] = [light(color), light(backgroundColor)].sort(
+        (a, b) => a - b
+      );
+      return {
+        text: node.textContent.trim().slice(0, 30),
+        ground: light(backgroundColor),
+        contrast: (high + 0.05) / (low + 0.05),
+      };
+    });
+  });
+};
+/** Whether they include `words`, and are all dark and read there. */
+const allDark = (found, words) =>
+  found.some(({ text }) => text.includes(words)) &&
+  found.every(({ ground, contrast }) => ground < 0.12 && contrast >= 4.5);
+
+export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows', 'resize', 'dark'];
 
 export async function run({
   playwright,
@@ -198,6 +235,83 @@ export async function run({
         );
       });
     }
+    // The header outlives the page, so a link followed in the bell's list
+    // closes it, on a new page and on the one already open, and the next Tab
+    // goes on from the page.
+    if (scenarios.includes('desktop'))
+      await guarded('desktop', async () => {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 800 },
+        });
+        await page.goto(`${app}/`);
+        const list = page.getByRole('dialog', { name: 'Notifications' });
+        const follow = async () => {
+          await page.getByRole('button', { name: /^Notifications, / }).click();
+          const link = list.getByRole('link', { name: 'See every order' });
+          await link.focus();
+          await page.keyboard.press('Enter');
+          await page.waitForURL('**/orders');
+          // What follows a moment later, not what a slow machine shows first.
+          await list
+            .waitFor({ state: 'hidden', timeout: 5000 })
+            .catch(() => {});
+          return {
+            open: await list.count(),
+            focus: await page.evaluate(() => document.activeElement.localName),
+          };
+        };
+        for (const where of ['a new page', 'the page already open']) {
+          const after = await follow();
+          record(
+            'desktop',
+            `a link in the bell's list closes it on ${where}, and focus goes to the page`,
+            after.open === 0 && after.focus === 'main',
+            JSON.stringify(after)
+          );
+        }
+        await page.goBack();
+        await page.waitForURL(`${app}/`);
+        record(
+          'desktop',
+          'and going back leaves it shut',
+          !(await list.count())
+        );
+        await page.close();
+      });
+    // The bell's list stays in the window, and its heading, the count and
+    // "Mark all read" stay in the list, on the narrowest phone too.
+    if (scenarios.includes('phone'))
+      for (const width of [320, 390])
+        await guarded('phone', async () => {
+          const page = await browser.newPage({
+            viewport: { width, height: 800 },
+          });
+          await page.goto(`${app}/`);
+          await page.getByRole('button', { name: /^Notifications, / }).click();
+          const mark = page.getByRole('button', { name: 'Mark all read' });
+          await mark.waitFor();
+          const sizes = await mark.evaluate(button => {
+            const list = button.closest('[role="dialog"]');
+            const right = node => node.getBoundingClientRect().right;
+            return {
+              window: document.documentElement.clientWidth,
+              page: document.documentElement.scrollWidth,
+              left: list.getBoundingClientRect().left,
+              list: right(list),
+              most: Math.max(...[...list.querySelectorAll('*')].map(right)),
+            };
+          });
+          record(
+            'phone',
+            `at ${width}, the bell's list and all in it fit the window`,
+            sizes.left >= 0 &&
+              sizes.list <= sizes.window &&
+              sizes.page <= sizes.window &&
+              sizes.most <= sizes.list,
+            JSON.stringify(sizes)
+          );
+          await page.close();
+        });
     if (scenarios.includes('phone'))
       await guarded('phone', async () => {
         const page = await browser.newPage({
@@ -592,6 +706,32 @@ export async function run({
             Math.round((await plain.boundingBox()).width) === 256
         );
         await context.close();
+      });
+    if (scenarios.includes('dark'))
+      await guarded('dark', async () => {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 800 },
+        });
+        await page.goto(`${app}/rows`);
+        await page.getByText('1 firing').first().waitFor();
+        const rows = await paleOnDark(page);
+        record(
+          'dark',
+          "a row's alert is dark on a dark page, and reads",
+          allDark(rows, '1 firing'),
+          JSON.stringify(rows)
+        );
+        await page.goto(`${app}/`);
+        await page.getByRole('button', { name: /^Notifications, / }).click();
+        await page.getByText('Mark all read').waitFor();
+        const bell = await paleOnDark(page);
+        record(
+          'dark',
+          "so is the bell's count",
+          allDark(bell, 'new'),
+          JSON.stringify(bell)
+        );
+        await page.close();
       });
   } finally {
     await browser.close();

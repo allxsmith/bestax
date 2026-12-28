@@ -140,6 +140,12 @@ React Router's `NavLink` also works via `as` — but its function-style `classNa
 props bypass the components' own class handling, so the explicit `active` prop with
 `useLocation` is the pattern that keeps Bulma's `is-active` styling.
 
+## Skip links
+
+[`SkipLink`](../../api/elements/skiplink.md) moves the focus with a plain `#main-content` link, which a
+router that keeps its routes in the path leaves alone. A hash router takes it for a route, so there
+[move the focus in `onClick`](../../api/elements/skiplink.md#with-a-hash-router).
+
 ## TanStack Router
 
 TanStack Router's `Link` checks `to` against your routes, and that check is the reason to choose

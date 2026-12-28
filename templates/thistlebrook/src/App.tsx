@@ -13,14 +13,26 @@ import { page } from './blocks/page-viewer';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
+import { Account, accountLoader } from './pages/Account.tsx';
+import { Alerts, alertsLoader } from './pages/Alerts.tsx';
 import { Apply } from './pages/Apply.tsx';
 import { ApplyForm } from './pages/ApplyForm.tsx';
 import { Autopay, autopayAction, autopayLoader } from './pages/Autopay.tsx';
+import { Bills, billsAction, billsLoader } from './pages/Bills.tsx';
+import { Branches } from './pages/Branches.tsx';
+import { Budgets, budgetsLoader } from './pages/Budgets.tsx';
 import { CardPage } from './pages/CardPage.tsx';
 import { Cards, cardsAction, cardsLoader } from './pages/Cards.tsx';
+import { Checking } from './pages/Checking.tsx';
 import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
+import { Help } from './pages/Help.tsx';
 import { Home } from './pages/Home.tsx';
+import { Legal, legalLoader } from './pages/Legal.tsx';
+import { MoveMoney, moveAction, moveLoader } from './pages/MoveMoney.tsx';
+import { Rates } from './pages/Rates.tsx';
 import { Rewards, rewardsLoader } from './pages/Rewards.tsx';
+import { Savings } from './pages/Savings.tsx';
+import { Security } from './pages/Security.tsx';
 import { Statements, statementsLoader } from './pages/Statements.tsx';
 
 // The lightness of links as text, per scheme: Bulma's build works it out for
@@ -60,6 +72,21 @@ export function createAppRouter() {
           children: [
             { index: true, Component: Home, ...page('Home', 'Public') },
             {
+              path: 'checking',
+              Component: Checking,
+              ...page('Checking', 'Public'),
+            },
+            {
+              path: 'savings',
+              Component: Savings,
+              ...page('Savings', 'Public'),
+            },
+            {
+              path: 'rates',
+              Component: Rates,
+              ...page('Rates and fees', 'Public'),
+            },
+            {
               path: 'card',
               Component: CardPage,
               ...page('The Everyday card', 'Public'),
@@ -68,6 +95,23 @@ export function createAppRouter() {
               path: 'apply',
               Component: Apply,
               ...page('Apply for a card', 'Public'),
+            },
+            {
+              path: 'branches',
+              Component: Branches,
+              ...page('Branches and ATMs', 'Public'),
+            },
+            {
+              path: 'security',
+              Component: Security,
+              ...page('Security', 'Public'),
+            },
+            { path: 'help', Component: Help, ...page('Help', 'Public') },
+            {
+              path: 'legal/:document',
+              Component: Legal,
+              loader: legalLoader,
+              ...page('Legal', 'Public'),
             },
           ],
         },
@@ -90,6 +134,26 @@ export function createAppRouter() {
               Component: Dashboard,
               loader: dashboardLoader,
               ...page('Home', 'App'),
+            },
+            {
+              path: 'accounts/:id',
+              Component: Account,
+              loader: accountLoader,
+              ...page('An account', 'App'),
+            },
+            {
+              path: 'move',
+              Component: MoveMoney,
+              loader: moveLoader,
+              action: moveAction,
+              ...page('Move money', 'App'),
+            },
+            {
+              path: 'bills',
+              Component: Bills,
+              loader: billsLoader,
+              action: billsAction,
+              ...page('Pay bills', 'App'),
             },
             {
               path: 'cards',
@@ -116,6 +180,18 @@ export function createAppRouter() {
               Component: Statements,
               loader: statementsLoader,
               ...page('Statements', 'App'),
+            },
+            {
+              path: 'budgets',
+              Component: Budgets,
+              loader: budgetsLoader,
+              ...page('Budgets', 'App'),
+            },
+            {
+              path: 'alerts',
+              Component: Alerts,
+              loader: alertsLoader,
+              ...page('Alerts', 'App'),
             },
             ...accountRoutes,
           ],
