@@ -1,3 +1,10 @@
+## [1.21.31](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.30...bestax-mcp@1.21.31) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep required non-editable pickers in form validation ([#3351](https://github.com/allxsmith/bestax/issues/3351)) ([b6d5e34](https://github.com/allxsmith/bestax/commit/b6d5e34c5d760492fea77da5ae7c34700b808ab8))
+
 ## [1.21.30](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.29...bestax-mcp@1.21.30) (2026-12-28)
 
 
