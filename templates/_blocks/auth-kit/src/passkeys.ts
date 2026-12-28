@@ -9,6 +9,7 @@ import {
   type AuthenticationResponseJSON,
   type PublicKeyCredentialCreationOptionsJSON,
 } from '@simplewebauthn/browser';
+import { isInFolder } from './address.ts';
 import { ApiError } from './api/client.ts';
 import { authApi, type PasskeyState } from './api/auth.ts';
 
@@ -106,7 +107,9 @@ export async function signUpWithPasskey(signal?: AbortSignal) {
 
 // Checks a passkey the browser handed over, from the button or from
 // autofill. One the API doesn't know is reported to the browser, which can
-// then stop offering it.
+// then stop offering it. An app in a folder doesn't report it: passkeys
+// belong to the host, so it may be that of another app there, and a browser
+// told so may delete it.
 export async function finishPasskeySignIn(
   response: AuthenticationResponseJSON,
   rpID: string,
@@ -117,7 +120,11 @@ export async function finishPasskeySignIn(
     syncPasskeys(result.passkeys);
     return result;
   } catch (error) {
-    if (error instanceof ApiError && error.code === 'unknown_credential') {
+    if (
+      !isInFolder &&
+      error instanceof ApiError &&
+      error.code === 'unknown_credential'
+    ) {
       forgetPasskey(rpID, response.id);
     }
     throw error;

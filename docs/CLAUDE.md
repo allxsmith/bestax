@@ -288,7 +288,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   `static/template-shots/`, which git ignores. `scripts/lib/template-shots.mjs` says what is
   captured and holds the index's shape, and the script's header says how it captures. CI runs
   that part only: `.github/workflows/template-previews.yml` passes `--no-card-jpg`. With
-  `--demos <dir>` the same build becomes the template's live demo, and
+  `--demos <dir>` the same build becomes the template's live demo, with links to its page here and
+  to its source added to its HTML, for readers that run no scripts (`withDemoLinks`), and
   `scripts/lib/template-demos.mjs` says where a demo is served and which have one. The gallery
   reads both indexes when the build has them, where the deploy fetches them
   (`static/template-shots/index.json` and `template-demos.json`): `previewOf` takes a card's

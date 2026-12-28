@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useHref } from 'react-router';
 import { Badge, Button, Flex, Icon, IconButton } from '@allxsmith/bestax-bulma';
 import { useSession } from '../blocks/auth-kit';
 import { SavedCount, useSaved } from '../blocks/saved-items';
@@ -24,6 +24,7 @@ export function SiteNav() {
   const saved = useSaved(savedPieces);
   const { count } = useCart(bag);
   const navigate = useNavigate();
+  const savedHref = useHref('/saved');
   const [searching, setSearching] = useState(false);
   const search = (
     <IconButton
@@ -77,8 +78,8 @@ export function SiteNav() {
               <SavedCount
                 count={saved.count}
                 label="Saved pieces"
-                href="/saved"
-                onNavigate={href => void navigate(href)}
+                href={savedHref}
+                onNavigate={() => void navigate('/saved')}
               />
               {bagLink}
             </Flex>

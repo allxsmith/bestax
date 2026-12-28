@@ -28,11 +28,15 @@
  * project. The build is served with serveBuild and handed to the target's
  * test/browser.mjs, which exports
  *
- *   run({ playwright, url, dist, scenarios, log }) => Promise<results>
+ *   run({ playwright, url, dist, serveInFolders, scenarios, log })
+ *     => Promise<results>
  *
  * with `results` an array of `{ scenario, step, ok, detail }`, `ok` false for
  * a failure and null for a fact that passes or fails nothing, and a target
- * whose run checks nothing fails. The tests take Playwright from here, the
+ * whose run checks nothing fails. `serveInFolders(names, { shared })` builds
+ * the project again for each name, to be served from the folder `/<name>/`,
+ * and serves them together on one host, `shared` as the live demos are to be
+ * (buildInFolder). It resolves to `{ url, close }`, `url` the host's root. The tests take Playwright from here, the
  * docs package, so a template's or a part's folder declares no test package
  * of its own. The build is served at localhost rather than 127.0.0.1:
  * WebAuthn takes a host name, never an address, as the relying party. It
@@ -66,7 +70,13 @@ import {
   templatePaths,
   trackedTemplates,
 } from '../../scripts/lib/templates.mjs';
-import { buildTemplate, Failure, serveBuild } from './template-build.mjs';
+import {
+  buildInFolder,
+  buildTemplate,
+  Failure,
+  serveBuild,
+  serveBuilds,
+} from './template-build.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -294,6 +304,17 @@ async function runTarget(id, scenarios, log) {
   try {
     await buildTemplate(REPO, id, dir);
     const server = await serveBuild(join(dir, 'dist'));
+    // WebAuthn's relying party is a host name (the header).
+    const onLocalhost = url => url.replace('://127.0.0.1:', '://localhost:');
+    const serveInFolders = async (names, options) => {
+      const builds = {};
+      for (const name of names) {
+        builds[`/${name}/`] = join(dir, 'dist-in', name);
+        await buildInFolder(dir, name, builds[`/${name}/`], options);
+      }
+      const { url, close } = await serveBuilds(builds);
+      return { url: new URL('/', onLocalhost(url)).href, close };
+    };
     try {
       const { run } = await import(
         pathToFileURL(browserTestFile(REPO, id)).href
@@ -304,8 +325,9 @@ async function runTarget(id, scenarios, log) {
       );
       return await run({
         playwright,
-        url: server.url.replace('://127.0.0.1:', '://localhost:'),
+        url: onLocalhost(server.url),
         dist: join(dir, 'dist'),
+        serveInFolders,
         ...(scenarios.length ? { scenarios } : {}),
         log,
       });

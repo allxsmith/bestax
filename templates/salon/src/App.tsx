@@ -1,4 +1,9 @@
-import { Outlet, createBrowserRouter, redirect } from 'react-router';
+import {
+  Outlet,
+  createBrowserRouter,
+  redirect,
+  type RouteObject,
+} from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import {
   PageTitle,
@@ -67,7 +72,7 @@ function Root() {
 // and the front desk behind a sign-in. main.tsx hands this to the kit's
 // startApp.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         {
@@ -166,5 +171,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }
