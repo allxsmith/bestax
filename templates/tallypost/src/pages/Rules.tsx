@@ -29,9 +29,10 @@ import {
   type Where,
 } from '../data/seed';
 import { fits, sayThen, sayWhen } from '../rules';
-import { howMany } from '../composites/Bits';
+import { AwayTag, howMany } from '../composites/Bits';
 import { useNarrow } from '../composites/media';
 import { useApp } from '../composites/useApp';
+import { useAway } from '../composites/useAway';
 import { useMail } from '../composites/useMail';
 import { MoveMenu, SettingsPage } from './Settings';
 
@@ -45,6 +46,7 @@ const blank = (): Condition => ({
 function RuleForm({ rule, onDone }: { rule: Rule; onDone: () => void }) {
   const { conversations, labels, rules, personName } = useMail();
   const { send } = useApp();
+  const { awayOf } = useAway();
   const [now, setNow] = useState(rule);
   const [problem, setProblem] = useState<{ id: string; words: string }>();
   const on = rules.find(one => one.id === rule.id)?.on;
@@ -208,6 +210,7 @@ function RuleForm({ rule, onDone }: { rule: Rule; onDone: () => void }) {
             {PEOPLE.map(who => (
               <option key={who} value={who}>
                 {personName(who)}
+                {awayOf(who)?.isNow && ` · ${awayOf(who)?.words}`}
               </option>
             ))}
           </Select>
@@ -240,6 +243,7 @@ export function RuleSettings() {
   const { rules, labels, me } = useMail();
   const isNarrow = useNarrow();
   const { send } = useApp();
+  const { awayOf } = useAway();
   const [open, setOpen] = useState('');
   const [fresh, setFresh] = useState<Rule | null>(null);
   const [dropping, setDropping] = useState<Rule | null>(null);
@@ -298,6 +302,14 @@ export function RuleSettings() {
                     <Span className="quiet">Then</Span>{' '}
                     {sayThen(rule, labels, me)}
                   </Span>
+                  {rule.on && rule.who && awayOf(rule.who)?.isNow && (
+                    <Span display="block" className="mail-line">
+                      <AwayTag>{awayOf(rule.who)!.words}</AwayTag>{' '}
+                      <Span className="quiet">
+                        Its mail is left for the team
+                      </Span>
+                    </Span>
+                  )}
                 </Block>
                 <Flex alignItems="center" gap="1" ml="auto">
                   <Switch

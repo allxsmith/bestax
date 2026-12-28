@@ -15,6 +15,9 @@ components for Bulma v1.
   be saved to the sidebar.
 - **Rules, labels and saved replies:** rules sort new mail from the top down. The round arrow over
   the inbox's list brings in a new email, so you can watch them work.
+- **Time away:** the team page says who's away and until when, and sets your own time away, ended
+  early with one button. While somebody is away the rules leave their new mail for the team, and
+  the menus that assign say so. What they already had stays theirs.
 - **Keys:** `J` and `K` move, `E` marks done, `Z` undoes, `?` lists the rest, and Cmd or Ctrl with
   `K` finds anything by name. Single keys can be turned off.
 - **Accounts:** sign up, sign in with a password or a passkey, two-factor and account recovery,

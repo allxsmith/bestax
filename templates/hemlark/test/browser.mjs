@@ -24,6 +24,7 @@
  *   addresses an account's addresses fill the checkout, picked with the keyboard
  *   alerts    a sold-out size takes an email, once
  *   focus     a button that goes once it's pressed hands the keyboard on
+ *   clicks    and so it does when it's clicked, in each browser
  *
  * The runner hands in Playwright and the build.
  */
@@ -198,11 +199,15 @@ const SCENARIOS = {
     await fillCard(page, '0000 0000 0000 0000');
     await place.click();
     await page.waitForURL(/\/order\/HL-\d+/);
-    expect(
-      'the confirmation thanks the buyer',
-      await page.getByText('Thank you, Wren').isVisible(),
-      {}
-    );
+    // The address changes a moment before the page is drawn.
+    const thanks = await page
+      .getByText('Thank you, Wren')
+      .waitFor({ timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
+    expect('the confirmation thanks the buyer', thanks, {});
     const outbox = await page.evaluate(async () =>
       (await fetch('/api/demo/outbox')).text()
     );
@@ -934,6 +939,48 @@ const SCENARIOS = {
       {}
     );
     await page.close();
+  },
+
+  // Safari gives a button no focus when it's clicked, so the drawer around it
+  // has the focus once it has gone.
+  async clicks({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await laptop(browser);
+        // With these in the bag, the beanie is the tote's last pairing.
+        for (const piece of [
+          'brackenrib-crew-knit',
+          'longmere-wool-coat',
+          'fieldwork-overshirt',
+          'linen-day-dress',
+        ])
+          await add(page, app, `/products/${piece}`, 'M');
+        await open(page, app, '/products/market-canvas-tote');
+        await page
+          .locator('main')
+          .getByRole('button', { name: /^Add to bag/ })
+          .click();
+        const pair = page
+          .getByRole('dialog')
+          .getByRole('button', { name: 'Add Fisherman Beanie' });
+        await pair.click();
+        await pair.waitFor({ state: 'detached' });
+        const landed = await page
+          .waitForFunction(
+            () => document.activeElement?.id === 'added-lines',
+            null,
+            { timeout: 3000 }
+          )
+          .then(
+            () => true,
+            () => false
+          );
+        expect(`the last pairing added, to the lines in ${type}`, landed, {});
+      } finally {
+        await browser.close();
+      }
+    }
   },
 
   // On the page a tab opened at, a link to a section once took the page's own

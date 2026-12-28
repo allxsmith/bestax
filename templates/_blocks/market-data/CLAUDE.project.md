@@ -18,5 +18,11 @@ block's clock: prices, the candles behind them and an order book round the last 
 - `Change` writes a move in percent with an arrow, colored up or down, and a dash when it
   rounds to nothing. `formatPrice` writes a
   price to its instrument's decimals.
+- `marketCalendar()` dates the market by the visitor's own today, where the candles end on an
+  invented day: `marketDays`, `daysBack` and `dateBack` name the days it opened, and `onMarketDays`
+  and `onMarketTimes` put days or clock times on candles. Give it `isOpen` for a market that shuts,
+  such as at weekends, and it skips those days. Make one calendar for the project, in a file of its
+  own, and call it as a page draws, so one left open past midnight moves on.
+- `todaysDate`, `isToday` and `writeDate` are for dates kept as `2026-12-18`.
 - With a real feed, keep the types and replace the hooks: the order-book, order-ticket and
   price-history blocks take plain levels, amounts and candles, wherever they come from.

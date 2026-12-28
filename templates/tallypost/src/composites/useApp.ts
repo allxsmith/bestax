@@ -20,7 +20,7 @@ export interface App {
   /** Asks who, which labels, or until when. */
   ask: (question: Question, ids: string[]) => void;
   /** Opens a new message, or a draft by its id. */
-  write: (draft?: string) => void;
+  write: (draft?: string, pressed?: Element) => void;
 }
 
 export const AppContext = createContext<App | null>(null);

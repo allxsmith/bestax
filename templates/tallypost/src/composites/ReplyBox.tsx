@@ -72,7 +72,9 @@ function ReplyForm({
       );
     else boxRef.current?.focus();
   };
-  const failed = problem?.part === 'send' ? problem.words : kept?.failed;
+  // Said out loud where it was sent, and only shown in another tab.
+  const isOurs = problem?.part === 'send';
+  const failed = isOurs ? problem.words : kept?.failed;
   const isMissing = problem?.part === 'text';
   return (
     <form
@@ -83,7 +85,13 @@ function ReplyForm({
       }}
     >
       {failed && (
-        <PaleNotice color="danger" p="3" mb="2" role="alert">
+        <PaleNotice
+          key={isOurs ? 'ours' : 'kept'}
+          color="danger"
+          p="3"
+          mb="2"
+          role={isOurs ? 'alert' : undefined}
+        >
           <strong>Not sent.</strong> {failed} We kept it as a draft, and you can
           try again.
         </PaleNotice>

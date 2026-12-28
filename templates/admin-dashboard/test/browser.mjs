@@ -16,9 +16,10 @@
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
  * WebKit too.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
 /* global document, NodeFilter, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const PHONES = [320, 360, 390, 768];
 const PAGES = [
@@ -33,7 +34,7 @@ const PAGES = [
 const near = (a, b) => Math.abs(a - b) <= 1;
 
 /**
- * A signed-in page at `width`, with the mock API's worker in charge, and
+ * A signed-in page at `width`, with the mock API answering, and
  * `window.linesOf(element)`: how many lines an element's text takes,
  * counted from its text alone.
  */
@@ -53,15 +54,7 @@ async function signedIn(browser, app, width) {
     };
   });
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  // The mock API answers a little after its worker has the page.
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return headers.get('content-type')?.includes('json');
-    });
-  for (let i = 0; i < 100 && !(await answers()); i++)
-    await page.waitForTimeout(50);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -240,6 +233,51 @@ const SCENARIOS = {
       (await link.count()) > 0
     );
     await page.close();
+  },
+
+  // Safari gives a button no focus when it's clicked, so where the focus goes
+  // once the button has gone is tried in each engine.
+  async 'a-click-hands-the-focus-on'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await signedIn(browser, app, 1280);
+        await open(page, app, '/app/settings/team');
+        const remove = page.getByRole('button', {
+          name: 'Remove Mateo Ferreira',
+        });
+        const dialog = page.getByRole('alertdialog');
+        await remove.click();
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        await dialog.waitFor({ state: 'detached' });
+        await page.waitForTimeout(200);
+        expect(
+          `canceled, back to its button in ${type}`,
+          await remove.evaluate(node => node === document.activeElement)
+        );
+        await remove.click();
+        await dialog
+          .getByRole('button', { name: 'Remove from the team' })
+          .click();
+        await page
+          .getByTestId('notice')
+          .filter({ hasText: 'Mateo Ferreira is off the team.' })
+          .waitFor();
+        const focused = await page
+          .waitForFunction(
+            () => document.activeElement.textContent.trim() === 'Members',
+            null,
+            { timeout: 5000 }
+          )
+          .then(
+            () => true,
+            () => false
+          );
+        expect(`a member removed, on the list in ${type}`, focused);
+      } finally {
+        await browser.close();
+      }
+    }
   },
 
   // The dashboard's panels fit their cards: the newest workspaces with each

@@ -1,11 +1,20 @@
 import { useState } from 'react';
-import { useLoaderData, useOutletContext } from 'react-router';
 import {
+  Form,
+  useLoaderData,
+  useNavigate,
+  useNavigation,
+  useOutletContext,
+  type ActionFunctionArgs,
+} from 'react-router';
+import {
+  Block,
   Box,
   Button,
+  Buttons,
   Column,
   Columns,
-  Flex,
+  Divider,
   Icon,
   Paragraph,
   Progress,
@@ -13,8 +22,15 @@ import {
   Radios,
   Span,
 } from '@allxsmith/bestax-bulma';
-import { useSession } from '../blocks/auth-kit';
-import { LimitsDialog, ReplaceDialog } from '../blocks/card-dialogs';
+import { StepUpDialog, useSession, withStepUp } from '../blocks/auth-kit';
+import {
+  LimitsDialog,
+  NumberDialog,
+  ReplaceDialog,
+  TravelDialog,
+  useToday,
+  type TravelNotice,
+} from '../blocks/card-dialogs';
 import {
   Callout,
   ChoiceGrid,
@@ -24,6 +40,7 @@ import {
   PaymentRow,
   dollars,
   money,
+  useAnswer,
   useSavedChoice,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
@@ -42,7 +59,22 @@ export async function cardLoader() {
   return brokerApi.card();
 }
 
-/** The card: frozen or not, its limits, a new one, and what its rewards buy. */
+// Shows the virtual card's number, once the visitor confirms it's them.
+export const cardAction = ({ request }: ActionFunctionArgs) =>
+  withStepUp(request, () => brokerApi.reveal());
+
+const daysOf = ({ from, to }: TravelNotice) =>
+  `${writeDate(from)} to ${writeDate(to)}`;
+
+/** Beside the limit a trip opens, however the box is ticked. */
+const opens = (trip: TravelNotice) =>
+  `Your travel notice opens ${
+    trip.countries.length > 2
+      ? `${trip.countries.length} of them`
+      : trip.countries.join(' and ')
+  }, ${daysOf(trip)}`;
+
+/** The card: its limits, a virtual one, a trip, a new one, and what its rewards buy. */
 export function CardPage() {
   const { state, rate, spent, rewards } = useLoaderData<typeof cardLoader>();
   const { card } = state;
@@ -50,10 +82,24 @@ export function CardPage() {
   const isOver = spent > limits.monthly;
   const session = useSession();
   const showResult = useOutletContext<(text: string) => void>();
-  const [open, setOpen] = useState<'limits' | 'replace'>();
+  const [open, setOpen] = useState<'limits' | 'replace' | 'travel'>();
   const done = (words: string) => {
     setOpen(undefined);
     showResult(words);
+  };
+  // It's for online shops, and stops where the card does.
+  const virtualWorks = !state.frozen && !limits.blocked.includes('online');
+  // A trip lasts through its last day, by the visitor's own calendar.
+  const today = useToday();
+  const trip = card.travel && card.travel.to >= today ? card.travel : null;
+  const navigate = useNavigate();
+  const isAsking = useNavigation().state === 'submitting';
+  // The answer has the number in it. It goes from the page as its dialog does,
+  // and from the router as the page loads again.
+  const { answer, drop } = useAnswer<typeof cardAction>();
+  const forget = () => {
+    drop();
+    void navigate('.', { replace: true, preventScrollReset: true });
   };
   const { value, choose, error } = useSavedChoice(
     state.rewardsBuy,
@@ -73,26 +119,60 @@ export function CardPage() {
               last4={card.last4}
               frozen={state.frozen}
             />
-            <Flex
-              mt="4"
-              gap="3"
-              flexWrap="wrap"
-              alignItems="center"
-              justifyContent="space-between"
-            >
+            <Block mt="4">
               <FreezeSwitch frozen={state.frozen} onFreeze={brokerApi.freeze}>
                 Freeze the card
               </FreezeSwitch>
-              <Button size="small" onClick={() => setOpen('replace')}>
+              <Paragraph textSize="7" textColor="grey" mt="2">
+                {state.frozen
+                  ? 'The virtual card is frozen with it.'
+                  : 'Freezing it stops the virtual card too.'}
+              </Paragraph>
+            </Block>
+            <Divider my="4" />
+            {answer && 'error' in answer && !('stepUp' in answer) && (
+              <Callout
+                color="danger"
+                icon="circle-exclamation"
+                title={answer.error}
+                role="alert"
+              />
+            )}
+            <Buttons mb="0">
+              <Form method="post" preventScrollReset>
+                <Button type="submit" isLoading={isAsking}>
+                  <Icon name="eye" />
+                  <Span>Show the virtual card</Span>
+                </Button>
+              </Form>
+              <Button onClick={() => setOpen('replace')}>
                 <Icon name="rotate" />
                 <Span>Replace</Span>
               </Button>
-            </Flex>
+              <Button onClick={() => setOpen('travel')}>
+                <Icon name="plane" />
+                <Span>Travel</Span>
+              </Button>
+            </Buttons>
           </Box>
+          {trip && (
+            <Callout
+              icon="plane"
+              title={`Traveling: ${trip.countries.join(', ')}`}
+            >
+              {daysOf(trip)}.{' '}
+              {state.frozen
+                ? "The card is frozen, so it won't work there until you turn that off."
+                : limits.blocked.includes('abroad')
+                  ? 'The card works there on those days, though it turns down other countries.'
+                  : 'The card works in every country, so it needs no notice for these.'}
+            </Callout>
+          )}
           {card.replacement && isOnItsWay(card.replacement.date) && (
             <Callout icon="truck" title="A new card is on its way">
               Ending {card.replacement.last4}, ordered{' '}
               {writeDate(card.replacement.date)}. It takes 5 to 7 days.
+              {virtualWorks && ' The virtual card works in the meantime.'}
             </Callout>
           )}
         </Column>
@@ -100,7 +180,7 @@ export function CardPage() {
           <SectionBox
             icon="sliders"
             title="Spending limits"
-            note="The month starts again on the 1st"
+            note="Both cards together, from the 1st"
             actions={
               <Button size="small" onClick={() => setOpen('limits')}>
                 <Icon name="pen" />
@@ -109,8 +189,8 @@ export function CardPage() {
             }
             mb="5"
           >
-            <Columns mb="0">
-              <Column sizeTablet="one-third">
+            <Columns isMultiline mb="0">
+              <Column sizeTablet="half">
                 <Figure
                   label="Spent this month"
                   value={dollars(spent)}
@@ -129,14 +209,15 @@ export function CardPage() {
                   mt="2"
                 />
               </Column>
-              <Column sizeTablet="one-third">
+              <Column sizeTablet="half">
                 <Figure
                   label="Each purchase"
                   value={dollars(limits.perPurchase)}
                   note="at most"
                 />
               </Column>
-              <Column sizeTablet="one-third">
+              {/* It can name them all, so it has a row to itself. */}
+              <Column size="full">
                 <Figure
                   label="Turned down"
                   value={
@@ -204,12 +285,39 @@ export function CardPage() {
           </SectionBox>
         </Column>
       </Columns>
+      {answer && 'stepUp' in answer && (
+        <StepUpDialog
+          {...answer.stepUp}
+          error={answer.error}
+          what="Showing the card number"
+          onClose={forget}
+        />
+      )}
+      {answer && 'done' in answer && (
+        <NumberDialog card={answer.done} onClose={forget}>
+          <CardFace holder={session?.user.name} number={answer.done.number} />
+        </NumberDialog>
+      )}
+      {open === 'travel' && (
+        <TravelDialog
+          notice={trip ?? undefined}
+          intro="Say where and when, so the card works there."
+          covers="It covers the card and the virtual one, and only for those days. Your other limits still count."
+          onSave={brokerApi.travel}
+          onRemove={brokerApi.stayHome}
+          onSaved={() => done('Travel notice saved.')}
+          onRemoved={() => done('Travel notice removed.')}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
       {open === 'limits' && (
         <LimitsDialog
           limits={limits}
           most={MOST}
-          kinds={KINDS}
-          intro="The card would turn down a purchase over a limit. It's only a drawing here, so none is made."
+          kinds={KINDS.map(kind =>
+            kind.id === 'abroad' && trip ? { ...kind, note: opens(trip) } : kind
+          )}
+          intro="These limits count the card and the virtual card together. The card would turn down a purchase over a limit. It's only a drawing here, so none is made."
           perPurchase={{ label: 'Each purchase, in dollars' }}
           overMonthly="That's more than the month's limit."
           onSave={brokerApi.setLimits}
@@ -221,7 +329,7 @@ export function CardPage() {
         <ReplaceDialog
           last4={card.last4}
           speeds={SPEEDS}
-          moves="The new card keeps your limits, and its rewards buy the same shares."
+          moves="The new card keeps your limits, and its rewards buy the same shares. The virtual card has its own number, and goes on working."
           onReplace={brokerApi.replaceCard}
           onClose={() => setOpen(undefined)}
           onSaved={() => done('A new card is on its way.')}

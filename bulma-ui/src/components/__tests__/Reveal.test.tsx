@@ -1260,6 +1260,16 @@ describe('Reveal', () => {
       expect(customEl.style.transition).toBe('color 2s');
       expect(customEl.style.transitionDelay).toBe('200ms');
       expect(customEl.style.transitionDuration).toBe('1000ms');
+
+      act(() => {
+        listeners.forEach(listener => listener({ matches: false }));
+      });
+
+      expect(el.style.transitionDelay).toBe('200ms');
+      expect(el.style.transitionDuration).toBe('1000ms');
+      expect(customEl.style.transition).toBe('color 2s');
+      expect(customEl.style.transitionDelay).toBe('200ms');
+      expect(customEl.style.transitionDuration).toBe('1000ms');
     });
   });
 
@@ -1332,6 +1342,47 @@ describe('Reveal', () => {
       expect(item).toHaveClass('existing-class');
       expect(item).toHaveClass('reveal-fade');
       expect(item.style.color).toBe('red');
+    });
+
+    it('passes a style object to cascaded children without one on first render (#3229)', () => {
+      const Item = ({
+        className,
+        style,
+      }: {
+        className?: string;
+        style?: React.CSSProperties;
+      }) => (
+        <p className={className} style={{ opacity: style!.opacity }}>
+          One
+        </p>
+      );
+      const html = renderToStaticMarkup(
+        <Reveal cascade>
+          <Item />
+        </Reveal>
+      );
+      expect(html).toContain('One');
+    });
+
+    it('passes a style object to cascaded children without one with reduced motion (#3229)', () => {
+      mockMatchMedia(true);
+      const Item = ({
+        className,
+        style,
+      }: {
+        className?: string;
+        style?: React.CSSProperties;
+      }) => (
+        <p className={className} style={{ opacity: style!.opacity }}>
+          One
+        </p>
+      );
+      render(
+        <Reveal cascade>
+          <Item />
+        </Reveal>
+      );
+      expect(screen.getByText('One')).toBeInTheDocument();
     });
   });
 

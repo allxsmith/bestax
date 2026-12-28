@@ -2,6 +2,7 @@
 // kit's client, which the mock answers in the browser (src/mocks/) until a
 // real backend does.
 import { get, post } from './blocks/auth-kit';
+import type { CardNumber, TravelNotice } from './blocks/card-dialogs';
 import type {
   CardLimits,
   Cashback,
@@ -66,6 +67,11 @@ export const exchangeApi = {
     post<{ ok: true }>('/api/exchange/card/works', { place, on }),
   replace: (order: { reason: string; speed: string }) =>
     post<{ ok: true }>('/api/exchange/card/replace', order),
+  /** The virtual card's number, which asks for a fresh check first. */
+  reveal: () => post<CardNumber>('/api/exchange/card/number', {}),
+  travel: (notice: TravelNotice) =>
+    post<{ ok: true }>('/api/exchange/card/travel', notice),
+  stayHome: () => post<{ ok: true }>('/api/exchange/card/travel/remove', {}),
   cashbackIn: (symbol: string) =>
     post<{ ok: true }>('/api/exchange/card/cashback', { symbol }),
   deposit: (move: DepositRequest) =>

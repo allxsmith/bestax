@@ -80,7 +80,12 @@ export function LimitsDialog<Limits extends SpendingLimits>({
   /** The highest a month or a purchase may go, unless a field's `max` says. */
   most: number;
   /** The kinds of shop the card can turn down. With none, it doesn't ask. */
-  kinds?: readonly { id: Limits['blocked'][number]; name: string }[];
+  kinds?: readonly {
+    id: Limits['blocked'][number];
+    name: string;
+    /** What else holds for it now, such as a trip that opens it. */
+    note?: string;
+  }[];
   /** The line under the title. */
   intro?: ReactNode;
   monthly?: LimitField;
@@ -180,8 +185,13 @@ export function LimitsDialog<Limits extends SpendingLimits>({
             value={limits.blocked}
             onChange={blocked => change({ blocked })}
           >
-            {kinds.map(({ id, name }) => (
-              <CheckboxCard key={id} value={id} title={name} />
+            {kinds.map(({ id, name, note: now }) => (
+              <CheckboxCard
+                key={id}
+                value={id}
+                title={name}
+                description={now}
+              />
             ))}
           </Checkboxes>
         )}

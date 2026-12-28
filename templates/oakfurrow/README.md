@@ -36,7 +36,8 @@ and nothing you type leaves your browser.
 - **Tax documents:** three years of sales, dividends and card rewards, each saved as a CSV. None is
   a tax form, and each one says so.
 - **Your card:** freeze it, set what it may spend, order a new one for one that's lost, stolen or
-  damaged, and pick what its rewards buy.
+  damaged, and pick what its rewards buy. A virtual card shows its number after a fresh check, and a
+  travel notice opens other countries for a trip.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
@@ -45,7 +46,8 @@ keeps them paused after a reload. What you change stays in your browser, in Inde
 **Reset the data** in the app's sidebar puts it back.
 
 The market's calendar, in `src/data/days.ts`, runs up to the visitor's own today and skips the days
-it's shut, so nothing in the demo is dated in the future.
+it's shut, so nothing in the demo is dated in the future. A chart of one day ends at the time it is
+now, or at the end of the last day the market opened.
 
 ## Run it
 

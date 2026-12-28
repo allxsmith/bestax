@@ -12,7 +12,13 @@ import {
   Theme,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { LimitsDialog, ReplaceDialog } from './blocks/card-dialogs';
+import {
+  LimitsDialog,
+  NumberDialog,
+  ReplaceDialog,
+  TravelDialog,
+  type TravelNotice,
+} from './blocks/card-dialogs';
 import { Callout, dollars, ending } from './blocks/fintech-kit';
 
 // The dialogs on their own, for an invented bank's card, on a page with a
@@ -55,7 +61,10 @@ function Card() {
     ...(plain ? {} : { cashDay: 200 }),
     blocked: plain ? [] : ['games'],
   });
-  const [open, setOpen] = useState<'limits' | 'replace'>();
+  const [open, setOpen] = useState<
+    'limits' | 'replace' | 'travel' | 'number'
+  >();
+  const [trip, setTrip] = useState<TravelNotice>();
   const [said, setSaid] = useState('');
   const done = (words: string) => {
     setOpen(undefined);
@@ -103,6 +112,14 @@ function Card() {
                     label="Each purchase"
                     value={dollars(limits.perPurchase)}
                   />
+                  <DescriptionList.Item
+                    label="Away"
+                    value={
+                      trip
+                        ? `${trip.countries.join(', ')}, ${trip.from} to ${trip.to}`
+                        : 'Not planned'
+                    }
+                  />
                 </DescriptionList>
                 <Buttons>
                   <Button color="primary" onClick={() => setOpen('limits')}>
@@ -110,6 +127,10 @@ function Card() {
                   </Button>
                   <Button onClick={() => setOpen('replace')}>
                     Replace the card
+                  </Button>
+                  <Button onClick={() => setOpen('travel')}>Travel</Button>
+                  <Button onClick={() => setOpen('number')}>
+                    Show the number
                   </Button>
                 </Buttons>
               </Box>
@@ -157,6 +178,28 @@ function Card() {
             onSaved={() => done('A new card is on its way.')}
           />
         ))}
+      {open === 'travel' && (
+        <TravelDialog
+          notice={trip}
+          covers="It covers this card."
+          countries={plain ? ['Norway', 'Peru'] : undefined}
+          onSave={async notice => {
+            if (!notice.from || !notice.to)
+              throw new Error('Give the first and the last day.');
+            setTrip(notice);
+          }}
+          onRemove={plain ? undefined : async () => setTrip(undefined)}
+          onSaved={() => done('Trip saved.')}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
+      {open === 'number' && (
+        <NumberDialog
+          title="The card's number"
+          card={{ number: '0000 0000 0000 0002', expiry: '08/30', code: '000' }}
+          onClose={() => setOpen(undefined)}
+        />
+      )}
     </Theme>
   );
 }
@@ -166,5 +209,5 @@ function Card() {
 const router = createBrowserRouter([{ path: '*', Component: Card }]);
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return <RouterProvider router={router} useTransitions={false} />;
 }

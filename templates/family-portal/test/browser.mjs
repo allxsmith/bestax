@@ -9,9 +9,10 @@
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
  * WebKit too.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
-/* global document, window */
+/* global document, MutationObserver, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const PAGES = [
   '/app',
@@ -54,22 +55,14 @@ async function textOf(file) {
   return text;
 }
 
-/** A signed-in page, with the mock API's worker in charge. */
+/** A signed-in page, with the mock API answering. */
 async function signedIn(browser, app, width) {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
   });
   const page = await context.newPage();
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  // The mock API answers a little after its worker has the page.
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return headers.get('content-type')?.includes('json');
-    });
-  for (let i = 0; i < 100 && !(await answers()); i++)
-    await page.waitForTimeout(50);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -100,7 +93,87 @@ const shows = locator =>
       () => false
     );
 
+/**
+ * Watches for the page to say `words`. The answer is whether `shows`, a test
+ * run in the page with `given`, held at that moment.
+ */
+async function whenSaid(page, words, shows, given) {
+  const watch = (words, shows, given) => {
+    window.wasShown = undefined;
+    new MutationObserver((_, watching) => {
+      if (!document.body.textContent.includes(words)) return;
+      watching.disconnect();
+      window.wasShown = Boolean(shows(given));
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  };
+  const args = `${JSON.stringify(words)}, ${shows}, ${JSON.stringify(given)}`;
+  await page.evaluate(`(${watch})(${args})`);
+  return async () => {
+    await page.waitForFunction(() => window.wasShown !== undefined);
+    return page.evaluate(() => window.wasShown);
+  };
+}
+
 const SCENARIOS = {
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/homework/diorama');
+    const steps = page.getByRole('list', { name: 'To check off at home' });
+    const ticked = () => steps.locator('input:checked').count();
+    const before = await ticked();
+    await steps.locator('input:not(:checked)').first().press('Space');
+    for (let i = 0; i < 40 && (await ticked()) === before; i++)
+      await page.waitForTimeout(50);
+    let isShown = await whenSaid(
+      page,
+      'The data is back as it started.',
+      count =>
+        document.querySelectorAll('main ul input:checked').length === count,
+      before
+    );
+    await page.getByRole('button', { name: 'Reset the data' }).click();
+    expect('the steps are back once the page says so', await isShown());
+
+    // An empty calendar opens on the clock's month.
+    await page.clock.setFixedTime(SEED_NOW);
+    await open(page, app, '/app');
+    // A server that takes its time.
+    await page.evaluate(() => {
+      const { fetch } = window;
+      window.fetch = async (...args) => {
+        const answer = await fetch(...args);
+        const { method } =
+          args[0] instanceof Request ? args[0] : (args[1] ?? {});
+        if (!method || method === 'GET')
+          await new Promise(done => setTimeout(done, 500));
+        return answer;
+      };
+    });
+    isShown = await whenSaid(page, 'Absence sent.', () =>
+      document
+        .querySelector('main [role=region][aria-label=Mila]')
+        .textContent.includes('The office knows.')
+    );
+    await page.getByRole('button', { name: 'Report an absence' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
+    await form.getByLabel('Days', { exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Choose dates' })
+      .getByRole('gridcell', { name: '17', exact: true })
+      .first()
+      .click();
+    await page.keyboard.press('Escape');
+    await form.getByRole('button', { name: 'Send to the office' }).click();
+    expect('the day away is there once the page says so', await isShown());
+    await page.context().close();
+  },
+
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of [320, 390, 768, 1280]) {
       const page = await signedIn(browser, app, width);

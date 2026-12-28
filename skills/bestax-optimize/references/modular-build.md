@@ -98,7 +98,7 @@ guide's Option C shows a short example and links here for the full list:
 
 **Elements** (`@allxsmith/bestax-bulma/scss/elements/<name>`): `box`, `button`, `colorswatch`,
 `delete`, `descriptionlist`, `divider`, `iconbutton`, `kbd`, `linkbutton`, `loader`, `notification`,
-`pre`, `progress`, `ringprogress`, `skeleton`, `stat`, `table`, `tag`
+`pre`, `progress`, `ringprogress`, `skeleton`, `skiplink`, `stat`, `table`, `tag`
 
 **Helpers** (`@allxsmith/bestax-bulma/scss/helpers/<name>`): `color`, `cursor`, `sizing`, `visibility`
 

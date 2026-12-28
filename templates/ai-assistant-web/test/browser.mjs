@@ -7,9 +7,10 @@
  * inside the window with room round its content, including the ones at the
  * foot of the nav, in a table's last row and near the top of a page (#2720).
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
-/* global document, getComputedStyle, requestAnimationFrame, window */
+/* global document, getComputedStyle, MutationObserver, requestAnimationFrame, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const SIZES = [
   { width: 1280, height: 800 },
@@ -30,15 +31,7 @@ async function signedIn(
   const page = await browser.newPage({ viewport: size, reducedMotion });
   page.setDefaultTimeout(20_000);
   await page.goto(`${app}/`);
-  // The mock API answers a little after its worker has the page.
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return headers.get('content-type')?.includes('json');
-    });
-  for (let i = 0; i < 100 && !(await answers()); i++)
-    await page.waitForTimeout(50);
+  await mockAnswers(page);
   const problem = await page.evaluate(async email => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -160,7 +153,72 @@ async function comesTo(page, find, wanted) {
   return false;
 }
 
+/**
+ * Watches for the page to say `words`. The answer is whether `shows`, a test
+ * run in the page with `given`, held at that moment.
+ */
+async function whenSaid(page, words, shows, given) {
+  const watch = (words, shows, given) => {
+    window.wasShown = undefined;
+    new MutationObserver((_, watching) => {
+      if (!document.body.textContent.includes(words)) return;
+      watching.disconnect();
+      window.wasShown = Boolean(shows(given));
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  };
+  const args = `${JSON.stringify(words)}, ${shows}, ${JSON.stringify(given)}`;
+  await page.evaluate(`(${watch})(${args})`);
+  return async () => {
+    await page.waitForFunction(() => window.wasShown !== undefined);
+    return page.evaluate(() => window.wasShown);
+  };
+}
+
 const SCENARIOS = {
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    await page.goto(`${app}/app/settings/team`);
+    const rosa = page.getByRole('button', { name: /^Rosa Lindqvist:/ }).last();
+    await rosa.click();
+    let isShown = await whenSaid(page, 'Rosa Lindqvist is now', () =>
+      document.querySelector('[aria-label="Rosa Lindqvist: Admin"]')
+    );
+    await page.locator(PANEL).getByRole('button', { name: 'Admin' }).click();
+    expect('a role is the new one once the page says so', await isShown());
+
+    isShown = await whenSaid(page, 'Invitation sent to', () =>
+      document.querySelector(
+        '[aria-label="Revoke the invitation to someone@example.com"]'
+      )
+    );
+    await page.getByLabel('Their email').fill('someone@example.com');
+    await press(page, 'Send invitation').click();
+    expect('an invitation is listed once the page says so', await isShown());
+
+    await press(page, /^Mateo Ferreira:/).click();
+    isShown = await whenSaid(
+      page,
+      'Mateo Ferreira was removed',
+      () => !document.querySelector('[aria-label^="Mateo Ferreira:"]')
+    );
+    await page
+      .locator(PANEL)
+      .getByRole('button', { name: 'Remove from the team' })
+      .click();
+    await page
+      .getByRole('alertdialog')
+      .or(page.getByRole('dialog'))
+      .getByRole('button', { name: 'Remove' })
+      .click();
+    expect('someone removed is gone once the page says so', await isShown());
+    await page.close();
+  },
+
   // The model picker, over the composer in a chat and under the header on a
   // project's page, where opening upward once put it behind the header.
   async 'the-model-picker-fits'({ browser, app, expect }) {
@@ -244,7 +302,9 @@ const SCENARIOS = {
         await page.locator('.app-frame-burger').click();
       await pinned.click();
       await panelFits(page, expect, `the pinned chats, ${size.width}`);
-      await page.keyboard.press('Tab');
+      // Safari's Tab passes over links, and Option and Tab stop at them.
+      const isSafari = browser.browserType().name() === 'webkit';
+      await page.keyboard.press(isSafari ? 'Alt+Tab' : 'Tab');
       const focused = await page.evaluate(
         () => document.activeElement.textContent
       );
@@ -606,120 +666,139 @@ const SCENARIOS = {
   },
 
   // A press that takes away the button it was on leaves focus somewhere
-  // near, rather than at the top of the page.
-  async 'focus-keeps-its-place'({ browser, app, expect }) {
-    const page = await signedIn(browser, app, SIZES[0]);
-    const lands = (step, wanted) =>
-      page
-        .waitForFunction(
-          selector => document.activeElement?.matches(selector),
-          wanted,
-          { timeout: 4000 }
-        )
-        .then(
-          () => expect(step, true),
-          async () =>
-            expect(
-              step,
-              false,
-              await page.evaluate(() =>
-                document.activeElement.outerHTML.slice(0, 120)
-              )
+  // near, rather than at the top of the page. Safari gives a clicked button
+  // no focus at all, so each engine is tried.
+  async 'focus-keeps-its-place'({ playwright, app, expect: say }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      const expect = (step, ...rest) => say(`${step}, ${type}`, ...rest);
+      try {
+        const page = await signedIn(browser, app, SIZES[0]);
+        const lands = (step, wanted) =>
+          page
+            .waitForFunction(
+              selector => document.activeElement?.matches(selector),
+              wanted,
+              { timeout: 4000 }
             )
-        );
-    await page.goto(`${app}/app/chats`);
-    await press(page, /^Options for /)
-      .last()
-      .click();
-    await page.locator(PANEL).getByRole('button', { name: 'Archive' }).click();
-    await lands('archiving a chat moves to one near it', '[id^="chat-"]');
-    await press(page, /^Options for /)
-      .last()
-      .click();
-    await page.locator(PANEL).getByRole('button', { name: 'Delete' }).click();
-    await page
-      .getByRole('alertdialog')
-      .or(page.getByRole('dialog'))
-      .getByRole('button', { name: 'Delete' })
-      .click();
-    await lands('deleting a chat moves to one near it', '[id^="chat-"]');
+            .then(
+              () => expect(step, true),
+              async () =>
+                expect(
+                  step,
+                  false,
+                  await page.evaluate(() =>
+                    document.activeElement.outerHTML.slice(0, 120)
+                  )
+                )
+            );
+        await page.goto(`${app}/app/chats`);
+        await press(page, /^Options for /)
+          .last()
+          .click();
+        await page
+          .locator(PANEL)
+          .getByRole('button', { name: 'Archive' })
+          .click();
+        await lands('archiving a chat moves to one near it', '[id^="chat-"]');
+        await press(page, /^Options for /)
+          .last()
+          .click();
+        await page
+          .locator(PANEL)
+          .getByRole('button', { name: 'Delete' })
+          .click();
+        await page
+          .getByRole('alertdialog')
+          .or(page.getByRole('dialog'))
+          .getByRole('button', { name: 'Delete' })
+          .click();
+        await lands('deleting a chat moves to one near it', '[id^="chat-"]');
 
-    await page.goto(`${app}/app/settings/memory`);
-    await page
-      .getByRole('button', { name: /^Edit: / })
-      .first()
-      .click();
-    await lands('editing a memory moves to its box', '#memory-edit');
-    await page.keyboard.press('Enter');
-    await lands('saving it moves back to its button', '[id^="edit-"]');
-    await page
-      .getByRole('button', { name: /^Forget: / })
-      .first()
-      .click();
-    await lands('forgetting one moves to the next', '[id^="forget-"]');
+        await page.goto(`${app}/app/settings/memory`);
+        await page
+          .getByRole('button', { name: /^Edit: / })
+          .first()
+          .click();
+        await lands('editing a memory moves to its box', '#memory-edit');
+        await page.keyboard.press('Enter');
+        await lands('saving it moves back to its button', '[id^="edit-"]');
+        await page
+          .getByRole('button', { name: /^Forget: / })
+          .first()
+          .click();
+        await lands('forgetting one moves to the next', '[id^="forget-"]');
 
-    await page.goto(`${app}/app/settings/team`);
-    await page.getByLabel('Their email').fill('someone@example.com');
-    await press(page, 'Send invitation').click();
-    await lands('sending an invitation stays in the form', '#invite-email');
-    await press(page, 'Revoke the invitation to someone@example.com').click();
-    await lands('revoking one moves to the next', '[data-revoke]');
+        await page.goto(`${app}/app/settings/team`);
+        await page.getByLabel('Their email').fill('someone@example.com');
+        await press(page, 'Send invitation').click();
+        await lands('sending an invitation stays in the form', '#invite-email');
+        await press(
+          page,
+          'Revoke the invitation to someone@example.com'
+        ).click();
+        await lands('revoking one moves to the next', '[data-revoke]');
 
-    // A new account is an owner too, so everyone else's role has a menu:
-    // enough rows for the last one's neighbor not to be the first.
-    await page.evaluate(async () => {
-      const email = 'nia@example.com';
-      const post = async (path, body) => {
-        const answer = await fetch(path, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
+        // A new account is an owner too, so everyone else's role has a menu:
+        // enough rows for the last one's neighbor not to be the first.
+        await page.evaluate(async () => {
+          const email = 'nia@example.com';
+          const post = async (path, body) => {
+            const answer = await fetch(path, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            });
+            if (!answer.ok)
+              throw new Error(`${path} answered ${answer.status}`);
+          };
+          await post('/api/sign-up', { name: 'Nia Test', email, terms: true });
+          const sent = await fetch(`/api/demo/outbox?to=${email}`);
+          const { messages } = await sent.json();
+          await post('/api/sign-up/verify', { code: messages[0].code });
+          await post('/api/sign-up/password', {
+            password: 'correct horse battery staple',
+          });
         });
-        if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
-      };
-      await post('/api/sign-up', { name: 'Nia Test', email, terms: true });
-      const sent = await fetch(`/api/demo/outbox?to=${email}`);
-      const { messages } = await sent.json();
-      await post('/api/sign-up/verify', { code: messages[0].code });
-      await post('/api/sign-up/password', {
-        password: 'correct horse battery staple',
-      });
-    });
-    await page.goto(`${app}/app/settings/team`);
-    await page.getByText('Nia Test (you)').waitFor();
-    await page
-      .getByRole('columnheader', { name: 'Name' })
-      .getByRole('button')
-      .click();
-    const roles = page.locator('[data-role-menu]');
-    const names = await roles.evaluateAll(all =>
-      all.map(each => each.getAttribute('aria-label'))
-    );
-    expect('three people have a role menu', names.length === 3, names);
-    await roles.last().click();
-    await page
-      .locator(PANEL)
-      .getByRole('button', { name: 'Remove from the team' })
-      .click();
-    await page
-      .getByRole('alertdialog')
-      .or(page.getByRole('dialog'))
-      .getByRole('button', { name: 'Remove' })
-      .click();
-    await lands(
-      'removing the last person moves to the one before',
-      `[aria-label="${names.at(-2)}"]`
-    );
+        await page.goto(`${app}/app/settings/team`);
+        await page.getByText('Nia Test (you)').waitFor();
+        await page
+          .getByRole('columnheader', { name: 'Name' })
+          .getByRole('button')
+          .click();
+        const roles = page.locator('[data-role-menu]');
+        const names = await roles.evaluateAll(all =>
+          all.map(each => each.getAttribute('aria-label'))
+        );
+        expect('three people have a role menu', names.length === 3, names);
+        await roles.last().click();
+        await page
+          .locator(PANEL)
+          .getByRole('button', { name: 'Remove from the team' })
+          .click();
+        await page
+          .getByRole('alertdialog')
+          .or(page.getByRole('dialog'))
+          .getByRole('button', { name: 'Remove' })
+          .click();
+        await lands(
+          'removing the last person moves to the one before',
+          `[aria-label="${names.at(-2)}"]`
+        );
 
-    await page.goto(`${app}/app/chats/slides`);
-    await press(page, 'Switch to Current').click();
-    await lands('switching models moves to the composer', 'textarea');
-    await press(page, 'Chat options').click();
-    await press(page, 'Delete this chat').click();
-    await press(page, 'Yes, delete it').click();
-    await page.waitForURL(`${app}/app`);
-    await lands('deleting the open chat moves to the page', 'main');
-    await page.close();
+        await page.goto(`${app}/app/chats/slides`);
+        await press(page, 'Switch to Current').click();
+        await lands('switching models moves to the composer', 'textarea');
+        await press(page, 'Chat options').click();
+        await press(page, 'Delete this chat').click();
+        await press(page, 'Yes, delete it').click();
+        await page.waitForURL(`${app}/app`);
+        await lands('deleting the open chat moves to the page', 'main');
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
   },
 
   // The public pages: a search that covers what an article says, a question

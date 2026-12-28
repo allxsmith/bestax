@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { createBrowserRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import {
   Box,
   Button,
@@ -28,6 +30,7 @@ import {
   money,
   shortDay,
 } from './blocks/fintech-kit';
+import { changes } from './Changes';
 
 // The kit on its own, for an invented bank, Pennywhistle. The one piece of
 // data is whether its card is frozen, which the store keeps across reloads.
@@ -35,7 +38,7 @@ const card = demoStore('fintech-kit-preview', 'card', () => ({
   frozen: false,
 }));
 
-export default function App() {
+function Cards() {
   const [frozen, setFrozen] = useState<boolean | null>(null);
   useEffect(() => {
     void card.read().then(data => setFrozen(data.frozen));
@@ -134,4 +137,14 @@ export default function App() {
       </Section>
     </>
   );
+}
+
+const router = createBrowserRouter([
+  { path: '/', Component: Cards },
+  changes,
+  { path: '*', Component: Cards },
+]);
+
+export default function App() {
+  return <RouterProvider router={router} useTransitions={false} />;
 }

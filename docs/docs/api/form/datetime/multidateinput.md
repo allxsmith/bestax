@@ -311,6 +311,7 @@ function DaysFormDemo() {
 - With `maxSelected` picked, the other days are `aria-disabled` rather than `disabled`, so the arrow keys still reach them and a screen reader hears why nothing happens on `Enter`.
 - An `inline` calendar with a `label`, in a labeled `Field`, or with an `aria-label` or `aria-labelledby` of its own, is a `role="group"` with that name.
 - `aria-invalid` and `aria-errormessage` go on the input, and the other attributes you pass on the container. Inline, where there is no input, they all go on the container.
+- In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.
 - In forced colors (Windows' contrast themes), bestax's styles draw the picked days in the system's highlight colors, and the disabled ones in the system's color for a disabled control.
 - The `message` describes the field through `aria-describedby`, or the group when `inline`.
 - **Errors:** with a `message`, `color="danger"` marks the input `aria-invalid`, and so does `messageColor="danger"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.

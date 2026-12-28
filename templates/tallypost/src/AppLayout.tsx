@@ -12,6 +12,8 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { mailApi, type Change } from './api';
 import { errorMessage } from './blocks/auth-kit';
+import { focusIfLost } from './blocks/lost-focus';
+import { momentName } from './dates';
 import { Commands } from './composites/Commands';
 import { Composer } from './composites/Composer';
 import { useNarrow } from './composites/media';
@@ -20,9 +22,11 @@ import { Picker } from './composites/Picker';
 import { Shortcuts } from './composites/Shortcuts';
 import { SideNav } from './composites/SideNav';
 import { AppContext, type App, type Question } from './composites/useApp';
+import { useAway } from './composites/useAway';
 import { useKept } from './composites/useKept';
 import { useMail } from './composites/useMail';
 import { useShortcuts } from './composites/useShortcuts';
+import { onOtherTab } from './tabs';
 
 interface Word {
   id: number;
@@ -87,6 +91,7 @@ export function AppLayout() {
       setWord(last => ({ id: (last?.id ?? 0) + 1, text, ...more })),
     []
   );
+  useEffect(() => onOtherTab(() => void refresh()), [refresh]);
   const send = useCallback<App['send']>(
     async (call, words) => {
       try {
@@ -133,13 +138,27 @@ export function AppLayout() {
     });
   }, [send]);
 
+  // Your time away starting or ending while a page is open.
+  const { now, awayOf } = useAway();
+  const mine = awayOf('me');
+  const wasRef = useRef(mine);
+  useEffect(() => {
+    const was = wasRef.current;
+    wasRef.current = mine;
+    if (mine?.isNow && was && !was.isNow && was.from === mine.from)
+      say(`You’re away now, until ${momentName(mine.to)}`);
+    else if (!mine && was && was.to <= now)
+      say('Your time away is over, and rules give you mail again');
+  }, [mine, now, say]);
+
   // ---- the message being written, which the address names, so Back closes it
   const params = new URLSearchParams(search);
   const composing = params.get('compose');
   const openerRef = useRef<Element | null>(null);
   const write = useCallback(
-    (draft?: string) => {
-      openerRef.current = document.activeElement;
+    (draft?: string, pressed?: Element) => {
+      // Safari doesn't focus a button that's clicked, so it's handed over.
+      openerRef.current = pressed ?? document.activeElement;
       const next = new URLSearchParams(window.location.search);
       next.set('compose', draft ?? crypto.randomUUID().slice(0, 8));
       void navigate({ search: next.toString() }, { preventScrollReset: true });
@@ -158,16 +177,15 @@ export function AppLayout() {
   // unless the page that came next has it.
   const wasComposingRef = useRef(composing);
   useEffect(() => {
-    if (
-      wasComposingRef.current &&
-      !composing &&
-      document.activeElement === document.body
-    ) {
-      const back = openerRef.current?.isConnected
-        ? openerRef.current
-        : (document.getElementById('new-message-phone') ??
-          document.getElementById('new-message'));
-      (back as HTMLElement | null)?.focus();
+    if (wasComposingRef.current && !composing) {
+      const button =
+        document.getElementById('new-message-phone') ??
+        document.getElementById('new-message');
+      const opener = openerRef.current as HTMLElement | null;
+      // With nothing useful focused, C is pressed on the body or the main, which
+      // only code can focus and so is no place to go back to.
+      const hasOpener = opener?.isConnected && opener.tabIndex >= 0;
+      focusIfLost(hasOpener ? opener : button);
     }
     wasComposingRef.current = composing;
   }, [composing]);

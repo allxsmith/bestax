@@ -8,11 +8,14 @@ export function CardFace({
   holder = 'TEODOR ACHTERBERG',
   lastFour = '0001',
   frozen,
+  number,
 }: {
   card?: CardKind;
   holder?: string;
   lastFour?: string;
   frozen?: boolean;
+  /** The virtual card's whole number, for the one that's drawn with it. */
+  number?: string;
 }) {
   return (
     <CardArt
@@ -22,7 +25,13 @@ export function CardFace({
       holder={holder.toUpperCase()}
       lastFour={lastFour}
       frozen={frozen}
-      label={`${card.name}, ending ${lastFour}${frozen ? ', frozen' : ''}`}
+      virtual={Boolean(number)}
+      number={number}
+      label={
+        number
+          ? `${card.name}, virtual, number ${number}`
+          : `${card.name}, ending ${lastFour}${frozen ? ', frozen' : ''}`
+      }
     />
   );
 }

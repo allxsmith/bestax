@@ -1,3 +1,102 @@
+## [1.21.25](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.24...bestax-mcp@1.21.25) (2026-12-27)
+
+
+### Features
+
+* **bulma-ui:** add ColorModeToggle, ColorModeSwitch and useColorMode ([c096de4](https://github.com/allxsmith/bestax/commit/c096de4dd4e2ef07b8ec219a886a5a50e1cf4ade))
+
+## [1.21.24](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.23...bestax-mcp@1.21.24) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep the pickers' launcher icon visible on tinted fields and on hover ([a936bf5](https://github.com/allxsmith/bestax/commit/a936bf5c44fa1907e1496ba6ae76ab386fab2dcf))
+* **bulma-ui:** let an app's CSS color the launcher icon inside an input ([8bbc653](https://github.com/allxsmith/bestax/commit/8bbc65336ff681cf93def841973b7e949aad970b))
+* **bulma-ui:** soften the date and time pickers' launcher icon ([997d730](https://github.com/allxsmith/bestax/commit/997d7306d7ef3589f691e0e52f0c6bbaa97d7aaf))
+
+## [1.21.23](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.22...bestax-mcp@1.21.23) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** load Bulma before bestax rules in bestax-no-dark-mode ([#3370](https://github.com/allxsmith/bestax/issues/3370)) ([a0b3b5f](https://github.com/allxsmith/bestax/commit/a0b3b5fe9bfe634ad442d14f6de1312cf129b1fe))
+
+## [1.21.22](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.21...bestax-mcp@1.21.22) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** let full-width Calendar months shrink below 16rem ([#3368](https://github.com/allxsmith/bestax/issues/3368)) ([ac4ba3a](https://github.com/allxsmith/bestax/commit/ac4ba3adc685621bfa1e2e2b31612238b4a0c5ff))
+
+## [1.21.21](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.20...bestax-mcp@1.21.21) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** skip time segments in week granularity pickers ([#3367](https://github.com/allxsmith/bestax/issues/3367)) ([00d964d](https://github.com/allxsmith/bestax/commit/00d964d2f36b6e602fe1dfc66f6e32da4956a2d5))
+
+## [1.21.20](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.19...bestax-mcp@1.21.20) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** let keyboard users reach the last allowed date ([#3366](https://github.com/allxsmith/bestax/issues/3366)) ([9e7605c](https://github.com/allxsmith/bestax/commit/9e7605cc1b73f0d60797c29079eb1b1619bd76c2))
+
+## [1.21.19](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.18...bestax-mcp@1.21.19) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** pass empty style object to cascaded Reveal children without one ([#3362](https://github.com/allxsmith/bestax/issues/3362)) ([0807988](https://github.com/allxsmith/bestax/commit/0807988b7955f0f52f91ca416935c585ad7f1c6d))
+
+## [1.21.18](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.17...bestax-mcp@1.21.18) (2026-12-26)
+
+
+### Bug Fixes
+
+* **bulma-ui:** pass preventScroll when focusing Dropdown and SpeedDial triggers ([#3360](https://github.com/allxsmith/bestax/issues/3360)) ([fd323bb](https://github.com/allxsmith/bestax/commit/fd323bb5637b0e022cc64957da642950c04073e4))
+
+## [1.21.17](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.16...bestax-mcp@1.21.17) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** focus Dropdown and SpeedDial trigger on pointer click ([#3352](https://github.com/allxsmith/bestax/issues/3352)) ([c5cfe92](https://github.com/allxsmith/bestax/commit/c5cfe929a6573b5a7c6ba6b8453f81ae1c05e2aa))
+
+## [1.21.16](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.15...bestax-mcp@1.21.16) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** forget held end when app sets a new end ([#3346](https://github.com/allxsmith/bestax/issues/3346)) ([bc9fc35](https://github.com/allxsmith/bestax/commit/bc9fc35c7170f43c877faaf8ac342933f77ef8c3))
+
+## [1.21.15](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.14...bestax-mcp@1.21.15) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** take the earliest time the range pickers' native inputs offer ([a965d73](https://github.com/allxsmith/bestax/commit/a965d738325e549cec0f8e966ccefb3bf8103194)), closes [#3311](https://github.com/allxsmith/bestax/issues/3311)
+
+## [1.21.14](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.13...bestax-mcp@1.21.14) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** bring back a range's end with a typed start it refuses ([9c48ee6](https://github.com/allxsmith/bestax/commit/9c48ee66fd6db9cdf2d7b38169a808ce47e0b9d9)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** end a typed entry on an outside value an older entry wrote ([fdcecf6](https://github.com/allxsmith/bestax/commit/fdcecf66f765ef236b2a1d94f6917ddffbb47117)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** keep a typed part the pickers refuse for the rest of the entry ([ca3503d](https://github.com/allxsmith/bestax/commit/ca3503d4b2f07d9cade32f6310093917f401e462)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** leave the end to the owner when a typed start is refused ([e1fd3e0](https://github.com/allxsmith/bestax/commit/e1fd3e07b69498216ea4773e5785f27c41cc2e96)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** notice every change of a range's end while its start is typed ([71bd9d1](https://github.com/allxsmith/bestax/commit/71bd9d1e540d307914dbbdcbad6c896b135dd5b2)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** put back a refused start's end as it was ([720c243](https://github.com/allxsmith/bestax/commit/720c243ea7f022931444cd5a5d7f842c08cf0d75)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+* **bulma-ui:** put back no end that comes before a refused start ([f629235](https://github.com/allxsmith/bestax/commit/f629235ad5d9444341588de4e8728f954c535ca9)), closes [#3310](https://github.com/allxsmith/bestax/issues/3310)
+
+## [1.21.13](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.12...bestax-mcp@1.21.13) (2026-12-25)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ask unselectableTimes about the time a wheel would report ([f7f6998](https://github.com/allxsmith/bestax/commit/f7f6998316641eff833de88e21d6fbb4b6d8f82f))
+
 ## [1.21.12](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.11...bestax-mcp@1.21.12) (2026-12-24)
 
 

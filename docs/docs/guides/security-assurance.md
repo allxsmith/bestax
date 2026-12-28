@@ -81,7 +81,9 @@ Props are your code's input to ours, and the libraries trust them as your code.
 They render props as React elements, so React escapes text and attribute values,
 and their source never turns a string into HTML (`dangerouslySetInnerHTML`,
 `innerHTML`) or into code (`eval`, `new Function`). They make no network
-requests of their own and store nothing in the browser.
+requests of their own, and store nothing in the browser but a visitor's light, dark or system
+choice, in `localStorage`, when you use
+[`useColorMode`](/docs/api/helpers/usecolormode#what-it-writes) or its controls.
 
 What crosses this boundary unchecked is a URL. An `href` or `src` you pass is
 rendered as given, so checking one that came from a user or a model is your

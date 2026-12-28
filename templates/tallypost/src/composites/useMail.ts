@@ -6,13 +6,9 @@ import {
   useRouteLoaderData,
   type ShouldRevalidateFunctionArgs,
 } from 'react-router';
+import type { LoadedMail } from '../api';
 import { useSession } from '../blocks/auth-kit';
-import {
-  TEAM,
-  type Conversation,
-  type Mail,
-  type PersonId,
-} from '../data/seed';
+import { TEAM, type Conversation, type PersonId } from '../data/seed';
 
 export const MAIL_ROUTE = 'mail';
 
@@ -34,7 +30,7 @@ export const newestAt = (one: Conversation) => one.messages.at(-1)!.at;
 
 /** The mail, without what was deleted, and the ways into it. */
 export function useMail() {
-  const mail = useRouteLoaderData<Mail>(MAIL_ROUTE);
+  const mail = useRouteLoaderData<LoadedMail>(MAIL_ROUTE);
   const { revalidate } = useRevalidator();
   const me = useSession()?.user.name ?? 'You';
   if (!mail) throw new Error('useMail belongs under the app’s layout.');

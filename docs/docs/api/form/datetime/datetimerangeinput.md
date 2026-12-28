@@ -211,7 +211,7 @@ Each input has the segmented entry `DateTimeInput` has. With `openOnFocus={false
 
 ### Mobile Native
 
-With `mobileNative` (`'auto'` by default) a touch device with a small screen gets two native `<input type="datetime-local">`s. The end input's `min` follows the start, and a change is held to the same rules as typing. Pass `true` to force them, or `false` to keep the calendar. What a phone's own picker does with `min`, `max`, the steps and seconds is covered on [`DateTimeInput`'s page](./datetimeinput.md#mobile-native).
+With `mobileNative` (`'auto'` by default) a touch device with a small screen gets two native `<input type="datetime-local">`s. The end input's `min` follows the start, and a change is held to the same rules as typing. The inputs show no more than the picker does, so under a `min` with seconds, such as `new Date()`, picking the minute it's in gives `min` itself. Pass `true` to force them, or `false` to keep the calendar. What a phone's own picker does with `min`, `max`, the steps and seconds is covered on [`DateTimeInput`'s page](./datetimeinput.md#mobile-native).
 
 ```tsx live
 <DateTimeRangeInput label="Stay" mobileNative />
@@ -321,6 +321,7 @@ function RangeFormDemo() {
 - Each wheel is the `role="spinbutton"` `TimeInput` has. A wheel turned to a time its end can't take goes back to the value, so its `aria-valuetext` says the time the range holds. On the start's day, the end's wheels dim the times before the start, as they dim what `unselectableTimes` blocks.
 - An empty end's wheels rest on the start's time and an empty start's on midnight, and that end stays empty until a wheel turns. The time button beside the wheels shows a dash until then.
 - `Escape` on the wheels closes them and returns focus to the button that opened them. The next `Escape` closes the popover.
+- In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.
 - In forced colors (Windows' contrast themes), the calendar and the wheels draw their picked values in the system's highlight colors, as `DateTimeInput`'s do, and while an input that can't be typed in, with `readOnly` or `editable={false}`, is focused, the field around the two inputs draws an outline in Bulma's focus style and width, painted in a system color.
 - On a small viewport the two inputs stack, the start over the end, so neither date and time is cut off, and the separator between them is left out. The reading and tab order stay start, then end.
 - On a right-to-left page the launcher sits at the end of the line and the calendar icon at the start. The wheels keep `dir="ltr"`, so hours stay to the left of minutes.

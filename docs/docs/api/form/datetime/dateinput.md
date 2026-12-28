@@ -553,7 +553,7 @@ function example() {
 
 Type digits to overwrite the active segment. Auto-advance honors each segment's range: the month advances after a first digit ≥ 2 (no month 20+) but waits after `1` (for 10/11/12); the day advances after ≥ 4 but waits after `3` (for 30/31); the year buffers all four digits. Two-digit values clamp (month → 12, day → the month's length). A month or year typed after the day clamps the day you typed again, so `02292000` in `MM/DD/YYYY` ends on February 29 even though the current year may not have one.
 
-Each key commits, so `onChange` can fire several times while a date is typed, with a year that isn't finished yet. An empty field starts from today, and the parts nobody typed stay today's: `0517` typed into `MM/DD/YYYY` and left is May 17 of this year. Check the date when the form is submitted rather than on each change.
+Each key commits, so `onChange` can fire several times while a date is typed, with a year that isn't finished yet. A part that `min`, `max` or a blocked date doesn't allow yet waits for the parts after it, and a whole entry that isn't allowed puts back the value from before it. An empty field starts from today, and the parts nobody typed stay today's: `0517` typed into `MM/DD/YYYY` and left is May 17 of this year. Check the date when the form is submitted rather than on each change.
 
 ```tsx live
 function example() {
@@ -1143,6 +1143,7 @@ function DateInputFormDemo() {
 - With `nearbyMonthDays` off, the calendar leaves a nearby month's days blank, and a week with no day on show keeps its place, so the grid keeps its height, and is hidden from assistive technology rather than read as an empty row. A blank day is still a cell of its week, an empty one with no name, so the days after it keep their weekday's column. The device's own picker, which `mobileNative` opens on a touch device, draws its own grid.
 - Days expose `aria-selected`, `aria-disabled`, and `aria-current="date"` for today. On a server-rendered page, today's day, month and year get it once the page hydrates, so the reader's clock decides which.
 - In forced colors (Windows' contrast themes), the fill that marks the selected day, month or year, and the year the header's year list is on, is replaced, so bestax's styles draw it in the system's highlight colors there, or in the system's color for a disabled control when it's disabled.
+- In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.
 - In forced colors, a disabled day, month or year, a disabled month or arrow button in the header, and a disabled launcher draw in the system's color for a disabled control, at full strength rather than faded.
 - A `disabled` inline calendar puts `aria-disabled="true"` on its grid or year list and disables every button in it. A `readOnly` one puts `aria-readonly="true"` on the grid or year list it picks from, and keeps its tab stop and keys.
 - Roving `tabindex` keeps a single grid cell focusable at a time, and focus moves with it, inline as in the popover. When the focused date is disabled, that cell is the nearest enabled day of the month.
