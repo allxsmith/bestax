@@ -4,23 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import {
   Box,
+  Checkbox,
   Column,
   Columns,
   Flex,
   Icon,
+  Input,
   SegmentedControl,
+  Select,
   Span,
+  TextArea,
   Toast,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckbox,
-  FormInput,
-  FormSelect,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { crmApi } from '../api';
 import type { Contact, Kind } from '../data/seed';
 import { KIND } from './Tags';
@@ -128,36 +124,40 @@ export function Composer({ contact }: { contact: Contact }) {
           {outcomes && (
             <>
               <Column>
-                <FormSelect label="Outcome" name="outcome" isFullwidth>
+                <Select
+                  label="Outcome"
+                  bind={form.field('outcome')}
+                  isFullwidth
+                >
                   {outcomes.map(outcome => (
                     <option key={outcome}>{outcome}</option>
                   ))}
-                </FormSelect>
+                </Select>
               </Column>
               <Column>
-                <FormInput
+                <Input
                   label="How long"
-                  name="length"
+                  bind={form.field('length')}
                   placeholder="Such as 15 min"
                 />
               </Column>
             </>
           )}
           <Column>
-            <FormSelect label="About" name="deal" isFullwidth>
+            <Select label="About" bind={form.field('deal')} isFullwidth>
               {about.map(d => (
                 <option key={d.id} value={d.id}>
                   {d.name}
                 </option>
               ))}
               <option value="">Nothing in particular</option>
-            </FormSelect>
+            </Select>
           </Column>
         </Columns>
-        <FormTextArea
+        <TextArea
           ref={words}
           label="What you talked about"
-          name="detail"
+          bind={form.field('detail')}
           rows={3}
           placeholder="And what happens next"
         />
@@ -167,7 +167,9 @@ export function Composer({ contact }: { contact: Contact }) {
           flexWrap="wrap"
           gap="2"
         >
-          <FormCheckbox name="follow">Add a follow-up for Friday</FormCheckbox>
+          <Checkbox bind={form.field('follow')}>
+            Add a follow-up for Friday
+          </Checkbox>
           <FormSubmit color="primary">
             <Icon name="check" />
             <Span>Log the {KIND[kind].label.toLowerCase()}</Span>

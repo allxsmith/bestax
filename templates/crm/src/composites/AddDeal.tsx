@@ -1,7 +1,7 @@
 // Adding a deal, in a modal card.
 import { z } from 'zod';
-import { Column, Columns } from '@allxsmith/bestax-bulma';
-import { FormInput, FormSelect, useForm } from '@allxsmith/bestax-forms';
+import { Column, Columns, Input, Select } from '@allxsmith/bestax-bulma';
+import { useForm } from '@allxsmith/bestax-forms';
 import { crmApi } from '../api';
 import {
   SERVICES,
@@ -84,9 +84,9 @@ export function AddDeal({
         onClose();
       }}
     >
-      <FormInput
+      <Input
         label="Company"
-        name="company"
+        bind={form.field('company')}
         list="company-names"
         autoComplete="off"
         iconLeftName="building"
@@ -97,47 +97,51 @@ export function AddDeal({
           <option key={c.id} value={c.name} />
         ))}
       </datalist>
-      <FormInput
+      <Input
         label="Deal name"
-        name="name"
+        bind={form.field('name')}
         placeholder="Such as: Depot network review"
       />
       <Columns mb="0">
         <Column>
-          <FormInput
+          <Input
             label="Value, in dollars"
-            name="value"
+            bind={form.field('value')}
             inputMode="numeric"
             iconLeftName="dollar-sign"
           />
         </Column>
         <Column>
-          <DayInput label="Expected close" name="close" from={TODAY} />
+          <DayInput
+            label="Expected close"
+            bind={form.field('close')}
+            from={TODAY}
+          />
         </Column>
       </Columns>
       <Columns mb="0">
         <Column>
-          <FormSelect label="Stage" name="stage" isFullwidth>
+          <Select label="Stage" bind={form.field('stage')} isFullwidth>
             {STAGES.filter(stage => stage !== 'Signed').map(stage => (
               <option key={stage}>{stage}</option>
             ))}
-          </FormSelect>
+          </Select>
         </Column>
         <Column>
-          <FormSelect label="Owner" name="owner" isFullwidth>
+          <Select label="Owner" bind={form.field('owner')} isFullwidth>
             {(Object.keys(TEAM) as PersonId[]).map(id => (
               <option key={id} value={id}>
                 {person(id)}
               </option>
             ))}
-          </FormSelect>
+          </Select>
         </Column>
         <Column>
-          <FormSelect label="Service" name="service" isFullwidth>
+          <Select label="Service" bind={form.field('service')} isFullwidth>
             {SERVICES.map(service => (
               <option key={service}>{service}</option>
             ))}
-          </FormSelect>
+          </Select>
         </Column>
       </Columns>
     </FormCard>

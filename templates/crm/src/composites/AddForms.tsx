@@ -1,6 +1,7 @@
 // The two shorter forms, each in a modal card: a task, and a contact.
+import { Input, Select } from '@allxsmith/bestax-bulma';
 import { z } from 'zod';
-import { FormInput, FormSelect, useForm } from '@allxsmith/bestax-forms';
+import { useForm } from '@allxsmith/bestax-forms';
 import { crmApi } from '../api';
 import { TODAY, type Contact } from '../data/seed';
 import { DayInput, dayPicked, toDate } from './DayInput';
@@ -60,31 +61,31 @@ export function AddTask({
         await refresh();
       }}
     >
-      <FormInput
+      <Input
         label="What there is to do"
-        name="title"
+        bind={form.field('title')}
         placeholder="Such as: Call Owen about the kickoff"
         required
       />
-      <DayInput label="Due" name="due" from={TODAY} required />
+      <DayInput label="Due" bind={form.field('due')} from={TODAY} required />
       {people && (
-        <FormSelect label="Who it’s with" name="contact" isFullwidth>
+        <Select label="Who it’s with" bind={form.field('contact')} isFullwidth>
           <option value="">Nobody in particular</option>
           {people.map(p => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
-        </FormSelect>
+        </Select>
       )}
       {!about && (
-        <FormSelect label="About" name="company" isFullwidth>
+        <Select label="About" bind={form.field('company')} isFullwidth>
           {companies.map(c => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
-        </FormSelect>
+        </Select>
       )}
     </FormCard>
   );
@@ -140,18 +141,27 @@ export function AddContact({
         await refresh();
       }}
     >
-      <FormInput label="Name" name="name" required iconLeftName="user" />
-      <FormInput
+      <Input
+        label="Name"
+        bind={form.field('name')}
+        required
+        iconLeftName="user"
+      />
+      <Input
         label="Email"
-        name="email"
+        bind={form.field('email')}
         type="email"
         required
         iconLeftName="envelope"
       />
-      <FormInput label="Role" name="role" placeholder="Such as: COO" />
-      <FormInput
+      <Input
+        label="Role"
+        bind={form.field('role')}
+        placeholder="Such as: COO"
+      />
+      <Input
         label="Company"
-        name="company"
+        bind={form.field('company')}
         list="contact-companies"
         autoComplete="off"
         required
@@ -163,11 +173,11 @@ export function AddContact({
           <option key={c.id} value={c.name} />
         ))}
       </datalist>
-      <FormSelect label="Relationship" name="relationship">
+      <Select label="Relationship" bind={form.field('relationship')}>
         {contactSchema.shape.relationship.options.map(one => (
           <option key={one}>{one}</option>
         ))}
-      </FormSelect>
+      </Select>
     </FormCard>
   );
 }
