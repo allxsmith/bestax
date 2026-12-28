@@ -24,28 +24,22 @@ import {
   Flex,
   Icon,
   IconText,
+  Input,
   Link,
   Paragraph,
   RadioCard,
   Radios,
   Section,
   SegmentedControl,
+  Select,
   Span,
   StatusRegion,
   Strong,
   Tag,
+  TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckbox,
-  FormField,
-  FormInput,
-  FormSelect,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { PaleTag } from '../blocks/pale-tones';
 import { Callout, useSession } from '../blocks/auth-kit';
 import { NightPanel } from '../composites/NightPanel.tsx';
@@ -449,19 +443,19 @@ function RegisterForm({
               >
                 <Columns isMultiline gap="4">
                   <Column sizeTablet="half">
-                    <FormInput
+                    <Input
                       label="First name"
                       required
                       id={`${id}-first`}
-                      name="first"
+                      bind={form.field('first')}
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <FormInput
+                    <Input
                       label="Last name"
                       required
                       id={`${id}-last`}
-                      name="last"
+                      bind={form.field('last')}
                     />
                   </Column>
                   <Column sizeTablet="half">
@@ -526,10 +520,10 @@ function RegisterForm({
                     </Span>
                   </Column>
                   <Column sizeTablet="half">
-                    <FormSelect
+                    <Select
                       label="Town"
                       isFullwidth
-                      name="town"
+                      bind={form.field('town')}
                       message="Players join the team for the town they live in."
                       id={`${id}-town`}
                     >
@@ -538,7 +532,7 @@ function RegisterForm({
                           {one.name}
                         </option>
                       ))}
-                    </FormSelect>
+                    </Select>
                   </Column>
                   <Column sizeTablet="half">
                     <Paragraph id={`${id}-plays`} textWeight="semibold" mb="2">
@@ -570,16 +564,16 @@ function RegisterForm({
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <FormSelect
+                    <Select
                       label="Jersey size"
                       isFullwidth
-                      name="jersey"
+                      bind={form.field('jersey')}
                       id={`${id}-jersey`}
                     >
                       {JERSEYS.map(size => (
                         <option key={size}>{size}</option>
                       ))}
-                    </FormSelect>
+                    </Select>
                   </Column>
                 </Columns>
               </Step>
@@ -656,33 +650,33 @@ function RegisterForm({
                 </Box>
                 <Columns isMultiline gap="4">
                   <Column sizeTablet="half">
-                    <FormInput
+                    <Input
                       label="Second guardian"
                       iconLeftName="user"
                       autoComplete="off"
                       id={`${id}-guardian`}
-                      name="guardian"
-                      control={form.control}
                       // The phone number is only asked for beside a name.
-                      rules={{ deps: ['guardianPhone'] }}
+                      bind={form.field('guardian', {
+                        rules: { deps: ['guardianPhone'] },
+                      })}
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <FormInput
+                    <Input
                       label="Their phone"
                       type="tel"
                       iconLeftName="phone"
                       autoComplete="off"
                       id={`${id}-guardianPhone`}
-                      name="guardianPhone"
+                      bind={form.field('guardianPhone')}
                     />
                   </Column>
                   <Column size="full">
-                    <FormTextArea
+                    <TextArea
                       label="Health notes for the coaches"
                       rows={3}
                       placeholder="Allergies or anything a coach should know"
-                      name="health"
+                      bind={form.field('health')}
                       message="Seen only by the head coach and the team manager."
                       id={`${id}-health`}
                     />
@@ -752,16 +746,20 @@ function RegisterForm({
                 </Paragraph>
                 <Divider />
                 <Block mb="2">
-                  <FormCheckbox id={`${id}-conduct`} required name="conduct">
+                  <Checkbox
+                    id={`${id}-conduct`}
+                    required
+                    bind={form.field('conduct')}
+                  >
                     {' '}
                     We agree to the league's code of conduct for players and
                     families.
-                  </FormCheckbox>
+                  </Checkbox>
                 </Block>
-                <FormCheckbox name="financialHelp">
+                <Checkbox bind={form.field('financialHelp')}>
                   {' '}
                   Tell us about financial help; we'll write to you privately.
-                </FormCheckbox>
+                </Checkbox>
                 <Flex alignItems="center" flexWrap="wrap" gap="3" mt="5">
                   <FormSubmit color="primary" size="medium">
                     <Icon name="check" />
