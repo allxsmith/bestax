@@ -1,3 +1,10 @@
+## [1.21.32](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.31...bestax-mcp@1.21.32) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep AppFrame skip link visible during mouse activation in WebKit ([#3421](https://github.com/allxsmith/bestax/issues/3421)) ([21f2503](https://github.com/allxsmith/bestax/commit/21f25039ac1899b0136fe9125735eaf3c3395b7e))
+
 ## [1.21.31](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.30...bestax-mcp@1.21.31) (2026-12-28)
 
 
