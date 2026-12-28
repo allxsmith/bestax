@@ -1,0 +1,383 @@
+/**
+ * The demos' permanent host, as lib/demo-host.mjs lays it out (#3178): how a
+ * demo's folder is made and copied, what a run builds, which Worker holds
+ * what, and that no Worker is ever given something Cloudflare bills. The
+ * builds and the deploy are docs/scripts/{publish,deploy}-demos.mjs.
+ */
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it } from 'vitest';
+import {
+  DEPLOY_MARK,
+  FILE_LIST,
+  HOME,
+  MOVED,
+  PUBLISH_CODE,
+  SPLITS,
+  WORKER_FILES,
+  copyDemo,
+  demoFiles,
+  demoHash,
+  emptyIndex,
+  handedProblems,
+  hostSource,
+  hostedDemo,
+  movedProblems,
+  pageFiles,
+  prefixOf,
+  publishPlan,
+  readIndex,
+  topFiles,
+  workerConfig,
+  workerName,
+} from './lib/demo-host.mjs';
+import { templatePaths, trackedTemplates } from './lib/templates.mjs';
+
+const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
+const { slugs } = templatePaths(trackedTemplates(REPO));
+
+const RECORD = {
+  slug: 'crm',
+  title: 'CRM',
+  description: 'Deals.',
+  pages: [
+    { path: '/', title: 'Home' },
+    { path: '/deals', title: 'Deals' },
+    { path: '/deals?view=board#top', title: 'Board' },
+    { path: '/deals/7/', title: 'A deal' },
+  ],
+};
+const BUILD = [
+  {
+    path: 'index.html',
+    content: Buffer.from(
+      '<html><head></head><body><div id="root"></div></body></html>'
+    ),
+  },
+  { path: 'assets/a b.js', content: Buffer.from('1') },
+];
+const text = ({ content }) => content.toString('utf8');
+const find = (files, path) => files.find(file => file.path === path);
+
+const entry = (n = 1) => ({
+  source: String(n).padStart(16, '0'),
+  build: String(n + 1).padStart(16, '0'),
+  commit: 'a'.repeat(40),
+  bestax: '5.88.0',
+});
+const indexOf = templates => ({ ...emptyIndex(), templates });
+
+describe('a Worker of demos', () => {
+  const configs = [null, ...new Set(slugs.map(slug => prefixOf(slug)))].map(
+    prefix => workerConfig(prefix, '/files')
+  );
+
+  it('names files and routes, and nothing that runs or is billed', () => {
+    for (const config of configs) {
+      assert.deepEqual(Object.keys(config).sort(), [
+        'assets',
+        'compatibility_date',
+        'name',
+        'preview_urls',
+        'routes',
+        'workers_dev',
+      ]);
+      assert.deepEqual(Object.keys(config.assets).sort(), [
+        'directory',
+        'html_handling',
+        'not_found_handling',
+      ]);
+      assert.equal(config.workers_dev, false);
+      assert.equal(config.preview_urls, false);
+    }
+  });
+
+  it("answers for its letter's paths, and the first one for the rest", () => {
+    const routes = prefix =>
+      workerConfig(prefix, '/files').routes.map(({ pattern }) => pattern);
+    assert.deepEqual(routes('a'), ['templates.bestax.io/a*']);
+    assert.deepEqual(routes(null), [
+      'templates.bestax.io/*',
+      'templates.bestax.io/demos.json',
+    ]);
+    assert.ok(
+      configs.every(({ routes }) =>
+        routes.every(({ zone_name }) => zone_name === 'bestax.io')
+      )
+    );
+    assert.equal(workerName(null), HOME);
+    assert.equal(workerName('co'), 'bestax-templates-co');
+    assert.equal(new Set(configs.map(({ name }) => name)).size, configs.length);
+  });
+
+  it('holds a demo by its first letter, or the longest split it starts with', () => {
+    assert.equal(prefixOf('crm'), 'c');
+    assert.equal(prefixOf('comettrail', ['co', 'com', 's']), 'com');
+    assert.equal(prefixOf('crm', ['co', 'com']), 'c');
+    assert.equal(hostedDemo('crm'), 'https://templates.bestax.io/crm/');
+    // The Worker for the host's root has no prefix to be mistaken for.
+    assert.ok(SPLITS.every(prefix => /^[a-z0-9][a-z0-9-]+$/.test(prefix)));
+  });
+
+  it('has its own page for no demo, and stays out of search results', () => {
+    const top = topFiles('a');
+    assert.deepEqual(Object.keys(top), ['404.html', '_headers']);
+    assert.match(top['404.html'], /href="https:\/\/bestax\.io\/templates"/);
+    assert.match(top._headers, /^\/\*\n {2}X-Robots-Tag: noindex\n$/);
+    assert.equal(
+      topFiles(null)._redirects,
+      '/ https://bestax.io/templates 302\n'
+    );
+  });
+});
+
+describe('an address that was published', () => {
+  it('goes on to the one that replaced it, from its own Worker', () => {
+    const moved = { gym: 'fitness', gone: null, crm: 'sales' };
+    assert.equal(
+      topFiles('g', moved)._redirects,
+      '/gym /fitness/ 301\n/gym/* /fitness/:splat 301\n'
+    );
+    assert.equal(topFiles('f', moved)._redirects, undefined);
+    assert.deepEqual(movedProblems(['fitness', 'sales'], moved), []);
+    assert.deepEqual(movedProblems(['gym', 'sales'], moved), [
+      '"gym" is a template, so it hasn\'t moved',
+      '"gym" moved to "fitness", which is no template',
+    ]);
+  });
+
+  it('is accounted for in this checkout', () => {
+    assert.deepEqual(movedProblems(slugs, MOVED), []);
+  });
+});
+
+describe("a demo's files", () => {
+  it('are its build, with its links, a page for each address and the list', () => {
+    const files = demoFiles(BUILD, RECORD);
+    assert.deepEqual(files.map(({ path }) => path).sort(), [
+      '404.html',
+      'assets/a b.js',
+      'deals.html',
+      'deals/7.html',
+      FILE_LIST,
+      'index.html',
+    ]);
+    const html = text(find(files, 'index.html'));
+    assert.match(html, /href="https:\/\/bestax\.io\/templates\/crm\.md"/);
+    assert.equal(text(find(files, 'deals/7.html')), html);
+    assert.deepEqual(JSON.parse(text(find(files, FILE_LIST))), {
+      html,
+      pages: ['404.html', 'deals.html', 'deals/7.html', 'index.html'],
+      files: ['assets/a b.js'],
+    });
+  });
+
+  it("refuse a build without its page, or with a file that's the demo's", () => {
+    assert.throws(() => demoFiles(BUILD.slice(1), RECORD), /no index\.html/);
+    for (const path of ['404.html', 'deals.html', FILE_LIST]) {
+      const build = [...BUILD, { path, content: Buffer.from('x') }];
+      assert.throws(
+        () => demoFiles(build, RECORD),
+        new RegExp(`has a ${path}`)
+      );
+    }
+  });
+
+  it('give every template a page each address answers from', () => {
+    for (const slug of slugs) {
+      const { pages } = JSON.parse(
+        readFileSync(join(REPO, 'templates', slug, 'template.json'), 'utf8')
+      );
+      for (const file of pageFiles({ pages })) {
+        assert.match(file, /^[\w.-]+(?:\/[\w.-]+)*\.html$/, slug);
+      }
+    }
+  });
+});
+
+describe('a copy of a live demo', () => {
+  const files = demoFiles(BUILD, RECORD);
+  const at = { ...entry(), build: demoHash(files) };
+  /** Reads `files` as the host serves them, with `changed` in their place. */
+  const reader = (changed = {}) => {
+    const asked = [];
+    const read = async path => {
+      asked.push(path);
+      return path in changed ? changed[path] : find(files, path).content;
+    };
+    return { asked, read };
+  };
+  const copy = changed => copyDemo(at, reader(changed).read);
+
+  it('is every file it lists, without asking for a page', async () => {
+    const { asked, read } = reader();
+    const copied = await copyDemo(at, read);
+    assert.equal(demoHash(copied), at.build);
+    assert.deepEqual(
+      copied.map(({ path }) => path).sort(),
+      files.map(({ path }) => path).sort()
+    );
+    assert.deepEqual(asked, [FILE_LIST, 'assets/a b.js']);
+  });
+
+  it('is refused when a file is missing or not the one the index has', async () => {
+    assert.equal(await copy({ [FILE_LIST]: null }), null);
+    assert.equal(await copy({ 'assets/a b.js': null }), null);
+    assert.equal(await copy({ 'assets/a b.js': Buffer.from('2') }), null);
+  });
+
+  it('is refused when its list is none, or leaves its folder', async () => {
+    for (const list of [
+      'nothing',
+      'null',
+      '{"html":1,"pages":[],"files":[]}',
+      '{"html":"","pages":[],"files":{}}',
+      ...['../x', '/x', 'a/../../x', 'a//b', 'a\\\\b', './x', ''].map(
+        path => `{"html":"","pages":["${path}"],"files":[]}`
+      ),
+      '{"html":"","pages":[],"files":["../x"]}',
+      '{"html":"","pages":[],"files":[7]}',
+    ]) {
+      const { asked, read } = reader({ [FILE_LIST]: Buffer.from(list) });
+      assert.equal(await copyDemo(at, read), null, list);
+      assert.deepEqual(asked, [FILE_LIST], list);
+    }
+  });
+});
+
+describe('what a demo is built from', () => {
+  const files = [{ path: 'a', mode: 0o644, content: Buffer.from('1') }];
+
+  it('is its project, what its page says and the publishing code', () => {
+    const source = hostSource(files, RECORD, ['code']);
+    assert.match(source, /^[0-9a-f]{16}$/);
+    assert.equal(
+      hostSource(files, { ...RECORD, level: 'x' }, ['code']),
+      source
+    );
+    for (const other of [
+      hostSource([], RECORD, ['code']),
+      hostSource(files, { ...RECORD, title: 'Sales' }, ['code']),
+      hostSource(files, { ...RECORD, pages: [] }, ['code']),
+      hostSource(files, RECORD, ['code 2']),
+    ]) {
+      assert.notEqual(other, source);
+    }
+  });
+
+  it('names code that is there', () => {
+    for (const path of PUBLISH_CODE)
+      assert.ok(existsSync(join(REPO, path)), path);
+  });
+});
+
+describe('what a run does', () => {
+  const sources = {
+    agency: entry(1).source,
+    app: entry(2).source,
+    crm: entry(3).source,
+  };
+  const live = indexOf({ agency: entry(1), app: entry(2), crm: entry(3) });
+
+  it('builds what changed and copies the rest of its Worker', () => {
+    assert.deepEqual(publishPlan({ ...sources, app: 'x' }, live), {
+      build: ['app'],
+      copy: ['agency'],
+      prefixes: ['a'],
+      lost: [],
+    });
+    assert.deepEqual(publishPlan({ ...sources, gym: 'x' }, live).build, [
+      'gym',
+    ]);
+    assert.deepEqual(publishPlan(sources, live).prefixes, []);
+  });
+
+  it('builds everything when asked to, or without an index', () => {
+    const everything = {
+      build: ['agency', 'app', 'crm'],
+      copy: [],
+      prefixes: ['a', 'c'],
+      lost: [],
+    };
+    assert.deepEqual(publishPlan(sources, live, { all: true }), everything);
+    assert.deepEqual(publishPlan(sources, null), everything);
+  });
+
+  it("stops at a published demo that's gone without a word", () => {
+    const left = { agency: sources.agency, app: sources.app };
+    assert.deepEqual(publishPlan(left, live).lost, ['crm']);
+    assert.deepEqual(publishPlan(left, live, { moved: { crm: 'app' } }), {
+      build: [],
+      copy: [],
+      prefixes: ['c'],
+      lost: [],
+    });
+  });
+
+  it('puts a split letter in both its Workers', () => {
+    const plan = publishPlan(sources, live, { all: true, splits: ['ap'] });
+    assert.deepEqual(plan.prefixes, ['a', 'ap', 'c']);
+  });
+});
+
+describe('the index', () => {
+  it('is read back only as one this host has', () => {
+    const live = indexOf({ crm: entry() });
+    assert.deepEqual(readIndex(JSON.stringify(live)), live);
+    assert.equal(readIndex('<h1>No demo here</h1>'), null);
+    assert.equal(readIndex('{}'), null);
+    const other = { ...live, project: 'bestax-demos' };
+    assert.equal(readIndex(JSON.stringify(other)), null);
+  });
+});
+
+describe('what the build hands to the deploy', () => {
+  const index = emptyIndex();
+  const good = [
+    'demos.json',
+    `c/${DEPLOY_MARK}`,
+    'c/crm/index.html',
+    'c/crm/assets/a.js',
+    `z/${DEPLOY_MARK}`,
+  ];
+
+  it('is demos in the folders of their Workers', () => {
+    assert.deepEqual(handedProblems(good, index), []);
+  });
+
+  it('is refused without an index, or with a file of any other kind', () => {
+    assert.deepEqual(handedProblems(good, null), [
+      'demos.json is not a demo index',
+    ]);
+    for (const path of [
+      'wrangler.json',
+      'c/_headers',
+      'c/_redirects',
+      'c/404.html',
+      'a/crm/index.html',
+      'c/CRM/index.html',
+      'c/../x/index.html',
+      `cc/${DEPLOY_MARK}`,
+      `-/${DEPLOY_MARK}`,
+      `c/${DEPLOY_MARK}/x`,
+    ]) {
+      assert.equal(handedProblems([...good, path], index).length, 1, path);
+    }
+    assert.deepEqual(handedProblems(['c/crm/a.js'], index), [
+      'c/crm has no index.html',
+    ]);
+  });
+
+  it('is refused when a Worker would hold too many files', () => {
+    const many = Array.from({ length: WORKER_FILES - 2 }, (_, i) =>
+      i ? `c/crm/${i}.js` : 'c/crm/index.html'
+    );
+    assert.deepEqual(handedProblems(many, index), []);
+    assert.match(
+      handedProblems([...many, 'c/crm/last.js'], index).join(),
+      /bestax-templates-c Worker would hold 20001 files/
+    );
+  });
+});

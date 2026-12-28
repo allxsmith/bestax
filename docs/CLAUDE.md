@@ -297,6 +297,11 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   index, and `demoOf` takes a template's live demo from the demo index. A template an index
   doesn't name keeps its JPEG or has no demo, and so does every template when an index is
   missing, or isn't what its module writes, which the build warns of rather than stopping on.
+  The demos are moving to one address for good, a folder each at `templates.bestax.io/<slug>/`
+  (#3178): `.github/workflows/demos-publish.yml` publishes them there beside today's, with
+  `docs/scripts/publish-demos.mjs` and `deploy-demos.mjs`, and `scripts/lib/demo-host.mjs` says how
+  that host is laid out. A template that leaves `templates/` says there where its address goes
+  (`MOVED`). The gallery still links today's.
   `scripts/templates.test.mjs` at the repo root holds every template to its manifest and its
   screenshot and back, so a template and its screenshot land in one PR. A card opens the
   template's own page, which opens StackBlitz through a plain anchor rather than the SDK the live
