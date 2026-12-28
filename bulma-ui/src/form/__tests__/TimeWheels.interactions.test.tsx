@@ -1242,4 +1242,29 @@ describe('TimeInput inline and readOnly', () => {
     fireEvent.pointerMove(hours, { pointerId: 1, clientY: 168 });
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it('keeps off-step hour, minute, and second values visible on their wheels', () => {
+    const handler = vi.fn();
+    const { getAllByRole } = render(
+      <TimeInput
+        inline
+        hourFormat="24"
+        enableSeconds
+        incrementHours={2}
+        incrementMinutes={15}
+        incrementSeconds={15}
+        defaultValue={at(9, 10, 22)}
+        onChange={handler}
+      />
+    );
+    const [hours, minutes, seconds] = getAllByRole('spinbutton');
+    // aria-valuenow is the wheel array index (9 sits after 0,2,4,6,8 at 5;
+    // 10 after 0 at 1; 22 after 0,15 at 2) and aria-valuetext is the padded label.
+    expect(hours).toHaveAttribute('aria-valuenow', '5');
+    expect(hours).toHaveAttribute('aria-valuetext', '09');
+    expect(minutes).toHaveAttribute('aria-valuenow', '1');
+    expect(minutes).toHaveAttribute('aria-valuetext', '10');
+    expect(seconds).toHaveAttribute('aria-valuenow', '2');
+    expect(seconds).toHaveAttribute('aria-valuetext', '22');
+  });
 });
