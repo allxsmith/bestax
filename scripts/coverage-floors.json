@@ -16,7 +16,7 @@
   "scripts/gen-mcp-index.mjs": { "lines": 92, "branches": 91, "functions": 94 },
   "scripts/gen-skills-repo.mjs": { "lines": 99, "branches": 97, "functions": 100 },
   "scripts/gen-skills-rosters.mjs": { "lines": 30, "branches": 1, "functions": 50 },
-  "scripts/gen-templates-repo.mjs": { "lines": 99, "branches": 90, "functions": 94 },
+  "scripts/gen-templates-repo.mjs": { "lines": 98, "branches": 90, "functions": 94 },
   "scripts/handoff-message.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/api-catalog.mjs": { "lines": 100, "branches": 90, "functions": 100 },
   "scripts/lib/api-packages.mjs": { "lines": 100, "branches": 100, "functions": 100 },

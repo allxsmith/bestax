@@ -1,7 +1,15 @@
-import React, { forwardRef, useCallback, useMemo, useRef } from 'react';
+import React, {
+  forwardRef,
+  useCallback,
+  useMemo,
+  useReducer,
+  useRef,
+} from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
+import { useMergedRef } from '../helpers/mergeRefs';
+import { useFormReset } from '../helpers/useFormReset';
 import { useControlled } from '../helpers/useControlled';
 import {
   useInsideField,
@@ -48,7 +56,13 @@ export interface CheckboxesProps
   name?: string | undefined;
   /** Currently-selected values (controlled mode). */
   value?: string[] | undefined;
-  /** Initial selected values (uncontrolled mode). */
+  /**
+   * Initial selected values (uncontrolled mode). A reset of the control's form
+   * puts the value back to this, and calls `onChange` with it when that changes
+   * the value. A `value` you hold is left as it is, and `onChange` isn't
+   * called. With no `defaultValue`, the boxes go back to their own
+   * `defaultChecked`.
+   */
   defaultValue?: string[] | undefined;
   /**
    * Fires when the selection changes; receives the new array. Passed without
@@ -232,6 +246,30 @@ const CheckboxesComponent = forwardRef<
       []
     );
 
+    // A reset of the form puts the choices back. The browser has by then put
+    // each box back to how it rendered first, so the group goes back to
+    // `defaultValue`, and a group with none to holding no value, where the
+    // boxes show their own `defaultChecked`. A held value stays as its owner
+    // has it. Rendering again puts the boxes back in step with the value
+    // either way.
+    const boxRef = useRef<HTMLDivElement | HTMLFieldSetElement>(null);
+    const groupRef = useMergedRef<HTMLDivElement | HTMLFieldSetElement>(
+      boxRef,
+      ref
+    );
+    const [resets, renderAgain] = useReducer((count: number) => count + 1, 0);
+    useFormReset(boxRef, () => {
+      if (!groupActive) return;
+      renderAgain();
+      if (value !== undefined) return;
+      const back = defaultValue ?? startingValue();
+      const shown = currentValue ?? startingValue();
+      setOwnValue(defaultValue);
+      if (back.length !== shown.length || back.some(v => !shown.includes(v))) {
+        onChange?.(back);
+      }
+    });
+
     const ctx = useMemo<CheckboxesGroupContextValue>(
       () => ({
         name,
@@ -244,6 +282,8 @@ const CheckboxesComponent = forwardRef<
             }
           : {}),
       }),
+      // A new context after a reset, so every box renders again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- `resets`
       [
         name,
         groupActive,
@@ -251,6 +291,7 @@ const CheckboxesComponent = forwardRef<
         handleChange,
         registerChecked,
         startingValue,
+        resets,
       ]
     );
 
@@ -274,11 +315,13 @@ const CheckboxesComponent = forwardRef<
     // A fieldset is a group already, so it takes no role of its own.
     const Group = asFieldset ? 'fieldset' : 'div';
     const checkboxesElement = fieldsetField ? (
-      <div className={wrapperClass}>{choices}</div>
+      <div ref={boxRef as React.Ref<HTMLDivElement>} className={wrapperClass}>
+        {choices}
+      </div>
     ) : (
       <Group
         // One ref for either element: the caller's holds whichever renders.
-        ref={ref as React.Ref<HTMLDivElement & HTMLFieldSetElement>}
+        ref={groupRef as React.Ref<HTMLDivElement & HTMLFieldSetElement>}
         className={wrapperClass}
         role={asFieldset ? undefined : 'group'}
         aria-labelledby={ariaLabelledBy}

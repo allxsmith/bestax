@@ -25,6 +25,7 @@ export {
 } from './changes';
 export { dollars, ending, money, shortDay, typedAmount } from './money';
 export { demoStore, type DemoStore } from './store';
+export { useAnswer } from './useAnswer';
 
 export type Tone =
   'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';

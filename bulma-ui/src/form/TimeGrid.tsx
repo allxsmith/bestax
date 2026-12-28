@@ -1,8 +1,10 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useRef } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { viewportCountStyle, wholeCount } from '../helpers/viewportCounts';
 import {
   SegmentedControl,
@@ -19,7 +21,7 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelledBy } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import {
   HourFormat,
   PickerLabels,
@@ -92,7 +94,12 @@ export interface TimeGridProps
    * is nothing picked. The same type `TimeInput` takes, so the two swap.
    */
   value?: Date | null | undefined;
-  /** The time picked to begin with, when the grid holds its own state. */
+  /**
+   * The time picked to begin with, when the grid holds its own state. A reset
+   * of the control's form puts the value back to this, and calls `onChange`
+   * with it when that changes the value. A `value` you hold is left as it is,
+   * and `onChange` isn't called.
+   */
   defaultValue?: Date | null | undefined;
   /**
    * Called with the picked time: the slot's time of day on the date `value`
@@ -195,6 +202,7 @@ export interface TimeGridProps
    * `TimeInput` take. Forced colors (Windows' contrast themes) replaces the
    * fill, so there the checked slot is drawn in the system's highlight
    * colors instead, whatever the `color`, which needs bestax's CSS.
+   * @defaultValue 'primary'
    */
   color?: SegmentedControlColor | undefined;
   /** Size of every slot, through Bulma's `are-<size>` on the grid. */
@@ -288,7 +296,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       format,
       locale: localeProp,
       labels,
-      color = 'primary',
+      color: colorProp,
       size,
       columns,
       columnsMobile,
@@ -323,6 +331,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       messageColor,
       props['aria-describedby']
     );
+    const color = colorProp ?? 'primary';
     const disabled = useFieldsetDisabled(disabledProp);
     const locale = usePickerLocale(localeProp);
     const localeScope = usePickerLocaleScope(localeProp, props.dir);
@@ -338,6 +347,20 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       setOwnValue(next);
       onChange?.(next);
     };
+
+    // A reset of the form puts the time back to `defaultValue`. A held value
+    // stays as its owner has it.
+    const groupRef = useRef<HTMLDivElement>(null);
+    const setGroupRef = useMergedRef(groupRef, ref);
+    useFormReset(
+      groupRef,
+      () => {
+        if (controlledValue !== undefined) return;
+        const back = defaultValue ?? null;
+        if (!Object.is(back?.getTime(), held?.getTime())) commit(back);
+      },
+      { form }
+    );
 
     // A slot's time on the date the value holds, or on today's.
     const dateFor = (seconds: number) =>
@@ -455,9 +478,16 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
           {...localeScope.rootAttrs}
           {...props}
           {...focusWithin}
-          ref={ref}
+          ref={setGroupRef}
           aria-label={props['aria-label'] || (named ? undefined : t.chooseTime)}
           aria-describedby={describedBy}
+          // The color you gave, not the default, which isn't a state.
+          aria-invalid={fieldInvalid(
+            message,
+            colorProp,
+            messageColor,
+            props['aria-invalid']
+          )}
           aria-disabled={disabled || undefined}
           value={checked}
           onChange={pick}

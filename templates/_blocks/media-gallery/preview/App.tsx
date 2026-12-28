@@ -8,9 +8,9 @@ import {
   Container,
   Lightbox,
   Section,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import {
   MediaGallery,
   useDrawnViewer,
@@ -103,9 +103,9 @@ export default function App() {
               ariaLabel="The jug, once more"
               items={pictures(glaze.color).slice(0, one ? 1 : undefined)}
               badge={
-                <Tag color="primary" isLight isRounded>
+                <PaleTag color="primary" isRounded>
                   New
-                </Tag>
+                </PaleTag>
               }
             />
           </Column>

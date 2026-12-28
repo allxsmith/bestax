@@ -3,10 +3,10 @@ import {
   Column,
   Columns,
   Container,
-  Notification,
   Section,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from './blocks/pale-tones';
 import {
   DonationForm,
   GiftReceipt,
@@ -61,9 +61,9 @@ export default function App() {
         {given ? (
           <Columns isMultiline>
             <Column size="full">
-              <Notification color="success" isLight role="status">
+              <PaleNotice color="success" role="status">
                 {`Given: ${formatCents(given.total)} from ${given.firstName}.`}
-              </Notification>
+              </PaleNotice>
             </Column>
             <Column sizeTablet="half">
               <GiftReceipt

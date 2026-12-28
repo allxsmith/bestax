@@ -17,8 +17,8 @@ import {
   Skeleton,
   Span,
   Stat,
-  Tag,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../pale-tones';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 
 type Tone = 'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
@@ -149,10 +149,10 @@ function useFigureFits(size: KpiTileProps['size'], loading: boolean) {
 /** The Live tag: a pulsing dot and the word. */
 function LiveTag() {
   return (
-    <Tag color="success" isLight isRounded>
+    <PaleTag color="success" isRounded>
       <Badge dot pulse color="success" mr="2" />
       Live
-    </Tag>
+    </PaleTag>
   );
 }
 

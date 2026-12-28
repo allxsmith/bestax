@@ -161,6 +161,8 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_colorinput.scss' },
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
   ],
+  ColorModeSwitch: [],
+  ColorModeToggle: [],
   ColorPicker: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_colorpicker.scss' },
   ],
@@ -225,6 +227,24 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timeinput.scss' },
     { pkg: 'bulma', path: 'sass/form/shared.scss' },
   ],
+  DateTimeRangeInput: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_dateinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_daterangeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_datetimeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_datetimerangeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timeinput.scss' },
+    { pkg: 'bulma', path: 'sass/form/shared.scss' },
+  ],
+  DateTimeRangeInputBase: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_dateinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_daterangeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_datetimeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_datetimerangeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timeinput.scss' },
+    { pkg: 'bulma', path: 'sass/form/shared.scss' },
+  ],
   Delete: [{ pkg: 'bulma', path: 'sass/utilities/mixins.scss' }],
   DescriptionList: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_descriptionlist.scss' },
@@ -269,6 +289,7 @@ export const SCSS_SOURCES = {
   FormField: [],
   FormFile: [],
   FormInput: [],
+  FormMultiDateInput: [],
   FormNumberinput: [],
   FormPasswordInput: [],
   FormPinInput: [],
@@ -282,6 +303,7 @@ export const SCSS_SOURCES = {
   FormTextArea: [],
   FormTimeGrid: [],
   FormTimeInput: [],
+  FormTimeRangeInput: [],
   FormTreeSelect: [],
   FunnelChart: [],
   Grid: [{ pkg: 'bulma', path: 'sass/grid/grid.scss' }],
@@ -321,6 +343,16 @@ export const SCSS_SOURCES = {
   ],
   Message: [{ pkg: 'bulma', path: 'sass/components/message.scss' }],
   Modal: [{ pkg: 'bulma', path: 'sass/components/modal.scss' }],
+  MultiDateInput: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_dateinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
+    { pkg: 'bulma', path: 'sass/form/shared.scss' },
+  ],
+  MultiDateInputBase: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_dateinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
+    { pkg: 'bulma', path: 'sass/form/shared.scss' },
+  ],
   Navbar: [{ pkg: 'bulma', path: 'sass/components/navbar.scss' }],
   Notification: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_notification.scss' },
@@ -382,6 +414,9 @@ export const SCSS_SOURCES = {
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_sidebar.scss' },
   ],
   Skeleton: [{ pkg: 'bulma', path: 'sass/base/skeleton.scss' }],
+  SkipLink: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_skiplink.scss' },
+  ],
   Slider: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_slider.scss' }],
   Span: [],
   Splitter: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_splitter.scss' }],
@@ -494,6 +529,8 @@ export const SCSS_SOURCES = {
 export const RENDERS_ELEMENT_OF = {
   Calendar: 'DateInput', // each month on show is the pickers' `.dateinput`
   CheckboxCard: 'Card', // its label is a `.card.checkbox-card`
+  ColorModeSwitch: 'Button', // its segments are `.button`s, through SegmentedControl
+  ColorModeToggle: 'Button', // renders a `.button` through IconButton
   CopyButton: 'Button', // renders a `.button` through Button, or IconButton's
   Dropzone: 'File', // its zone is a `.file.is-boxed.is-fullwidth`
   FloatButton: 'Button', // renders `.button.float-button` through IconButton

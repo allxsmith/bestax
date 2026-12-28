@@ -21,10 +21,14 @@ import { DateRangeInput } from '../DateRangeInput';
 import { DateRangeInputBase } from '../DateRangeInputBase';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateTimeInputBase } from '../DateTimeInputBase';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
+import { DateTimeRangeInputBase } from '../DateTimeRangeInputBase';
 import { Dropzone } from '../Dropzone';
 import { File as FileInput } from '../File';
 import { Input } from '../Input';
 import { InputBase } from '../InputBase';
+import { MultiDateInput } from '../MultiDateInput';
+import { MultiDateInputBase } from '../MultiDateInputBase';
 import { Numberinput } from '../Numberinput';
 import { PasswordInput } from '../PasswordInput';
 import { PasswordInputBase } from '../PasswordInputBase';
@@ -76,6 +80,7 @@ const LINES = {
   readOnly: 'readOnly stops changes and still posts',
   error:
     'an aria-invalid it is given lands inside it, and its message is tied to the control',
+  red: "red with a message marks it invalid where an aria-invalid it is given does, and it isn't marked otherwise",
 } as const;
 type Line = keyof typeof LINES;
 
@@ -88,10 +93,6 @@ const ISSUES = {
   1531: {
     title: 'a disabled DateRangeInput still posts, as documented (next major)',
     shows: /^disabled, it posts/,
-  },
-  2920: {
-    title: "a form reset doesn't restore a control that keeps its own value",
-    shows: /reset/,
   },
   2922: {
     title: 'a disabled inline picker still posts, as documented (next major)',
@@ -178,6 +179,11 @@ interface Row {
   blurProps?: Props;
   /** Whether it takes `message` and `label`. */
   field: boolean;
+  /**
+   * Set where it has no `color` for the control: it takes none, or takes it as
+   * the text color helper, or for its icons (`Rate`). Only `messageColor` marks it invalid then.
+   */
+  noColor?: true;
   /** The elements that must all be marked invalid. Any one, by default. */
   invalid?: () => HTMLElement[];
   known?: Partial<Record<Line, Known>>;
@@ -364,6 +370,13 @@ const span = (start: number, end: number) => (value: unknown) =>
   value.length === 2 &&
   onDay(start)(value[0]) &&
   onDay(end)(value[1]);
+/** A list of these days of the month, in this order. */
+const days =
+  (...dates: number[]) =>
+  (value: unknown) =>
+    Array.isArray(value) &&
+    value.length === dates.length &&
+    dates.every((date, at) => onDay(date)(value[at]));
 /** A range of whole months, each end the first day of its month. */
 const monthSpan = (start: number, end: number) => (value: unknown) =>
   Array.isArray(value) &&
@@ -504,7 +517,7 @@ const pickers = (
       },
       clear: { drive: selectAllAndDelete, to: null },
       posts: [['f', shown[kind]]],
-      known: { empty: gap(2927), reset: gap(2920) },
+      known: { empty: gap(2927) },
     },
     {
       ...base('native'),
@@ -515,7 +528,6 @@ const pickers = (
       },
       clear: { drive: () => pickNative(0, ''), to: null },
       posts: [['f', iso[kind]]],
-      known: { reset: gap(2920) },
     },
     {
       ...base('inline'),
@@ -528,7 +540,6 @@ const pickers = (
       known: {
         ref: gap(2949),
         empty: na('inlineNoField'),
-        reset: gap(2920),
         disabled: gap(2922),
       },
     },
@@ -565,7 +576,6 @@ const ranges = (
     ] as [string, string][],
   });
   const shared = {
-    reset: gap(2920),
     disabled: gap(1531),
   };
   return [
@@ -624,6 +634,47 @@ const ranges = (
   ];
 };
 
+/**
+ * A list of dates, wrapper or base, in each of its modes. A pick of a picked
+ * day takes it out, so the user can empty it in both.
+ */
+const lists = (
+  control: string,
+  List: React.ElementType,
+  field: boolean
+): Row[] => {
+  const shared = {
+    control,
+    field,
+    value: { sample: [FIRST, SECOND], empty: [] },
+    posts: [
+      ['f', '2026-01-15'],
+      ['f', '2026-01-20'],
+    ] as [string, string][],
+  };
+  return [
+    {
+      ...shared,
+      mode: 'field',
+      render: props => <List {...props} />,
+      change: { shape: 'value', drive: pickDays(22), to: days(15, 20, 22) },
+      clear: { drive: pickDays(15, 20), to: [] },
+    },
+    {
+      ...shared,
+      mode: 'inline',
+      render: props => <List inline {...props} />,
+      change: {
+        shape: 'value',
+        drive: pickInlineDays(22),
+        to: days(15, 20, 22),
+      },
+      clear: { drive: pickInlineDays(15, 20), to: [] },
+      known: { ref: gap(2949) },
+    },
+  ];
+};
+
 /** A time range, wrapper or base, in each of its modes. */
 const timeRanges = (
   control: string,
@@ -654,7 +705,7 @@ const timeRanges = (
       ...base('text'),
       change: { shape: 'value', drive: stepHour(true), to: hours(10, 17) },
       clear: { drive: selectAllAndDelete, to: [null, null] },
-      known: { empty: gap(2927), reset: gap(2920) },
+      known: { empty: gap(2927) },
     },
     {
       ...base('native'),
@@ -670,7 +721,6 @@ const timeRanges = (
         },
         to: [null, null],
       },
-      known: { reset: gap(2920) },
     },
     {
       ...base('inline'),
@@ -678,7 +728,63 @@ const timeRanges = (
       known: {
         ref: gap(2949),
         empty: na('inlineNoField'),
-        reset: gap(2920),
+      },
+    },
+  ];
+};
+
+/** A range of dates and times, wrapper or base, in each of its modes. */
+const dateTimeRanges = (
+  control: string,
+  Range: React.ElementType,
+  field: boolean
+): Row[] => {
+  const base = (mode: PickerMode) => ({
+    control,
+    mode,
+    render: (props: Props) => <Range {...pickerProps[mode]} {...props} />,
+    field,
+    value: { sample: [FIRST, SECOND], empty: [null, null] },
+  });
+  const local: [string, string][] = [
+    ['f[start]', '2026-01-15T09:30'],
+    ['f[end]', '2026-01-20T09:30'],
+  ];
+  return [
+    {
+      ...base('text'),
+      change: { shape: 'value', drive: pickDays(22, 25), to: span(22, 25) },
+      clear: { drive: selectAllAndDelete, to: [null, null] },
+      posts: local,
+      known: { empty: gap(2927) },
+    },
+    {
+      ...base('native'),
+      change: {
+        shape: 'value',
+        drive: () => pickNative(0, '2026-01-10T09:30'),
+        to: span(10, 20),
+      },
+      clear: {
+        drive: () => {
+          pickNative(0, '');
+          pickNative(1, '');
+        },
+        to: [null, null],
+      },
+      posts: local,
+    },
+    {
+      ...base('inline'),
+      change: {
+        shape: 'value',
+        drive: pickInlineDays(22, 25),
+        to: span(22, 25),
+      },
+      posts: local,
+      known: {
+        ref: gap(2949),
+        empty: na('inlineNoField'),
       },
     },
   ];
@@ -704,7 +810,6 @@ const rows: Row[] = [
     change: { shape: 'value', drive: typeIn('3'), to: '123' },
     clear: { drive: emptyField(), to: '' },
     posts: [['f', '12']],
-    known: { reset: gap(2920) },
   },
   {
     control: 'Autocomplete',
@@ -733,7 +838,6 @@ const rows: Row[] = [
     known: {
       change: gap(2929),
       empty: gap(2929),
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -753,6 +857,7 @@ const rows: Row[] = [
     ] as const
   ).map(([mode, Choice]): Row => ({
     control: 'Checkboxes',
+    noColor: true,
     mode,
     render: p => (
       <Checkboxes {...p}>
@@ -774,8 +879,6 @@ const rows: Row[] = [
     clear: { drive: press(field), to: [] },
     posts: [['f', 'a']],
     known: {
-      // The boxes go back, and the group's own state brings the change back.
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   })),
@@ -786,6 +889,7 @@ const rows: Row[] = [
     ] as const
   ).map(([mode, Choice]): Row => ({
     control: 'Radios',
+    noColor: true,
     mode,
     render: p => (
       <Radios {...p}>
@@ -805,7 +909,6 @@ const rows: Row[] = [
     postsUnnamed: true,
     known: {
       empty: na('neverUnpicked'),
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   })),
@@ -863,6 +966,7 @@ const rows: Row[] = [
   // a pick through `onSelect`, so there is nothing here to hold it to.
   {
     control: 'Combobox',
+    noColor: true,
     mode: 'data',
     render: p => <Combobox data={['Apple', 'Pear']} {...p} />,
     field: true,
@@ -878,12 +982,12 @@ const rows: Row[] = [
     clear: { drive: retype(''), to: null },
     posts: [['f', 'Apple']],
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
   {
     control: 'Combobox',
+    noColor: true,
     mode: 'data, multiple',
     render: p => <Combobox data={['Apple', 'Pear']} multiple {...p} />,
     field: true,
@@ -902,7 +1006,6 @@ const rows: Row[] = [
     },
     posts: [['f', 'Apple']],
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -988,7 +1091,7 @@ const rows: Row[] = [
       to: 6,
     },
     posts: [['f', '5']],
-    known: { empty: na('noEmptyValue'), reset: gap(2920) },
+    known: { empty: na('noEmptyValue') },
   },
   {
     control: 'Numberinput',
@@ -1007,9 +1110,7 @@ const rows: Row[] = [
     },
     clear: { drive: retype(''), to: null },
     posts: [['f', '5']],
-    known: {
-      reset: gap(2920),
-    },
+    known: {},
   },
   {
     control: 'Slider',
@@ -1021,7 +1122,6 @@ const rows: Row[] = [
     posts: [['f', '30']],
     known: {
       empty: na('noEmptyValue'),
-      reset: gap(2920),
       readOnly: na('nativeReadOnly'),
     },
   },
@@ -1044,7 +1144,6 @@ const rows: Row[] = [
     invalid: () => screen.getAllByRole('slider'),
     known: {
       empty: na('noEmptyValue'),
-      reset: gap(2920),
       readOnly: na('nativeReadOnly'),
     },
   },
@@ -1064,12 +1163,12 @@ const rows: Row[] = [
     posts: [['f', '09:30']],
     moveInside: user => user.keyboard('{ArrowRight}'),
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
   {
     control: 'Rate',
+    noColor: true,
     render: p => <Rate {...p} />,
     field: true,
     value: { sample: 3, empty: 0 },
@@ -1083,7 +1182,6 @@ const rows: Row[] = [
     // A pressed star takes focus from the group, the one tab stop.
     moveInside: press(() => screen.getAllByRole('radio')[1]!),
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -1095,6 +1193,8 @@ const rows: Row[] = [
   ...pickers('DateTimeInputBase', DateTimeInputBase, false, 'dateTime'),
   ...ranges('DateRangeInput', DateRangeInput, true),
   ...ranges('DateRangeInputBase', DateRangeInputBase, false),
+  ...dateTimeRanges('DateTimeRangeInput', DateTimeRangeInput, true),
+  ...dateTimeRanges('DateTimeRangeInputBase', DateTimeRangeInputBase, false),
   ...timeRanges('TimeRangeInput', TimeRangeInput, true),
   ...timeRanges('TimeRangeInputBase', TimeRangeInputBase, false),
   {
@@ -1106,6 +1206,21 @@ const rows: Row[] = [
     change: { shape: 'value', drive: pickInlineDays(20), to: onDay(20) },
     known: {
       empty: na('inlineNoField'),
+      name: na('noName'),
+      reset: na('noName'),
+    },
+  },
+  ...lists('MultiDateInput', MultiDateInput, true),
+  ...lists('MultiDateInputBase', MultiDateInputBase, false),
+  {
+    control: 'Calendar',
+    mode: 'multiple',
+    render: p => <Calendar aria-label="Days" selectionMode="multiple" {...p} />,
+    field: false,
+    value: { sample: [FIRST, SECOND], empty: [] },
+    change: { shape: 'value', drive: pickInlineDays(22), to: days(15, 20, 22) },
+    clear: { drive: pickInlineDays(15, 20), to: [] },
+    known: {
       name: na('noName'),
       reset: na('noName'),
     },
@@ -1167,10 +1282,10 @@ const rows: Row[] = [
     moveInside: press(() =>
       screen.getByRole('button', { name: 'Choose color' })
     ),
-    known: { reset: gap(2920) },
   })),
   {
     control: 'ColorPicker',
+    noColor: true,
     render: p => <ColorPicker aria-label="Accent" format="hex" {...p} />,
     field: true,
     value: { sample: '#ff0000' },
@@ -1184,7 +1299,6 @@ const rows: Row[] = [
     posts: [['f', '#ff0000']],
     known: {
       empty: na('noEmptyValue'),
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -1200,7 +1314,6 @@ const rows: Row[] = [
     },
     posts: [['f', 'a']],
     known: {
-      reset: gap(2920),
       readOnly: na('ownReadonly'),
     },
   },
@@ -1545,6 +1658,65 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
     }
     return Array.from(new Set(problems));
   },
+
+  // #2917: `color="danger"` with a message is an error, and so is a danger
+  // `messageColor` where there's no `color`.
+  async red(row) {
+    /** Which of the control's elements are marked invalid, given these. */
+    const marked = (props: Props) => {
+      const view = mount(row, { label: 'Field', ...props });
+      const places = all('[data-contract-root] *').flatMap((element, at) =>
+        element.getAttribute('aria-invalid') === 'true' &&
+        // A caller's own still lands on a group. ARIA doesn't support it
+        // there, so the control never puts it there itself.
+        !element.matches('[role="group"], fieldset:not([role])')
+          ? [at]
+          : []
+      );
+      view.unmount();
+      return places;
+    };
+    const message = 'Bad value';
+    const color = 'danger';
+    const messageColor = 'danger';
+    const everywhere = marked({ message, 'aria-invalid': true });
+    const problems: string[] = [];
+    const expectAt = (what: string, props: Props, places: number[]) => {
+      if (!same(marked(props), places)) problems.push(what);
+    };
+    expectAt('a danger message', { message, messageColor }, everywhere);
+    expectAt('a message alone', { message }, []);
+    expectAt('danger with no message', { messageColor }, []);
+    expectAt(
+      'a message in another color',
+      { message, messageColor: 'info' },
+      []
+    );
+    expectAt(
+      'aria-invalid={false}',
+      { message, messageColor, 'aria-invalid': false },
+      []
+    );
+    if (row.noColor) return problems;
+    expectAt('a danger color', { message, color }, everywhere);
+    expectAt('a danger color with no message', { color }, []);
+    expectAt(
+      "a danger color, whatever the message's",
+      { message, color, messageColor: 'info' },
+      everywhere
+    );
+    expectAt(
+      'another color, with a danger message',
+      { message, messageColor, color: 'success' },
+      []
+    );
+    expectAt(
+      'a danger color, with aria-invalid={false}',
+      { message, color, 'aria-invalid': false },
+      []
+    );
+    return problems;
+  },
 };
 
 describe.each(rows.map(row => ({ row, title: title(row) })))(
@@ -1563,6 +1735,8 @@ describe.each(rows.map(row => ({ row, title: title(row) })))(
     for (const line of Object.keys(LINES) as Line[]) {
       const known = row.known?.[line];
       if (known && 'na' in known) continue;
+      // A control with no `message` of its own has nothing to mark it by.
+      if (line === 'red' && !row.field) continue;
 
       if (known) {
         it(`${LINES[line]}: not yet, #${known.issue}`, async () => {

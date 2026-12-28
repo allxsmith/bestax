@@ -639,24 +639,53 @@ describe('AppFrame styles', () => {
     });
   });
 
-  it('keeps the skip link out of sight until it has focus', () => {
-    expect(find(PLAIN, '.app-frame-skip-link')).toMatchObject({
-      position: 'absolute',
-      width: '1px',
-      height: '1px',
-      clip: 'rect(0, 0, 0, 0)',
-      transition: 'none',
-    });
-    expect(find(PLAIN, '.app-frame-skip-link:focus')).toMatchObject({
-      position: 'fixed',
-      width: 'auto',
-      height: 'auto',
-      clip: 'auto',
-      'background-color': 'var(--bulma-app-frame-skip-link-background)',
-      color: 'var(--bulma-app-frame-skip-link-color)',
-      'outline-offset': '2px',
-    });
-  });
+  // The rules come from the mixins SkipLink shares, so this holds them whole:
+  // a change made there for SkipLink can't change the frame's link.
+  it.each([
+    ['', PLAIN],
+    ['bestax-', PREFIXED],
+  ])(
+    'keeps the skip link out of sight until it has focus, with the prefix "%s"',
+    (prefix, rules) => {
+      const link = `.${prefix}app-frame-skip-link`;
+      expect(rules.map(r => r.selector).filter(s => s.includes(link))).toEqual([
+        link,
+        `${link}:focus`,
+      ]);
+      expect(find(rules, link)).toEqual({
+        position: 'absolute',
+        width: '1px',
+        height: '1px',
+        padding: '0',
+        margin: '-1px',
+        overflow: 'hidden',
+        clip: 'rect(0, 0, 0, 0)',
+        'white-space': 'nowrap',
+        border: '0',
+        transition: 'none',
+      });
+      expect(find(rules, `${link}:focus`)).toEqual({
+        position: 'fixed',
+        'inset-block-start': '0.5rem',
+        'inset-inline-start': '0.5rem',
+        'z-index': '40',
+        width: 'auto',
+        height: 'auto',
+        margin: '0',
+        padding: '0.5em 1em',
+        overflow: 'visible',
+        clip: 'auto',
+        'white-space': 'normal',
+        'border-radius': 'var(--bulma-radius)',
+        'background-color': 'var(--bulma-app-frame-skip-link-background)',
+        color: 'var(--bulma-app-frame-skip-link-color)',
+        'box-shadow': 'var(--bulma-shadow)',
+        outline:
+          '2px solid hsl(var(--bulma-link-h, 229), var(--bulma-link-s, 53%), var(--bulma-link-l, 53%))',
+        'outline-offset': '2px',
+      });
+    }
+  );
 
   it('draws no ring on main, which the skip link focuses', () => {
     expect(find(PLAIN, '.app-frame-main:focus')).toEqual({ outline: 'none' });

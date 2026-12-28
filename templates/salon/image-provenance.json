@@ -1,0 +1,15 @@
+{
+  "template": "salon",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "8c5ca30d023cc64a9dee410e2fa9b7af17e7783c8331738bd6d77b7b230dcb8f",
+      "origin": "original",
+      "made": "2026-12-23",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a circle, and a stem and its leaflets as curves typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white fern frond on a blue circle, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

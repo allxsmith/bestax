@@ -12,7 +12,7 @@
  *   build names (`withSiteImages`, given `siteConfig.url`), and a picture a
  *   pull request adds shows in its sandboxes once it's deployed there.
  * - The copies agents read, the per-page `.md` twins and `llms-full.txt`
- *   (`docs/plugins/llms-site-images.js`) and the bestax-mcp index
+ *   (`docs/plugins/llms.js`) and the bestax-mcp index
  *   (`scripts/gen-mcp-index.mjs`), keep the path and say it stands for a
  *   picture the reader's app serves (`SITE_IMAGES_NOTE`, placed by
  *   `noteSiteImagesInFences` in markdown). An agent copies the code into an

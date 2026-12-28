@@ -9,9 +9,9 @@ import {
   Section,
   Select,
   Strong,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import {
   ActiveFilters,
   FilterPanel,
@@ -382,9 +382,7 @@ function Jobs() {
                 <br />
                 {job.company}
               </Paragraph>
-              <Tag color="success" isLight>
-                {k(job.pay)}
-              </Tag>
+              <PaleTag color="success">{k(job.pay)}</PaleTag>
             </Flex>
           </Box>
         ))}

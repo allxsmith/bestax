@@ -37,6 +37,7 @@ import {
   pagesFromSitemap,
   parseArgs,
   settleAnimations,
+  withTimeout,
 } from './a11y-scan-lib.mjs';
 
 const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -52,6 +53,8 @@ const PAGE_TIMEOUT_MS = 60_000;
 const EXAMPLES_TIMEOUT_MS = 30_000;
 /** How long a page's animations get to end before axe checks it anyway. */
 const SETTLE_TIMEOUT_MS = 5_000;
+/** How long the whole check of one page gets before it is aborted and named (#3248). */
+const CHECK_TIMEOUT_MS = 120_000;
 
 /** A failure the message explains, so it prints without a stack. */
 class Failure extends Error {}
@@ -126,7 +129,7 @@ async function serve(port) {
  */
 async function check(context, base, path) {
   const page = await context.newPage();
-  try {
+  const run = async () => {
     const response = await page.goto(base + path, {
       waitUntil: 'load',
       timeout: PAGE_TIMEOUT_MS,
@@ -206,8 +209,18 @@ async function check(context, base, path) {
       })),
       unsettled: timedOut,
     };
+  };
+  try {
+    return await withTimeout(
+      run(),
+      CHECK_TIMEOUT_MS,
+      `Timed out after ${CHECK_TIMEOUT_MS / 1000}s.`,
+      () => {
+        page.close().catch(() => {});
+      }
+    );
   } finally {
-    await page.close();
+    await page.close().catch(() => {});
   }
 }
 

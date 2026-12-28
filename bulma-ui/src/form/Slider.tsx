@@ -18,6 +18,7 @@ import { warnIfUnnamed, warnOnce } from '../helpers/devWarnings';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { isEventInside } from '../helpers/shadowDom';
@@ -32,7 +33,11 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { splitControlState, useFieldMessage } from './useFieldMessage';
+import {
+  fieldInvalid,
+  splitControlState,
+  useFieldMessage,
+} from './useFieldMessage';
 
 /** Valid sizes for the Slider component. */
 export type SliderSize = 'small' | 'medium' | 'large';
@@ -151,10 +156,13 @@ export interface SliderSingleProps extends SliderBaseProps {
   /** Controlled value. */
   value?: number | undefined;
   /**
-   * Default value for uncontrolled usage. Without it a single Slider starts
-   * at the value it holds nearest 0: 0 itself when 0 is one of its steps,
-   * `min` when 0 is below it, or the highest value it holds when 0 is above
-   * that. A range Slider starts at `min` and that highest value.
+   * Default value for uncontrolled usage. Without it a single Slider starts at
+   * the value it holds nearest 0: 0 itself when 0 is one of its steps, `min`
+   * when 0 is below it, or the highest value it holds when 0 is above that. A
+   * range Slider starts at `min` and that highest value. A reset of the
+   * control's form puts the value back to this, and calls `onChange` with it
+   * when that changes the value. A `value` you hold is left as it is, and
+   * `onChange` isn't called.
    */
   defaultValue?: number | undefined;
   /** Callback when value changes. */
@@ -182,7 +190,10 @@ export interface SliderRangeProps extends SliderBaseProps {
   /**
    * Default value for uncontrolled usage. Without it the low thumb starts at
    * `min` and the high one at the highest value the slider holds, which is
-   * `max` unless `max` falls between two steps.
+   * `max` unless `max` falls between two steps. A reset of the control's form
+   * puts the value back to this, and calls `onChange` with it when that changes
+   * the value. A `value` you hold is left as it is, and `onChange` isn't
+   * called.
    * @defaultValue [min, the highest step]
    */
   defaultValue?: [number, number] | undefined;
@@ -644,6 +655,30 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       [formatOutput, scaleValue, writeNumber]
     );
 
+    // A reset of the form puts the thumbs back where `defaultValue` has them,
+    // or where a Slider with none starts. A held value stays as its owner has
+    // it.
+    useFormReset(inputRef, () => {
+      if (isControlled) return;
+      if (range) {
+        const back = (defaultValue as [number, number] | undefined) ?? [
+          min,
+          highestStep(min, max, step),
+        ];
+        setInternalRange(back);
+        if (back[0] !== currentRange[0] || back[1] !== currentRange[1]) {
+          (onChange as ((v: [number, number]) => void) | undefined)?.(back);
+        }
+        return;
+      }
+      const back =
+        (defaultValue as number | undefined) ?? startInRange(min, max, step);
+      setInternalSingle(back);
+      if (back !== currentSingle) {
+        (onChange as ((v: number) => void) | undefined)?.(back);
+      }
+    });
+
     // --- Handlers ---
     const handleSingleChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1038,6 +1073,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       messageColor,
       rest['aria-describedby'] as string | undefined
     );
+    const invalid = fieldInvalid(
+      message,
+      color,
+      messageColor,
+      rest['aria-invalid']
+    );
 
     // --- Single slider ---
     const sliderElement = !range ? (
@@ -1085,6 +1126,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           // After the spread: an undefined `id` key in rest would wipe it.
           id={controlId}
           aria-describedby={describedBy}
+          aria-invalid={invalid}
         />
         {tooltipMode !== 'hidden' && (
           <output
@@ -1179,6 +1221,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           onBlur={() => setFocusedLow(false)}
           id={controlId}
           aria-describedby={describedBy}
+          aria-invalid={invalid}
           {...(nameLow !== undefined ? { name: nameLow } : {})}
         />
         {/* High thumb */}
@@ -1212,6 +1255,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           aria-readonly={thumbRest['aria-readonly']}
           aria-disabled={thumbRest['aria-disabled']}
           aria-describedby={messageId}
+          aria-invalid={invalid}
           name={nameHigh}
         />
         {/* Each wired thumb's own text, read after the label. A hidden element

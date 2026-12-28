@@ -14,6 +14,46 @@
       "title": "Home"
     },
     {
+      "path": "/stocks",
+      "title": "Stocks, for a visitor"
+    },
+    {
+      "path": "/funds",
+      "title": "Funds"
+    },
+    {
+      "path": "/pricing",
+      "title": "Pricing"
+    },
+    {
+      "path": "/card",
+      "title": "The card"
+    },
+    {
+      "path": "/research",
+      "title": "Research"
+    },
+    {
+      "path": "/research/how-harrowgate-sells-an-arm",
+      "title": "A note"
+    },
+    {
+      "path": "/help",
+      "title": "Help"
+    },
+    {
+      "path": "/help/buying-and-selling",
+      "title": "A help topic"
+    },
+    {
+      "path": "/agreements",
+      "title": "Agreements"
+    },
+    {
+      "path": "/apply",
+      "title": "Open an account"
+    },
+    {
       "path": "/sign-in",
       "title": "Sign in"
     },
@@ -34,12 +74,28 @@
       "title": "A stock"
     },
     {
+      "path": "/app/watchlists",
+      "title": "Watchlists"
+    },
+    {
       "path": "/app/activity",
       "title": "Activity"
     },
     {
+      "path": "/app/transfers",
+      "title": "Transfers"
+    },
+    {
+      "path": "/app/tax",
+      "title": "Tax documents"
+    },
+    {
       "path": "/app/card",
       "title": "Card"
+    },
+    {
+      "path": "/app/plan",
+      "title": "Plan"
     },
     {
       "path": "/app/account/security",
@@ -49,19 +105,26 @@
   "card": "/app/stocks/HRWG",
   "blocks": [
     "app-shell",
+    "article",
     "auth-kit",
+    "card-dialogs",
     "chart-panel",
     "color-scheme",
+    "faq",
+    "file-save",
     "fintech-kit",
     "hero",
     "live-data",
     "market-data",
     "marketing-kit",
     "order-ticket",
+    "pricing",
+    "scroll-memory",
     "section-box",
     "site-footer",
     "site-navbar",
-    "scroll-memory"
+    "site-search",
+    "step-form"
   ],
   "scenes": ["card-art", "sapling-on-a-chart"],
   "dependencies": {

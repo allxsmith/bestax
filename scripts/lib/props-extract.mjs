@@ -1775,6 +1775,7 @@ const VAR_PREFIX_OVERRIDES = {
   Skeleton: 'skeleton', // root class is the `.skeleton-lines` variant
   Code: 'code', // bare <code>, styled by base/generic.scss
   Pre: 'pre',
+  SkipLink: 'skip-link', // root class is `.skip-link-anchor`
   Strong: 'strong',
 };
 
@@ -1792,6 +1793,8 @@ const ROOT_CLASS_OVERRIDES = {
   // The row is Bulma's `.buttons`, the class Buttons renders too. Its segments
   // are Button's `.button`, which SCSS_SOURCES says why it doesn't claim.
   SegmentedControl: 'buttons',
+  // Named past `.skip-link`, a class sites write for links of their own.
+  SkipLink: 'skip-link-anchor',
   // Its root is `.stats` and Bulma's `.grid` at once, from one class string.
   Stats: 'stats',
   // Not ToggleButton, though it renders a `.button`: that class is Button's,
@@ -1858,6 +1861,9 @@ export const EXTRA_VAR_ROOTS = {
   // field is a Bulma `.input` holding the two inputs.
   DateRangeInput: ['dateinput', 'picker-popover', 'input'],
   DateRangeInputBase: ['dateinput', 'picker-popover', 'input'],
+  // Its root borrows `dateinput-container` too, and registers nothing.
+  MultiDateInput: ['dateinput', 'picker-popover', 'input'],
+  MultiDateInputBase: ['dateinput', 'picker-popover', 'input'],
   TimeInput: ['timeinput', 'picker-popover'],
   TimeInputBase: ['timeinput', 'picker-popover'],
   // The time range picker's own `timerangeinput` root is found by name. Its
@@ -1867,6 +1873,25 @@ export const EXTRA_VAR_ROOTS = {
   TimeRangeInput: ['daterangeinput', 'timeinput', 'picker-popover', 'input'],
   TimeRangeInputBase: [
     'daterangeinput',
+    'timeinput',
+    'picker-popover',
+    'input',
+  ],
+  // The date and time range picker's own `datetimerangeinput` root is found
+  // by name. Its field is the range pickers', its panel DateTimeInput's, with
+  // that picker's calendar and wheels.
+  DateTimeRangeInput: [
+    'daterangeinput',
+    'datetimeinput',
+    'dateinput',
+    'timeinput',
+    'picker-popover',
+    'input',
+  ],
+  DateTimeRangeInputBase: [
+    'daterangeinput',
+    'datetimeinput',
+    'dateinput',
     'timeinput',
     'picker-popover',
     'input',

@@ -851,7 +851,24 @@ describe.each(published)('panel placement in %s', file => {
         }
       });
 
-      expect(winner?.value).toBe('inherit');
+      // Bulma's rule still colors the icon, so an app's own rule for it wins
+      // or loses as it would on any icon in the control. The trigger hands it
+      // the button's color.
+      // `extras.css` carries none of Bulma's rules, so nothing colors it there.
+      expect(winner?.value).toBe(
+        file === 'extras.scss' ? undefined : 'var(--bulma-input-icon-color)'
+      );
+      const own = Array.from(sheet.cssRules)
+        .filter(
+          (rule): rule is CSSStyleRule =>
+            rule instanceof CSSStyleRule &&
+            splitList(rule.selectorText).some(s =>
+              matches(icon!.closest<HTMLElement>(`.${prefix}${trigger}`)!, s)
+            )
+        )
+        .map(rule => rule.style.getPropertyValue('--bulma-input-icon-color'))
+        .filter(Boolean);
+      expect(own[own.length - 1]?.trim()).toBe('currentColor');
     });
   });
 });

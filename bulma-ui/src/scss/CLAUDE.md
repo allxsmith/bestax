@@ -36,6 +36,8 @@ colors, `_modal.scss` keeps a modal card's edge there). The `_index.scss` files 
 - `_resize-buttons.scss` — `extras-resize-buttons($name)`, the step buttons `stepButtons` puts
   beside a resize handle, which Splitter and AppFrame share; it reads Bulma's class prefix and
   variables too
+- `_skip-link.scss` — `extras-skip-link-hidden` and `extras-skip-link-shown($name)`, how a skip link
+  hides and shows, which SkipLink and AppFrame share; it reads Bulma's variables too
 - `_anchored-shift.scss` — `extras-anchored-shift`, `extras-anchored-left` and `extras-anchored-right`,
   the sideways shift `useAnchoredPosition` writes on a panel in place as `--bulma-anchored-shift`
   to keep it inside the viewport, and the corner edges that add it, which Popover, HoverCard,
