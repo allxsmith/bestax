@@ -69,7 +69,11 @@ const indexFile = join(dir, DEMO_INDEX_FILE);
 const index = existsSync(indexFile)
   ? readIndex(readFileSync(indexFile, 'utf8'))
   : null;
-const problems = handedProblems(pathsIn(dir), index);
+const files = pathsIn(dir).map(path => ({
+  path,
+  content: readFileSync(join(dir, path)),
+}));
+const problems = handedProblems(files, index);
 if (problems.length) refuse(problems);
 
 const work = mkdtempSync(join(tmpdir(), 'deploy-demos-'));
@@ -86,7 +90,7 @@ const deploy = (prefix, fill) => {
   const args = ['exec', 'wrangler', 'deploy', '--config', config];
   if (values['dry-run']) args.push('--dry-run');
   const { status } = spawnSync('pnpm', args, { cwd: REPO, stdio: 'inherit' });
-  if (status !== 0) refuse([`${workerName(prefix)} was not deployed`]);
+  if (status !== 0) throw new Error(`${workerName(prefix)} was not deployed`);
 };
 try {
   const prefixes = readdirSync(dir).filter(name => name !== DEMO_INDEX_FILE);
@@ -99,6 +103,9 @@ try {
     );
   }
   deploy(null, files => cpSync(indexFile, join(files, DEMO_INDEX_FILE)));
+} catch (err) {
+  console.error(`::error::deploy-demos: ${err.message}`);
+  process.exitCode = 1;
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

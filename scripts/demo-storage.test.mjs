@@ -261,18 +261,44 @@ describe('a store read as an object', () => {
 });
 
 describe('the templates in this checkout', () => {
+  /** Whether a template's file is code a page runs, index.html's included. */
+  const readable = path =>
+    /\.(?:html|[cm]?[jt]sx?)$/.test(path) &&
+    !/\/test\/|\.config\.\w+$/.test(path);
+  /** What `code` keeps where the script doesn't reach, comments aside. */
+  const shares = code =>
+    code
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+      .match(
+        /\bnew (?:Shared)?Worker\(|\bcaches\.\w+|\bdocument\.cookie\b|\bcookieStore\b|\bstorage\.getDirectory\b/g
+      ) ?? [];
+
+  it('would be caught at it, in a script of the page too', () => {
+    assert.deepEqual(
+      shares('<script>\n  // document.cookie\n  document.cookie = "a=1";'),
+      ['document.cookie']
+    );
+    for (const code of [
+      'new Worker(url)',
+      'new SharedWorker(url)',
+      'await caches.open("x")',
+      'cookieStore.get("x")',
+      'navigator.storage.getDirectory()',
+    ]) {
+      assert.equal(shares(code).length, 1, code);
+    }
+  });
+
   it('keep nothing the script leaves alone', () => {
     const found = trackedTemplates(REPO)
-      .filter(path => /\/src\/.*\.[jt]sx?$/.test(path))
-      .flatMap(path => {
-        const code = readFileSync(join(REPO, path), 'utf8')
-          .replace(/\/\*[\s\S]*?\*\//g, '')
-          .replace(/^\s*\/\/.*$/gm, '');
-        const uses = code.match(
-          /\bnew (?:Shared)?Worker\(|\bcaches\.\w+|\bdocument\.cookie\b|\bcookieStore\b|\bstorage\.getDirectory\b/g
-        );
-        return (uses ?? []).map(use => `${path}: ${use}`);
-      });
+      .filter(readable)
+      .flatMap(path =>
+        shares(readFileSync(join(REPO, path), 'utf8')).map(
+          use => `${path}: ${use}`
+        )
+      );
+    assert.ok(readable('templates/crm/index.html'));
     assert.deepEqual(
       found,
       [],

@@ -30,9 +30,11 @@ import {
   publishPlan,
   readIndex,
   topFiles,
+  waitsFor,
   workerConfig,
   workerName,
 } from './lib/demo-host.mjs';
+import { demoSlugProblem } from './lib/template-demos.mjs';
 import { templatePaths, trackedTemplates } from './lib/templates.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -333,24 +335,48 @@ describe('the index', () => {
   });
 });
 
+describe('a Worker waits', () => {
+  const ready = slug => slug !== 'app';
+  const up = slug => slug === 'fitness';
+
+  it('for each of its own demos', () => {
+    const slugs = ['agency', 'app', 'crm'];
+    assert.deepEqual(waitsFor('a', slugs, { ready, up }), ['app']);
+    assert.deepEqual(waitsFor('c', slugs, { ready, up }), []);
+  });
+
+  it('for the demo an address of its moved to', () => {
+    const moved = { gym: 'fitness', garden: 'shop', gone: null };
+    assert.deepEqual(waitsFor('g', [], { ready, up, moved }), ['shop']);
+    assert.deepEqual(waitsFor('a', [], { ready, up, moved }), []);
+  });
+});
+
 describe('what the build hands to the deploy', () => {
-  const index = emptyIndex();
+  const demo = [
+    { path: 'index.html', content: Buffer.from('<p>') },
+    { path: 'assets/a.js', content: Buffer.from('1') },
+  ];
+  const crm = { ...entry(), build: demoHash(demo) };
+  const index = indexOf({ crm, gym: entry() });
+  const file = (path, text = '') => ({ path, content: Buffer.from(text) });
   const good = [
-    'demos.json',
-    `c/${DEPLOY_MARK}`,
-    'c/crm/index.html',
-    'c/crm/assets/a.js',
-    `z/${DEPLOY_MARK}`,
+    file('demos.json'),
+    file(`c/${DEPLOY_MARK}`),
+    ...demo.map(({ path, content }) => ({ path: `c/crm/${path}`, content })),
+    file(`z/${DEPLOY_MARK}`),
   ];
 
-  it('is demos in the folders of their Workers', () => {
+  it('is every demo of each Worker, as the index has it', () => {
     assert.deepEqual(handedProblems(good, index), []);
+    assert.deepEqual(handedProblems([...good].reverse(), index), []);
   });
 
   it('is refused without an index, or with a file of any other kind', () => {
-    assert.deepEqual(handedProblems(good, null), [
-      'demos.json is not a demo index',
-    ]);
+    assert.equal(
+      handedProblems(good, null)[0],
+      'demos.json is not a demo index'
+    );
     for (const path of [
       'wrangler.json',
       'c/_headers',
@@ -363,21 +389,36 @@ describe('what the build hands to the deploy', () => {
       `-/${DEPLOY_MARK}`,
       `c/${DEPLOY_MARK}/x`,
     ]) {
-      assert.equal(handedProblems([...good, path], index).length, 1, path);
+      const problems = handedProblems([...good, file(path)], index);
+      assert.deepEqual(problems, [`"${path}" is no demo's file`]);
     }
-    assert.deepEqual(handedProblems(['c/crm/a.js'], index), [
-      'c/crm has no index.html',
+  });
+
+  it("is refused when a demo is missing, or isn't the index's", () => {
+    assert.deepEqual(handedProblems(good.slice(0, 2), index), [
+      'crm is in the index and missing from its Worker',
     ]);
+    const others = "crm's files aren't the ones the index has";
+    assert.deepEqual(handedProblems(good.slice(0, 3), index), [others]);
+    assert.deepEqual(handedProblems(good, indexOf({ gym: entry() })), [others]);
   });
 
   it('is refused when a Worker would hold too many files', () => {
-    const many = Array.from({ length: WORKER_FILES - 2 }, (_, i) =>
-      i ? `c/crm/${i}.js` : 'c/crm/index.html'
-    );
-    assert.deepEqual(handedProblems(many, index), []);
+    const many = count => {
+      const files = Array.from({ length: count }, (_, i) => file(`${i}.js`));
+      return handedProblems(
+        files.map(({ path, content }) => ({ path: `c/crm/${path}`, content })),
+        indexOf({ crm: { ...entry(), build: demoHash(files) } })
+      );
+    };
+    assert.deepEqual(many(WORKER_FILES - 2), []);
     assert.match(
-      handedProblems([...many, 'c/crm/last.js'], index).join(),
+      many(WORKER_FILES - 1).join(),
       /bestax-templates-c Worker would hold 20001 files/
     );
+  });
+
+  it('marks a Worker with a name no demo can have', () => {
+    assert.ok(demoSlugProblem(DEPLOY_MARK));
   });
 });

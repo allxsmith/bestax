@@ -84,9 +84,9 @@ export const FILE_LIST = 'demo-files.json';
 
 /**
  * An empty file in the folder of each Worker to deploy, so one whose last
- * demo is gone is deployed without it.
+ * demo is gone is deployed without it. No slug has a `_`.
  */
-export const DEPLOY_MARK = 'deploy';
+export const DEPLOY_MARK = '_deploy';
 
 /** The prefix whose Worker holds `slug`'s demo. */
 export const prefixOf = (slug, splits = SPLITS) =>
@@ -249,14 +249,19 @@ export async function copyDemo(entry, read) {
   return demoHash(all) === entry.build ? all : null;
 }
 
+const EMPTY_PAGE = '<head></head><div id="root"></div>';
+
 /**
  * What a demo is built from, as a hash: the template's own project (`files`,
- * from projectFiles in templates.mjs), what its links say, its pages, and
- * `code`, the contents of PUBLISH_CODE. A demo whose entry records the same
- * one has nothing to build.
+ * from projectFiles in templates.mjs), its links as a page has them, its
+ * pages, and `code`, the contents of PUBLISH_CODE. A demo whose entry
+ * records the same one has nothing to build.
  */
-export const hostSource = (files, { title, description, pages }, code) =>
-  filesHash(files, JSON.stringify([title, description, pages, code]));
+export const hostSource = (files, record, code) =>
+  filesHash(
+    files,
+    JSON.stringify([withDemoLinks(EMPTY_PAGE, record), pageFiles(record), code])
+  );
 
 /** An index with no demos. */
 export const emptyIndex = () => emptyDemoIndex(HOME);
@@ -276,11 +281,10 @@ export function readIndex(text) {
 
 /**
  * What a run does, given `sources`, each template's hostSource by slug, and
- * `live`, the index on the host, or null when it can't be read:
+ * `live`, the index on the host, or null when it has none yet:
  *
  *   build      the slugs whose demo is new, or all of them with `all` or
- *              without a live index, so a run that can't read the index is
- *              slower and never wrong
+ *              without a live index
  *   copy       the other slugs of the Workers those are in
  *   prefixes   the Workers to deploy
  *   lost       the slugs on the host that neither the checkout nor `moved`
@@ -323,18 +327,34 @@ export function movedProblems(slugs, moved = MOVED) {
 }
 
 /**
+ * What `prefix`'s Worker still waits for, empty when it can be deployed:
+ * `slugs` whose demo isn't `ready`, and the demo an address it had moved to,
+ * unless that one is `up`. So no redirect goes live ahead of the demo it
+ * leads to.
+ */
+export function waitsFor(prefix, slugs, { ready, up, moved = MOVED }) {
+  return [
+    ...slugs.filter(slug => prefixOf(slug) === prefix && !ready(slug)),
+    ...Object.entries(moved)
+      .filter(([from, to]) => to && prefixOf(from) === prefix && !up(to))
+      .map(([, to]) => to),
+  ];
+}
+
+/**
  * Problems with what publish-demos.mjs handed on, empty when it can be
- * deployed: `paths`, every file in the folder it wrote, and `index`, the
- * demos.json there (readIndex). A template's dependencies run where that folder is
+ * deployed: `files`, every file in the folder it wrote, `{ path, content }`
+ * for each, and `index`, the demos.json there (readIndex). A template's dependencies run where that folder is
  * written, so it is data here. Every path is a file of a demo, in the folder
  * of its prefix's Worker, which leaves the files a Worker's top may hold to
- * topFiles.
+ * topFiles. Each Worker has every demo the index puts in it, and each demo
+ * the files the index records.
  */
-export function handedProblems(paths, index) {
+export function handedProblems(files, index) {
   const problems = index ? [] : [`${DEMO_INDEX_FILE} is not a demo index`];
-  const held = {};
-  const demos = new Set();
-  for (const path of paths) {
+  const demos = new Map();
+  const workers = new Map();
+  for (const { path, content } of files) {
     if (path === DEMO_INDEX_FILE) continue;
     const [prefix, slug, ...rest] = path.split('/');
     if (
@@ -342,6 +362,7 @@ export function handedProblems(paths, index) {
       rest.length === 0 &&
       (/^[a-z0-9]$/.test(prefix) || SPLITS.includes(prefix))
     ) {
+      if (!workers.has(prefix)) workers.set(prefix, 0);
       continue;
     }
     if (
@@ -352,16 +373,22 @@ export function handedProblems(paths, index) {
       problems.push(`${JSON.stringify(path)} is no demo's file`);
       continue;
     }
-    held[prefix] = (held[prefix] ?? 0) + 1;
-    demos.add(`${prefix}/${slug}`);
+    workers.set(prefix, (workers.get(prefix) ?? 0) + 1);
+    if (!demos.has(slug)) demos.set(slug, []);
+    demos.get(slug).push({ path: rest.join('/'), content });
   }
-  const files = new Set(paths);
-  for (const demo of demos) {
-    if (!files.has(`${demo}/index.html`)) {
-      problems.push(`${demo} has no index.html`);
+  const listed = index?.templates ?? {};
+  for (const [slug, held] of demos) {
+    if (listed[slug]?.build !== demoHash(held)) {
+      problems.push(`${slug}'s files aren't the ones the index has`);
     }
   }
-  for (const [prefix, count] of Object.entries(held)) {
+  for (const slug of Object.keys(listed)) {
+    if (workers.has(prefixOf(slug)) && !demos.has(slug)) {
+      problems.push(`${slug} is in the index and missing from its Worker`);
+    }
+  }
+  for (const [prefix, count] of workers) {
     const all = count + Object.keys(topFiles(prefix)).length;
     if (all > WORKER_FILES) {
       problems.push(

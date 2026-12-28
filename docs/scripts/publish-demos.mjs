@@ -17,8 +17,9 @@
  *   --live <url>   the host to read, for a test; HOST without it.
  *
  * It holds no credential and deploys nothing, since it installs and runs the
- * templates' dependencies. A live index it can't read means it builds every
- * demo, which takes longer and is right all the same.
+ * templates' dependencies. A host with no index yet, or no DNS record, has
+ * every demo built. One that's there and can't be read stops the run, since
+ * the index is what says which addresses were published.
  *
  * A demo that doesn't build keeps its live copy. With none to keep, its
  * Worker isn't deployed, the other Workers still are, and the run fails.
@@ -50,6 +51,7 @@ import {
   prefixOf,
   publishPlan,
   readIndex,
+  waitsFor,
 } from '../../scripts/lib/demo-host.mjs';
 import { DEMO_INDEX_FILE } from '../../scripts/lib/template-demos.mjs';
 import {
@@ -132,6 +134,32 @@ async function buildDemo(record) {
   }
 }
 
+/**
+ * The index at `host`, or null when it has none: no DNS record for it, or a
+ * 404. Anything else that isn't an index stops the run.
+ */
+async function liveIndex(host) {
+  const url = `${host}${DEMO_INDEX_FILE}`;
+  let why;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (attempt > 1) await new Promise(go => setTimeout(go, attempt * 2000));
+    try {
+      const answer = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+      if (answer.status === 404) return null;
+      const index = answer.ok ? readIndex(await answer.text()) : null;
+      if (index) return index;
+      why = `answered ${answer.status} with no demo index`;
+    } catch (err) {
+      why = err.cause?.code ?? err.message;
+      if (why === 'ENOTFOUND' || why === 'ENODATA') return null;
+    }
+  }
+  throw new Failure(
+    `${url}: ${why}. The run stops rather than publish without knowing ` +
+      'which addresses are already up; run it again once the host answers.'
+  );
+}
+
 function options() {
   const { values } = parseArgs({
     options: {
@@ -164,8 +192,7 @@ async function main() {
     const files = await projectFiles(REPO, slug, { tracked, shared });
     sources[slug] = hostSource(files, record, code);
   }
-  const text = await read(`${host}${DEMO_INDEX_FILE}`);
-  const live = text && readIndex(text.toString('utf8'));
+  const live = await liveIndex(host);
   if (!live) {
     console.log(`publish-demos: no index at ${host}, so every demo is built`);
   }
@@ -227,18 +254,28 @@ async function main() {
 
   const index = emptyIndex();
   index.templates = { ...live?.templates };
-  for (const slug of Object.keys(index.templates)) {
-    if (!records.has(slug)) delete index.templates[slug];
-  }
   const deployed = [];
+  const ready = slug => demos.has(slug);
+  const everySlug = [...records.keys()];
+  const up = slug =>
+    Boolean(live?.templates[slug]) ||
+    (plan.prefixes.includes(prefixOf(slug)) &&
+      everySlug.every(s => prefixOf(s) !== prefixOf(slug) || ready(s)));
   for (const prefix of plan.prefixes) {
-    const slugs = [...records.keys()].filter(slug => prefixOf(slug) === prefix);
-    const missing = slugs.filter(slug => !demos.has(slug));
+    const slugs = everySlug.filter(slug => prefixOf(slug) === prefix);
+    const missing = waitsFor(prefix, slugs, { ready, up });
     if (missing.length) {
       console.error(
         `publish-demos: "${prefix}" isn't deployed, for want of ${missing.join(', ')}`
       );
       continue;
+    }
+    // One that's gone leaves the index with its Worker's deploy, and not
+    // before, so a run that holds the Worker back leaves it for the next.
+    for (const slug of Object.keys(index.templates)) {
+      if (!records.has(slug) && prefixOf(slug) === prefix) {
+        delete index.templates[slug];
+      }
     }
     mkdirSync(join(out, prefix));
     writeFileSync(join(out, prefix, DEPLOY_MARK), '');
