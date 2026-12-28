@@ -1,3 +1,13 @@
+## [1.21.35](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.34...bestax-mcp%401.21.35) (2026-12-28)
+
+### Bug Fixes
+
+* **bulma-ui:** keep a cleared picker empty when its owner moves focus from an effect ([d13935d](https://github.com/allxsmith/bestax/commit/d13935df8945b4c7f28a2afa3b80003b29107754))
+
+### Features
+
+* **bulma-ui:** add a clear button to the date and time pickers ([11fdecc](https://github.com/allxsmith/bestax/commit/11fdecc88c7e209a79643a3fab1c9a9b301af776)), closes [#2927](https://github.com/allxsmith/bestax/issues/2927)
+
 ## [1.21.34](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.33...bestax-mcp%401.21.34) (2026-12-28)
 
 ### Bug Fixes
