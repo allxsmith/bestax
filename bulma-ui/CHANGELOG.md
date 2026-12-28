@@ -1,3 +1,9 @@
+## [5.103.5](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-bulma%405.103.4...%40allxsmith%2Fbestax-bulma%405.103.5) (2026-12-28)
+
+### Bug Fixes
+
+* **bulma-ui:** size the date and time pickers' icons with the field ([218df31](https://github.com/allxsmith/bestax/commit/218df3134e67eee15c8232ae376d1ca8c47aaf04)), closes [#3329](https://github.com/allxsmith/bestax/issues/3329)
+
 ## [5.103.4](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.103.3...@allxsmith/bestax-bulma@5.103.4) (2026-12-28)
 
 
