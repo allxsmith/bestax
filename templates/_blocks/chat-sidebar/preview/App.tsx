@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import './index.css';
-import { createBrowserRouter, useParams } from 'react-router';
+import { createBrowserRouter, useParams, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import {
   AppFrame,
@@ -125,7 +125,7 @@ function Frame() {
       <AppFrame.Header>
         <Navbar aria-label="App">
           <Navbar.Brand>
-            <Navbar.Item href="/">
+            <Navbar.Item href={import.meta.env.BASE_URL}>
               <Icon
                 name="feather-pointed"
                 bgColor="primary"
@@ -183,10 +183,14 @@ function Frame() {
   );
 }
 
-const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: '/c/:id', Component: Frame },
   { path: '*', Component: Frame },
-]);
+];
+
+const router = createBrowserRouter(routes, {
+  basename: import.meta.env.BASE_URL,
+});
 
 // At ?prefix, the whole page under a class prefix, as an app on a prefixed
 // Bulma build has it: the classes change, and the keys must still work.

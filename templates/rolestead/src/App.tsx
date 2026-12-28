@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
 import {
@@ -41,7 +41,7 @@ function Root() {
 // that ask for an account (applying, and following what was sent), and the
 // auth kit's own. main.tsx hands this to the kit's startApp.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         { index: true, Component: Home, ...page('Home', 'Public') },
@@ -97,5 +97,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }

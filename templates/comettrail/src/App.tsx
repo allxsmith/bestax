@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
 import {
@@ -72,7 +72,7 @@ function Root() {
 // the signed-in exchange under /app. main.tsx hands this to the kit's
 // startApp.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         {
@@ -204,5 +204,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }

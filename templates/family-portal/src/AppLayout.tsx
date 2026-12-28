@@ -28,7 +28,12 @@ import { useSend } from './composites/useSend';
 function Brand() {
   return (
     <Flex alignItems="center" gap="1">
-      <img src="/favicon.svg" alt="" width={32} height={32} />
+      <img
+        src={`${import.meta.env.BASE_URL}favicon.svg`}
+        alt=""
+        width={32}
+        height={32}
+      />
       <Strong className="brand-name">Thimbleberry</Strong>
     </Flex>
   );
