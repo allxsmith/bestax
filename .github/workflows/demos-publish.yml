@@ -10,8 +10,8 @@ name: Demos publish
 # It runs beside template-previews.yml, which still deploys the demos the
 # gallery links to, at a subdomain each. Neither reads or writes anything of
 # the other's. Until templates.bestax.io has a DNS record nobody can open
-# what this publishes, and a run can't read the index there, so it builds
-# every demo rather than the ones that changed.
+# what this publishes, and there is no index to read, so a run builds every
+# demo rather than the ones that changed.
 #
 # Triggers.
 #
@@ -101,7 +101,7 @@ jobs:
     permissions:
       contents: read # checkout of a public repository
     outputs:
-      demos: ${{ steps.built.outputs.demos }}
+      demos: ${{ steps.checked.outputs.demos }}
     steps:
       # An empty ref is the event's own: a pull request's test merge.
       - name: Checkout code
@@ -127,7 +127,6 @@ jobs:
       # Installs share the runner's npm cache, so after the first template npm
       # reads metadata it fetched minutes ago rather than asking again.
       - name: Build
-        id: publish
         env:
           OUT: ${{ runner.temp }}/demos
           EVERY: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
@@ -137,30 +136,26 @@ jobs:
           if [ "$EVERY" = true ]; then args+=(--all); fi
           node docs/scripts/publish-demos.mjs "${args[@]}"
 
-      # A demo that failed holds back its own Worker alone, so what the script
-      # did write goes on after a failed build too.
-      - name: Note whether there are demos to deploy
-        id: built
+      # What `deploy` does, short of deploying, so it needs no credential, and
+      # nothing goes on that fails it. A demo that failed to build holds back
+      # its own Worker alone, so what the script did write goes on after a
+      # failed build too.
+      - name: Check the Workers
+        id: checked
         if: ${{ !cancelled() }}
         env:
           OUT: ${{ runner.temp }}/demos
+          WRANGLER_SEND_METRICS: 'false'
         run: |
           if [ -f "$OUT/demos.json" ]; then
+            node docs/scripts/deploy-demos.mjs "$OUT" --dry-run
             echo "demos=true" >> "$GITHUB_OUTPUT"
           else
             echo "demos=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # What `deploy` does, short of deploying, so it needs no credential.
-      - name: Check the Workers
-        if: ${{ !cancelled() && steps.built.outputs.demos == 'true' }}
-        env:
-          OUT: ${{ runner.temp }}/demos
-          WRANGLER_SEND_METRICS: 'false'
-        run: node docs/scripts/deploy-demos.mjs "$OUT" --dry-run
-
       - name: Upload the demos
-        if: ${{ !cancelled() && steps.built.outputs.demos == 'true' && github.event_name != 'pull_request' }}
+        if: ${{ !cancelled() && steps.checked.outputs.demos == 'true' && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: demos-${{ github.run_attempt }}
