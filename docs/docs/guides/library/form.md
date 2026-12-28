@@ -506,6 +506,31 @@ function DateRangeInputExample() {
 
 ---
 
+### MultiDateInput
+
+Several dates in one field, for picks that don't run together, such as days off or shifts. A click on a day in the popover calendar adds it and another takes it out, `maxSelected` caps the list, and each date submits with a form under one name.
+
+```tsx live
+function MultiDateInputExample() {
+  const [days, setDays] = React.useState<Date[]>([]);
+  return (
+    <div>
+      <MultiDateInput
+        label="Days off"
+        placeholder="Pick your days"
+        value={days}
+        onChange={setDays}
+      />
+      <p className="mt-2">Picked: {days.length}</p>
+    </div>
+  );
+}
+```
+
+[View full documentation.](../../api/form/datetime/multidateinput)
+
+---
+
 ### TimeRangeInput
 
 A start and end time in one field: two segmented inputs and one popover with a set of wheels for each end. The end stays at or after the start unless `allowOvernight` lets the range run over midnight, `min`, `max` and `unselectableTimes` apply to both ends, and the range submits with a form as two times.
@@ -539,9 +564,41 @@ function TimeRangeInputExample() {
 
 ---
 
+### DateTimeRangeInput
+
+A range from one date and time to another in one field: `DateRangeInput`'s calendar picks the two days, and a time button for each end opens its wheels. The end stays at or after the start, `min` and `max` bound both ends as whole date-times, and the range submits with a form as two date-times.
+
+```tsx live
+import type { DateTimeRangeValue } from '@allxsmith/bestax-bulma';
+
+function DateTimeRangeInputExample() {
+  const [range, setRange] = React.useState<DateTimeRangeValue>([null, null]);
+  const [start, end] = range;
+  const moment = (d: Date | null) =>
+    d ? d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+  return (
+    <div>
+      <DateTimeRangeInput
+        label="Booking"
+        incrementMinutes={15}
+        value={range}
+        onChange={setRange}
+      />
+      <p className="mt-2">
+        {moment(start)} to {moment(end)}
+      </p>
+    </div>
+  );
+}
+```
+
+[View full documentation.](../../api/form/datetime/datetimerangeinput)
+
+---
+
 ### Calendar
 
-Months on the page, not behind an input. A click picks a day or a range, `dayTemplate` draws what's on each day, with `getDayLabel` saying it to a screen reader, and `month` with `onMonthChange` lets an app load each month's data as it comes up. It posts nothing with a form: use `DateInput inline` for that.
+Months on the page, not behind an input. A click picks a day, several days or a range, `dayTemplate` draws what's on each day, with `getDayLabel` saying it to a screen reader, and `month` with `onMonthChange` lets an app load each month's data as it comes up. It posts nothing with a form: use `DateInput inline` for that.
 
 ```tsx live
 function CalendarExample() {

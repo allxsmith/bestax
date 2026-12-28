@@ -7,9 +7,9 @@ import { authConfig } from '../config.ts';
 // a StackBlitz preview.
 export const rpName = () => authConfig.appName;
 
-// The page's hostname, never a parent domain. A demo on a pages.dev
-// subdomain can't claim pages.dev, which is a public suffix, and the session
-// cookie stays host-only for the same reason.
+// The page's hostname, never a parent domain, whose passkeys every other
+// subdomain could ask for. The session cookie stays host-only for the same
+// reason.
 export function rpID() {
   return location.hostname;
 }

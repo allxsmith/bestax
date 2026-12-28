@@ -22,7 +22,6 @@ import {
   Icon,
   Span,
   Table,
-  Tag,
   Tbody,
   Td,
   Th,
@@ -31,6 +30,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import { PaleTag } from '../pale-tones';
 import './timetable.css';
 
 export interface TimetableColumn {
@@ -120,6 +120,15 @@ export interface TimetableProps<Item extends TimetableItem = TimetableItem> {
   /** The heading each time gets in the list. */
   listHeading?: 'h2' | 'h3' | 'h4';
 }
+
+/**
+ * The tag's own dark tint is the current column's shade, so on a dark page
+ * it takes one darker than the page, as the column's items do. A light page
+ * keeps the tag's own.
+ */
+const ON_CURRENT = {
+  '--bulma-tag-background-l': 'calc(var(--bulma-scheme-main-l) - 4%)',
+} as CSSProperties;
 
 /** Bulma's breakpoints: a tablet starts at 769px and a desktop at 1024px. */
 const LIST_QUERY = {
@@ -304,9 +313,9 @@ export function Timetable<Item extends TimetableItem = TimetableItem>({
                 >
                   <Span textWeight="semibold">{column.label}</Span>
                   {column.current && (
-                    <Tag color="primary" isLight isRounded>
+                    <PaleTag color="primary" isRounded style={ON_CURRENT}>
                       {currentLabel}
-                    </Tag>
+                    </PaleTag>
                   )}
                 </Flex>
                 {/* Grey is too pale on the current column's tint. */}

@@ -3,6 +3,10 @@
 // template's manifest.
 export interface TemplateInfo {
   title: string;
+  // Its page in the template gallery on bestax.io, which the viewer's
+  // "Built with bestax" links open; the gallery's Blocks page in a project
+  // of the viewer's own.
+  gallery: string;
   // The template's folder as StackBlitz opens it, which takes `?file=` for
   // one file; null in a project of the viewer's own, which no mirror holds.
   stackblitz: string | null;

@@ -28,6 +28,16 @@ export const templatePath = slug => `${GALLERY}/${slug}`;
 /** The page of the blocks and scenes templates are built from. */
 export const BLOCKS = `${GALLERY}/blocks`;
 
+/**
+ * The text of a page, for agents: its address with `.md` on the end, as each
+ * docs page has. The gallery writes one for each template and for the Blocks
+ * page (plugins/template-text.mjs).
+ */
+export const textPath = path => `${path}.md`;
+
+/** The text of one block, which has no page of its own. */
+export const blockTextPath = name => textPath(`${BLOCKS}/${name}`);
+
 /** A collection's page. */
 export const collectionPath = id => `${GALLERY}/collections/${id}`;
 

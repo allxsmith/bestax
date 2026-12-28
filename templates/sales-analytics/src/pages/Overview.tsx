@@ -19,6 +19,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { FunnelChart, LineChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { ActivityFeed } from '../blocks/activity-feed';
 import { ChartPanel, Sparkline } from '../blocks/chart-panel';
 import { KpiTile } from '../blocks/kpi-tile';
@@ -116,10 +117,10 @@ function TargetPanel({
       actions={
         !loading &&
         closed > 0 && (
-          <Tag color={ahead >= 0 ? 'success' : 'warning'} isLight isRounded>
+          <PaleTag color={ahead >= 0 ? 'success' : 'warning'} isRounded>
             <Icon name={ahead >= 0 ? 'arrow-trend-up' : 'arrow-trend-down'} />
             <Span>{ahead >= 0 ? 'Ahead of pace' : 'Behind pace'}</Span>
-          </Tag>
+          </PaleTag>
         )
       }
       flexGrow="1"
@@ -596,10 +597,10 @@ export function Overview() {
             title="Recent wins"
             note="Deals as they close"
             actions={
-              <Tag color="success" isLight isRounded>
+              <PaleTag color="success" isRounded>
                 <Badge dot pulse color="success" mr="2" />
                 Live
-              </Tag>
+              </PaleTag>
             }
             flush
             pb="2"

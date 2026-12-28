@@ -1,122 +1,80 @@
-// A light/dark toggle for an app built on @allxsmith/bestax-bulma that keeps
-// the visitor's choice.
+// Light and dark modes for an app built on @allxsmith/bestax-bulma, with the
+// visitor's choice kept between visits.
 //
-// Bulma reads the scheme from `data-theme` on <html>. `Theme colorMode` writes
-// that attribute before the browser paints what the app rendered, but only
-// once the app's script runs, and the page can paint before that, so on its
-// own it can show the OS scheme for a frame and then flip. The scheme for
-// that first frame comes from a script in index.html, which writes the saved
-// choice, or else the OS preference, before anything renders. Put it inside
-// <head> as a plain inline script, not `type="module"`, so it runs before the
-// body renders:
+// ColorModeToggle and ColorModeSwitch save the choice in localStorage and write
+// Bulma's `data-theme` on <html> (and `data-<prefix>theme` under a
+// ConfigProvider `classPrefix`), so the app holds no state for it and passes no
+// `colorMode` to Theme. Every control on the page, every open tab and the OS
+// setting stay in step.
 //
-//   <script>
-//     // Bulma's scheme on <html> before the first paint: the saved choice,
-//     // or else the OS preference. The app saves under the same key.
-//     (() => {
-//       let saved = null;
-//       try {
-//         saved = localStorage.getItem('theme');
-//       } catch {
-//         // Storage is blocked, so fall back to the OS preference.
-//       }
-//       const dark =
-//         saved === 'light' || saved === 'dark'
-//           ? saved === 'dark'
-//           : window.matchMedia('(prefers-color-scheme: dark)').matches;
-//       document.documentElement.setAttribute(
-//         'data-theme',
-//         dark ? 'dark' : 'light'
-//       );
-//     })();
-//   </script>
+// The page can paint before the app's script runs, in the OS scheme, so a saved
+// choice needs a script in the <head> as well. getColorModeScript returns it.
+// In a Vite app, a plugin in vite.config.ts puts it in index.html:
 //
-// This file is the app's side: it starts from the attribute the script wrote,
-// passes its state to `Theme colorMode`, which keeps the attribute in step
-// with the toggle, and saves each choice under the key the script reads.
-// Under a ConfigProvider `classPrefix`, colorMode also writes
-// `data-<prefix>theme`, which the prefixed flavors read, so the script writes
-// that attribute too.
-import { useState } from 'react';
+//   import { getColorModeScript } from '@allxsmith/bestax-bulma';
+//
+//   plugins: [
+//     react(),
+//     {
+//       name: 'color-mode-script',
+//       transformIndexHtml: () => [
+//         {
+//           tag: 'script',
+//           children: getColorModeScript(),
+//           injectTo: 'head-prepend',
+//         },
+//       ],
+//     },
+//   ],
+//
+// In a Next.js root layout, render it as
+// `<script dangerouslySetInnerHTML={{ __html: getColorModeScript() }} />` in
+// <head>, and set `suppressHydrationWarning` on <html>. Keep it a plain script,
+// never `type="module"`.
+//
+// A `storageKey` other than the default `theme` goes to every control, every
+// useColorMode call (Logo's below) and getColorModeScript, and a `classPrefix`
+// goes to getColorModeScript too.
+import type { ReactNode } from 'react';
 import {
-  Theme,
-  Box,
-  Title,
-  Notification,
-  ToggleButton,
+  ColorModeSwitch,
+  ColorModeToggle,
+  Container,
+  Footer,
+  Navbar,
+  Section,
+  useColorMode,
 } from '@allxsmith/bestax-bulma';
 
-export type ColorMode = 'light' | 'dark';
-
-/** The key the index.html script reads the saved choice from. */
-const STORAGE_KEY = 'theme';
-
-const isColorMode = (value: unknown): value is ColorMode =>
-  value === 'light' || value === 'dark';
-
-function savedColorMode(): ColorMode | null {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return isColorMode(saved) ? saved : null;
-  } catch {
-    // A browser can block storage, in a private window or an embedded
-    // preview.
-    return null;
-  }
-}
-
-/**
- * The scheme the index.html script wrote. Without the script, the same
- * choice: the saved one, or the OS preference.
- *
- * `useState` calls this during render, and a server render has no document,
- * so there it is 'light' and the browser's own render starts from the
- * attribute.
- */
-export function initialColorMode(): ColorMode {
-  if (typeof document === 'undefined') return 'light';
-  const written = document.documentElement.getAttribute('data-theme');
-  if (isColorMode(written)) return written;
+/** One button in the navbar, and light, dark and system in the footer. */
+export function SiteFrame({ children }: { children: ReactNode }) {
   return (
-    savedColorMode() ??
-    (window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light')
+    <>
+      <Navbar aria-label="Site">
+        <Navbar.Brand>
+          <Navbar.Item href="/">Tallypost</Navbar.Item>
+          <Navbar.Item as="div">
+            <ColorModeToggle />
+          </Navbar.Item>
+        </Navbar.Brand>
+      </Navbar>
+      <Section>
+        <Container>{children}</Container>
+      </Section>
+      <Footer>
+        <ColorModeSwitch size="small" isCentered />
+      </Footer>
+    </>
   );
 }
 
-/** Remember the visitor's choice for their next visit. */
-export function saveColorMode(mode: ColorMode) {
-  try {
-    localStorage.setItem(STORAGE_KEY, mode);
-  } catch {
-    // Storage is blocked, so the choice lasts until the page reloads.
-  }
-}
-
-export function DarkModeToggle() {
-  const [mode, setMode] = useState<ColorMode>(initialColorMode);
-
-  const setDark = (dark: boolean) => {
-    const next = dark ? 'dark' : 'light';
-    setMode(next);
-    saveColorMode(next);
-  };
-
+/** Something that differs by scheme reads the one on screen from the hook. */
+export function Logo() {
+  const { scheme } = useColorMode();
   return (
-    // Wrap the app once, at its root.
-    <Theme isRoot colorMode={mode}>
-      <Box>
-        <Title size="5">Color scheme</Title>
-        <Notification color="info">
-          Components below follow the current Bulma color scheme.
-        </Notification>
-        {/* One setting and its state: the label stays "Dark mode", and
-            ToggleButton says whether it is on through aria-pressed. */}
-        <ToggleButton pressed={mode === 'dark'} onPressedChange={setDark}>
-          Dark mode
-        </ToggleButton>
-      </Box>
-    </Theme>
+    <img
+      src={scheme === 'dark' ? '/logo-dark.svg' : '/logo-light.svg'}
+      alt="Tallypost"
+    />
   );
 }

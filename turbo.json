@@ -109,6 +109,9 @@
     "telemetry-worker#test:coverage": {
       "outputs": []
     },
+    "demos-worker#test:coverage": {
+      "outputs": []
+    },
     "create-bestax#build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/skills/**"],

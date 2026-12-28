@@ -373,7 +373,7 @@ const SCRIPT_PATTERNS: ReadonlyArray<readonly [string, RegExp, string]> = [
   [
     'theme',
     /data-theme|dataset\.theme|theme-(?:dark|light)|prefers-color-scheme/,
-    "switches Bulma's light and dark schemes: bestax's `Theme` writes `data-theme` on `<html>` from its `colorMode` (`light`, `dark` or `system`), so keep the choice in state, saved in `localStorage`, and pass it; `Theme` writes the attribute from an effect, after the first paint, so for a saved choice to paint first, keep a small inline script in the `<head>` of the app's index.html that reads it (or the OS's, with none saved) and writes `data-theme` before the app loads, and start the state from what that script wrote (the bestax-theming skill's `examples/dark-mode.tsx` has the script and the app's side)",
+    "switches Bulma's light and dark schemes: bestax's `ColorModeToggle` (one button) and `ColorModeSwitch` (light, dark and system) do that, writing `data-theme` on `<html>` and saving the choice in `localStorage`, and `useColorMode` is the hook for a control of your own; they start with the app, after the first paint, so put the script `getColorModeScript` returns in the `<head>` of the app's index.html, with the page's own storage key as `storageKey` in both places if it saved `light` or `dark` under one (the bestax-theming skill's `examples/dark-mode.tsx` has both sides)",
   ],
 ];
 
@@ -1028,7 +1028,10 @@ const SCHEMES = new Set(['light', 'dark']);
 const SCHEME_ON_HTML =
   "put it on the `<html>` in the app's index.html, where the first paint has it";
 const SCHEME_TOGGLE =
-  "for a scheme the visitor switches, bestax's `Theme colorMode` writes the choice only after that paint, so write a saved one before it too, as the `html-script:theme` recipe says and the bestax-theming skill's `examples/dark-mode.tsx` does";
+  "for a scheme the visitor switches, use bestax's `ColorModeToggle` or `ColorModeSwitch`, and `getColorModeScript` for a saved choice's first paint, as the `html-script:theme` recipe says and the bestax-theming skill's `examples/dark-mode.tsx` does";
+/** The switch writes `data-theme`, and Bulma reads a theme class beside it. */
+const schemeClassToggle = (scheme: string): string =>
+  `${SCHEME_TOGGLE}, with \`data-theme="${scheme}"\` in place of the class, which the switch can't change`;
 
 function documentAttributeNotes(
   where: 'html' | 'body',
@@ -1063,7 +1066,7 @@ function documentAttributeNotes(
         } else if (THEME_CLASSES.includes(token)) {
           notes.push({
             rule: htmlRuleId('html-document', token),
-            message: `the page's \`<${where}>\` has \`${token}\`, which sets Bulma's ${token.slice(6)} scheme: ${SCHEME_ON_HTML}; ${SCHEME_TOGGLE}`,
+            message: `the page's \`<${where}>\` has \`${token}\`, which sets Bulma's ${token.slice(6)} scheme: ${SCHEME_ON_HTML}; ${schemeClassToggle(token.slice(6))}`,
             line,
           });
         } else {

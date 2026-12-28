@@ -44,12 +44,12 @@ import {
   breakable,
   Callout,
   FormError,
-  FormNotice,
   IconTile,
 } from '../components/AuthLayout.tsx';
 import { AccountDialog, DialogActions } from '../components/AccountDialog.tsx';
 import { DemoInbox } from '../components/DemoInbox.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
+import { PageResult } from '../components/PageResult.tsx';
 import { StepUpDialog } from '../components/StepUpDialog.tsx';
 import { errorMessage } from '../errors.ts';
 import { makePasskey, syncPasskeys } from '../passkeys.ts';
@@ -358,8 +358,9 @@ export function SecurityCenter() {
       <PageHeading icon="shield-halved" title="Security">
         How you sign in, where you're signed in, and what happened lately.
       </PageHeading>
-      <FormError error={error || undefined} />
-      <FormNotice
+      <PageResult
+        answer={result}
+        error={error || undefined}
         notice={result && 'notice' in result ? result.notice : undefined}
       />
 

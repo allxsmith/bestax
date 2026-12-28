@@ -1,4 +1,4 @@
-import { Container, Section } from '@allxsmith/bestax-bulma';
+import { Container, CopyButton, Section } from '@allxsmith/bestax-bulma';
 import { between, series, useLiveSeries } from './blocks/live-data';
 import {
   DashBar,
@@ -139,6 +139,7 @@ function Panels() {
     read: row.user,
     write: row.system,
   }));
+  const low = times.map(time => ({ time, user: 50, system: 30 }));
   const busy = Math.round((user[POINTS - 1] + system[POINTS - 1]) * 10) / 10;
   // Each core's load in the last eight moments, from the same walk.
   const heat = CORES.flatMap((core, c) =>
@@ -152,7 +153,7 @@ function Panels() {
   );
   return (
     <DashRows>
-      <DashRow id="figures" title="Figures" count={6}>
+      <DashRow id="figures" title="Figures" count={7}>
         <DashLine id="figures-line">
           <DashPanel id="busy" title="CPU busy">
             <GaugeBody
@@ -172,6 +173,13 @@ function Panels() {
           </DashPanel>
           <DashPanel id="disk" title="Root disk" status="firing" tone="danger">
             <StatBody value="91.2" unit="%" note="38 GB free" />
+          </DashPanel>
+          <DashPanel id="sent" title="Sent in all">
+            <StatBody
+              value="21,204,881"
+              unit="packets"
+              note="since it started"
+            />
           </DashPanel>
           <DashPanel id="mounts" title="Space by mount">
             <BarGauge
@@ -210,7 +218,7 @@ function Panels() {
           </DashPanel>
         </DashLine>
       </DashRow>
-      <DashRow id="charts" title="Charts" count={3}>
+      <DashRow id="charts" title="Charts" count={4}>
         <DashLine id="charts-line" sizes={[60, 40]}>
           <DashPanel
             id="cpu"
@@ -256,12 +264,26 @@ function Panels() {
               height={160}
             />
           </DashPanel>
+          {/* The line is low on the stack, and not on either series alone. */}
+          <DashPanel id="low" title="CPU in all" hasLegend>
+            <TimeSeries
+              label="CPU in all"
+              data={low}
+              series={LINES.map(line => ({ ...line, stackId: 'low' }))}
+              unit="%"
+              threshold={{ value: 9, label: 'Idle under 9%' }}
+              height={160}
+            />
+          </DashPanel>
         </DashLine>
       </DashRow>
       <DashRow id="lists" title="Lists" count={2}>
         <DashLine id="lists-line" sizes={[60, 40]}>
           <DashPanel id="log" title="System log" flush>
-            <LogList lines={LOGS} />
+            <LogList
+              lines={LOGS}
+              actions={line => <CopyButton size="small" value={line.message} />}
+            />
           </DashPanel>
           <DashPanel id="alerts" title="Alerts on web-03" flush>
             <AlertList alerts={ALERTS} />

@@ -10,10 +10,10 @@ import {
   DateInput,
   Input,
   Modal,
-  Notification,
   Select,
   StatusRegion,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from '../blocks/pale-tones';
 import { errorMessage } from '../blocks/auth-kit';
 import { OPEN_STAGES, REPS, TODAY, addDays } from '../data/seed';
 import { salesApi, type Stage } from '../api';
@@ -178,9 +178,9 @@ export function AddDeal({
       <form id="add-deal" key={opening} onSubmit={submit}>
         <StatusRegion items={said} describe={sayText} />
         {error && (
-          <Notification color="danger" isLight role="alert">
+          <PaleNotice color="danger" role="alert">
             {error}
-          </Notification>
+          </PaleNotice>
         )}
         <Input
           label="Company"

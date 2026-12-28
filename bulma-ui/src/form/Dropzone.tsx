@@ -35,7 +35,7 @@ import {
 import { Field } from './Field';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { joinIds, useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, joinIds, useFieldMessage } from './useFieldMessage';
 
 /** Why a Dropzone refused a file. */
 export type DropzoneRejectionCode =
@@ -161,6 +161,9 @@ export interface DropzoneProps
   /**
    * Help or validation message under the Dropzone. It describes the input
    * through `aria-describedby`, after the hint and any refusals.
+   * With `color="danger"`, or `messageColor="danger"` and no `color`, it's an
+   * error, so the input is also marked `aria-invalid`. Pass
+   * `aria-invalid={false}` for a red field that isn't invalid.
    */
   message?: React.ReactNode;
   /** Additional CSS classes for the root. */
@@ -693,6 +696,12 @@ export const Dropzone = forwardRef<HTMLInputElement, DropzoneProps>(
               multiple={multiple}
               disabled={disabled}
               aria-describedby={describedBy}
+              aria-invalid={fieldInvalid(
+                message,
+                color,
+                messageColor,
+                rest['aria-invalid']
+              )}
               onChange={handleChange}
               onClick={handleClick}
               onDragEnter={handleDragOver}

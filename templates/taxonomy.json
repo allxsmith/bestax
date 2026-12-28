@@ -290,7 +290,8 @@
         {
           "id": "inbox",
           "label": "Inbox",
-          "description": "A list of messages beside the one that is open."
+          "description": "A list of messages beside the one that is open.",
+          "intro": "A list of messages beside the one that's open: email, support requests, a team's shared address. A Splitter holds the two on a wide window, and a phone shows one at a time. What makes or breaks it is the small things: the list stays where it was, a draft is never lost, and every action can be undone."
         },
         {
           "id": "ai-chat",
@@ -568,7 +569,8 @@
         {
           "id": "spa-beauty",
           "label": "Spa and beauty",
-          "description": "Spas, salons and barbers."
+          "description": "Spas, salons and barbers.",
+          "intro": "Spas, salons and barbers: the services with what each costs and how long it takes, the people who do them and the days they work, the hours, and a way to book a time and to move or cancel it later, built from TimeGrid, Steps, SegmentedControl, DescriptionList and a Modal to confirm a change."
         }
       ]
     },
@@ -621,7 +623,8 @@
         {
           "id": "rentals",
           "label": "Rentals",
-          "description": "Holiday homes, cars and gear to rent for a trip."
+          "description": "Holiday homes, cars and gear to rent for a trip.",
+          "intro": "Homes, cars and gear to rent for a trip, and the desks that run them. Most of the work is dates and questions: what's free, what it costs and what happens if the weather turns. Pages lead with a Card for each thing to rent, and a team's screens keep the list of who has asked beside the answer."
         },
         {
           "id": "airlines",
@@ -722,7 +725,8 @@
         {
           "id": "online-course",
           "label": "Online course",
-          "description": "Courses taught on the web."
+          "description": "Courses taught on the web.",
+          "intro": "A course is two sites in one: the pages that sell it, and the place a student comes back to. The first needs a syllabus open to read, a free lesson and one price a plan. The second needs the next lesson within a tap, a record of what's done, notes that keep their place, practice that says what went wrong, and an EventCalendar for the classes that happen live."
         },
         {
           "id": "tutoring",

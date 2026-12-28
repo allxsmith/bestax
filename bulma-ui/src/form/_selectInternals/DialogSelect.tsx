@@ -22,6 +22,7 @@ import {
 import { useAutoLabelId } from '../useAutoLabelId';
 import {
   joinIds,
+  fieldInvalid,
   splitControlState,
   useFieldMessage,
 } from '../useFieldMessage';
@@ -281,6 +282,15 @@ export function DialogSelect({
     messageColor,
     joinIds(ariaDescribedBy, describedBy)
   );
+  const fieldState = {
+    ...controlState,
+    'aria-invalid': fieldInvalid(
+      message,
+      color,
+      messageColor,
+      controlState['aria-invalid']
+    ),
+  };
   const isOpen = open && !disabled;
 
   // A reset of the field's form puts the value back, as it does a native
@@ -335,7 +345,7 @@ export function DialogSelect({
         // A disabled field takes no clicks.
         onClick={() => onOpenChange(!isOpen)}
         onKeyDown={handleKeyDown}
-        {...controlState}
+        {...fieldState}
       />
       {showClear && (
         <Delete
@@ -376,7 +386,7 @@ export function DialogSelect({
                 'aria-haspopup': 'dialog' as const,
                 'aria-expanded': false,
                 'aria-describedby': fieldDescription,
-                ...controlState,
+                ...fieldState,
               }
             : { 'aria-hidden': true })}
           tabIndex={-1}

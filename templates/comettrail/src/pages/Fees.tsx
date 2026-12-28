@@ -29,6 +29,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
+import { CARDS } from '../data/cards';
 import { CallToAction } from '../blocks/call-to-action';
 import { ChartPanel } from '../blocks/chart-panel';
 import { Faq } from '../blocks/faq';
@@ -40,6 +41,8 @@ import { Band, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { SectionBox } from '../blocks/section-box';
 import { COINS, FEE, coinOf } from '../data/coins';
 import { FEE_TEXT, buying, selling } from '../data/costs';
+import { SEND_FEE_TEXT } from '../data/moves';
+import { lastMonths } from '../data/days';
 
 const LISTS = [
   {
@@ -53,12 +56,25 @@ const LISTS = [
     ],
   },
   {
+    icon: 'wallet',
+    title: 'In and out',
+    fees: [
+      ['Depositing', 'Free'],
+      ['Withdrawing demo dollars', 'Free'],
+      ['Sending coins out', SEND_FEE_TEXT],
+      ['Keeping coins here', 'Free'],
+    ],
+  },
+  {
     icon: 'credit-card',
     title: 'Account and card',
     fees: [
       ['Having an account', 'Free'],
-      ['Having the card', 'Free'],
-      ['Freezing it, and thawing it', 'Free'],
+      ...CARDS.map(({ name, monthly }) => [
+        `Having the ${name.replace(/ card$/, '')} card`,
+        monthly ? `$${monthly}\u00a0a\u00a0month` : 'Free',
+      ]),
+      ['Freezing or replacing it', 'Free'],
       ['Changing your cashback coin', 'Free'],
     ],
   },
@@ -102,7 +118,7 @@ export function Fees() {
           <Flex gap="6" flexWrap="wrap">
             <Figure label="Trade" value={FEE_TEXT} size="4" />
             <Figure label="Cancel" value="$0" size="4" />
-            <Figure label="Monthly" value="$0" size="4" />
+            <Figure label="Account" value="$0" size="4" />
           </Flex>
         }
         art={<Cost />}
@@ -296,9 +312,9 @@ function Cost() {
 const TRADED = [
   620, 880, 1310, 940, 1120, 470, 1850, 1240, 790, 1530, 1480, 2080,
 ];
-const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
 function Year() {
+  const months = lastMonths();
   const traded = TRADED.reduce((sum, month) => sum + month, 0);
   return (
     <Columns isDesktop isVCentered gap="6">
@@ -311,10 +327,10 @@ function Year() {
         />
         <Grid isFixed fixedCols={2} gap={4}>
           <Cell>
-            <Figure label="Traded" value={dollars(traded)} size="3" />
+            <Figure label="Traded" value={dollars(traded)} size="4" />
           </Cell>
           <Cell>
-            <Figure label="Fees" value={money(traded * FEE)} size="3" />
+            <Figure label="Fees" value={money(traded * FEE)} size="4" />
           </Cell>
         </Grid>
       </Column>
@@ -328,7 +344,7 @@ function Year() {
           <BarChart
             label="Fees paid in each month of a demo year"
             data={TRADED.map((trades, at) => ({
-              month: MONTHS[at],
+              month: months[at].name,
               fee: Math.round(trades * FEE * 100) / 100,
             }))}
             dataKey="month"
