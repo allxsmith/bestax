@@ -3,8 +3,8 @@
  * docs/scripts/part-browser-test.mjs (`browser-test block:scripted-team`): a
  * visitor's post is answered in the way of its channel, the pause stops the
  * page and a status region says so, two real windows keep in step, and the
- * page works with storage blocked, under reduced motion and at a phone's
- * width. scripts/scripted-team.test.mjs holds the rest with a clock moved by
+ * page works with storage blocked, under reduced motion, at a phone's width
+ * and from a folder of a host, beside another copy of itself. scripts/scripted-team.test.mjs holds the rest with a clock moved by
  * hand, and here the browser's own is moved the same way.
  *
  * The runner hands in Playwright and the build, so this file imports
@@ -13,11 +13,22 @@
 
 /* global window, document */
 
-export const SCENARIOS = ['answers', 'pause', 'windows', 'blocked', 'still'];
+export const SCENARIOS = [
+  'answers',
+  'pause',
+  'windows',
+  'folder',
+  'blocked',
+  'still',
+];
+
+/** The scenarios with more than one page, which share only the browser's own clock. */
+const IN_REAL_TIME = ['windows', 'folder'];
 
 export async function run({
   playwright,
   url,
+  serveInFolders,
   scenarios = SCENARIOS,
   log = console.log,
 }) {
@@ -37,8 +48,9 @@ export async function run({
     const context = await browser.newContext(options);
     try {
       // Each page gets a held clock of its own, and two windows share the
-      // browser's, so that scenario runs in real time.
-      if (name !== 'windows') await context.clock.install({ time: 0 });
+      // browser's, so those scenarios run in real time.
+      if (!IN_REAL_TIME.includes(name))
+        await context.clock.install({ time: 0 });
       await steps({ context, record });
     } catch (error) {
       record('a step threw', false, String(error?.message ?? error));
@@ -190,6 +202,61 @@ export async function run({
     await back.getByText('Paused at').waitFor({ timeout: 3000 });
     await casey.getByText('3 reading').waitFor({ timeout: 3000 });
     record('a window that comes back with Back rejoins, paused as it is', true);
+  });
+
+  await scenario('folder', {}, async ({ context, record }) => {
+    const { url: host, close } = await serveInFolders(['one', 'two'], {
+      shared: true,
+    });
+    try {
+      const other = await context.newPage();
+      await other.goto(`${host}two/#casey`);
+      await other.getByRole('log').first().waitFor();
+      const page = await context.newPage();
+      await page.goto(`${host}one/`);
+      const [guest] = await Promise.all([
+        context.waitForEvent('page'),
+        page.getByRole('link', { name: 'Open the guest in a new' }).click(),
+      ]);
+      await guest.getByRole('log').first().waitFor();
+      record(
+        "the guest opens in the demo's own folder",
+        guest.url() === `${host}one/#guest`,
+        guest.url()
+      );
+      await guest.getByRole('textbox').fill('Is this the same shop?');
+      await guest.getByRole('textbox').press('Enter');
+      await page
+        .getByText('Is this the same shop?')
+        .first()
+        .waitFor({ timeout: 3000 });
+      await guest.getByRole('button', { name: 'Pause the team' }).click();
+      const play = page.getByRole('button', { name: 'Play the team' });
+      await play.first().waitFor({ timeout: 3000 });
+      record('two windows of one demo keep in step', true);
+      // Long enough for a note to have come, had there been one.
+      await other.waitForTimeout(1000);
+      record(
+        'and another demo on the host hears none of it',
+        (await other
+          .getByRole('button', { name: 'Pause the team' })
+          .count()) === 1 &&
+          (await other.getByText('Is this the same shop?').count()) === 0
+      );
+      await other.reload();
+      await other.getByRole('log').first().waitFor();
+      record(
+        'nor does it take the saved pause for its own',
+        (await other
+          .getByRole('button', { name: 'Pause the team' })
+          .count()) === 1
+      );
+      await page.reload();
+      await play.first().waitFor({ timeout: 3000 });
+      record('which the demo it was made in keeps', true);
+    } finally {
+      await close();
+    }
   });
 
   await scenario('blocked', {}, async ({ context, record }) => {
