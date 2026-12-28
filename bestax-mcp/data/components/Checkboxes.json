@@ -35,7 +35,11 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction Topics() {\n  const schema = z.object({\n    topics: z.array(z.string()).min(1, 'Pick at least one topic'),\n  });\n  const form = useForm({ schema, defaultValues: { topics: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Topics\" onSubmit={() => {}}>\n      <FormCheckboxes name=\"topics\" label=\"Topics\">\n        <Checkbox value=\"releases\">Releases</Checkbox>\n        <Checkbox value=\"guides\">Guides</Checkbox>\n      </FormCheckboxes>\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Topics() {\n  const schema = z.object({\n    topics: z.array(z.string()).min(1, 'Pick at least one topic'),\n  });\n  const form = useForm({ schema, defaultValues: { topics: [] } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Topics\"\n      onSubmit={values => setSaved(values.topics.join(', '))}\n    >\n      <Checkboxes\n        bind={form.field('topics')}\n        label=\"Topics\"\n        message=\"You can change these\"\n      >\n        <Checkbox value=\"releases\">Releases</Checkbox>\n        <Checkbox value=\"guides\">Guides</Checkbox>\n        <Checkbox value=\"events\">Events</Checkbox>\n      </Checkboxes>\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Following ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Cards",
+      "code": "import { z } from 'zod';\n\nfunction Extras() {\n  const schema = z.object({\n    extras: z.array(z.string()).max(1, 'This plan includes one add-on'),\n  });\n  const form = useForm({ schema, defaultValues: { extras: ['backups'] } });\n\n  return (\n    <Form form={form} aria-label=\"Extras\" onSubmit={() => {}}>\n      <Checkboxes bind={form.field('extras')} label=\"Add-ons\">\n        <CheckboxCard\n          value=\"backups\"\n          title=\"Daily backups\"\n          description=\"Kept for 30 days.\"\n        />\n        <CheckboxCard\n          value=\"domain\"\n          title=\"Custom domain\"\n          description=\"Bring your own.\"\n        />\n      </Checkboxes>\n      <FormSubmit>Order</FormSubmit>\n    </Form>\n  );\n}"
     },
     {
       "title": "Compound (dot-notation) usage",
@@ -168,7 +172,7 @@
           "name": "bind",
           "type": "FieldBinding<string[] | null | undefined>",
           "default": null,
-          "description": "Ties the group to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds an array of the checked boxes' values, in the order they were checked, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`.",
+          "description": "Ties the group to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds an array of the checked boxes' values, in the order they were checked, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -236,7 +240,7 @@
         {
           "name": "FieldBinding",
           "kind": "interface",
-          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
           "fields": [
             {
               "name": "connect",
@@ -417,7 +421,7 @@
           "name": "bind",
           "type": "FieldBinding<boolean | null | undefined>",
           "default": null,
-          "description": "Ties the box to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. For several boxes that fill one array, bind their `Checkboxes`.",
+          "description": "Ties the box to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. For several boxes that fill one array, bind their `Checkboxes`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -440,7 +444,7 @@
         {
           "name": "FieldBinding",
           "kind": "interface",
-          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
           "fields": [
             {
               "name": "connect",

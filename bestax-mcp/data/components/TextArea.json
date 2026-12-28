@@ -63,7 +63,15 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction Feedback() {\n  const schema = z.object({\n    feedback: z.string().min(10, 'Tell us a little more'),\n  });\n  const form = useForm({ schema, defaultValues: { feedback: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Feedback\" onSubmit={() => {}}>\n      <FormTextArea name=\"feedback\" label=\"Feedback\" rows={3} />\n      <FormSubmit>Send</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Feedback() {\n  const schema = z.object({\n    feedback: z\n      .string()\n      .min(10, 'Tell us a little more')\n      .max(280, 'Keep it under 280 characters'),\n  });\n  const form = useForm({ schema, defaultValues: { feedback: '' } });\n  const [sent, setSent] = useState(false);\n\n  return (\n    <Form form={form} aria-label=\"Feedback\" onSubmit={() => setSent(true)}>\n      <TextArea\n        bind={form.field('feedback')}\n        label=\"Feedback\"\n        message=\"Up to 280 characters\"\n        rows={4}\n      />\n      <FormSubmit>Send</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {sent && 'Thanks, we got it.'}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › A Count as Help Text",
+      "code": "import { z } from 'zod';\n\nfunction Bio() {\n  const schema = z.object({\n    bio: z.string().max(80, 'Keep it to 80 characters'),\n  });\n  const form = useForm({\n    schema,\n    defaultValues: { bio: '' },\n    mode: 'onChange',\n  });\n  const length = form.watch('bio').length;\n\n  return (\n    <Form form={form} aria-label=\"Profile\" onSubmit={() => {}}>\n      <TextArea\n        bind={form.field('bio')}\n        label=\"Bio\"\n        message={`${length} of 80`}\n        hasAutoSize\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Trimming and Empty Text",
+      "code": "const schema = z.object({\n  // Trimmed, and `undefined` when nothing is left.\n  note: z\n    .string()\n    .trim()\n    .transform(text => text || undefined),\n});"
     }
   ],
   "accessibility": "- Always provide a label. TextArea's `label` prop is automatically associated with the `<textarea>` (`htmlFor` plus a generated `id`, or your own `id` if you pass one).\n- When composing with `Field` instead, the `Field`'s own `label` associates with the textarea automatically when the textarea sits directly in that labeled `Field` and has no `id` of its own. A nested unlabeled `Field` (as in horizontal multi-field layouts) starts its own scope. With an `id` of your own, or across a nested `Field`, the label names the textarea only when you pass that `id` as `labelProps={{ htmlFor }}`.\n- Use the `rows` prop to set an appropriate height for your content.\n- A `hasAutoSize` textarea is still the one `<textarea>`, so its label and description stay as they are, and past `maxRows` it scrolls as any textarea does. It has no resize handle, so keep `maxRows` modest: a tall field can outgrow the screen when the page is zoomed in.\n- **Help text:** the `message` describes the textarea through `aria-describedby`, after any ids you pass there, so a screen reader reads it when the textarea takes focus.\n- **Errors:** with a `message`, `color=\"danger\"` marks the textarea `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. A red `color` alone says nothing to a screen reader, so put the error in the `message`.\n- A `readOnly` textarea shows Bulma's focus ring, in its own focus color, while it's focused or has `isFocused`, as one you can type in does.\n- In forced colors (Windows' contrast themes), a focused `readOnly` textarea draws an outline in Bulma's focus style and width, painted in a system color. With `readOnly`, `isFocused` draws it too.",
@@ -174,7 +182,7 @@
           "name": "bind",
           "type": "FieldBinding<string | null | undefined>",
           "default": null,
-          "description": "Ties the text area to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the text, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
+          "description": "Ties the text area to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the text, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -331,7 +339,7 @@
         {
           "name": "FieldBinding",
           "kind": "interface",
-          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
           "fields": [
             {
               "name": "connect",

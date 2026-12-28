@@ -35,7 +35,11 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction Shipping() {\n  const schema = z.object({\n    speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),\n  });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Shipping\" onSubmit={() => {}}>\n      <FormRadios name=\"speed\" label=\"Shipping\">\n        <Radio value=\"standard\">Standard</Radio>\n        <Radio value=\"express\">Express</Radio>\n      </FormRadios>\n      <FormSubmit>Continue</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Shipping() {\n  const schema = z.object({\n    speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),\n  });\n  const form = useForm({ schema, defaultValues: { speed: undefined } });\n  const [picked, setPicked] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Shipping\"\n      onSubmit={values => setPicked(values.speed)}\n    >\n      <Radios bind={form.field('speed')} label=\"Shipping\">\n        <Radio value=\"standard\">Standard</Radio>\n        <Radio value=\"express\">Express</Radio>\n      </Radios>\n      <FormSubmit>Continue</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {picked && `Shipping it ${picked}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Cards",
+      "code": "import { z } from 'zod';\n\nfunction Plans() {\n  const schema = z.object({\n    plan: z.enum(['free', 'team'], 'Pick a plan'),\n  });\n  const form = useForm({ schema, defaultValues: { plan: 'free' } });\n\n  return (\n    <Form form={form} aria-label=\"Plans\" onSubmit={() => {}}>\n      <Radios bind={form.field('plan')} label=\"Plan\">\n        <RadioCard value=\"free\" title=\"Free\" description=\"One project.\" />\n        <RadioCard value=\"team\" title=\"Team\" description=\"Shared projects.\" />\n      </Radios>\n      <FormSubmit>Continue</FormSubmit>\n    </Form>\n  );\n}"
     },
     {
       "title": "Compound (dot-notation) usage",
@@ -168,7 +172,7 @@
           "name": "bind",
           "type": "FieldBinding<string | null | undefined>",
           "default": null,
-          "description": "Ties the group to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the picked radio's `value`, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`. One radio holds no field, so bind the group.",
+          "description": "Ties the group to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the picked radio's `value`, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`. One radio holds no field, so bind the group.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -236,7 +240,7 @@
         {
           "name": "FieldBinding",
           "kind": "interface",
-          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
           "fields": [
             {
               "name": "connect",

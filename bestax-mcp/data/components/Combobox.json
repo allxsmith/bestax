@@ -59,7 +59,11 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction Address() {\n  const schema = z.object({ country: z.string('Pick a country') });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Address\" onSubmit={() => {}}>\n      <FormCombobox\n        name=\"country\"\n        label=\"Country\"\n        data={['Canada', 'France', 'Japan']}\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Address() {\n  const schema = z.object({\n    country: z\n      .string()\n      .nullable()\n      .refine(country => country !== null, 'Pick a country'),\n  });\n  const form = useForm({ schema, defaultValues: { country: null } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Address\"\n      onSubmit={values => setSaved(values.country)}\n    >\n      <Combobox\n        bind={form.field('country')}\n        label=\"Country\"\n        data={[\n          { value: 'ca', label: 'Canada' },\n          { value: 'fr', label: 'France' },\n          { value: 'jp', label: 'Japan' },\n        ]}\n        placeholder=\"Type to search\"\n        empty=\"No countries match\"\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Saved ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Several Values",
+      "code": "import { z } from 'zod';\n\nfunction Reviewers() {\n  const schema = z.object({\n    reviewers: z.array(z.string()).min(2, 'Pick two reviewers'),\n  });\n  const form = useForm({ schema, defaultValues: { reviewers: ['Ada'] } });\n\n  return (\n    <Form form={form} aria-label=\"Reviewers\" onSubmit={() => {}}>\n      <Combobox\n        bind={form.field('reviewers')}\n        label=\"Reviewers\"\n        data={['Ada', 'Grace', 'Linus', 'Margaret']}\n        multiple\n      />\n      <FormSubmit>Request review</FormSubmit>\n    </Form>\n  );\n}"
     },
     {
       "title": "Compound (dot-notation) usage",
@@ -140,7 +144,7 @@
           "name": "bind",
           "type": "FieldBinding<string | null | undefined> | FieldBinding<string[] | null | undefined>",
           "default": null,
-          "description": "Ties the pick to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the picked item's `value`, or `null` with nothing picked, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`. Text that was typed and not picked never reaches the form. It's for a Combobox given `data`: one built from parts keeps no value.",
+          "description": "Ties the pick to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the picked item's `value`, or `null` with nothing picked, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`. Text that was typed and not picked never reaches the form. It's for a Combobox given `data`: one built from parts keeps no value.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -477,7 +481,7 @@
         {
           "name": "FieldBinding",
           "kind": "interface",
-          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
           "fields": [
             {
               "name": "connect",
