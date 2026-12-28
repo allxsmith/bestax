@@ -6,6 +6,7 @@ import {
   useNavigation,
   useNavigationType,
   useSearchParams,
+  useHref,
 } from 'react-router';
 import type { DataTableColumn, DataTableSort } from '@allxsmith/bestax-bulma';
 
@@ -18,6 +19,8 @@ import type { DataTableColumn, DataTableSort } from '@allxsmith/bestax-bulma';
 export function useAddress<Name extends string>(...names: Name[]) {
   type Held = Record<Name, string>;
   const { key, state, pathname } = useLocation();
+  // Where a navigation goes is the whole address, its folder included.
+  const here = useHref(pathname);
   const { location: next } = useNavigation();
   const type = useNavigationType();
   const [params, setParams] = useSearchParams();
@@ -39,7 +42,7 @@ export function useAddress<Name extends string>(...names: Name[]) {
   // typed before it has opened adds to it.
   const [going, setGoing] = useState<string>();
   if (
-    next?.pathname === pathname &&
+    next?.pathname === here &&
     next.key !== going &&
     (next.state as { own?: boolean } | null)?.own !== true
   ) {

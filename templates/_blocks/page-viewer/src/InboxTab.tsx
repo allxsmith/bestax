@@ -16,6 +16,7 @@ import {
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { demoApi, type DemoMessage } from './demo.ts';
+import { browserPath } from './folder.ts';
 import { ResetBox } from './ResetBox.tsx';
 
 // How long ago, in words, as an inbox says it.
@@ -92,7 +93,7 @@ function Message({
         <Group gap="2" mt="3">
           <Button
             as="a"
-            href={message.link}
+            href={browserPath(message.link)}
             color="primary"
             size="small"
             onClick={event => {
@@ -105,7 +106,9 @@ function Message({
             <span>Open the link</span>
           </Button>
           <CopyButton
-            value={new URL(message.link, window.location.href).href}
+            value={
+              new URL(browserPath(message.link), window.location.href).href
+            }
             showLabel={false}
             size="small"
             labels={{ copy: 'Copy the link' }}
