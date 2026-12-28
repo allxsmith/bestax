@@ -13,25 +13,20 @@ import {
   Grid,
   Icon,
   IconText,
+  Input,
   Paragraph,
   RadioCard,
   Section,
   SegmentedControl,
+  Select,
   Stack,
   Strong,
   Tag,
+  Taginput,
+  TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormField,
-  FormInput,
-  FormSelect,
-  FormSubmit,
-  FormTaginput,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { api } from '../api';
 import { DayField, dayFromNow, dayProblem } from '../composites/DayField';
@@ -241,25 +236,33 @@ export function Post() {
                   <Stack gap="3">
                     <section>
                       <Numbered n={1}>The job</Numbered>
-                      <FormInput id="title" label="Job title" name="title" />
+                      <Input
+                        id="title"
+                        label="Job title"
+                        bind={form.field('title')}
+                      />
                       <Grid minCol={10} columnGap="3" mb="3">
                         <Cell>
-                          <FormSelect
+                          <Select
                             label="Category"
                             isFullwidth
-                            name="category"
+                            bind={form.field('category')}
                           >
                             {CATEGORIES.map(([, name]) => (
                               <option key={name}>{name}</option>
                             ))}
-                          </FormSelect>
+                          </Select>
                         </Cell>
                         <Cell>
-                          <FormSelect label="Level" isFullwidth name="level">
+                          <Select
+                            label="Level"
+                            isFullwidth
+                            bind={form.field('level')}
+                          >
                             {LEVELS.map(level => (
                               <option key={level}>{level}</option>
                             ))}
-                          </FormSelect>
+                          </Select>
                         </Cell>
                       </Grid>
                       <Strong display="block" mb="2" id="hours-label">
@@ -320,10 +323,10 @@ export function Post() {
                           </SegmentedControl>
                         )}
                       />
-                      <FormInput
+                      <Input
                         label="Address"
                         iconLeftName="location-dot"
-                        name="address"
+                        bind={form.field('address')}
                         message="Shown on the job's page."
                       />
                     </section>
@@ -331,31 +334,35 @@ export function Post() {
                       <Numbered n={3}>Pay</Numbered>
                       <Grid minCol={5} columnGap="3" mb="3">
                         <Cell>
-                          <FormInput
+                          <Input
                             id="from"
                             label="From"
                             inputMode="numeric"
                             iconLeftName="dollar-sign"
-                            name="from"
-                            control={form.control}
                             // The highest pay is held to this one.
-                            rules={{ deps: ['to'] }}
+                            bind={form.field('from', {
+                              rules: { deps: ['to'] },
+                            })}
                           />
                         </Cell>
                         <Cell>
-                          <FormInput
+                          <Input
                             id="to"
                             label="To"
                             inputMode="numeric"
                             iconLeftName="dollar-sign"
-                            name="to"
+                            bind={form.field('to')}
                           />
                         </Cell>
                         <Cell>
-                          <FormSelect label="Per" isFullwidth name="per">
+                          <Select
+                            label="Per"
+                            isFullwidth
+                            bind={form.field('per')}
+                          >
                             <option>Year</option>
                             <option>Hour</option>
-                          </FormSelect>
+                          </Select>
                         </Cell>
                       </Grid>
                       <Box
@@ -377,15 +384,15 @@ export function Post() {
                     </section>
                     <section>
                       <Numbered n={4}>About the job</Numbered>
-                      <FormTextArea
+                      <TextArea
                         id="description"
                         label="Description"
                         rows={5}
-                        name="description"
+                        bind={form.field('description')}
                         message="What the work is, who it is with, and what someone needs to bring."
                       />
-                      <FormTaginput
-                        name="skills"
+                      <Taginput
+                        bind={form.field('skills')}
                         label="Skills"
                         placeholder="Add a skill"
                         tagColor="primary"
@@ -429,12 +436,12 @@ export function Post() {
                       />
                       <Grid minCol={10} columnGap="3" mb="3">
                         <Cell>
-                          <FormInput
+                          <Input
                             id="email"
                             type="email"
                             label="Applications go to"
                             iconLeftName="envelope"
-                            name="email"
+                            bind={form.field('email')}
                           />
                         </Cell>
                         <Cell>

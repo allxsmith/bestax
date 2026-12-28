@@ -11,29 +11,24 @@ import {
   Columns,
   Container,
   Divider,
+  Dropzone,
   Flex,
   Grid,
   Icon,
+  Input,
   Paragraph,
   Radio,
+  Radios,
   Section,
+  Select,
   Span,
   Stack,
   Steps,
   Strong,
+  TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormDropzone,
-  FormField,
-  FormInput,
-  FormRadios,
-  FormSelect,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { useSession } from '../blocks/auth-kit';
 import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { api } from '../api';
@@ -265,62 +260,62 @@ export function Apply() {
                   <>
                     <Grid minCol={10} columnGap="3" mb="3">
                       <Cell>
-                        <FormInput
+                        <Input
                           id="first"
                           label="First name"
                           autoComplete="given-name"
-                          name="first"
+                          bind={form.field('first')}
                         />
                       </Cell>
                       <Cell>
-                        <FormInput
+                        <Input
                           id="last"
                           label="Last name"
                           autoComplete="family-name"
-                          name="last"
+                          bind={form.field('last')}
                         />
                       </Cell>
                     </Grid>
-                    <FormInput
+                    <Input
                       id="email"
                       type="email"
                       label="Email"
                       autoComplete="email"
                       iconLeftName="envelope"
-                      name="email"
+                      bind={form.field('email')}
                     />
-                    <FormInput
+                    <Input
                       id="phone"
                       type="tel"
                       label="Phone"
                       autoComplete="tel"
                       iconLeftName="phone"
                       placeholder="(555) 014-0000"
-                      name="phone"
+                      bind={form.field('phone')}
                     />
-                    <FormSelect
+                    <Select
                       label="Where do you live?"
                       iconLeftName="location-dot"
-                      name="town"
+                      bind={form.field('town')}
                     >
                       <option>Sablewater</option>
                       <option>Brackenport</option>
                       <option>Fennick Hollow</option>
                       <option>Somewhere else</option>
-                    </FormSelect>
-                    <FormRadios
+                    </Select>
+                    <Radios
                       as="fieldset"
                       label="Can you work in the US without a visa?"
-                      name="visa"
+                      bind={form.field('visa')}
                     >
                       <Radio value="yes">Yes</Radio>
                       <Radio value="no">No, I would need one</Radio>
-                    </FormRadios>
+                    </Radios>
                   </>
                 )}
                 {step === 1 && (
                   <>
-                    <FormDropzone
+                    <Dropzone
                       id="resume"
                       label="Résumé"
                       accept=".pdf,.doc,.docx"
@@ -328,23 +323,23 @@ export function Apply() {
                       maxSize={5 * 1024 * 1024}
                       hint="PDF or Word, up to 5 MB. It stays in this browser tab."
                       buttonLabel="Choose a file"
-                      name="resume"
+                      bind={form.field('resume')}
                     />
-                    <FormTextArea
+                    <TextArea
                       label="Cover letter (optional)"
                       rows={5}
                       maxLength={LETTER_MAX}
-                      name="letter"
+                      bind={form.field('letter')}
                       message={`${String(letter.length)} of ${LETTER_MAX.toLocaleString('en-US')} characters`}
                     />
                     <Grid minCol={10} columnGap="3" mb="3">
                       <Cell>
-                        <FormInput
+                        <Input
                           label="Portfolio link (optional)"
                           type="url"
                           iconLeftName="link"
                           placeholder="yourname.example/work"
-                          name="portfolio"
+                          bind={form.field('portfolio')}
                         />
                       </Cell>
                       <Cell>
@@ -368,21 +363,21 @@ export function Apply() {
                 )}
                 {step === 2 && (
                   <>
-                    <FormTextArea
+                    <TextArea
                       id="why"
                       label={`Why do you want to work at ${company.name}?`}
                       rows={4}
-                      name="why"
+                      bind={form.field('why')}
                     />
-                    <FormSelect
+                    <Select
                       label="How much notice do you need to give?"
-                      name="notice"
+                      bind={form.field('notice')}
                     >
                       <option>None</option>
                       <option>2 weeks</option>
                       <option>1 month</option>
                       <option>3 months</option>
-                    </FormSelect>
+                    </Select>
                   </>
                 )}
                 {step === 3 && (
