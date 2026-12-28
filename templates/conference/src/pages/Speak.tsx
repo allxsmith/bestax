@@ -7,37 +7,31 @@ import {
   Box,
   Button,
   Buttons,
+  Checkbox,
   Column,
   Columns,
   DescriptionList,
   Divider,
   Flex,
   Icon,
+  Input,
   Link,
   ListItem,
   Message,
   Paragraph,
-  RadioCard,
   Radio,
+  RadioCard,
+  Radios,
   SegmentedControl,
+  Select,
   Span,
+  Switch,
   TextArea,
   Timeline,
   Title,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckbox,
-  FormField,
-  FormInput,
-  FormRadios,
-  FormSelect,
-  FormSubmit,
-  FormSwitch,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { Band } from '../blocks/marketing-kit';
 import { IconPoints } from '../composites/IconPoints';
 import { PageHead } from '../composites/PageHead';
@@ -291,18 +285,18 @@ export function Speak() {
                   </Title>
                   <Columns>
                     <Column>
-                      <FormInput
+                      <Input
                         id="cfp-name"
-                        name="name"
+                        bind={form.field('name')}
                         label="Name"
                         autoComplete="name"
                         required
                       />
                     </Column>
                     <Column>
-                      <FormInput
+                      <Input
                         id="cfp-email"
-                        name="email"
+                        bind={form.field('email')}
                         type="email"
                         label="Email"
                         iconLeftName="envelope"
@@ -311,15 +305,15 @@ export function Speak() {
                       />
                     </Column>
                   </Columns>
-                  <FormTextArea
-                    name="bio"
+                  <TextArea
+                    bind={form.field('bio')}
                     label="A short bio"
                     rows={3}
                     maxLength={BIO_MAX}
                     message={`Shown on your speaker page if you’re picked · ${bio.length} / ${BIO_MAX}`}
                   />
-                  <FormRadios
-                    name="spoken"
+                  <Radios
+                    bind={form.field('spoken')}
                     label="Have you spoken at a conference before?"
                   >
                     {SPOKEN.map(answer => (
@@ -328,10 +322,10 @@ export function Speak() {
                         {answer}
                       </Radio>
                     ))}
-                  </FormRadios>
-                  <FormSwitch name="mentor" color="primary">
+                  </Radios>
+                  <Switch bind={form.field('mentor')} color="primary">
                     Pair me with a mentor
-                  </FormSwitch>
+                  </Switch>
                   <Paragraph textSize="7" textColor="grey">
                     Someone who has spoken here before helps you shape the talk.
                   </Paragraph>
@@ -341,14 +335,14 @@ export function Speak() {
                   <Title as="h2" textSize="5" textWeight="semibold">
                     Your talk
                   </Title>
-                  <FormInput
+                  <Input
                     id="cfp-title"
-                    name="title"
+                    bind={form.field('title')}
                     label="Title"
                     placeholder="What would you call it?"
                     required
                   />
-                  <FormRadios name="format" label="Format">
+                  <Radios bind={form.field('format')} label="Format">
                     <Columns flexGrow="1">
                       {FORMATS.map(format => (
                         <Column key={format.value}>
@@ -361,11 +355,11 @@ export function Speak() {
                         </Column>
                       ))}
                     </Columns>
-                  </FormRadios>
+                  </Radios>
                   <Columns>
                     <Column>
-                      <FormSelect
-                        name="track"
+                      <Select
+                        bind={form.field('track')}
                         label="Track"
                         iconLeftName={TRACKS[track].icon}
                         isFullwidth
@@ -376,7 +370,7 @@ export function Speak() {
                             {TRACKS[id].label}
                           </option>
                         ))}
-                      </FormSelect>
+                      </Select>
                     </Column>
                     <Column>
                       <Paragraph id="cfp-level" textWeight="semibold" mb="2">
@@ -430,17 +424,17 @@ export function Speak() {
                       />
                     )}
                   />
-                  <FormTextArea
-                    name="takeaway"
+                  <TextArea
+                    bind={form.field('takeaway')}
                     label="What will people take away? (optional)"
                     rows={2}
                   />
                   <Divider my="4" />
-                  <FormCheckbox id="cfp-publish" name="publish">
+                  <Checkbox id="cfp-publish" bind={form.field('publish')}>
                     {' '}
                     Glasspier may publish my name, bio and abstract if the talk
                     is picked.
-                  </FormCheckbox>
+                  </Checkbox>
                   <Flex flexWrap="wrap" alignItems="center" gap="3" mt="5">
                     <FormSubmit color="primary" size="medium">
                       <Icon name="paper-plane" />

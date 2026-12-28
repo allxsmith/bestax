@@ -9,6 +9,7 @@ import {
   Button,
   Checkbox,
   CheckboxCard,
+  Checkboxes,
   Column,
   Columns,
   Divider,
@@ -24,19 +25,11 @@ import {
   Span,
   Steps,
   Strong,
+  Switch,
+  TextArea,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckbox,
-  FormCheckboxes,
-  FormField,
-  FormInput,
-  FormSubmit,
-  FormSwitch,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { Band, SoftTag } from '../blocks/marketing-kit';
 import {
   EMPTY_CARD,
@@ -164,10 +157,20 @@ export function Checkout() {
     shouldFocusError: false,
   });
   const { errors, submitCount } = form.formState;
-  const [tickets, workshops, name, email, ownDetails, invoice] = useWatch({
-    control: form.control,
-    name: ['tickets', 'workshops', 'name', 'email', 'ownDetails', 'invoice'],
-  });
+  const [tickets, workshops, name, email, ownDetails, card, invoice] = useWatch(
+    {
+      control: form.control,
+      name: [
+        'tickets',
+        'workshops',
+        'name',
+        'email',
+        'ownDetails',
+        'card',
+        'invoice',
+      ],
+    }
+  );
   const [code, setCode] = useState('');
   const [applied, setApplied] = useState('');
   const [codeNote, setCodeNote] = useState('');
@@ -338,11 +341,11 @@ export function Checkout() {
                   )}
                 />
                 <Divider my="4" />
-                <FormCheckboxes
-                  name="workshops"
-                  control={form.control}
+                <Checkboxes
                   // Two at one time is a problem the tickets show.
-                  rules={{ deps: ['tickets'] }}
+                  bind={form.field('workshops', {
+                    rules: { deps: ['tickets'] },
+                  })}
                   label="Add a workshop"
                 >
                   <Columns isMultiline flexGrow="1">
@@ -371,7 +374,7 @@ export function Checkout() {
                       );
                     })}
                   </Columns>
-                </FormCheckboxes>
+                </Checkboxes>
               </Numbered>
 
               <Numbered
@@ -385,18 +388,18 @@ export function Checkout() {
                 </Flex>
                 <Columns isMultiline>
                   <Column sizeTablet="half">
-                    <FormInput
+                    <Input
                       id="attendee-name"
-                      name="name"
+                      bind={form.field('name')}
                       label="Full name"
                       autoComplete="name"
                       required
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <FormInput
+                    <Input
                       id="attendee-email"
-                      name="email"
+                      bind={form.field('email')}
                       type="email"
                       label="Email"
                       iconLeftName="envelope"
@@ -405,31 +408,31 @@ export function Checkout() {
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <FormInput
-                      name="badge"
+                    <Input
+                      bind={form.field('badge')}
                       label="Name on your badge"
                       message="Up to 20 letters"
                       maxLength={20}
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <FormInput
-                      name="company"
+                    <Input
+                      bind={form.field('company')}
                       label="Company (optional)"
                       autoComplete="organization"
                     />
                   </Column>
                 </Columns>
-                <FormCheckboxes name="diets" label="Food">
+                <Checkboxes bind={form.field('diets')} label="Food">
                   {DIETS.map(diet => (
                     <Checkbox key={diet} value={diet}>
                       {' '}
                       {diet}
                     </Checkbox>
                   ))}
-                </FormCheckboxes>
-                <FormTextArea
-                  name="needs"
+                </Checkboxes>
+                <TextArea
+                  bind={form.field('needs')}
                   label="Anything that would make the day easier? (optional)"
                   message="Access needs, a quiet space, a seat near the front. Only the access team reads this."
                   rows={2}
@@ -453,13 +456,13 @@ export function Checkout() {
                         {seats === 2 ? 'Ticket 2' : `Tickets 2 to ${seats}`}
                       </Strong>
                     </Flex>
-                    <FormSwitch
-                      name="ownDetails"
+                    <Switch
+                      bind={form.field('ownDetails')}
                       color="primary"
                       onChange={() => form.clearErrors('guest')}
                     >
                       Let them fill in their own details
-                    </FormSwitch>
+                    </Switch>
                     <Paragraph textSize="7" textColor="grey" mb="4">
                       {ownDetails
                         ? seats === 2
@@ -468,9 +471,9 @@ export function Checkout() {
                         : 'You can add their names from the link in your confirmation email.'}
                     </Paragraph>
                     {ownDetails && (
-                      <FormInput
+                      <Input
                         id="guest-email"
-                        name="guest"
+                        bind={form.field('guest')}
                         type="email"
                         label={
                           seats === 2 ? 'Their email' : 'Who gets the link'
@@ -483,33 +486,29 @@ export function Checkout() {
               </Numbered>
 
               <Numbered number={3} title="Payment">
-                <FormField
-                  name="card"
-                  control={form.control}
-                  render={({ field: { value } }) => (
-                    <TestCardField
-                      id="card"
-                      value={value}
-                      // Checks the whole card again once it has been sent, so
-                      // fixing one part keeps what's wrong with the others.
-                      onChange={next =>
-                        form.setValue('card', next, {
+                <TestCardField
+                  id="card"
+                  value={card}
+                  // Each part is a field of its own, so once the form has been
+                  // sent, fixing one keeps what's wrong with the others.
+                  onChange={next => {
+                    for (const part of ['number', 'expiry', 'code'] as const)
+                      if (next[part] !== card[part])
+                        form.setValue(`card.${part}`, next[part], {
                           shouldDirty: true,
                           shouldValidate: submitCount > 0,
-                        })
-                      }
-                      problems={{
-                        number: errors.card?.number?.message,
-                        expiry: errors.card?.expiry?.message,
-                        code: errors.card?.code?.message,
-                      }}
-                    />
-                  )}
+                        });
+                  }}
+                  problems={{
+                    number: errors.card?.number?.message,
+                    expiry: errors.card?.expiry?.message,
+                    code: errors.card?.code?.message,
+                  }}
                 />
                 <Block mt="4">
-                  <FormSwitch name="invoice" color="primary">
+                  <Switch bind={form.field('invoice')} color="primary">
                     I need an invoice
-                  </FormSwitch>
+                  </Switch>
                   <Paragraph textSize="7" textColor="grey">
                     {invoice
                       ? 'We’ll ask for a company name, address and tax ID in your confirmation email.'
@@ -517,14 +516,14 @@ export function Checkout() {
                   </Paragraph>
                 </Block>
                 <Divider my="4" />
-                <FormCheckbox id="conduct" name="conduct">
+                <Checkbox id="conduct" bind={form.field('conduct')}>
                   {' '}
                   I’ve read the{' '}
                   <Link as={RouterLink} to="/conduct" target="_blank">
                     code of conduct (opens in a new tab)
                   </Link>{' '}
                   and will follow it.
-                </FormCheckbox>
+                </Checkbox>
                 {outcome && (
                   <Message
                     // New each time, so a second refusal is read out too.
