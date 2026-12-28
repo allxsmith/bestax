@@ -1,3 +1,10 @@
+## [2.41.16](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.15...bestax-migrate@2.41.16) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** name QRCode among the components that forward a ref ([3724125](https://github.com/allxsmith/bestax/commit/3724125e9e8749f9a76381f828f6965de6716852)), closes [#3378](https://github.com/allxsmith/bestax/issues/3378)
+
 ## [2.41.15](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.14...bestax-migrate@2.41.15) (2026-12-28)
 
 
