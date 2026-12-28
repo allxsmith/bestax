@@ -14,7 +14,6 @@ import {
   Input,
   Paragraph,
   Select,
-  StatusRegion,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { Heatmap } from '@allxsmith/bestax-charts';
@@ -39,7 +38,9 @@ import { OrderBook } from '../blocks/order-book';
 import { OrderTicket } from '../blocks/order-ticket';
 import { PriceHistory } from '../blocks/price-history';
 import { SectionBox } from '../blocks/section-box';
-import { useDatedCandles } from '../composites/useDatedCandles';
+import { WholeAmount } from '../composites/WholeAmount';
+import { useSay } from '../composites/useSay';
+import { datedCandles, useDatedCandles } from '../composites/useDatedCandles';
 import { exchangeApi, type ExchangeState, type Side } from '../api';
 import { CoinMark } from '../composites/CoinMark';
 import { OrdersTable } from '../composites/OrdersTable';
@@ -241,8 +242,6 @@ function Watch({ coin, saved }: { coin: Coin; saved: boolean }) {
   );
 }
 
-const lineText = ({ text }: { text: string }) => text;
-
 function Ticket({
   coin,
   account,
@@ -264,10 +263,7 @@ function Ticket({
   const [isMost, setIsMost] = useState(false);
   const [checked, setChecked] = useState(false);
   const [said, setSaid] = useState('');
-  const [spoken, setSpoken] = useState<{ id: string; text: string }[]>([]);
-  // A new id each time, so the same words are read out again.
-  const say = (text: string) =>
-    setSpoken(([last]) => [{ id: `${Number(last?.id ?? 0) + 1}`, text }]);
+  const { say, stop, region } = useSay();
   const price = type === 'Limit' ? typedAmount(limit) : market;
   const badPrice = !(price > 0)
     ? 'Enter a price over zero.'
@@ -351,10 +347,17 @@ function Ticket({
             label: 'Price',
             value: badPrice ? '0' : `${formatPrice(coin, price)} DDLR`,
           },
-          { label: 'Fee, 0.10%', value: ddlr(fee) },
+          {
+            label: 'Fee, 0.10%',
+            value: <WholeAmount>{ddlr(fee)}</WholeAmount>,
+          },
           {
             label: 'Total',
-            value: ddlr(side === 'buy' ? total + fee : total - fee),
+            value: (
+              <WholeAmount>
+                {ddlr(side === 'buy' ? total + fee : total - fee)}
+              </WholeAmount>
+            ),
             strong: true,
           },
         ]}
@@ -368,7 +371,7 @@ function Ticket({
           setChecked(true);
           setSaid('');
           if (problem || badPrice) {
-            say([badPrice, problem].filter(Boolean).join(' '));
+            stop([badPrice, problem].filter(Boolean).join(' '));
             return;
           }
           let words = '';
@@ -401,6 +404,7 @@ function Ticket({
             autoComplete="off"
             value={limit}
             color={checked && badPrice ? 'danger' : undefined}
+            aria-invalid={(checked && Boolean(badPrice)) || undefined}
             message={checked ? badPrice : undefined}
             onChange={event => {
               onLimit(event.target.value);
@@ -409,7 +413,7 @@ function Ticket({
           />
         )}
       </OrderTicket>
-      <StatusRegion items={spoken} describe={lineText} />
+      {region}
       {said && (
         <Block mt="4">
           <Callout color="success" icon="check" title={said} />
@@ -424,11 +428,13 @@ const TWO_HOURS = { count: 12, minutes: 120 };
 function MarketHeat() {
   const { tick } = useLive();
   const rows = COINS.flatMap(coin =>
-    candlesAt(coin, tick, TWO_HOURS).map(({ time, open, close }) => ({
-      coin: coin.symbol,
-      time,
-      move: Math.round(((close - open) / open) * 1000) / 10,
-    }))
+    datedCandles(candlesAt(coin, tick, TWO_HOURS), TWO_HOURS).map(
+      ({ time, open, close }) => ({
+        coin: coin.symbol,
+        time,
+        move: Math.round(((close - open) / open) * 1000) / 10,
+      })
+    )
   );
   return (
     <ChartPanel

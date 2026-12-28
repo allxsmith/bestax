@@ -10,6 +10,7 @@ import {
   Notification,
 } from '@allxsmith/bestax-bulma';
 import { authConfig } from '../blocks/auth-kit';
+import { useScrollPlace } from '../blocks/scroll-memory';
 import type { PanelControls } from '../ChatLayout.tsx';
 import { moveFocusOn } from '../chat/focus.ts';
 import { useScriptedChat } from '../chat/useScriptedChat.ts';
@@ -52,11 +53,12 @@ function Conversation({ chat }: { chat: Chat }) {
   const lastStatus = messages[messages.length - 1]?.status;
   const lastFailed = lastStatus === 'error';
 
-  const threadRef = useRef<HTMLDivElement>(null);
+  // Back returns to where the chat was read. Any other way in opens its end.
+  const threadRef = useScrollPlace();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const moveFocus = useCallback(
     () => moveFocusOn(inputRef.current, threadRef.current),
-    []
+    [threadRef]
   );
 
   // A chat just started on the New chat page sends its first message here,

@@ -1,0 +1,15 @@
+{
+  "template": "online-course",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "f18871e164ef86f39831383290ba58ad08f5e3061d735fbefdbd251f207b2539",
+      "origin": "original",
+      "made": "2026-12-23",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a half disc, three rays and a band of sea typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A yellow sun on a dark blue sea's horizon, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

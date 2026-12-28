@@ -273,42 +273,41 @@ Bulma declares these on the component's own class, so neither a `Theme` nor `:ro
 
 ### Dark Mode Toggle
 
-Bulma ships a built-in dark-mode scheme. The simplest way to drive it is the `Theme` component's
-`colorMode` prop (`'light' | 'dark' | 'system'`), which writes Bulma's `data-theme` attribute on
-`<html>` for you, plus [its prefixed form](../../api/helpers/theme.md#dark-mode) under a class
-prefix. `'system'` follows the OS `prefers-color-scheme`.
+Bulma ships a built-in dark-mode scheme. [`ColorModeToggle`](../../api/components/colormodetoggle.md)
+is one button that flips it, and
+[`ColorModeSwitch`](../../api/components/colormodeswitch.md) offers light, dark and system. Both
+remember the visitor's choice, and write Bulma's `data-theme` attribute on `<html>` for you, plus
+[its prefixed form](../../api/helpers/theme.md#dark-mode) under a class prefix.
 
 ```tsx
 function DarkModeApp() {
-  const [mode, setMode] = useState<'light' | 'dark' | 'system'>('system');
-
   return (
-    <Theme isRoot colorMode={mode}>
-      <Box p="4">
-        <Title>Dynamic Dark Mode</Title>
-        <Button onClick={() => setMode('dark')} color="primary">
-          Dark
-        </Button>
-        <Button onClick={() => setMode('light')} color="primary">
-          Light
-        </Button>
-        <Button onClick={() => setMode('system')}>System</Button>
-      </Box>
-    </Theme>
+    <>
+      <Navbar aria-label="Site">
+        <Navbar.Brand>
+          <Navbar.Item as="div">
+            <ColorModeToggle />
+          </Navbar.Item>
+        </Navbar.Brand>
+      </Navbar>
+      <Footer>
+        <ColorModeSwitch size="small" isCentered />
+      </Footer>
+    </>
   );
 }
 ```
 
-`colorMode` writes the attribute before the browser paints what `Theme` rendered, but the page can
-paint before the app's script runs at all, with whatever `<html>` already has: the OS scheme,
-when nothing set one. A toggle that remembers the visitor's choice writes it before that frame, from an inline script in
-`index.html`'s `<head>`, and starts its state from the attribute the script wrote. The
-`bestax-theming` skill's
-[dark-mode example](https://github.com/allxsmith/bestax/blob/main/skills/bestax-theming/examples/dark-mode.tsx)
-has the script and the app's side.
+A page can paint before the app's script runs, in the OS's scheme, so a visitor who picked the other
+one would see it flash. [`getColorModeScript`](../../api/helpers/getcolormodescript.md) gives you the
+`<head>` script that puts the saved choice on the page first.
+
+For a scheme you choose yourself, such as one page that's always dark, the
+[`Theme`](../../api/helpers/theme.md#dark-mode) component's `colorMode` prop takes `'light'`, `'dark'`
+or `'system'`.
 
 For full control you can instead override the scheme variables yourself via `bulmaVars` (e.g.
-`--bulma-scheme-h`, `--bulma-light-l`, `--bulma-dark-l`), but `colorMode` covers the common case.
+`--bulma-scheme-h`, `--bulma-light-l`, `--bulma-dark-l`), but the controls cover the common case.
 
 ### Color Palette Generator
 

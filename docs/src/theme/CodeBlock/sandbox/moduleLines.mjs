@@ -7,19 +7,6 @@
  */
 const IMPORT_LINE = /^import(?=$|[\s{*'"/])/;
 const EXPORT_DEFAULT_LINE = /^export\s+default\b/;
-const MODULE_LINE = /^(?:import(?=$|[\s{*'"/])|export\s+default\b)/;
-
-/**
- * Whether a line of a live example is one the live editor drops: an import
- * statement or an `export default`. The docs' fence type-check and ESLint pass
- * read a fence with it too.
- *
- * @param {string} line
- * @returns {boolean}
- */
-export function isModuleLine(line) {
-  return MODULE_LINE.test(line.trim());
-}
 
 /**
  * Which lines of a fence are dropped: `export default` anywhere, and `import`

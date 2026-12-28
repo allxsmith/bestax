@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Lost focus",
+  "description": "Gives the keyboard's focus a place to go when a change takes away the button that had it, and leaves it alone when the visitor has moved on.",
+  "internal": true
+}

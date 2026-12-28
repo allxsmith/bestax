@@ -1,5 +1,6 @@
 import { Link as RouterLink } from 'react-router';
 import { Avatar, Flex, Link, Tag, Icon } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import type { Player, Team } from '../data/league';
 import { seedOf } from '../data/season';
 
@@ -34,14 +35,10 @@ export function TeamTags({ team }: { team: Team }) {
     <>
       <Tag isRounded>{team.division} Division</Tag>
       {seed && (
-        <Tag
-          isRounded
-          color={seed.endsWith('1') ? 'warning' : undefined}
-          isLight
-        >
+        <PaleTag isRounded color={seed.endsWith('1') ? 'warning' : undefined}>
           <Icon name={seed.endsWith('1') ? 'crown' : 'sitemap'} size="small" />
           <span>Seed {seed}</span>
-        </Tag>
+        </PaleTag>
       )}
     </>
   );

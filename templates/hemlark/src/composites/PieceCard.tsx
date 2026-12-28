@@ -1,4 +1,5 @@
 import { Tag } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { ProductCard, salePercent } from '../blocks/product-card';
 import { useSaved } from '../blocks/saved-items';
 import { ratings, type Piece } from '../data/products';
@@ -18,27 +19,27 @@ function PieceBadge({
   if (soldOut) return <Tag isRounded>Sold out</Tag>;
   if (piece.was !== undefined)
     return (
-      <Tag color="danger" isLight isRounded>
+      <PaleTag color="danger" isRounded>
         Sale −{salePercent(piece.price, piece.was)}%
-      </Tag>
+      </PaleTag>
     );
   if (low)
     return (
-      <Tag color="warning" isLight isRounded>
+      <PaleTag color="warning" isRounded>
         Low stock
-      </Tag>
+      </PaleTag>
     );
   if (piece.isNew)
     return (
-      <Tag color="success" isLight isRounded>
+      <PaleTag color="success" isRounded>
         New
-      </Tag>
+      </PaleTag>
     );
   if (piece.isBestseller)
     return (
-      <Tag color="primary" isLight isRounded>
+      <PaleTag color="primary" isRounded>
         Bestseller
-      </Tag>
+      </PaleTag>
     );
   return null;
 }

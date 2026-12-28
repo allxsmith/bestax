@@ -6,13 +6,13 @@ import {
   Dropdown,
   Flex,
   Icon,
-  Notification,
   Paragraph,
   Section,
   Span,
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from './blocks/pale-tones';
 import { Board, type BoardTone } from './blocks/board';
 
 interface Job {
@@ -190,9 +190,9 @@ export default function App() {
             )}
           />
           {refused && (
-            <Notification color="warning" isLight mt="4">
+            <PaleNotice color="warning" mt="4">
               {refused}
-            </Notification>
+            </PaleNotice>
           )}
         </Block>
         <Title as="h2" textSize="4">

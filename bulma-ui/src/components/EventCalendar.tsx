@@ -60,6 +60,7 @@ import {
   type PlacedEvent,
   type RowSegment,
 } from './eventCalendarLayout';
+import { TimeViewport } from './eventCalendarViewport';
 
 export type { EventCalendarColor, EventCalendarEvent, EventCalendarView };
 
@@ -365,6 +366,27 @@ export interface EventCalendarProps<
    */
   slotMinutes?: number;
   /**
+   * The tallest the week and day views get, under the calendar's header.
+   * Past it the hours scroll inside the calendar, with the day heads and the
+   * all-day row in view above them. A number is pixels, and a string is any
+   * CSS length (`"30rem"`, `"60vh"`). Unset, the views are as tall as their
+   * hours and the page scrolls. An all-day row that would leave the hours
+   * less than half of the height scrolls away with them. The month view
+   * isn't affected. To lift the cap while the calendar is on show, as on a
+   * phone, pass `"none"`: going between a height and unset builds the view
+   * again, and focus in it is lost.
+   */
+  maxHeight?: number | string;
+  /**
+   * The time the week and day views open at, as `"HH:mm"`, when `maxHeight`
+   * makes them scroll. It hides nothing: the hours before it are above. One
+   * outside `minTime` and `maxTime` opens at the nearest time on show. The
+   * views scroll to it as they open and when the view changes between them.
+   * Moving to another week or day keeps the reader's place, and changing it
+   * later doesn't move the view. It does nothing without `maxHeight`.
+   */
+  scrollToTime?: string;
+  /**
    * The event data is on its way. The view is `aria-busy` and the events
    * dim, while everything keeps working.
    */
@@ -498,6 +520,8 @@ export const EventCalendar = forwardRef(function EventCalendarRender<
     minTime,
     maxTime,
     slotMinutes = 30,
+    maxHeight,
+    scrollToTime,
     loading = false,
     locale: localeProp,
     firstDayOfWeek: firstDayOfWeekProp,
@@ -667,6 +691,25 @@ export const EventCalendar = forwardRef(function EventCalendarRender<
       : Math.ceil((maxMinutes - minMinutes) / slot);
   const endMinutes = minMinutes + slotCount * slot;
   const totalMinutes = endMinutes - minMinutes;
+
+  // Where a capped view opens: the time asked for, or the nearest on show.
+  const capped = maxHeight !== undefined;
+  // It's read as each view opens. A later one moves neither the view nor the
+  // slots' tab stop.
+  const [opened, setOpened] = useState({ view, time: scrollToTime });
+  if (opened.view !== view) setOpened({ view, time: scrollToTime });
+  const askedMinutes = capped ? parseTimeOfDay(opened.time) : null;
+  if (capped && opened.time !== undefined && askedMinutes === null) {
+    warnOnce(
+      'event-calendar-scroll-time-format',
+      '[bestax-bulma] EventCalendar reads scrollToTime as "HH:mm", such as ' +
+        '"08:00", and opens at the first hour for anything else.'
+    );
+  }
+  const openMinutes =
+    askedMinutes === null
+      ? null
+      : Math.min(Math.max(askedMinutes, minMinutes), endMinutes);
 
   // ---- Formatting ----------------------------------------------------------
 
@@ -1158,7 +1201,16 @@ export const EventCalendar = forwardRef(function EventCalendarRender<
     focusedMinutes < endMinutes &&
     (focusedMinutes - minMinutes) % slot === 0
       ? focusedMinutes
-      : minMinutes;
+      : // The slot a capped view opens at, so a Tab into the slots doesn't
+        // scroll back to the first.
+        openMinutes === null
+        ? minMinutes
+        : minMinutes +
+          Math.min(
+            Math.floor((openMinutes - minMinutes) / slot),
+            slotCount - 1
+          ) *
+            slot;
 
   const handleSlotKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -1197,14 +1249,8 @@ export const EventCalendar = forwardRef(function EventCalendarRender<
     }
     const nowMinutes = now ? wallMinutes(now) : -1;
     const interactive = !!onSlotClick;
-    return (
-      <div
-        className={cx('event-calendar-time')}
-        aria-busy={loading || undefined}
-        // Where focus lands from a "more" button when no slot takes it.
-        data-view
-        tabIndex={-1}
-      >
+    const content = (
+      <>
         {view === 'week' ? (
           <div className={cx('event-calendar-day-heads')}>
             <div className={cx('event-calendar-gutter')} />
@@ -1348,6 +1394,32 @@ export const EventCalendar = forwardRef(function EventCalendarRender<
             </div>
           </div>
         </div>
+      </>
+    );
+    return capped ? (
+      <TimeViewport
+        view={view}
+        label={title}
+        maxHeight={maxHeight}
+        openAt={
+          openMinutes === null
+            ? null
+            : (openMinutes - minMinutes) / totalMinutes
+        }
+        className={cx('event-calendar-time', 'has-max-height')}
+        loading={loading}
+      >
+        {content}
+      </TimeViewport>
+    ) : (
+      <div
+        className={cx('event-calendar-time')}
+        aria-busy={loading || undefined}
+        // Where focus lands from a "more" button when no slot takes it.
+        data-view
+        tabIndex={-1}
+      >
+        {content}
       </div>
     );
   };

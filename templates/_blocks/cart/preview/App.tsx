@@ -9,9 +9,9 @@ import {
   Icon,
   Paragraph,
   Section,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import {
   CartDrawer,
   CartItems,
@@ -105,9 +105,7 @@ export default function App() {
   const note = (line: CartLine) =>
     line.max ? (
       <Paragraph mt="1">
-        <Tag color="warning" isLight>
-          Only {line.max} left
-        </Tag>
+        <PaleTag color="warning">Only {line.max} left</PaleTag>
       </Paragraph>
     ) : null;
 

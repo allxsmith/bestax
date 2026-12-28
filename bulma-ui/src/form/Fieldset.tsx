@@ -65,7 +65,8 @@ export interface FieldsetProps
   /**
    * Help text under the group. It describes the fieldset through
    * `aria-describedby`, alongside any ids you pass there. Nothing passes it
-   * to the inputs, so each still shows its own errors.
+   * to the inputs, so each still shows its own errors, and a danger
+   * `messageColor` marks nothing `aria-invalid`.
    */
   message?: React.ReactNode;
   /** Bulma color for the message. */

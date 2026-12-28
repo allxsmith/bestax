@@ -208,7 +208,7 @@ Each input has the segmented entry `TimeInput` has. With `openOnFocus={false}` t
 
 ### Mobile Native
 
-With `mobileNative` (`'auto'` by default) a touch device with a small screen gets two native `<input type="time">`s. The end input's `min` follows the start unless `allowOvernight` is set, and a change is held to the same rules as typing. Pass `true` to force them, or `false` to keep the wheels. What a phone's own time picker does with `min`, `max`, the steps and seconds is covered on [`TimeInput`'s page](./timeinput.md#mobile-native).
+With `mobileNative` (`'auto'` by default) a touch device with a small screen gets two native `<input type="time">`s. The end input's `min` follows the start unless `allowOvernight` is set, and a change is held to the same rules as typing. The inputs show no more than the picker does, so under a `min` with seconds, such as `new Date()`, picking the minute it's in gives `min` itself. Pass `true` to force them, or `false` to keep the wheels. What a phone's own time picker does with `min`, `max`, the steps and seconds is covered on [`TimeInput`'s page](./timeinput.md#mobile-native).
 
 ```tsx live
 <TimeRangeInput label="Opening hours" mobileNative />
@@ -243,6 +243,33 @@ Like the other form inputs, `TimeRangeInput` renders its own `Field` and `Contro
 ```
 
 Inside a `Control`, `TimeRangeInput` renders no `Control` of its own, so the props it would hand one, such as `isLoading`, the icon props, `controlSize` and `controlClassName`, do nothing there and warn in development. Set them on that `Control` instead, as `iconLeftName` is above. Its default left icon is left out there too, without a warning, since you did not set it. An `inline` picker renders no `Control` anywhere, so these props do nothing on it inside a `Control` or out, and it warns about them too.
+
+---
+
+### With bestax-forms
+
+[`FormTimeRangeInput`](../../forms/formtimerangeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the two times, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function HoursForm() {
+  const schema = z.object({
+    hours: z.tuple(
+      [z.date('Pick an opening time'), z.date('Pick a closing time')],
+      'Pick your hours'
+    ),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Shop" onSubmit={() => {}}>
+      <FormTimeRangeInput name="hours" label="Opening hours" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
 
 ---
 
@@ -312,11 +339,13 @@ function RangeFormDemo() {
 - Each wheel is the `role="spinbutton"` `TimeInput` has, with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext`. A `readOnly` inline picker puts `aria-readonly="true"` on each and keeps them in the tab order, and a `disabled` one puts `aria-disabled="true"` on each and takes them out of it.
 - A wheel turned to a time its end can't take goes back to the value, so its `aria-valuetext` says the time the field holds. The end's wheels dim the times before the start, AM or PM included, as they dim what `unselectableTimes` blocks.
 - An empty end's wheels rest on the start's time, and an empty start's on midnight, and that end stays empty until one of its wheels turns: Enter, OK and Done keep the range as it is. To end the range at the start's time, turn a wheel away and back, or type the time.
+- In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.
 - In forced colors (Windows' contrast themes), the wheels draw their selection band and focus ring in the system's highlight colors, as `TimeInput`'s do, and while an input that can't be typed in, with `readOnly` or `editable={false}`, is focused, the field around the two inputs draws an outline in Bulma's focus style and width, painted in a system color.
 - On a right-to-left page the launcher sits at the end of the line and the clock icon at the start, and the start's wheels come first in the reading direction. Each set of wheels keeps `dir="ltr"`, so hours stay to the left of minutes.
 - Where the two sets of wheels don't fit side by side, as on a phone, they wrap to a column, start above end, so each keeps its width.
 - Honors `prefers-reduced-motion`, as `TimeInput` does.
 - The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it.
+- **Errors:** with a `message`, `color="danger"` marks both inputs `aria-invalid`, and so does `messageColor="danger"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.
 
 ---
 
@@ -355,7 +384,7 @@ function RangeFormDemo() {
 | `triggerIcon`       | `boolean`                                                                        | `true`           | Show a clickable launcher button on the right that toggles the popover. Hidden by default while a spinner shows at the same right edge: this component's `isLoading` when it renders its own `Control`, or the enclosing `Control`'s `isLoading` inside one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `isExpanded`        | `boolean`                                                                        | `false`          | Expand the control to fill its container.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `controlSize`       | `'small'` \| `'medium'` \| `'large'`                                             | —                | Size of the wrapping Control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `message`           | `React.ReactNode`                                                                | —                | Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `message`           | `React.ReactNode`                                                                | —                | Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there. With `color="danger"`, or `messageColor="danger"` and no `color`, it's an error, so both inputs are also marked `aria-invalid`. Inline there's nothing to mark. Pass `aria-invalid={false}` for a red field that isn't invalid.                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `messageColor`      | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Color modifier for the help message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `fieldClassName`    | `string`                                                                         | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `controlClassName`  | `string`                                                                         | —                | Additional CSS classes for the Control wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -425,6 +454,10 @@ function RangeFormDemo() {
   - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.
   - `rangeSeparator`: `string` — Range picking: shown between the start and end inputs.
   - `chooseDateRange`: `string` — Range picking: names the launcher and the popover.
+  - `chooseDates`: `string` — Picking several dates: names the launcher and the popover.
+  - `selectedDates`: `string` — Picking several dates: goes before how many are picked, which a screen reader hears after each pick, "Selected dates: 3".
+  - `dateSeparator`: `string` — Picking several dates: written between the dates in the field. Default `', '`.
+  - `presets`: `string` — Names the list of `presets` beside the calendar. Default `'Presets'`.
   - `hours`: `string`
   - `minutes`: `string`
   - `seconds`: `string`
@@ -441,6 +474,7 @@ function RangeFormDemo() {
   - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
   - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
+  - `chooseDateTimeRange`: `string` — Date and time range picking: names the launcher and the popover.
   - `now`: `string`
   - `today`: `string`
   - `clear`: `string`

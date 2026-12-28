@@ -60,6 +60,7 @@ import {
   parsePartId,
   partClosure,
   partId,
+  previewNeeds,
   readParts,
   readTemplates,
   templatePaths,
@@ -92,11 +93,17 @@ function changedSince(ref, root) {
     .filter(Boolean);
 }
 
-/** The parts each part's project holds, itself included, from the reader. */
+/**
+ * The parts each part's project holds, itself and its preview's included,
+ * from the reader.
+ */
 function partNeeds(root) {
   const { parts, broken } = readParts(root);
-  return id =>
-    parts.has(id) ? partClosure([id], parts, broken, id).ids : null;
+  return id => {
+    const part = parts.get(id);
+    if (!part) return null;
+    return partClosure([id, ...previewNeeds(part)], parts, broken, id).ids;
+  };
 }
 
 /**
@@ -246,11 +253,11 @@ async function pressLandsAt(browser) {
 }
 
 /**
- * `playwright`, whose WebKit is checked as it launches. macOS can scale the
- * windows behind its lock screen, headless WebKit's too, and WebKit then
- * reads every press at the wrong place: Playwright reports that `<html>`
- * intercepts a button nothing covers. The press is what's checked, since not
- * every locked screen does this.
+ * `playwright`, whose WebKit is checked as it launches. On a Mac whose screen
+ * is locked or whose display is off, newer WebKit builds, headless too, read
+ * every press at the wrong place: Playwright reports that `<html>` intercepts
+ * a button nothing covers. Builds 2388 and 2405 were seen to do it and 2336
+ * wasn't. The press is what's checked, since not every locked screen does this.
  */
 export function withCheckedWebkit(playwright) {
   const { webkit } = playwright;
@@ -269,8 +276,10 @@ export function withCheckedWebkit(playwright) {
     throw new Failure(
       `WebKit's mouse is off on this machine: a press at ${PROBE.x},${PROBE.y} ` +
         `on a blank page landed ${at ? `at ${at.x},${at.y}` : 'nowhere'}. ` +
-        "A Mac's lock screen can cause this. Unlock the screen and run the " +
-        'WebKit checks again; this says nothing about the page under test.'
+        'Newer WebKit builds do this on a Mac whose screen is locked or whose ' +
+        "display is off (build 2336 doesn't). Unlock the screen, keep the " +
+        'display on, and run the WebKit checks again; this says nothing about ' +
+        'the page under test.'
     );
   };
   return Object.create(playwright, {

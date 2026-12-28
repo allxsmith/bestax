@@ -7,6 +7,7 @@
  * thank-you (`ReviewForm`, and `WriteReview`, the same in a Modal).
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import { PaleTag } from '../pale-tones';
 import './reviews.css';
 import {
   useEffect,
@@ -294,10 +295,10 @@ export function ReviewItem({
           <Flex alignItems="center" flexWrap="wrap" columnGap="2">
             <Strong>{review.name}</Strong>
             {review.verified ? (
-              <Tag color="success" isLight isRounded>
+              <PaleTag color="success" isRounded>
                 <Icon name="circle-check" size="small" />
                 <span>{labels?.verified ?? 'Verified buyer'}</span>
-              </Tag>
+              </PaleTag>
             ) : null}
           </Flex>
           {review.details ? (

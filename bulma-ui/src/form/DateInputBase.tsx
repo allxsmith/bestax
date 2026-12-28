@@ -37,10 +37,16 @@ import {
   startOfDay,
   startOfPeriod,
   endOfPeriod,
+  isPickRuledOut,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
+import {
+  PickerPresets,
+  type PickerPreset,
+} from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
   DEFAULT_FORMATS,
@@ -115,12 +121,13 @@ export interface DateInputBaseProps
     >,
     Omit<BulmaClassesProps, 'color'> {
   /**
-   * Controlled selected date. A typed change
-   * you turn down, by leaving `value` as it was, stays on show while the user
-   * is in the field, and the field shows `value` again once they leave it.
-   * That happens after `onBlur` has run, so in a blur handler
-   * `event.target.value` is still the typed text. Go by the `value` you hold
-   * there.
+   * Controlled selected date. A typed change you turn down, by leaving
+   * `value` as it was, stays on show while the user is in the field, and the
+   * field shows `value` again once they leave it. That happens after `onBlur`
+   * has run, so in a blur handler `event.target.value` is still the typed
+   * text. Go by the `value` you hold there. The calendar turns to a `value`
+   * you set later, or once the user has left the calendar if they're in it
+   * then.
    */
   value?: Date | null | undefined;
   /**
@@ -131,7 +138,10 @@ export interface DateInputBaseProps
   defaultValue?: Date | null | undefined;
   /**
    * Fired when the value changes. A day picked in the calendar, by click or
-   * by key, arrives at local midnight.
+   * by key, arrives at local midnight. Typing with a token `format` commits
+   * on each key, so a year arrives digit by digit, and in an empty field the
+   * parts not typed yet are today's: a date typed halfway and left is a whole
+   * value.
    */
   onChange?: ((d: Date | null) => void) | undefined;
   /** Fired when the popover opens. */
@@ -266,6 +276,16 @@ export interface DateInputBaseProps
   /** Close the popover after a date is selected. */
   closeOnSelect?: boolean;
   /**
+   * Ready-made dates to pick from a list of buttons, such as "Today".
+   * They sit in the popover, or beside an `inline` calendar, and above it on
+   * a narrow screen, so a native input (`mobileNative`) has none. A click
+   * picks as a click on the calendar does: it goes through `onChange` and
+   * follows `closeOnSelect`. `null` clears the field. One the calendar can't
+   * pick, outside `min` and `max` or disabled, is disabled. Give `value` a
+   * function for a date that moves, so it's worked out on the click.
+   */
+  presets?: PickerPreset<Date | null>[];
+  /**
    * Where the popover opens against the field. Left out, it opens below and
    * lines up with the field's start edge, which is its right edge when the
    * picker reads right to left. A corner you pass stays physical, so
@@ -387,6 +407,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       popover = true,
       openOnFocus = true,
       closeOnSelect = true,
+      presets,
       position,
       appendToBody = false,
       color,
@@ -481,6 +502,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       );
     }, [min, max, granularity, firstDayOfWeek]);
     const [open, setOpenState] = useState(false);
+    const [presetPicks, setPresetPicks] = useState(0);
     const [text, setText] = useState<string>(
       value ? formatValue(value, resolvedFormat, locale) : ''
     );
@@ -565,6 +587,20 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       [granularity, firstDayOfWeek]
     );
 
+    // The calendar turns to a value the user didn't pick or type, as a preset
+    // turns it.
+    const { noteOwn, noteReset } = useFollowValue({
+      dates: [ownValue],
+      unitOf: d => startOfPeriod(d, granularity, firstDayOfWeek),
+      inline,
+      open,
+      containerRef,
+      turnTo: date => {
+        setFocusedDate(clampDate(date, lowerBound, max));
+        setPresetPicks(n => n + 1);
+      },
+    });
+
     const commitValue = useCallback(
       (next: Date | null) => {
         // A week, month, quarter or year value is its period's first day,
@@ -573,6 +609,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
           next && !isDayGranularity
             ? startOfPeriod(next, granularity, firstDayOfWeek)
             : next;
+        noteOwn([committed]);
         setOwnValue(committed);
         // Keep the calendar's focused cell tracking typed / parsed values.
         // A week's focus goes to the date given, in the month it names.
@@ -588,6 +625,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         granularity,
         firstDayOfWeek,
         focusOn,
+        noteOwn,
       ]
     );
 
@@ -607,7 +645,10 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
             ? date
             : startOfPeriod(date, granularity, firstDayOfWeek)
           ).getTime();
-        if (!Object.is(periodOf(back), periodOf(value))) commitValue(back);
+        if (!Object.is(periodOf(back), periodOf(value))) {
+          commitValue(back);
+          noteReset([back]);
+        }
       },
       { otherRef: inputRef, form }
     );
@@ -817,36 +858,68 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
 
     const chooseLabel = t[CHOOSE_LABELS[granularity]];
 
+    // A preset is judged as its cell is, and picked as a click on it.
+    const isPresetRuledOut = (d: Date | null) =>
+      !!d &&
+      isPickRuledOut(
+        d,
+        granularity,
+        { min, max, shouldDisableDate, unselectableDates },
+        firstDayOfWeek
+      );
+    const handlePreset = (d: Date | null) => {
+      // Text typed and not committed gives way to the pick, which can be the
+      // value the picker has already and so change nothing itself.
+      setText(value ? formatValue(value, resolvedFormat, locale) : '');
+      setPresetPicks(n => n + 1);
+      if (d) {
+        handleSelect(d);
+        return;
+      }
+      commitValue(null);
+      if (closeOnSelect) setOpen(false);
+    };
+
     const calendar = (
-      <Calendar
-        // A new granularity starts the calendar over on its own view.
-        key={granularity}
-        granularity={granularity}
-        value={value}
-        focusedDate={focusedDate}
-        onSelect={handleSelect}
-        onFocusedDateChange={setFocusedDate}
-        min={min}
-        max={max}
-        shouldDisableDate={shouldDisableDate}
-        unselectableDates={unselectableDates}
-        firstDayOfWeek={firstDayOfWeek}
-        locale={locale}
-        dayNames={dayNames}
-        monthNames={monthNames}
-        nearbyMonthDays={nearbyMonthDays}
-        weekNumbers={weekNumbers}
-        color={color}
+      <PickerPresets
+        presets={presets}
+        isRuledOut={isPresetRuledOut}
+        onPick={handlePreset}
+        disabled={disabled || readOnly}
+        label={t.presets}
         size={size}
-        // The popover panel takes `popoverId`, so the calendar inside it
-        // takes one of its own. Inline there is no panel, and the calendar
-        // keeps the id it released with.
-        id={inline ? popoverId : `${popoverId}-cal`}
-        autoFocusCell={open}
-        labels={labels}
-        disabled={disabled}
-        readOnly={readOnly}
-      />
+      >
+        <Calendar
+          // A new granularity starts the calendar over on its own view.
+          key={granularity}
+          granularity={granularity}
+          value={value}
+          focusedDate={focusedDate}
+          onSelect={handleSelect}
+          onFocusedDateChange={setFocusedDate}
+          min={min}
+          max={max}
+          shouldDisableDate={shouldDisableDate}
+          unselectableDates={unselectableDates}
+          firstDayOfWeek={firstDayOfWeek}
+          locale={locale}
+          dayNames={dayNames}
+          monthNames={monthNames}
+          nearbyMonthDays={nearbyMonthDays}
+          weekNumbers={weekNumbers}
+          color={color}
+          size={size}
+          // The popover panel takes `popoverId`, so the calendar inside it
+          // takes one of its own. Inline there is no panel, and the calendar
+          // keeps the id it released with.
+          id={inline ? popoverId : `${popoverId}-cal`}
+          autoFocusCell={open}
+          outsidePicks={presetPicks}
+          labels={labels}
+          disabled={disabled}
+          readOnly={readOnly}
+        />
+      </PickerPresets>
     );
 
     if (inline) {

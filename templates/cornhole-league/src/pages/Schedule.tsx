@@ -7,8 +7,8 @@ import {
   Grid,
   SegmentedControl,
   Select,
-  Tag,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { Fixtures, type Fixture } from '../blocks/fixtures';
 import { Page } from '../composites/Page';
 import { PageHead } from '../composites/PageHead';
@@ -173,9 +173,9 @@ export function Schedule() {
                 title={`${day.title} · ${longDate(day.date)}`}
                 tag={
                   nearDay(day.date) && (
-                    <Tag color="danger" isLight isRounded>
+                    <PaleTag color="danger" isRounded>
                       {nearDay(day.date)}
-                    </Tag>
+                    </PaleTag>
                   )
                 }
                 note={`${VENUES[day.venue].name} · first bags at ${day.first}`}

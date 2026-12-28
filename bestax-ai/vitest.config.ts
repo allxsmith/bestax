@@ -7,6 +7,9 @@ export default defineConfig({
     // A fresh jsdom per file inside a long-lived worker, as bulma-ui runs.
     pool: 'vmForks',
     testTimeout: 30_000,
+    // A hook's limit is its own, 10 seconds unless set, and the stylesheet
+    // suites compile Sass in theirs.
+    hookTimeout: 30_000,
     setupFiles: ['./vitest.setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: {

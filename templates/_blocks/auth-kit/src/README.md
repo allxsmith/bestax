@@ -46,6 +46,12 @@ dark itself. The name sits beside the mark, so the mark is hidden from screen re
 `idleTimeoutMinutes` sets how long the mock keeps a session with no activity, 15 minutes unless
 the template says otherwise, or `false` for no limit (**The idle timeout**, below).
 
+A page that says a change is made after the router reloads its data needs `useTransitions: false`:
+`startApp(createAppRouter, { useTransitions: false })`. By default React Router draws what it loaded
+in a React transition, and the words can come first. Then await `revalidate()` before setting the
+words, or, for an action's answer, wait for `useNavigation().state` to be `idle`, as `PageResult`
+does.
+
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
 
@@ -232,6 +238,11 @@ they were signed in, the next request sends them to the sign-in page, which says
 same with its `idleMs: 0`. With `personalAccounts` there is no team, so nobody is removed. For a team page the kit exports `RemoveButton`, `RemoveDialog`, which
 asks first, and `removeAction(form)`, which the page's own action calls and which answers undefined
 for any other form. The preview's Team page uses all of these.
+
+**How a change went.** `FormError` and `FormNotice` say it where the form is, and scroll into view
+when the answer comes. A long page whose changes are spread down it, such as the security center or
+a team page, renders one `PageResult` instead, with its action data as `answer`: a toast that shows
+wherever the page is scrolled, and a live region that says it to screen readers.
 
 **Invitations.** Owners and admins invite people by email, as a member, an admin or, from an owner
 only, an owner (`teamApi.invite`). An invitation is for a new person: an address that has an

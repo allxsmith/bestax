@@ -20,6 +20,10 @@ const meta: Meta<typeof DateTimeInput> = {
   },
   tags: ['autodocs'],
   argTypes: {
+    presets: {
+      control: false,
+      description: 'Ready-made values in a list of buttons beside the calendar',
+    },
     color: {
       control: 'select',
       options: [
@@ -231,6 +235,44 @@ export const Locale: Story = {
       },
     },
   },
+};
+
+export const Presets: Story = {
+  render: () => (
+    <Block>
+      <DateTimeInput
+        label="Remind me"
+        presets={[
+          {
+            label: 'In an hour',
+            value: () => new Date(Date.now() + 60 * 60 * 1000),
+          },
+          {
+            label: 'Tomorrow at 9',
+            value: () => {
+              const day = new Date();
+              return new Date(
+                day.getFullYear(),
+                day.getMonth(),
+                day.getDate() + 1,
+                9
+              );
+            },
+          },
+          { label: 'Never', value: null },
+        ]}
+      />
+      <DateTimeInput
+        label="Meeting, on the page"
+        inline
+        defaultValue={new Date(2026, 10, 10, 14)}
+        presets={[
+          { label: 'Kick-off', value: new Date(2026, 10, 10, 9, 30) },
+          { label: 'Review', value: new Date(2026, 10, 20, 15) },
+        ]}
+      />
+    </Block>
+  ),
 };
 
 export const Sizes: Story = {

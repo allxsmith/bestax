@@ -161,6 +161,7 @@ const UNRENDERED = new Map([
     'FormDropzone',
     'FormFile',
     'FormInput',
+    'FormMultiDateInput',
     'FormNumberinput',
     'FormPasswordInput',
     'FormPinInput',
@@ -173,6 +174,7 @@ const UNRENDERED = new Map([
     'FormTextArea',
     'FormTimeGrid',
     'FormTimeInput',
+    'FormTimeRangeInput',
     'FormTreeSelect',
   ].map(bound => [
     bound,

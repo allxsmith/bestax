@@ -17,6 +17,21 @@ const tickTo = (page, tick) =>
     tick
   );
 
+/** A page whose clock stands at a moment, and what its calendars say. */
+async function dated(browser, now, timezoneId) {
+  const context = await browser.newContext({ locale: 'en-US', timezoneId });
+  await context.clock.setFixedTime(new Date(now));
+  const page = await context.newPage();
+  const calendar = async name => {
+    const part = page.locator(`[data-calendar="${name}"]`);
+    return {
+      days: await part.locator('[data-days]').innerText(),
+      hours: (await part.locator('[data-hours]').innerText()).split('; '),
+    };
+  };
+  return { context, page, calendar };
+}
+
 const SCENARIOS = {
   // A page loaded twice shows the same market, at the prices it was given.
   async 'the-same-market-on-every-load'({ page, url, expect }) {
@@ -203,6 +218,131 @@ const SCENARIOS = {
     });
   },
 
+  // The calendar runs up to the visitor's own day and skips the days a market is
+  // shut.
+  async 'the-days-run-up-to-today'({ browser, url, expect }) {
+    for (const [
+      where,
+      now,
+      timezoneId,
+      today,
+      days,
+      weekdays,
+      hours,
+      quarters,
+    ] of [
+      [
+        'on a Sunday in a new year',
+        '2027-01-03T15:20:00Z',
+        'UTC',
+        'Jan 3',
+        'Dec 31, Jan 1, Jan 2, Jan 3',
+        'Dec 29, Dec 30, Dec 31, Jan 1',
+        ['Jan 2, 10 AM', 'Jan 3, 3 PM', 'Dec 31, 6 PM', 'Jan 1, 11 PM'],
+        '2:45,3,3:15',
+      ],
+      [
+        'on a Monday, over the weekend before it',
+        '2027-01-11T04:30:00Z',
+        'UTC',
+        'Jan 11',
+        'Jan 8, Jan 9, Jan 10, Jan 11',
+        'Jan 6, Jan 7, Jan 8, Jan 11',
+        ['Jan 9, 11 PM', 'Jan 11, 4 AM', 'Jan 7, 11 PM', 'Jan 11, 4 AM'],
+        '4,4:15,4:30',
+      ],
+      [
+        'ahead of UTC',
+        '2028-02-29T11:30:00Z',
+        'Pacific/Auckland',
+        'Mar 1',
+        'Feb 27, Feb 28, Feb 29, Mar 1',
+        'Feb 25, Feb 28, Feb 29, Mar 1',
+        ['Feb 28, 7 PM', 'Mar 1, 12 AM', 'Feb 28, 7 PM', 'Mar 1, 12 AM'],
+        '12,12:15,12:30',
+      ],
+    ]) {
+      const { page, calendar, context } = await dated(browser, now, timezoneId);
+      await page.goto(`${url}?every=3600000`);
+      const all = await calendar('every-day');
+      const uneven = (await out(page, 'uneven')).split('; ');
+      expect(
+        `candles are named by the 15 minutes they cover, ${where}`,
+        uneven.map(time => time.replace(/ [AP]M$/, '')).join() === quarters,
+        uneven
+      );
+      const some = await calendar('weekdays');
+      expect(
+        `today is the visitor's, ${where}`,
+        (await out(page, 'today')) === today.replace(' ', '\u00a0'),
+        await out(page, 'today')
+      );
+      expect(`every day counts, ${where}`, all.days === days, all.days);
+      expect(
+        `or only the open ones, ${where}`,
+        some.days === weekdays,
+        some.days
+      );
+      const ends = [...all.hours, ...some.hours].filter((_, at) =>
+        [0, 29, 30, 59].includes(at)
+      );
+      expect(
+        `and hours follow the same days, ${where}`,
+        ends.join() === hours.join(),
+        ends
+      );
+      await context.close();
+    }
+  },
+
+  // A page left open moves on at midnight, and clocks that change leave no
+  // hour out and none unnamed.
+  async 'the-calendar-keeps-up'({ browser, url, expect }) {
+    const night = await dated(browser, '2026-12-24T23:59:00Z', 'UTC');
+    await night.page.goto(`${url}?every=200`);
+    const before = await night.calendar('every-day');
+    await night.context.clock.setFixedTime(new Date('2026-12-25T00:01:00Z'));
+    await night.page
+      .locator('#today')
+      .filter({ hasText: /Dec\s25/ })
+      .waitFor();
+    const after = await night.calendar('every-day');
+    expect(
+      'the last day turns at midnight, with no reload',
+      before.days.endsWith('Dec 24') && after.days.endsWith('Dec 25'),
+      [before.days, after.days]
+    );
+    await night.context.close();
+    for (const [name, now, said, unsaid] of [
+      [
+        'an hour that comes twice names its zone',
+        '2026-11-01T15:30:00Z',
+        ['Nov 1, 1 AM EDT', 'Nov 1, 1 AM EST'],
+        'Nov 1, 1 AM',
+      ],
+      [
+        'an hour that was skipped is never said',
+        '2027-03-14T15:30:00Z',
+        ['Mar 14, 1 AM', 'Mar 14, 3 AM'],
+        'Mar 14, 2 AM',
+      ],
+    ]) {
+      const { page, calendar, context } = await dated(
+        browser,
+        now,
+        'America/New_York'
+      );
+      await page.goto(`${url}?every=3600000`);
+      const { hours } = await calendar('every-day');
+      expect(
+        name,
+        said.every(time => hours.includes(time)) && !hours.includes(unsaid),
+        hours
+      );
+      await context.close();
+    }
+  },
+
   // A move says which way in words, beside its color.
   async 'a-move-says-which-way'({ page, url, expect }) {
     await page.goto(`${url}?every=3600000`);
@@ -254,7 +394,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         results.push(result);
       };
       try {
-        await SCENARIOS[name]({ page, context, url, expect });
+        await SCENARIOS[name]({ browser, page, context, url, expect });
       } catch (error) {
         log?.(`  failed: ${String(error)}`);
         results.push({

@@ -4,27 +4,30 @@ import { SegmentedControl } from '@allxsmith/bestax-bulma';
 import { PageHeader } from '../blocks/fintech-kit';
 import { brokerApi } from '../api';
 import { StocksTable } from '../composites/StocksTable';
-import { LISTED } from '../data/stocks';
+import { LISTED, stockOf } from '../data/stocks';
 
 export async function stocksLoader() {
   return brokerApi.account();
 }
 
 export function Stocks() {
-  const { watched, holdings } = useLoaderData<typeof stocksLoader>();
+  const { lists, holdings } = useLoaderData<typeof stocksLoader>();
+  const watched = lists.flatMap(({ symbols }) => symbols);
   const [show, setShow] = useState('all');
   const stocks = LISTED.filter(({ symbol }) =>
     show === 'watched'
       ? watched.includes(symbol)
       : show === 'held'
         ? symbol in holdings
-        : true
+        : show === 'funds'
+          ? Boolean(stockOf(symbol)?.fund)
+          : true
   );
   return (
     <>
       <PageHeader
         title="Stocks"
-        description="Every invented company Oakfurrow lists, and the index of them all."
+        description="Every invented company and fund Oakfurrow lists."
         actions={
           <SegmentedControl
             aria-label="Which stocks"
@@ -33,6 +36,9 @@ export function Stocks() {
             onChange={setShow}
           >
             <SegmentedControl.Segment value="all">All</SegmentedControl.Segment>
+            <SegmentedControl.Segment value="funds">
+              Funds
+            </SegmentedControl.Segment>
             <SegmentedControl.Segment value="watched">
               Watched
             </SegmentedControl.Segment>

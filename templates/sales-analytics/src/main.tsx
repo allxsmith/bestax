@@ -24,6 +24,8 @@ configureAuth({
 });
 
 const router = await startApp(createAppRouter, {
+  // A page says a change is made only once the change shows.
+  useTransitions: false,
   mockHandlers: async () => (await import('./mocks/handlers.ts')).salesHandlers,
 });
 
