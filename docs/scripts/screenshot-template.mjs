@@ -161,6 +161,7 @@ import {
   demoSlugProblem,
   indexAction,
   mergeDemoIndex,
+  withDemoLinks,
 } from '../../scripts/lib/template-demos.mjs';
 import {
   Failure,
@@ -590,10 +591,10 @@ async function capture(
 /**
  * Captures one template's pages into `out`, and returns its index entry as
  * `shots`, whose source is the hash of the files the build was made from.
- * With `demos`, a folder, its build is that template's demo too: `demo` is
- * its entry in the demo index, and the build is copied to `demos`/<slug>
- * unless `deployed`, the demo index's entry, already has the same files and
- * `refreshDemos` isn't set.
+ * With `demos`, a folder, its build is that template's demo too, with
+ * withDemoLinks' links in its HTML: `demo` is its entry in the demo index,
+ * and the build is copied to `demos`/<slug> unless `deployed`, the demo
+ * index's entry, already has the same files and `refreshDemos` isn't set.
  */
 async function shootTemplate(
   browser,
@@ -669,6 +670,10 @@ async function shootTemplate(
     let demo;
     if (demos) {
       const dist = join(work, 'dist');
+      // The demo alone says what it is before a script runs: the screenshots
+      // are of the build as a visitor's copy has it.
+      const index = join(dist, 'index.html');
+      writeFileSync(index, withDemoLinks(readFileSync(index, 'utf8'), record));
       const build = filesHash(treeFiles(dist));
       const change = demoChange(deployed, { source, build }, refreshDemos);
       if (change.copy) {
