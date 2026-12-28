@@ -190,13 +190,16 @@ describe("a demo's page", () => {
 
   it('runs the script before anything of its own', () => {
     const html = withDemoStorage(PAGE, 'crm');
-    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    const scripts = html
+      .split('<script>')
+      .slice(1)
+      .map(rest => rest.slice(0, rest.indexOf('</script>')));
     assert.equal(scripts.length, 2);
-    assert.equal(scripts[1][1], 'theme()');
+    assert.equal(scripts[1], 'theme()');
     // As written into the page, with nothing of this module in reach.
     const shared = host();
     const window = pageOf(shared);
-    vm.runInNewContext(scripts[0][1], { window });
+    vm.runInNewContext(scripts[0], { window });
     window.localStorage.setItem('theme', 'dark');
     assert.deepEqual([...shared.kept.keys()], ['crm:theme']);
   });
