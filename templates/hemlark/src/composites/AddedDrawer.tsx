@@ -7,13 +7,13 @@ import {
   CartSuggestion,
   FreeShippingBar,
 } from '../blocks/cart';
+import { focusIfLost } from '../blocks/lost-focus';
 import { useCart } from '../blocks/store-kit';
 import { FREE_SHIPPING_OVER } from '../data/store';
 import { findPiece, pieces } from '../data/products';
 import { giftsIn } from '../gifts';
 import { useShopping } from '../shopping';
 import { bag, useInStock } from '../stores';
-import { focusOn } from './focus';
 import { PiecePicture, linePicture } from './Pictures';
 
 const LINES = 'added-lines';
@@ -44,7 +44,7 @@ export function AddedDrawer({
   useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() => {
-      if (document.activeElement === document.body) focusOn(LINES);
+      focusIfLost(document.getElementById(LINES));
     });
     return () => cancelAnimationFrame(frame);
   }, [open, suggested]);

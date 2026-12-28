@@ -10,6 +10,11 @@ import { useBulmaClasses, BulmaClassesProps } from './useBulmaClasses';
 import { validGaps, validRadii, type BulmaGapStep } from './bulmaClassHelpers';
 import { isDev, warnOnce } from './devWarnings';
 import { useClassPrefix } from './Config';
+import {
+  releaseSchemeAttributes,
+  themeAttributeNames,
+  writeSchemeAttribute,
+} from './themeAttributes';
 import { useClientLayoutEffect } from './useClientLayoutEffect';
 
 // --- Bulma v1 CSS variables Theme sets (originally generated from
@@ -950,95 +955,6 @@ const schemeRules = (
 };
 
 /**
- * Every theme attribute on `<html>` that a mounted Theme's `colorMode` has
- * written, by name: what the attribute held before the first of them wrote
- * it, and each Theme's value, the latest writer last.
- *
- * Theme writes the attribute from a layout effect, so it is there before the
- * browser paints, and lets go of it on unmount from a passive one, so a
- * Theme that a `Suspense` fallback hides for a moment keeps the page's
- * scheme: React cleans up a hidden tree's layout effects, but not its
- * passive ones. The two run at different times, so a Theme that replaces
- * another writes before the one it replaces lets go. Keeping every writer
- * here is what stops that letting go from undoing the new Theme's value:
- * only the latest writer's departure changes the page, and the last one's
- * puts back what was there before any of them.
- */
-interface SchemeAttribute {
-  original: string | null;
-  writers: Array<{ order: number; value: string | null }>;
-}
-const schemeAttributes = new Map<string, SchemeAttribute>();
-
-/** Set a theme attribute on `<html>`, or remove it for `null`. */
-const setSchemeAttribute = (name: string, value: string | null): void => {
-  const root = document.documentElement;
-  if (value === null) {
-    root.removeAttribute(name);
-  } else {
-    root.setAttribute(name, value);
-  }
-};
-
-/**
- * Write one Theme's value for a theme attribute, `null` removing it, and
- * make that Theme the attribute's latest writer. Throws, recording nothing,
- * when `name` cannot be an attribute name.
- *
- * A Theme that writes the value it already holds keeps its place and leaves
- * the page alone. React runs a layout effect again when a `Suspense`
- * boundary shows its tree again, with nothing changed, and that must not
- * take the attribute back from a Theme that wrote after it.
- */
-const writeSchemeAttribute = (
-  order: number,
-  name: string,
-  value: string | null
-): void => {
-  const held = schemeAttributes.get(name);
-  if (
-    held?.writers.some(
-      writer => writer.order === order && writer.value === value
-    )
-  ) {
-    return;
-  }
-  const entry = held ?? {
-    original: document.documentElement.getAttribute(name),
-    writers: [],
-  };
-  setSchemeAttribute(name, value);
-  entry.writers = entry.writers.filter(writer => writer.order !== order);
-  entry.writers.push({ order, value });
-  schemeAttributes.set(name, entry);
-};
-
-/**
- * Take one Theme off every theme attribute it wrote, except those named in
- * `keep`. An attribute it was the latest writer of goes back to the value of
- * the writer before it, or to what it held before any of them.
- */
-const releaseSchemeAttributes = (
-  order: number,
-  keep: readonly string[] = []
-): void => {
-  for (const [name, entry] of schemeAttributes) {
-    const index = entry.writers.findIndex(writer => writer.order === order);
-    if (index === -1 || keep.includes(name)) {
-      continue;
-    }
-    const latest = index === entry.writers.length - 1;
-    entry.writers.splice(index, 1);
-    if (entry.writers.length === 0) {
-      schemeAttributes.delete(name);
-      setSchemeAttribute(name, entry.original);
-    } else if (latest) {
-      setSchemeAttribute(name, entry.writers[entry.writers.length - 1].value);
-    }
-  }
-};
-
-/**
  * Props for the Theme component.
  */
 export interface ThemeProps extends Omit<
@@ -1075,7 +991,10 @@ export interface ThemeProps extends Omit<
    * Set Bulma's light/dark scheme by writing its theme attribute on the
    * document root (`<html>`). This is always global, even on a scoped Theme.
    * `'system'` removes the attribute so Bulma follows the OS
-   * `prefers-color-scheme`. Omit to leave the current setting untouched.
+   * `prefers-color-scheme`. Once a `ColorModeToggle`, `ColorModeSwitch` or
+   * `useColorMode` has run on the page, `'system'` shows the visitor's choice
+   * instead, or a scheme `<html>` pins. Omit to leave the current setting
+   * untouched.
    *
    * The attribute is `data-theme`. A stylesheet built with a class prefix
    * reads Bulma's prefixed form instead (`data-bestax-theme` for the
@@ -1088,6 +1007,10 @@ export interface ThemeProps extends Omit<
    * the app's script runs, in the scheme `<html>` already has. Put a fixed
    * scheme on `<html>` in `index.html`, and write a saved choice from an
    * inline `<head>` script, starting `colorMode` from it.
+   *
+   * To let the visitor pick, use `ColorModeToggle`, `ColorModeSwitch` or
+   * `useColorMode`. They save the choice and write the attribute themselves,
+   * so leave this off.
    */
   colorMode?: 'light' | 'dark' | 'system';
   /**
@@ -1458,11 +1381,7 @@ export const Theme: React.FC<ThemeProps> = ({
   // keeps the two in step.
   useClientLayoutEffect(() => {
     const names =
-      colorMode === undefined
-        ? []
-        : classPrefix
-          ? ['data-theme', `data-${classPrefix}theme`]
-          : ['data-theme'];
+      colorMode === undefined ? [] : themeAttributeNames(classPrefix);
     const value =
       colorMode === undefined || colorMode === 'system' ? null : colorMode;
     releaseSchemeAttributes(rootOrder, names);

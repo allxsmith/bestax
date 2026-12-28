@@ -124,17 +124,19 @@ export function SettingsTeam() {
     setSending(true);
     try {
       const { invitation } = await teamApi.invite(email, role);
+      setEmail('');
+      setSending(false);
+      // The button rests until there's another address, so the field takes it.
+      document.getElementById('invite-email')?.focus();
+      await revalidate();
       setNote(
         `Invitation sent to ${invitation.email}. The demo's inbox has it.`
       );
-      setEmail('');
-      // The button rests until there's another address, so the field takes it.
-      document.getElementById('invite-email')?.focus();
     } catch (error) {
       setNote(errorMessage(error));
+      setSending(false);
+      await revalidate();
     }
-    setSending(false);
-    await revalidate();
   };
   // Where focus goes once the team comes back without the row that had it.
   const keepFocus = useKeepFocus();
@@ -148,13 +150,14 @@ export function SettingsTeam() {
   const resend = async (invitation: Invitation) => {
     try {
       await teamApi.resendInvitation(invitation.id);
+      await revalidate();
       setNote(
         `A new link went to ${invitation.email}. The old one no longer works.`
       );
     } catch (error) {
       setNote(errorMessage(error));
+      await revalidate();
     }
-    await revalidate();
   };
   const revoke = async (gone: Invitation) => {
     const at = invitations.indexOf(gone);
@@ -183,21 +186,23 @@ export function SettingsTeam() {
         ...near.map(id => `[data-role-menu="${CSS.escape(id)}"]`),
         '#invite-email',
       ];
+      await revalidate();
       setNote(`${person.name} was removed`);
     } catch (error) {
       setNote(errorMessage(error));
+      await revalidate();
     }
-    await revalidate();
   };
   const change = async (person: User, next: Role) => {
     if (person.role === next) return;
     try {
       await teamApi.setRole(person.id, next);
+      await revalidate();
       setNote(`${person.name} is now ${A_ROLE[next]}`);
     } catch (error) {
       setNote(errorMessage(error));
+      await revalidate();
     }
-    await revalidate();
   };
 
   return (

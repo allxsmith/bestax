@@ -128,8 +128,8 @@ export function Home() {
                     Pick the coin your cashback lands in, and freeze the card
                     with a switch when you can't find it.
                   </Paragraph>
-                  <Button as={Link} to="/app/card" color="primary">
-                    See it in the app
+                  <Button as={Link} to="/card" color="primary">
+                    See what it does
                   </Button>
                 </Block>
               </Column>

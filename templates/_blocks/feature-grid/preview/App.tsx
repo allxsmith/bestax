@@ -1,12 +1,11 @@
 import { Button, Flex, Icon, Span, Tag, Title } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import { FeatureGrid } from './blocks/feature-grid';
 import { Band, SectionHead } from './blocks/marketing-kit';
 
 const footer = (price: string) => (
   <>
-    <Tag color="primary" isLight>
-      {price}
-    </Tag>
+    <PaleTag color="primary">{price}</PaleTag>
     <Button color="ghost" size="small">
       <span>More</span>
       <Icon name="arrow-right" />
@@ -59,10 +58,10 @@ export default function App() {
               <>
                 {price('$12')}
                 <Flex gap="1" flexWrap="wrap">
-                  <Tag isRounded color="success" isLight>
+                  <PaleTag isRounded color="success">
                     <Icon name="leaf" size="small" />
                     <span>Vegetarian</span>
-                  </Tag>
+                  </PaleTag>
                   <Tag isRounded>
                     <Icon name="wheat-awn-circle-exclamation" size="small" />
                     <span>Gluten-free</span>

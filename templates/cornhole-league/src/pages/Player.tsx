@@ -8,7 +8,6 @@ import {
   Flex,
   Grid,
   Icon,
-  Notification,
   Select,
   Tag,
   Tags,
@@ -16,6 +15,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { LineChart, PieChart } from '@allxsmith/bestax-charts';
 import { useState } from 'react';
+import { PaleNotice } from '../blocks/pale-tones';
 import { ChartPanel } from '../blocks/chart-panel';
 import { KpiTile } from '../blocks/kpi-tile';
 import { TeamName } from '../blocks/league-kit';
@@ -182,7 +182,7 @@ export function Player() {
               height={280}
             />
           </ChartPanel>
-          <Notification mt="5" mb="0" isLight color="warning">
+          <PaleNotice mt="5" mb="0" color="warning">
             <Flex gap="3" alignItems="center">
               <Icon name="star" />
               <span>
@@ -193,7 +193,7 @@ export function Player() {
                 .
               </span>
             </Flex>
-          </Notification>
+          </PaleNotice>
         </Cell>
         <Cell>
           <ChartPanel

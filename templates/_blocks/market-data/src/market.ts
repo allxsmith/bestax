@@ -108,6 +108,10 @@ const round = (value: number, decimals: number) => {
 /** The minutes in one step of an instrument's history. */
 const STEP = 15;
 
+/** The minutes a span's candles really cover: whole steps, one at least. */
+export const wholeSteps = (minutes: number) =>
+  Math.max(1, Math.round(minutes / STEP)) * STEP;
+
 /** An instrument with the same key has the same history. */
 const keyOf = ({
   symbol,
@@ -167,7 +171,7 @@ const drawn = new Map<string, Candle[]>();
  */
 export function candles(instrument: Instrument, span: Span = DAY): Candle[] {
   const { count } = span;
-  const each = Math.max(1, Math.round(span.minutes / STEP));
+  const each = wholeSteps(span.minutes) / STEP;
   const key = `${keyOf(instrument)}:${count}:${each}`;
   let list = drawn.get(key);
   if (!list) {

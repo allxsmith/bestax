@@ -4,5 +4,8 @@
   "description": "The time left until a moment, in tiles of days, hours, minutes and seconds, with what to show once it has passed.",
   "dependencies": {
     "@allxsmith/bestax-bulma": "^5.87.0"
+  },
+  "preview": {
+    "blocks": ["pale-tones"]
   }
 }

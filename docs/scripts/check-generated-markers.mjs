@@ -11,7 +11,8 @@
  * checks that none got through, without parsing it: every built `.md` under
  * build/, the dev.to syndication copies of blog posts included, plus
  * llms.txt and llms-full.txt, must contain the keyword `bestax:generated`
- * zero times. Every marker carries it however its `<` or its line ending is
+ * zero times. The templates' texts (plugins/template-text.mjs) are among
+ * them. Every marker carries it however its `<` or its line ending is
  * written. It changes no file.
  *
  * So a docs page fails if it names the keyword in code or in prose, which the
@@ -38,7 +39,7 @@
  * docusaurus-plugin-llms does NOT make it run after — it races, and on the
  * first attempt it ran first and found nothing. Chaining after
  * `docusaurus build` is the only way to run after every plugin.
- * plugins/llms-site-images.js runs after docusaurus-plugin-llms alone, by
+ * plugins/llms.js runs after docusaurus-plugin-llms alone, by
  * wrapping its `postBuild`, which would not do here: this step reads the
  * dev.to copies too.
  */

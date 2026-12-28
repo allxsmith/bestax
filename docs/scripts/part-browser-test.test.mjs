@@ -19,6 +19,11 @@ import {
   templatesWithBrowserTests,
   withCheckedWebkit,
 } from './part-browser-test.mjs';
+import {
+  fixtureRepo,
+  stage,
+  writePart,
+} from '../../scripts/lib/template-fixture.mjs';
 import { Failure } from './template-build.mjs';
 
 const REPO = join(import.meta.dirname, '..', '..');
@@ -160,6 +165,27 @@ describe('the command line', () => {
     expect(() => parseArgs(['--since'], { root })).toThrow(/takes a ref/);
   });
 
+  it("runs a block's test for a change to one its preview alone uses", () => {
+    const root = fixtureRepo();
+    dirs.push(root);
+    writePart(root, 'block:tones');
+    writePart(root, 'block:hero', {
+      fields: { preview: { blocks: ['tones'] } },
+      files: {
+        'preview/App.tsx': 'export default () => null;\n',
+        [BROWSER_TEST]: '',
+      },
+    });
+    writePart(root, 'block:plain', { files: { [BROWSER_TEST]: '' } });
+    stage(root);
+    expect(
+      parseArgs(['--since', 'main'], {
+        root,
+        changed: () => ['templates/_blocks/tones/src/index.tsx'],
+      }).targets
+    ).toEqual(['block:hero']);
+  });
+
   it('refuses nothing, a name that is neither, and one with no test', () => {
     const root = fixture();
     expect(() => parseArgs([], { root })).toThrow(/usage/);
@@ -238,7 +264,7 @@ describe('the WebKit it hands a test', () => {
     const off = fake(({ x, y }) => ({ x: x - 1200, y: y + 1085 }));
     await expect(
       withCheckedWebkit(off.playwright).webkit.launch()
-    ).rejects.toThrow(/landed at -1000,1235.*lock screen/);
+    ).rejects.toThrow(/landed at -1000,1235.*screen is locked.*display is off/);
     expect(off.state.closed).toBe(1);
 
     const lost = fake(() => null);

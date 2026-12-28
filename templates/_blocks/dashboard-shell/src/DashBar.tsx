@@ -14,7 +14,6 @@ import {
   Icon,
   IconButton,
   Modal,
-  Notification,
   Paragraph,
   Select,
   Span,
@@ -24,6 +23,7 @@ import {
   ToggleButton,
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import { PaleNotice, PaleTag } from '../pale-tones';
 import { RangePicker } from './RangePicker.tsx';
 import {
   REFRESH_CHOICES,
@@ -196,9 +196,9 @@ function VariablesButton({ variables }: { variables: DashVariable[] }) {
       <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Icon name="sliders" />
         <Span>Variables</Span>
-        <Tag color="link" isLight isRounded ml="2">
+        <PaleTag color="link" isRounded ml="2">
           {variables.length}
-        </Tag>
+        </PaleTag>
       </Button>
       <Modal
         active={open}
@@ -316,7 +316,7 @@ export function DashBar({
         />
       </Flex>
       {!live && (
-        <Notification color="warning" isLight mt="4" mb="0" p="3">
+        <PaleNotice color="warning" mt="4" mb="0" p="3">
           <Flex alignItems="center" flexWrap="wrap" gap="3">
             <Icon name="circle-pause" />
             <Span flexGrow="1">
@@ -329,10 +329,10 @@ export function DashBar({
               <Span>Resume live</Span>
             </Button>
           </Flex>
-        </Notification>
+        </PaleNotice>
       )}
       {editing && (
-        <Notification color="primary" isLight mt="4" mb="0" p="3">
+        <PaleNotice color="primary" mt="4" mb="0" p="3">
           <Flex alignItems="center" gap="3">
             <Icon name="table-cells-large" />
             <Block mb="0" flexGrow="1">
@@ -365,7 +365,7 @@ export function DashBar({
               </Button>
             </Flex>
           </Flex>
-        </Notification>
+        </PaleNotice>
       )}
     </Block>
   );

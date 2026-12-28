@@ -610,6 +610,26 @@ describe('TimeRangeInput', () => {
       expect(endInput()).toHaveValue('17:00');
     });
 
+    it('gives the end back after turns of several steps at once', () => {
+      const onChange = vi.fn();
+      render(
+        <TimeRangeInput defaultValue={[at(10), at(11)]} onChange={onChange} />
+      );
+      open();
+      const hours = wheels('Start time')[0];
+      // Each event crosses two steps, and reports both before a render.
+      const wheel = (deltaY: number) =>
+        act(() => {
+          fireEvent.wheel(hours, { deltaY });
+        });
+      wheel(120);
+      wheel(120);
+      expect(lastRange(onChange)).toEqual([at(14), null]);
+      wheel(-120);
+      wheel(-120);
+      expect(lastRange(onChange)).toEqual([at(10), at(11)]);
+    });
+
     it('gives back no held end the bounds have since ruled out', () => {
       const onChange = vi.fn();
       const props = {
@@ -1264,6 +1284,60 @@ describe('TimeRangeInput', () => {
       );
       typeInto(startInput(), '13');
       expect(lastRange(onChange)).toEqual([at(13), null]);
+    });
+
+    it('forgets a held end when the app sets and clears another one', () => {
+      const onChange = vi.fn();
+      let setRange!: (next: TimeRangeValue) => void;
+      function Controlled() {
+        const [range, set] = React.useState<TimeRangeValue>([at(9), at(11)]);
+        setRange = set;
+        return (
+          <TimeRangeInput
+            openOnFocus={false}
+            mobileNative={false}
+            value={range}
+            onChange={next => {
+              onChange(next);
+              set(next);
+            }}
+          />
+        );
+      }
+      render(<Controlled />);
+      typeInto(startInput(), '12');
+      expect(lastRange(onChange)).toEqual([at(12), null]);
+      act(() => setRange([at(12), at(13)]));
+      act(() => setRange([at(12), null]));
+      fireEvent.keyDown(startInput(), { key: 'ArrowLeft' });
+      fireEvent.keyDown(startInput(), { key: '0' });
+      fireEvent.keyDown(startInput(), { key: '9' });
+      expect(lastRange(onChange)).toEqual([at(9), null]);
+    });
+
+    it('keeps a held end when the app leaves it cleared', () => {
+      const onChange = vi.fn();
+      function Controlled() {
+        const [range, set] = React.useState<TimeRangeValue>([at(9), at(11)]);
+        return (
+          <TimeRangeInput
+            openOnFocus={false}
+            mobileNative={false}
+            value={range}
+            onChange={next => {
+              onChange(next);
+              set(next);
+            }}
+          />
+        );
+      }
+      render(<Controlled />);
+      typeInto(startInput(), '12');
+      expect(lastRange(onChange)).toEqual([at(12), null]);
+      fireEvent.keyDown(startInput(), { key: 'ArrowLeft' });
+      fireEvent.keyDown(startInput(), { key: '0' });
+      fireEvent.keyDown(startInput(), { key: '9' });
+      expect(lastRange(onChange)).toEqual([at(9), at(11)]);
     });
 
     it('keeps the end while the digits of a start hour are still coming', () => {

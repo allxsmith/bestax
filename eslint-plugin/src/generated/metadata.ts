@@ -227,6 +227,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ],
     ['FormFile', ['bgColor', 'textColor']],
     ['FormInput', ['bgColor', 'textColor']],
+    ['FormMultiDateInput', ['bgColor', 'textColor']],
     ['FormNumberinput', ['backgroundColor', 'bgColor', 'textColor']],
     ['FormPasswordInput', ['bgColor', 'textColor']],
     ['FormPinInput', ['backgroundColor', 'bgColor', 'textColor']],
@@ -249,6 +250,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
       ],
     ],
     ['FormTimeInput', ['bgColor', 'textColor']],
+    ['FormTimeRangeInput', ['bgColor', 'textColor']],
     ['FormTreeSelect', ['bgColor', 'textColor']],
     ['FunnelChart', ['bgColor', 'textColor']],
     ['Heatmap', ['bgColor', 'textColor']],
@@ -329,6 +331,12 @@ export const DEPRECATED_PROPS: Readonly<
     color: {
       replacement: null,
       note: 'The prop renders nothing and will be removed in the next major version. Use `textColor` / `bgColor` instead.',
+    },
+  },
+  ColorModeToggle: {
+    isFullWidth: {
+      replacement: 'isFullwidth',
+      note: 'Use `isFullwidth` instead — `isFullwidth` wins if both are set.',
     },
   },
   Column: {

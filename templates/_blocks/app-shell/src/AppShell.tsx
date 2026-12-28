@@ -14,6 +14,7 @@ import {
   useControlled,
   useScrollSpy,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../pale-tones';
 import { ResizableNav } from './ResizableNav.tsx';
 
 /** A link in the nav column. */
@@ -288,9 +289,9 @@ function RowColumn({
               >
                 {row.label}
                 {flagged ? (
-                  <Tag color="danger" isLight isRounded {...beside}>
+                  <PaleTag color="danger" isRounded {...beside}>
                     {row.alert}
-                  </Tag>
+                  </PaleTag>
                 ) : (
                   row.count !== undefined && (
                     <Tag isRounded {...beside}>

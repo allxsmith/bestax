@@ -10,6 +10,8 @@ import { Combobox } from '../Combobox';
 import { DateInput } from '../DateInput';
 import { DateRangeInput } from '../DateRangeInput';
 import { DateTimeInput } from '../DateTimeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { Numberinput } from '../Numberinput';
 import { PinInput } from '../PinInput';
 import { Radio } from '../Radio';
@@ -69,6 +71,16 @@ const stepUp = () => {
   act(() => field().focus());
   fireEvent.keyDown(field(), { key: 'ArrowUp' });
   fireEvent.blur(field());
+};
+const day = (n: string) =>
+  Array.from(document.querySelectorAll('button[role="gridcell"]')).find(
+    cell => cell.textContent?.trim() === n
+  )!;
+/** Picks a day in a field's popover, and closes it. */
+const pickDay = async (user: UserEvent) => {
+  await user.click(field());
+  await user.click(day('20'));
+  await user.keyboard('{Escape}');
 };
 const press = (index: number) => (user: UserEvent) =>
   user.click(screen.getAllByRole('radio')[index]!);
@@ -310,6 +322,30 @@ const cases: Case[] = [
     held: OTHER,
   },
   {
+    name: 'MultiDateInput',
+    render: p => <MultiDateInput label="Days" {...p} />,
+    start: [OTHER, HELD],
+    change: pickDay,
+    // The list as a pick reports it: earliest first, at local midnight.
+    back: [new Date(2024, 5, 7), new Date(2030, 0, 2)],
+    held: [OTHER],
+  },
+  {
+    name: 'MultiDateInput with no default',
+    render: p => <MultiDateInput label="Days" {...p} />,
+    change: pickDay,
+    back: [],
+    held: [OTHER],
+  },
+  {
+    name: 'MultiDateInput, inline',
+    render: p => <MultiDateInput aria-label="Days" inline {...p} />,
+    start: [HELD],
+    change: user => user.click(day('20')),
+    back: [new Date(2024, 5, 7)],
+    held: [OTHER],
+  },
+  {
     name: 'TimeInput',
     render: p => (
       <TimeInput
@@ -388,6 +424,35 @@ const cases: Case[] = [
     render: p => (
       <TimeRangeInput
         aria-label="Hours"
+        mobileNative={false}
+        openOnFocus={false}
+        {...p}
+      />
+    ),
+    change: stepUp,
+    back: [null, null],
+    held: [at(10), at(11)],
+  },
+  {
+    name: 'DateTimeRangeInput',
+    render: p => (
+      <DateTimeRangeInput
+        aria-label="Stay"
+        mobileNative={false}
+        openOnFocus={false}
+        {...p}
+      />
+    ),
+    start: [at(9), at(17)],
+    change: stepUp,
+    back: [at(9), at(17)],
+    held: [at(10), at(11)],
+  },
+  {
+    name: 'DateTimeRangeInput with no default',
+    render: p => (
+      <DateTimeRangeInput
+        aria-label="Stay"
         mobileNative={false}
         openOnFocus={false}
         {...p}
@@ -693,6 +758,7 @@ describe('a reset that changes nothing', () => {
   it("isn't reported by a picker of periods whose default is mid-period", async () => {
     const onChange = vi.fn();
     const range = vi.fn();
+    const list = vi.fn();
     render(
       <form>
         <DateInput
@@ -709,12 +775,19 @@ describe('a reset that changes nothing', () => {
           defaultValue={[HELD, OTHER]}
           onChange={range}
         />
+        <MultiDateInput
+          label="Several months"
+          granularity="month"
+          defaultValue={[OTHER, HELD]}
+          onChange={list}
+        />
       </form>
     );
     await reset();
     await reset();
     expect(onChange).not.toHaveBeenCalled();
     expect(range).not.toHaveBeenCalled();
+    expect(list).not.toHaveBeenCalled();
   });
 
   it("isn't reported for tags given as new objects on each render", async () => {
@@ -1081,6 +1154,19 @@ describe('a form prop on a control with no field to carry it', () => {
         });
       },
     ],
+    [
+      'an inline MultiDateInput with no name',
+      (onChange: () => void) => (
+        <MultiDateInput
+          aria-label="Days"
+          inline
+          form="other"
+          defaultValue={[HELD]}
+          onChange={onChange}
+        />
+      ),
+      () => (user: UserEvent) => user.click(day('20')),
+    ],
   ])('names the form for %s', async (_name, control, change) => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -1282,11 +1368,14 @@ describe('what a reset reports and forgets', () => {
     expect(to.getTime()).toBe(new Date(2030, 0, 1).getTime());
   });
 
-  it('forgets a start picked in an inline range calendar', async () => {
+  it.each([
+    ['DateRangeInput', DateRangeInput],
+    ['DateTimeRangeInput', DateTimeRangeInput],
+  ])('forgets a start picked in an inline %s', async (_name, Range) => {
     const onChange = vi.fn();
     render(
       <form>
-        <DateRangeInput
+        <Range
           aria-label="Stay"
           inline
           defaultValue={[new Date(2024, 5, 3), new Date(2024, 5, 5)]}

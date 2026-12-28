@@ -3,15 +3,16 @@
  * docs/scripts/part-browser-test.mjs (`browser-test family-portal`), signed
  * in as the demo's first account: each page fits the window and cuts no
  * table, the child picked holds from page to page, a reset says so, an absence
- * is reported, a message is read and answered, homework is handed in, and the
+ * of several days is reported, a message is read and answered, homework is handed in, and the
  * slip is signed.
  *
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
  * WebKit too.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
-/* global document, window */
+/* global document, MutationObserver, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const PAGES = [
   '/app',
@@ -26,6 +27,9 @@ const PAGES = [
   '/app/forms',
   '/app/forms/science-center',
 ];
+
+/** The moment the seed is written for. */
+const SEED_NOW = new Date('2026-12-16T10:40:00');
 
 /** What a field's description says at the moment it takes focus. */
 const readAtFocus = field =>
@@ -51,22 +55,14 @@ async function textOf(file) {
   return text;
 }
 
-/** A signed-in page, with the mock API's worker in charge. */
+/** A signed-in page, with the mock API answering. */
 async function signedIn(browser, app, width) {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
   });
   const page = await context.newPage();
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  // The mock API answers a little after its worker has the page.
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return headers.get('content-type')?.includes('json');
-    });
-  for (let i = 0; i < 100 && !(await answers()); i++)
-    await page.waitForTimeout(50);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -97,7 +93,87 @@ const shows = locator =>
       () => false
     );
 
+/**
+ * Watches for the page to say `words`. The answer is whether `shows`, a test
+ * run in the page with `given`, held at that moment.
+ */
+async function whenSaid(page, words, shows, given) {
+  const watch = (words, shows, given) => {
+    window.wasShown = undefined;
+    new MutationObserver((_, watching) => {
+      if (!document.body.textContent.includes(words)) return;
+      watching.disconnect();
+      window.wasShown = Boolean(shows(given));
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  };
+  const args = `${JSON.stringify(words)}, ${shows}, ${JSON.stringify(given)}`;
+  await page.evaluate(`(${watch})(${args})`);
+  return async () => {
+    await page.waitForFunction(() => window.wasShown !== undefined);
+    return page.evaluate(() => window.wasShown);
+  };
+}
+
 const SCENARIOS = {
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/homework/diorama');
+    const steps = page.getByRole('list', { name: 'To check off at home' });
+    const ticked = () => steps.locator('input:checked').count();
+    const before = await ticked();
+    await steps.locator('input:not(:checked)').first().press('Space');
+    for (let i = 0; i < 40 && (await ticked()) === before; i++)
+      await page.waitForTimeout(50);
+    let isShown = await whenSaid(
+      page,
+      'The data is back as it started.',
+      count =>
+        document.querySelectorAll('main ul input:checked').length === count,
+      before
+    );
+    await page.getByRole('button', { name: 'Reset the data' }).click();
+    expect('the steps are back once the page says so', await isShown());
+
+    // An empty calendar opens on the clock's month.
+    await page.clock.setFixedTime(SEED_NOW);
+    await open(page, app, '/app');
+    // A server that takes its time.
+    await page.evaluate(() => {
+      const { fetch } = window;
+      window.fetch = async (...args) => {
+        const answer = await fetch(...args);
+        const { method } =
+          args[0] instanceof Request ? args[0] : (args[1] ?? {});
+        if (!method || method === 'GET')
+          await new Promise(done => setTimeout(done, 500));
+        return answer;
+      };
+    });
+    isShown = await whenSaid(page, 'Absence sent.', () =>
+      document
+        .querySelector('main [role=region][aria-label=Mila]')
+        .textContent.includes('The office knows.')
+    );
+    await page.getByRole('button', { name: 'Report an absence' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
+    await form.getByLabel('Days', { exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Choose dates' })
+      .getByRole('gridcell', { name: '17', exact: true })
+      .first()
+      .click();
+    await page.keyboard.press('Escape');
+    await form.getByRole('button', { name: 'Send to the office' }).click();
+    expect('the day away is there once the page says so', await isShown());
+    await page.context().close();
+  },
+
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of [320, 390, 768, 1280]) {
       const page = await signedIn(browser, app, width);
@@ -198,6 +274,8 @@ const SCENARIOS = {
 
   async absence({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
+    // An empty calendar opens on the clock's month.
+    await page.clock.setFixedTime(SEED_NOW);
     await open(page, app, '/app');
     await page.getByRole('button', { name: 'Report an absence' }).click();
     const form = page.getByRole('dialog');
@@ -208,18 +286,38 @@ const SCENARIOS = {
       await shows(form.getByText('Pick who’s away.'))
     );
     await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
-    const day = form.getByLabel('Day', { exact: true });
-    await day.click();
-    await page
-      .getByRole('dialog', { name: 'Choose date' })
-      .getByRole('gridcell', { name: '18', exact: true })
-      .click();
     expect(
-      'its day is picked from a calendar',
-      (await day.inputValue()) === '12/18/2026',
-      await day.inputValue()
+      'and beside the days, with why some can’t be picked',
+      (await shows(form.getByText('Pick a day.'))) &&
+        (await shows(form.getByText('Weekends and days off can’t be picked.')))
     );
-    await form.getByRole('button', { name: 'Send to the office' }).click();
+    const days = form.getByLabel('Days', { exact: true });
+    await days.click();
+    const calendar = page.getByRole('dialog', { name: 'Choose dates' });
+    const day = (number, month) =>
+      calendar
+        .getByRole('gridcell', { name: number, exact: true })
+        .nth(month === 'next' ? -1 : 0);
+    const off = async number =>
+      (await day(number).getAttribute('aria-disabled')) === 'true' ||
+      (await day(number).isDisabled());
+    expect(
+      'a weekend and the winter break can’t be picked',
+      (await off('19')) && (await off('21')) && !(await off('18'))
+    );
+    await day('17').click();
+    await day('18').click();
+    expect(
+      'several days are picked in one go',
+      (await days.inputValue()) === 'Dec 17, Dec 18',
+      await days.inputValue()
+    );
+    await page.keyboard.press('Escape');
+    const send = async () => {
+      await form.getByRole('button', { name: 'Send to the office' }).click();
+      await form.waitFor({ state: 'hidden' });
+    };
+    await send();
     expect(
       'a sent absence is said to a screen reader',
       await page
@@ -231,14 +329,88 @@ const SCENARIOS = {
           () => false
         )
     );
+    const away = page
+      .getByRole('region', { name: 'Mila' })
+      .getByText('The office knows');
+    const saysAway = async text => {
+      const line = async () =>
+        (await away.allInnerTexts()).map(one =>
+          one.replace(/\s+/g, ' ').trim()
+        );
+      for (let i = 0; i < 40 && (await line()).join('|') !== text; i++)
+        await page.waitForTimeout(50);
+      return [(await line()).join('|') === text, await line()];
+    };
     expect(
-      'a reported absence shows on her card',
+      'the days she is away show on her card in one line',
+      ...(await saysAway(
+        'Away Dec 17 and Dec 18, the whole day. The office knows.'
+      ))
+    );
+    await page.getByRole('button', { name: 'Report an absence' }).click();
+    await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
+    expect(
+      'the form says a day reported again is replaced',
+      await shows(form.getByText('this report replaces it'))
+    );
+    await days.click();
+    await day('18').click();
+    await page.keyboard.press('Escape');
+    await form.getByLabel('For').selectOption('The morning');
+    await send();
+    expect(
+      'and it is, with the other day kept',
+      ...(await saysAway(
+        'Away Dec 17, the whole day. The office knows.|Away Dec 18, the morning. The office knows.'
+      ))
+    );
+    await page.context().close();
+
+    const phone = await signedIn(browser, app, 320);
+    await phone.clock.setFixedTime(SEED_NOW);
+    await open(phone, app, '/app');
+    await phone.getByRole('button', { name: 'Report an absence' }).click();
+    const small = phone.getByRole('dialog', { name: 'Report an absence' });
+    await small.getByRole('checkbox', { name: /Mila/ }).press('Space');
+    const field = small.getByLabel('Days', { exact: true });
+    await field.click();
+    const sheet = phone.getByRole('dialog', { name: 'Choose dates' });
+    const next = sheet.getByRole('button', { name: /next month/i });
+    await next.click();
+    for (const number of '4 5 6 7 8 11 12 13 14 15'.split(' '))
+      await sheet
+        .getByRole('gridcell', { name: number, exact: true })
+        .first()
+        .click();
+    await phone.keyboard.press('Escape');
+    expect(
+      'ten days stay inside the field at 320px, and are counted',
+      (await shows(small.getByText('10 days picked.'))) &&
+        (await field.evaluate(input => {
+          const at = input.getBoundingClientRect();
+          return (
+            at.right <= window.innerWidth &&
+            document.documentElement.scrollWidth <=
+              document.documentElement.clientWidth
+          );
+        }))
+    );
+    await small.getByRole('button', { name: 'Send to the office' }).click();
+    expect(
+      'and fold into one stretch on the card',
       await shows(
-        page
+        phone
           .getByRole('region', { name: 'Mila' })
-          .getByText(/Away (Dec 18|Fri).*The office knows/)
+          .getByText(/Away Jan.4 to Jan.15, the whole day/)
       )
     );
+    await phone.context().close();
+  },
+
+  async 'message-from-today'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app');
+    const form = page.getByRole('dialog');
     await page.getByRole('button', { name: 'Message a teacher' }).click();
     // A stop by the browser's own check never reaches the form.
     await form.getByRole('button', { name: 'Send', exact: true }).click();
