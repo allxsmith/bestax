@@ -1,3 +1,47 @@
+# [5.102.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.101.0...@allxsmith/bestax-bulma@5.102.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** give an infinite QRCode size the default ([b959310](https://github.com/allxsmith/bestax/commit/b9593104f25a06990565875b1791017e40ab77e3))
+* **bulma-ui:** keep a stroke off QRCode's modules ([51d08ad](https://github.com/allxsmith/bestax/commit/51d08adc17607d34c718c3c99e8432719261cce9))
+
+
+### Features
+
+* **bulma-ui:** add QRCode, with an encoder of its own ([e6c6ea4](https://github.com/allxsmith/bestax/commit/e6c6ea44a645f382b2a8830b5765ed95bdf18e33)), closes [#3378](https://github.com/allxsmith/bestax/issues/3378)
+
+# [5.101.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.100.0...@allxsmith/bestax-bulma@5.101.0) (2026-12-28)
+
+
+### Features
+
+* **bulma-ui:** add isSoft, a pale Tag and Notification that turn dark on a dark page ([b0c96fb](https://github.com/allxsmith/bestax/commit/b0c96fb32ecb157c9f66ac28babcf7891bc152ce)), closes [#3379](https://github.com/allxsmith/bestax/issues/3379)
+
+# [5.100.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.99.0...@allxsmith/bestax-bulma@5.100.0) (2026-12-28)
+
+
+### Features
+
+* **bulma-ui:** add SkipLink, a skip link for a page without AppFrame ([c32f5c6](https://github.com/allxsmith/bestax/commit/c32f5c6e7f56cc86b94524dccfc47355a7152c1f)), closes [#main-content](https://github.com/allxsmith/bestax/issues/main-content) [#3377](https://github.com/allxsmith/bestax/issues/3377)
+* **bulma-ui:** let a theme set SkipLink's offset and padding ([b86f6bf](https://github.com/allxsmith/bestax/commit/b86f6bf68d8c2523dc5cc71848020223e2e02a45))
+
+# [5.99.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.13...@allxsmith/bestax-bulma@5.99.0) (2026-12-27)
+
+
+### Features
+
+* **bulma-ui:** add ColorModeToggle, ColorModeSwitch and useColorMode ([c096de4](https://github.com/allxsmith/bestax/commit/c096de4dd4e2ef07b8ec219a886a5a50e1cf4ade))
+
+## [5.98.13](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.12...@allxsmith/bestax-bulma@5.98.13) (2026-12-27)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep the pickers' launcher icon visible on tinted fields and on hover ([a936bf5](https://github.com/allxsmith/bestax/commit/a936bf5c44fa1907e1496ba6ae76ab386fab2dcf))
+* **bulma-ui:** let an app's CSS color the launcher icon inside an input ([8bbc653](https://github.com/allxsmith/bestax/commit/8bbc65336ff681cf93def841973b7e949aad970b))
+* **bulma-ui:** soften the date and time pickers' launcher icon ([997d730](https://github.com/allxsmith/bestax/commit/997d7306d7ef3589f691e0e52f0c6bbaa97d7aaf))
+
 ## [5.98.12](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.98.11...@allxsmith/bestax-bulma@5.98.12) (2026-12-26)
 
 

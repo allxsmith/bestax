@@ -121,6 +121,7 @@ const DOM_ELEMENT_LABELS = {
   HTMLTableSectionElement: '`<thead>`/`<tbody>`',
   HTMLTextAreaElement: '`<textarea>`',
   HTMLUListElement: '`<ul>`',
+  SVGSVGElement: '`<svg>`',
 };
 
 let cachedProgram = null;
@@ -1544,7 +1545,7 @@ function catchAllRow(external, markdown = true) {
     // — was described by whichever one came first, so its page and the MCP index
     // both said "<div> attributes" and named neither the `<p>` nor the `<a>` it
     // also renders.
-    for (const m of e.text.matchAll(/HTML\w*Element/g)) {
+    for (const m of e.text.matchAll(/(?:HTML|SVG)\w*Element/g)) {
       elements.add(DOM_ELEMENT_LABELS[m[0]] ?? 'HTML');
     }
   }
@@ -1775,6 +1776,7 @@ const VAR_PREFIX_OVERRIDES = {
   Skeleton: 'skeleton', // root class is the `.skeleton-lines` variant
   Code: 'code', // bare <code>, styled by base/generic.scss
   Pre: 'pre',
+  SkipLink: 'skip-link', // root class is `.skip-link-anchor`
   Strong: 'strong',
 };
 
@@ -1792,6 +1794,8 @@ const ROOT_CLASS_OVERRIDES = {
   // The row is Bulma's `.buttons`, the class Buttons renders too. Its segments
   // are Button's `.button`, which SCSS_SOURCES says why it doesn't claim.
   SegmentedControl: 'buttons',
+  // Named past `.skip-link`, a class sites write for links of their own.
+  SkipLink: 'skip-link-anchor',
   // Its root is `.stats` and Bulma's `.grid` at once, from one class string.
   Stats: 'stats',
   // Not ToggleButton, though it renders a `.button`: that class is Button's,

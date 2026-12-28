@@ -35,10 +35,14 @@ threat model, the trust boundaries and the weaknesses we guard against, is the
 render what you pass them as React elements, so text you pass is escaped by
 React like any other JSX text.
 
-- **No network requests and no storage of their own.** Their source makes no
-  `fetch` or other request, and reads and writes no cookies, `localStorage`,
-  `sessionStorage` or IndexedDB. An image they render loads from the address
-  you give it, as the same element in your own JSX would.
+- **No network requests, and one thing stored.** Their source makes no `fetch`
+  or other request, and reads and writes no cookies, `sessionStorage` or
+  IndexedDB, and no `localStorage` except one key, only when you use
+  `useColorMode` or the `ColorModeToggle` and `ColorModeSwitch` built on it: a
+  visitor's color scheme choice, `light`, `dark` or `system`, under `theme` or
+  the `storageKey` you set, once they pick one. The script from
+  `getColorModeScript` reads that key and stores nothing. An image they render loads from
+  the address you give it, as the same element in your own JSX would.
 - **No HTML from strings, and no code from strings.** Their source never sets
   `dangerouslySetInnerHTML` or `innerHTML`, and never calls `eval` or
   `new Function`. Components forward the DOM props you give them, so a

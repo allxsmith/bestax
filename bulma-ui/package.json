@@ -1,6 +1,6 @@
 {
   "name": "@allxsmith/bestax-bulma",
-  "version": "5.98.12",
+  "version": "5.102.0",
   "description": "Component library based on React, Bulma, with Agent Skills and MCP",
   "main": "dist/index.cjs",
   "module": "dist/index.esm.js",
@@ -78,6 +78,7 @@
     "material-symbols": "^0.51.0",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
+    "qr": "^0.7.2",
     "rimraf": "^6.1.6",
     "rollup": "^4.71.0",
     "rollup-plugin-scss": "^4.0.1",
