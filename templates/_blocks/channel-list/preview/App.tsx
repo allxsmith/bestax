@@ -1,5 +1,9 @@
 import { useState } from 'react';
-import { createBrowserRouter, useLocation } from 'react-router';
+import {
+  createBrowserRouter,
+  type RouteObject,
+  useLocation,
+} from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import {
   AppFrame,
@@ -182,7 +186,11 @@ function Frame() {
   );
 }
 
-const router = createBrowserRouter([{ path: '*', Component: Frame }]);
+const routes: RouteObject[] = [{ path: '*', Component: Frame }];
+
+const router = createBrowserRouter(routes, {
+  basename: import.meta.env.BASE_URL,
+});
 
 export default function App() {
   return <RouterProvider router={router} />;
