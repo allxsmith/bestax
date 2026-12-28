@@ -15,6 +15,7 @@ import {
   DateTimeInput,
   DateTimeRangeInput,
   Dropzone,
+  Field,
   Fieldset,
   File as FileInput,
   Input,
@@ -147,7 +148,7 @@ const plan = z.object({
   toppings: z.array(z.string()).min(1, 'Pick at least one'),
   sauce: z.string('Pick a sauce'),
   shop: z.string('Pick a shop'),
-  slot: z.string('Pick a slot'),
+  area: z.string('Pick an area'),
   gift: z.boolean().refine(on => on, 'Tick it to go on'),
   terms: z.boolean().refine(on => on, 'Accept the terms'),
   updates: z.boolean().refine(on => on, 'Turn it on'),
@@ -198,20 +199,26 @@ function ChoicesForm() {
         bind={form.field('sauce')}
       />
       <TreeSelect label="Shop" data={shops} bind={form.field('shop')} />
-      <Cascader label="Area" data={shops} bind={form.field('slot')} />
-      <CheckboxCard
-        title="Gift wrap"
-        description="In brown paper"
-        bind={form.field('gift')}
-      />
-      <Checkbox bind={form.field('terms')}>I accept the terms</Checkbox>
-      <Switch bind={form.field('updates')}>Text me updates</Switch>
+      <Cascader label="Area" data={shops} bind={form.field('area')} />
+      <Field>
+        <CheckboxCard
+          title="Gift wrap"
+          description="In brown paper"
+          bind={form.field('gift')}
+        />
+      </Field>
+      <Field>
+        <Checkbox bind={form.field('terms')}>I accept the terms</Checkbox>
+      </Field>
+      <Field>
+        <Switch bind={form.field('updates')}>Text me updates</Switch>
+      </Field>
       <FormSubmit color="primary">Order</FormSubmit>
     </Form>
   );
 }
 
-/** Every control that picks: `Select`, `Radios`, `Checkboxes`, `Combobox`, `TreeSelect`, `Cascader`, `CheckboxCard`, `Checkbox` and `Switch`. The last three hold a boolean, with nothing extra to pass. */
+/** Every control that picks: `Select`, `Radios`, `Checkboxes`, `Combobox`, `TreeSelect`, `Cascader`, `CheckboxCard`, `Checkbox` and `Switch`. The last three hold a boolean, and go in a `Field` for the space around them. */
 export const Choices: Story = {
   render: () => <ChoicesForm />,
   play: async ({ canvasElement }) => {
