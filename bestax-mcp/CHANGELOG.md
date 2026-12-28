@@ -1,3 +1,10 @@
+## [1.21.27](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.26...bestax-mcp@1.21.27) (2026-12-28)
+
+
+### Features
+
+* **bulma-ui:** add isSoft, a pale Tag and Notification that turn dark on a dark page ([b0c96fb](https://github.com/allxsmith/bestax/commit/b0c96fb32ecb157c9f66ac28babcf7891bc152ce)), closes [#3379](https://github.com/allxsmith/bestax/issues/3379)
+
 ## [1.21.26](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.25...bestax-mcp@1.21.26) (2026-12-28)
 
 
