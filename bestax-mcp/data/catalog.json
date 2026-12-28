@@ -91,6 +91,7 @@
         "Paragraph",
         "Pre",
         "Progress",
+        "QRCode",
         "RingProgress",
         "Skeleton",
         "SkipLink",
@@ -2066,6 +2067,18 @@
       "compound": false,
       "propCount": 6,
       "exampleCount": 7
+    },
+    {
+      "name": "QRCode",
+      "kind": "component",
+      "category": "elements",
+      "purpose": "The `QRCode` component draws a link or other text as a QR code for a phone's camera to read.",
+      "slug": "elements/qrcode",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { QRCode } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 6,
+      "exampleCount": 5
     },
     {
       "name": "RadarChart",

@@ -67,6 +67,12 @@ const ADDONS = [
     desc: 'A price, a percentage or a count written the way the locale writes it, with the number itself kept in the markup.',
   },
   {
+    name: 'QRCode',
+    icon: 'qrcode',
+    link: '/docs/api/elements/qrcode',
+    desc: 'A link or a setup key as a QR code to scan, drawn in the page with no other package, black on white in both color schemes.',
+  },
+  {
     name: 'Stat',
     icon: 'stat',
     link: '/docs/api/elements/stat',

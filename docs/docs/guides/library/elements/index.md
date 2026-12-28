@@ -528,6 +528,16 @@ A color shown as a small chip, an image named by its label or by the color itsel
 
 ---
 
+### QRCode
+
+A link or other text as a QR code to scan with a phone, an SVG that stays black on white in both color schemes. Put the same link beside it as text. [View full documentation.](../../../api/elements/qrcode.md)
+
+```tsx live
+<QRCode value="https://bestax.io" label="QR code to open bestax.io" />
+```
+
+---
+
 ## Feedback
 
 ### Notification
