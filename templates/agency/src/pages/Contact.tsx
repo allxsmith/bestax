@@ -5,15 +5,18 @@ import {
   Block,
   Box,
   Button,
+  Checkbox,
   CheckboxCard,
   Column,
   Columns,
   Container,
   Divider,
+  Dropzone,
   Fieldset,
   Flex,
   Icon,
   IconText,
+  Input,
   Link,
   ListItem,
   Message,
@@ -22,20 +25,11 @@ import {
   SegmentedControl,
   Select,
   Span,
+  TextArea,
   Title,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckbox,
-  FormDropzone,
-  FormField,
-  FormInput,
-  FormSelect,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { NextSteps } from '../composites/NextSteps';
 import { Person } from '../composites/Person';
 import { Eyebrow, Lead, PageTitle } from '../composites/Type';
@@ -232,38 +226,38 @@ function BriefForm() {
         <Part n={1} title="About you">
           <Columns isMultiline>
             <Column sizeTablet="half">
-              <FormInput
+              <Input
                 id="brief-name"
                 label="Your name"
                 iconLeftName="user"
                 autoComplete="name"
-                name="name"
+                bind={form.field('name')}
               />
             </Column>
             <Column sizeTablet="half">
-              <FormInput
+              <Input
                 id="brief-email"
                 type="email"
                 label="Email"
                 iconLeftName="envelope"
                 autoComplete="email"
-                name="email"
+                bind={form.field('email')}
               />
             </Column>
             <Column sizeTablet="half">
-              <FormInput
+              <Input
                 label={optional('Company')}
                 iconLeftName="building"
                 autoComplete="organization"
-                name="company"
+                bind={form.field('company')}
               />
             </Column>
             <Column sizeTablet="half">
-              <FormInput
+              <Input
                 label={optional('Website')}
                 iconLeftName="globe"
                 autoComplete="url"
-                name="website"
+                bind={form.field('website')}
               />
             </Column>
           </Columns>
@@ -393,44 +387,44 @@ function BriefForm() {
           />
           <Columns mt="3">
             <Column sizeTablet="half">
-              <FormSelect
+              <Select
                 label="When would you like to start?"
                 iconLeftName="calendar"
                 isExpanded
                 isFullwidth
-                name="start"
+                bind={form.field('start')}
               >
                 {STARTS.map(start => (
                   <option key={start}>{start}</option>
                 ))}
-              </FormSelect>
+              </Select>
             </Column>
             <Column sizeTablet="half">
-              <FormInput
+              <Input
                 label={optional('Launch date')}
                 iconLeftName="flag-checkered"
                 placeholder="Spring 2027"
-                name="launch"
+                bind={form.field('launch')}
               />
             </Column>
           </Columns>
         </Part>
         <Divider />
         <Part n={4} title="The project">
-          <FormTextArea
+          <TextArea
             id="brief-about"
             label="Tell us a little about it"
             rows={5}
-            name="about"
+            bind={form.field('about')}
             message="What it is, who it’s for, and what a great result would look like."
           />
-          <FormDropzone
+          <Dropzone
             label={optional('Attach a brief')}
             hint="A PDF or a deck, up to 20 MB, one file"
             accept=".pdf,.key,.ppt,.pptx"
             maxFiles={1}
             maxSize={20_000_000}
-            name="files"
+            bind={form.field('files')}
           />
         </Part>
         <Divider />
@@ -440,9 +434,9 @@ function BriefForm() {
           flexWrap="wrap"
           gap="4"
         >
-          <FormCheckbox name="letter">
+          <Checkbox bind={form.field('letter')}>
             Send me the studio’s quarterly letter
-          </FormCheckbox>
+          </Checkbox>
           <FormSubmit color="primary" size="medium" isRounded>
             <span>Send the brief</span>
             <Icon name="paper-plane" />
