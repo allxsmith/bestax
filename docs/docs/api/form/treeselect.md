@@ -506,20 +506,35 @@ field's right edge. A `position` you pass stays physical.
 
 ### With bestax-forms
 
-[`FormTreeSelect`](../forms/formtreeselect.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked value, or an array of them in the checkbox modes, validates it with a schema, and shows the field's error as its `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the picked value, or an array of them in the checkbox modes, validates it with a schema, and shows the field's error as its `color` and `message`.
+
+The field holds the picked item's `value`, or `null` with nothing picked. A user can only go back to
+nothing with `clearable`.
 
 ```tsx live
 import { z } from 'zod';
 
 function Move() {
-  const schema = z.object({ folder: z.string('Pick a folder') });
-  const form = useForm({ schema });
+  const schema = z.object({
+    folder: z
+      .string()
+      .nullable()
+      .refine(folder => folder !== null, 'Pick a folder'),
+  });
+  const form = useForm({ schema, defaultValues: { folder: null } });
+  const [moved, setMoved] = useState('');
 
   return (
-    <Form form={form} aria-label="Move" onSubmit={() => {}}>
-      <FormTreeSelect
-        name="folder"
+    <Form
+      form={form}
+      aria-label="Move"
+      onSubmit={values => setMoved(values.folder)}
+    >
+      <TreeSelect
+        bind={form.field('folder')}
         label="Save to"
+        placeholder="Pick a folder"
+        clearable
         data={[
           {
             value: 'docs',
@@ -533,6 +548,49 @@ function Move() {
         ]}
       />
       <FormSubmit>Move</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {moved && `Moved to ${moved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Checkboxes
+
+In the checkbox modes the field holds an array, shaped by `checkedStrategy` as on
+[`TreeSelect`](./treeselect.md). Write `selectionMode` as a literal, since TypeScript reads
+the field's type from it.
+
+```tsx live
+import { z } from 'zod';
+
+function Backup() {
+  const schema = z.object({
+    folders: z.array(z.string()).min(1, 'Pick at least one folder'),
+  });
+  const form = useForm({ schema, defaultValues: { folders: [] } });
+
+  return (
+    <Form form={form} aria-label="Backup" onSubmit={() => {}}>
+      <TreeSelect
+        bind={form.field('folders')}
+        label="Back up"
+        selectionMode="checkbox"
+        checkedStrategy="parent"
+        data={[
+          {
+            value: 'docs',
+            label: 'Documents',
+            children: [
+              { value: 'invoices', label: 'Invoices' },
+              { value: 'taxes', label: 'Taxes' },
+            ],
+          },
+          { value: 'photos', label: 'Photos' },
+        ]}
+      />
+      <FormSubmit>Save</FormSubmit>
     </Form>
   );
 }
@@ -620,7 +678,7 @@ function Move() {
 | `onChange`          | `(value: string \| null) => void` \| `(value: string[]) => void`                             | —               | Called with the new value: in `'single'` the picked item's value, or `null` when it's cleared, and in the checkbox modes the new list, after a check, an uncheck, a tag's button or the clear button, each shaped by `checkedStrategy`. A reset of the field's form calls it too, with `defaultValue` as it was given, or with `null` or `[]` when you hold the value, for you to set.                                                                                                                                                                                                                                                                                          |
 | `parentsSelectable` | `boolean`                                                                                    | `true`          | A parent's row picks the parent. `false` makes the row, Enter and Space open it instead, so only leaves are picked. Cascader, which takes the same `data`, defaults to `false`, as Ant Design's does, since a column per level is how its parents are opened.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `closeOnSelect`     | `boolean`                                                                                    | `true`          | Closes the panel after a pick and puts focus back on the field.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `bind`              | `FieldBinding<string \| null \| undefined>` \| `FieldBinding<string[] \| null \| undefined>` | —               | Ties the pick to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the picked `value`, or `null` with nothing picked, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                               |
+| `bind`              | `FieldBinding<string \| null \| undefined>` \| `FieldBinding<string[] \| null \| undefined>` | —               | Ties the pick to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the picked `value`, or `null` with nothing picked, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                      |
 | `checkedStrategy`   | `'child'` \| `'parent'` \| `'all'`                                                           | `'child'`       | What a checked branch puts in the value, in `'checkbox'`: `'child'` its leaves, `'parent'` its topmost checked item, `'all'` every checked item, parents included. A checked disabled item is in all three, since only its own value checks it. It shapes the value a check, an uncheck, a tag's button or the clear button makes, which `onChange` reports, and not `defaultValue`, a value you pass or the one a form reset puts back. The tags and the hidden inputs show the value as it's held, so a value you pass shows as you pass it, and a branch that loads later changes nothing the form posts. `'checkbox-independent'` always reports exactly the checked items. |
 | `ariaCloseLabel`    | `string`                                                                                     | —               | Names each tag's button, in place of "Remove" and the item's label, as on Combobox.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `data`              | `TreeItemData[]`                                                                             | —               | **Required.** The tree, as nodes nested through `children`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -668,7 +726,7 @@ function Move() {
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

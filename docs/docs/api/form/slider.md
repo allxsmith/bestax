@@ -325,7 +325,9 @@ Inside a `Control` with no `Field` around it, `Slider` renders no `Field` of its
 
 ### With bestax-forms
 
-[`FormSlider`](../forms/formslider.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the number, or the pair with `range`, validates it with a schema, and shows the field's error as the slider's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the number, or the pair with `range`, validates it with a schema, and shows the field's error as the slider's `color` and `message`.
+
+The form holds a number. Submit this one as it is.
 
 ```tsx live
 import { z } from 'zod';
@@ -335,11 +337,97 @@ function Display() {
     brightness: z.number().min(20, 'Too dark to read below 20'),
   });
   const form = useForm({ schema, defaultValues: { brightness: 10 } });
+  const [saved, setSaved] = useState(0);
 
   return (
-    <Form form={form} aria-label="Display" onSubmit={() => {}}>
-      <FormSlider name="brightness" label="Brightness" />
+    <Form
+      form={form}
+      aria-label="Display"
+      onSubmit={values => setSaved(values.brightness)}
+    >
+      <Slider bind={form.field('brightness')} label="Brightness" />
       <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved > 0 && `Brightness is ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### A Range
+
+With `range` the form holds a pair, `[low, high]`, in one field. Check the pair as a whole with
+`refine`, and the error shows on the slider.
+
+```tsx live
+import { z } from 'zod';
+
+function Hotels() {
+  const schema = z.object({
+    price: z
+      .tuple([z.number(), z.number()])
+      .refine(
+        ([low, high]) => high - low >= 100,
+        'Leave at least $100 between'
+      ),
+  });
+  const form = useForm({ schema, defaultValues: { price: [100, 180] } });
+
+  return (
+    <Form form={form} aria-label="Filter hotels" onSubmit={() => {}}>
+      <Slider
+        bind={form.field('price')}
+        label="Price a night"
+        range
+        max={400}
+        step={10}
+        showOutput
+        formatOutput={value => `$${value}`}
+      />
+      <FormSubmit>Filter</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### Give It a Default Value
+
+A slider has no empty value: a thumb is always somewhere, and there's no way to take an answer
+back. So a required slider needs a default value. Without one the form holds nothing, and the
+slider shows its `min`, or `min` and `max` in a range, even a `max` that `step` doesn't land on, which the form then gets when the low thumb moves. The submit then fails on a field that looks
+answered.
+
+```tsx
+// Shows 0, and fails with "expected number" until the thumb moves.
+const form = useForm({ schema: z.object({ volume: z.number() }) });
+
+// Shows 0, and submits 0.
+const form = useForm({
+  schema: z.object({ volume: z.number() }),
+  defaultValues: { volume: 0 },
+});
+```
+
+If "no answer" has to be possible, ask with another control, such as a
+[`Numberinput`](./numberinput.md#with-bestax-forms), which can start empty.
+
+#### Showing the Value
+
+Every `Slider` prop passes through: `marks`, `ticks`, `tooltip`, `orientation` and the rest. To
+show the value elsewhere in the page, watch the field.
+
+```tsx live
+function Tip() {
+  const form = useForm({ defaultValues: { tip: 15 } });
+  const tip = form.watch('tip');
+
+  return (
+    <Form form={form} aria-label="Tip" onSubmit={() => {}}>
+      <Slider bind={form.field('tip')} label="Tip" max={30} step={5} ticks />
+      <Paragraph>
+        {tip}% of $80 is ${(80 * tip) / 100}
+      </Paragraph>
     </Form>
   );
 }
@@ -468,7 +556,7 @@ Use the `formatOutput` prop to display values with units like percentages, curre
 | `defaultValue`     | `number` \| `[number, number]`                                                                       | —              | Default value for uncontrolled usage. Without it a single Slider starts at the value it holds nearest 0: 0 itself when 0 is one of its steps, `min` when 0 is below it, or the highest value it holds when 0 is above that. A range Slider starts at `min` and that highest value. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `onChange`         | `(value: number) => void` \| `(value: [number, number]) => void`                                     | —              | Callback when value changes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `ariaLabel`        | `string` \| `[string, string]`                                                                       | —              | ARIA label(s) for the slider thumb(s), which win over a label, the Slider's own or a surrounding `Field`'s. In range mode each entry is that thumb's whole name, and a thumb without one is named "Minimum value" or "Maximum value", after whatever names the Slider: a label, or in its place an `aria-label` or `aria-labelledby` given to the Slider, as in "Budget Minimum value" and "Budget Maximum value". An `aria-labelledby` set to `undefined` keeps every label out of both names, and a development build then warns that a thumb has only its own name.                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `bind`             | `FieldBinding<number \| null \| undefined>` \| `FieldBinding<[number, number] \| null \| undefined>` | —              | Ties the thumb to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the number, and a field holding none shows as `min`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `bind`             | `FieldBinding<number \| null \| undefined>` \| `FieldBinding<[number, number] \| null \| undefined>` | —              | Ties the thumb to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the number, and a field holding none shows as `min`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `minDistance`      | `number`                                                                                             | `0`            | Minimum distance between thumbs in range mode. A thumb moved toward the other stops on the nearest step at least this far from it, so when this isn't a whole number of steps, the thumbs end up a little further apart. Where there isn't that much room, a thumb stops at the slider's end.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `nameLow`          | `string`                                                                                             | —              | Form field name for the low thumb. Use this in range mode so each thumb submits with its own name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `nameHigh`         | `string`                                                                                             | —              | Form field name for the high thumb.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -503,7 +591,7 @@ Use the `formatOutput` prop to display values with units like percentages, curre
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

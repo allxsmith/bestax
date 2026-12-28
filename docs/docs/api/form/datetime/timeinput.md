@@ -919,25 +919,75 @@ Inside a `Control` with no `Field` around it, `TimeInput` renders no `Field` of 
 
 ### With bestax-forms
 
-[`FormTimeInput`](../../forms/formtimeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../../forms/useform.md#bind-a-control): the form holds the time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+
+The form holds a `Date`, since JavaScript has no type for a time of day. Submit this one empty, then
+pick or type a time.
 
 ```tsx live
 import { z } from 'zod';
 
 function TableForm() {
-  const schema = z.object({
-    at: z.date('Pick a time'),
-  });
+  const schema = z.object({ at: z.date('Pick a time') });
   const form = useForm({ schema });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Table" onSubmit={() => {}}>
-      <FormTimeInput name="at" label="Time" />
+    <Form
+      form={form}
+      aria-label="Table"
+      onSubmit={values => setSaved(values.at.toLocaleTimeString())}
+    >
+      <TimeInput bind={form.field('at')} label="Time" openOnFocus={false} />
       <FormSubmit>Book</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Booked for ${saved}.`}
+      </Paragraph>
     </Form>
   );
 }
 ```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
+
+#### The Date Beside the Time
+
+Only the time of day is the user's answer. The date is the one the value had, or today's in a field
+that started empty, after the popover's Now button, and from a phone's native input. So don't read
+the date back, even if the field started with one. Compare hours and minutes in the schema rather than whole dates, and
+join the time to a date from another field if you have one.
+
+```tsx live
+import { z } from 'zod';
+
+function PickupForm() {
+  const schema = z.object({
+    at: z
+      .date('Pick a time')
+      .refine(at => at.getHours() < 18, 'The desk closes at 18:00'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Pickup" onSubmit={() => {}}>
+      <TimeInput
+        bind={form.field('at')}
+        label="Pickup time"
+        message="Before 18:00"
+      />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### Emptying It Again
+
+A field the form holds as `undefined` or `null` shows as empty. The text field has no way to go back
+to that once a time is in it ([#2927](https://github.com/allxsmith/bestax/issues/2927)), so give an
+optional one a button that sets the field to `null`, and make the schema `z.date().nullable()`.
 
 ---
 
@@ -1088,7 +1138,7 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
 | `messageColor`      | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Color modifier for the help message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `fieldClassName`    | `string`                                                                         | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `controlClassName`  | `string`                                                                         | —                | Additional CSS classes for the Control wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `bind`              | `FieldBinding<Date \| null \| undefined>`                                        | —                | Ties the time to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds a `Date`, or `null` for none, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `bind`              | `FieldBinding<Date \| null \| undefined>`                                        | —                | Ties the time to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `Date`, or `null` for none, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `value`             | `Date` \| `null`                                                                 | —                | Controlled selected time (date portion is preserved). A typed change you turn down, by leaving `value` as it was, stays on show while the user is in the field, and the field shows `value` again once they leave it. That happens after `onBlur` has run, so in a blur handler `event.target.value` is still the typed text. Go by the `value` you hold there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `defaultValue`      | `Date` \| `null`                                                                 | —                | Initial value for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `onChange`          | `(d: Date \| null) => void`                                                      | —                | Fired when the value changes. Typing with a token `format` commits on each key, and in an empty field it starts from noon today: hours typed and left are a whole value, on the hour.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -1136,7 +1186,7 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

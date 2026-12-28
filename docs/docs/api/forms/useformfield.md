@@ -2,11 +2,11 @@
 title: useFormField
 sidebar_label: useFormField
 sidebar_position: 5
-description: useFormField binds one field of a form to a bestax form control and merges the field's error into the control's props. It's the hook FormField is written with, for a bound control of your own.
+description: useFormField binds one field of a form to a bestax form control and merges the field's error into the control's props. It's the hook FormField is written with, for a control of your own.
 keywords:
   - useFormField
   - useController
-  - bound control
+  - custom control
   - React Hook Form
 ---
 
@@ -17,8 +17,9 @@ keywords:
 `useFormField` binds one field of a form to a bestax form control, and returns the control's props with the field's value, handlers and error merged in.
 
 It comes from `@allxsmith/bestax-forms`, and it's the hook [`FormField`](./formfield.md) is written
-with. Reach for it to write a bound control of your own: a component that takes a `name` and
-every prop of the control it wraps, so a form reads as a list of fields with no `render` props.
+with. A bestax control needs none of this: it takes a field through its `bind` prop, as
+[`form.field(name)`](./useform.md#bind-a-control). Reach for the hook when a control of yours wants
+the field's props merged with the caller's, or its state.
 It's React Hook Form's [`useController`](https://react-hook-form.com/docs/usecontroller) with the
 error added the way a bestax control shows one.
 
@@ -51,30 +52,35 @@ import {
   type UseFormFieldOptions,
 } from '@allxsmith/bestax-forms';
 
-type FormColorInputProps = Omit<
+type BrandColorInputProps = Omit<
   ColorInputProps,
   'name' | 'value' | 'defaultValue'
 > &
   Pick<UseFormFieldOptions, 'name' | 'control' | 'rules'>;
 
-export const FormColorInput = forwardRef<HTMLInputElement, FormColorInputProps>(
-  ({ name, control, rules, ...props }, ref) => {
-    const { field } = useFormField({ name, control, rules }, { ...props, ref });
-    return <ColorInput {...field} />;
-  }
-);
+export const BrandColorInput = forwardRef<
+  HTMLInputElement,
+  BrandColorInputProps
+>(({ name, control, rules, ...props }, ref) => {
+  const { field } = useFormField({ name, control, rules }, { ...props, ref });
+  return <ColorInput {...field} />;
+});
 ```
 
 ```tsx
 <Form form={form} onSubmit={save}>
-  <FormColorInput name="accent" label="Accent color" message="Used for links" />
+  <BrandColorInput
+    name="accent"
+    label="Accent color"
+    message="Used for links"
+  />
 </Form>
 ```
 
 ### Checking the Name Against the Value
 
 `FormFieldName<Values, Value>` is the names of the form's fields whose value fits a control, so a
-bound control can refuse a field of the wrong type: a text input takes a `string` field and
+control of yours can refuse a field of the wrong type: a text input takes a `string` field and
 turns down a `number` one. The check runs when the control is given the form's `control`, or its
 type arguments. It's React Hook Form's `FieldPathByValue`.
 
@@ -85,7 +91,7 @@ import type {
   UseFormFieldOptions,
 } from '@allxsmith/bestax-forms';
 
-type FormColorInputProps<
+type BrandColorInputProps<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FormFieldName<TFieldValues, string> = FormFieldName<
     TFieldValues,
@@ -186,7 +192,7 @@ so the control still says what's wrong.
   The form needs its own ref on the element to move focus to the first invalid field, and the
   hook hands the element to both.
 - A control that doesn't take `message`, such as a checkbox, needs the error rendered next to it
-  and tied to it. [`FormField`'s page](./formfield.md#checkboxes-and-switches) shows one way.
+  and tied to it. [`FormField`'s page](./formfield.md#basic-usage) shows one way.
 
 ---
 

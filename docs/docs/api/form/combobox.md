@@ -675,27 +675,83 @@ function example() {
 
 ### With bestax-forms
 
-[`FormCombobox`](../forms/formcombobox.md), from `@allxsmith/bestax-forms`, is this component, given `data`, bound to a field of a form: the form holds the picked value, or an array of them with `multiple`, validates it with a schema, and shows the field's error as the `message`.
+`bind={form.field('…')}` ties this component, given `data`, to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the picked value, or an array of them with `multiple`, validates it with a schema, and shows the field's error as the `message`.
+
+The field holds the picked item's `value`, or `null` with nothing picked. Emptying the text and
+leaving the field clears it. Text that was typed and not picked never reaches the form.
 
 ```tsx live
 import { z } from 'zod';
 
 function Address() {
-  const schema = z.object({ country: z.string('Pick a country') });
-  const form = useForm({ schema });
+  const schema = z.object({
+    country: z
+      .string()
+      .nullable()
+      .refine(country => country !== null, 'Pick a country'),
+  });
+  const form = useForm({ schema, defaultValues: { country: null } });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Address" onSubmit={() => {}}>
-      <FormCombobox
-        name="country"
+    <Form
+      form={form}
+      aria-label="Address"
+      onSubmit={values => setSaved(values.country)}
+    >
+      <Combobox
+        bind={form.field('country')}
         label="Country"
-        data={['Canada', 'France', 'Japan']}
+        data={[
+          { value: 'ca', label: 'Canada' },
+          { value: 'fr', label: 'France' },
+          { value: 'jp', label: 'Japan' },
+        ]}
+        placeholder="Type to search"
+        empty="No countries match"
       />
       <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Saved ${saved}.`}
+      </Paragraph>
     </Form>
   );
 }
 ```
+
+#### Several Values
+
+With `multiple`, the field holds an array, and the picks show as tags. Write `multiple` as a
+literal, since TypeScript reads the field's type from it.
+
+```tsx live
+import { z } from 'zod';
+
+function Reviewers() {
+  const schema = z.object({
+    reviewers: z.array(z.string()).min(2, 'Pick two reviewers'),
+  });
+  const form = useForm({ schema, defaultValues: { reviewers: ['Ada'] } });
+
+  return (
+    <Form form={form} aria-label="Reviewers" onSubmit={() => {}}>
+      <Combobox
+        bind={form.field('reviewers')}
+        label="Reviewers"
+        data={['Ada', 'Grace', 'Linus', 'Margaret']}
+        multiple
+      />
+      <FormSubmit>Request review</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### A Combobox From Parts
+
+A `Combobox` built from `Combobox.Input` and `Combobox.Menu` keeps no value of its own, so there's
+nothing here to bind. Hold the text in your own state, set the field from `onSelect`, and bind it
+with [`FormField`](../forms/formfield.md).
 
 ### Compound (dot-notation) usage
 
@@ -908,7 +964,7 @@ and a click in the field opens the list. A press in the list never takes focus f
 | `value`           | `string` \| `null` \| `string[]`                                                             | —               | The value, controlled, with `data`: the picked item's `value`, or `null` for none, and with `multiple` an array of them. With one value, the field shows the picked item's label while you aren't typing in it, and the list closing or the field being left puts it back over any typing. A field emptied and left like that clears the value.                                                                                                                                                                                                                                                                                                                                                    |
 | `defaultValue`    | `string` \| `null` \| `string[]`                                                             | —               | The value to start with when uncontrolled, with `data`. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `onChange`        | `(value: string \| null) => void` \| `(value: string[]) => void`                             | —               | Called with the new value, with `data`, when a pick, a tag's button or a field left empty changes it: an item's `value` or `null`, or with `multiple` the array.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `bind`            | `FieldBinding<string \| null \| undefined>` \| `FieldBinding<string[] \| null \| undefined>` | —               | Ties the pick to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the picked item's `value`, or `null` with nothing picked, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`. Text that was typed and not picked never reaches the form. It's for a Combobox given `data`: one built from parts keeps no value.                                                                                                                                                                                                                     |
+| `bind`            | `FieldBinding<string \| null \| undefined>` \| `FieldBinding<string[] \| null \| undefined>` | —               | Ties the pick to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the picked item's `value`, or `null` with nothing picked, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`. Text that was typed and not picked never reaches the form. It's for a Combobox given `data`: one built from parts keeps no value.                                                                                                                                                                                            |
 | `ariaCloseLabel`  | `string`                                                                                     | —               | Names each tag's button, in place of "Remove" and the item's label, as Taginput's does. The button is then described by its tag's label, so it still says which tag it takes off.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `children`        | `React.ReactNode`                                                                            | —               | The parts, in order: `Combobox.Input`, then `Combobox.Menu` with `Combobox.List` and `Combobox.Empty` in it. With `inline`, the `Combobox.List` and `Combobox.Empty` go straight in. Render `Combobox.List` while there are items and `Combobox.Empty` while there aren't: the empty message sits beside the list, not in it. With `data` there are none to give: children given with it are ignored, with a warning in development.                                                                                                                                                                                                                                                               |
 | `placeholder`     | `string`                                                                                     | —               | The field's placeholder, with `data`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -950,7 +1006,7 @@ and a click in the field opens the list. A press in the list never takes focus f
   - `label`: `string` — What the item shows, and what typing matches. The `value` when it's left out.
   - `disabled`: `boolean` — Can't be picked. The arrows still reach it, so a screen reader user finds it.
   - `group`: `string` — The heading the item goes under. Groups show in the order `data` first names them, and the items with no group show together where the first of them is.
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

@@ -216,7 +216,11 @@ Inside a `Control`, `MultiDateInput` renders no `Control` of its own, so the pro
 
 ### With bestax-forms
 
-[`FormMultiDateInput`](../../forms/formmultidateinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../../forms/useform.md#bind-a-control): the form holds the dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+Each pick gives the form a plain `Date[]`, earliest first, with every date at local midnight. A
+default list stays as you wrote it until the first pick. Submit this one empty, then pick a few
+days.
 
 ```tsx live
 import { z } from 'zod';
@@ -226,15 +230,100 @@ function TimeOffForm() {
     days: z.array(z.date()).min(1, 'Pick at least one day'),
   });
   const form = useForm({ schema, defaultValues: { days: [] } });
+  const [asked, setAsked] = useState('');
 
   return (
-    <Form form={form} aria-label="Time off" onSubmit={() => {}}>
-      <FormMultiDateInput name="days" label="Days off" />
+    <Form
+      form={form}
+      aria-label="Time off"
+      onSubmit={values =>
+        setAsked(values.days.map(day => day.toDateString()).join(', '))
+      }
+    >
+      <MultiDateInput
+        bind={form.field('days')}
+        label="Days off"
+        openOnFocus={false}
+      />
+      <FormSubmit>Request</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {asked && `You asked for ${asked}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
+
+Start the field at `[]`. With no default the form holds `undefined`, which isn't an array, so the
+schema's own message for that shows instead of the one on `min`.
+
+#### How Many Dates
+
+`maxSelected` is the calendar's: with that many picked, the other days show disabled. The calendar
+has no smallest number, so the schema checks that one. Put both in the `message`, since the calendar
+doesn't write them on screen.
+
+```tsx live
+import { z } from 'zod';
+
+function InterviewForm() {
+  const schema = z.object({
+    dates: z.array(z.date()).min(2, 'Pick at least two dates').max(3),
+  });
+  const form = useForm({ schema, defaultValues: { dates: [] } });
+
+  return (
+    <Form form={form} aria-label="Interview" onSubmit={() => {}}>
+      <MultiDateInput
+        bind={form.field('dates')}
+        label="Dates that suit you"
+        message="Pick two or three"
+        maxSelected={3}
+        min={new Date()}
+        openOnFocus={false}
+      />
+      <FormSubmit>Send</FormSubmit>
+    </Form>
+  );
+}
+```
+
+A rule on each date goes on the `z.date()` in the array. Its error shows on the control as a whole,
+and with more than one, the first one found shows.
+
+#### Required With No Schema
+
+In a form with no schema, `required` refuses an empty list. For any other count use `validate`,
+since `minLength` and `maxLength` read text.
+
+```tsx live
+function PlainDaysForm() {
+  const form = useForm({ defaultValues: { days: [] } });
+
+  return (
+    <Form form={form} aria-label="Plain time off" onSubmit={() => {}}>
+      <MultiDateInput
+        bind={form.field('days', {
+          rules: { required: 'Pick at least one day' },
+        })}
+        label="Days off"
+        openOnFocus={false}
+      />
       <FormSubmit>Request</FormSubmit>
     </Form>
   );
 }
 ```
+
+#### An Empty List
+
+An empty list is `[]`, and a field the form holds as `undefined` or `null` shows no dates. Taking
+out the last date in the calendar gets back to `[]`. For an optional field leave `min` off the
+schema.
 
 ---
 
@@ -341,7 +430,7 @@ function DaysFormDemo() {
 
 | Prop                | Type                                                                             | Default          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------- | -------------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bind`              | `FieldBinding<Date[] \| null \| undefined>`                                      | —                | Ties the dates to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds an array of `Date`s, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `bind`              | `FieldBinding<Date[] \| null \| undefined>`                                      | —                | Ties the dates to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds an array of `Date`s, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `value`             | `Date[]`                                                                         | —                | The picked dates when you hold the state, in any order. `[]` is empty. A date given twice counts once. The calendar turns to a date you add later, or once the user has left the calendar if they're in it then.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `defaultValue`      | `Date[]`                                                                         | —                | The dates picked to begin with, when the field holds its own state. A reset of the control's form puts the list back to these, and calls `onChange` with it when that changes the list. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `onChange`          | `(dates: Date[]) => void`                                                        | —                | Called with the whole new list after each pick, earliest first and each at local midnight. A pick of a date in the list takes it out.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -405,7 +494,7 @@ function DaysFormDemo() {
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

@@ -430,7 +430,10 @@ function example() {
 
 ### With bestax-forms
 
-[`FormAutocomplete`](../forms/formautocomplete.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the text in the field, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the text in the field, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+Anything can be typed into an autocomplete, so a field that has to be one of the suggestions
+needs the schema to say so. Type a city that isn't in the list and save.
 
 ```tsx live
 import { z } from 'zod';
@@ -443,15 +446,116 @@ function Delivery() {
     }),
   });
   const form = useForm({ schema, defaultValues: { city: '' } });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Delivery" onSubmit={() => {}}>
-      <FormAutocomplete name="city" label="City" data={cities} openOnFocus />
+    <Form
+      form={form}
+      aria-label="Delivery"
+      onSubmit={values => setSaved(values.city)}
+    >
+      <Autocomplete
+        bind={form.field('city')}
+        label="City"
+        data={cities}
+        openOnFocus
+        clearable
+      />
+      <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Delivering to ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Free Text With Suggestions
+
+Leave the list out of the schema and the suggestions are only help: the form takes whatever is
+typed.
+
+```tsx live
+import { z } from 'zod';
+
+function Role() {
+  const schema = z.object({ role: z.string().min(2, 'Enter your role') });
+  const form = useForm({ schema, defaultValues: { role: '' } });
+
+  return (
+    <Form form={form} aria-label="Role" onSubmit={() => {}}>
+      <Autocomplete
+        bind={form.field('role')}
+        label="Role"
+        message="Pick one or type your own"
+        data={['Designer', 'Developer', 'Product manager', 'Writer']}
+        openOnFocus
+      />
       <FormSubmit>Save</FormSubmit>
     </Form>
   );
 }
 ```
+
+#### Keeping an Id Beside the Text
+
+With object data, the field still holds the text that shows. `onSelect` is `Autocomplete`'s own
+and still fires with the picked item, or `null` on Clear, so set a second field from it.
+
+```tsx live
+import { z } from 'zod';
+
+function Assignee() {
+  const people = [
+    { value: 'u1', label: 'Ada Lovelace' },
+    { value: 'u2', label: 'Grace Hopper' },
+    { value: 'u3', label: 'Katherine Johnson' },
+  ];
+  const schema = z
+    .object({ assignee: z.string(), assigneeId: z.string() })
+    .refine(values => values.assigneeId !== '', {
+      message: 'Pick someone from the list',
+      path: ['assignee'],
+    });
+  const form = useForm({
+    schema,
+    defaultValues: { assignee: '', assigneeId: '' },
+  });
+  const id = form.watch('assigneeId');
+
+  return (
+    <Form form={form} aria-label="Assign" onSubmit={() => {}}>
+      <Autocomplete
+        bind={form.field('assignee')}
+        label="Assignee"
+        data={people}
+        clearable
+        onInput={() => form.setValue('assigneeId', '')}
+        onSelect={item =>
+          form.setValue(
+            'assigneeId',
+            item && typeof item !== 'string' ? item.value : ''
+          )
+        }
+      />
+      <Paragraph role="status">{id ? `Id ${id}` : 'Nobody picked'}</Paragraph>
+      <FormSubmit>Assign</FormSubmit>
+    </Form>
+  );
+}
+```
+
+Your `onInput` runs before the form's, on typing, a pick and Clear, and `onSelect` runs after it
+on a pick, which is why the id set there survives. For a field whose value is the id itself, bind
+a [`Combobox`](./combobox.md) instead.
+
+#### What `onChange` and `defaultValue` Mean Here
+
+- **`onChange`** is what it is on `Autocomplete`: the DOM `change` event bubbling up to the
+  wrapper, which doesn't fire on a pick or on Clear. The form doesn't listen to it. `onInput` is
+  the one that reports the text.
+- **`defaultValue`** is the form's default for the field, in the second argument of `form.field`. Prefer
+  `defaultValues` on `useForm`.
 
 ---
 
@@ -596,7 +700,7 @@ Use `keepFirst` combined with `Enter` to quickly select the first matching resul
 | `header`                 | `React.ReactNode`                                                               | —         | Custom header at the top of the dropdown. It sits above the list of options rather than in it, so assistive technology doesn't count it as one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `footer`                 | `React.ReactNode`                                                               | —         | Custom footer at the bottom of the dropdown. It sits below the list of options rather than in it, so assistive technology doesn't count it as one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `empty`                  | `React.ReactNode`                                                               | —         | A message the dropdown shows in place of the options when nothing matches. Keep it to text: `Tab` closes the list, so a keyboard user can't reach a link or button in it. It sits beside the list of options rather than in it, so the input's `aria-expanded` stays false while it shows. When the user's typing leaves nothing that matches, a polite status region announces its text: once each time the matches run out. The text is read when they first run out, and isn't read again as it changes while they stay out, so a message that names the query is heard for that first query only. Keep it static. Opening the list without typing, or emptying the field, announces nothing. While `loading`, or a `Control` with `isLoading` around the Autocomplete, is on, it waits, and it's announced once loading ends with nothing matching. Without `empty`, the dropdown closes when nothing matches and nothing is announced. |
-| `bind`                   | `FieldBinding<string \| null \| undefined>`                                     | —         | Ties the text to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the text in the input, typed or picked, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `bind`                   | `FieldBinding<string \| null \| undefined>`                                     | —         | Ties the text to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the text in the input, typed or picked, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `labelSize`              | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                              | —         | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `horizontal`             | `boolean`                                                                       | `false`   | Horizontal field layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `message`                | `React.ReactNode`                                                               | —         | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color="danger"`, or `messageColor="danger"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -615,7 +719,7 @@ Use `keepFirst` combined with `Enter` to quickly select the first matching resul
   - `value`: `string` — **Required.** The value used for filtering and selection.
   - `label`: `string` — Display label (optional).
   - `disabled`: `boolean` — Whether the item is disabled and unselectable.
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
