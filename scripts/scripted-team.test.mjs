@@ -366,6 +366,63 @@ describe('answers', () => {
     }
   });
 
+  it('gives one answer to all that is posted while someone is busy', () => {
+    // Greer types in Haywain launch until 19 seconds in, so the answer waits.
+    const posts = [
+      post('a', 12_000, 'Can one Haywain be ready before the launch?'),
+      post('b', 16_000, 'The 22nd, I mean.'),
+    ];
+    const answers = answersTo(marrowby, posts);
+    assert.deepEqual(
+      answers.map(({ id, who, typingFrom }) => [id, who, typingFrom]),
+      [['b-answer', 'greer', 19_800]]
+    );
+    // Once Greer is typing, what comes next has an answer of its own.
+    posts.push(post('c', 19_800, 'And the racks?'));
+    const after = answersTo(marrowby, posts);
+    assert.deepEqual(after[0], answers[0]);
+    assert.deepEqual(
+      after.map(({ id }) => id),
+      ['b-answer', 'c-answer']
+    );
+  });
+
+  it('never changes one that has begun when an earlier one is taken back', () => {
+    const channels = ['orders', 'haywain', 'tea-break'];
+    const texts = [
+      'Can it be ready?',
+      'Any biscuits?',
+      'Paint',
+      'Hello',
+      'Why?',
+    ];
+    let takenBack = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      let state = seed;
+      const pick = below => (state = (state * 48_271) % 2_147_483_647) % below;
+      const posts = [];
+      let before = [];
+      let at = pick(60_000);
+      for (let k = 0; k < 10; k++) {
+        at += pick(3500);
+        posts.push(
+          post(`p${k}`, at, texts[pick(texts.length)], {
+            who: ['guest', 'rowan'][pick(2)],
+            channel: channels[pick(channels.length)],
+          })
+        );
+        const now = answersTo(marrowby, posts);
+        for (const answer of before) {
+          const still = now.find(({ id }) => id === answer.id);
+          if (answer.typingFrom <= at) assert.deepEqual(still, answer);
+          else if (!still) takenBack++;
+        }
+        before = now;
+      }
+    }
+    assert.ok(takenBack > 0);
+  });
+
   it('has nobody type in two places at once, whenever a post comes', () => {
     const questions = {
       orders: 'Can one Haywain be ready before the launch?',

@@ -139,36 +139,35 @@ export function answersTo(
 ): TimedAnswer[] {
   const people = new Map(script.people.map(person => [person.id, person]));
   const used = new Map<string, Map<TeamAnswer, number>>();
-  const spells: Spell[] = script.beats.flatMap(beat =>
-    beat.kind === 'post' && beat.typing
-      ? [
-          {
-            who: beat.who,
-            from: (beat.at - beat.typing) * 1000,
-            to: beat.at * 1000,
-          },
-        ]
-      : []
+  const spells = new Set<Spell>(
+    script.beats.flatMap(beat =>
+      beat.kind === 'post' && beat.typing
+        ? [
+            {
+              who: beat.who,
+              from: (beat.at - beat.typing) * 1000,
+              to: beat.at * 1000,
+            },
+          ]
+        : []
+    )
   );
-  const answers: TimedAnswer[] = [];
-  /** What each visitor has said, in each place, that nobody has answered yet. */
-  const unread = new Map<string, string[]>();
-  const ordered = [...posts].sort(byOrder);
-  ordered.forEach((post, k) => {
-    const place = JSON.stringify([post.who, post.channel, post.thread]);
-    const said = [...(unread.get(place) ?? []), post.text];
-    const goesOn = ordered
-      .slice(k + 1)
-      .some(
-        next =>
-          next.at < post.at + PAUSE_TO_READ &&
-          next.who === post.who &&
-          next.channel === post.channel &&
-          next.thread === post.thread
-      );
-    unread.set(place, goesOn ? said : []);
+  const answers = new Set<TimedAnswer>();
+  /** The latest answer in each place, which its visitor's next post may take back. */
+  const latest = new Map<
+    string,
+    { said: string[]; timed: TimedAnswer; takeBack: () => void }
+  >();
+  // Each post is read once, in order, and only an answer nobody has started to
+  // type is ever taken back. That's what keeps one that has begun as it is.
+  for (const post of [...posts].sort(byOrder)) {
     const replies = script.replies[post.channel];
-    if (goesOn || !replies) return;
+    if (!replies) continue;
+    const place = JSON.stringify([post.who, post.channel, post.thread]);
+    const before = latest.get(place);
+    const goesOn = before !== undefined && post.at < before.timed.typingFrom;
+    if (goesOn) before.takeBack();
+    const said = goesOn ? [...before.said, post.text] : [post.text];
     const text = said.join(' ');
     const words = wordsOf(text);
     const named = new Set(
@@ -179,18 +178,19 @@ export function answersTo(
     const counts = used.get(post.channel) ?? new Map<TeamAnswer, number>();
     used.set(post.channel, counts);
     const answer = choose(replies, text, counts, named);
-    if (!answer) return;
+    if (!answer) continue;
     counts.set(answer, (counts.get(answer) ?? 0) + 1);
     const takes = typingTime(answer.text);
     const typingFrom = whenFree(
-      spells,
+      [...spells],
       answer.who,
       post.at + PAUSE_TO_READ + (people.get(answer.who)?.slow ?? 0) * 1000,
       takes
     );
     const at = typingFrom + takes;
-    spells.push({ who: answer.who, from: typingFrom, to: at });
-    answers.push({
+    const spell = { who: answer.who, from: typingFrom, to: at };
+    spells.add(spell);
+    const timed: TimedAnswer = {
       id: `${post.id}-answer`,
       who: answer.who,
       channel: post.channel,
@@ -199,7 +199,20 @@ export function answersTo(
       typingFrom,
       at,
       react: answer.react && { ...answer.react, at: at + PAUSE_TO_REACT },
+    };
+    answers.add(timed);
+    latest.set(place, {
+      said,
+      timed,
+      takeBack: () => {
+        answers.delete(timed);
+        spells.delete(spell);
+        const left = (counts.get(answer) ?? 1) - 1;
+        // An answer nobody gave is one the team still has to give.
+        if (left > 0) counts.set(answer, left);
+        else counts.delete(answer);
+      },
     });
-  });
-  return answers;
+  }
+  return [...answers];
 }
