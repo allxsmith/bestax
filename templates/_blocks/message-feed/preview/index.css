@@ -1,0 +1,42 @@
+/* The page is the window's height, and the feed scrolls inside it. */
+#root,
+.feed-page {
+  height: 100dvh;
+}
+
+.feed-page {
+  display: flex;
+  flex-direction: column;
+}
+
+.feed-columns {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.feed-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.feed-column > .message-feed {
+  flex: 1 1 0;
+}
+
+.feed-column.is-replies {
+  flex: 0 0 24rem;
+  border-inline-start: 1px solid var(--bulma-border);
+}
+
+@media screen and (max-width: 1023px) {
+  .feed-columns.has-replies > .feed-column:not(.is-replies) {
+    display: none;
+  }
+
+  .feed-column.is-replies {
+    flex: 1 1 0;
+  }
+}
