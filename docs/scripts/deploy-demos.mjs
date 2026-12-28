@@ -49,15 +49,22 @@ const refuse = problems => {
   process.exit(1);
 };
 
-/** Every file under `dir`; a link, or anything that is no file, is refused. */
-const pathsIn = (dir, prefix = '') =>
-  readdirSync(join(dir, prefix)).flatMap(name => {
+/**
+ * Every file under `dir`. A link, or anything else that is no file, is
+ * refused, and so is an empty folder: the check below reads files, and a
+ * folder it never saw would be deployed as a Worker with no demos.
+ */
+const pathsIn = (dir, prefix = '') => {
+  const names = readdirSync(join(dir, prefix));
+  if (!names.length) refuse([`${JSON.stringify(prefix)} is an empty folder`]);
+  return names.flatMap(name => {
     const path = prefix ? `${prefix}/${name}` : name;
     const info = lstatSync(join(dir, path));
     if (info.isDirectory()) return pathsIn(dir, path);
     if (!info.isFile()) refuse([`${JSON.stringify(path)} is not a file`]);
     return [path];
   });
+};
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

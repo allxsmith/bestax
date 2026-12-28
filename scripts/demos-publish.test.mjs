@@ -3,10 +3,13 @@
  * one thing that matters most in it: the job that builds the templates, and
  * so runs their dependencies, holds no secret, and the one that deploys runs
  * main's code. It reads the workflow with the conformance check's YAML
- * reader, as the other workflow tests do.
+ * reader, as the other workflow tests do. It also hands
+ * docs/scripts/deploy-demos.mjs folders it must refuse.
  */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'vitest';
@@ -16,7 +19,12 @@ import {
   yamlMap,
   yamlScalar,
 } from './check-conformance.mjs';
-import { PUBLISH_CODE } from './lib/demo-host.mjs';
+import {
+  DEPLOY_MARK,
+  PUBLISH_CODE,
+  demoHash,
+  emptyIndex,
+} from './lib/demo-host.mjs';
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const FILE = '.github/workflows/demos-publish.yml';
@@ -58,5 +66,61 @@ test('a deploy is of main, by code from main', () => {
   assert.equal(
     yamlScalar(yamlMap(checkout[0].get('with').lines).get('ref')),
     'main'
+  );
+});
+
+test('a folder that holds more than demos is refused before any deploy', () => {
+  const page = { path: 'index.html', content: Buffer.from('<p>CRM</p>') };
+  const index = emptyIndex();
+  index.templates.crm = {
+    source: '0'.repeat(16),
+    build: demoHash([page]),
+    commit: 'a'.repeat(40),
+    bestax: '5.88.0',
+  };
+  /** What the script says of a good folder that `spoil` has changed. */
+  const refusal = spoil => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'handed-'));
+    try {
+      fs.mkdirSync(path.join(dir, 'c/crm'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'c', DEPLOY_MARK), '');
+      fs.writeFileSync(path.join(dir, 'c/crm', page.path), page.content);
+      fs.writeFileSync(path.join(dir, 'demos.json'), JSON.stringify(index));
+      spoil(dir);
+      const { status, stderr } = spawnSync(
+        process.execPath,
+        ['docs/scripts/deploy-demos.mjs', dir, '--dry-run'],
+        // With no PATH there is no wrangler to run, should one get through.
+        { cwd: repoRoot, encoding: 'utf8', env: { PATH: '' } }
+      );
+      assert.equal(status, 1);
+      return stderr.trim();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const said = problem => `::error::deploy-demos: ${problem}`;
+  assert.equal(
+    refusal(() => {}),
+    said('bestax-templates-c was not deployed')
+  );
+  assert.equal(
+    refusal(dir => fs.mkdirSync(path.join(dir, 'zz'))),
+    said('"zz" is an empty folder')
+  );
+  assert.equal(
+    refusal(dir => {
+      fs.rmSync(path.join(dir, 'c'), { recursive: true });
+      fs.mkdirSync(path.join(dir, 'c'));
+    }),
+    said('"c" is an empty folder')
+  );
+  assert.equal(
+    refusal(dir => fs.symlinkSync('crm', path.join(dir, 'c/crn'))),
+    said('"c/crn" is not a file')
+  );
+  assert.equal(
+    refusal(dir => fs.appendFileSync(path.join(dir, 'c/crm/index.html'), 'x')),
+    said("crm's files aren't the ones the index has")
   );
 });
