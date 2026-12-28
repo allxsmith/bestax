@@ -80,7 +80,7 @@
     "prettier": "^3.10.3",
     "qr": "^0.7.2",
     "rimraf": "^6.1.6",
-    "rollup": "^5.1.0",
+    "rollup": "^5.2.1",
     "rollup-plugin-visualizer": "^7.3.0",
     "sass": "^2.2.0",
     "sass-embedded": "^2.2.0",
