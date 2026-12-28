@@ -17,6 +17,8 @@ export * from './components/Pagination';
 export * from './components/Panel';
 export * from './components/Tabs';
 export * from './components/SegmentedControl';
+export * from './components/ColorModeToggle';
+export * from './components/ColorModeSwitch';
 export * from './components/Loading';
 export * from './components/Collapse';
 export * from './components/Collapses';
@@ -74,6 +76,7 @@ export * from './elements/Pre';
 export * from './elements/Progress';
 export * from './elements/RingProgress';
 export * from './elements/Skeleton';
+export * from './elements/SkipLink';
 export * from './elements/Span';
 export * from './elements/Stat';
 export * from './elements/Stats';
@@ -143,6 +146,7 @@ export { Calendar } from './form/Calendar';
 export type {
   CalendarProps,
   CalendarSingleProps,
+  CalendarMultipleProps,
   CalendarRangeProps,
   CalendarSelectionMode,
   CalendarDayState,
@@ -165,6 +169,7 @@ export { DateTimeInputBase } from './form/DateTimeInputBase';
 export type { DateTimeInputBaseProps } from './form/DateTimeInputBase';
 export { DateTimeInput } from './form/DateTimeInput';
 export type { DateTimeInputProps } from './form/DateTimeInput';
+export type { PickerPreset } from './form/_pickerInternals/PickerPresets';
 export { DateRangeInputBase } from './form/DateRangeInputBase';
 export type {
   DateRangeInputBaseProps,
@@ -172,6 +177,10 @@ export type {
 } from './form/DateRangeInputBase';
 export { DateRangeInput } from './form/DateRangeInput';
 export type { DateRangeInputProps } from './form/DateRangeInput';
+export { MultiDateInputBase } from './form/MultiDateInputBase';
+export type { MultiDateInputBaseProps } from './form/MultiDateInputBase';
+export { MultiDateInput } from './form/MultiDateInput';
+export type { MultiDateInputProps } from './form/MultiDateInput';
 export { TimeRangeInputBase } from './form/TimeRangeInputBase';
 export type {
   TimeRangeInputBaseProps,
@@ -179,6 +188,13 @@ export type {
 } from './form/TimeRangeInputBase';
 export { TimeRangeInput } from './form/TimeRangeInput';
 export type { TimeRangeInputProps } from './form/TimeRangeInput';
+export { DateTimeRangeInputBase } from './form/DateTimeRangeInputBase';
+export type {
+  DateTimeRangeInputBaseProps,
+  DateTimeRangeValue,
+} from './form/DateTimeRangeInputBase';
+export { DateTimeRangeInput } from './form/DateTimeRangeInput';
+export type { DateTimeRangeInputProps } from './form/DateTimeRangeInput';
 export { ColorInputBase } from './form/ColorInputBase';
 export type { ColorInputBaseProps } from './form/ColorInputBase';
 export { ColorInput } from './form/ColorInput';
@@ -243,6 +259,19 @@ export type {
   UseClipboardOptions,
   UseClipboardResult,
 } from './helpers/useClipboard';
+
+// A visitor's light, dark or system choice, kept between visits
+export { useColorMode } from './helpers/useColorMode';
+export type {
+  UseColorModeOptions,
+  UseColorModeResult,
+} from './helpers/useColorMode';
+export { getColorModeScript } from './helpers/colorModeScript';
+export type {
+  ColorMode,
+  ColorModeScriptOptions,
+  ColorScheme,
+} from './helpers/colorModeScript';
 
 // Announcing status messages to screen readers
 export { StatusRegion } from './helpers/statusRegion';

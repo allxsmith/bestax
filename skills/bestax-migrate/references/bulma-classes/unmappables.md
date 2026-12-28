@@ -798,15 +798,13 @@ read for the burger, a carousel and a theme toggle too, and its TODO names the f
   fade does, so leave `itemsToShow` out with it. `Carousel`'s styles ship in
   bestax's `extras.css` and `bestax.css`, not in Bulma's stylesheet. The element the script
   drives gets `html-extension:carousel`, below, when the codemod can read its selector.
-- **`html-script:theme`** switches Bulma's light and dark schemes. The toggle is `Theme`'s: it
-  writes `data-theme` on `<html>` from its `colorMode` (`light`, `dark` or `system`), so keep the
-  choice in state, save it in `localStorage`, and pass it. The first paint is `index.html`'s:
-  `Theme` writes from an effect, after the first paint, so a visitor whose saved choice differs
-  from their OS sees the OS's scheme first. A small inline script in the `<head>` of `index.html`
-  that reads the saved choice (or the OS's, with none saved) and writes `data-theme` before the
-  app loads paints the right one, and the toggle's state starts from what it wrote. The
-  bestax-theming skill covers `Theme` and `colorMode`, and its `examples/dark-mode.tsx` has the
-  script and the app's side.
+- **`html-script:theme`** switches Bulma's light and dark schemes. The toggle is `ColorModeToggle`
+  (one button) or `ColorModeSwitch` (light, dark and system), which write `data-theme` on `<html>`
+  and save the choice in `localStorage`, or `useColorMode` for a control of your own. They start with
+  the app, after the first paint, so put the script `getColorModeScript` returns in the `<head>` of
+  the app's `index.html`. If the page saved `light` or `dark` under a key other than `theme`, pass
+  that key as `storageKey` to every control and `useColorMode` call and to the script, and the choice carries over. The
+  bestax-theming skill's `examples/dark-mode.tsx` has both sides.
 - **`html-script:json-ld`** is structured data for search engines. Data about the whole site, or
   about a single-page app's one page, goes in the app's `index.html` as it is, where a crawler that
   runs no JavaScript still reads it. Data that differs from page to page goes where the app sets
@@ -863,9 +861,10 @@ The app's document has its own `<html>` and `<body>`, which a component can't re
   otherwise, in plain Bulma as in bestax, so register it there with the navbar's padding.
 - **`html-document:data-theme`**, **`html-document:theme-dark`**, **`html-document:theme-light`**:
   the page's color scheme. Put it on the `<html>` in `index.html`, where the first paint has it.
-  For a scheme the visitor switches, `Theme colorMode` writes the choice only after that paint,
-  so write a saved one before it too, as `html-script:theme` says and the bestax-theming skill's
-  `examples/dark-mode.tsx` does.
+  For a scheme the visitor switches, use `ColorModeToggle` or `ColorModeSwitch`, with
+  `getColorModeScript` for a saved choice's first paint, as `html-script:theme` says, and replace a
+  `theme-dark` or `theme-light` class with `data-theme="dark"` or `"light"`: the switch writes the
+  attribute, and leaves a class that Bulma reads as well.
 - **`html-document:lang`**, **`html-document:dir`**: set them on the `<html>` in `index.html`.
 - **`html-document:class`**: the page's own classes on `<html>` or `<body>`. Put them on the
   app's own `<body>` (or `<html>`), or on an element around the page's content if the styles

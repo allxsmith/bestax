@@ -75,6 +75,7 @@
     "timetable"
   ],
   "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.95.0",
     "@fontsource-variable/lexend": "^5.3.1"
   },
   "tags": ["school", "family", "parents", "timetable", "homework", "calendar"],

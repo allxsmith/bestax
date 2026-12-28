@@ -18,13 +18,48 @@
  *   empty    with no items, `empty` shows under the column headers, and
  *            alone on a phone
  *   resize   narrowing the window folds the table into the list
+ *   dark     on a dark page, today's tag is dark and reads
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
 /* global document, getComputedStyle */
 
-export const SCENARIOS = ['table', 'layout', 'list', 'empty', 'resize'];
+/**
+ * Each pale tag and notice on the page once it is dark: its words, how light
+ * its background is, and how its text reads on it.
+ */
+const paleOnDark = async page => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  return page.evaluate(() => {
+    const light = color => {
+      const [r, g, b] = color
+        .match(/[\d.]+/g)
+        .map(value => value / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [
+      ...document.querySelectorAll(':is(.tag, .notification).is-light'),
+    ].map(node => {
+      const { color, backgroundColor } = getComputedStyle(node);
+      const [low, high] = [light(color), light(backgroundColor)].sort(
+        (a, b) => a - b
+      );
+      return {
+        text: node.textContent.trim().slice(0, 30),
+        ground: light(backgroundColor),
+        contrast: (high + 0.05) / (low + 0.05),
+      };
+    });
+  });
+};
+/** Whether they include `words`, and are all dark and read there. */
+const allDark = (found, words) =>
+  found.some(({ text }) => text.includes(words)) &&
+  found.every(({ ground, contrast }) => ground < 0.12 && contrast >= 4.5);
+
+export const SCENARIOS = ['table', 'layout', 'list', 'empty', 'resize', 'dark'];
 
 export async function run({
   playwright,
@@ -346,6 +381,32 @@ export async function run({
       await page.setViewportSize({ width: 769, height: 900 });
       await page.getByRole('table', { name: "Thursday's talks" }).waitFor();
       record("and at a tablet's width it is a table again", true);
+      await page.close();
+    }
+
+    if (scenarios.includes('dark')) {
+      const record = recorder('dark');
+      const page = await open(1280);
+      const found = await paleOnDark(page);
+      record(
+        "today's tag is dark on a dark page, and reads",
+        allDark(found, 'Today'),
+        JSON.stringify(found)
+      );
+      // How far the tag's background is from its column's, on the channel
+      // that differs most: the tag's own tint would be the column's shade.
+      const apart = await page
+        .locator('th.is-current .tag')
+        .first()
+        .evaluate(node => {
+          const [tag, head] = [node, node.closest('th')].map(el =>
+            getComputedStyle(el)
+              .backgroundColor.match(/[\d.]+/g)
+              .map(Number)
+          );
+          return Math.max(...[0, 1, 2].map(at => Math.abs(tag[at] - head[at])));
+        });
+      record('and stands off its column', apart > 24, `${apart} apart`);
       await page.close();
     }
   } catch (error) {

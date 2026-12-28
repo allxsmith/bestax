@@ -7,5 +7,8 @@
     "@fortawesome/fontawesome-free": "^7.2.0",
     "idb": "^8.0.4",
     "react-router": "^8.5.4"
+  },
+  "preview": {
+    "blocks": ["pale-tones"]
   }
 }

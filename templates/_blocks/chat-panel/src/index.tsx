@@ -41,6 +41,7 @@ import {
   useControlled,
 } from '@allxsmith/bestax-bulma';
 import { saveFile } from '../file-save';
+import { focusIfLost } from '../lost-focus';
 import {
   diffCounts,
   diffCountsCached,
@@ -858,21 +859,34 @@ export function ChatPanel({
   };
   // What opened the panel, when it kept the focus: closing the panel from
   // inside takes the focus with it, so it goes back there. The Sidebar does
-  // this for itself.
+  // this for itself. Safari doesn't focus a button that's clicked, so there
+  // the opener is the last one pressed inside what has the focus.
   const openerRef = useRef<Element | null>(null);
+  const pressedRef = useRef<Element | null>(null);
   useEffect(() => {
-    openerRef.current = open ? document.activeElement : null;
+    const note = ({ target }: MouseEvent) => {
+      pressedRef.current =
+        target instanceof Element ? target.closest('button, a[href]') : null;
+      // A panel that opens later, as when a reply is done, had no button.
+      setTimeout(() => (pressedRef.current = null));
+    };
+    if (open) {
+      const held = document.activeElement;
+      const pressed = pressedRef.current;
+      openerRef.current = pressed && held?.contains(pressed) ? pressed : held;
+      return;
+    }
+    openerRef.current = null;
+    pressedRef.current = null;
+    document.addEventListener('click', note, true);
+    return () => document.removeEventListener('click', note, true);
   }, [open]);
   const close = () => {
     const opener = openerRef.current;
     onClose();
     requestAnimationFrame(() => {
-      if (
-        opener instanceof HTMLElement &&
-        opener.isConnected &&
-        document.activeElement === document.body
-      )
-        opener.focus();
+      if (opener instanceof HTMLElement && opener.isConnected)
+        focusIfLost(opener);
     });
   };
   const body = (overPage: boolean) => (

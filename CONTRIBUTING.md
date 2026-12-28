@@ -40,6 +40,8 @@ point it at [`AGENTS.md`](./AGENTS.md), which has more for it to follow.
 - **Give the PR title and each commit a type and a scope**, such as `fix(bulma-ui): …` for the
   library or `fix(docs): …` for the docs site and the templates. The
   [commit message guidelines](#commit-message-guidelines) list the scopes.
+- **Sign your commits.** `main` only accepts signed ones, and
+  [Signing your commits](#signing-your-commits) shows how, even for commits you've already made.
 
 ---
 
@@ -686,6 +688,37 @@ feat(bulma-ui): add support for Bulma breadcrumb component
 
 This adds full support for Bulma's breadcrumb navigation and documents usage.
 ```
+
+### Signing your commits
+
+Every commit in a pull request must be signed and show as **Verified** on GitHub, because `main` only
+accepts signed commits. If you haven't signed commits before,
+[GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
+walks you through setting it up.
+
+Already have unsigned commits on your branch? Commit or stash anything unfinished. Once signing is
+set up and your key is added to GitHub as a signing key, this signs every commit on the branch:
+
+```bash
+git fetch https://github.com/allxsmith/bestax.git main
+git rebase --exec 'git commit --amend --no-edit -S' "$(git merge-base HEAD FETCH_HEAD)"
+git diff ORIG_HEAD
+```
+
+If you've merged `main` into your branch, the rebase leaves out the merge commits and may stop and ask
+you to resolve their conflicts again. `git rebase --abort` puts everything back if you'd rather not.
+
+Once the rebase has finished, the last command should print nothing. If it prints a change, your files
+are no longer what they were, so undo the rebase with `git reset --hard ORIG_HEAD` and ask us.
+
+Then update your pull request. Here `origin` is your fork and `my-branch` is the pull request's branch,
+so change either one if yours has another name:
+
+```bash
+git push --force-with-lease origin HEAD:my-branch
+```
+
+If you get stuck, ask in your pull request and we'll help.
 
 ---
 

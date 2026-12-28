@@ -1,3 +1,24 @@
+# [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.5.1...@allxsmith/bestax-forms@1.6.0) (2026-12-24)
+
+
+### Features
+
+* **bestax-forms:** add FormMultiDateInput, the bound MultiDateInput ([d72acba](https://github.com/allxsmith/bestax/commit/d72acba23800e83f1e11e9aaee5588d7a759785d)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
+## [1.5.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.5.0...@allxsmith/bestax-forms@1.5.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bestax-forms:** keep a valid field with red of its own from reading as invalid ([5a1164a](https://github.com/allxsmith/bestax/commit/5a1164a3a6352008203d69c99e18d1d1f777e12c)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+
+# [1.5.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.4.0...@allxsmith/bestax-forms@1.5.0) (2026-12-24)
+
+
+### Features
+
+* **bestax-forms:** add FormTimeRangeInput, the bound TimeRangeInput ([d208f6a](https://github.com/allxsmith/bestax/commit/d208f6ab3bea1b164697002e701e81f63152033c)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
 # [1.4.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.3.0...@allxsmith/bestax-forms@1.4.0) (2026-12-24)
 
 

@@ -23,6 +23,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { LineChart } from '@allxsmith/bestax-charts';
+import { PaleTag } from '../blocks/pale-tones';
 import { ColumnHead } from '../blocks/standings';
 import { Callout } from '../blocks/auth-kit';
 import { ChartPanel } from '../blocks/chart-panel';
@@ -61,16 +62,12 @@ import { NotFound } from './NotFound.tsx';
 function Letter({ letter }: { letter: 'C' | 'A' }) {
   const captain = letter === 'C';
   return (
-    <Tag
-      color="warning"
-      isLight
-      title={captain ? 'Captain' : 'Alternate captain'}
-    >
+    <PaleTag color="warning" title={captain ? 'Captain' : 'Alternate captain'}>
       {letter}
       <Span visibility="sr-only">
         {captain ? ', captain' : ', alternate captain'}
       </Span>
-    </Tag>
+    </PaleTag>
   );
 }
 

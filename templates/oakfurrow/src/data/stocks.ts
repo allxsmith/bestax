@@ -1,6 +1,19 @@
-// What Oakfurrow lists: companies and one index, all invented, with the
-// seeds their prices come from.
+// What Oakfurrow lists: companies, the index of them all and five more funds,
+// all invented, with the seeds their prices come from.
 import type { Instrument } from '../blocks/market-data';
+
+/** What a page says of a fund, in the same words for each. */
+export interface Fund {
+  kind: 'Stocks' | 'Bonds' | 'Mixed';
+  /** What it holds, in a line. */
+  holds: string;
+  /** What it takes in a year, in percent of what is in it. */
+  cost: number;
+  /** How much it swings, 1 (a little) to 5 (a lot). */
+  swings: 1 | 2 | 3 | 4 | 5;
+  /** What it's made of, in percent. */
+  parts: [name: string, share: number][];
+}
 
 export interface Stock extends Instrument {
   sector: string;
@@ -11,6 +24,8 @@ export interface Stock extends Instrument {
   /** The price over a year's earnings, and the yearly dividend. */
   pe: string;
   dividend: string;
+  /** On a fund alone. */
+  fund?: Fund;
 }
 
 /** The market the others are drawn against. */
@@ -26,6 +41,20 @@ export const INDEX: Stock = {
   cap: '$1.90T',
   pe: '22.6',
   dividend: '1.3%',
+  fund: {
+    kind: 'Stocks',
+    holds: 'A little of every company listed here',
+    cost: 0.03,
+    swings: 3,
+    parts: [
+      ['Software', 28],
+      ['Robotics', 22],
+      ['Energy', 17],
+      ['Rail', 14],
+      ['Food', 12],
+      ['Health', 7],
+    ],
+  },
 };
 
 export const STOCKS: Stock[] = [
@@ -109,8 +138,130 @@ export const STOCKS: Stock[] = [
   },
 ];
 
-/** The index first, then the companies. */
-export const LISTED: Stock[] = [INDEX, ...STOCKS];
+/** The index, which is a fund too, then the rest. */
+export const FUNDS: (Stock & { fund: Fund })[] = [
+  { ...INDEX, fund: INDEX.fund! },
+  {
+    symbol: 'OFHR',
+    name: 'Hedgerow Small Company',
+    seed: 4,
+    price: 58.36,
+    decimals: 2,
+    volatility: 0.0034,
+    sector: 'Small companies',
+    about: 'A made-up fund of the smallest companies listed here.',
+    cap: '$310M',
+    pe: '27.1',
+    dividend: '0.9%',
+    fund: {
+      kind: 'Stocks',
+      holds: 'Small companies still finding their feet',
+      cost: 0.12,
+      swings: 5,
+      parts: [
+        ['Food', 38],
+        ['Rail', 34],
+        ['Health', 28],
+      ],
+    },
+  },
+  {
+    symbol: 'OFGT',
+    name: 'Grain & Track',
+    seed: 20,
+    price: 94.1,
+    decimals: 2,
+    volatility: 0.0028,
+    sector: 'Food and rail',
+    about: 'A made-up fund of food makers and the railway that serves them.',
+    cap: '$540M',
+    pe: '17.4',
+    dividend: '2.9%',
+    fund: {
+      kind: 'Stocks',
+      holds: 'Food makers, and the trains that carry it',
+      cost: 0.15,
+      swings: 4,
+      parts: [
+        ['Food', 55],
+        ['Rail', 45],
+      ],
+    },
+  },
+  {
+    symbol: 'OFLN',
+    name: 'Lanternfield Energy',
+    seed: 10,
+    price: 37.72,
+    decimals: 2,
+    volatility: 0.0036,
+    sector: 'Energy',
+    about: 'A made-up fund for the sun, the wind and what stores them.',
+    cap: '$220M',
+    pe: '18.9',
+    dividend: '1.9%',
+    fund: {
+      kind: 'Stocks',
+      holds: 'Sun, wind and the batteries between',
+      cost: 0.18,
+      swings: 5,
+      parts: [
+        ['Energy', 82],
+        ['Robotics', 18],
+      ],
+    },
+  },
+  {
+    symbol: 'OFKL',
+    name: 'Even Keel',
+    seed: 21,
+    price: 121.45,
+    decimals: 2,
+    volatility: 0.0014,
+    sector: 'Stocks and bonds',
+    about: 'A made-up fund that mixes the whole market with town bonds.',
+    cap: '$1.4B',
+    pe: '22.6',
+    dividend: '2.2%',
+    fund: {
+      kind: 'Mixed',
+      holds: 'Six parts stocks to four parts bonds',
+      cost: 0.08,
+      swings: 2,
+      parts: [
+        ['Whole market', 60],
+        ['Town bonds', 40],
+      ],
+    },
+  },
+  {
+    symbol: 'OFQB',
+    name: 'Quiet Bond',
+    seed: 9,
+    price: 50.18,
+    decimals: 2,
+    volatility: 0.0004,
+    sector: 'Bonds',
+    about: 'A made-up fund of loans to invented towns.',
+    cap: '$2.1B',
+    pe: 'None',
+    dividend: '3.4%',
+    fund: {
+      kind: 'Bonds',
+      holds: 'Loans to towns that do not exist',
+      cost: 0.05,
+      swings: 1,
+      parts: [
+        ['Water works', 44],
+        ['Schools', 33],
+        ['Roads', 23],
+      ],
+    },
+  },
+];
+
+/** The index first, then the companies, then the other funds. */
+export const LISTED: Stock[] = [INDEX, ...STOCKS, ...FUNDS.slice(1)];
 
 export const stockOf = (symbol: string | undefined) =>
   LISTED.find(stock => stock.symbol === symbol);
@@ -118,3 +269,6 @@ export const stockOf = (symbol: string | undefined) =>
 /** A number of shares, to the four decimals they're kept to. */
 export const writeShares = (shares: number) =>
   shares.toLocaleString('en-US', { maximumFractionDigits: 4 });
+
+/** What a fund costs a year: "0.03%". */
+export const writeCost = (cost: number) => `${cost.toFixed(2)}%`;

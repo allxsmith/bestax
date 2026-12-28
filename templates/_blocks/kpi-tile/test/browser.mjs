@@ -123,6 +123,23 @@ const liveTile = rows =>
   rows.flat().find(tile => tile.label === 'Members online');
 
 const SCENARIOS = {
+  // isLight alone would leave the Live tag pale there.
+  async 'the-live-tag-is-dark-on-a-dark-page'({ browser, url, expect }) {
+    const page = await open(browser, url, 'desktop');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const lightness = await page
+      .locator('.tag', { hasText: 'Live' })
+      .first()
+      .evaluate(tag => {
+        const [r, g, b] = getComputedStyle(tag)
+          .backgroundColor.match(/[\d.]+/g)
+          .map(value => value / 255);
+        return (Math.max(r, g, b) + Math.min(r, g, b)) / 2;
+      });
+    expect('its background is dark', lightness < 0.3, lightness);
+    await page.close();
+  },
+
   // The tiles in a row are one height, and where two of them have something
   // at the foot, the feet end on one line, whatever the tiles say above.
   async 'a-row-is-one-height'({ browser, url, expect }) {

@@ -12,7 +12,7 @@ import {
   rendersOwnControl,
 } from './FormContext';
 import { useAutoLabelledBy } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
 
 /**
@@ -86,6 +86,10 @@ export interface TimeRangeInputProps extends TimeRangeInputBaseProps {
   /**
    * Help or validation text under the field. It describes the group through
    * `aria-describedby`, after any ids you pass there.
+   * With `color="danger"`, or `messageColor="danger"` and no `color`, it's an
+   * error, so both inputs are also marked `aria-invalid`. Inline there's
+   * nothing to mark. Pass `aria-invalid={false}` for a red field that isn't
+   * invalid.
    */
   message?: React.ReactNode;
   /** Color modifier for the help message. */
@@ -185,6 +189,17 @@ export const TimeRangeInput = forwardRef<HTMLInputElement, TimeRangeInputProps>(
         aria-labelledby={ariaLabelledBy}
         {...baseProps}
         aria-describedby={describedBy}
+        // Inline there are no inputs, only the group, which can't take it.
+        aria-invalid={
+          baseProps.inline
+            ? baseProps['aria-invalid']
+            : fieldInvalid(
+                message,
+                baseProps.color,
+                messageColor,
+                baseProps['aria-invalid']
+              )
+        }
       />
     );
 

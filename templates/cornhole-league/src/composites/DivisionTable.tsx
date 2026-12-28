@@ -1,4 +1,5 @@
-import { Icon, Span, Tag } from '@allxsmith/bestax-bulma';
+import { Icon, Span } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { SectionBox } from '../blocks/section-box';
 import { Standings } from '../blocks/standings';
 import type { Division } from '../data/league';
@@ -82,17 +83,13 @@ export function DivisionTable({
           form: full ? line.results.slice(-5) : undefined,
           badge:
             place < 4 ? (
-              <Tag
-                isRounded
-                isLight
-                color={place === 0 ? 'warning' : undefined}
-              >
+              <PaleTag isRounded color={place === 0 ? 'warning' : undefined}>
                 {place === 0 && <Icon name="crown" size="small" />}
                 <span>
                   {division[0]}
                   {place + 1}
                 </span>
-              </Tag>
+              </PaleTag>
             ) : undefined,
           values: {
             w: line.w,

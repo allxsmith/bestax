@@ -14,6 +14,9 @@
  *   closes it, and the button is a tab on the edge: in the page's margin,
  *   with room for a finger, a focus ring that shows whole, and on the right
  *   in right-to-left text too.
+ * - `live-demo`: on one of the gallery's demo hosts, "Built with bestax"
+ *   under the button, at both widths: where it goes, that it covers no more
+ *   than the page's margin, has room for a finger and shows its focus ring.
  * - `hidden`: a browser that keeps the viewer's hidden flag shows no button.
  * - `firefox` and `webkit`: `desktop` again, when their browsers are
  *   installed.
@@ -29,7 +32,21 @@ const PAGES = ['Home', 'Our work', 'The studio', 'Contact'];
 // The viewer's hidden flag (HIDE_KEY in src/index.ts).
 const HIDE_KEY = 'bestax-page-viewer';
 
-export const SCENARIOS = ['desktop', 'phone', 'hidden', 'firefox', 'webkit'];
+// A live demo's address, as the gallery serves one. The test answers for it
+// from the build, so it never reaches the network.
+const LIVE_DEMO = 'https://page-viewer.templates.bestax.io';
+const CREDIT = 'Built with bestax';
+const GALLERY = 'https://bestax.io/templates/blocks';
+const REPOSITORY = 'https://github.com/allxsmith/bestax';
+
+export const SCENARIOS = [
+  'desktop',
+  'phone',
+  'live-demo',
+  'hidden',
+  'firefox',
+  'webkit',
+];
 
 export async function run({
   playwright,
@@ -51,9 +68,7 @@ export async function run({
     log(`${mark} [${scenario}] ${step}${text ? ` :: ${text}` : ''}`);
   };
   const app = url.replace(/\/$/, '');
-  const chromiumRuns = scenarios.filter(s =>
-    ['desktop', 'phone', 'hidden'].includes(s)
-  );
+  const chromiumRuns = scenarios.filter(s => Object.hasOwn(SCENES, s));
   if (chromiumRuns.length) {
     const browser = await playwright.chromium.launch();
     try {
@@ -283,6 +298,21 @@ async function desktop({ browser, app, record, scenario }) {
       '/ moves to the search, as its hint says',
       await search.evaluate(field => field === document.activeElement)
     );
+    const links = await panel
+      .getByTestId('credit')
+      .getByRole('link')
+      .evaluateAll(all => all.map(link => link.href));
+    record(
+      scenario,
+      "links to the template's page on bestax.io and to the repository",
+      JSON.stringify(links) === JSON.stringify([GALLERY, REPOSITORY]),
+      links
+    );
+    record(
+      scenario,
+      'keeps "Built with bestax" to the panel off the live demos',
+      (await page.getByRole('link', { name: CREDIT }).count()) === 0
+    );
     await panel.getByRole('radio', { name: /Dark/ }).click();
     const dark = await page.evaluate(
       () => document.documentElement.dataset.theme
@@ -402,6 +432,87 @@ async function phone({ browser, app, record, scenario }) {
   }
 }
 
+// The page at a live demo's address, answered from the build.
+async function openLive(browser, app, viewport) {
+  const context = await browser.newContext({ viewport });
+  await context.route(`${LIVE_DEMO}/**`, async route => {
+    const { pathname, search } = new URL(route.request().url());
+    const response = await context.request.get(`${app}${pathname}${search}`);
+    await route.fulfill({ response });
+  });
+  const page = await context.newPage();
+  await page.goto(`${LIVE_DEMO}/?closed`);
+  const button = page.getByRole('button', { name: BUTTON });
+  await button.waitFor();
+  return { context, page, button };
+}
+
+async function liveDemo({ browser, app, record, scenario }) {
+  for (const [at, viewport, widest] of [
+    ['on a wide screen', { width: 1280, height: 800 }, 28],
+    ['on a phone', { width: 390, height: 844 }, MARGIN],
+  ]) {
+    const { context, page, button } = await openLive(browser, app, viewport);
+    try {
+      const credit = page.getByRole('link', { name: CREDIT, exact: true });
+      const [box, above] = [
+        await credit.boundingBox(),
+        await button.boundingBox(),
+      ];
+      record(
+        scenario,
+        `${at}, it sits under the button, in the page's margin`,
+        box.y >= above.y + above.height &&
+          viewport.width - box.x <= widest &&
+          box.y + box.height < viewport.height * 0.6,
+        box
+      );
+      const words = await credit.evaluate(
+        node => node.scrollHeight <= node.clientHeight + 1
+      );
+      record(scenario, `${at}, its words fit in it`, words);
+      const taken = await credit.evaluate(
+        (node, y) => {
+          let across = 0;
+          for (let x = 0; x < 60; x++) {
+            const hit = document.elementFromPoint(window.innerWidth - x - 1, y);
+            if (node.contains(hit)) across += 1;
+          }
+          return across;
+        },
+        box.y + box.height / 2
+      );
+      record(scenario, `${at}, it takes a tap 24px across`, taken >= 24, taken);
+      record(
+        scenario,
+        `${at}, it opens the template's page and keeps the referrer`,
+        (await credit.getAttribute('href')) === GALLERY &&
+          (await credit.getAttribute('rel')) === 'noopener'
+      );
+      await page.keyboard.press('Tab');
+      await credit.focus();
+      const ring = await credit.evaluate(node => {
+        for (const animation of node.getAnimations()) animation.finish();
+        const { outlineStyle, outlineWidth, outlineOffset } =
+          getComputedStyle(node);
+        return {
+          drawn: outlineStyle === 'solid' && parseFloat(outlineWidth) >= 2,
+          reach: parseFloat(outlineWidth) + parseFloat(outlineOffset),
+          room: window.innerWidth - node.getBoundingClientRect().right,
+        };
+      });
+      record(
+        scenario,
+        `${at}, its focus ring shows whole`,
+        ring.drawn && ring.room >= ring.reach,
+        ring
+      );
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function hidden({ browser, app, record, scenario }) {
   const context = await browser.newContext();
   await context.addInitScript(key => {
@@ -422,4 +533,4 @@ async function hidden({ browser, app, record, scenario }) {
   }
 }
 
-const SCENES = { desktop, phone, hidden };
+const SCENES = { desktop, phone, 'live-demo': liveDemo, hidden };

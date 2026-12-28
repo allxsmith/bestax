@@ -51,6 +51,7 @@ import {
 import { useAutoLabelledBy } from './useAutoLabelId';
 import {
   ControlStateProps,
+  fieldInvalid,
   splitControlState,
   useFieldMessage,
 } from './useFieldMessage';
@@ -1074,8 +1075,14 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
     });
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
     const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur);
-    // The value field takes these too, through context.
-    const pickerInvalid = props['aria-invalid'];
+    // The value field takes these too, through context, and it alone is
+    // marked for an error in the message, since a group can't be.
+    const pickerInvalid = fieldInvalid(
+      message,
+      undefined,
+      messageColor,
+      props['aria-invalid']
+    );
     const pickerError = props['aria-errormessage'];
     const pickerState = useMemo(
       () => ({

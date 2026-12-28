@@ -27,6 +27,10 @@ const meta: Meta<typeof DateInput> = {
   },
   tags: ['autodocs'],
   argTypes: {
+    presets: {
+      control: false,
+      description: 'Ready-made values in a list of buttons beside the calendar',
+    },
     color: {
       control: 'select',
       options: [
@@ -87,6 +91,59 @@ export const Controlled: Story = {
       </Block>
     );
   },
+};
+
+const daysFromNow = (days: number) => () => {
+  const day = new Date();
+  day.setDate(day.getDate() + days);
+  return day;
+};
+
+export const Presets: Story = {
+  args: {
+    label: 'Due date',
+    presets: [
+      { label: 'Today', value: daysFromNow(0) },
+      { label: 'Tomorrow', value: daysFromNow(1) },
+      { label: 'In a week', value: daysFromNow(7) },
+      { label: 'No date', value: null },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Choose date' }));
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Tomorrow' })
+    );
+    await expect(canvas.getByRole('combobox')).not.toHaveValue('');
+    await userEvent.click(canvas.getByRole('button', { name: 'Choose date' }));
+    await expect(
+      await canvas.findByRole('list', { name: 'Presets' })
+    ).toBeInTheDocument();
+  },
+};
+
+export const PresetsInline: Story = {
+  render: () => (
+    <Block display="flex" flexWrap="wrap">
+      {(['small', undefined, 'medium', 'large'] as const).map(size => (
+        <Block key={size ?? 'normal'} mr="4" mb="4">
+          <DateInput
+            label={size ?? 'normal'}
+            inline
+            size={size}
+            defaultValue={new Date(2026, 10, 10)}
+            min={new Date(2026, 10, 5)}
+            presets={[
+              { label: 'Kick-off', value: new Date(2026, 10, 10) },
+              { label: 'Release', value: new Date(2026, 11, 1) },
+              { label: 'Too early', value: new Date(2026, 10, 2) },
+            ]}
+          />
+        </Block>
+      ))}
+    </Block>
+  ),
 };
 
 export const Sizes: Story = {

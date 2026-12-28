@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Container, Notification, Section } from '@allxsmith/bestax-bulma';
+import { Container, Section } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from './blocks/pale-tones';
 import {
   BookingForm,
   formatDay,
@@ -50,11 +51,11 @@ export default function App() {
     <Section>
       <Container>
         {booked && (
-          <Notification color="success" isLight role="status">
+          <PaleNotice color="success" role="status">
             Booked: {booked.reason.title} on {formatDay(booked.day)} at{' '}
             {formatTime(booked.time)}, for {booked.details.firstName}
             {booked.details.birthday && `, born ${booked.details.birthday}`}.
-          </Notification>
+          </PaleNotice>
         )}
         <BookingForm
           reasons={[
