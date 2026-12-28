@@ -145,8 +145,9 @@ export interface UseSegmentedEntryResult {
    */
   clearWith: (commit: () => void) => void;
   /**
-   * Runs `leaveField`, during which focus leaving this field drops what was
-   * typed there rather than committing it. For the other field of a range as
+   * Runs `leaveField`. Until the owner's answer to it has rendered, focus
+   * leaving this field drops what was typed there rather than committing it,
+   * and the text then follows the value. For the other field of a range as
    * the clear button moves focus out of it.
    */
   discardOn: (leaveField: () => void) => void;
@@ -528,9 +529,19 @@ export function useSegmentedEntry(
   // and the effect, which runs once the owner's answer has rendered, writes
   // the text from the value held then.
   const [leaves, setLeaves] = useState(0);
+  // Set from the clear button's press until a render shows the text the owner's
+  // answer leaves, so focus leaving this field in between commits none of the
+  // text from before. Between the two is the render that has the new value and
+  // still the old text, whose effects the owner may move focus in.
+  const discardingRef = useRef(false);
+  const [discarded, setDiscarded] = useState(0);
+  useClientLayoutEffect(() => {
+    discardingRef.current = false;
+  }, [discarded]);
   useEffect(() => {
     if (leaves === 0) return;
     setText(value ? formatFn(value, format, locale) : '');
+    if (discardingRef.current) setDiscarded(leaves);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per leave
   }, [leaves]);
 
@@ -602,16 +613,17 @@ export function useSegmentedEntry(
     [segmentEditable, takeWholeValue]
   );
 
-  // Set while the clear button's press runs, when focus leaving this field,
-  // by the press or by the owner's answer to it, commits none of its text.
-  const discardingRef = useRef(false);
+  // An owner that throws has given no answer to wait for.
   const discardOn = useCallback((leaveField: () => void) => {
     discardingRef.current = true;
+    let done = false;
     try {
       leaveField();
+      done = true;
     } finally {
-      discardingRef.current = false;
+      if (!done) discardingRef.current = false;
     }
+    setLeaves(count => count + 1);
   }, []);
 
   // Commits the text where the picker reads and allows it, and counts the
@@ -745,7 +757,6 @@ export function useSegmentedEntry(
       if (hasFocus && segmentEditable && segmentMap) {
         setActiveSegmentIdx(segmentMap.editable[0]);
       }
-      setLeaves(count => count + 1);
       setOpen(false);
     },
     [inputRef, discardOn, dropTyped, segmentEditable, segmentMap, setOpen]

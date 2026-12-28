@@ -1,5 +1,5 @@
 // The clear button `clearable` puts in the date and time pickers (#2927).
-import { useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { cascade, compilePartial } from '../../__tests__/css-cascade';
@@ -560,6 +560,127 @@ it.each([
     expect(onChange.mock.calls).toEqual([[empty]]);
     expect(texts().join('')).toBe('');
     expect(screen.getByText('Next')).toHaveFocus();
+  }
+);
+
+// An effect runs after `onChange` has returned, in the commit that empties the
+// value and before the one that empties the text.
+it.each(pickers)(
+  'keeps a %s empty when an effect of its owner moves focus on',
+  async (_name, Picker, held, empty) => {
+    const onChange = vi.fn();
+    const Owner = () => {
+      const [value, setValue] = useState(held);
+      const next = useRef<HTMLButtonElement>(null);
+      useEffect(() => {
+        if (value !== held) next.current!.focus();
+      }, [value]);
+      return (
+        <>
+          <Picker
+            clearable
+            openOnFocus={false}
+            value={value}
+            onChange={(v: unknown) => {
+              onChange(v);
+              setValue(v);
+            }}
+          />
+          <button ref={next}>Next</button>
+        </>
+      );
+    };
+    render(<Owner />);
+    await press();
+    expect(screen.getByText('Next')).toHaveFocus();
+    expect(onChange.mock.calls).toEqual([[empty]]);
+    expect(texts().join('')).toBe('');
+  }
+);
+
+it.each(ranges)(
+  'keeps the end of a %s empty when Clear was reached from it',
+  async (_name, Picker, held, empty) => {
+    const onChange = vi.fn();
+    const Owner = () => {
+      const [value, setValue] = useState(held);
+      const next = useRef<HTMLButtonElement>(null);
+      useEffect(() => {
+        if (value !== held) next.current!.focus();
+      }, [value]);
+      return (
+        <>
+          <Picker
+            clearable
+            openOnFocus={false}
+            value={value}
+            onChange={(v: unknown) => {
+              onChange(v);
+              setValue(v);
+            }}
+          />
+          <button ref={next}>Next</button>
+        </>
+      );
+    };
+    render(<Owner />);
+    act(() => fields()[1].focus());
+    act(() => clear()!.focus());
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByText('Next')).toHaveFocus();
+    expect(onChange.mock.calls).toEqual([[empty]]);
+    expect(texts().join('')).toBe('');
+  }
+);
+
+it('commits what is typed after a clear', async () => {
+  const onChange = vi.fn();
+  render(
+    <DateInput
+      clearable
+      openOnFocus={false}
+      format="M/D/YYYY"
+      defaultValue={A}
+      onChange={onChange}
+    />
+  );
+  await press();
+  await userEvent.type(fields()[0], '1/2/2030');
+  await userEvent.tab();
+  expect(onChange.mock.calls).toEqual([[null], [new Date(2030, 0, 2)]]);
+});
+
+it.each(pickers)(
+  'asks once when the owner of a %s answers a clear with a question',
+  async (_name, Picker, held, empty) => {
+    const onChange = vi.fn();
+    const Owner = () => {
+      const [asking, setAsking] = useState(false);
+      const no = useRef<HTMLButtonElement>(null);
+      useEffect(() => {
+        if (asking) no.current!.focus();
+      }, [asking]);
+      return (
+        <>
+          <Picker
+            clearable
+            openOnFocus={false}
+            value={held}
+            onChange={(v: unknown) => {
+              onChange(v);
+              setAsking(true);
+            }}
+          />
+          {asking && <button ref={no}>Keep it</button>}
+        </>
+      );
+    };
+    render(<Owner />);
+    const before = texts();
+    await press();
+    expect(screen.getByText('Keep it')).toHaveFocus();
+    expect(onChange.mock.calls).toEqual([[empty]]);
+    expect(texts()).toEqual(before);
   }
 );
 
