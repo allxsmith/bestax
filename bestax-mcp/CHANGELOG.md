@@ -1,3 +1,16 @@
+## [1.21.28](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.27...bestax-mcp@1.21.28) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** give an infinite QRCode size the default ([b959310](https://github.com/allxsmith/bestax/commit/b9593104f25a06990565875b1791017e40ab77e3))
+* **bulma-ui:** keep a stroke off QRCode's modules ([51d08ad](https://github.com/allxsmith/bestax/commit/51d08adc17607d34c718c3c99e8432719261cce9))
+
+
+### Features
+
+* **bulma-ui:** add QRCode, with an encoder of its own ([e6c6ea4](https://github.com/allxsmith/bestax/commit/e6c6ea44a645f382b2a8830b5765ed95bdf18e33)), closes [#3378](https://github.com/allxsmith/bestax/issues/3378)
+
 ## [1.21.27](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.26...bestax-mcp@1.21.27) (2026-12-28)
 
 
