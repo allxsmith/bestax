@@ -1,3 +1,10 @@
+# [1.12.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.11.0...@allxsmith/eslint-plugin-bestax@1.12.0) (2026-12-27)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on the color mode controls ([8254f17](https://github.com/allxsmith/bestax/commit/8254f175af50d6925dad150a55494a47be5bdc63))
+
 # [1.11.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.10.0...@allxsmith/eslint-plugin-bestax@1.11.0) (2026-12-24)
 
 

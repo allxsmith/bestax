@@ -25,7 +25,7 @@ export interface FormTreeSelectSingleProps<
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
     Omit<
       TreeSelectSingleProps,
-      'name' | 'value' | 'defaultValue' | 'disabled'
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
     > {
   /**
    * Called with the picked item's value, or `null` when it's cleared, before
@@ -48,7 +48,7 @@ export interface FormTreeSelectCheckboxProps<
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
     Omit<
       TreeSelectCheckboxProps,
-      'name' | 'value' | 'defaultValue' | 'disabled'
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
     > {
   /**
    * Called with the new list, shaped by `checkedStrategy`, before the form

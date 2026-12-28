@@ -4,6 +4,8 @@
 // examples, so nothing here could reach anyone. The demo's day is Monday,
 // March 16, 2026.
 
+import type { TimeAway } from '../away';
+
 export const TODAY = '2026-03-16';
 /** The minute the demo starts at. */
 export const START = `${TODAY}T09:51`;
@@ -161,10 +163,16 @@ export interface Mail {
   rules: Rule[];
   replies: SavedReply[];
   searches: SavedSearch[];
+  /** Who's away, or will be. */
+  away?: Partial<Record<PersonId, TimeAway>>;
 }
 
 const day = (d: number, time: string) =>
   `2026-03-${String(d).padStart(2, '0')}T${time}`;
+
+/** A time so many days before the demo's day, or after it. */
+const beforeToday = (days: number, time: string) =>
+  `${new Date(Date.parse(TODAY) - days * 86_400_000).toISOString().slice(0, 10)}T${time}`;
 
 let made = 0;
 const id = (kind: string) => `${kind}-${(made += 1)}`;
@@ -749,6 +757,10 @@ export function makeMail(): Mail {
     started: Date.now(),
     conversations: conversations(),
     coming: coming(),
+    // Back tomorrow, whatever the hour: the demo's clock stays inside its day.
+    away: {
+      dev: { from: beforeToday(3, '15:00'), to: beforeToday(-1, '09:00') },
+    },
     drafts: [
       {
         id: 'field-day',

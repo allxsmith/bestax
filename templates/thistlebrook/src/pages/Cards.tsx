@@ -25,7 +25,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { PieChart, type ChartSlice } from '@allxsmith/bestax-charts';
 import { StepUpDialog, useSession, withStepUp } from '../blocks/auth-kit';
-import { LimitsDialog, ReplaceDialog } from '../blocks/card-dialogs';
+import {
+  LimitsDialog,
+  NumberDialog,
+  ReplaceDialog,
+  TravelDialog,
+} from '../blocks/card-dialogs';
 import { ChartPanel } from '../blocks/chart-panel';
 import {
   StatusTag,
@@ -43,8 +48,6 @@ import {
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi, type CardsData } from '../api';
-import { RevealDialog } from '../composites/RevealDialog';
-import { TravelDialog } from '../composites/TravelDialog';
 import { CardFace } from '../composites/CardFace';
 import { CATEGORIES, CONTROLS } from '../data/seed';
 
@@ -108,8 +111,8 @@ export function Cards() {
             </Button>
           }
         >
-          New purchases and cash withdrawals are declined. Autopay, refunds and
-          payments to the card still go through.
+          New purchases and cash withdrawals are declined, and so is the virtual
+          card. Autopay, refunds and payments to the card still go through.
         </Callout>
       )}
       {said && (
@@ -177,7 +180,9 @@ export function Cards() {
             <Callout icon="truck" title="A new card is on its way">
               Ending {card.replacement.last4}, in{' '}
               {card.replacement.speed === 'express' ? '2 days' : '5 to 7 days'}.
-              The virtual card works in the meantime.
+              {!card.frozen &&
+                card.controls.online &&
+                ' The virtual card works in the meantime.'}
             </Callout>
           )}
           {card.travel.map(trip => (
@@ -229,7 +234,7 @@ export function Cards() {
           <SectionBox
             icon="snowflake"
             title="Freeze this card"
-            note="Can't find it? Freeze it now and unfreeze it when it turns up."
+            note="Can't find it? Freeze it and the virtual card until it turns up."
             actions={
               <FreezeSwitch frozen={card.frozen} onFreeze={bankApi.freeze} />
             }
@@ -238,7 +243,7 @@ export function Cards() {
           <SectionBox
             icon="sliders"
             title="Spending limits"
-            note="The month starts again on the 1st"
+            note="Both cards together, from the 1st"
             actions={
               <Button size="small" onClick={() => setOpen('limits')}>
                 <Icon name="pen" />
@@ -353,17 +358,20 @@ export function Cards() {
         />
       )}
       {answer && 'done' in answer && (
-        <RevealDialog
-          card={answer.done}
-          design={card.design}
-          holder={holder}
-          onClose={forget}
-        />
+        <NumberDialog card={answer.done} onClose={forget}>
+          <CardFace
+            virtual
+            design={card.design}
+            holder={holder}
+            number={answer.done.number}
+          />
+        </NumberDialog>
       )}
       {open === 'limits' && (
         <LimitsDialog
           limits={limits}
           most={card.limit}
+          intro="These limits count the card and the virtual card together. A purchase over a limit is declined, and the month starts again on the 1st."
           kinds={CATEGORIES}
           onSave={bankApi.setLimits}
           onClose={() => setOpen(undefined)}
@@ -373,6 +381,7 @@ export function Cards() {
       {open === 'replace' && (
         <ReplaceDialog
           last4={card.last4}
+          moves="Autopay moves to the new number on its own. The virtual card has its own number, and goes on working."
           onReplace={bankApi.replace}
           onClose={() => setOpen(undefined)}
           onSaved={() => done('A new card is on its way.')}
@@ -380,6 +389,8 @@ export function Cards() {
       )}
       {open === 'travel' && (
         <TravelDialog
+          covers="It covers the Everyday card and the virtual one."
+          onSave={bankApi.addTravel}
           onClose={() => setOpen(undefined)}
           onSaved={() => done('Travel notice saved.')}
         />

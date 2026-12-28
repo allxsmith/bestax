@@ -6,6 +6,9 @@ import {
   validColors,
 } from '../helpers/useBulmaClasses';
 import { useFieldsetDisabled } from './FormContext';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable, readChecked } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * The values the Switch `color` and `passiveType` props accept, as a readonly
@@ -94,13 +97,109 @@ export interface SwitchProps
   /** Label content for the switch. */
   children?: React.ReactNode;
   /**
+   * Help or validation text under the switch. It describes the `<input>` through
+   * `aria-describedby`, after any ids you pass there. With `color="danger"`,
+   * or `messageColor="danger"` and no `color`, it's an error, so the input is
+   * also marked `aria-invalid`. Pass `aria-invalid={false}` for a red switch that
+   * isn't invalid.
+   */
+  message?: React.ReactNode;
+  /** Bulma color for the message. */
+  messageColor?: 'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
+  /**
    * The input's role. Unset, the input is a native checkbox, so a screen
    * reader announces the switch as a checkbox. Pass `"switch"` to have it
    * announced as a switch. The input's checked state still carries the value,
    * so `checked`, `onChange` and the form value work the same either way.
    */
   role?: React.AriaRole | undefined;
+  /**
+   * Ties the switch to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds `true`
+   * or `false`, a change and a blur reach it, and the field's error shows as
+   * its `color` and `message`. It takes the place of `name`, `checked` and
+   * `defaultChecked`. `value` stays yours.
+   */
+  bind?: FieldBinding<boolean | null | undefined> | undefined;
 }
+
+const SwitchControl = forwardRef<HTMLInputElement, SwitchProps>(
+  (
+    {
+      color,
+      size,
+      isRounded,
+      isThin,
+      isOutlined,
+      isRtl,
+      passiveType,
+      className,
+      children,
+      textColor,
+      disabled: disabledProp,
+      message,
+      messageColor,
+      ...props
+    },
+    ref
+  ) => {
+    const disabled = useFieldsetDisabled(disabledProp);
+    const { bulmaHelperClasses, rest } = useBulmaClasses({
+      color: textColor,
+      ...props,
+    });
+
+    const { messageEl, describedBy } = useFieldMessage(
+      message,
+      messageColor,
+      rest['aria-describedby']
+    );
+
+    // Generate Bulma classes with prefix
+    const switchClasses = usePrefixedClassNames('switch', {
+      [`is-${color}`]: color && switchColors.includes(color),
+      [`is-${size}`]: size && switchSizes.includes(size),
+      'is-rounded': isRounded,
+      'is-thin': isThin,
+      'is-outlined': isOutlined,
+      'is-rtl': isRtl,
+      [`is-${passiveType}-passive`]:
+        passiveType && switchColors.includes(passiveType),
+    });
+
+    // Combine prefixed Bulma classes with unprefixed user className and helper classes
+    const labelClasses = classNames(
+      switchClasses,
+      bulmaHelperClasses,
+      className
+    );
+    const checkClass = usePrefixedClassNames('check');
+    const controlLabelClass = usePrefixedClassNames('control-label');
+
+    return (
+      <>
+        <label className={labelClasses}>
+          <input
+            ref={ref}
+            type="checkbox"
+            disabled={disabled}
+            {...rest}
+            aria-describedby={describedBy}
+            aria-invalid={fieldInvalid(
+              message,
+              color,
+              messageColor,
+              rest['aria-invalid']
+            )}
+          />
+          <span className={checkClass} />
+          {children && <span className={controlLabelClass}>{children}</span>}
+        </label>
+        {messageEl}
+      </>
+    );
+  }
+);
 
 /**
  * The `Switch` component provides a toggle switch for boolean on/off states.
@@ -128,60 +227,11 @@ export interface SwitchProps
  *   Feature enabled
  * </Switch>
  */
-export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
-  (
-    {
-      color,
-      size,
-      isRounded,
-      isThin,
-      isOutlined,
-      isRtl,
-      passiveType,
-      className,
-      children,
-      textColor,
-      disabled: disabledProp,
-      ...props
-    },
-    ref
-  ) => {
-    const disabled = useFieldsetDisabled(disabledProp);
-    const { bulmaHelperClasses, rest } = useBulmaClasses({
-      color: textColor,
-      ...props,
-    });
-
-    // Generate Bulma classes with prefix
-    const switchClasses = usePrefixedClassNames('switch', {
-      [`is-${color}`]: color && switchColors.includes(color),
-      [`is-${size}`]: size && switchSizes.includes(size),
-      'is-rounded': isRounded,
-      'is-thin': isThin,
-      'is-outlined': isOutlined,
-      'is-rtl': isRtl,
-      [`is-${passiveType}-passive`]:
-        passiveType && switchColors.includes(passiveType),
-    });
-
-    // Combine prefixed Bulma classes with unprefixed user className and helper classes
-    const labelClasses = classNames(
-      switchClasses,
-      bulmaHelperClasses,
-      className
-    );
-    const checkClass = usePrefixedClassNames('check');
-    const controlLabelClass = usePrefixedClassNames('control-label');
-
-    return (
-      <label className={labelClasses}>
-        <input ref={ref} type="checkbox" disabled={disabled} {...rest} />
-        <span className={checkClass} />
-        {children && <span className={controlLabelClass}>{children}</span>}
-      </label>
-    );
-  }
-);
+export const Switch = bindable(SwitchControl, {
+  empty: false,
+  valueProp: 'checked',
+  read: readChecked,
+});
 
 Switch.displayName = 'Switch';
 

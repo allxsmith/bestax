@@ -1084,6 +1084,7 @@ export const Calendar: React.FC<CalendarProps> = ({
     (next: Date, direction: 1 | -1) => {
       let candidate = next;
       for (let i = 0; i < 366; i++) {
+        candidate = startOfDay(candidate);
         if (candidate.getTime() < startOfDay(min).getTime()) return;
         if (max && candidate.getTime() > startOfDay(max).getTime()) return;
         if (!isDateUnselectable(candidate)) {

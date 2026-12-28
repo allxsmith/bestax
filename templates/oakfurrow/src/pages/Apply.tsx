@@ -215,12 +215,20 @@ export function Apply() {
           I agree to the{' '}
           <TextLink as={Link} to="/legal/terms" textTransform="underlined">
             terms of service
-          </TextLink>{' '}
-          and the{' '}
+          </TextLink>
+          , the{' '}
           <TextLink as={Link} to="/legal/privacy" textTransform="underlined">
             privacy policy
+          </TextLink>{' '}
+          and the{' '}
+          <TextLink
+            as={Link}
+            to="/agreements#account"
+            textTransform="underlined"
+          >
+            account and card agreements
           </TextLink>
-          , for the account and the card that comes with it.
+          . The card comes with the account.
         </>
       ),
       acknowledgementProblem: 'Agree to the terms to open the account',

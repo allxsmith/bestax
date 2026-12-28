@@ -10,6 +10,8 @@ import {
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable, readText } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the Input component.
@@ -92,28 +94,20 @@ export interface InputProps extends InputBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control. */
   controlClassName?: string;
+  /**
+   * Ties the input to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * text, a change and a blur reach it, and the field's error shows as its
+   * `color` and `message`. It takes the place of `name`, `value` and
+   * `defaultValue`. The text is a string for every `type`: with `type="number"`
+   * it's still `"42"`, and turning it into a number is the schema's job. Not
+   * for `type="checkbox"`, `"radio"` or `"file"`: bind a `Checkbox`, `Radios`
+   * or `File`.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
-/**
- * The `Input` component provides a Bulma-styled text input, supporting colors, sizes, rounded corners, static state, hover/focus/loading states, and Bulma helper props.
- *
- * @function
- * @param {InputProps} props - Props for Input.
- * @returns {JSX.Element} The composed field element.
- *
- * @example
- * <Input label="Username" placeholder="Enter username" iconLeftName="user" />
- *
- * @example
- * <Input
- *   label="Email"
- *   type="email"
- *   message="Please enter a valid email"
- *   messageColor="danger"
- *   color="danger"
- * />
- */
-export const Input = forwardRef<HTMLInputElement, InputProps>(
+const InputControl = forwardRef<HTMLInputElement, InputProps>(
   (
     {
       // Field props
@@ -240,6 +234,27 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     );
   }
 );
+
+/**
+ * The `Input` component provides a Bulma-styled text input, supporting colors, sizes, rounded corners, static state, hover/focus/loading states, and Bulma helper props.
+ *
+ * @function
+ * @param {InputProps} props - Props for Input.
+ * @returns {JSX.Element} The composed field element.
+ *
+ * @example
+ * <Input label="Username" placeholder="Enter username" iconLeftName="user" />
+ *
+ * @example
+ * <Input
+ *   label="Email"
+ *   type="email"
+ *   message="Please enter a valid email"
+ *   messageColor="danger"
+ *   color="danger"
+ * />
+ */
+export const Input = bindable(InputControl, { empty: '', read: readText });
 
 Input.displayName = 'Input';
 

@@ -1020,6 +1020,31 @@ describe('DateInput editable / popover modes', () => {
     expect(input.value).toBe('2024-06-07');
   });
 
+  it('editable={false} with required stays in constraint validation and ignores typed input (#3349)', () => {
+    const { getByRole, rerender } = render(
+      <DateInput required editable={false} />
+    );
+    const input = getByRole('combobox') as HTMLInputElement;
+    expect(input).not.toHaveAttribute('readonly');
+    expect(input).toHaveAttribute('aria-readonly', 'true');
+    expect(input).toHaveAttribute('inputmode', 'none');
+    expect(input.checkValidity()).toBe(false);
+    fireEvent.change(input, { target: { value: '2024-06-07' } });
+    expect(input.value).toBe('');
+
+    rerender(<DateInput required editable={false} readOnly />);
+    expect(input).toHaveAttribute('readonly');
+    expect(input).not.toHaveAttribute('aria-readonly');
+    expect(input).not.toHaveAttribute('inputmode');
+    expect(input.checkValidity()).toBe(true);
+
+    rerender(<DateInput required editable={false} popover={false} />);
+    expect(input).toHaveAttribute('readonly');
+    expect(input).not.toHaveAttribute('aria-readonly');
+    expect(input).not.toHaveAttribute('inputmode');
+    expect(input.checkValidity()).toBe(true);
+  });
+
   it('editable={false}: the popover still opens and selection works', () => {
     const handler = vi.fn();
     const { getByRole, container } = render(

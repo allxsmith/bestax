@@ -1281,6 +1281,38 @@ describe('DateTimeRangeInput', () => {
       expect(screen.getByRole('dialog')).toBeTruthy();
     });
 
+    it('keeps required non-editable inputs in constraint validation (#3349)', () => {
+      const { rerender } = render(
+        <DateTimeRangeInput required editable={false} />
+      );
+      for (const input of [startInput(), endInput()]) {
+        expect(input).not.toHaveAttribute('readonly');
+        expect(input).toHaveAttribute('aria-readonly', 'true');
+        expect(input).toHaveAttribute('inputmode', 'none');
+        expect(input.checkValidity()).toBe(false);
+      }
+      fireEvent.change(startInput(), { target: { value: '2024-06-07 13:45' } });
+      expect(startInput()).toHaveValue('');
+
+      rerender(<DateTimeRangeInput required editable={false} readOnly />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
+
+      rerender(
+        <DateTimeRangeInput required editable={false} popover={false} />
+      );
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
+    });
+
     it('calls the caller focus handlers', () => {
       const onFocus = vi.fn();
       const onFocusCapture = vi.fn();
@@ -1435,6 +1467,74 @@ describe('DateTimeRangeInput', () => {
         });
       });
       expect(lastRange(onChange)).toEqual([on(10, 9), null]);
+    });
+
+    it('forgets a held end when the app sets and clears another one', () => {
+      const onChange = vi.fn();
+      let setRange!: (next: DateTimeRangeValue) => void;
+      function Controlled() {
+        const [range, set] = React.useState<DateTimeRangeValue>(stay());
+        setRange = set;
+        return (
+          <DateTimeRangeInput
+            openOnFocus={false}
+            mobileNative={false}
+            value={range}
+            onChange={next => {
+              onChange(next);
+              set(next);
+            }}
+          />
+        );
+      }
+      render(<Controlled />);
+      act(() => {
+        startInput().focus();
+        fireEvent.paste(startInput(), {
+          clipboardData: { getData: () => '2024-06-14 09:00' },
+        });
+      });
+      expect(lastRange(onChange)).toEqual([on(14, 9), null]);
+      act(() => setRange([on(14, 9), on(15, 11)]));
+      act(() => setRange([on(14, 9), null]));
+      act(() => {
+        fireEvent.paste(startInput(), {
+          clipboardData: { getData: () => '2024-06-10 15:00' },
+        });
+      });
+      expect(lastRange(onChange)).toEqual([on(10, 15), null]);
+    });
+
+    it('keeps a held end when the app leaves it cleared', () => {
+      const onChange = vi.fn();
+      function Controlled() {
+        const [range, set] = React.useState<DateTimeRangeValue>(stay());
+        return (
+          <DateTimeRangeInput
+            openOnFocus={false}
+            mobileNative={false}
+            value={range}
+            onChange={next => {
+              onChange(next);
+              set(next);
+            }}
+          />
+        );
+      }
+      render(<Controlled />);
+      act(() => {
+        startInput().focus();
+        fireEvent.paste(startInput(), {
+          clipboardData: { getData: () => '2024-06-14 09:00' },
+        });
+      });
+      expect(lastRange(onChange)).toEqual([on(14, 9), null]);
+      act(() => {
+        fireEvent.paste(startInput(), {
+          clipboardData: { getData: () => '2024-06-10 15:00' },
+        });
+      });
+      expect(lastRange(onChange)).toEqual([on(10, 15), on(13, 11)]);
     });
 
     it('refuses a pasted day the caller disabled, a blocked time, and one out of bounds', () => {

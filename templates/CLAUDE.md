@@ -142,6 +142,10 @@ and the fix.
   fits. The coverage report lists each template's custom pieces beside the components it uses
   (**The checks**), as does its page in the gallery, apart from its components, and #2744 reviews
   what can't convert, for the library.
+- **A page says a change is made only once the change shows.** Await the router's `revalidate()`
+  before setting the words, wait for `useNavigation().state` to be `idle` before speaking on an
+  action's answer, and give `startApp` `useTransitions: false`, since React Router otherwise draws
+  what it loaded in a transition that the words can overtake.
 - A project's `CLAUDE.md` says the same to an agent working on it, from `_base/CLAUDE.project.md`.
 
 ## Naming demo people
@@ -295,11 +299,14 @@ in every template that uses the piece, in one change.
   its notes give (`_blocks/page-viewer/CLAUDE.project.md`), and the checks name a template whose
   code doesn't, so a visitor turns it off by deleting a line of their own copy, which has no
   manifest. The reader writes `src/blocks/page-viewer/template.ts` into each project that holds
-  it, from the manifest and the parts: the title, the template's folder as StackBlitz opens it,
-  its schemes, its pages, whether a part it holds has a mock for the demo paths, and whether the
+  it, from the manifest and the parts: the title, the template's page in the gallery, which the
+  viewer's "Built with bestax" links open, its folder as StackBlitz opens it, its schemes, its pages, whether a part it holds has a mock for the demo paths, and whether the
   viewer may switch the scheme, which it does only for a template that shows both and keeps its
   scheme in the color-scheme block's store. Routes give it their pages with `page()` from
   `./blocks/page-viewer`.
+- **Focus after a change.** A page that takes away the button just pressed hands the focus on with
+  the `lost-focus` block's `focusIfLost`, not with a check that `document.body` has it. Safari
+  doesn't focus a button that is clicked, so the page's main has the focus there.
 - **Scroll places on React Router.** A template on React Router names the `scroll-memory` block and
   renders its `ScrollMemory` in the layout every page shares, in place of the router's
   `ScrollRestoration`. The router alone keeps one place for the page a tab opened at and every

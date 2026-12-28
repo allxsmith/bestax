@@ -196,7 +196,9 @@ export function Composer({
     );
     if (isHereRef.current) onSent();
   };
-  const failed = problem?.part === 'send' ? problem.words : kept?.failed;
+  // Said out loud where it was sent, and only shown in another tab.
+  const isOurs = problem?.part === 'send';
+  const failed = isOurs ? problem.words : kept?.failed;
 
   return (
     <form
@@ -233,7 +235,13 @@ export function Composer({
       </Flex>
       <div className="composer-body">
         {failed && (
-          <PaleNotice color="danger" p="3" mb="3" role="alert">
+          <PaleNotice
+            key={isOurs ? 'ours' : 'kept'}
+            color="danger"
+            p="3"
+            mb="3"
+            role={isOurs ? 'alert' : undefined}
+          >
             <Icon name="triangle-exclamation" size="small" />{' '}
             <strong>Not sent.</strong> {failed} We kept it as a draft, and you
             can try again.

@@ -2,6 +2,7 @@
 // and card, with their days counted back from the visitor's today. What
 // filled did so at a price that day's chart shows: a new seed or price in
 // coins.ts means new ones here.
+import type { CardNumber, TravelNotice } from '../blocks/card-dialogs';
 import { dateBack } from './days';
 import { DDLR, DEMO_BANK, otherWallet, type Move } from './moves';
 
@@ -97,6 +98,8 @@ export interface ExchangeState {
   works: { online: boolean; abroad: boolean };
   /** The new card on its way, once one has been asked for. */
   replacement?: { last4: string; arrives: string; isNewNumber: boolean };
+  /** Where its holder is going, and when. One at a time, and gone once it's over. */
+  travel?: TravelNotice;
   /** The coin the card pays back in. */
   cashbackIn: string;
 }
@@ -260,6 +263,13 @@ export const seedState = (): ExchangeState => ({
 });
 
 export const CARD = { rate: 2, spent: 642.15 };
+
+/** The virtual card, on the demo's own numbers. No replacement card takes it. */
+export const VIRTUAL: CardNumber = {
+  number: '0000 0000 0000 0900',
+  expiry: '08/30',
+  code: '000',
+};
 
 /** Dated each time it's asked for, so a page left open keeps up. */
 export const cashback = (): Cashback[] => [

@@ -1,7 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Card dialogs",
-  "description": "Two dialogs for looking after a card: spending limits with kinds of shop to turn down, and a replacement for one that's lost, stolen or damaged.",
+  "description": "Four dialogs for looking after a card: spending limits, a replacement for one that's lost or damaged, a travel notice, and its number, shown for a minute.",
   "blocks": ["auth-kit", "fintech-kit"],
   "dependencies": {
     "@allxsmith/bestax-bulma": "^5.87.0"

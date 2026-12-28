@@ -12,7 +12,7 @@ import type { FormFieldName } from './useFormField';
  * Props for the FormCheckboxCard component: every prop `CheckboxCard`
  * takes, less the ones the form owns (`name`, `checked`, `defaultChecked`,
  * `defaultValue` and `disabled` are the form's here), plus the form's own
- * and the `message` that `CheckboxCard` has no prop for.
+ * and the `message` it shows an error in.
  */
 export interface FormCheckboxCardProps<
   TFieldValues extends FieldValues = FieldValues,
@@ -25,7 +25,12 @@ export interface FormCheckboxCardProps<
     FormMessageProps,
     Omit<
       CheckboxCardProps,
-      'name' | 'checked' | 'defaultChecked' | 'defaultValue' | 'disabled'
+      | 'bind'
+      | 'name'
+      | 'checked'
+      | 'defaultChecked'
+      | 'defaultValue'
+      | 'disabled'
     > {}
 
 /**
@@ -90,5 +95,5 @@ export const FormCheckboxCard = forwardRef(function FormCheckboxCard(
   boolean | null | undefined,
   CheckboxCardProps & FormMessageProps,
   HTMLInputElement,
-  'name' | 'checked' | 'defaultChecked' | 'defaultValue' | 'disabled'
+  'bind' | 'name' | 'checked' | 'defaultChecked' | 'defaultValue' | 'disabled'
 >;

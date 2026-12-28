@@ -1,11 +1,13 @@
 // Tag Styles
 // Bulma already styles the tag; this gives the light variant of its grayscale
-// colors readable text, keeps a tag in a table cell from making its row
-// taller, and gives a button tag the text a span tag has
+// colors readable text, gives a soft tag a tint that follows the color scheme,
+// keeps a tag in a table cell from making its row taller, and gives a button
+// tag the text a span tag has
 
 @use 'bulma/sass/utilities/initial-variables' as iv;
 @use 'bulma/sass/utilities/css-variables' as cv;
 @use '../color-classes' as *;
+@use '../soft-tone' as *;
 
 // Bulma nests a light variant, `&.is-light`, in each color of its tag. It
 // sets the light color's background and reads the text's lightness from
@@ -30,6 +32,36 @@
     (
       'tag-color-l': #{cv.getVar('light-invert-l')},
     )
+  );
+}
+
+// A soft tag, from `isSoft`: the light variant on a light page, and a dark tint
+// of the same color with light text on a dark one. It reads the lightness
+// every `is-light` rule above and in Bulma sets, so each color, a custom one
+// and the grayscale ones included, matches its light variant with no rule of
+// its own. Without the class nothing here applies, so `isLight` alone stays
+// pale on both schemes.
+//
+// It weighs one class more than Bulma's `.tag`, so it wins whichever
+// stylesheet loads first, and `:where()` keeps the rest from adding to that,
+// so the colors `_delete.scss` gives a delete tag in forced colors still win.
+// A loading one, from `skeleton`, keeps the skeleton's color, as a light one
+// does.
+.#{iv.$class-prefix}tag.#{iv.$class-prefix}is-soft:where(
+    .#{iv.$class-prefix}is-light:not(.#{iv.$class-prefix}is-skeleton)
+  ) {
+  background-color: hsl(
+    cv.getVar('tag-h'),
+    cv.getVar('tag-s'),
+    extras-soft-background-l(
+      cv.getVar('tag-background-l'),
+      cv.getVar('tag-background-l-delta')
+    )
+  );
+  color: hsl(
+    cv.getVar('tag-h'),
+    cv.getVar('tag-s'),
+    extras-soft-color-l(cv.getVar('tag-color-l'))
   );
 }
 

@@ -99,8 +99,8 @@ export function Forecast() {
   const submit = async () => {
     try {
       await salesApi.submit();
+      await revalidate();
       setNotice({ text: 'The team’s call went to the board.', ok: true });
-      revalidate();
     } catch (problem) {
       setNotice({ text: errorMessage(problem), ok: false });
     }

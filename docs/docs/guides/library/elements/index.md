@@ -403,6 +403,32 @@ A highly composable, Bulma-styled table system with full support for Bulma's tab
 
 ---
 
+### SkipLink
+
+A link to the page's main content that shows only while it has focus, so a keyboard user can pass the navigation. Render it first on the page, and give the main content `id="main-content"` and `tabIndex={-1}`. In the example, click the button and press Shift+Tab, then Enter; it moves the focus itself, since a link can't reach an id inside the preview. [View full documentation.](../../../api/elements/skiplink.md)
+
+```tsx live
+function Example() {
+  const main = React.useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <SkipLink
+        onClick={event => {
+          event.preventDefault();
+          main.current?.focus();
+        }}
+      />
+      <Button mb="4">Start here</Button>
+      <div id="main-content" tabIndex={-1} ref={main}>
+        <Box>The main content</Box>
+      </div>
+    </>
+  );
+}
+```
+
+---
+
 ### DescriptionList
 
 Facts about one thing, each a label and its value, as HTML's description list: labels above their values on a phone and beside them from tablet up, lined up in one column. [View full documentation.](../../../api/elements/descriptionlist.md)
@@ -498,6 +524,16 @@ A color shown as a small chip, an image named by its label or by the color itsel
 
 ```tsx live
 <ColorSwatch color="#1e6b99" label="Brand blue" />
+```
+
+---
+
+### QRCode
+
+A link or other text as a QR code to scan with a phone, an SVG that stays black on white in both color schemes. Put the same link beside it as text. [View full documentation.](../../../api/elements/qrcode.md)
+
+```tsx live
+<QRCode value="https://bestax.io" label="QR code to open bestax.io" />
 ```
 
 ---

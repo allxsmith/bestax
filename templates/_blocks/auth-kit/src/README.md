@@ -46,6 +46,12 @@ dark itself. The name sits beside the mark, so the mark is hidden from screen re
 `idleTimeoutMinutes` sets how long the mock keeps a session with no activity, 15 minutes unless
 the template says otherwise, or `false` for no limit (**The idle timeout**, below).
 
+A page that says a change is made after the router reloads its data needs `useTransitions: false`:
+`startApp(createAppRouter, { useTransitions: false })`. By default React Router draws what it loaded
+in a React transition, and the words can come first. Then await `revalidate()` before setting the
+words, or, for an action's answer, wait for `useNavigation().state` to be `idle`, as `PageResult`
+does.
+
 `src/App.tsx` puts the kit's routes beside the app's own under `authRoot`, whose middleware asks
 the API who is signed in on every navigation:
 

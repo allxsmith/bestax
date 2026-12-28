@@ -1232,4 +1232,44 @@ describe('useSegmentedEntry', () => {
       expect(input.value).toBe('14:30:45');
     });
   });
+
+  describe('separators after auto-advance', () => {
+    it.each(['Backspace', 'Tab', 'blur'])(
+      'moves to minutes on ":" after %s',
+      action => {
+        const { getByTestId } = render(
+          <Harness format="HH:mm:ss" initial={at(10, 30)} />
+        );
+        const input = getByTestId('seg') as HTMLInputElement;
+        focusSeg(input);
+        for (const key of '14') fireEvent.keyDown(input, { key });
+        expect(input.selectionStart).toBe(3);
+
+        if (action === 'blur') act(() => input.blur());
+        else fireEvent.keyDown(input, { key: action });
+
+        if (action !== 'Backspace') {
+          expect(input.dataset.active).toBe('none');
+          fireEvent.focus(input);
+        }
+        expect(input.selectionStart).toBe(0);
+        for (const key of ':45') fireEvent.keyDown(input, { key });
+        expect(input.value).toBe('14:45:00');
+      }
+    );
+
+    it.each([
+      ['14:45', '14:45:00', 'HH:mm:ss', at(10, 30)],
+      ['0945a/12', '09:45 AM 01/12/2026', 'hh:mm A MM/DD/YYYY', at(22, 30)],
+      ['0945p/12', '09:45 PM 01/12/2026', 'hh:mm A MM/DD/YYYY', at(10, 30)],
+    ] as const)('typing %s gives %s', (keys, expected, format, initial) => {
+      const { getByTestId } = render(
+        <Harness format={format} initial={initial} />
+      );
+      const input = getByTestId('seg') as HTMLInputElement;
+      focusSeg(input);
+      for (const key of keys) fireEvent.keyDown(input, { key });
+      expect(input.value).toBe(expected);
+    });
+  });
 });

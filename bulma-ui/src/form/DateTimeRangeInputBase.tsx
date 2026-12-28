@@ -39,6 +39,7 @@ import {
   floorMin,
   isSameDay,
   isWithin,
+  pickFrom,
   momentCount,
   setTimeOfDay,
   startOfDay,
@@ -599,17 +600,25 @@ export const DateTimeRangeInputBase = forwardRef<
   // focused day and the months it shows, which the user may have turned to
   // another page. A typed or natively picked end can land on any day, so
   // those bring the calendar to it.
+  // A typed start refused as a whole comes back with the end from before it,
+  // `endBefore`, where a part typed on the way cleared that.
   const setStartTo = useCallback(
-    (next: Date | null) => commitRange([next, endFor(next)]),
-    [endFor, commitRange]
+    (next: Date | null, endBefore: Date | null = null) => {
+      const before = endBefore && isStillAllowed(endBefore) ? endBefore : null;
+      const left = endFor(next) ?? before;
+      commitRange([next, left]);
+      return left;
+    },
+    [endFor, isStillAllowed, commitRange]
   );
   const commitStart = useCallback(
-    (next: Date | null) => {
-      setStartTo(next);
+    (next: Date | null, endBefore?: Date | null) => {
+      const left = setStartTo(next, endBefore);
       if (next) {
         setFocusedDate(next);
         showTypedDay(next, 'first');
       }
+      return left;
     },
     [setStartTo, showTypedDay]
   );
@@ -674,26 +683,24 @@ export const DateTimeRangeInputBase = forwardRef<
     ]
   );
 
-  // The wheels set one end's time. An empty start begins on the focused day
-  // and an empty end on the start's day, or the focused one with no start,
-  // at the whole minute or second the wheels show.
+  // The day a turn of each end's wheels lands on, which they ask
+  // `unselectableTimes` about: the end's own. An empty start begins on the
+  // focused day and an empty end on the start's day, or the focused one with
+  // no start, at the whole minute or second the wheels show.
+  const startWheelDay = useMemo(
+    () => start ?? setTimeOfDay(focusedDate, { seconds: 0, milliseconds: 0 }),
+    [start, focusedDate]
+  );
+  const endWheelDay = useMemo(
+    () =>
+      end ??
+      setTimeOfDay(start ?? focusedDate, { seconds: 0, milliseconds: 0 }),
+    [end, start, focusedDate]
+  );
+  // The wheels set one end's time.
   const turnWheels = useCallback(
-    (
-      current: Date | null,
-      base: Date,
-      commit: (d: Date) => void,
-      parts: TimeWheelsValue
-    ) => {
-      // The wheels start nothing while read-only or disabled. This catches a
-      // drag or a fling already under way when either turns on.
-      if (readOnly || disabled) return;
-      const next = current
-        ? setTimeOfDay(current, parts)
-        : setTimeOfDay(base, {
-            ...parts,
-            seconds: parts.seconds ?? 0,
-            milliseconds: 0,
-          });
+    (day: Date, commit: (d: Date) => void, parts: TimeWheelsValue) => {
+      const next = setTimeOfDay(day, parts);
       // An empty end begins on the focused day, which may be one the caller
       // disabled. The wheels pick a time and never a day nothing else could.
       // The wheels skip a time `unselectableTimes` blocks themselves. This
@@ -701,45 +708,27 @@ export const DateTimeRangeInputBase = forwardRef<
       if (!isWithin(next, lowerBound, max) || isBlockedMoment(next)) return;
       commit(next);
     },
-    [readOnly, disabled, lowerBound, max, isBlockedMoment]
+    [lowerBound, max, isBlockedMoment]
   );
   const handleStartWheels = useCallback(
-    (parts: TimeWheelsValue) =>
-      turnWheels(start, focusedDate, setStartTo, parts),
-    [turnWheels, start, focusedDate, setStartTo]
+    (parts: TimeWheelsValue) => turnWheels(startWheelDay, setStartTo, parts),
+    [turnWheels, startWheelDay, setStartTo]
   );
   const handleEndWheels = useCallback(
-    (parts: TimeWheelsValue) =>
-      turnWheels(end, start ?? focusedDate, setEndTo, parts),
-    [turnWheels, end, start, focusedDate, setEndTo]
+    (parts: TimeWheelsValue) => turnWheels(endWheelDay, setEndTo, parts),
+    [turnWheels, endWheelDay, setEndTo]
   );
-  // The end's wheels skip the times that would put it before the start,
-  // which only a time on the start's own day can. They ask about a time on
-  // today's date, so it is read on the end's day, the start's for an empty
-  // end.
+  // The end's wheels skip the times that would put it before the start too,
+  // which only a time on the start's own day can.
   const endRest = end ?? start;
   const endWheelBlocked = useMemo(() => {
-    const ordered =
-      start && endRest && isSameDay(start, endRest)
-        ? (probe: Date) =>
-            momentCount(setTimeOfDay(endRest, timeOf(probe)), enableSeconds) <
-            momentCount(start, enableSeconds)
-        : undefined;
-    if (!unselectableTimes) return ordered;
-    // `unselectableTimes` is asked on the day a turn lands on too, which is
-    // the answer the commit above goes by.
-    const endDay = endRest ?? focusedDate;
-    const blocked = (probe: Date) =>
-      unselectableTimes(setTimeOfDay(endDay, timeOf(probe)));
-    if (!ordered) return blocked;
-    return (probe: Date) => blocked(probe) || ordered(probe);
-  }, [start, endRest, focusedDate, enableSeconds, unselectableTimes]);
-  const startWheelBlocked = useMemo(() => {
-    if (!unselectableTimes) return undefined;
-    const startDay = start ?? focusedDate;
-    return (probe: Date) =>
-      unselectableTimes(setTimeOfDay(startDay, timeOf(probe)));
-  }, [start, focusedDate, unselectableTimes]);
+    if (!start || !endRest || !isSameDay(start, endRest)) {
+      return unselectableTimes;
+    }
+    return (d: Date) =>
+      !!unselectableTimes?.(d) ||
+      momentCount(d, enableSeconds) < momentCount(start, enableSeconds);
+  }, [start, endRest, enableSeconds, unselectableTimes]);
 
   const tryParse = useCallback(
     (s: string): Date | null => {
@@ -792,6 +781,8 @@ export const DateTimeRangeInputBase = forwardRef<
       ...shared,
       value: start,
       commitValue: commitStart,
+      otherEnd: end,
+      closesRange,
       text: startText,
       setText: setStartText,
       makeBaseDate: makeStartBase,
@@ -922,9 +913,10 @@ export const DateTimeRangeInputBase = forwardRef<
         // An empty value is the end cleared. The input gives nothing else
         // that doesn't read as a date and time.
         const parsed = fromIsoDateTime(e.target.value);
-        if (!parsed) commit(null);
-        else if (isWithin(parsed, lowerBound, max) && !isBlocked(parsed)) {
-          commit(parsed);
+        const next = parsed && pickFrom(lowerBound, parsed, enableSeconds);
+        if (!next) commit(null);
+        else if (isWithin(next, lowerBound, max) && !isBlocked(next)) {
+          commit(next);
         }
       };
     const minIso = min ? isoMoment(lowerBound) : undefined;
@@ -1092,8 +1084,9 @@ export const DateTimeRangeInputBase = forwardRef<
                 incrementMinutes={incrementMinutes}
                 incrementSeconds={incrementSeconds}
                 unselectableTimes={
-                  timeOpen === 'start' ? startWheelBlocked : endWheelBlocked
+                  timeOpen === 'start' ? unselectableTimes : endWheelBlocked
                 }
+                day={timeOpen === 'start' ? startWheelDay : endWheelDay}
                 color={color}
                 size={size}
                 disabled={disabled || readOnly}
@@ -1175,6 +1168,13 @@ export const DateTimeRangeInputBase = forwardRef<
     );
   }
 
+  // A browser leaves a read-only input out of constraint validation, so a
+  // required non-editable field drops native readOnly while staying
+  // non-typeable with aria-readonly and inputMode="none" (#3349). Only when
+  // the picker can open, so popover={false} never blocks a form for good.
+  const takesFocusAsText = !editable && !!required && canOpen;
+  const inputReadOnly = !takesFocusAsText && (!!readOnly || !editable);
+
   const comboboxProps = {
     type: 'text',
     role: 'combobox',
@@ -1185,7 +1185,9 @@ export const DateTimeRangeInputBase = forwardRef<
     className: classNames(inputClass, textClasses),
     placeholder,
     disabled,
-    readOnly: !!readOnly || !editable,
+    readOnly: inputReadOnly,
+    inputMode: takesFocusAsText ? ('none' as const) : undefined,
+    'aria-readonly': takesFocusAsText || undefined,
     required,
     ...controlState,
   };

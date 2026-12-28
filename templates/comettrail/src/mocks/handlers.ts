@@ -5,6 +5,7 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
 import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
+import { readNotice, type TravelNotice } from '../blocks/card-dialogs/notice';
 import { demoStore } from '../blocks/fintech-kit';
 import { FEE, coinOf, onStep, wholeCoins } from '../data/coins';
 import { dateBack } from '../data/days';
@@ -15,6 +16,7 @@ import {
   MOST,
   REASONS,
   SPEEDS,
+  VIRTUAL,
   cashback,
   seedState,
   type CardLimits,
@@ -398,6 +400,24 @@ export const exchangeHandlers = [
         },
       };
     });
+    return json({ ok: true });
+  }),
+
+  // The number goes only to a visitor who has just said who they are.
+  http.post('/api/exchange/card/number', async ({ cookies }) => {
+    const asking = await requireFreshCheck(cookies);
+    return 'refused' in asking ? asking.refused : json(VIRTUAL);
+  }),
+
+  http.post('/api/exchange/card/travel', async ({ request }) => {
+    const travel = readNotice(await body<TravelNotice>(request));
+    if (typeof travel === 'string') return fail(400, travel);
+    await store().update(data => ({ ...data, travel }));
+    return json({ ok: true });
+  }),
+
+  http.post('/api/exchange/card/travel/remove', async () => {
+    await store().update(data => ({ ...data, travel: undefined }));
     return json({ ok: true });
   }),
 

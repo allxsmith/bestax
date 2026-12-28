@@ -70,6 +70,14 @@
     border: none;
     background: transparent;
     color: $color;
+    // In a control with icons, Bulma colors every `.icon` from this variable,
+    // the button's too. Set here, it hands that rule the button's own color.
+    // A rule of our own on the icon would beat an app's CSS for it.
+    @include cv.register-vars(
+      (
+        'input-icon-color': currentColor,
+      )
+    );
     cursor: pointer;
     @include extras-transition(color);
 
@@ -84,13 +92,6 @@
       cursor: not-allowed;
       opacity: $disabled-opacity;
     }
-  }
-
-  // Bulma's `.control.has-icons-left .icon` (0,3,0) overrides the inherited
-  // button color with `--bulma-input-icon-color`; adding the element type
-  // raises this to (0,3,1) so the icon follows the trigger's own color (#3159).
-  > button.#{iv.$class-prefix}#{$trigger} .#{iv.$class-prefix}icon {
-    color: inherit;
   }
 
   @each $size in 'small', 'medium', 'large' {

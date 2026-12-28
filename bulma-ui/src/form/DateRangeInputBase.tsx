@@ -777,18 +777,28 @@ export const DateRangeInputBase = forwardRef<
 
   // A new start keeps the end only while the two still make a range, so a
   // start moved past the end, or over a disabled day before it, clears it.
+  // A typed start refused as a whole comes back with the end from before it,
+  // `endBefore`, where a part typed on the way cleared that.
   const commitStart = useCallback(
-    (next: Date | null) => {
+    (next: Date | null, endBefore: Date | null = null) => {
       if (start && holds(start, next)) {
         setStartText(formatValue(start, resolvedFormat, locale));
-        return;
+        return end;
       }
+      const before =
+        endBefore &&
+        isWithin(endBefore, periodMin, periodMax) &&
+        !isBlockedDay(endBefore)
+          ? endBefore
+          : null;
       const keepsEnd = !next || !end || canClose(next, end);
-      commitRange([next && toUnit(next), keepsEnd ? end : null]);
+      const left = (keepsEnd && end) || before;
+      commitRange([next && toUnit(next), left]);
       if (next) {
         setFocusedDate(next);
         showTypedDay(next, 'first');
       }
+      return left;
     },
     [
       start,
@@ -799,6 +809,9 @@ export const DateRangeInputBase = forwardRef<
       end,
       canClose,
       toUnit,
+      periodMin,
+      periodMax,
+      isBlockedDay,
       commitRange,
       showTypedDay,
     ]
@@ -899,6 +912,8 @@ export const DateRangeInputBase = forwardRef<
       ...shared,
       value: start,
       commitValue: commitStart,
+      otherEnd: end,
+      closesRange: canClose,
       text: startText,
       setText: setStartText,
       makeBaseDate: makeStartBase,
@@ -1123,7 +1138,12 @@ export const DateRangeInputBase = forwardRef<
     );
   }
 
-  const inputReadOnly = !!readOnly || !editable;
+  // A browser leaves a read-only input out of constraint validation, so a
+  // required non-editable field drops native readOnly while staying
+  // non-typeable with aria-readonly and inputMode="none" (#3349). Only when
+  // the picker can open, so popover={false} never blocks a form for good.
+  const takesFocusAsText = !editable && !!required && canOpen;
+  const inputReadOnly = !takesFocusAsText && (!!readOnly || !editable);
 
   const comboboxProps = {
     type: 'text',
@@ -1136,6 +1156,8 @@ export const DateRangeInputBase = forwardRef<
     placeholder,
     disabled,
     readOnly: inputReadOnly,
+    inputMode: takesFocusAsText ? ('none' as const) : undefined,
+    'aria-readonly': takesFocusAsText || undefined,
     required,
     ...controlState,
   };

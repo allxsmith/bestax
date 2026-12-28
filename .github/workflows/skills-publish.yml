@@ -141,7 +141,7 @@ jobs:
       # allows beyond the list" in .github/CLAUDE.md.
       - name: Harden runner
         timeout-minutes: 2
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -244,7 +244,7 @@ jobs:
       # log at block with neither listed.
       - name: Harden runner
         timeout-minutes: 2
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -390,7 +390,7 @@ jobs:
       # (.github/CLAUDE.md, "Measuring an allowlist").
       - name: Harden runner
         timeout-minutes: 2
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           disable-sudo-and-containers: true

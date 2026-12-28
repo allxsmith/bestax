@@ -32,6 +32,14 @@ export {
   type Quote,
 } from './market';
 export type { Span as CandleSpan } from './market';
+export {
+  isToday,
+  keepDate,
+  marketCalendar,
+  todaysDate,
+  writeDate,
+  type MarketCalendar,
+} from './calendar';
 
 /** The instrument's price and its day so far, moving with the live clock. */
 export function useQuote(instrument: Instrument): Quote {
