@@ -78,8 +78,7 @@ function Join() {
 
 ### Help Text and the Error
 
-`Checkbox` has no `message`, so `FormCheckbox` adds one. It shows under the box, and the field's
-error takes its place while there is one.
+A `message` shows under the box, and the field's error takes its place while there is one.
 
 ```tsx live
 import { z } from 'zod';

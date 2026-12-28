@@ -25,7 +25,10 @@ export interface FormDateRangeInputProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<DateRangeInputProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      DateRangeInputProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormDateRangeInput` component is a `DateRangeInput` bound to a field of a form: the form holds the two dates as a pair, start first, and the field's error, or the error of one of its dates, shows as its own `color` and `message`.

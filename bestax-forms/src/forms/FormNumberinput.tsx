@@ -27,7 +27,7 @@ export interface FormNumberinputProps<
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
     Omit<
       NumberinputEmptyProps,
-      'name' | 'value' | 'defaultValue' | 'disabled' | 'allowEmpty'
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled' | 'allowEmpty'
     > {}
 
 /**
@@ -75,5 +75,5 @@ export const FormNumberinput = forwardRef(function FormNumberinput(
   number | null | undefined,
   NumberinputEmptyProps,
   HTMLInputElement,
-  'name' | 'value' | 'defaultValue' | 'disabled' | 'allowEmpty'
+  'bind' | 'name' | 'value' | 'defaultValue' | 'disabled' | 'allowEmpty'
 >;

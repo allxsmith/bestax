@@ -1,4 +1,7 @@
+import React, { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
+import type { FieldBinding, FieldState } from './fieldBinding';
 import { Input } from './Input';
 import { Field } from './Field';
 import { Fieldset } from './Fieldset';
@@ -20,6 +23,11 @@ const meta: Meta<typeof Input> = {
   },
   tags: ['autodocs'],
   argTypes: {
+    bind: {
+      control: false,
+      description:
+        'Ties the input to one field of a form, made by a form library or a store of your own',
+    },
     label: {
       control: 'text',
       description: 'Field label text',
@@ -674,4 +682,48 @@ export const WithFieldControlWrapper: Story = {
       </Field.Body>
     </Field>
   ),
+};
+
+/** Holds one field in React state, and hands it to the control `bind` is on. */
+function HandleField({
+  draw,
+}: {
+  draw: (field: FieldState<string>) => React.ReactElement;
+}) {
+  const [value, setValue] = useState('');
+  const [isTouched, setIsTouched] = useState(false);
+  return draw({
+    name: 'handle',
+    value,
+    setValue,
+    onBlur: () => setIsTouched(true),
+    error: isTouched && value.length < 3 && 'Use at least 3 characters',
+  });
+}
+
+const handle: FieldBinding<string> = {
+  connect: draw => <HandleField draw={draw} />,
+};
+
+/**
+ * Bound to a field held in React state, with no form library. Leave it with one letter in it: the field's error takes the place of the help text, and the help comes back once it's fixed.
+ */
+export const BoundToAField: Story = {
+  render: () => (
+    <Input label="Handle" message="Shown on your profile" bind={handle} />
+  ),
+  play: async ({ canvasElement }) => {
+    const input = within(canvasElement).getByRole('textbox', {
+      name: 'Handle',
+    });
+    await userEvent.type(input, 'a');
+    await userEvent.tab();
+    await expect(input).toHaveAccessibleDescription(
+      'Use at least 3 characters'
+    );
+    await expect(input).toBeInvalid();
+    await userEvent.type(input, 'da');
+    await expect(input).toHaveAccessibleDescription('Shown on your profile');
+    await expect(input).toHaveValue('ada');
+  },
 };

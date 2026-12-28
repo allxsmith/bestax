@@ -348,8 +348,8 @@ Rules of thumb:
   isn't danger wins over it. On `Rate`, `color` is the icons' look and marks nothing, so an error
   there needs `messageColor="danger"`. `Checkboxes`, `Fieldset`, a `ColorPicker` with no `ColorPicker.Input`
   and the `inline` date and time pickers mark nothing, since ARIA doesn't support `aria-invalid` on
-  a group: say what's wrong in their `message`. `Checkbox`, `Switch` and the `*Base` controls have
-  no `message`, so set `aria-invalid` on those yourself.
+  a group: say what's wrong in their `message`. The `*Base` controls have no `message`, so set
+  `aria-invalid` on those yourself.
 - An `aria-invalid` of your own reaches the input on `Input`, `TextArea`, `Select`, `PasswordInput`,
   `Numberinput`, `PinInput`, `File`, `ColorInput` and `Combobox.Input`. `DateInput`,
   `TimeInput`, `DateTimeInput`, `Autocomplete`, `Taginput`, `TreeSelect`, `Cascader` and a

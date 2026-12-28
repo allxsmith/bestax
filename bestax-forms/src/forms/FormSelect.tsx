@@ -23,7 +23,7 @@ export interface FormSelectSingleProps<
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
     Omit<
       SelectProps,
-      'name' | 'value' | 'defaultValue' | 'disabled' | 'multiple'
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled' | 'multiple'
     > {
   /**
    * Allows multiple selections. The field then holds an array of the
@@ -47,7 +47,7 @@ export interface FormSelectMultipleProps<
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
     Omit<
       SelectProps,
-      'name' | 'value' | 'defaultValue' | 'disabled' | 'multiple'
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled' | 'multiple'
     > {
   /** Allows multiple selections. The field holds an array of the selected options' values. */
   multiple: true;

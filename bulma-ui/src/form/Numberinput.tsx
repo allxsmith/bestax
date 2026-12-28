@@ -22,6 +22,8 @@ import { Field } from './Field';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /** Valid sizes for the Numberinput component. */
 export type NumberinputSize = 'small' | 'medium' | 'large';
@@ -200,6 +202,8 @@ export interface NumberinputProps
    * called with `null`.
    */
   onChange?: ((value: number) => void) | undefined;
+  /** A field of a form takes `NumberinputBoundProps`, whose `onChange` can get `null`. */
+  bind?: undefined;
 }
 
 /**
@@ -240,14 +244,42 @@ export interface NumberinputEmptyProps extends Omit<
 }
 
 /**
- * What a Numberinput takes: `NumberinputProps`, or `NumberinputEmptyProps`
- * with `allowEmpty`.
+ * Props for a Numberinput bound to a field of a form with `bind`. The form
+ * holds the value, and the field can always be emptied, so `onChange` is
+ * called with `null` for that.
+ */
+export interface NumberinputBoundProps extends Omit<
+  NumberinputEmptyProps,
+  'allowEmpty' | 'value' | 'defaultValue' | 'bind'
+> {
+  /** On whatever you pass: a field of a form can always be emptied. */
+  allowEmpty?: true | undefined;
+  /** The field holds the value. */
+  value?: undefined;
+  /** The form's default values hold this. */
+  defaultValue?: undefined;
+  /**
+   * Ties the input to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds a
+   * number, or `null` for an empty field, a change and a blur reach it, and the
+   * field's error shows as its `color` and `message`. It takes the place of
+   * `name`, `value` and `defaultValue`. The field can always be emptied, as
+   * with `allowEmpty`, so `onChange` can get `null`. An error turns the input
+   * red as well as the buttons.
+   */
+  bind: FieldBinding<number | null | undefined>;
+}
+
+/**
+ * What a Numberinput takes: `NumberinputProps`, `NumberinputEmptyProps` with
+ * `allowEmpty`, or `NumberinputBoundProps` with `bind`.
  * @helperProps Helper props go on the outer `.numberinput` `<div>`, with
  * `className`. The other attributes go on the `<input>`.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLElement>} [ref] - Ref forwarded to the input element.
  */
-export type NumberinputAnyProps = NumberinputProps | NumberinputEmptyProps;
+export type NumberinputAnyProps =
+  NumberinputProps | NumberinputEmptyProps | NumberinputBoundProps;
 
 // The buttons are out of the Tab order, and a pointer press on one leaves
 // focus where it was, in the input when it had it, so the arrow keys keep
@@ -284,22 +316,7 @@ const ArrowDropDown = () => (
   </svg>
 );
 
-/**
- * The `Numberinput` component provides a number input with increment/decrement buttons.
- *
- * @function
- * @param {NumberinputProps} props - Props for the Numberinput component.
- * @returns {JSX.Element} The rendered numeric input element.
- *
- * @example
- * // Basic number input
- * <Numberinput label="Quantity" defaultValue={5} min={0} max={100} />
- *
- * @example
- * // Stepper variant with color
- * <Numberinput label="Quantity" variant="stepper" color="primary" step={10} />
- */
-export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
+const NumberinputControl = forwardRef<HTMLInputElement, NumberinputAnyProps>(
   (
     {
       // Field props
@@ -845,16 +862,44 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
       </>
     );
   }
-  // Two call signatures: the first takes either props type, and the last
-  // keeps `React.ComponentProps<typeof Numberinput>` at `NumberinputProps`,
-  // the single object type it was before `allowEmpty` (TypeScript reads the
-  // last signature), so code that picks from it or extends it still compiles.
+  // Three call signatures: the first is a bound one, whose `onChange` can get
+  // `null`, the second takes any of the props types, and the last keeps
+  // `React.ComponentProps<typeof Numberinput>` at `NumberinputProps`, the
+  // single object type it was before `allowEmpty` (TypeScript reads the last
+  // signature), so code that picks from it or extends it still compiles.
 ) as ((
-  props: NumberinputAnyProps & React.RefAttributes<HTMLInputElement>
+  props: NumberinputBoundProps & React.RefAttributes<HTMLInputElement>
 ) => React.ReactNode) &
+  ((
+    props: NumberinputAnyProps & React.RefAttributes<HTMLInputElement>
+  ) => React.ReactNode) &
   React.ForwardRefExoticComponent<
     NumberinputProps & React.RefAttributes<HTMLInputElement>
   >;
+
+/**
+ * The `Numberinput` component provides a number input with increment/decrement buttons.
+ *
+ * @function
+ * @param {NumberinputProps} props - Props for the Numberinput component.
+ * @returns {JSX.Element} The rendered numeric input element.
+ *
+ * @example
+ * // Basic number input
+ * <Numberinput label="Quantity" defaultValue={5} min={0} max={100} />
+ *
+ * @example
+ * // Stepper variant with color
+ * <Numberinput label="Quantity" variant="stepper" color="primary" step={10} />
+ */
+export const Numberinput = bindable(NumberinputControl, {
+  empty: null,
+  adjust: (props: NumberinputProps, hasError: boolean) => ({
+    allowEmpty: true,
+    // `color` is the buttons' color here, and a stepper's don't take it.
+    inputColor: hasError ? 'danger' : props.inputColor,
+  }),
+});
 
 Numberinput.displayName = 'Numberinput';
 

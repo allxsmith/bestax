@@ -373,7 +373,34 @@ export function topLevelInitializers(ts, sf) {
       out.set(stmt.name.text, stmt);
     }
   }
+  for (const [name, init] of out) {
+    const control = bindableControl(ts, init);
+    const controlInit = control && out.get(control);
+    if (!controlInit) continue;
+    bindableDeclarations.set(controlInit, init.parent);
+    out.set(name, controlInit);
+  }
   return out;
+}
+
+/**
+ * `export const Input = bindable(InputControl, …)` puts the props type and the
+ * defaults on `InputControl` and the TSDoc on the exported const, so `Input`
+ * is read as the control's initializer, and this keeps the declaration its
+ * TSDoc is on.
+ */
+const bindableDeclarations = new WeakMap();
+
+/** The control a `bindable(XControl, …)` call wraps, by name, or null. */
+function bindableControl(ts, node) {
+  return node &&
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === 'bindable' &&
+    node.arguments[0] &&
+    ts.isIdentifier(node.arguments[0])
+    ? node.arguments[0].text
+    : null;
 }
 
 /**
@@ -382,6 +409,7 @@ export function topLevelInitializers(ts, sf) {
  */
 function declarationOf(ts, init) {
   if (!init) return null;
+  if (bindableDeclarations.has(init)) return bindableDeclarations.get(init);
   return ts.isFunctionDeclaration(init) ? init : init.parent;
 }
 
@@ -951,6 +979,26 @@ function splitUnion(text) {
   }
   parts.push(text.slice(start));
   return parts.map(p => p.trim()).filter(Boolean);
+}
+
+/**
+ * The members of a printed union, split on the bars between them. A bar inside
+ * a type argument is part of its member, as in `FieldBinding<string | null>`,
+ * and an arrow's `>` closes nothing. Exported for its tests.
+ */
+export function splitMembers(text) {
+  const parts = [''];
+  let depth = 0;
+  for (const piece of text.split(' | ')) {
+    const at = parts.length - 1;
+    parts[at] = depth > 0 ? `${parts[at]} | ${piece}` : piece;
+    for (const ch of piece.replaceAll('=>', '')) {
+      if ('<([{'.includes(ch)) depth++;
+      else if ('>)]}'.includes(ch)) depth--;
+    }
+    if (depth <= 0) parts.push('');
+  }
+  return parts.filter(Boolean);
 }
 
 /**
@@ -2319,6 +2367,8 @@ export function extractComponent(
       if (dotPath !== name) compoundNames.set(dotPath, implName);
       const base = init.arguments[0];
       const subs = init.arguments[1];
+      const control = bindableControl(ts, base);
+      if (control) visit(control, dotPath);
       if (ts.isIdentifier(base)) visit(base.text, dotPath);
       if (subs && ts.isObjectLiteralExpression(subs)) {
         for (const prop of subs.properties) {
@@ -2592,7 +2642,7 @@ export function extractComponent(
     const booleans = [tick('false'), tick('true'), tick('boolean')];
     for (const row of byName.values()) {
       const seen = new Set();
-      let ms = row.type.split(' | ').filter(m => !seen.has(m) && seen.add(m));
+      let ms = splitMembers(row.type).filter(m => !seen.has(m) && seen.add(m));
       if (ms.length > 1 && ms.every(m => booleans.includes(m))) {
         ms = [tick('boolean')];
       }
@@ -2683,8 +2733,8 @@ export function extractComponent(
         if (!m) continue;
         const name = m[2].replace(/^['"]|['"]$/g, '');
         // A base's @extraProp is a prop of the base: one the type omits on
-        // the way is not a prop of this component. `FormPasswordInputProps`
-        // omits `value`, which `PasswordInputProps` documents this way.
+        // the way is not a prop of this component. `MultiDateInputProps` omits
+        // `autoComplete`, which `DateInputProps` documents this way.
         if (keptFrom.has(owner) && !keptFrom.get(owner)(name)) continue;
         // A real row always wins. Without this a prop documented as an
         // @extraProp on a base AND declared on the interface appears twice.

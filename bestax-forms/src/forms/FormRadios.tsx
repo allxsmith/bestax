@@ -21,7 +21,10 @@ export interface FormRadiosProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<RadiosProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      RadiosProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`.

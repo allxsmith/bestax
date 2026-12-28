@@ -10,6 +10,8 @@ import {
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable, readText } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the TextArea component.
@@ -64,29 +66,17 @@ export interface TextAreaProps extends TextAreaBaseProps {
   fieldClassName?: string;
   /** Additional CSS classes for the Control. */
   controlClassName?: string;
+  /**
+   * Ties the text area to one field of a form: a form library's binding, or one
+   * of your own, as `FieldBinding` says how to write. The form then holds the
+   * text, a change and a blur reach it, and the field's error shows as its
+   * `color` and `message`. It takes the place of `name`, `value` and
+   * `defaultValue`.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
-/**
- * The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states, a fixed size or one that grows with its content, and Bulma helper props.
- *
- * @function
- * @param {TextAreaProps} props - Props for TextArea.
- * @returns {JSX.Element} The composed field element.
- *
- * @example
- * <TextArea label="Bio" placeholder="Tell us about yourself" rows={4} />
- *
- * @example
- * <TextArea
- *   label="Comments"
- *   message="Max 500 characters"
- *   messageColor="info"
- * />
- *
- * @example
- * <TextArea label="Message" hasAutoSize minRows={1} maxRows={6} />
- */
-export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
+const TextAreaControl = forwardRef<HTMLTextAreaElement, TextAreaProps>(
   (
     {
       // Field props
@@ -186,6 +176,31 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
     );
   }
 );
+
+/**
+ * The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states, a fixed size or one that grows with its content, and Bulma helper props.
+ *
+ * @function
+ * @param {TextAreaProps} props - Props for TextArea.
+ * @returns {JSX.Element} The composed field element.
+ *
+ * @example
+ * <TextArea label="Bio" placeholder="Tell us about yourself" rows={4} />
+ *
+ * @example
+ * <TextArea
+ *   label="Comments"
+ *   message="Max 500 characters"
+ *   messageColor="info"
+ * />
+ *
+ * @example
+ * <TextArea label="Message" hasAutoSize minRows={1} maxRows={6} />
+ */
+export const TextArea = bindable(TextAreaControl, {
+  empty: '',
+  read: readText,
+});
 
 TextArea.displayName = 'TextArea';
 
