@@ -338,7 +338,16 @@ export function compoundDocs(file, exportName) {
   ) {
     return undefined;
   }
-  const base = unwrap(call.arguments[0]);
+  let base = unwrap(call.arguments[0]);
+  // A form control's base is `bindable(Base, …)`, with the comment on Base.
+  if (
+    base &&
+    ts.isCallExpression(base) &&
+    ts.isIdentifier(base.expression) &&
+    base.expression.text === 'bindable'
+  ) {
+    base = unwrap(base.arguments[0]);
+  }
   const docs =
     base &&
     ts.isIdentifier(base) &&

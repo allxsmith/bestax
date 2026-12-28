@@ -25,6 +25,8 @@ import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelledBy } from './useAutoLabelId';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /** Available size modifiers for the Rate component. */
 export type RateSize = 'small' | 'medium' | 'large';
@@ -189,6 +191,14 @@ export interface RateProps
    * "3 stars". A `LocaleProvider` doesn't change them.
    */
   labels?: RateLabels;
+  /**
+   * Ties the rating to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * rating, and `0` for none, a change and a blur reach it, and the field's
+   * error shows as its `color` and `message`. It takes the place of `name`,
+   * `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<number | null | undefined> | undefined;
 }
 
 /**
@@ -230,27 +240,7 @@ function getFillPercent(iconIndex: number, value: number): number {
   return Math.round((value - iconIndex) * 100);
 }
 
-/**
- * The `Rate` component provides a star/icon-based rating system.
- *
- * @function
- * @param {RateProps} props - Props for the Rate component.
- * @param {React.Ref<HTMLDivElement>} ref - Forwarded ref to the container element.
- * @returns {JSX.Element} The rendered rating component.
- *
- * @example
- * // Basic 5-star rating
- * <Rate defaultValue={3} />
- *
- * @example
- * // With color and precision
- * <Rate defaultValue={3.5} color="warning" precision={0.5} showScore />
- *
- * @example
- * // With Font Awesome icons
- * <Rate iconName="star" iconLibrary="fa" iconVariant="solid" />
- */
-export const Rate = forwardRef<HTMLDivElement, RateProps>(
+const RateControl = forwardRef<HTMLDivElement, RateProps>(
   (
     {
       label,
@@ -745,6 +735,28 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
     );
   }
 );
+
+/**
+ * The `Rate` component provides a star/icon-based rating system.
+ *
+ * @function
+ * @param {RateProps} props - Props for the Rate component.
+ * @param {React.Ref<HTMLDivElement>} ref - Forwarded ref to the container element.
+ * @returns {JSX.Element} The rendered rating component.
+ *
+ * @example
+ * // Basic 5-star rating
+ * <Rate defaultValue={3} />
+ *
+ * @example
+ * // With color and precision
+ * <Rate defaultValue={3.5} color="warning" precision={0.5} showScore />
+ *
+ * @example
+ * // With Font Awesome icons
+ * <Rate iconName="star" iconLibrary="fa" iconVariant="solid" />
+ */
+export const Rate = bindable(RateControl, { empty: 0 });
 
 Rate.displayName = 'Rate';
 

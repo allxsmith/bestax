@@ -12,6 +12,9 @@ import {
   useFieldsetDisabled,
   useRegisterChecked,
 } from './FormContext';
+import { fieldInvalid, joinIds, useFieldMessage } from './useFieldMessage';
+import { bindable, readChecked } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 // The colors `Checkbox` takes, as `checkboxColors` lists them. Declared here as
 // well, so the API page can read them off this module, and a type test holds
@@ -67,6 +70,16 @@ export interface CheckboxCardProps
    * selection never rests on color.
    */
   hasIndicator?: boolean;
+  /**
+   * Help or validation text under the card. It describes the `<input>` through
+   * `aria-describedby`, after any ids you pass there. With `color="danger"`,
+   * or `messageColor="danger"` and no `color`, it's an error, so the input is
+   * also marked `aria-invalid`. Pass `aria-invalid={false}` for a red card that
+   * isn't invalid.
+   */
+  message?: React.ReactNode;
+  /** Bulma color for the message. */
+  messageColor?: 'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
   /** The color of the checkbox and of a checked card's edge. */
   color?: (typeof checkboxCardColors)[number] | undefined;
   /**
@@ -100,28 +113,18 @@ export interface CheckboxCardProps
    * ties that selector, so leave `color` unset when a class sets it.
    */
   className?: string | undefined;
+  /**
+   * Ties the card to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds `true`
+   * or `false`, a change and a blur reach it, and the field's error shows as
+   * its `color` and `message`. It takes the place of `name`, `checked` and
+   * `defaultChecked`. `value` stays yours. For several cards that fill one
+   * array, bind their `Checkboxes`.
+   */
+  bind?: FieldBinding<boolean | null | undefined> | undefined;
 }
 
-/**
- * The `CheckboxCard` component is a checkbox drawn as a card, with a title and a description, that toggles wherever you click it.
- *
- * It's a `<label>` around a real checkbox, so it sends its `value` with a
- * form and Space toggles it. The title names the checkbox and the
- * description describes it. Alone it's one choice; inside `Checkboxes` it
- * takes the group's name and selection, as `Checkbox` does.
- *
- * @function
- * @param {CheckboxCardProps} props - Props for the CheckboxCard component.
- * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the `<input>`.
- * @returns {JSX.Element} The rendered card.
- *
- * @example
- * <Checkboxes label="Add-ons" name="extras" defaultValue={['backups']}>
- *   <CheckboxCard value="backups" title="Daily backups" description="Kept for 30 days." />
- *   <CheckboxCard value="domain" title="Custom domain" description="Bring your own." />
- * </Checkboxes>
- */
-export const CheckboxCard = forwardRef<HTMLInputElement, CheckboxCardProps>(
+const CheckboxCardControl = forwardRef<HTMLInputElement, CheckboxCardProps>(
   (
     {
       title,
@@ -138,6 +141,8 @@ export const CheckboxCard = forwardRef<HTMLInputElement, CheckboxCardProps>(
       defaultChecked,
       indeterminate,
       onChange,
+      message,
+      messageColor,
       ...props
     },
     ref
@@ -215,11 +220,14 @@ export const CheckboxCard = forwardRef<HTMLInputElement, CheckboxCardProps>(
     const ariaLabel = rest['aria-label'];
     const ariaLabelledBy =
       rest['aria-labelledby'] || (!ariaLabel && title ? titleId : undefined);
-    const ariaDescribedBy =
+    const { messageEl, messageId } = useFieldMessage(message, messageColor);
+    const ariaDescribedBy = joinIds(
       rest['aria-describedby'] ||
-      (description && (ariaLabel || ariaLabelledBy)
-        ? descriptionId
-        : undefined);
+        (description && (ariaLabel || ariaLabelledBy)
+          ? descriptionId
+          : undefined),
+      messageId
+    );
 
     const cardClass = usePrefixedClassNames('checkbox-card', 'card', {
       [`is-${color}`]: color && checkboxCardColors.includes(color),
@@ -237,40 +245,74 @@ export const CheckboxCard = forwardRef<HTMLInputElement, CheckboxCardProps>(
     // then posts '' where the browser sends 'on', so the attribute is spread
     // only when a value was given (#3035).
     return (
-      <label className={classNames(cardClass, bulmaHelperClasses, className)}>
-        <input
-          ref={setRefs}
-          type="checkbox"
-          disabled={disabled}
-          name={effectiveName}
-          {...(value !== undefined && { value })}
-          checked={effectiveChecked}
-          defaultChecked={effectiveDefaultChecked}
-          onChange={handleChange}
-          {...rest}
-          aria-labelledby={ariaLabelledBy}
-          aria-describedby={ariaDescribedBy}
-        />
-        <span className={contentClass}>
-          {hasIndicator && <span className={checkClass} />}
-          <span className={bodyClass}>
-            {title ? (
-              <span id={titleId} className={titleClass}>
-                {title}
-              </span>
-            ) : null}
-            {description ? (
-              <span id={descriptionId} className={descriptionClass}>
-                {description}
-              </span>
-            ) : null}
-            {children}
+      <>
+        <label className={classNames(cardClass, bulmaHelperClasses, className)}>
+          <input
+            ref={setRefs}
+            type="checkbox"
+            disabled={disabled}
+            name={effectiveName}
+            {...(value !== undefined && { value })}
+            checked={effectiveChecked}
+            defaultChecked={effectiveDefaultChecked}
+            onChange={handleChange}
+            {...rest}
+            aria-labelledby={ariaLabelledBy}
+            aria-describedby={ariaDescribedBy}
+            aria-invalid={fieldInvalid(
+              message,
+              color,
+              messageColor,
+              rest['aria-invalid']
+            )}
+          />
+          <span className={contentClass}>
+            {hasIndicator && <span className={checkClass} />}
+            <span className={bodyClass}>
+              {title ? (
+                <span id={titleId} className={titleClass}>
+                  {title}
+                </span>
+              ) : null}
+              {description ? (
+                <span id={descriptionId} className={descriptionClass}>
+                  {description}
+                </span>
+              ) : null}
+              {children}
+            </span>
           </span>
-        </span>
-      </label>
+        </label>
+        {messageEl}
+      </>
     );
   }
 );
+
+/**
+ * The `CheckboxCard` component is a checkbox drawn as a card, with a title and a description, that toggles wherever you click it.
+ *
+ * It's a `<label>` around a real checkbox, so it sends its `value` with a
+ * form and Space toggles it. The title names the checkbox and the
+ * description describes it. Alone it's one choice; inside `Checkboxes` it
+ * takes the group's name and selection, as `Checkbox` does.
+ *
+ * @function
+ * @param {CheckboxCardProps} props - Props for the CheckboxCard component.
+ * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the `<input>`.
+ * @returns {JSX.Element} The rendered card.
+ *
+ * @example
+ * <Checkboxes label="Add-ons" name="extras" defaultValue={['backups']}>
+ *   <CheckboxCard value="backups" title="Daily backups" description="Kept for 30 days." />
+ *   <CheckboxCard value="domain" title="Custom domain" description="Bring your own." />
+ * </Checkboxes>
+ */
+export const CheckboxCard = bindable(CheckboxCardControl, {
+  empty: false,
+  valueProp: 'checked',
+  read: readChecked,
+});
 
 CheckboxCard.displayName = 'CheckboxCard';
 

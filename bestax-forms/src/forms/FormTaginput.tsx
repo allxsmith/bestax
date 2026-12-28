@@ -27,7 +27,10 @@ export interface FormTaginputProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<TaginputProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      TaginputProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormTaginput` component is a `Taginput` bound to a field of a form: the form holds the tags as an array, and the field's error, or the error of one of its tags, shows as its own `color` and `message`.
