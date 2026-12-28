@@ -34,6 +34,8 @@ import {
   useFieldMessage,
 } from './useFieldMessage';
 import { Icon } from '../elements/Icon';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Represents a tag item object with a value and optional label.
@@ -282,32 +284,17 @@ export interface TaginputProps
   onTyping?: (value: string) => void;
   /** Custom render for tags. */
   tagTemplate?: (tag: TaginputTag) => React.ReactNode;
+  /**
+   * Ties the tags to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds the
+   * tags, as an array, a change and a blur reach it, and the field's error
+   * shows as its `color` and `message`. It takes the place of `name`, `value`
+   * and `defaultValue`.
+   */
+  bind?: FieldBinding<TaginputTag[] | null | undefined> | undefined;
 }
 
-/**
- * The `Taginput` component provides a tag/chip input field for managing multiple tags.
- *
- * @function
- * @param {TaginputProps} props - Props for the Taginput component.
- * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the input element.
- * @returns {JSX.Element} The rendered taginput component.
- *
- * @example
- * // Basic usage
- * <Taginput
- *   placeholder="Add a tag..."
- *   onChange={(tags) => console.log(tags)}
- * />
- *
- * @example
- * // With autocomplete
- * <Taginput
- *   data={['React', 'Vue', 'Angular', 'Svelte']}
- *   allowNew={false}
- *   placeholder="Select frameworks..."
- * />
- */
-export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
+const TaginputControl = forwardRef<HTMLInputElement, TaginputProps>(
   (
     {
       // Field props
@@ -1076,6 +1063,31 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
     );
   }
 );
+
+/**
+ * The `Taginput` component provides a tag/chip input field for managing multiple tags.
+ *
+ * @function
+ * @param {TaginputProps} props - Props for the Taginput component.
+ * @param {React.Ref<HTMLInputElement>} ref - Forwarded ref to the input element.
+ * @returns {JSX.Element} The rendered taginput component.
+ *
+ * @example
+ * // Basic usage
+ * <Taginput
+ *   placeholder="Add a tag..."
+ *   onChange={(tags) => console.log(tags)}
+ * />
+ *
+ * @example
+ * // With autocomplete
+ * <Taginput
+ *   data={['React', 'Vue', 'Angular', 'Svelte']}
+ *   allowNew={false}
+ *   placeholder="Select frameworks..."
+ * />
+ */
+export const Taginput = bindable(TaginputControl, { empty: [] });
 
 Taginput.displayName = 'Taginput';
 

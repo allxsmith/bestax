@@ -45,7 +45,7 @@ A bound control is a bestax-bulma form control tied to a field: `FormInput` is `
   clause, and a `forwardRef` that spreads `useBoundControl(props, ref, <empty value>)` onto the
   control. Copy `src/forms/FormInput.tsx`. `FormAutocomplete.tsx` is the shape for a control whose
   value arrives on another handler.
-- A single checkbox-like control, which has no `message` of its own, goes through
+- A single checkbox-like control, whose `message` is newer than the peer range's floor, goes through
   `useBoundCheckbox` (`src/internal/boundCheckbox.tsx`). It passes `checked` and renders the
   message tied to the input. TreeSelect, Cascader and Dropzone go through
   `useBoundResettingControl` (`src/internal/boundResetting.ts`), which drops the empty value they

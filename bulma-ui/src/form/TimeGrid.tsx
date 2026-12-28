@@ -45,6 +45,8 @@ import {
   slotString,
   type TimeSlot,
 } from './_pickerInternals/timeSlots';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /** A slot's seconds since midnight as the parts of a time of day. */
 const timeParts = (seconds: number) => ({
@@ -240,36 +242,17 @@ export interface TimeGridProps
   columnsFullhd?: number | undefined;
   /** Additional CSS classes, on the grid. */
   className?: string | undefined;
+  /**
+   * Ties the grid to one field of a form: a form library's binding, or one of
+   * your own, as `FieldBinding` says how to write. The form then holds a
+   * `Date`, or `null` for none, a change and a blur reach it, and the field's
+   * error shows as its `color` and `message`. It takes the place of `name`,
+   * `value` and `defaultValue`.
+   */
+  bind?: FieldBinding<Date | null | undefined> | undefined;
 }
 
-/**
- * The `TimeGrid` component renders a grid of time slots as buttons where one can be picked, the way a booking flow offers its free times.
- *
- * It's a `SegmentedControl` laid out as a grid, so to a screen reader it's a
- * radio group: one tab stop, the arrow keys move to the next or previous
- * slot that can be picked and check it, Home and End go to the first and
- * last, and Space checks the focused one. It takes and reports the `Date`
- * that `TimeInput` does, and sends it with a form under `name`.
- *
- * @function
- * @param {TimeGridProps} props - Props for the TimeGrid component.
- * @param {React.Ref<HTMLDivElement>} ref - Forwarded ref to the grid's `<div>`.
- * @returns {JSX.Element} The rendered time grid.
- * @see {@link https://www.w3.org/WAI/ARIA/apg/patterns/radio/ | APG radio group pattern}
- *
- * @example
- * <TimeGrid label="Pick a time" min="09:00" max="17:00" step={30} />
- *
- * @example
- * <TimeGrid
- *   label="Pick a time"
- *   data={['09:00', '09:30', '10:00']}
- *   unselectableTimes={d => d.getHours() === 10}
- *   hourFormat="12"
- *   name="time"
- * />
- */
-export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
+const TimeGridControl = forwardRef<HTMLDivElement, TimeGridProps>(
   function TimeGrid(
     {
       label,
@@ -538,6 +521,35 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
     );
   }
 );
+
+/**
+ * The `TimeGrid` component renders a grid of time slots as buttons where one can be picked, the way a booking flow offers its free times.
+ *
+ * It's a `SegmentedControl` laid out as a grid, so to a screen reader it's a
+ * radio group: one tab stop, the arrow keys move to the next or previous
+ * slot that can be picked and check it, Home and End go to the first and
+ * last, and Space checks the focused one. It takes and reports the `Date`
+ * that `TimeInput` does, and sends it with a form under `name`.
+ *
+ * @function
+ * @param {TimeGridProps} props - Props for the TimeGrid component.
+ * @param {React.Ref<HTMLDivElement>} ref - Forwarded ref to the grid's `<div>`.
+ * @returns {JSX.Element} The rendered time grid.
+ * @see {@link https://www.w3.org/WAI/ARIA/apg/patterns/radio/ | APG radio group pattern}
+ *
+ * @example
+ * <TimeGrid label="Pick a time" min="09:00" max="17:00" step={30} />
+ *
+ * @example
+ * <TimeGrid
+ *   label="Pick a time"
+ *   data={['09:00', '09:30', '10:00']}
+ *   unselectableTimes={d => d.getHours() === 10}
+ *   hourFormat="12"
+ *   name="time"
+ * />
+ */
+export const TimeGrid = bindable(TimeGridControl, { empty: null });
 
 TimeGrid.displayName = 'TimeGrid';
 

@@ -91,6 +91,22 @@ export interface TimeWheelsProps {
 }
 
 /**
+ * False when `hours` does not exist on `d` in the local time zone (such as
+ * the skipped hour when clocks spring forward), so stepping down onto it
+ * skips past it instead of bouncing back to the hour after the gap (#3334).
+ */
+function hourExistsOnDate(
+  d: Date,
+  hours: number,
+  minutes: number,
+  seconds: number
+): boolean {
+  const probe = new Date(d);
+  probe.setHours(hours, minutes, seconds, 0);
+  return probe.getHours() === hours;
+}
+
+/**
  * The first of `values` that passes `test`, walking from `from` in `dir` and
  * round the end. Used to skip past unselectable values without freezing the
  * wheel, and it walks the wheel's own values so a skip with an increment
@@ -1051,12 +1067,16 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
       const baseHour = display % 12;
       next24 = isPm ? baseHour + 12 : baseHour;
     }
-    // Skip past any blocked hour using nextValid.
+    // Skip past any hour that doesn't exist on the day (DST spring-forward,
+    // #3334) or is blocked by unselectableTimes.
+    const probeDate = day ?? new Date();
     const allowed = nextValid(
       skipHours,
       next24,
       turnDir(hourIndex, next, hourValues.length),
-      h => isTimeAllowed(h, value.minutes, value.seconds ?? 0)
+      h =>
+        hourExistsOnDate(probeDate, h, value.minutes, value.seconds ?? 0) &&
+        isTimeAllowed(h, value.minutes, value.seconds ?? 0)
     );
     commit({ hours: allowed });
   };

@@ -1,0 +1,37 @@
+// Bestax Extras - a skip link
+// Mixins SkipLink and AppFrame's own skip link share, so the two hide and
+// show the same way. Each component names its class, registers the colors
+// these rules read as `--bulma-<name>-background` and `--bulma-<name>-color`,
+// and says which states show the link.
+
+@use 'bulma/sass/utilities/css-variables' as cv;
+@use 'variables' as *;
+@use 'mixins-only' as *;
+
+// Out of sight, and still in the Tab order. It shows at once, rather than
+// fading its background in with Bulma's link transition, which leaves its
+// text over the page's while it fades.
+@mixin extras-skip-link-hidden {
+  @include extras-sr-only;
+  transition: none;
+}
+
+// Shown over the page's start, above a fixed navbar.
+@mixin extras-skip-link-shown($name, $offset: 0.5rem, $padding: 0.5em 1em) {
+  position: fixed;
+  inset-block-start: $offset;
+  inset-inline-start: $offset;
+  z-index: $extras-z-index-fixed;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: $padding;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  border-radius: cv.getVar('radius');
+  background-color: cv.getVar('#{$name}-background');
+  color: cv.getVar('#{$name}-color');
+  box-shadow: cv.getVar('shadow');
+  @include extras-focus-outline;
+}

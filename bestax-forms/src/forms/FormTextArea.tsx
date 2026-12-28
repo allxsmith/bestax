@@ -21,7 +21,10 @@ export interface FormTextAreaProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<TextAreaProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      TextAreaProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormTextArea` component is a `TextArea` bound to a field of a form: it shows the field's text, reports each change and blur to the form, and shows the field's error as its own `color` and `message`.

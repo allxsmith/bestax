@@ -1,0 +1,115 @@
+{
+  "name": "QRCode",
+  "kind": "component",
+  "category": "elements",
+  "slug": "elements/qrcode",
+  "docsUrl": "https://bestax.io/docs/api/elements/qrcode",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "<>\n  <QRCode value=\"https://bestax.io\" label=\"QR code to open bestax.io\" />\n  <Paragraph mt=\"2\">\n    <Link href=\"https://bestax.io\">bestax.io</Link>\n  </Paragraph>\n</>"
+    },
+    {
+      "title": "Setting Up an Authenticator App",
+      "code": "function example() {\n  const secret = 'JBSWY3DPEHPK3PXP';\n  const link = `otpauth://totp/Example:demo%40example.com?secret=${secret}&issuer=Example`;\n  return (\n    <Box>\n      <Paragraph mb=\"3\">\n        Scan this with your authenticator app, or type in the setup key.\n      </Paragraph>\n      <QRCode\n        value={link}\n        label=\"QR code to set up your authenticator app\"\n        size={220}\n      />\n      <Block mt=\"3\" display=\"flex\" flexWrap=\"wrap\" alignItems=\"center\" gap=\"3\">\n        <Code>{secret}</Code>\n        <CopyButton\n          value={secret}\n          size=\"small\"\n          labels={{ copy: 'Copy setup key' }}\n        />\n      </Block>\n    </Box>\n  );\n}"
+    },
+    {
+      "title": "Size",
+      "code": "<>\n  <QRCode value=\"https://bestax.io\" label=\"Small QR code\" size={99} mr=\"4\" />\n  <QRCode value=\"https://bestax.io\" label=\"Large QR code\" size={264} />\n</>"
+    },
+    {
+      "title": "Error Correction",
+      "code": "<>\n  <QRCode\n    value=\"https://bestax.io/docs/api/elements/qrcode\"\n    label=\"QR code at level L\"\n    errorCorrection=\"L\"\n    mr=\"4\"\n  />\n  <QRCode\n    value=\"https://bestax.io/docs/api/elements/qrcode\"\n    label=\"QR code at level H\"\n    errorCorrection=\"H\"\n  />\n</>"
+    },
+    {
+      "title": "A Value That Changes",
+      "code": "function example() {\n  const [value, setValue] = useState('https://bestax.io');\n  return (\n    <>\n      <Field label=\"Link\">\n        <Input value={value} onChange={e => setValue(e.target.value)} />\n      </Field>\n      <QRCode value={value} label=\"QR code for the link above\" />\n    </>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **Name:** the code is an `img` named by `label`, or by the element `aria-labelledby` points at.\n  The types require one of the two, and a blank one warns in development. Say what the code is\n  for, \"QR code to set up your authenticator app\", not only what it is.\n- **An alternative:** the name isn't a way to use the code. Put the link or the setup key beside it\n  as text, for a screen reader user, for someone who can't hold up a camera, and for someone\n  already on their phone.\n- **Color:** black on white in both color schemes, which is the contrast a scanner needs, whatever\n  the page's own colors are.\n- **Forced colors:** the code keeps its black and white, so it still scans.\n- **Not live:** a new value announces nothing on its own.",
+  "related": ["CopyButton", "Link", "PinInput", "useBulmaClasses"],
+  "storybook": "https://bestax.io/storybook/?path=/story/elements-qrcode--default",
+  "summary": "The `QRCode` component draws a link or other text as a QR code for a phone's camera to read. It's an SVG with the white margin a scanner needs, and stays black on white in both color schemes, since scanners expect dark on light. It draws the code itself, with no other package, and renders on the server.",
+  "package": "@allxsmith/bestax-bulma",
+  "import": "import { QRCode } from '@allxsmith/bestax-bulma';",
+  "sourceFile": "bulma-ui/src/elements/QRCode.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "QRCode",
+      "summary": "The `QRCode` component draws a link or other text as a QR code for a phone's camera to read. It's an SVG with the white margin a scanner needs, and stays black on white in both color schemes, since scanners expect dark on light. It draws the code itself, with no other package, and renders on the server.",
+      "component": null,
+      "props": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "default": null,
+          "description": "The text the code holds, usually a link. It's encoded as UTF-8, so accents and emoji work, up to 2,953 bytes at `errorCorrection` `L` and 2,331 at the default `M`. Far less scans well from a screen, so keep it short. With an empty value, or one too long for any code, the component renders nothing rather than throw, and too long also warns in development. The code is drawn on the page, so a secret, such as a two-factor setup link, goes to no outside service. Keep it out of your own logs too.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "default": "168",
+          "description": "How wide and tall to draw it in pixels, with the white margin included. It stands in for the `width` and `height` of an `<svg>`, which this doesn't take. Each module, one of the code's small squares, gets the nearest whole number of pixels, so the code comes out near `size` rather than exactly at it: a few pixels off for a short link, and up to a third larger or smaller for a long value, which has many more modules. Give a long value more room. One with too little is drawn at a pixel a module, which few cameras can read, and warns in development. It doesn't shrink to fit a narrow container.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "errorCorrection",
+          "type": "'L' | 'M' | 'Q' | 'H'",
+          "default": "'M'",
+          "description": "How much of the code can be dirty or covered and still scan: about 7% with `L`, 15% with `M`, 25% with `Q` and 30% with `H`. A higher level holds less and makes smaller modules. `M` suits a screen; go up for print that will get worn.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "default": null,
+          "description": "The id of the element whose text names the code, in place of `label`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the code is for, such as \"QR code to set up your authenticator app\". Required, or `aria-labelledby` in its place, since a picture has no text for assistive tech to announce. It isn't shown: put the link or the setup key beside the code as text too, for anyone who can't scan it. A blank one warns in development.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<SVGSVGElement>",
+          "default": null,
+          "description": "Ref forwarded to the `<svg>`. It's `null` while there's no code to draw.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <svg> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": []
+    }
+  ],
+  "cssVars": []
+}

@@ -12,7 +12,7 @@ import type { FormFieldName } from './useFormField';
  * Props for the FormCheckbox component: every prop `Checkbox` takes, less the
  * ones the form owns (`name`, `checked`, `defaultChecked`, `defaultValue`
  * and `disabled` are the form's here), plus the form's own and the
- * `message` that `Checkbox` has no prop for.
+ * `message` it shows an error in.
  */
 export interface FormCheckboxProps<
   TFieldValues extends FieldValues = FieldValues,
@@ -25,7 +25,12 @@ export interface FormCheckboxProps<
     FormMessageProps,
     Omit<
       CheckboxProps,
-      'name' | 'checked' | 'defaultChecked' | 'defaultValue' | 'disabled'
+      | 'bind'
+      | 'name'
+      | 'checked'
+      | 'defaultChecked'
+      | 'defaultValue'
+      | 'disabled'
     > {}
 
 /**
@@ -71,5 +76,5 @@ export const FormCheckbox = forwardRef(function FormCheckbox(
   boolean | null | undefined,
   CheckboxProps & FormMessageProps,
   HTMLInputElement,
-  'name' | 'checked' | 'defaultChecked' | 'defaultValue' | 'disabled'
+  'bind' | 'name' | 'checked' | 'defaultChecked' | 'defaultValue' | 'disabled'
 >;

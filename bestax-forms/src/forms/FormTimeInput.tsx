@@ -21,7 +21,10 @@ export interface FormTimeInputProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<TimeInputProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      TimeInputProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormTimeInput` component is a `TimeInput` bound to a field of a form: the form holds a `Date` whose time of day is the one picked, or `null` while nothing is, and the field's error shows as its own `color` and `message`.

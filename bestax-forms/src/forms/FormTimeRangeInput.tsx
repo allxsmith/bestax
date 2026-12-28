@@ -25,7 +25,10 @@ export interface FormTimeRangeInputProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<TimeRangeInputProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<
+      TimeRangeInputProps,
+      'bind' | 'name' | 'value' | 'defaultValue' | 'disabled'
+    > {}
 
 /**
  * The `FormTimeRangeInput` component is a `TimeRangeInput` bound to a field of a form: the form holds the two times as a pair of `Date`s, start first, and the field's error, or the error of one of its times, shows as its own `color` and `message`.

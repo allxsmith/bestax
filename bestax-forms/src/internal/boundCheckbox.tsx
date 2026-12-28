@@ -4,9 +4,9 @@ import type { FormFieldCallerProps } from '../forms/useFormField';
 import { useBoundControl, type FormBindingProps } from './bound';
 
 /**
- * The help text a bound checkbox, card or switch shows under it, which the
- * control it binds has no props for. The names are the ones the other form
- * controls take it by.
+ * The help text a bound checkbox, card or switch shows under it. It draws the
+ * text itself, since the control's own `message` is newer than the peer range's
+ * floor. The names are the ones the other form controls take it by.
  */
 export interface FormMessageProps {
   /**
@@ -29,8 +29,8 @@ type BoundCheckboxProps = FormBindingProps &
   };
 
 /**
- * `useBoundControl` for a control that holds a boolean in `checked` and has
- * no `message` of its own: Checkbox, CheckboxCard and Switch. It returns the
+ * `useBoundControl` for a control that holds a boolean in `checked`:
+ * Checkbox, CheckboxCard and Switch. It returns the
  * props to spread on the control, with the field's value as `checked`, and
  * the help text to render after it, tied to the `<input>` with
  * `aria-describedby` after any ids the caller passed.
