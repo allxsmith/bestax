@@ -40,7 +40,12 @@ class FakeChannel {
     // A window hears the others and never itself, as the browser has it.
     for (const other of [...open])
       if (other !== this && other.name === this.name)
-        other.onmessage?.({ data: structuredClone(note) });
+        other.take({ data: structuredClone(note) });
+  }
+  /** Hears a note, or keeps it for later while its window stands still. */
+  take(event) {
+    if (this.waiting) this.waiting.push(event);
+    else this.onmessage?.(event);
   }
   close() {
     open.delete(this);
@@ -73,21 +78,57 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-/** A started team, with its window's own page for `document`. */
+/**
+ * A started team in a window of its own: its page, which can be hidden, or go
+ * away and come back, and its timers and notes, which can stand still.
+ */
 function visit(clock, me = 'casey', windowId = me) {
-  const own = fakePage();
-  vi.stubGlobal('document', own);
-  const team = createTeam({ script: marrowby, me, clock, windowId });
-  const stop = team.start();
-  const look = isVisible => {
-    vi.stubGlobal('document', own);
-    own.visibilityState = isVisible ? 'visible' : 'hidden';
-    own.dispatchEvent(new Event('visibilitychange'));
+  const document = fakePage();
+  const window = new EventTarget();
+  const inWindow = run => {
+    vi.stubGlobal('document', document);
+    vi.stubGlobal('window', window);
+    return run();
   };
+  let isStalled = false;
+  const own = {
+    now: clock.now,
+    every: (ms, run) => clock.every(ms, () => isStalled || run()),
+  };
+  const team = createTeam({ script: marrowby, me, clock: own, windowId });
+  const { start } = team;
+  let stop = inWindow(start);
+  const channel = [...open].at(-1);
+  const look = isVisible =>
+    inWindow(() => {
+      document.visibilityState = isVisible ? 'visible' : 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  const page = type => inWindow(() => window.dispatchEvent(new Event(type)));
   return Object.assign(team, {
-    stop,
+    start: () => (stop = inWindow(start)),
+    stop: () => inWindow(stop),
     hide: () => look(false),
     show: () => look(true),
+    away: () => {
+      page('pagehide');
+      look(false);
+    },
+    // The browser shows the page before it says the page is back.
+    back: () => {
+      look(true);
+      page('pageshow');
+    },
+    stall: () => {
+      isStalled = true;
+      channel.waiting = [];
+    },
+    resume: () => {
+      isStalled = false;
+      const { waiting } = channel;
+      channel.waiting = undefined;
+      waiting.forEach(event => channel.take(event));
+    },
   });
 }
 
@@ -334,6 +375,16 @@ describe('answers', () => {
       ['joss', 'joss']
     );
     assert.ok(answers[1].typingFrom > answers[0].at);
+  });
+
+  it('keeps an answer in a thread off the typing line', () => {
+    const clock = handClock();
+    const team = visit(clock);
+    team.post('haywain', 'Same plug?', { thread: 'wiring' });
+    clock.advance(3 * SECOND);
+    assert.deepEqual(team.getView().typing, []);
+    clock.advance(8 * SECOND);
+    assert.equal(team.getView().messages.at(-1).thread, 'wiring');
   });
 
   it('answers in the thread a post is in', () => {
@@ -701,6 +752,76 @@ describe('two windows', () => {
     clock.advance(10 * SECOND);
     assert.match(last(casey, 'orders'), /^perrin: /);
     assert.doesNotMatch(last(rowan, 'orders'), /^perrin: I’ll check/);
+  });
+
+  it('comes back into the visit when Back restores its page', () => {
+    const { clock, casey, rowan } = two();
+    casey.away();
+    clock.advance(20 * SECOND);
+    rowan.post('orders', 'Any news?');
+    casey.back();
+    assert.equal(casey.getView().isShared, true);
+    same(casey, rowan);
+    casey.pause();
+    assert.equal(rowan.getView().isPaused, true);
+  });
+
+  it('joins the visit under way rather than bringing back its own', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    clock.advance(10 * SECOND);
+    casey.post('orders', 'From the first visit');
+    casey.stop();
+    clock.advance(60 * SECOND);
+    const rowan = visit(clock, 'rowan');
+    clock.advance(100 * SECOND);
+    rowan.post('haywain', 'From the second visit');
+    casey.start();
+    assert.equal(elapsed(rowan), 100 * SECOND);
+    assert.equal(last(rowan, 'haywain'), 'rowan: From the second visit');
+    same(casey, rowan);
+    assert.ok(!texts(casey, 'orders').includes('casey: From the first visit'));
+  });
+
+  it('is not taken back by a window that stood still for a while', () => {
+    const { clock, casey, rowan } = two();
+    // Casey's window stops, as a print dialog stops one, and Rowan's goes on.
+    const { stall, resume } = casey;
+    stall();
+    clock.advance(20 * SECOND);
+    rowan.post('haywain', 'Still here');
+    resume();
+    clock.advance(SECOND);
+    assert.equal(elapsed(rowan), 31 * SECOND);
+    assert.ok(texts(rowan, 'haywain').includes('rowan: Still here'));
+    same(casey, rowan);
+  });
+
+  it('has a tab that was frozen join what went on without it', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    clock.advance(10 * SECOND);
+    casey.hide();
+    casey.stall();
+    clock.advance(600 * SECOND);
+    const rowan = visit(clock, 'rowan');
+    clock.advance(30 * SECOND);
+    rowan.post('haywain', 'Hello?');
+    casey.resume();
+    assert.equal(elapsed(rowan), 30 * SECOND);
+    assert.equal(last(rowan, 'haywain'), 'rowan: Hello?');
+    same(casey, rowan);
+  });
+
+  it('lets go of a window that crashed', () => {
+    const { clock, casey, rowan } = two();
+    rowan.stall();
+    casey.hide();
+    clock.advance(3 * SECOND);
+    assert.ok(!casey.getView().people.some(({ id }) => id === 'rowan'));
+    clock.advance(60 * SECOND);
+    casey.show();
+    assert.ok(elapsed(casey) <= 13 * SECOND, String(elapsed(casey)));
   });
 
   it('settles on one clock and one mark in whichever order they arrive', () => {

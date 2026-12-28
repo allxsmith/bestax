@@ -36,7 +36,9 @@ export async function run({
     };
     const context = await browser.newContext(options);
     try {
-      await context.clock.install({ time: 0 });
+      // Each page gets a held clock of its own, and two windows share the
+      // browser's, so that scenario runs in real time.
+      if (name !== 'windows') await context.clock.install({ time: 0 });
       await steps({ context, record });
     } catch (error) {
       record('a step threw', false, String(error?.message ?? error));
@@ -127,7 +129,7 @@ export async function run({
 
   await scenario('windows', {}, async ({ context, record }) => {
     const casey = await open(context, '#casey', 'haywain');
-    await context.clock.runFor(20_000);
+    await casey.waitForTimeout(3000);
     const guest = await open(context, '#guest');
     // Two tabs of one browser: only the one in front counts as shown.
     await casey.getByText('3 reading').waitFor();
@@ -136,8 +138,17 @@ export async function run({
         .getByText(/^Label proof, live for/)
         .first()
         .innerText();
+    // Both paused, so the two are read at the same moment of the visit.
+    await guest.getByRole('button', { name: 'Pause the team' }).click();
+    await casey.getByRole('button', { name: 'Play the team' }).waitFor();
     const [first, second] = [await now(casey), await now(guest)];
-    record('the second joins the first where it is', first === second, second);
+    record(
+      'the second joins the first where it is',
+      first === second && !second.includes('1:00'),
+      second
+    );
+    await casey.getByRole('button', { name: 'Play the team' }).click();
+    await guest.getByRole('button', { name: 'Pause the team' }).waitFor();
 
     await guest.getByRole('textbox').fill('Will the old lab');
     const typing = casey.getByText('Rowan is typing', { exact: true });
@@ -150,7 +161,7 @@ export async function run({
     record('so does a raised hand', true);
     record('and the typing goes once sent', (await typing.count()) === 0);
 
-    await context.clock.runFor(12_000);
+    await casey.waitForTimeout(9000);
     const count = async (page, text) =>
       (await logText(page)).split(text).length - 1;
     for (const text of ['Will the old labels do?', 'after the clear coat'])
@@ -164,6 +175,14 @@ export async function run({
     await guest.close();
     await casey.getByText('2 reading').waitFor({ timeout: 3000 });
     record('the guest leaves as their window closes', true);
+
+    // Away and back, which a browser may do from the page it kept.
+    const back = await open(context, '#guest');
+    await back.goto('about:blank');
+    await back.goBack();
+    await back.getByText('Paused at').waitFor({ timeout: 3000 });
+    await casey.getByText('3 reading').waitFor({ timeout: 3000 });
+    record('a window that comes back with Back rejoins, paused as it is', true);
   });
 
   await scenario('blocked', {}, async ({ context, record }) => {

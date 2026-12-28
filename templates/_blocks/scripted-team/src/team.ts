@@ -25,6 +25,12 @@ const LOOK = 250;
  * while a laptop sleeps, and the visit goes on from where it was instead.
  */
 const LONGEST_GAP = 5000;
+/**
+ * How long a window has to answer, in milliseconds, and how old a note may be
+ * when it's heard. A browser freezes a tab left in the background, and the
+ * notes it hears as it wakes are about a visit that has moved on.
+ */
+const ANSWER_WITHIN = 2000;
 /** How long after the last key someone still counts as typing. */
 const TYPING_LASTS = 4000;
 
@@ -98,7 +104,12 @@ export function createTeam({
   /** The other windows. */
   const others = new Map<
     string,
-    { who: string; isVisible: boolean; typing: string | null }
+    {
+      who: string;
+      isVisible: boolean;
+      typing: string | null;
+      isSilent: boolean;
+    }
   >();
   const listeners = new Set<() => void>();
   // Held until the page starts it, so a visit begins as it's first shown.
@@ -113,11 +124,15 @@ export function createTeam({
     isHeld: true,
   };
   let hasStarted = false;
+  let isOpen = false;
+  /** When this window last said hello. */
+  let joined = 0;
   let isVisible = false;
   let link: Link | null = null;
   let typing: string | null = null;
   let stopTyping: (() => void) | undefined;
   let stopLooking: (() => void) | undefined;
+  let stopAsking: (() => void) | undefined;
   let lastLook = 0;
   let made = 0;
   /** How far the visit has got, in milliseconds, as the page shows it. */
@@ -161,9 +176,17 @@ export function createTeam({
       | { kind: 'mark'; mark: VisitorMark }
       | { kind: 'typing'; channel: string | null }
       | { kind: 'visit'; visit: Visit }
-      | { kind: 'seen' }
+      | { kind: 'ask' }
+      | { kind: 'here'; to: string }
       | { kind: 'bye' }
-  ) => link?.send({ from: windowId, who: me, isVisible, ...note });
+  ) =>
+    link?.send({
+      from: windowId,
+      who: me,
+      isVisible,
+      sent: clock.now(),
+      ...note,
+    });
 
   const held = (): Held => ({
     visit,
@@ -207,7 +230,11 @@ export function createTeam({
   const look = () => {
     const now = clock.now();
     const gap = now - lastLook;
-    if (stopLooking && (gap < 0 || gap > LONGEST_GAP)) changeVisit({}, at);
+    // With another window in view the visit may have gone on there, so this
+    // one catches up and never takes the other back.
+    const isAlone = ![...others.values()].some(other => other.isVisible);
+    if (stopLooking && isAlone && (gap < 0 || gap > LONGEST_GAP))
+      changeVisit({}, at);
     lastLook = now;
     at = reached();
   };
@@ -246,27 +273,55 @@ export function createTeam({
     marks.set(mark.key, known ? laterMark(known, mark) : mark);
   };
 
+  /**
+   * Says hello to the windows already open, which answer with all they hold.
+   * Its visit counts as new from now, so theirs is the one that stands.
+   */
+  const join = () => {
+    joined = clock.now();
+    visit = { ...visit, born: joined };
+    send({ kind: 'hello', held: held() });
+  };
+
+  /** Takes in what another window holds, or leaves it for the other to do. */
+  const merge = (theirs: Held) => {
+    if (theirs.visit.id !== visit.id) {
+      if (laterVisit(visit, theirs.visit) === visit) return;
+      // What was posted in a visit goes with it.
+      posts.clear();
+      marks.clear();
+    }
+    visit = laterVisit(visit, theirs.visit);
+    keepPosts(theirs.posts);
+    theirs.marks.forEach(keepMark);
+  };
+
   const hear = (note: Note) => {
-    if (note.kind === 'welcome' && note.to !== windowId) return;
+    if ('to' in note && note.to !== windowId) return;
+    // Sent before this window said hello, so the answer to that covers it.
+    if (note.sent < joined) return;
+    if (clock.now() - note.sent > ANSWER_WITHIN) {
+      join();
+      return;
+    }
     if (stopLooking) look();
     if (note.kind === 'bye') others.delete(note.from);
     else {
-      const { from, who } = note;
-      const other = others.get(from) ?? { who, isVisible: false, typing: null };
-      other.isVisible = note.isVisible;
-      if (note.kind === 'typing') other.typing = note.channel;
-      if (note.kind === 'hello' || note.kind === 'welcome')
-        other.typing = note.held.typing;
-      others.set(from, other);
+      const { from, who, isVisible } = note;
+      const typing =
+        note.kind === 'typing'
+          ? note.channel
+          : note.kind === 'hello' || note.kind === 'welcome'
+            ? note.held.typing
+            : (others.get(from)?.typing ?? null);
+      others.set(from, { who, isVisible, typing, isSilent: false });
     }
+    if (note.kind === 'ask') send({ kind: 'here', to: note.from });
     if (note.kind === 'post') keepPosts([note.post]);
     if (note.kind === 'mark') keepMark(note.mark);
-    if (note.kind === 'visit') visit = laterVisit(visit, note.visit);
-    if (note.kind === 'hello' || note.kind === 'welcome') {
-      keepPosts(note.held.posts);
-      note.held.marks.forEach(keepMark);
-      visit = laterVisit(visit, note.held.visit);
-    }
+    if (note.kind === 'visit' && note.visit.id === visit.id)
+      visit = laterVisit(visit, note.visit);
+    if (note.kind === 'hello' || note.kind === 'welcome') merge(note.held);
     if (note.kind === 'hello')
       send({ kind: 'welcome', to: note.from, held: held() });
     settle();
@@ -308,24 +363,26 @@ export function createTeam({
 
   /** Shows the visit in this window, and joins the others. */
   const open = () => {
-    if (link || isVisible) return;
+    if (isOpen) return;
+    isOpen = true;
     isVisible = document.visibilityState === 'visible';
     if (!hasStarted) {
       hasStarted = true;
-      const now = clock.now();
-      const isPaused = wasPaused(script);
-      visit = { ...visit, born: now, since: now, isPaused };
+      visit = { ...visit, isPaused: wasPaused(script) };
     }
     link = openLink(`${pauseKey(script)}:1`, hear);
-    send({ kind: 'hello', held: held() });
+    join();
     settle();
     tell(true);
   };
 
   /** Leaves it, for as long as the page is away. */
   const leave = () => {
+    if (!isOpen) return;
+    isOpen = false;
     if (stopLooking) look();
     setTypingIn(null);
+    stopAsking?.();
     isVisible = false;
     settle();
     send({ kind: 'bye' });
@@ -336,9 +393,19 @@ export function createTeam({
   };
 
   const onVisibility = () => {
+    if (!isOpen) return;
     if (stopLooking) look();
     isVisible = document.visibilityState === 'visible';
-    send({ kind: 'seen' });
+    // A window that crashed said no goodbye, so the others are asked who is
+    // still there, and any that stays silent is taken to have gone.
+    for (const other of others.values()) other.isSilent = true;
+    stopAsking?.();
+    stopAsking = after(clock, ANSWER_WITHIN, () => {
+      for (const [id, { isSilent }] of others) if (isSilent) others.delete(id);
+      settle();
+      tell(true);
+    });
+    send({ kind: 'ask' });
     settle();
     tell(true);
   };

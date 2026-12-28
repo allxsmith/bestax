@@ -1,11 +1,19 @@
 import { useState } from 'react';
-import { ChatEntry, ChatThread, Composer } from '@allxsmith/bestax-ai';
+import {
+  ChatEntry,
+  ChatThread,
+  Composer,
+  FileCard,
+  Markdown,
+} from '@allxsmith/bestax-ai';
 import {
   Block,
   Box,
+  CodeBlock,
   Emphasis,
   Flex,
   Icon,
+  IconText,
   Paragraph,
   Progress,
   Select,
@@ -26,6 +34,7 @@ import {
   useTeam,
   useTeamTime,
   useTeamView,
+  type TeamAttachment,
   type TeamMessage,
 } from './blocks/scripted-team';
 
@@ -105,12 +114,37 @@ function CallStrip() {
   );
 }
 
-/** One message, or one line from the call once it has been said. */
+/** What came with a message. A picture is in words, since the app draws it. */
+function Attachment({ attachment }: { attachment: TeamAttachment }) {
+  if (attachment.kind === 'file')
+    return <FileCard file={{ name: attachment.name, size: attachment.size }} />;
+  if (attachment.kind === 'code')
+    return (
+      <CodeBlock
+        code={attachment.code}
+        language={attachment.language}
+        size="small"
+      />
+    );
+  return (
+    <IconText
+      iconProps={{ name: 'image' }}
+      textSize="7"
+      display="inline-flex"
+      flexWrap="nowrap"
+    >
+      {attachment.alt}
+    </IconText>
+  );
+}
+
+/** One message. */
 function Entry({ message }: { message: TeamMessage }) {
   const { me, script, react } = useTeam();
   const timeZone = useMyTimeZone();
   const nameOf = (id: string) =>
     script.people.find(person => person.id === id)?.name ?? id;
+  const quoted = script.call.lines.find(({ id }) => id === message.quotes);
   return (
     <ChatEntry
       sender="assistant"
@@ -144,7 +178,15 @@ function Entry({ message }: { message: TeamMessage }) {
         )
       }
     >
-      <Paragraph>{message.text}</Paragraph>
+      {quoted && (
+        <Paragraph textSize="7">
+          To {nameOf(quoted.who)}, who said “{quoted.text}”
+        </Paragraph>
+      )}
+      <Markdown content={message.text} topHeadingAs="h4" />
+      {message.attachments?.map(attachment => (
+        <Attachment key={attachment.kind} attachment={attachment} />
+      ))}
     </ChatEntry>
   );
 }

@@ -222,7 +222,7 @@ export interface TeamView {
   isShared: boolean;
   /** Every message so far, thread replies included, oldest first. */
   messages: TeamMessage[];
-  /** Who is typing, and in which channel. */
+  /** Who is typing in which channel. Someone writing in a thread isn't listed. */
   typing: { who: string; channel: string }[];
   /** The team, and a guest while a window of theirs is open. */
   people: TeamPresence[];

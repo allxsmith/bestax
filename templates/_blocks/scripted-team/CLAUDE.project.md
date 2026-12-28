@@ -25,6 +25,7 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   them does. Its messages are every channel's, thread replies included, so filter by `channel` and
   `thread`. A guest leaves `people` when their window closes, so look a writer's name up in
   `useTeam().script.people`.
+- **`typing`** is for the channel's typing line, so nobody answering in a thread is in it.
 - **`useTeam()`** gives what a visitor can do: `post`, `setTyping` at each key, `setHand`, `react`,
   `pause` and `play`.
 - **`useCall()`** gives the call as it stands: the lines so far, who speaks and how loudly, the
@@ -54,7 +55,8 @@ sees the same visit twice. Pass `clock: handClock()` to `createTeam` and move it
 
 Windows of one browser that run the same script share a visit: its clock and its pause, messages,
 typing, reactions and raised hands. The second joins the first where it is. Each sends only what its
-own visitor did, and works out the team's answers for itself. Where a browser blocks this,
+own visitor did, and works out the team's answers for itself. A window that comes back, after Back or
+a route change, joins whichever visit is open. Where a browser blocks this,
 `useTeamView().isShared` is false and the window has the team to itself. Nothing but the pause is
 stored, so a visit ends with its last window.
 

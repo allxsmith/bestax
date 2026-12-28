@@ -89,7 +89,8 @@ export function timelineOf(
   for (const answer of answersTo(script, posts)) {
     const { id, channel, who, at, text, thread, react, typingFrom } = answer;
     messages.push({ id, channel, who, at: start + at, text, thread });
-    typing.push({ who, channel, from: typingFrom, to: at });
+    // The typing line is the channel's, and an answer in a thread isn't there.
+    if (!thread) typing.push({ who, channel, from: typingFrom, to: at });
     if (react) reactions.push({ message: id, ...react });
   }
   const opened = call.openedAt - start;

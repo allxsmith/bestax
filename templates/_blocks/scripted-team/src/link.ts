@@ -9,7 +9,7 @@ import type { VisitorMark } from './view';
 /** The visit's clock, which every window shares. */
 export interface Visit {
   id: string;
-  /** When the visit began, by the browser's own time. */
+  /** When this window's visit began or came back, by the browser's own time. */
   born: number;
   /** Counts the changes to it: of two, the later one stands. */
   rev: number;
@@ -32,21 +32,29 @@ export interface Held {
   typing: string | null;
 }
 
-export type Note = { from: string; who: string; isVisible: boolean } & (
+export type Note = {
+  from: string;
+  who: string;
+  isVisible: boolean;
+  /** When it was sent, by the browser's own time. */
+  sent: number;
+} & (
   | { kind: 'hello'; held: Held }
   | { kind: 'welcome'; to: string; held: Held }
   | { kind: 'post'; post: VisitorPost }
   | { kind: 'mark'; mark: VisitorMark }
   | { kind: 'typing'; channel: string | null }
   | { kind: 'visit'; visit: Visit }
-  | { kind: 'seen' }
+  /** Asks which windows are still there. */
+  | { kind: 'ask' }
+  | { kind: 'here'; to: string }
   | { kind: 'bye' }
 );
 
 /**
  * Which of two clocks both windows keep, whichever order they arrive in. A
- * window opened during a visit joins it, so the older visit wins. Within one,
- * the later change does.
+ * window opened during a visit joins it, so the older visit wins, and one that
+ * comes back counts as new. Within a visit, the later change wins.
  */
 export function laterVisit(a: Visit, b: Visit): Visit {
   if (a.id !== b.id) {
