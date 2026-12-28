@@ -1,3 +1,10 @@
+## [1.21.30](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.29...bestax-mcp@1.21.30) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** skip missing DST hour when stepping hour wheel ([#3347](https://github.com/allxsmith/bestax/issues/3347)) ([d32c7b5](https://github.com/allxsmith/bestax/commit/d32c7b50be0b68bf398910b800e74457c0e54a71))
+
 ## [1.21.29](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.28...bestax-mcp@1.21.29) (2026-12-28)
 
 
