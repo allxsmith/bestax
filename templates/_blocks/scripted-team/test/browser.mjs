@@ -120,6 +120,13 @@ export async function run({
     );
     await page.getByRole('button', { name: 'Pause the team' }).click();
     await page.reload();
+    await page.getByText('Paused at').waitFor();
+    let onLoad = '';
+    for (let k = 0; k < 10; k++) {
+      await context.clock.runFor(100);
+      onLoad += (await page.getByRole('status').allInnerTexts()).join('');
+    }
+    record('a pause kept from before is not announced on load', !onLoad.trim());
     await context.clock.runFor(10_000);
     record(
       'a reload starts the visit over, still paused',

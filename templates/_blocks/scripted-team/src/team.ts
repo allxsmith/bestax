@@ -120,10 +120,10 @@ export function createTeam({
     by: windowId,
     at: 0,
     since: 0,
-    isPaused: false,
+    // Read now, so the first render has it and nothing says it as a change.
+    isPaused: wasPaused(script),
     isHeld: true,
   };
-  let hasStarted = false;
   let isOpen = false;
   /** When this window last said hello. */
   let joined = 0;
@@ -296,11 +296,26 @@ export function createTeam({
     theirs.marks.forEach(keepMark);
   };
 
+  /**
+   * Lets go of each other window that says nothing in the next while. One that
+   * crashed said no goodbye, and this one may have slept through a goodbye.
+   */
+  const callRoll = () => {
+    for (const other of others.values()) other.isSilent = true;
+    stopAsking?.();
+    stopAsking = after(clock, ANSWER_WITHIN, () => {
+      for (const [id, { isSilent }] of others) if (isSilent) others.delete(id);
+      settle();
+      tell(true);
+    });
+  };
+
   const hear = (note: Note) => {
     if ('to' in note && note.to !== windowId) return;
     // Sent before this window said hello, so the answer to that covers it.
     if (note.sent < joined) return;
     if (clock.now() - note.sent > ANSWER_WITHIN) {
+      callRoll();
       join();
       return;
     }
@@ -366,10 +381,6 @@ export function createTeam({
     if (isOpen) return;
     isOpen = true;
     isVisible = document.visibilityState === 'visible';
-    if (!hasStarted) {
-      hasStarted = true;
-      visit = { ...visit, isPaused: wasPaused(script) };
-    }
     link = openLink(`${pauseKey(script)}:1`, hear);
     join();
     settle();
@@ -396,15 +407,7 @@ export function createTeam({
     if (!isOpen) return;
     if (stopLooking) look();
     isVisible = document.visibilityState === 'visible';
-    // A window that crashed said no goodbye, so the others are asked who is
-    // still there, and any that stays silent is taken to have gone.
-    for (const other of others.values()) other.isSilent = true;
-    stopAsking?.();
-    stopAsking = after(clock, ANSWER_WITHIN, () => {
-      for (const [id, { isSilent }] of others) if (isSilent) others.delete(id);
-      settle();
-      tell(true);
-    });
+    callRoll();
     send({ kind: 'ask' });
     settle();
     tell(true);

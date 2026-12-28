@@ -480,6 +480,9 @@ describe('the pause', () => {
     first.pause();
     first.stop();
     const clock = handClock();
+    // Paused before it starts, so a page has no change to announce.
+    const unstarted = createTeam({ script: marrowby, me: 'casey', clock });
+    assert.equal(unstarted.getView().isPaused, true);
     const second = visit(clock, 'casey', 'second');
     clock.advance(10 * SECOND);
     assert.equal(second.getView().isPaused, true);
@@ -833,6 +836,24 @@ describe('two windows', () => {
     assert.equal(elapsed(rowan), 30 * SECOND);
     assert.equal(last(rowan, 'haywain'), 'rowan: Hello?');
     same(casey, rowan);
+  });
+
+  it('waits, once a frozen tab wakes, for a window that closed meanwhile', () => {
+    const { clock, casey, rowan } = two();
+    casey.hide();
+    clock.advance(5 * SECOND);
+    casey.stall();
+    rowan.post('haywain', 'Off now');
+    clock.advance(5 * SECOND);
+    rowan.stop();
+    clock.advance(30 * SECOND);
+    casey.resume();
+    clock.advance(3 * SECOND);
+    assert.ok(!casey.getView().people.some(({ id }) => id === 'rowan'));
+    const before = elapsed(casey);
+    clock.advance(60 * SECOND);
+    casey.show();
+    assert.equal(elapsed(casey), before);
   });
 
   it('lets go of a window that crashed', () => {
