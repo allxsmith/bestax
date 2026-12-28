@@ -10,6 +10,7 @@ import {
   Columns,
   Container,
   Control,
+  DateInput,
   Field,
   Flex,
   Icon,
@@ -17,18 +18,12 @@ import {
   Message,
   Paragraph,
   RadioCard,
+  Radios,
   Section,
   Strong,
+  TextArea,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormDateInput,
-  FormInput,
-  FormRadios,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { formatMoney } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { focusOn } from '../composites/focus';
@@ -241,9 +236,8 @@ export function GiftCards() {
             }}
           >
             {said}
-            <FormRadios
-              name="amount"
-              control={form.control}
+            <Radios
+              bind={form.field('amount')}
               // A pick clears the other amount's problem, so its box opens
               // with nothing wrong yet.
               onChange={() => form.clearErrors('other')}
@@ -262,43 +256,47 @@ export function GiftCards() {
                   </Column>
                 ))}
               </Columns>
-            </FormRadios>
+            </Radios>
             {amount === OTHER && (
-              <FormInput
+              <Input
                 label="How much, in dollars"
                 inputMode="numeric"
                 id="gift-other"
-                name="other"
+                bind={form.field('other')}
               />
             )}
             <Columns gap="3" mt="3" mb="0">
               <Column>
-                <FormInput label="Their name" id="gift-name" name="name" />
+                <Input
+                  label="Their name"
+                  id="gift-name"
+                  bind={form.field('name')}
+                />
               </Column>
               <Column>
-                <FormInput
+                <Input
                   label="Their email"
                   type="email"
                   iconLeftName="envelope"
                   id="gift-email"
-                  name="email"
+                  bind={form.field('email')}
                 />
               </Column>
             </Columns>
-            <FormTextArea
+            <TextArea
               label="A note"
               rows={3}
               maxLength={NOTE_LENGTH}
-              name="note"
+              bind={form.field('note')}
               message={`${String(note.length)} of ${String(NOTE_LENGTH)}`}
             />
-            <FormDateInput
+            <DateInput
               label="Send it on"
               format="MM/DD/YYYY"
               iconLeftName="calendar-day"
               min={today}
               id="gift-on"
-              name="on"
+              bind={form.field('on')}
             />
             <Message color="warning" mt="4">
               This is a demo. The card buys nothing real, and the checkout takes

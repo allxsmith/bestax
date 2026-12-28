@@ -6,16 +6,12 @@ import {
   Column,
   Columns,
   Icon,
+  Input,
   Paragraph,
+  Select,
+  TextArea,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormInput,
-  FormSelect,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { api } from '../api';
 import { useSession } from '../blocks/auth-kit';
 import {
@@ -133,37 +129,42 @@ export function WriteToUs({ topic, order }: { topic?: Topic; order: string }) {
           setProblems(problemsIn(errors, ['email', 'order', 'text'], 'write-'))
         }
       >
-        <FormInput
+        <Input
           id="write-email"
           type="email"
           label="Email"
           autoComplete="email"
           iconLeftName="envelope"
-          name="email"
+          bind={form.field('email')}
         />
         <Columns mt="3" mb="0">
           <Column>
-            <FormSelect id="write-topic" label="About" isFullwidth name="topic">
+            <Select
+              id="write-topic"
+              label="About"
+              isFullwidth
+              bind={form.field('topic')}
+            >
               {TOPICS.map(each => (
                 <option key={each.topic}>{each.topic}</option>
               ))}
               <option>Something else</option>
-            </FormSelect>
+            </Select>
           </Column>
           <Column>
-            <FormInput
+            <Input
               id="write-order"
               label="Order number, if you have one"
               placeholder="HL-24817"
-              name="order"
+              bind={form.field('order')}
             />
           </Column>
         </Columns>
-        <FormTextArea
+        <TextArea
           id="write-text"
           label="What can we do?"
           rows={5}
-          name="text"
+          bind={form.field('text')}
         />
         <FormSubmit color="primary" mt="4">
           <Icon name="paper-plane" />

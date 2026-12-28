@@ -11,20 +11,15 @@ import {
   Columns,
   Container,
   Flex,
+  Input,
   Paragraph,
   RadioCard,
+  Radios,
   Section,
   Strong,
+  TextArea,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormField,
-  FormInput,
-  FormRadios,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { addressBook, addressesOf } from '../addresses';
 import { nextId, repairs, returnable, type Repair } from '../aftercare';
 import { api } from '../api';
@@ -168,11 +163,9 @@ export function RepairBooking() {
             <Column>
               <Box>
                 <CheckoutSection n={1} title="Which piece?">
-                  <FormRadios
-                    name="piece"
+                  <Radios
                     // A piece of theirs needs no batch number.
-                    control={form.control}
-                    rules={{ deps: ['batch'] }}
+                    bind={form.field('piece', { rules: { deps: ['batch'] } })}
                     label="Which piece?"
                     labelProps={{ className: 'is-sr-only' }}
                   >
@@ -205,13 +198,13 @@ export function RepairBooking() {
                         />
                       </Column>
                     </Columns>
-                  </FormRadios>
+                  </Radios>
                   {!line && (
-                    <FormInput
+                    <Input
                       label="Batch number, or what it is"
                       placeholder="On the label inside, such as B-0419"
                       id="repair-batch"
-                      name="batch"
+                      bind={form.field('batch')}
                     />
                   )}
                 </CheckoutSection>
@@ -239,14 +232,17 @@ export function RepairBooking() {
                       </Buttons>
                     )}
                   />
-                  <FormTextArea
+                  <TextArea
                     label="Where, and how big?"
                     rows={3}
                     placeholder="Left chest pocket, the corner has torn away. About an inch."
                     id="repair-text"
-                    name="text"
+                    bind={form.field('text')}
                   />
-                  <FormRadios name="look" label="How should the mend look?">
+                  <Radios
+                    bind={form.field('look')}
+                    label="How should the mend look?"
+                  >
                     <Columns gap="3" flexGrow="1">
                       <Column>
                         <RadioCard
@@ -267,23 +263,23 @@ export function RepairBooking() {
                         />
                       </Column>
                     </Columns>
-                  </FormRadios>
+                  </Radios>
                 </CheckoutSection>
                 <CheckoutSection n={3} title="Where does it go home to?">
-                  <FormInput
+                  <Input
                     label="Address"
                     iconLeftName="location-dot"
                     autoComplete="street-address"
                     id="repair-address"
-                    name="address"
+                    bind={form.field('address')}
                   />
-                  <FormInput
+                  <Input
                     label="Email, for the label"
                     type="email"
                     iconLeftName="envelope"
                     autoComplete="email"
                     id="repair-email"
-                    name="email"
+                    bind={form.field('email')}
                   />
                 </CheckoutSection>
               </Box>

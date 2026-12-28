@@ -5,23 +5,19 @@ import {
   Box,
   Button,
   Buttons,
+  Checkbox,
   Column,
   Columns,
   EmptyState,
   Flex,
   Icon,
+  Input,
   Modal,
   Paragraph,
+  Select,
   Strong,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckbox,
-  FormInput,
-  FormSelect,
-  FormSubmit,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import {
   addressBook,
   addressesOf,
@@ -131,52 +127,52 @@ function AddressDialog({
         {said}
         <Columns isMultiline gap="3">
           <Column size="full">
-            <FormInput
+            <Input
               label="Call it"
               placeholder="Home"
               id="address-name"
-              name="name"
+              bind={form.field('name')}
             />
           </Column>
           <Column sizeTablet="half">
-            <FormInput
+            <Input
               label="First name"
               id="address-firstName"
-              name="firstName"
+              bind={form.field('firstName')}
               autoComplete="given-name"
             />
           </Column>
           <Column sizeTablet="half">
-            <FormInput
+            <Input
               label="Last name"
               id="address-lastName"
-              name="lastName"
+              bind={form.field('lastName')}
               autoComplete="family-name"
             />
           </Column>
           <Column size="full">
-            <FormInput
+            <Input
               label="Street address"
               iconLeftName="location-dot"
               id="address-street"
-              name="street"
+              bind={form.field('street')}
               autoComplete="street-address"
             />
           </Column>
           <Column sizeTablet="5">
-            <FormInput
+            <Input
               label="City"
               id="address-city"
-              name="city"
+              bind={form.field('city')}
               autoComplete="address-level2"
             />
           </Column>
           <Column sizeTablet="4">
-            <FormSelect
+            <Select
               label="State"
               isFullwidth
               id="address-region"
-              name="region"
+              bind={form.field('region')}
               autoComplete="address-level1"
             >
               <option value="">Pick a state</option>
@@ -185,31 +181,34 @@ function AddressDialog({
                   {each.label}
                 </option>
               ))}
-            </FormSelect>
+            </Select>
           </Column>
           <Column sizeTablet="3">
-            <FormInput
+            <Input
               label="ZIP code"
               inputMode="numeric"
               id="address-postal"
-              name="postal"
+              bind={form.field('postal')}
               autoComplete="postal-code"
             />
           </Column>
           <Column size="full">
-            <FormInput
+            <Input
               label="Phone, for the courier"
               type="tel"
               iconLeftName="phone"
               id="address-phone"
-              name="phone"
+              bind={form.field('phone')}
               autoComplete="tel"
             />
           </Column>
         </Columns>
         {/* The default stays the default until another one takes its place. */}
         {!isDefault && (
-          <FormCheckbox name="asDefault"> Use this one by default</FormCheckbox>
+          <Checkbox bind={form.field('asDefault')}>
+            {' '}
+            Use this one by default
+          </Checkbox>
         )}
       </Form>
     </Modal>
