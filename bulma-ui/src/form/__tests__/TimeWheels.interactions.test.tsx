@@ -1245,17 +1245,12 @@ describe('TimeInput inline and readOnly', () => {
 
   it('steps over a missing DST hour when turning the hour wheel down or up', () => {
     const onChange = vi.fn();
-    const realSetHours = Date.prototype.setHours;
-    const spy = vi
-      .spyOn(Date.prototype, 'setHours')
-      .mockImplementation(function (
-        this: Date,
-        ...args: Parameters<Date['setHours']>
-      ) {
-        if (args[0] === 2) args[0] = 3;
-        return realSetHours.apply(this, args);
-      });
+    const zone = process.env.TZ;
     try {
+      process.env.TZ = 'America/New_York';
+      vi.useFakeTimers({ toFake: ['Date'] });
+      // Today's 02:30 exists. Only the picker's day has a missing hour.
+      vi.setSystemTime(new Date(2026, 2, 9, 12));
       const dstDay = new Date(2026, 2, 8, 3, 30);
       const { getAllByRole, rerender } = render(
         <TimeWheels
@@ -1285,7 +1280,9 @@ describe('TimeInput inline and readOnly', () => {
         seconds: undefined,
       });
     } finally {
-      spy.mockRestore();
+      vi.useRealTimers();
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
     }
   });
 });

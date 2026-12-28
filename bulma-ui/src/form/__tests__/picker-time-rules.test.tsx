@@ -31,6 +31,8 @@ type Picker = React.ComponentType<{
   onChange?: (value: Date | null) => void;
   disabled?: boolean;
   readOnly?: boolean;
+  hourFormat?: '12' | '24';
+  openOnFocus?: boolean;
 }>;
 
 /** DateTimeRangeInput's start as a picker of its own, with an end later on. */
@@ -50,6 +52,72 @@ const pickers: [string, Picker][] = [
   ['TimeInput', TimeInput as Picker],
   ['DateTimeInput', DateTimeInput as Picker],
 ];
+
+/** TimeRangeInput's start as a picker of its own, with an end the same day. */
+const TimeRangeStart: Picker = ({ defaultValue, onChange, ...props }) => (
+  <TimeRangeInput
+    {...props}
+    defaultValue={[
+      defaultValue ?? null,
+      defaultValue
+        ? new Date(
+            defaultValue.getFullYear(),
+            defaultValue.getMonth(),
+            defaultValue.getDate(),
+            9
+          )
+        : null,
+    ]}
+    onChange={([start]) => onChange?.(start)}
+  />
+);
+
+const segmentedPickers: [string, Picker][] = [
+  ...pickers,
+  ['TimeRangeInput', TimeRangeStart],
+];
+
+describe.each(segmentedPickers)('%s segmented hours', (name, Control) => {
+  it.each(['24', '12'] as const)(
+    'steps past a spring-forward gap in %sh format',
+    hourFormat => {
+      const zone = process.env.TZ;
+      try {
+        process.env.TZ = 'America/New_York';
+        vi.setSystemTime(new Date(2026, 2, 8, 12));
+        const start = new Date(2026, 2, 8, 3, 30);
+        const previous = new Date(2026, 2, 8, 1, 30);
+        const onChange = vi.fn();
+        render(
+          <Control
+            defaultValue={start}
+            onChange={onChange}
+            openOnFocus={false}
+            hourFormat={hourFormat}
+          />
+        );
+        const input = screen.getAllByRole('combobox')[0] as HTMLInputElement;
+        act(() => {
+          input.focus();
+        });
+        if (name.startsWith('DateTime')) {
+          fireEvent.keyDown(input, { key: 'ArrowRight' });
+          fireEvent.keyDown(input, { key: 'ArrowRight' });
+          fireEvent.keyDown(input, { key: 'ArrowRight' });
+        }
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        expect(onChange).toHaveBeenLastCalledWith(previous);
+        expect(input.value).toContain('01:30');
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(onChange).toHaveBeenLastCalledWith(start);
+        expect(input.value).toContain('03:30');
+      } finally {
+        if (zone === undefined) delete process.env.TZ;
+        else process.env.TZ = zone;
+      }
+    }
+  );
+});
 
 /** The hours wheel, which DateTimeInput keeps behind its time button. */
 const hoursWheel = () => {

@@ -650,7 +650,7 @@ describe('AppFrame styles', () => {
       const link = `.${prefix}app-frame-skip-link`;
       expect(rules.map(r => r.selector).filter(s => s.includes(link))).toEqual([
         link,
-        `${link}:focus`,
+        `${link}:focus, ${link}:active`,
       ]);
       expect(find(rules, link)).toEqual({
         position: 'absolute',
@@ -664,7 +664,7 @@ describe('AppFrame styles', () => {
         border: '0',
         transition: 'none',
       });
-      expect(find(rules, `${link}:focus`)).toEqual({
+      expect(find(rules, `${link}:focus, ${link}:active`)).toEqual({
         position: 'fixed',
         'inset-block-start': '0.5rem',
         'inset-inline-start': '0.5rem',
