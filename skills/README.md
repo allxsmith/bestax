@@ -76,7 +76,7 @@ skills/
       themeable-components.md  # color/size props + accepted values
     examples/
       theme-config.tsx         # custom brand theme (app root + scoped)
-      dark-mode.tsx            # light/dark toggle that keeps the visitor's choice
+      dark-mode.tsx            # light, dark and system controls that keep the visitor's choice
   bestax-layout-scaffold/
     SKILL.md
     references/

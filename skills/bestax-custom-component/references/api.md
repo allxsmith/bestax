@@ -253,6 +253,17 @@ function FilterPanel({ children }: { children: React.ReactNode }) {
 }
 ```
 
+## Light and dark mode: `useColorMode`
+
+`useColorMode({ storageKey })` (`helpers/useColorMode.ts`) returns
+`{ colorMode, scheme, setColorMode }`. `colorMode` is the visitor's choice (`'light'`, `'dark'` or
+`'system'`), and `scheme` is what's on screen (`'light'` or `'dark'`). `setColorMode` saves a choice
+in `localStorage` under `storageKey` (`'theme'`) and writes Bulma's theme attributes on `<html>`, so
+no `Theme` is needed. Everything that shares the key stays in step, other tabs included. A server
+render says `system` and `light`, and so does the render that hydrates it. `getColorModeScript({
+storageKey, classPrefix })` returns the `<head>` script for the first paint, and a Server Component
+can call it. For a button, use `ColorModeToggle` or `ColorModeSwitch`.
+
 ## Copying text: `useClipboard`
 
 `useClipboard({ duration, onCopiedChange, onCopyError })` (`helpers/useClipboard.ts`) returns

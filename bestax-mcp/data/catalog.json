@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.98.12"
+    "version": "5.101.0"
   },
   "packages": [
     {
@@ -91,8 +91,10 @@
         "Paragraph",
         "Pre",
         "Progress",
+        "QRCode",
         "RingProgress",
         "Skeleton",
+        "SkipLink",
         "Span",
         "Stat",
         "Stats",
@@ -120,6 +122,8 @@
         "CodeBlock",
         "Collapse",
         "Collapses",
+        "ColorModeSwitch",
+        "ColorModeToggle",
         "Command",
         "ContextMenu",
         "DataTable",
@@ -309,8 +313,10 @@
         "classNames",
         "filesFromTransfer",
         "focusControl",
+        "getColorModeScript",
         "useBulmaClasses",
         "useClipboard",
+        "useColorMode",
         "useControlled",
         "useFieldsetDisabled",
         "useFileSizeFormat",
@@ -705,6 +711,30 @@
       "compound": false,
       "propCount": 36,
       "exampleCount": 12
+    },
+    {
+      "name": "ColorModeSwitch",
+      "kind": "component",
+      "category": "components",
+      "purpose": "The `ColorModeSwitch` component renders the light, dark and system choices as three segments, and remembers the one a visitor picks.",
+      "slug": "components/colormodeswitch",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { ColorModeSwitch } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 10,
+      "exampleCount": 8
+    },
+    {
+      "name": "ColorModeToggle",
+      "kind": "component",
+      "category": "components",
+      "purpose": "The `ColorModeToggle` component renders one icon button that switches the page between light and dark, and remembers the choice.",
+      "slug": "components/colormodetoggle",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { ColorModeToggle } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 20,
+      "exampleCount": 8
     },
     {
       "name": "ColorPicker",
@@ -1879,8 +1909,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Notification, NotificationContainer, notification } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 8,
-      "exampleCount": 7
+      "propCount": 9,
+      "exampleCount": 8
     },
     {
       "name": "NumberFormatter",
@@ -2037,6 +2067,18 @@
       "compound": false,
       "propCount": 6,
       "exampleCount": 7
+    },
+    {
+      "name": "QRCode",
+      "kind": "component",
+      "category": "elements",
+      "purpose": "The `QRCode` component draws a link or other text as a QR code for a phone's camera to read.",
+      "slug": "elements/qrcode",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { QRCode } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 6,
+      "exampleCount": 5
     },
     {
       "name": "RadarChart",
@@ -2231,6 +2273,18 @@
       "exampleCount": 14
     },
     {
+      "name": "SkipLink",
+      "kind": "component",
+      "category": "elements",
+      "purpose": "The `SkipLink` component renders a link to the page's main content that shows only while it has focus, so a keyboard user can pass the navigation.",
+      "slug": "elements/skiplink",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { SkipLink } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 5,
+      "exampleCount": 5
+    },
+    {
       "name": "Slider",
       "kind": "component",
       "category": "form",
@@ -2419,8 +2473,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Tag } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 10,
-      "exampleCount": 13
+      "propCount": 11,
+      "exampleCount": 14
     },
     {
       "name": "Taginput",
@@ -2443,7 +2497,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Tags } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 15,
+      "propCount": 16,
       "exampleCount": 8
     },
     {
@@ -2699,6 +2753,18 @@
       "exampleCount": 2
     },
     {
+      "name": "getColorModeScript",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "getColorModeScript returns the script that puts a visitor's saved light or dark choice on the page before the first paint, so it never flashes the other scheme.",
+      "slug": "helpers/getcolormodescript",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { getColorModeScript } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 2
+    },
+    {
       "name": "useBulmaClasses",
       "kind": "helper",
       "category": "helpers",
@@ -2733,6 +2799,18 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 2
+    },
+    {
+      "name": "useColorMode",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "useColorMode keeps a visitor's light, dark or system choice between visits, and gives the scheme on screen and the function that changes it.",
+      "slug": "helpers/usecolormode",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { useColorMode } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 3
     },
     {
       "name": "useControlled",
@@ -4703,6 +4781,10 @@
     "--bulma-skeleton-line-height": ["Skeleton"],
     "--bulma-skeleton-lines-gap": ["Skeleton"],
     "--bulma-skeleton-radius": ["Skeleton"],
+    "--bulma-skip-link-background": ["SkipLink"],
+    "--bulma-skip-link-color": ["SkipLink"],
+    "--bulma-skip-link-offset": ["SkipLink"],
+    "--bulma-skip-link-padding": ["SkipLink"],
     "--bulma-slider-disabled-opacity": ["Slider"],
     "--bulma-slider-fill-color": ["Slider"],
     "--bulma-slider-output-background": ["Slider"],
