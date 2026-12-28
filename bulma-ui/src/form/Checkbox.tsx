@@ -114,12 +114,12 @@ export interface CheckboxProps
   /** Bulma color for the message. */
   messageColor?: 'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
   /**
-   * Ties the box to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds `true`
-   * or `false`, a change and a blur reach it, and the field's error shows as
-   * its `color` and `message`. It takes the place of `name`, `checked` and
-   * `defaultChecked`. `value` stays yours. For several boxes that fill one
-   * array, bind their `Checkboxes`.
+   * Ties the box to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds `true` or `false`, a change and a blur reach
+   * it, and the field's error shows as its `color` and `message`. It takes the
+   * place of `name`, `checked` and `defaultChecked`. `value` stays yours. For
+   * several boxes that fill one array, bind their `Checkboxes`.
    */
   bind?: FieldBinding<boolean | null | undefined> | undefined;
 }

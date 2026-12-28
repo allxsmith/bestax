@@ -1014,13 +1014,14 @@ export interface ColorPickerProps
    */
   children?: React.ReactNode;
   /**
-   * Ties the picker to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds the
-   * picked color, as a string in `format`, a change and a blur reach it, and
-   * the field's error shows as its `message`. It takes the place of `name`,
-   * `value` and `defaultValue`. A picker always shows a color, so a field
-   * holding none shows black and stays empty until one is picked. Give it a
-   * default, or bind a `ColorInput`, which can be empty.
+   * Ties the picker to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the picked color, as a string in `format`, a
+   * change and a blur reach it, and the field's error shows as its `message`.
+   * It takes the place of `name`, `value` and `defaultValue`. A picker always
+   * shows a color, so a field holding none shows black and stays empty until
+   * one is picked. Give it a default, or bind a `ColorInput`, which can be
+   * empty.
    */
   bind?: FieldBinding<string | null | undefined> | undefined;
 }

@@ -222,11 +222,11 @@ export interface AutocompleteProps
    */
   empty?: React.ReactNode;
   /**
-   * Ties the text to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds the text
-   * in the input, typed or picked, a change and a blur reach it, and the
-   * field's error shows as its `color` and `message`. It takes the place of
-   * `name`, `value` and `defaultValue`.
+   * Ties the text to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the text in the input, typed or picked, a
+   * change and a blur reach it, and the field's error shows as its `color` and
+   * `message`. It takes the place of `name`, `value` and `defaultValue`.
    */
   bind?: FieldBinding<string | null | undefined> | undefined;
 }

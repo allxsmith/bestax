@@ -141,11 +141,11 @@ export interface PinInputProps
    */
   onComplete?: (value: string) => void;
   /**
-   * Ties the code to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds what's
-   * typed of the code, as a string, a change and a blur reach it, and the
-   * field's error shows as its `color` and `message`. It takes the place of
-   * `name`, `value` and `defaultValue`.
+   * Ties the code to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds what's typed of the code, as a string, a
+   * change and a blur reach it, and the field's error shows as its `color` and
+   * `message`. It takes the place of `name`, `value` and `defaultValue`.
    */
   bind?: FieldBinding<string | null | undefined> | undefined;
 }

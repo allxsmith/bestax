@@ -177,11 +177,12 @@ export interface SliderSingleProps extends SliderBaseProps {
   /** ARIA label(s) for the slider thumb(s), which win over a label, the Slider's own or a surrounding `Field`'s. In range mode each entry is that thumb's whole name, and a thumb without one is named "Minimum value" or "Maximum value", after whatever names the Slider: a label, or in its place an `aria-label` or `aria-labelledby` given to the Slider, as in "Budget Minimum value" and "Budget Maximum value". An `aria-labelledby` set to `undefined` keeps every label out of both names, and a development build then warns that a thumb has only its own name. */
   ariaLabel?: string;
   /**
-   * Ties the thumb to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds the
-   * number, and a field holding none shows as `min`, a change and a blur reach
-   * it, and the field's error shows as its `color` and `message`. It takes the
-   * place of `name`, `value` and `defaultValue`.
+   * Ties the thumb to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the number, and a field holding none shows as
+   * `min`, a change and a blur reach it, and the field's error shows as its
+   * `color` and `message`. It takes the place of `name`, `value` and
+   * `defaultValue`.
    */
   bind?: FieldBinding<number | null | undefined> | undefined;
 }
@@ -224,11 +225,12 @@ export interface SliderRangeProps extends SliderBaseProps {
   /** Form field name for the high thumb. */
   nameHigh?: string;
   /**
-   * Ties both thumbs to one field of a form: a form library's binding, or one
-   * of your own, as `FieldBinding` says how to write. The form then holds the
-   * `[low, high]` pair, and a field holding none shows as `[min, max]`, a
-   * change and a blur reach it, and the field's error shows as its `color` and
-   * `message`. It takes the place of `name`, `value` and `defaultValue`.
+   * Ties both thumbs to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the `[low, high]` pair, and a field holding
+   * none shows as `[min, max]`, a change and a blur reach it, and the field's
+   * error shows as its `color` and `message`. It takes the place of `name`,
+   * `value` and `defaultValue`.
    */
   bind?: FieldBinding<[number, number] | null | undefined> | undefined;
 }
