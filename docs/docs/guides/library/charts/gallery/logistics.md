@@ -60,9 +60,9 @@ function example() {
 ### Late Deliveries by Zone
 
 The share of last month's deliveries that came late in each of a depot's zones, on a map. A table
-can say zone D4 is bad, and the map says why: the late zones sit together on the far side of the
-river, past the one bridge. The depot is in the middle, in C3. The zones are hexagons the code lays
-out in a few lines, on a flat grid that
+can say zone D4 is bad, and the map shows it isn't alone: the late zones sit together in the east,
+so the thing to look at is that side of the map and not one zone's driver. The depot is in the
+middle, in C3. The zones are hexagons the code lays out in a few lines, on a flat grid that
 [`projection="identity"`](../../../../api/charts/choroplethchart.md#flat-shapes) draws as it is. For
 real zones, pass your own GeoJSON outlines. Hover a zone, or tab to the map and use the arrow keys,
 for its share.
@@ -78,15 +78,19 @@ function example() {
       Array.from({ length: count }, (_, i) => {
         const x = (i - (count - 1) / 2) * Math.sqrt(3);
         const y = (2 - row) * 1.5;
-        // Clockwise from the top, and back to the first corner to close it.
-        const corners = Array.from({ length: 7 }, (_, corner) => {
+        // Clockwise from the top. The outline ends on its first corner again,
+        // which closes it.
+        const corners = Array.from({ length: 6 }, (_, corner) => {
           const angle = Math.PI / 2 - (corner * Math.PI) / 3;
           return [x + Math.cos(angle), y + Math.sin(angle)];
         });
         return {
           type: 'Feature',
           id: `${'ABCDE'[row]}${i + 1}`,
-          geometry: { type: 'Polygon', coordinates: [corners] },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[...corners, corners[0]]],
+          },
         };
       })
     ),
@@ -103,7 +107,7 @@ function example() {
   return (
     <ChoroplethChart
       label="Share of deliveries late by zone, last month"
-      description="The late zones sit together in the east, across the river from the depot in C3."
+      description="The late zones sit together in the east, away from the depot in C3."
       shapes={zones}
       projection="identity"
       data={late.flatMap((shares, row) =>
@@ -288,11 +292,12 @@ function example() {
 
 ### Stock Against the Reorder Point
 
-A season of one item on the shelf, day by day, with the deliveries that fill it back up. Stock
-holds between one count and the next, so its edge is drawn in steps rather than as a slope, and the
-deliveries are bars on the same axis, since both are counted in boxes. The dashed lines are the levels to watch. When the stock falls to the
-reorder point the warehouse orders more, which takes a week to arrive, and the safety stock is what
-it hopes never to dip into. It does once, when a delivery comes in days late.
+A season of one item on the shelf, day by day, with the deliveries that fill it back up. Stock holds
+between one count and the next, so its edge is drawn in steps rather than as a slope, and the
+deliveries are bars on the same axis, since both are counted in boxes. Two broken lines are the
+levels to watch. When the stock falls to the dashed one, the reorder point, the warehouse orders
+more, which takes a week to arrive. The dotted one is the safety stock, which it hopes never to dip
+into. It does once, when a delivery comes in days late.
 
 ```tsx live
 function example() {
@@ -363,7 +368,7 @@ function example() {
           name: 'safety',
           label: 'Safety stock',
           color: 'danger',
-          strokeDasharray: '6 4',
+          strokeDasharray: '2 4',
         },
       ]}
       hasDots={false}
