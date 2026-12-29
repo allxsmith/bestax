@@ -290,7 +290,7 @@ function example() {
 
 A season of one item on the shelf, day by day, with the deliveries that fill it back up. Stock
 holds between one count and the next, so its edge is drawn in steps rather than as a slope, and the
-deliveries are bars on the same axis, since both are counted in boxes. When the stock falls to the
+deliveries are bars on the same axis, since both are counted in boxes. The dashed lines are the levels to watch. When the stock falls to the
 reorder point the warehouse orders more, which takes a week to arrive, and the safety stock is what
 it hopes never to dip into. It does once, when a delivery comes in days late.
 
@@ -334,6 +334,8 @@ function example() {
       date: dateOf.format(Date.UTC(2025, 8, 1 + day)),
       stock,
       received: received || null,
+      reorderAt,
+      safety,
     };
   });
 
@@ -351,21 +353,20 @@ function example() {
           color: 'link',
         },
         { name: 'received', label: 'Received', type: 'bar', color: 'success' },
-      ]}
-      referenceLines={[
         {
-          y: reorderAt,
+          name: 'reorderAt',
           label: 'Reorder point',
-          labelPosition: 'insideTopLeft',
           color: 'warning',
+          strokeDasharray: '6 4',
         },
         {
-          y: safety,
+          name: 'safety',
           label: 'Safety stock',
-          labelPosition: 'insideTopLeft',
           color: 'danger',
+          strokeDasharray: '6 4',
         },
       ]}
+      hasDots={false}
       unit=" boxes"
       yAxisProps={{ width: 90 }}
       barProps={{ barSize: 6 }}
