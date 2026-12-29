@@ -699,6 +699,7 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Blockchain: [Staking Rewards](../../guides/library/charts/gallery/blockchain.md#staking-rewards)
 - In the gallery, Product Analytics: [Daily, Weekly and Monthly Actives](../../guides/library/charts/gallery/product-analytics.md#daily-weekly-and-monthly-actives), [Stickiness](../../guides/library/charts/gallery/product-analytics.md#stickiness)
 - In the gallery, Health: [Blood Pressure Readings](../../guides/library/charts/gallery/health.md#blood-pressure-readings), [A Night's Sleep](../../guides/library/charts/gallery/health.md#a-nights-sleep), [How Long People Waited](../../guides/library/charts/gallery/health.md#how-long-people-waited)
+- In the gallery, Sports: [The Title Race](../../guides/library/charts/gallery/sports.md#the-title-race)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 
