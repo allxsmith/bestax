@@ -261,7 +261,10 @@ export interface AppFrameNavProps
    * the header while it fits there. A rail taller than the window under the
    * header scrolls with the page instead, so its lower icons come into view
    * as the page scrolls and as Tab reaches them. That takes a measurement in
-   * the browser, so before the page hydrates such a rail sticks.
+   * the browser, so before the page hydrates such a rail sticks. Each item
+   * and each section's button in the rail is a square of one size, set by
+   * `--bulma-app-frame-nav-rail-item-size`, with corners set by
+   * `--bulma-app-frame-nav-rail-item-radius` rather than the menu's own.
    */
   rail?: boolean;
   /**

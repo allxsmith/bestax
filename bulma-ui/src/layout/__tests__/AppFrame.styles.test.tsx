@@ -98,6 +98,8 @@ describe('AppFrame styles', () => {
       '--bulma-app-frame-header-background': 'var(--bulma-scheme-main)',
       '--bulma-app-frame-nav-width': '16rem',
       '--bulma-app-frame-nav-rail-width': '4rem',
+      '--bulma-app-frame-nav-rail-item-size': '2.5rem',
+      '--bulma-app-frame-nav-rail-item-radius': 'var(--bulma-radius-large)',
       '--bulma-app-frame-handle-size': '0.75rem',
       '--bulma-app-frame-handle-size-coarse': '1.5rem',
       '--bulma-app-frame-line-active-color': 'var(--bulma-primary)',
@@ -426,7 +428,38 @@ describe('AppFrame styles', () => {
         });
       });
 
-      it('shows each tooltip and its bridge, and centers each link or button on its icon', () => {
+      it('draws each link or button as one square, centered in the rail and never wider than it', () => {
+        const side =
+          'min(var(--bulma-app-frame-nav-rail-item-size), var(--bulma-app-frame-nav-rail-width) - var(--bulma-app-frame-border-width))';
+        expect(find(PLAIN, `${rail} .app-frame-rail-tooltip`, [media])).toEqual(
+          {
+            'inline-size': side,
+            'margin-inline': `calc((100% - ${side}) / 2)`,
+          }
+        );
+        expect(
+          find(PLAIN, `${rail} .app-frame-rail-tooltip > :first-child`, [media])
+        ).toEqual({
+          display: 'flex',
+          'box-sizing': 'border-box',
+          'inline-size': '100%',
+          'block-size': side,
+          padding: '0',
+          'border-radius': 'var(--bulma-app-frame-nav-rail-item-radius)',
+          'align-items': 'center',
+          'justify-content': 'center',
+        });
+      });
+
+      it('raises the focused item, so the next one doesn’t cover its ring', () => {
+        expect(
+          find(PLAIN, `${rail} .app-frame-rail-tooltip:has(> :focus-visible)`, [
+            media,
+          ])
+        ).toEqual({ 'z-index': '1' });
+      });
+
+      it('shows each tooltip and its bridge, and drops the icon’s margin', () => {
         expect(
           find(
             PLAIN,
@@ -434,13 +467,6 @@ describe('AppFrame styles', () => {
             [media]
           )
         ).toEqual({ display: 'block' });
-        expect(
-          find(PLAIN, `${rail} .app-frame-rail-tooltip > :first-child`, [media])
-        ).toEqual({
-          'padding-inline': '0',
-          'justify-content': 'center',
-          'text-align': 'center',
-        });
         expect(
           find(PLAIN, `${rail} .menu-item-icon, ${rail} .menu-section-icon`, [
             media,
@@ -726,5 +752,22 @@ describe('AppFrame styles', () => {
         )
       )
     ).toBe(true);
+    const item =
+      ' > .app-frame-nav.is-rail .app-frame-rail-tooltip > :first-child';
+    expect(
+      find(
+        PREFIXED,
+        `.app-frame.is-desktop.is-nav-collapsed${item}`.replace(
+          /\.(?=[a-z])/g,
+          '.bestax-'
+        ),
+        [DESKTOP]
+      )
+    ).toMatchObject({
+      'block-size': expect.stringContaining(
+        'var(--bulma-app-frame-nav-rail-item-size)'
+      ),
+      'border-radius': 'var(--bulma-app-frame-nav-rail-item-radius)',
+    });
   });
 });

@@ -29,6 +29,12 @@ $app-frame-header-height: cv.getVar('navbar-height') !default;
 $app-frame-header-background: cv.getVar('scheme-main') !default;
 $app-frame-nav-width: 16rem !default;
 $app-frame-nav-rail-width: 4rem !default;
+// The square each item and each section's button is in the rail, which the
+// highlight, the hover and the focus ring all draw: one size whatever the
+// icon's, the menu's text size or the padding around the menu, and never
+// wider than the rail.
+$app-frame-nav-rail-item-size: 2.5rem !default;
+$app-frame-nav-rail-item-radius: cv.getVar('radius-large') !default;
 $app-frame-nav-padding: 0.75rem !default;
 $app-frame-nav-background: cv.getVar('scheme-main') !default;
 $app-frame-aside-width: 20rem !default;
@@ -93,6 +99,8 @@ $-drawer-gap: 3rem;
       'app-frame-header-background': #{$app-frame-header-background},
       'app-frame-nav-width': #{$app-frame-nav-width},
       'app-frame-nav-rail-width': #{$app-frame-nav-rail-width},
+      'app-frame-nav-rail-item-size': #{$app-frame-nav-rail-item-size},
+      'app-frame-nav-rail-item-radius': #{$app-frame-nav-rail-item-radius},
       'app-frame-nav-padding': #{$app-frame-nav-padding},
       'app-frame-nav-background': #{$app-frame-nav-background},
       'app-frame-aside-width': #{$app-frame-aside-width},
@@ -280,6 +288,15 @@ html:has(.#{iv.$class-prefix}app-frame) {
 
 @include extras-resize-buttons('app-frame');
 
+// The square's side in the collapsed rail, inside the column's divider.
+$-rail-item-side: min(
+  #{cv.getVar('app-frame-nav-rail-item-size')},
+  calc(
+    #{cv.getVar('app-frame-nav-rail-width')} -
+      #{cv.getVar('app-frame-border-width')}
+  )
+);
+
 // ---- From the breakpoint up ------------------------------------------------------
 
 // Three columns, the nav's, the page's and the aside's, each as wide as what's
@@ -351,17 +368,34 @@ html:has(.#{iv.$class-prefix}app-frame) {
       inset-block-start: auto;
     }
 
+    // The wrapper is as wide as the square and in the middle of the rail,
+    // so the tooltip sits beside the square. The margins are negative where
+    // the padding around the menu leaves less room than the square takes.
     .#{iv.$class-prefix}app-frame-rail-tooltip {
+      inline-size: $-rail-item-side;
+      margin-inline: calc((100% - #{$-rail-item-side}) / 2);
+
       > .#{iv.$class-prefix}tooltip-content,
       &::after {
         display: block;
       }
 
-      // The link or the button, down to its icon in the middle of the rail.
+      // The squares touch, and each wrapper is positioned, so the next one's
+      // background would cover the end of a focus ring.
+      &:has(> :focus-visible) {
+        z-index: 1;
+      }
+
+      // The link or the button, down to a square with its icon in the middle.
       > :first-child {
-        padding-inline: 0;
+        display: flex;
+        box-sizing: border-box;
+        inline-size: 100%;
+        block-size: $-rail-item-side;
+        padding: 0;
+        border-radius: cv.getVar('app-frame-nav-rail-item-radius');
+        align-items: center;
         justify-content: center;
-        text-align: center;
       }
     }
 
