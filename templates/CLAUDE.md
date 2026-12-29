@@ -237,6 +237,11 @@ so whatever builds, screenshots or publishes one starts from that.
   through the demo endpoints its mock API serves (`openSignedIn` in
   `scripts/lib/template-shots.mjs`), and one that still sends them there once signed in fails the
   capture.
+- **A page has to draw to be captured.** The capture waits, in real time, for text, an image or a
+  control outside a loading state (a progress indicator with no value, or a part marked
+  `aria-busy`), and fails, naming the page, on one that never gets there or whose picture is all
+  but blank (`untilDrawn` and `blankProblem` in `scripts/lib/template-shots.mjs`). So a loading
+  state says what it is with one of those, as bestax's `Loader` does.
 - **`flagship` and `skips`** feed the coverage check (**The checks**). A template marked
   `flagship` is held to the share of the library flagships aim for, and `skips` names each
   component the template leaves out on purpose, by its API page's title, with the reason, which
