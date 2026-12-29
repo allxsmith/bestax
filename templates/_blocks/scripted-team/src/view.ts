@@ -14,15 +14,18 @@ import type {
 } from './types';
 
 /**
- * Something a visitor switches on and off: a hand in the call, or a reaction.
- * Windows agree on the change with the highest `rev`.
+ * Something a visitor changes: a hand in the call or a reaction, on or off, or
+ * the words of a message of theirs. Windows agree on the change with the
+ * highest `rev`.
  */
 export interface VisitorMark {
   key: string;
   who: string;
   isOn: boolean;
-  /** Set for a reaction. A mark without it is a raised hand. */
+  /** Set for a reaction. A mark with neither this nor an edit is a raised hand. */
   reaction?: { message: string; emoji: string };
+  /** Set for new words in a message. */
+  edit?: { message: string; text: string };
   /** Milliseconds into the visit. */
   at: number;
   rev: number;
@@ -202,12 +205,29 @@ export function viewAt(
   };
   for (const { message, who, emoji, at: when } of timeline.reactions)
     if (when <= at) reactionsTo(message, emoji).add(who);
-  for (const { who, isOn, reaction } of marks) {
+  const edits = new Map<string, string>();
+  for (const { who, isOn, reaction, edit } of marks) {
+    // An edit is its writer's alone, so the key holds who made it.
+    if (edit) edits.set(JSON.stringify([who, edit.message]), edit.text);
     if (!reaction) continue;
     const whoChose = reactionsTo(reaction.message, reaction.emoji);
     if (isOn) whoChose.add(who);
     else whoChose.delete(who);
   }
+  const editOf = ({
+    id,
+    who,
+    text,
+  }: {
+    id: string;
+    who: string;
+    text: string;
+  }) => {
+    const edited = edits.get(JSON.stringify([who, id]));
+    return edited === undefined || edited === text
+      ? {}
+      : { text: edited, isEdited: true };
+  };
   return {
     isPaused,
     isShared,
@@ -215,6 +235,7 @@ export function viewAt(
       .filter(message => message.at <= script.start + at)
       .map(message => ({
         ...message,
+        ...editOf(message),
         reactions: [...(chosen.get(message.id) ?? [])]
           .filter(([, who]) => who.size > 0)
           .map(([emoji, who]) => ({ emoji, who: [...who] })),

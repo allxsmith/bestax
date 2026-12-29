@@ -83,7 +83,7 @@ afterEach(() => vi.unstubAllGlobals());
  * A started team in a window of its own: its page, which can be hidden, or go
  * away and come back, and its timers and notes, which can stand still.
  */
-function visit(clock, me = 'casey', windowId = me) {
+function visit(clock, me = 'casey', windowId = me, options = {}) {
   const document = fakePage();
   const window = new EventTarget();
   const inWindow = run => {
@@ -96,7 +96,13 @@ function visit(clock, me = 'casey', windowId = me) {
     now: clock.now,
     every: (ms, run) => clock.every(ms, () => isStalled || run()),
   };
-  const team = createTeam({ script: marrowby, me, clock: own, windowId });
+  const team = createTeam({
+    script: marrowby,
+    me,
+    clock: own,
+    windowId,
+    ...options,
+  });
   const { start } = team;
   let stop = inWindow(start);
   const channel = [...open].at(-1);
@@ -942,6 +948,243 @@ describe('two windows', () => {
     ];
     for (const a of marks)
       for (const b of marks) assert.equal(laterMark(a, b), laterMark(b, a));
+  });
+});
+
+describe('a visit that is kept', () => {
+  /** Casey's window, and what it last handed over to keep. */
+  function keeping(clock, windowId = 'casey', options = {}) {
+    let saved;
+    const casey = visit(clock, 'casey', windowId, {
+      ...options,
+      onSave: given => (saved = structuredClone(given)),
+    });
+    return { casey, saved: () => saved };
+  }
+  const messageOf = (team, id) =>
+    team.getView().messages.find(message => message.id === id);
+
+  it('goes on after a reload with its posts, edits, reactions and time', () => {
+    const clock = handClock();
+    const { casey, saved } = keeping(clock);
+    clock.advance(10 * SECOND);
+    const id = casey.post('orders', 'Can one be redy before the launch?');
+    casey.edit(id, 'Can one be ready before the launch?');
+    casey.react('morning-orders', '🎉');
+    clock.advance(20 * SECOND);
+    const before = casey.getView().messages;
+    casey.away();
+    clock.advance(60 * SECOND);
+    const again = keeping(clock, 'reloaded', { saved: saved() }).casey;
+    assert.equal(elapsed(again), 30 * SECOND);
+    assert.deepEqual(again.getView().messages, before);
+    const mine = messageOf(again, id);
+    assert.equal(mine.text, 'Can one be ready before the launch?');
+    assert.equal(mine.isEdited, true);
+    clock.advance(5 * SECOND);
+    assert.equal(elapsed(again), 35 * SECOND);
+  });
+
+  it('is there from the first look, before it starts', () => {
+    const saved = { at: 9000, posts: [post('p', 5000, 'Hello')], marks: [] };
+    const team = createTeam({ script: marrowby, me: 'casey', saved });
+    assert.equal(last(team, 'orders'), 'casey: Hello');
+    assert.equal(elapsed(team), 9000);
+  });
+
+  it('hands over the visit as something is done, and as its window is left', () => {
+    const clock = handClock();
+    const { casey, saved } = keeping(clock);
+    assert.equal(saved(), undefined);
+    casey.post('orders', 'Hello');
+    assert.equal(saved().posts.length, 1);
+    clock.advance(3 * SECOND);
+    assert.equal(saved().at, 0);
+    casey.hide();
+    assert.equal(saved().at, 3 * SECOND);
+  });
+
+  it('leaves the keeping to the window in view', () => {
+    const clock = handClock();
+    const { casey, saved } = keeping(clock);
+    casey.hide();
+    const kept = saved();
+    casey.away();
+    assert.equal(saved(), kept);
+  });
+
+  it('gives way to a visit that is open in another window', () => {
+    const clock = handClock();
+    const { casey } = keeping(clock);
+    clock.advance(10 * SECOND);
+    casey.post('orders', 'From the open window');
+    const saved = { at: 0, posts: [post('old', 0, 'Kept')], marks: [] };
+    const second = keeping(clock, 'second', { saved }).casey;
+    assert.equal(last(second, 'orders'), 'casey: From the open window');
+    assert.equal(messageOf(second, 'old'), undefined);
+  });
+
+  it('leaves out what was sent before its window heard of the restart', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const rowan = visit(clock, 'rowan');
+    clock.advance(SECOND);
+    casey.stall();
+    rowan.post('orders', 'Sent just too soon');
+    rowan.react('morning-orders', '🎉');
+    casey.restart();
+    casey.resume();
+    const fresh = createTeam({ script: marrowby, me: 'casey' });
+    for (const team of [casey, rowan])
+      assert.deepEqual(team.getView().messages, fresh.getView().messages);
+  });
+
+  it('takes along what was done before the open visit answered', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    clock.advance(10 * SECOND);
+    casey.stall();
+    const second = visit(clock, 'casey', 'second');
+    second.stall();
+    const id = second.post('orders', 'Quick off the mark');
+    second.react('morning-orders', '🎉');
+    casey.resume();
+    second.resume();
+    for (const team of [casey, second]) {
+      assert.equal(elapsed(team), 10 * SECOND);
+      assert.equal(messageOf(team, id)?.text, 'Quick off the mark');
+      assert.ok(
+        messageOf(team, 'morning-orders').reactions.some(
+          ({ emoji, who }) => emoji === '🎉' && who.includes('casey')
+        )
+      );
+    }
+  });
+
+  describe('in a window that comes back after another has gone on', () => {
+    /** Two windows that keep one visit in one place. */
+    function sharing() {
+      const clock = handClock();
+      let kept;
+      const options = {
+        saved: () => structuredClone(kept),
+        onSave: given => {
+          kept =
+            given.posts.length || given.marks.length
+              ? structuredClone(given)
+              : undefined;
+        },
+      };
+      const one = visit(clock, 'casey', 'one', options);
+      const two = visit(clock, 'casey', 'two', options);
+      return { clock, one, two, kept: () => kept };
+    }
+
+    it('takes up what the other kept, and keeps it', () => {
+      const { clock, one, two, kept } = sharing();
+      two.away();
+      clock.advance(10 * SECOND);
+      one.post('orders', 'Written while you were away');
+      clock.advance(SECOND);
+      one.away();
+      clock.advance(60 * SECOND);
+      two.back();
+      assert.equal(last(two, 'orders'), 'casey: Written while you were away');
+      assert.equal(elapsed(two), 11 * SECOND);
+      two.hide();
+      assert.equal(kept().posts.length, 1);
+    });
+
+    it('goes by the clock of a window that stayed open', () => {
+      const { clock, one, two } = sharing();
+      two.away();
+      clock.advance(10 * SECOND);
+      one.post('orders', 'Kept at ten seconds');
+      clock.advance(10 * SECOND);
+      two.back();
+      assert.equal(elapsed(two), 20 * SECOND);
+      one.post('orders', 'And one more');
+      assert.equal(last(two, 'orders'), 'casey: And one more');
+      clock.advance(30 * SECOND);
+      assert.equal(elapsed(two), elapsed(one));
+    });
+
+    it('starts again when the other did', () => {
+      const { clock, one, two, kept } = sharing();
+      two.post('orders', 'Before the restart');
+      clock.advance(10 * SECOND);
+      two.away();
+      one.restart();
+      one.away();
+      two.back();
+      assert.equal(elapsed(two), 0);
+      assert.equal(two.getRestarts(), 1);
+      two.hide();
+      assert.equal(kept(), undefined);
+    });
+
+    it('goes on as it was when nothing was ever kept', () => {
+      const { clock, one, two } = sharing();
+      one.away();
+      clock.advance(10 * SECOND);
+      two.away();
+      two.back();
+      assert.equal(elapsed(two), 10 * SECOND);
+    });
+  });
+
+  it('changes only the words of a message of your own', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const rowan = visit(clock, 'rowan');
+    const id = casey.post('orders', 'Two');
+    const theirs = messageOf(casey, 'morning-orders').text;
+    casey.edit('morning-orders', 'Mine now');
+    rowan.edit(id, 'Rowan was here');
+    casey.edit(id, '   ');
+    assert.equal(messageOf(casey, 'morning-orders').text, theirs);
+    assert.equal(messageOf(casey, id).text, 'Two');
+    assert.equal(messageOf(casey, id).isEdited, undefined);
+    casey.edit(id, 'Three');
+    assert.equal(messageOf(rowan, id).text, 'Three');
+    casey.edit(id, 'Two');
+    assert.equal(messageOf(rowan, id).text, 'Two');
+    assert.equal(messageOf(rowan, id).isEdited, undefined);
+  });
+
+  it('answers what a message first said, and raises no hand for an edit', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const id = casey.post('tea-break', 'Who had the biscuits?');
+    const hands = casey.getCall().hands.length;
+    casey.edit(id, 'What about the weather?');
+    clock.advance(20 * SECOND);
+    assert.match(last(casey, 'tea-break'), /The tin was empty/);
+    assert.equal(casey.getCall().hands.length, hands);
+  });
+
+  it('starts again in every window, and stays started again', () => {
+    const clock = handClock();
+    const { casey, saved } = keeping(clock);
+    const rowan = visit(clock, 'rowan');
+    casey.post('orders', 'Hello');
+    rowan.react('morning-orders', '🎉');
+    clock.advance(30 * SECOND);
+    casey.restart();
+    for (const team of [casey, rowan]) {
+      assert.equal(team.getRestarts(), 1);
+      assert.equal(elapsed(team), 0);
+      assert.equal(
+        last(team, 'orders'),
+        last(createTeam({ script: marrowby, me: 'casey' }), 'orders')
+      );
+    }
+    assert.deepEqual(saved(), { at: 0, posts: [], marks: [] });
+    clock.advance(10 * SECOND);
+    const third = visit(clock, 'casey', 'third');
+    for (const team of [casey, rowan, third])
+      assert.equal(elapsed(team), 10 * SECOND);
+    assert.equal(third.getRestarts(), 0);
   });
 });
 

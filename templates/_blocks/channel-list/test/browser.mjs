@@ -34,10 +34,11 @@ const SCENES = {
     const current = page.locator('a[aria-current="page"]');
     expect('one row is open', (await current.count()) === 1);
     await page.getByRole('link', { name: /^Frames/ }).click();
+    // The page changes a moment after the click.
+    await page.locator('h1').filter({ hasText: 'Frames' }).waitFor();
     expect(
       'a row opens its channel',
-      (await page.locator('h1').innerText()) === 'Frames' &&
-        (await current.innerText()).includes('Frames')
+      (await current.innerText()).includes('Frames')
     );
   },
 

@@ -41,8 +41,9 @@ export type Note = {
 } & (
   | { kind: 'hello'; held: Held }
   | { kind: 'welcome'; to: string; held: Held }
-  | { kind: 'post'; post: VisitorPost }
-  | { kind: 'mark'; mark: VisitorMark }
+  /** What was done, and the visit it was done in. */
+  | { kind: 'post'; visitId: string; post: VisitorPost }
+  | { kind: 'mark'; visitId: string; mark: VisitorMark }
   | { kind: 'typing'; channel: string | null }
   | { kind: 'visit'; visit: Visit }
   /** Asks which windows are still there. */

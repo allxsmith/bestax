@@ -30,6 +30,8 @@ export interface FeedMessage {
   thread?: string;
   /** The spoken line it answers, by the line's id. */
   quotes?: string;
+  /** Whether its words were changed after it was sent. */
+  isEdited?: boolean;
 }
 
 /** What someone said in the call. */
