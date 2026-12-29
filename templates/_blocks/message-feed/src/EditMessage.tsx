@@ -48,7 +48,7 @@ export function EditMessage({
           event.stopPropagation();
         }}
       />
-      <Buttons mt="2" mb="0" alignItems="center">
+      <Buttons mt="2" mb="0">
         <Button
           size="small"
           color="primary"

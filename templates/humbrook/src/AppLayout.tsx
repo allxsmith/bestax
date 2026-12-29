@@ -16,7 +16,7 @@ import { HumbrookContext, type Humbrook } from './composites/humbrook';
 import { useAbout } from './composites/useConversations';
 import { useWidth } from './composites/useWidth';
 import { openKeep, type Reads } from './data/keep';
-import { ME, scriptFor } from './data/script';
+import { ME, SEAT, scriptFor } from './data/script';
 
 /** Folds the list to a rail of icons, and opens it out again. */
 function FoldButton() {
@@ -47,6 +47,17 @@ function Frame({ keep }: { keep: ReturnType<typeof openKeep> }) {
   const [isFolded, setIsFolded] = useState<boolean>();
   useEffect(() => keep.saveReads(reads), [keep, reads]);
 
+  // Whoever takes Casey's seat under another name has their initials.
+  const picture = useCallback(
+    (id: string) =>
+      id === ME &&
+      team.script.people.some(
+        person => person.id === ME && person.name !== SEAT
+      )
+        ? undefined
+        : faceOf(id),
+    [team]
+  );
   const markRead = useCallback(
     (channel: string, at: number) =>
       setReads(now =>
@@ -61,17 +72,17 @@ function Frame({ keep }: { keep: ReturnType<typeof openKeep> }) {
         name,
         first,
         about: about(id),
-        picture: faceOf(id),
+        picture: picture(id),
       })),
     // A team's people are the same for as long as it's there.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [team]
+    [team, picture]
   );
 
   const humbrook: Humbrook = {
     people,
     person: id => team.script.people.find(person => person.id === id),
-    picture: faceOf,
+    picture,
     reads,
     markRead,
     drafts,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSubmit } from 'react-router';
 import {
+  Avatar,
   Block,
   Box,
   Button,
@@ -33,10 +34,10 @@ export function You() {
       <Title as="h1" textSize="3">
         You
       </Title>
-      <Media mb="6" alignItems="center">
+      <Media mb="6">
         <Media.Left>
           <span className="you-face" aria-hidden="true">
-            {picture(me)}
+            {picture(me) ?? <Avatar name={person(me)?.name} size={64} />}
           </span>
         </Media.Left>
         <Media.Content>

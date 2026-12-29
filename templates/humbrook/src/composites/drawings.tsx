@@ -19,7 +19,9 @@ export function TeamAtWork() {
   return (
     <div className="team-at-work">
       {ROOMS.map(kind => (
-        <TeamRoom key={kind} kind={kind} palette="day" />
+        <div key={kind}>
+          <TeamRoom kind={kind} palette="day" />
+        </div>
       ))}
     </div>
   );

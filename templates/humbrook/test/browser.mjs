@@ -8,7 +8,7 @@
  *
  * The runner hands in Playwright and the build.
  */
-/* global document, innerHeight, innerWidth, localStorage */
+/* global document, innerHeight, innerWidth */
 import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const HAYWAIN = '/app/c/haywain';

@@ -45,7 +45,6 @@ const known =
   ({ params }: LoaderFunctionArgs) => {
     const id = params[name] ?? '';
     if (!isChannel(name === 'person' ? directId(id) : id))
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
       throw new Response(null, { status: 404 });
     return null;
   };

@@ -11,7 +11,7 @@ import { EARLIER, corrow } from './earlier';
 
 /** The seat the visitor takes. */
 export const ME = 'casey';
-const SEAT = 'Casey Miller';
+export const SEAT = 'Casey Miller';
 
 /** When the visitor last looked at anything: 12:05 PM on the day. */
 export const LAST_LOOK = corrow(12, 12, 5);

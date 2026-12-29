@@ -123,17 +123,22 @@
   gap: 0.75rem;
 }
 
-.team-at-work > svg {
-  display: block;
+.team-at-work > div {
+  overflow: hidden;
+  border-radius: var(--bulma-radius-large);
+}
+
+.team-at-work svg {
   width: 100%;
   height: auto;
-  border-radius: var(--bulma-radius-large);
 }
 
 @media screen and (max-width: 768px) {
   .team-at-work {
     grid-template-columns: repeat(3, 1fr);
     gap: 0.5rem;
+    /* The band gives its art half the width. */
+    margin-inline: -48%;
   }
 
   .team-at-work > :nth-child(n + 4) {
