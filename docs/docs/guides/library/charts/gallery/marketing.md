@@ -8,8 +8,7 @@ description: Spend and return by channel, where the budget goes, channels by ran
 # Marketing
 
 Charts for a campaign report, a channel review or next quarter's budget meeting: what each channel
-costs and brings back, how a campaign did from the first look to the sale, and when people open what
-you send. They follow one made-up online shop that sells garden tools, and the shop, its campaigns
+costs and brings back, how far a campaign's visitors get, and when people open what you send. They follow one made-up online shop that sells garden tools, and the shop, its campaigns
 and its numbers are invented.
 
 ---
@@ -45,14 +44,14 @@ function example() {
       channel: 'Paid search',
       at: 'top',
       spend: 41000,
-      sales: 106600,
+      sales: 127100,
       customers: 1480,
     },
     {
       channel: 'Social ads',
       at: 'bottom',
       spend: 52000,
-      sales: 83200,
+      sales: 119600,
       customers: 1720,
     },
     {
@@ -81,7 +80,7 @@ function example() {
       series={[
         { name: 'channels', label: 'Channels', color: 'link', data: points },
       ]}
-      pointSizeRange={[120, 1600]}
+      pointSizeRange={[120, 900]}
       scatterProps={{ fillOpacity: 0.6 }}
       referenceLines={[
         { y: 1, label: 'Dollar for dollar', labelPosition: 'insideTopLeft' },
@@ -93,14 +92,15 @@ function example() {
       valueFormatter={value => cents.format(value)}
       xAxisProps={{ domain: [0, 60000], tickCount: 4 }}
       yAxisProps={{ domain: [0, 8], tickCount: 5, width: 80 }}
-      height={380}
+      height={420}
     >
-      {points.map(({ channel, at, spend, back }) => (
+      {points.map(({ channel, at, spend, back, customers }) => (
         <ReferenceDot
           key={channel}
           x={spend}
           y={back}
-          r={18}
+          // About the size of the point, so the name sits clear of it.
+          r={4 + 0.4 * Math.sqrt(customers)}
           fill="none"
           stroke="none"
           label={{
@@ -265,28 +265,25 @@ function example() {
 
 ### Two Campaigns' Funnels
 
-The spring and autumn campaigns side by side, each shown to 50,000 people and followed down to a
-sale. The funnels start at the same number, so a wider stage in one is more people, and the two can
-be compared straight across. The spring ad got more clicks, but more of the people it brought in
-left without putting anything in a basket. Autumn's ad named a price, got fewer clicks, and sold
-more. `lastShapeType` gives the last stage its own width rather than a point.
+The shop offers a free catalog, and its spring and fall campaigns each sent the same number of
+people to the page for it. The funnels follow them down to asking for one, side by side. They start
+equal, so a wider stage in one is more people, and the two can be compared straight across.
+Spring's page got more people as far as the form, but more of them gave up on it. Fall's form asked
+for less, so more people finished it. A stage keeps its color in both funnels, the legend names it,
+and `lastShapeType` gives the last stage its own width rather than a point.
 
 ```tsx live
 function example() {
-  const percent = new Intl.NumberFormat('en-US', {
-    style: 'percent',
-    maximumFractionDigits: 1,
-  });
+  const percent = new Intl.NumberFormat('en-US', { style: 'percent' });
   const campaigns = [
-    { name: 'Spring', counts: [50000, 21000, 5400, 2100] },
-    { name: 'Autumn', counts: [50000, 14500, 7200, 3900] },
+    { name: 'Spring', counts: [10000, 7400, 4100, 2400] },
+    { name: 'Fall', counts: [10000, 6100, 5000, 3800] },
   ];
-  // A stage keeps its color in both funnels.
   const stages = [
-    { name: 'Saw the ad', color: 'link' },
-    { name: 'Clicked', color: 'info' },
-    { name: 'Filled a basket', color: 'warning' },
-    { name: 'Bought', color: 'success' },
+    { name: 'Visited', color: 'link' },
+    { name: 'Reached the form', color: 'info' },
+    { name: 'Started it', color: 'warning' },
+    { name: 'Sent it', color: 'success' },
   ];
 
   return (
@@ -294,18 +291,10 @@ function example() {
       {campaigns.map(({ name, counts }) => (
         <Column key={name}>
           <FunnelChart
-            label={`${name}: ${percent.format(counts[3] / counts[0])} bought`}
+            label={`${name}: ${percent.format(counts[3] / counts[0])} asked for a catalog`}
             showLabel
-            data={stages.map((stage, i) => ({
-              ...stage,
-              value: counts[i],
-            }))}
-            labelsPosition="right"
-            labels={{
-              name: 'Stage',
-              value: 'People',
-              share: 'Of those who saw it',
-            }}
+            data={stages.map((stage, i) => ({ ...stage, value: counts[i] }))}
+            labels={{ name: 'Stage', value: 'People', share: 'Of visitors' }}
             funnelProps={{ lastShapeType: 'rectangle' }}
             hasLegend
             height={280}
@@ -330,7 +319,7 @@ function example() {
   // Of each kind: delivered, opened, and clicked.
   const kinds = [
     { kind: 'Order updates', delivered: 8200, opened: 6640, clicked: 1310 },
-    { kind: 'Basket reminders', delivered: 3900, opened: 1990, clicked: 620 },
+    { kind: 'Cart reminders', delivered: 3900, opened: 1990, clicked: 620 },
     { kind: 'Newsletter', delivered: 46000, opened: 17900, clicked: 1840 },
     { kind: 'Offers', delivered: 31000, opened: 8700, clicked: 2480 },
     { kind: 'Win back', delivered: 9400, opened: 1500, clicked: 190 },
