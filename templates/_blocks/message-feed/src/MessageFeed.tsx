@@ -27,6 +27,7 @@ import {
   type MarkdownComponents,
 } from '@allxsmith/bestax-ai';
 import { Bars, CallCard, clockTime, Wave } from './CallParts';
+import { EditMessage } from './EditMessage';
 import { emojiName } from './emoji';
 import { EmojiPicker } from './EmojiPicker';
 import { linkMentions, MENTION, mentionOf } from './mentions';
@@ -37,6 +38,9 @@ import type {
   FeedMessage,
   FeedPerson,
 } from './types';
+
+/** A day, as `2027-01-08`, or a message by its id. */
+export type FeedPlace = { day: string } | { message: string };
 
 export interface MessageFeedProps {
   /** Every message of the channel, its replies included, oldest first. */
@@ -59,6 +63,13 @@ export interface MessageFeedProps {
   label?: string;
   /** Adds your reaction to a message, or takes it back. */
   onReact?: (messageId: string, emoji: string) => void;
+  /** Changes the words of a message of yours. Left out, nothing offers to. */
+  onEdit?: (messageId: string, text: string) => void;
+  /**
+   * Brings a day or a message into view and moves the focus there, each time
+   * it's given a new object. A place the feed doesn't have changes nothing.
+   */
+  goTo?: FeedPlace;
   /** Opens a message's replies. Left out, nothing offers to. */
   onOpenThread?: (messageId: string) => void;
   /** Opens a file sent with a message. Left out, a file is its name and size. */
@@ -133,12 +144,18 @@ function Picture({ person, size }: { person: FeedPerson; size: number }) {
 function Divider({
   children,
   isNew,
+  day,
 }: {
   children: ReactNode;
   isNew?: boolean;
+  /** The day it opens, as `2027-01-08`. */
+  day?: string;
 }) {
   return (
-    <div className={`message-feed-divider${isNew ? ' is-new' : ''}`}>
+    <div
+      className={`message-feed-divider${isNew ? ' is-new' : ''}`}
+      data-day={day}
+    >
       <span className="message-feed-divider-mark" aria-hidden="true">
         {isNew && <Icon name="arrow-down" size="small" />}
       </span>
@@ -160,6 +177,8 @@ interface Around {
   lines: FeedLine[];
   replies: Map<string, FeedMessage[]>;
   isThread: boolean;
+  /** The id of the message the visitor asked to see. */
+  shown?: string;
   props: MessageFeedProps;
 }
 
@@ -258,7 +277,7 @@ function Typed({
   isFirst: boolean;
   around: Around;
 }) {
-  const { onReact, onOpenThread } = around.props;
+  const { onReact, onOpenThread, onEdit } = around.props;
   const writer = around.person(message.who);
   const quoted = around.lines.find(line => line.id === message.quotes);
   const replies = around.isThread ? [] : (around.replies.get(message.id) ?? []);
@@ -269,10 +288,19 @@ function Typed({
     [message.text, around.people]
   );
   const canReply = onOpenThread && !around.isThread;
+  const canEdit = onEdit && message.who === around.you;
+  const [isEditing, setIsEditing] = useState(false);
+  const editRef = useRef<HTMLButtonElement>(null);
+  const stopEditing = () => {
+    setIsEditing(false);
+    // The buttons over the message come back with the words.
+    requestAnimationFrame(() => editRef.current?.focus());
+  };
 
   return (
     <ChatEntry
-      className={`message-feed-entry${isFirst ? ' is-first' : ''}`}
+      className={`message-feed-entry${isFirst ? ' is-first' : ''}${around.shown === message.id ? ' is-shown' : ''}`}
+      data-message={message.id}
       sender="assistant"
       nameAs="h4"
       name={writer.name}
@@ -294,13 +322,28 @@ function Typed({
           </span>
         </Paragraph>
       )}
-      {message.text && (
+      {isEditing && (
+        <EditMessage
+          text={message.text}
+          onSave={text => {
+            onEdit?.(message.id, text);
+            stopEditing();
+          }}
+          onCancel={stopEditing}
+        />
+      )}
+      {message.text && !isEditing && (
         <Markdown
           content={content}
           components={around.links}
           allowUrl={allowUrl}
           topHeadingAs="h5"
         />
+      )}
+      {message.isEdited && !isEditing && (
+        <Span textSize="7" textColor="grey">
+          Edited
+        </Span>
       )}
       {message.attachments?.map((item, index) => (
         <Attachment
@@ -352,7 +395,7 @@ function Typed({
           </Span>
         </Flex>
       )}
-      {(onReact || canReply) && (
+      {(onReact || canReply || canEdit) && !isEditing && (
         <span className="message-feed-actions">
           {onReact && (
             <EmojiPicker
@@ -381,6 +424,16 @@ function Typed({
               icon={<Icon name="reply" size="small" />}
               aria-label={`Reply to ${writer.first}`}
               onClick={() => onOpenThread(message.id)}
+            />
+          )}
+          {canEdit && (
+            <IconButton
+              ref={editRef}
+              size="small"
+              color="ghost"
+              icon={<Icon name="pen" size="small" />}
+              aria-label="Edit your message"
+              onClick={() => setIsEditing(true)}
             />
           )}
         </span>
@@ -590,6 +643,7 @@ export function MessageFeed(props: MessageFeedProps) {
     call,
     timeZone,
     label = 'Messages',
+    goTo,
   } = props;
 
   // The one ChatEntry writes its times for: a LocaleProvider's, else the
@@ -606,7 +660,13 @@ export function MessageFeed(props: MessageFeedProps) {
       timeStyle: 'short',
       timeZone,
     });
+    // The day as an address or a date input writes it, whatever the locale.
+    const iso = new Intl.DateTimeFormat('en-CA', {
+      dateStyle: 'short',
+      timeZone,
+    });
     return {
+      iso: (at: number) => iso.format(at),
       day: (at: number) => day.format(at),
       time: (at: number) => time.format(at),
     };
@@ -639,6 +699,7 @@ export function MessageFeed(props: MessageFeedProps) {
     lines: call?.lines ?? [],
     replies,
     isThread: thread !== undefined,
+    shown: goTo && 'message' in goTo ? goTo.message : undefined,
     props,
   };
 
@@ -688,7 +749,12 @@ export function MessageFeed(props: MessageFeedProps) {
     if (next !== day) {
       day = next;
       previous = undefined;
-      if (!thread) parts.push(<Divider key={`day-${next}`}>{next}</Divider>);
+      if (!thread)
+        parts.push(
+          <Divider key={`day-${next}`} day={formats.iso(at)}>
+            {next}
+          </Divider>
+        );
     }
   };
   let isCallDrawn = !theCall;
@@ -747,10 +813,24 @@ export function MessageFeed(props: MessageFeedProps) {
       endRef.current?.scrollIntoView({ block: 'end' });
   }, [mine, newest]);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!goTo) return;
+    const [name, value] =
+      'day' in goTo ? ['day', goTo.day] : ['message', goTo.message];
+    const place = rootRef.current?.querySelector<HTMLElement>(
+      `[data-${name}="${CSS.escape(value)}"]`
+    );
+    if (!place) return;
+    place.scrollIntoView({ block: name === 'day' ? 'start' : 'center' });
+    place.tabIndex = -1;
+    place.focus({ preventScroll: true });
+  }, [goTo]);
+
   const typists = typing.map(id => around.person(id).first);
 
   return (
-    <div className={`message-feed${thread ? ' is-thread' : ''}`}>
+    <div ref={rootRef} className={`message-feed${thread ? ' is-thread' : ''}`}>
       <ChatThread className="message-feed-thread" aria-label={label}>
         <div className="message-feed-messages">
           {parts}

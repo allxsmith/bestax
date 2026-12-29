@@ -26,8 +26,9 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   `thread`. A guest leaves `people` when their window closes, so look a writer's name up in
   `useTeam().script.people`.
 - **`typing`** is for the channel's typing line, so nobody answering in a thread is in it.
-- **`useTeam()`** gives what a visitor can do: `post`, `setTyping` at each key, `setHand`, `react`,
-  `pause` and `play`.
+- **`useTeam()`** gives what a visitor can do: `post`, `edit` a message of their own, `setTyping` at
+  each key, `setHand`, `react`, `pause`, `play`, and `restart`, which takes the visit back to its
+  start in every window.
 - **`useCall()`** gives the call as it stands: the lines so far, who speaks and how loudly, the
   shared screen, the hands up, and who is down to sound only. Its `counts` are counted from its
   `people`. It renders several times a second, so read it only in the parts that show the call, and
@@ -57,8 +58,16 @@ Windows of one browser that run the same script share a visit: its clock and its
 typing, reactions and raised hands. The second joins the first where it is. Each sends only what its
 own visitor did, and works out the team's answers for itself. A window that comes back, after Back or
 a route change, joins whichever visit is open. Where a browser blocks this,
-`useTeamView().isShared` is false and the window has the team to itself. Nothing but the pause is
-stored, so a visit ends with its last window.
+`useTeamView().isShared` is false and the window has the team to itself.
+
+### Keeping a visit
+
+The team stores only its pause, so a visit ends with its last window unless the app keeps it. Give
+`createTeam` an `onSave`, which hands over the visit as this window's visitor does something and as
+they leave, and hand that back as `saved` the next time. Store it at once, in `localStorage` say,
+since the page may be closing. What it hands over is plain data: what visitors posted, edited and
+reacted to, and how far the visit had got. The team's answers are worked out again from the posts, so
+an edit never changes one.
 
 ### A script of your own
 

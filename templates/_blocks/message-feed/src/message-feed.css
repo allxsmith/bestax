@@ -200,6 +200,28 @@
   color: var(--bulma-text-weak);
 }
 
+/* Your own message as you change it, and the one you asked to be shown. */
+.message-feed-edit {
+  max-width: 40rem;
+  padding-block: 0.25rem;
+}
+
+.message-feed-entry.is-shown {
+  border-radius: var(--bulma-radius);
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.12
+  );
+}
+
+@media (hover: none), (max-width: 768px) {
+  .message-feed-edit-keys {
+    display: none;
+  }
+}
+
 /* What you can do with a message. On a touch screen it's a row under the
    words. With a mouse it sits over the message's corner, clear of the words,
    and shows while the pointer or the focus is in the message. */

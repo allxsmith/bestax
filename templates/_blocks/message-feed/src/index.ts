@@ -12,7 +12,11 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import '@allxsmith/bestax-ai/bestax-ai.css';
 import './message-feed.css';
 
-export { MessageFeed, type MessageFeedProps } from './MessageFeed';
+export {
+  MessageFeed,
+  type FeedPlace,
+  type MessageFeedProps,
+} from './MessageFeed';
 export { CallStrip, countsText, clockTime } from './CallParts';
 export { WritingBox, type WritingBoxProps } from './WritingBox';
 export { EmojiPicker } from './EmojiPicker';

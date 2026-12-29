@@ -36,7 +36,12 @@ export {
   type TeamClock,
 } from './clock';
 export { marrowby } from './marrowby';
-export { createTeam, type Team, type TeamOptions } from './team';
+export {
+  createTeam,
+  type SavedVisit,
+  type Team,
+  type TeamOptions,
+} from './team';
 export type * from './types';
 
 const TeamContext = createContext<Team | null>(null);

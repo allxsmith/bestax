@@ -34,6 +34,14 @@ const ANSWER_WITHIN = 2000;
 /** How long after the last key someone still counts as typing. */
 const TYPING_LASTS = 4000;
 
+/** A visit as an app keeps it, to go on with after a reload. It's plain data. */
+export interface SavedVisit {
+  /** How far it had got, in milliseconds. */
+  at: number;
+  posts: VisitorPost[];
+  marks: VisitorMark[];
+}
+
 export interface TeamOptions {
   script: TeamScript;
   /** The id of the person whose window this is. */
@@ -42,6 +50,17 @@ export interface TeamOptions {
   clock?: TeamClock;
   /** Names this window to the others. Left out, it's made up. */
   windowId?: string;
+  /**
+   * The visit to go on with, from `onSave`. Left out, it starts at the
+   * script's `start`. If another window is open, its visit stands instead.
+   */
+  saved?: SavedVisit;
+  /**
+   * Hands over the visit to keep: at once when this window's visitor posts,
+   * edits, reacts or starts again, and as they leave the page. Keep it there
+   * and then, since the page may be about to close.
+   */
+  onSave?: (visit: SavedVisit) => void;
 }
 
 export interface Team {
@@ -68,6 +87,13 @@ export interface Team {
   setHand: (isUp: boolean) => void;
   /** Adds this visitor's reaction to a message, or takes it back. */
   react: (message: string, emoji: string) => void;
+  /**
+   * Changes the words of this visitor's own message. The team has answered
+   * what it first said. Blank text, or someone else's message, changes nothing.
+   */
+  edit: (message: string, text: string) => void;
+  /** Goes back to the start, with what visitors did gone, in every window. */
+  restart: () => void;
   pause: () => void;
   play: () => void;
 }
@@ -97,10 +123,12 @@ export function createTeam({
   me,
   clock = browserClock,
   windowId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+  saved,
+  onSave,
 }: TeamOptions): Team {
   const isGuest = script.people.some(({ id, isGuest }) => id === me && isGuest);
-  const posts = new Map<string, VisitorPost>();
-  const marks = new Map<string, VisitorMark>();
+  const posts = new Map(saved?.posts.map(post => [post.id, post]));
+  const marks = new Map(saved?.marks.map(mark => [mark.key, mark]));
   /** The other windows. */
   const others = new Map<
     string,
@@ -118,7 +146,7 @@ export function createTeam({
     born: 0,
     rev: 0,
     by: windowId,
-    at: 0,
+    at: saved?.at ?? 0,
     since: 0,
     // Read now, so the first render has it and nothing says it as a change.
     isPaused: wasPaused(script),
@@ -136,9 +164,9 @@ export function createTeam({
   let lastLook = 0;
   let made = 0;
   /** How far the visit has got, in milliseconds, as the page shows it. */
-  let at = 0;
+  let at = visit.at;
 
-  let timeline = timelineOf(script, []);
+  let timeline = timelineOf(script, [...posts.values()]);
   const draw = () =>
     viewAt(script, timeline, at, {
       isPaused: visit.isPaused,
@@ -194,6 +222,9 @@ export function createTeam({
     marks: [...marks.values()],
     typing,
   });
+
+  const save = () =>
+    onSave?.({ at, posts: [...posts.values()], marks: [...marks.values()] });
 
   /** Tells the page. `hasChanged` is for a change the clock didn't make. */
   const tell = (hasChanged: boolean) => {
@@ -346,13 +377,14 @@ export function createTeam({
   const setMark = (
     key: string,
     isOn: boolean,
-    reaction?: VisitorMark['reaction']
+    what: Pick<VisitorMark, 'reaction' | 'edit'> = {}
   ) => {
     look();
     const rev = (marks.get(key)?.rev ?? 0) + 1;
-    const mark = { key, who: me, isOn, reaction, at, rev, by: windowId };
+    const mark = { key, who: me, isOn, ...what, at, rev, by: windowId };
     marks.set(key, mark);
     send({ kind: 'mark', mark });
+    save();
     tell(true);
   };
 
@@ -392,6 +424,8 @@ export function createTeam({
     if (!isOpen) return;
     isOpen = false;
     if (stopLooking) look();
+    // One out of sight may have missed what the others did since.
+    if (isVisible) save();
     setTypingIn(null);
     stopAsking?.();
     isVisible = false;
@@ -406,6 +440,7 @@ export function createTeam({
   const onVisibility = () => {
     if (!isOpen) return;
     if (stopLooking) look();
+    if (isVisible) save();
     isVisible = document.visibilityState === 'visible';
     callRoll();
     send({ kind: 'ask' });
@@ -443,7 +478,7 @@ export function createTeam({
         isStill,
         guests: guests(),
         hands: [...marks.values()]
-          .filter(mark => mark.isOn && !mark.reaction)
+          .filter(mark => mark.isOn && !mark.reaction && !mark.edit)
           .map(mark => ({ who: mark.who, at: start + mark.at })),
       });
       calls.set(isStill, { key, call: now });
@@ -465,6 +500,7 @@ export function createTeam({
       };
       keepPosts([post]);
       send({ kind: 'post', post });
+      save();
       tell(true);
       return post.id;
     },
@@ -476,9 +512,33 @@ export function createTeam({
         ?.reactions.find(reaction => reaction.emoji === emoji)
         ?.who.includes(me);
       setMark(JSON.stringify(['reaction', me, message, emoji]), !isOn, {
-        message,
-        emoji,
+        reaction: { message, emoji },
       });
+    },
+    edit: (message, text) => {
+      const mine = view.messages.find(({ id }) => id === message);
+      if (mine?.who !== me || !text.trim() || mine.text === text.trim()) return;
+      setMark(JSON.stringify(['edit', me, message]), true, {
+        edit: { message, text: text.trim() },
+      });
+    },
+    restart: () => {
+      posts.clear();
+      marks.clear();
+      keepPosts([]);
+      visit = {
+        ...visit,
+        id: `${windowId}-${++made}`,
+        // Of two visits the older stands, so the new one counts as begun just
+        // before the one it takes the place of, and every window takes it up.
+        born: visit.born - 1,
+        at: 0,
+        since: clock.now(),
+      };
+      at = 0;
+      send({ kind: 'hello', held: held() });
+      save();
+      tell(true);
     },
     pause: () => setPaused(true),
     play: () => setPaused(false),

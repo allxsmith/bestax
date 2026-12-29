@@ -14,6 +14,7 @@ import {
   MessageFeed,
   WritingBox,
   type FeedMessage,
+  type FeedPlace,
 } from './blocks/message-feed';
 import { BicycleDrawing, LabelsDrawing } from './drawings';
 import { callAt, MESSAGES, NOW, PEOPLE, READ_UP_TO, TIME_ZONE } from './sample';
@@ -22,6 +23,16 @@ const YOU = 'casey';
 // At ?read=<milliseconds>, read up to that moment.
 const READ =
   Number(new URLSearchParams(window.location.search).get('read')) || READ_UP_TO;
+// At ?message=<id> or ?day=<2027-01-11>, that place in the feed.
+const [[name, value] = []] = [
+  ...new URLSearchParams(window.location.search),
+].filter(([key]) => key === 'message' || key === 'day');
+const GO_TO: FeedPlace | undefined =
+  value === undefined
+    ? undefined
+    : name === 'day'
+      ? { day: value }
+      : { message: value };
 
 // The block on its own: an invented bicycle maker's channel, a minute into a
 // call. What you send and what you react to stays on the page, and the
@@ -95,6 +106,12 @@ export default function App() {
     you: YOU,
     timeZone: TIME_ZONE,
     onReact: react,
+    onEdit: (id: string, text: string) =>
+      setMessages(now =>
+        now.map(message =>
+          message.id === id ? { ...message, text, isEdited: true } : message
+        )
+      ),
     renderPicture: ({ alt }: { alt: string }) => <BicycleDrawing alt={alt} />,
   };
 
@@ -154,6 +171,7 @@ export default function App() {
             {...shared}
             label="Haywain launch"
             readUpTo={READ}
+            goTo={GO_TO}
             typing={isTyping ? ['greer'] : []}
             call={call}
             onOpenThread={openThread}

@@ -77,6 +77,8 @@ export interface TeamMessage {
   quotes?: string;
   /** Whether it was typed in the call's channel while the call was live. */
   duringCall?: boolean;
+  /** Whether its writer has changed the words since. */
+  isEdited?: boolean;
 }
 
 /** A message from before the visit, which is there as it starts. */

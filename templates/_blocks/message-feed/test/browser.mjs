@@ -111,6 +111,77 @@ const SCENES = {
     );
   },
 
+  async 'edits-your-own'({ open, expect }) {
+    const page = await open();
+    const edit = page.getByRole('button', { name: 'Edit your message' });
+    const before = await edit.count();
+    await box(page).click();
+    await page.keyboard.type('Two boxes');
+    await page.keyboard.press('Enter');
+    await page.getByText('Two boxes').waitFor();
+    expect(
+      'only your own messages offer it',
+      (await edit.count()) === before + 1,
+      `${before}, then ${await edit.count()}`
+    );
+    const words = page.getByRole('textbox', { name: 'Edit your message' });
+    await edit.last().focus();
+    await page.keyboard.press('Enter');
+    await words.waitFor();
+    await page.keyboard.type(' and a crate');
+    await page.keyboard.press('Escape');
+    expect(
+      'Escape leaves the words as they were',
+      (await page.getByText('Two boxes and a crate').count()) === 0
+    );
+    await page.waitForTimeout(100);
+    expect(
+      'and the focus goes back to its button',
+      await edit.last().evaluate(node => node === document.activeElement)
+    );
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(' and a crate');
+    await page.keyboard.press('Enter');
+    await page.getByText('Two boxes and a crate').waitFor();
+    expect(
+      'Enter saves them, marked as edited',
+      await page.getByText('Edited', { exact: true }).isVisible()
+    );
+    await edit.last().click();
+    await words.fill('   ');
+    expect(
+      'and a message is never left blank',
+      await page.getByRole('button', { name: 'Save' }).isDisabled()
+    );
+  },
+
+  async 'goes-to-a-place'({ open, expect }) {
+    for (const [query, words] of [
+      ['?day=2027-01-11', 'Monday, January 11'],
+      ['?message=pack', 'Dealers want the launch pack'],
+    ]) {
+      const page = await open(1440, query);
+      await page.waitForTimeout(400);
+      const held = await page.evaluate(() => {
+        const { top, bottom } = document.activeElement.getBoundingClientRect();
+        return {
+          text: document.activeElement.textContent,
+          isInView: top > 0 && bottom < document.documentElement.clientHeight,
+        };
+      });
+      expect(
+        `${query} is in view, with the focus`,
+        held.isInView && held.text.includes(words),
+        held.text.slice(0, 60)
+      );
+    }
+    const page = await open(1440, '?day=2020-01-01');
+    expect(
+      'a day with nothing in it changes nothing',
+      await page.getByText('Speaking now').isVisible()
+    );
+  },
+
   async 'links-mentions'({ expect }) {
     const { linkMentions, namedIn } = await import('../src/mentions.ts');
     const people = [
