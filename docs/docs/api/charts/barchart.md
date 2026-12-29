@@ -671,6 +671,8 @@ stylesheet of its own.
 - In the gallery, Product Analytics: [Feature Usage](../../guides/library/charts/gallery/product-analytics.md#feature-usage), [Session Length](../../guides/library/charts/gallery/product-analytics.md#session-length)
 - In the gallery, Sports: [Points at Home and Away](../../guides/library/charts/gallery/sports.md#points-at-home-and-away)
 - In the gallery, Education: [How a Final Grade Adds Up](../../guides/library/charts/gallery/education.md#how-a-final-grade-adds-up)
+- In the gallery, Marketing: [Email Results](../../guides/library/charts/gallery/marketing.md#email-results)
+- In the gallery, Logistics: [Early, On Time and Late](../../guides/library/charts/gallery/logistics.md#early-on-time-and-late), [Where the Time Goes in a Delivery](../../guides/library/charts/gallery/logistics.md#where-the-time-goes-in-a-delivery)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
 

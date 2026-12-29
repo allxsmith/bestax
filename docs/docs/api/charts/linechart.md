@@ -701,6 +701,8 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Health: [Blood Pressure Readings](../../guides/library/charts/gallery/health.md#blood-pressure-readings), [A Night's Sleep](../../guides/library/charts/gallery/health.md#a-nights-sleep), [How Long People Waited](../../guides/library/charts/gallery/health.md#how-long-people-waited)
 - In the gallery, Sports: [The Title Race](../../guides/library/charts/gallery/sports.md#the-title-race)
 - In the gallery, Education: [From Fall to Spring](../../guides/library/charts/gallery/education.md#from-fall-to-spring)
+- In the gallery, Energy and Climate: [A Day's Demand](../../guides/library/charts/gallery/energy-climate.md#a-days-demand)
+- In the gallery, Marketing: [Channels by Rank](../../guides/library/charts/gallery/marketing.md#channels-by-rank)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 

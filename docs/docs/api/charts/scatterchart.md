@@ -529,6 +529,9 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 - In the gallery, Economics: [Unemployment Against Inflation](../../guides/library/charts/gallery/economics.md#unemployment-against-inflation)
 - In the gallery, Sports: [Shot Map](../../guides/library/charts/gallery/sports.md#shot-map)
 - In the gallery, Education: [Scores in Each Class](../../guides/library/charts/gallery/education.md#scores-in-each-class)
+- In the gallery, Energy and Climate: [Heating Against the Cold](../../guides/library/charts/gallery/energy-climate.md#heating-against-the-cold)
+- In the gallery, Marketing: [Spend and Return by Channel](../../guides/library/charts/gallery/marketing.md#spend-and-return-by-channel)
+- In the gallery, Logistics: [Weight or Room](../../guides/library/charts/gallery/logistics.md#weight-or-room)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: ScatterChart Stories](https://bestax.io/storybook/?path=/docs/charts-scatterchart--docs)
 

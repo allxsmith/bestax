@@ -418,6 +418,7 @@ it follows `Theme` and dark mode with nothing set. Radial bars use these, and th
 - In the gallery, Personal Finance (Saving and Investing): [Savings Goal Progress](../../guides/library/charts/gallery/personal-finance-saving.md#savings-goal-progress)
 - In the gallery, Engineering and DevOps (Delivery): [DORA Metrics](../../guides/library/charts/gallery/devops-delivery.md#dora-metrics)
 - In the gallery, Education: [A Learner's Progress](../../guides/library/charts/gallery/education.md#a-learners-progress)
+- In the gallery, Energy and Climate: [Output Against Capacity](../../guides/library/charts/gallery/energy-climate.md#output-against-capacity)
 - [Recharts: RadialBarChart](https://recharts.github.io/en-US/api/RadialBarChart/)
 - [Recharts: RadialBar](https://recharts.github.io/en-US/api/RadialBar/)
 - [Storybook: RadialBarChart Stories](https://bestax.io/storybook/?path=/docs/charts-radialbarchart--docs)

@@ -604,6 +604,7 @@ a CSS color, such as `var(--bulma-danger)` for `danger`, which draws the same ba
 - In the gallery, Statistics (Estimates and Quality): [Pareto Chart](../../guides/library/charts/gallery/statistics-estimates.md#pareto-chart)
 - In the gallery, Economics: [What Drives Inflation](../../guides/library/charts/gallery/economics.md#what-drives-inflation)
 - In the gallery, Health: [Sleep and Resting Heart Rate](../../guides/library/charts/gallery/health.md#sleep-and-resting-heart-rate)
+- In the gallery, Logistics: [Stock Against the Reorder Point](../../guides/library/charts/gallery/logistics.md#stock-against-the-reorder-point)
 - [Recharts: ComposedChart](https://recharts.github.io/en-US/api/ComposedChart/)
 - [Storybook: ComposedChart Stories](https://bestax.io/storybook/?path=/docs/charts-composedchart--docs)
 
