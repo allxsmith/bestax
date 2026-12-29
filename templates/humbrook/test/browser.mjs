@@ -1,0 +1,342 @@
+/**
+ * Humbrook's app at a phone's, a tablet's and a laptop's width, against a
+ * build of the project, by docs/scripts/part-browser-test.mjs (`browser-test
+ * humbrook`), signed in as the demo's first account: what a visitor writes
+ * and how wide they drag the columns outlast a reload, the ways round the app
+ * go where they say and take the focus along, and no page runs past the
+ * window. All run in Chromium.
+ *
+ * The runner hands in Playwright and the build.
+ */
+/* global document, innerHeight, innerWidth, localStorage */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
+
+const HAYWAIN = '/app/c/haywain';
+
+/** A signed-in page at `width`, with the mock API's worker in charge. */
+async function signedIn(browser, app, width, options = {}) {
+  const page = await browser.newPage({
+    viewport: { width, height: 844 },
+    timezoneId: 'America/New_York',
+    ...options,
+  });
+  await page.goto(`${app}/sign-in`);
+  await mockAnswers(page);
+  const status = await page.evaluate(async () => {
+    const signed = await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'demo@example.com' }),
+    });
+    return signed.status;
+  });
+  if (status !== 200) throw new Error(`signing in answered ${status}`);
+  return page;
+}
+
+const box = (page, to) => page.getByPlaceholder(`Write to ${to}`);
+
+const said = (page, text) =>
+  page.locator('.message-feed-entry').filter({ hasText: text });
+
+/** The name of what has the focus, or its words. */
+const focused = page =>
+  page.evaluate(() => {
+    const { activeElement: held } = document;
+    return (
+      held?.getAttribute('aria-label') ??
+      held?.getAttribute('placeholder') ??
+      held?.textContent?.trim()
+    );
+  });
+
+/** Whether `test` comes true within some seconds. */
+async function comes(test, seconds = 6) {
+  for (let tries = 0; tries < seconds * 10; tries += 1) {
+    if (await test()) return true;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return false;
+}
+
+const SCENARIOS = {
+  /** A message, a change to it and a reaction are there after a reload. */
+  async 'keeps-a-visit'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}/app/d/mabry`);
+    await box(page, 'Mabry').fill('On my way');
+    await page.keyboard.press('Enter');
+    const mine = said(page, 'On my way');
+    await mine.waitFor();
+    await mine.hover();
+    await mine.getByRole('button', { name: /edit/i }).click();
+    const change = mine.locator('textarea');
+    await change.fill('On my way, with my coat');
+    await change.press('Enter');
+    await said(page, 'On my way, with my coat').waitFor();
+    const paint = said(page, 'Fourteen it is.').locator('[aria-pressed]');
+    await paint.click();
+    expect(
+      'a reaction of yours comes off',
+      await comes(async () => (await paint.count()) === 0)
+    );
+    await page.reload();
+    const kept = said(page, 'On my way, with my coat');
+    await kept.waitFor();
+    expect('the changed message is kept', true);
+    expect(
+      'and the reaction stays off',
+      (await said(page, 'Fourteen it is.').count()) === 1 &&
+        (await paint.count()) === 0
+    );
+    expect(
+      'and says it was edited',
+      (await kept.getByText('Edited').count()) === 1
+    );
+    expect(
+      'Mabry answers in her own voice',
+      await comes(async () => (await said(page, 'Come now').count()) === 1, 20)
+    );
+
+    await page.goto(`${app}/app/you`);
+    await page.getByRole('button', { name: 'Start the day again' }).click();
+    expect(
+      'starting again takes the visit out of the browser',
+      await comes(() =>
+        page.evaluate(
+          () =>
+            !Object.keys(localStorage).some(key =>
+              key.startsWith('humbrook:visit:')
+            )
+        )
+      )
+    );
+    await page.goto(`${app}/app/d/mabry`);
+    await said(page, 'It’s dry!').waitFor();
+    expect('and out of the feed', (await said(page, 'coat').count()) === 1);
+    await page.close();
+  },
+
+  /** A visit in which nothing was written starts from the start. */
+  async 'leaves-no-trace'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}${HAYWAIN}`);
+    await said(page, 'Keep it on the box').waitFor();
+    await page.goto(`${app}/app/c/paint`);
+    await said(page, 'head badge').waitFor();
+    const kept = await page.evaluate(() =>
+      Object.keys(localStorage).filter(key => key.startsWith('humbrook:visit:'))
+    );
+    expect('looking round keeps nothing', kept.length === 0, kept);
+    await page.close();
+  },
+
+  /** The replies' width is kept, and the focus goes in and comes back. */
+  async 'opens-the-replies'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1440);
+    await page.goto(`${app}${HAYWAIN}`);
+    const opener = page.getByRole('button', { name: /^\d+ repl/ }).last();
+    await opener.click();
+    const close = page.getByRole('button', { name: 'Close the replies' });
+    await close.waitFor();
+    expect(
+      'the focus goes into the replies',
+      await comes(async () => (await focused(page)) === 'Close the replies')
+    );
+    const line = page.getByRole('separator').last();
+    const place = async () => Math.round((await line.boundingBox()).x);
+    const before = await place();
+    await line.focus();
+    for (let step = 0; step < 3; step += 1)
+      await page.keyboard.press('ArrowLeft');
+    const moved = await place();
+    expect('the keyboard moves the line', moved < before, { before, moved });
+    await page.reload();
+    await close.waitFor();
+    expect(
+      'and it stays there after a reload',
+      Math.abs((await place()) - moved) <= 1,
+      { moved, after: await place() }
+    );
+    await box(page, 'the replies').fill('Thank you, both');
+    await page.keyboard.press('Enter');
+    expect(
+      'a reply joins the replies',
+      await comes(
+        async () => (await said(page, 'Thank you, both').count()) === 1
+      )
+    );
+    await close.click();
+    await close.waitFor({ state: 'detached' });
+    expect('closing them leaves the channel', page.url().endsWith(HAYWAIN));
+    await page.close();
+  },
+
+  /** The calendar goes to a day, under the live call, and back. */
+  async 'jumps-to-a-day'({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await page.goto(`${app}${HAYWAIN}`);
+      await page.getByRole('button', { name: 'Jump to a day' }).click();
+      await page
+        .locator('.day-picker')
+        .getByText('8', { exact: true })
+        .first()
+        .click();
+      const bar = page.locator('.conversation-day');
+      await bar.waitFor();
+      expect(
+        `the day takes the focus at ${width}px`,
+        await comes(async () => (await focused(page)) === 'Friday, January 8')
+      );
+      const strip = await page.locator('.message-feed-strip').boundingBox();
+      const under = await bar.boundingBox();
+      expect(
+        `the call stays over the day at ${width}px`,
+        Boolean(strip) && strip.y + strip.height <= under.y + 1,
+        { strip, under }
+      );
+      await bar.getByRole('button', { name: 'Latest' }).click();
+      await bar.waitFor({ state: 'detached' });
+      const feed = page.locator('.conversation-feed .scroll-area-viewport');
+      expect(
+        `Latest goes to the end at ${width}px`,
+        await comes(() =>
+          feed.evaluate(
+            one => one.scrollHeight - one.scrollTop - one.clientHeight < 40
+          )
+        )
+      );
+      await page.close();
+    }
+  },
+
+  /** The command menu finds what was said, and says who and when under it. */
+  async 'finds-things'({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await page.goto(`${app}/app/d/mabry`);
+      await said(page, 'Fourteen it is.').waitFor();
+      await page.keyboard.press('ControlOrMeta+k');
+      await page.getByPlaceholder('Find a channel').fill('sixty of those');
+      const found = page.getByRole('option').first();
+      await found.waitFor();
+      const [words, about] = await Promise.all(
+        ['label', 'description'].map(part =>
+          found.locator(`.command-item-${part}`).boundingBox()
+        )
+      );
+      expect(
+        `who and when are on a line of their own at ${width}px`,
+        about.y >= words.y + words.height - 1,
+        { words, about }
+      );
+      await page.keyboard.press('Enter');
+      expect(
+        `it opens the replies it was said in at ${width}px`,
+        await comes(() => page.url().includes(`${HAYWAIN}/wiring?message=`))
+      );
+      const shown = page.locator('.message-feed-entry.is-shown');
+      expect(
+        `and shows the message at ${width}px`,
+        await comes(async () => (await shown.count()) === 1)
+      );
+      await page.close();
+    }
+  },
+
+  /** A phone's button, the picker and the box it lands in. */
+  async 'starts-a-message'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390);
+    await page.goto(`${app}/app`);
+    await page.getByRole('link', { name: 'New message', exact: true }).click();
+    await comes(async () => (await focused(page)) === 'Who is it for?');
+    await page.keyboard.type('ludo');
+    await page.keyboard.press('Enter');
+    expect(
+      'the box has the focus',
+      await comes(async () => (await focused(page)) === 'Write to Ludo'),
+      { focus: await focused(page) }
+    );
+    await page.getByRole('link', { name: 'Back to the list' }).click();
+    expect(
+      'and Back is the list',
+      await comes(() => page.url().endsWith('/app'))
+    );
+    await page.close();
+  },
+
+  /** The time shows only for someone in the other workshop. */
+  async 'says-the-time-there'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    const head = page.locator('.conversation-name');
+    await page.goto(`${app}/app/d/mabry`);
+    await head.getByText('Paint, Corrow').waitFor();
+    const here = await head.innerText();
+    expect('not for someone here', !here.includes('there'), { here });
+    await page.goto(`${app}/app/d/perrin`);
+    await head.getByText('Orders, Saltern Bay').waitFor();
+    const there = await head.innerText();
+    expect('for someone there', /10:1\d AM there/.test(there), { there });
+    await page.close();
+  },
+
+  /** Nothing runs past the window, whatever its width. */
+  async 'fits-the-window'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1440);
+    for (const width of [320, 390, 768, 820, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const path of [
+        '/app',
+        HAYWAIN,
+        `${HAYWAIN}/wiring`,
+        `${HAYWAIN}?people=1`,
+        '/app/you',
+      ]) {
+        await page.goto(`${app}${path}`);
+        await page.locator('main h1, main nav, main h2').first().waitFor();
+        const over = await page.evaluate(() => [
+          document.documentElement.scrollWidth - innerWidth,
+          document.documentElement.scrollHeight - innerHeight,
+        ]);
+        expect(
+          `${path} at ${width}px`,
+          over.every(one => one <= 0),
+          over
+        );
+      }
+    }
+    await page.close();
+  },
+};
+
+export async function run({
+  playwright,
+  url,
+  scenarios = [],
+  log = console.log,
+}) {
+  const results = [];
+  const browser = await playwright.chromium.launch();
+  const app = url.replace(/\/$/, '');
+  try {
+    for (const [scenario, steps] of Object.entries(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(scenario)) continue;
+      const expect = (step, ok, found) => {
+        const detail = ok || !found ? '' : JSON.stringify(found);
+        results.push({ scenario, step, ok, detail });
+        log(
+          `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
+        );
+      };
+      try {
+        await steps({ browser, app, expect });
+      } catch (error) {
+        expect('a step threw', false, { error: String(error) });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

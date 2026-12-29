@@ -63,6 +63,8 @@ export interface MessageFeedProps {
   label?: string;
   /** Adds your reaction to a message, or takes it back. */
   onReact?: (messageId: string, emoji: string) => void;
+  /** What stands over the first message, such as whose channel this is. */
+  intro?: ReactNode;
   /** Changes the words of a message of yours. Left out, nothing offers to. */
   onEdit?: (messageId: string, text: string) => void;
   /**
@@ -833,6 +835,7 @@ export function MessageFeed(props: MessageFeedProps) {
     <div ref={rootRef} className={`message-feed${thread ? ' is-thread' : ''}`}>
       <ChatThread className="message-feed-thread" aria-label={label}>
         <div className="message-feed-messages">
+          {!thread && props.intro}
           {parts}
           <div ref={endRef} className="message-feed-end" />
         </div>

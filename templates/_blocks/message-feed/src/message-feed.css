@@ -36,6 +36,13 @@
   gap: var(--message-feed-gap);
 }
 
+/* A day someone jumps to takes the focus, for a screen reader to read on from. */
+.message-feed-divider:focus-visible {
+  outline: var(--bulma-focus-width) solid var(--bulma-link-on-scheme);
+  outline-offset: calc(-1 * var(--bulma-focus-width));
+  border-radius: var(--bulma-radius);
+}
+
 .message-feed-entry.chat-entry {
   gap: var(--message-feed-gap);
   margin-bottom: 0;

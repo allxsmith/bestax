@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Outlet } from 'react-router';
+import {
+  AppFrame,
+  Icon,
+  IconButton,
+  useAppFrame,
+} from '@allxsmith/bestax-bulma';
+import { useSession, type User } from './blocks/auth-kit';
+import { ChannelNav } from './blocks/channel-list';
+import { TeamProvider, createTeam, useTeam } from './blocks/scripted-team';
+import { CommandMenu } from './composites/CommandMenu';
+import { ListColumn } from './composites/ListColumn';
+import { faceOf } from './composites/drawings';
+import { HumbrookContext, type Humbrook } from './composites/humbrook';
+import { useAbout } from './composites/useConversations';
+import { useWidth } from './composites/useWidth';
+import { openKeep, type Reads } from './data/keep';
+import { ME, scriptFor } from './data/script';
+
+/** Folds the list to a rail of icons, and opens it out again. */
+function FoldButton() {
+  const frame = useAppFrame();
+  if (!frame) return null;
+  const { navCollapsed: isFolded, setNavCollapsed } = frame;
+  return (
+    <IconButton
+      className={`fold-list${isFolded ? ' is-folded' : ''}`}
+      size="small"
+      color="ghost"
+      icon={<Icon name={isFolded ? 'angles-right' : 'angles-left'} />}
+      aria-label={isFolded ? 'Open the list' : 'Fold the list'}
+      onClick={() => setNavCollapsed(!isFolded)}
+    />
+  );
+}
+
+function Frame({ keep }: { keep: ReturnType<typeof openKeep> }) {
+  const team = useTeam();
+  const width = useWidth();
+  const about = useAbout();
+  const [isFinding, setIsFinding] = useState(false);
+  const [isPickingDay, setIsPickingDay] = useState(false);
+  const [reads, setReads] = useState<Reads>(keep.reads);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // The list folds itself on a tablet, until someone says how they want it.
+  const [isFolded, setIsFolded] = useState<boolean>();
+  useEffect(() => keep.saveReads(reads), [keep, reads]);
+
+  const markRead = useCallback(
+    (channel: string, at: number) =>
+      setReads(now =>
+        (now[channel] ?? 0) >= at ? now : { ...now, [channel]: at }
+      ),
+    []
+  );
+  const people = useMemo(
+    () =>
+      team.script.people.map(({ id, name, first }) => ({
+        id,
+        name,
+        first,
+        about: about(id),
+        picture: faceOf(id),
+      })),
+    // A team's people are the same for as long as it's there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [team]
+  );
+
+  const humbrook: Humbrook = {
+    people,
+    person: id => team.script.people.find(person => person.id === id),
+    picture: faceOf,
+    reads,
+    markRead,
+    drafts,
+    setDraft: (place, text) => setDrafts(now => ({ ...now, [place]: text })),
+    find: () => setIsFinding(true),
+    isPickingDay,
+    setIsPickingDay,
+    startAgain: () => {
+      team.restart();
+      setReads({});
+      setDrafts({});
+    },
+  };
+
+  return (
+    <HumbrookContext value={humbrook}>
+      <AppFrame
+        breakpoint="tablet"
+        navCollapsed={isFolded ?? width === 'tablet'}
+        onNavCollapsedChange={setIsFolded}
+      >
+        {/* A phone has the list as a page of its own. */}
+        {width !== 'phone' && (
+          <ChannelNav
+            aria-label="Channels and people"
+            storageKey="humbrook:list"
+          >
+            <FoldButton />
+            <ListColumn />
+          </ChannelNav>
+        )}
+        <AppFrame.Main>
+          <Outlet />
+        </AppFrame.Main>
+      </AppFrame>
+      <CommandMenu isOpen={isFinding} onOpenChange={setIsFinding} />
+    </HumbrookContext>
+  );
+}
+
+/** One account's day at Marrowby Cycles, from where they left it. */
+function Day({ user }: { user: User }) {
+  const [keep] = useState(() => openKeep(user.id));
+  const [team] = useState(() =>
+    createTeam({
+      script: scriptFor(user),
+      me: ME,
+      saved: keep.visit,
+      onSave: keep.saveVisit,
+    })
+  );
+  return (
+    <TeamProvider team={team}>
+      <Frame keep={keep} />
+    </TeamProvider>
+  );
+}
+
+export function AppLayout() {
+  const user = useSession()?.user;
+  return user ? <Day key={user.id} user={user} /> : null;
+}
