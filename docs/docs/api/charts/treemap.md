@@ -369,6 +369,7 @@ variables the charts draw with.
 - In the gallery, Markets and Investing: [Sector Map](../../guides/library/charts/gallery/markets.md#sector-map)
 - In the gallery, Engineering and DevOps (Delivery): [Cloud Cost by Service](../../guides/library/charts/gallery/devops-delivery.md#cloud-cost-by-service)
 - In the gallery, Blockchain: [Where the Tokens Sit](../../guides/library/charts/gallery/blockchain.md#where-the-tokens-sit)
+- In the gallery, Education: [What Students Choose](../../guides/library/charts/gallery/education.md#what-students-choose)
 - [Recharts: Treemap](https://recharts.github.io/en-US/api/Treemap/)
 - [Storybook: Treemap Stories](https://bestax.io/storybook/?path=/docs/charts-treemap--docs)
 
