@@ -68,7 +68,9 @@ they leave, and hand that back as `saved` the next time. Give `saved` as a funct
 a page the browser brings back with Back reads it again and doesn't undo what another window kept.
 Store it at once, in `localStorage` say, since the page may be closing. What it hands over is plain data: what visitors posted, edited and
 reacted to, and how far the visit had got. The team's answers are worked out again from the posts, so
-an edit never changes one.
+an edit never changes one. If the app keeps
+something of its own by the visit, such as what was read, let go of it when `getRestarts()` goes up,
+which it does in every window.
 
 ### A script of your own
 

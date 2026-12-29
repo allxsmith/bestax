@@ -1039,6 +1039,28 @@ describe('a visit that is kept', () => {
       assert.deepEqual(team.getView().messages, fresh.getView().messages);
   });
 
+  it('takes along what was done before the open visit answered', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    clock.advance(10 * SECOND);
+    casey.stall();
+    const second = visit(clock, 'casey', 'second');
+    second.stall();
+    const id = second.post('orders', 'Quick off the mark');
+    second.react('morning-orders', '🎉');
+    casey.resume();
+    second.resume();
+    for (const team of [casey, second]) {
+      assert.equal(elapsed(team), 10 * SECOND);
+      assert.equal(messageOf(team, id)?.text, 'Quick off the mark');
+      assert.ok(
+        messageOf(team, 'morning-orders').reactions.some(
+          ({ emoji, who }) => emoji === '🎉' && who.includes('casey')
+        )
+      );
+    }
+  });
+
   describe('in a window that comes back after another has gone on', () => {
     /** Two windows that keep one visit in one place. */
     function sharing() {
@@ -1073,6 +1095,20 @@ describe('a visit that is kept', () => {
       assert.equal(kept().posts.length, 1);
     });
 
+    it('goes by the clock of a window that stayed open', () => {
+      const { clock, one, two } = sharing();
+      two.away();
+      clock.advance(10 * SECOND);
+      one.post('orders', 'Kept at ten seconds');
+      clock.advance(10 * SECOND);
+      two.back();
+      assert.equal(elapsed(two), 20 * SECOND);
+      one.post('orders', 'And one more');
+      assert.equal(last(two, 'orders'), 'casey: And one more');
+      clock.advance(30 * SECOND);
+      assert.equal(elapsed(two), elapsed(one));
+    });
+
     it('starts again when the other did', () => {
       const { clock, one, two, kept } = sharing();
       two.post('orders', 'Before the restart');
@@ -1082,6 +1118,7 @@ describe('a visit that is kept', () => {
       one.away();
       two.back();
       assert.equal(elapsed(two), 0);
+      assert.equal(two.getRestarts(), 1);
       two.hide();
       assert.equal(kept(), undefined);
     });
@@ -1135,6 +1172,7 @@ describe('a visit that is kept', () => {
     clock.advance(30 * SECOND);
     casey.restart();
     for (const team of [casey, rowan]) {
+      assert.equal(team.getRestarts(), 1);
       assert.equal(elapsed(team), 0);
       assert.equal(
         last(team, 'orders'),
@@ -1146,6 +1184,7 @@ describe('a visit that is kept', () => {
     const third = visit(clock, 'casey', 'third');
     for (const team of [casey, rowan, third])
       assert.equal(elapsed(team), 10 * SECOND);
+    assert.equal(third.getRestarts(), 0);
   });
 });
 

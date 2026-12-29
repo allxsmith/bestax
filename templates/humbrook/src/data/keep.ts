@@ -35,11 +35,22 @@ function load(key: string): unknown {
 export function openKeep(userId: string) {
   const visitKey = `humbrook:visit:${userId}`;
   const readsKey = `humbrook:reads:${userId}`;
-  /** The visit once storage has turned it away, which lasts as the page does. */
-  let unkept: SavedVisit | undefined;
+  /**
+   * The visit once storage has turned it away, which lasts as the page does,
+   * and what is stored in its place.
+   */
+  let unkept: { visit: SavedVisit; stored: string | null } | undefined;
+  const stored = () => {
+    try {
+      return localStorage.getItem(visitKey);
+    } catch {
+      return null;
+    }
+  };
   /** The visit as it's kept now, whichever window kept it. */
   const loadVisit = () => {
-    if (unkept) return unkept;
+    // Another window may have kept the visit since, or started it again.
+    if (unkept?.stored === stored()) return unkept?.visit;
     try {
       const found = load(visitKey);
       return isVisit(found) ? found : undefined;
@@ -59,6 +70,7 @@ export function openKeep(userId: string) {
   let reads = loadReads();
   const saveReads = (next: Reads) => {
     reads = next;
+    if (!Object.keys(reads).length) return;
     // Another window may have read further, or in other channels.
     const all = loadReads();
     for (const [channel, at] of Object.entries(reads))
@@ -86,7 +98,7 @@ export function openKeep(userId: string) {
         unkept = undefined;
       } catch {
         // Storage is blocked or full.
-        unkept = next;
+        unkept = { visit: next, stored: stored() };
       }
       saveReads(reads);
     },

@@ -94,6 +94,8 @@ export interface Team {
   edit: (message: string, text: string) => void;
   /** Goes back to the start, with what visitors did gone, in every window. */
   restart: () => void;
+  /** How many times it has gone back to the start, from here or elsewhere. */
+  getRestarts: () => number;
   pause: () => void;
   play: () => void;
 }
@@ -155,8 +157,14 @@ export function createTeam({
   };
   let isOpen = false;
   let hasLeft = false;
+  let restarts = 0;
   /** When this window last said hello. */
   let joined = 0;
+  /** What its visitor did since, which goes along into the visit it joins. */
+  let early: { posts: VisitorPost[]; marks: VisitorMark[] } = {
+    posts: [],
+    marks: [],
+  };
   let isVisible = false;
   let link: Link | null = null;
   let typing: string | null = null;
@@ -312,6 +320,7 @@ export function createTeam({
    */
   const join = () => {
     joined = clock.now();
+    early = { posts: [], marks: [] };
     visit = { ...visit, born: joined };
     send({ kind: 'hello', held: held() });
   };
@@ -327,6 +336,24 @@ export function createTeam({
     visit = laterVisit(visit, theirs.visit);
     keepPosts(theirs.posts);
     theirs.marks.forEach(keepMark);
+  };
+
+  /** Does again, in the visit joined, what its visitor did while joining. */
+  const bringAlong = () => {
+    at = reached();
+    for (const post of early.posts) {
+      const again = { ...post, at };
+      keepPosts([again]);
+      send({ kind: 'post', visitId: visit.id, post: again });
+    }
+    for (const mark of early.marks) {
+      const rev = (marks.get(mark.key)?.rev ?? 0) + 1;
+      const again = { ...mark, at, rev };
+      keepMark(again);
+      send({ kind: 'mark', visitId: visit.id, mark: again });
+    }
+    if (early.posts.length || early.marks.length) save();
+    early = { posts: [], marks: [] };
   };
 
   /**
@@ -371,7 +398,13 @@ export function createTeam({
     if (note.kind === 'mark' && note.visitId === visit.id) keepMark(note.mark);
     if (note.kind === 'visit' && note.visit.id === visit.id)
       visit = laterVisit(visit, note.visit);
-    if (note.kind === 'hello' || note.kind === 'welcome') merge(note.held);
+    if (note.kind === 'hello' || note.kind === 'welcome') {
+      const own = visit.id;
+      merge(note.held);
+      // An open window gives up its visit only for one that starts it again.
+      if (visit.id !== own && note.kind === 'hello') restarts += 1;
+      else if (visit.id !== own) bringAlong();
+    }
     if (note.kind === 'hello')
       send({ kind: 'welcome', to: note.from, held: held() });
     settle();
@@ -387,6 +420,7 @@ export function createTeam({
     const rev = (marks.get(key)?.rev ?? 0) + 1;
     const mark = { key, who: me, isOn, ...what, at, rev, by: windowId };
     marks.set(key, mark);
+    early.marks.push(mark);
     send({ kind: 'mark', visitId: visit.id, mark });
     save();
     tell(true);
@@ -420,6 +454,7 @@ export function createTeam({
   const catchUp = () => {
     if (!hasLeft || typeof saved !== 'function') return;
     const kept = saved();
+    if (!kept && (posts.size || marks.size)) restarts += 1;
     // Nothing was ever kept, so the visit goes on as it was.
     if (!kept && !posts.size && !marks.size) return;
     posts.clear();
@@ -427,7 +462,13 @@ export function createTeam({
     keepPosts(kept?.posts ?? []);
     kept?.marks.forEach(keepMark);
     at = kept?.at ?? 0;
-    visit = { ...visit, at, since: clock.now() };
+    // A visit of its own, so an open window's stands with its clock.
+    visit = {
+      ...visit,
+      id: `${windowId}-${++made}`,
+      at,
+      since: clock.now(),
+    };
   };
 
   /** Shows the visit in this window, and joins the others. */
@@ -523,6 +564,7 @@ export function createTeam({
         sent: clock.now(),
       };
       keepPosts([post]);
+      early.posts.push(post);
       send({ kind: 'post', visitId: visit.id, post });
       save();
       tell(true);
@@ -549,6 +591,8 @@ export function createTeam({
     restart: () => {
       posts.clear();
       marks.clear();
+      early = { posts: [], marks: [] };
+      restarts += 1;
       keepPosts([]);
       visit = {
         ...visit,
@@ -560,10 +604,12 @@ export function createTeam({
         since: clock.now(),
       };
       at = 0;
-      send({ kind: 'hello', held: held() });
+      // Kept first, so a window that hears of it finds it there.
       save();
+      send({ kind: 'hello', held: held() });
       tell(true);
     },
+    getRestarts: () => restarts,
     pause: () => setPaused(true),
     play: () => setPaused(false),
   };

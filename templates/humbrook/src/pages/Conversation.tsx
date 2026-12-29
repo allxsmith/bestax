@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Link,
@@ -53,6 +46,7 @@ import { dayOf, longDay } from '../composites/days';
 import { FrameDrawing, LabelsDrawing } from '../composites/drawings';
 import { addressOf, useHumbrook } from '../composites/humbrook';
 import { useAbout } from '../composites/useConversations';
+import { useColumnBox } from '../composites/useColumnBox';
 import { useFeedPlace } from '../composites/useFeedPlace';
 import { useWidth } from '../composites/useWidth';
 import { directId, directWith } from '../data/direct';
@@ -255,17 +249,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     <PeopleColumn channel={channel} onClose={close} />
   ) : null;
 
-  // The column is drawn into a box of its own, which moves between the places
-  // the widths have for it. What is being written there goes with it.
-  const [columnBox] = useState(() => {
-    const made = document.createElement('div');
-    made.style.display = 'contents';
-    return made;
-  });
-  const holdColumn = useCallback(
-    (place: HTMLElement | null) => place?.append(columnBox),
-    [columnBox]
-  );
+  const { box: columnBox, hold: holdColumn } = useColumnBox();
   const feedPlace = useFeedPlace();
 
   // On a phone the column covers the conversation, which stays where it was

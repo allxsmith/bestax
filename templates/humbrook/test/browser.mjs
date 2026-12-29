@@ -334,14 +334,21 @@ const SCENARIOS = {
     await mine.hover();
     await mine.getByRole('button', { name: /edit/i }).click();
     const change = page.locator('.message-feed-entry textarea');
-    await change.fill('Two for me');
+    let words = 'Two for me';
+    await change.fill(words);
     for (const width of [820, 390, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await page.waitForTimeout(400);
       expect(
         `the change is still there at ${width}`,
-        (await change.isVisible()) &&
-          (await change.inputValue()) === 'Two for me'
+        (await change.isVisible()) && (await change.inputValue()) === words
+      );
+      await page.keyboard.type('!');
+      words += '!';
+      expect(
+        `and so is the focus at ${width}`,
+        (await change.inputValue()) === words,
+        { focus: await focused(page) }
       );
     }
     await page.close();

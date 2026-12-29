@@ -58,16 +58,12 @@ function Frame({
   // Another window can start the day again, or have gone on while the browser
   // kept this one for Back. What was read goes with the visit it was read in.
   useEffect(() => {
-    let last = team.getTime();
+    let last = team.getRestarts();
     const stop = team.subscribe(() => {
-      const now = team.getTime();
-      if (now < last)
-        setReads(
-          Object.fromEntries(
-            Object.entries(keep.loadReads()).filter(([, at]) => at <= now)
-          )
-        );
-      last = now;
+      const restarts = team.getRestarts();
+      // Not what is kept, which the other window may still be clearing.
+      if (restarts !== last) setReads({});
+      last = restarts;
     });
     const onReturn = (event: PageTransitionEvent) => {
       if (event.persisted && keep.loadVisit()) setReads(keep.loadReads());
@@ -124,7 +120,6 @@ function Frame({
     setIsPickingDay: isOpen => setPickingDayOn(isOpen ? page : undefined),
     startAgain: () => {
       team.restart();
-      setReads({});
       setDrafts({});
     },
   };
