@@ -31,6 +31,7 @@ import {
   readIndex,
   topFiles,
   waitsFor,
+  withoutWorkers,
   workerConfig,
   workerName,
 } from './lib/demo-host.mjs';
@@ -335,6 +336,21 @@ describe('the index', () => {
   });
 });
 
+describe('the index after a Worker failed', () => {
+  it('has the other demos, so the next run builds the ones left out', () => {
+    const index = indexOf({ agency: entry(1), crm: entry(2), cv: entry(3) });
+    const left = withoutWorkers(index, ['c', null]);
+    assert.deepEqual(left, indexOf({ agency: entry(1) }));
+    const sources = Object.fromEntries(
+      Object.entries(index.templates).map(([slug, { source }]) => [
+        slug,
+        source,
+      ])
+    );
+    assert.deepEqual(publishPlan(sources, left).build, ['crm', 'cv']);
+  });
+});
+
 describe('a Worker waits', () => {
   const ready = slug => slug !== 'app';
   const up = slug => slug === 'fitness';
@@ -346,7 +362,12 @@ describe('a Worker waits', () => {
   });
 
   it('for the demo an address of its moved to', () => {
-    const moved = { gym: 'fitness', garden: 'shop', gone: null };
+    const moved = {
+      gym: 'fitness',
+      garden: 'shop',
+      gone: null,
+      grid: 'gallery',
+    };
     assert.deepEqual(waitsFor('g', [], { ready, up, moved }), ['shop']);
     assert.deepEqual(waitsFor('a', [], { ready, up, moved }), []);
   });

@@ -1,7 +1,10 @@
 /**
  * Puts what publish-demos.mjs built on Cloudflare: a Worker of plain files
  * for each folder in `dir`, then the one with the index, so the index never
- * names a demo that isn't up.
+ * names a demo that isn't up. A Worker that fails doesn't stop the others:
+ * the index goes up without its demos, which has the next run build them.
+ * When the index's own Worker fails, run the workflow by hand, which builds
+ * every demo, since the index then has none of this run's.
  *
  *   node docs/scripts/deploy-demos.mjs <dir> [--dry-run]
  *
@@ -35,6 +38,7 @@ import {
   handedProblems,
   readIndex,
   topFiles,
+  withoutWorkers,
   workerConfig,
   workerName,
 } from '../../scripts/lib/demo-host.mjs';
@@ -84,6 +88,7 @@ const problems = handedProblems(files, index);
 if (problems.length) refuse(problems);
 
 const work = mkdtempSync(join(tmpdir(), 'deploy-demos-'));
+const failed = [];
 /** Deploys a prefix's Worker, or HOME for null, whose files `fill` puts in. */
 const deploy = (prefix, fill) => {
   const files = join(work, workerName(prefix));
@@ -97,7 +102,9 @@ const deploy = (prefix, fill) => {
   const args = ['exec', 'wrangler', 'deploy', '--config', config];
   if (values['dry-run']) args.push('--dry-run');
   const { status } = spawnSync('pnpm', args, { cwd: REPO, stdio: 'inherit' });
-  if (status !== 0) throw new Error(`${workerName(prefix)} was not deployed`);
+  if (status === 0) return;
+  failed.push(prefix);
+  console.error(`::error::deploy-demos: ${workerName(prefix)} wasn't deployed`);
 };
 try {
   const prefixes = readdirSync(dir).filter(name => name !== DEMO_INDEX_FILE);
@@ -109,10 +116,9 @@ try {
       })
     );
   }
-  deploy(null, files => cpSync(indexFile, join(files, DEMO_INDEX_FILE)));
-} catch (err) {
-  console.error(`::error::deploy-demos: ${err.message}`);
-  process.exitCode = 1;
+  const up = JSON.stringify(withoutWorkers(index, failed), null, 2);
+  deploy(null, files => writeFileSync(join(files, DEMO_INDEX_FILE), `${up}\n`));
+  if (failed.length) process.exitCode = 1;
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

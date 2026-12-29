@@ -314,6 +314,20 @@ export function publishPlan(
   };
 }
 
+/**
+ * `index` without the demos of `failed`, the prefixes whose Worker wasn't
+ * deployed. It holds what is up from this run and the ones before, and the
+ * next run builds the ones left out again.
+ */
+export const withoutWorkers = (index, failed) => ({
+  ...index,
+  templates: Object.fromEntries(
+    Object.entries(index.templates).filter(
+      ([slug]) => !failed.includes(prefixOf(slug))
+    )
+  ),
+});
+
 /** Problems with MOVED for the templates `slugs`, empty when there are none. */
 export function movedProblems(slugs, moved = MOVED) {
   return Object.entries(moved).flatMap(([from, to]) => [
@@ -329,14 +343,18 @@ export function movedProblems(slugs, moved = MOVED) {
 /**
  * What `prefix`'s Worker still waits for, empty when it can be deployed:
  * `slugs` whose demo isn't `ready`, and the demo an address it had moved to,
- * unless that one is `up`. So no redirect goes live ahead of the demo it
- * leads to.
+ * unless that one is `up`, live before this run, or goes up with it. So no
+ * redirect goes live ahead of the demo it leads to: one to a new demo in
+ * another Worker is for the run after the one that publishes it.
  */
 export function waitsFor(prefix, slugs, { ready, up, moved = MOVED }) {
   return [
     ...slugs.filter(slug => prefixOf(slug) === prefix && !ready(slug)),
     ...Object.entries(moved)
-      .filter(([from, to]) => to && prefixOf(from) === prefix && !up(to))
+      .filter(
+        ([from, to]) =>
+          to && prefixOf(from) === prefix && prefixOf(to) !== prefix && !up(to)
+      )
       .map(([, to]) => to),
   ];
 }

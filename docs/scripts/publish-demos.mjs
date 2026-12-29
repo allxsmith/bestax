@@ -211,13 +211,15 @@ async function main() {
   }).trim();
   const demos = new Map();
   const failed = [];
+  const up = slug => Object.hasOwn(live?.templates ?? {}, slug);
   const copy = async slug => {
-    const entry = live?.templates[slug];
-    const files =
-      entry &&
-      (await copyDemo(entry, path =>
-        read(encodeURI(`${host}${slug}/${path}`))
-      ));
+    if (!up(slug)) return false;
+    const entry = live.templates[slug];
+    const files = await copyDemo(entry, path =>
+      read(
+        `${host}${slug}/${path.split('/').map(encodeURIComponent).join('/')}`
+      )
+    );
     if (files) demos.set(slug, { files, entry });
     return Boolean(files);
   };
@@ -257,10 +259,6 @@ async function main() {
   const deployed = [];
   const ready = slug => demos.has(slug);
   const everySlug = [...records.keys()];
-  const up = slug =>
-    Boolean(live?.templates[slug]) ||
-    (plan.prefixes.includes(prefixOf(slug)) &&
-      everySlug.every(s => prefixOf(s) !== prefixOf(slug) || ready(s)));
   for (const prefix of plan.prefixes) {
     const slugs = everySlug.filter(slug => prefixOf(slug) === prefix);
     const missing = waitsFor(prefix, slugs, { ready, up });

@@ -261,17 +261,20 @@ describe('a store read as an object', () => {
 });
 
 describe('the templates in this checkout', () => {
-  /** Whether a template's file is code a page runs, index.html's included. */
+  /**
+   * Whether a template's or a block's file can be code a page runs: anything
+   * but its test/ folder and the build's config beside its package.json.
+   */
   const readable = path =>
     /\.(?:html|[cm]?[jt]sx?)$/.test(path) &&
-    !/\/test\/|\.config\.\w+$/.test(path);
+    !/^templates\/(?:_\w+\/)?[^/]+\/(?:test\/|[^/]+\.config\.\w+$)/.test(path);
   /** What `code` keeps where the script doesn't reach, comments aside. */
   const shares = code =>
     code
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/^\s*\/\/.*$/gm, '')
       .match(
-        /\bnew (?:Shared)?Worker\(|\bcaches\.\w+|\bdocument\.cookie\b|\bcookieStore\b|\bstorage\.getDirectory\b/g
+        /\bnew (?:[\w$]+\.)*(?:Shared)?Worker\(|\bcaches\.\w+|\bdocument\.cookie\b|\bcookieStore\b|\bstorage\.getDirectory\b/g
       ) ?? [];
 
   it('would be caught at it, in a script of the page too', () => {
@@ -282,12 +285,25 @@ describe('the templates in this checkout', () => {
     for (const code of [
       'new Worker(url)',
       'new SharedWorker(url)',
+      'new window.Worker(url)',
+      'new self.SharedWorker(url)',
       'await caches.open("x")',
       'cookieStore.get("x")',
       'navigator.storage.getDirectory()',
     ]) {
       assert.equal(shares(code).length, 1, code);
     }
+  });
+
+  it('are read wherever a page has code', () => {
+    for (const path of ['index.html', 'src/theme.config.ts', 'src/test/a.ts']) {
+      assert.ok(readable(`templates/crm/${path}`), path);
+      assert.ok(readable(`templates/_blocks/waitlist/${path}`), path);
+    }
+    for (const path of ['crm/vite.config.ts', 'crm/test/browser.mjs']) {
+      assert.ok(!readable(`templates/${path}`), path);
+    }
+    assert.ok(!readable('templates/_blocks/waitlist/test/browser.mjs'));
   });
 
   it('keep nothing the script leaves alone', () => {
@@ -298,7 +314,6 @@ describe('the templates in this checkout', () => {
           use => `${path}: ${use}`
         )
       );
-    assert.ok(readable('templates/crm/index.html'));
     assert.deepEqual(
       found,
       [],

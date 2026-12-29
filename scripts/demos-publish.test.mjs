@@ -69,58 +69,120 @@ test('a deploy is of main, by code from main', () => {
   );
 });
 
-test('a folder that holds more than demos is refused before any deploy', () => {
-  const page = { path: 'index.html', content: Buffer.from('<p>CRM</p>') };
+const PAGE = { path: 'index.html', content: Buffer.from('<p>A demo</p>') };
+
+/**
+ * Runs deploy-demos.mjs on a good folder, of the demos agency and crm, that
+ * `spoil` has changed. In place of wrangler is a stand-in that fails for the
+ * Worker named `failing`. Gives back the exit status, what it said of any
+ * problem, and each Worker it was asked to deploy: its name, the files at its
+ * top and the demos its index has, if it holds one.
+ */
+function runDeploy({ spoil = () => {}, failing = '' }) {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'handed-'));
+  const [dir, bin] = ['demos', 'bin'].map(name => path.join(work, name));
+  const log = path.join(work, 'log');
   const index = emptyIndex();
-  index.templates.crm = {
-    source: '0'.repeat(16),
-    build: demoHash([page]),
-    commit: 'a'.repeat(40),
-    bestax: '5.88.0',
-  };
-  /** What the script says of a good folder that `spoil` has changed. */
-  const refusal = spoil => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'handed-'));
-    try {
-      fs.mkdirSync(path.join(dir, 'c/crm'), { recursive: true });
-      fs.writeFileSync(path.join(dir, 'c', DEPLOY_MARK), '');
-      fs.writeFileSync(path.join(dir, 'c/crm', page.path), page.content);
-      fs.writeFileSync(path.join(dir, 'demos.json'), JSON.stringify(index));
-      spoil(dir);
-      const { status, stderr } = spawnSync(
-        process.execPath,
-        ['docs/scripts/deploy-demos.mjs', dir, '--dry-run'],
-        // With no PATH there is no wrangler to run, should one get through.
-        { cwd: repoRoot, encoding: 'utf8', env: { PATH: '' } }
-      );
-      assert.equal(status, 1);
-      return stderr.trim();
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+  try {
+    for (const slug of ['agency', 'crm']) {
+      fs.mkdirSync(path.join(dir, slug[0], slug), { recursive: true });
+      fs.writeFileSync(path.join(dir, slug[0], DEPLOY_MARK), '');
+      fs.writeFileSync(path.join(dir, slug[0], slug, PAGE.path), PAGE.content);
+      index.templates[slug] = {
+        source: '0'.repeat(16),
+        build: demoHash([PAGE]),
+        commit: 'a'.repeat(40),
+        bestax: '5.88.0',
+      };
     }
-  };
-  const said = problem => `::error::deploy-demos: ${problem}`;
-  assert.equal(
-    refusal(() => {}),
-    said('bestax-templates-c was not deployed')
+    fs.writeFileSync(path.join(dir, 'demos.json'), JSON.stringify(index));
+    spoil(dir);
+    fs.mkdirSync(bin);
+    fs.writeFileSync(
+      path.join(bin, 'pnpm'),
+      `#!${process.execPath}
+const fs = require('node:fs');
+const config = process.argv[process.argv.indexOf('--config') + 1];
+const { name, assets } = JSON.parse(fs.readFileSync(config, 'utf8'));
+const held = fs.readdirSync(assets.directory).sort();
+const demos = held.includes('demos.json')
+  ? Object.keys(JSON.parse(fs.readFileSync(assets.directory + '/demos.json', 'utf8')).templates)
+  : null;
+fs.appendFileSync(process.env.LOG, JSON.stringify({ name, held, demos }) + '\\n');
+process.exit(name === process.env.FAILING ? 1 : 0);
+`,
+      { mode: 0o755 }
+    );
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      ['docs/scripts/deploy-demos.mjs', dir],
+      {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        env: { PATH: bin, LOG: log, FAILING: failing },
+      }
+    );
+    const workers = fs.existsSync(log)
+      ? fs.readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse)
+      : [];
+    return { status, stderr: stderr.trim(), workers };
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
+test('each Worker is deployed with its demos, and the index last', () => {
+  const { status, stderr, workers } = runDeploy({});
+  assert.deepEqual([status, stderr], [0, '']);
+  assert.deepEqual(
+    workers.map(({ name, demos }) => [name, demos]),
+    [
+      ['bestax-templates-a', null],
+      ['bestax-templates-c', null],
+      ['bestax-templates', ['agency', 'crm']],
+    ]
   );
+  assert.ok(workers[0].held.includes('agency'));
+  assert.ok(!workers[0].held.includes(DEPLOY_MARK));
+});
+
+test('a Worker that fails leaves its demos out of the index', () => {
+  const { status, stderr, workers } = runDeploy({
+    failing: 'bestax-templates-a',
+  });
+  assert.equal(status, 1);
   assert.equal(
-    refusal(dir => fs.mkdirSync(path.join(dir, 'zz'))),
-    said('"zz" is an empty folder')
+    stderr,
+    "::error::deploy-demos: bestax-templates-a wasn't deployed"
   );
-  assert.equal(
-    refusal(dir => {
-      fs.rmSync(path.join(dir, 'c'), { recursive: true });
-      fs.mkdirSync(path.join(dir, 'c'));
-    }),
-    said('"c" is an empty folder')
-  );
-  assert.equal(
-    refusal(dir => fs.symlinkSync('crm', path.join(dir, 'c/crn'))),
-    said('"c/crn" is not a file')
-  );
-  assert.equal(
-    refusal(dir => fs.appendFileSync(path.join(dir, 'c/crm/index.html'), 'x')),
-    said("crm's files aren't the ones the index has")
-  );
+  assert.equal(workers.length, 3);
+  assert.deepEqual(workers[2].demos, ['crm']);
+});
+
+test('a folder that holds more than demos is refused before any deploy', () => {
+  const page = 'c/crm/index.html';
+  for (const [spoil, problem] of [
+    [dir => fs.mkdirSync(path.join(dir, 'zz')), '"zz" is an empty folder'],
+    [
+      dir => {
+        fs.rmSync(path.join(dir, 'c'), { recursive: true });
+        fs.mkdirSync(path.join(dir, 'c'));
+      },
+      '"c" is an empty folder',
+    ],
+    [
+      dir => fs.symlinkSync('crm', path.join(dir, 'c/crn')),
+      '"c/crn" is not a file',
+    ],
+    [
+      dir => fs.appendFileSync(path.join(dir, page), 'x'),
+      "crm's files aren't the ones the index has",
+    ],
+  ]) {
+    assert.deepEqual(runDeploy({ spoil }), {
+      status: 1,
+      stderr: `::error::deploy-demos: ${problem}`,
+      workers: [],
+    });
+  }
 });
