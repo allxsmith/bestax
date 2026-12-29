@@ -83,6 +83,10 @@ $app-frame-button-hover-color: hsl(
 // backdrop to press.
 $-drawer-gap: 3rem;
 
+// In a rail too narrow for the whole square, the square leaves half of this
+// free on each side, so it stays off the column's divider.
+$-rail-gap: 0.25rem;
+
 // On Bulma's variables host, as `--bulma-navbar-height` is, so the document
 // can read it for `scroll-padding-top`.
 #{iv.$variables-host} {
@@ -288,13 +292,11 @@ html:has(.#{iv.$class-prefix}app-frame) {
 
 @include extras-resize-buttons('app-frame');
 
-// The square's side in the collapsed rail, inside the column's divider.
+// The square's side in the collapsed rail. The divider's width stays out of
+// it: an app may set that to a plain `0`, which `calc()` can't subtract.
 $-rail-item-side: min(
   #{cv.getVar('app-frame-nav-rail-item-size')},
-  calc(
-    #{cv.getVar('app-frame-nav-rail-width')} -
-      #{cv.getVar('app-frame-border-width')}
-  )
+  calc(#{cv.getVar('app-frame-nav-rail-width')} - #{$-rail-gap})
 );
 
 // ---- From the breakpoint up ------------------------------------------------------

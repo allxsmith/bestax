@@ -430,7 +430,7 @@ describe('AppFrame styles', () => {
 
       it('draws each link or button as one square, centered in the rail and never wider than it', () => {
         const side =
-          'min(var(--bulma-app-frame-nav-rail-item-size), var(--bulma-app-frame-nav-rail-width) - var(--bulma-app-frame-border-width))';
+          'min(var(--bulma-app-frame-nav-rail-item-size), var(--bulma-app-frame-nav-rail-width) - 0.25rem)';
         expect(find(PLAIN, `${rail} .app-frame-rail-tooltip`, [media])).toEqual(
           {
             'inline-size': side,
