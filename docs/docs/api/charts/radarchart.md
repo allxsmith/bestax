@@ -435,6 +435,7 @@ point under the keyboard or the pointer takes `--bulma-chart-stroke-color`, whic
 
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Survey Data: [Satisfaction by Area](../../guides/library/charts/gallery/survey-data.md#satisfaction-by-area)
+- In the gallery, Health: [Arrivals Around the Clock](../../guides/library/charts/gallery/health.md#arrivals-around-the-clock)
 - [Recharts: RadarChart](https://recharts.github.io/en-US/api/RadarChart/)
 - [Storybook: RadarChart Stories](https://bestax.io/storybook/?path=/docs/charts-radarchart--docs)
 
