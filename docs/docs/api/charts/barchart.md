@@ -669,6 +669,8 @@ stylesheet of its own.
 - In the gallery, Economics: [GDP Growth with Recessions](../../guides/library/charts/gallery/economics.md#gdp-growth-with-recessions), [Trade Balance](../../guides/library/charts/gallery/economics.md#trade-balance)
 - In the gallery, Blockchain: [Transactions per Block](../../guides/library/charts/gallery/blockchain.md#transactions-per-block)
 - In the gallery, Product Analytics: [Feature Usage](../../guides/library/charts/gallery/product-analytics.md#feature-usage), [Session Length](../../guides/library/charts/gallery/product-analytics.md#session-length)
+- In the gallery, Sports: [Points at Home and Away](../../guides/library/charts/gallery/sports.md#points-at-home-and-away)
+- In the gallery, Education: [How a Final Grade Adds Up](../../guides/library/charts/gallery/education.md#how-a-final-grade-adds-up)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
 
