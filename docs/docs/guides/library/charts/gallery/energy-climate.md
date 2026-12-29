@@ -2,7 +2,7 @@
 title: Energy and Climate
 sidebar_label: Energy and Climate
 sidebar_position: 13
-description: Generation by source, a day's demand and its forecast, solar output against use, output against capacity, heating against the cold, temperature against a long-run average and a wind rose.
+description: A day's demand and its forecast, generation by source, solar output against use, output against capacity, heating against the cold, temperature against a long-run average and a wind rose.
 ---
 
 # Energy and Climate
@@ -23,10 +23,90 @@ charts. They say nothing about any real power system or the real climate.
 
 ## The Grid
 
+### A Day's Demand
+
+A small made-up grid at two in the afternoon: demand so far as a solid line, and the rest of the
+day's forecast as a dashed one, inside a band for how far off it could be. The band widens because
+an hour from now is easier to call than tonight. A line at the plant already running makes the
+question for the control room plain: the forecast stays under it, but the top of the band goes over
+for a while around the evening peak, so it's worth having something ready to start.
+
+```tsx live
+function example() {
+  const now = 28; // half hours since midnight, so 14:00
+  const running = 1450; // MW of plant already on
+  const clock = (half: number) =>
+    `${String(Math.floor(half / 2)).padStart(2, '0')}:${half % 2 ? '30' : '00'}`;
+  // A low overnight, a morning rise and a taller evening peak at 18:30.
+  const demandAt = (half: number) =>
+    820 +
+    300 * Math.exp(-(((half - 17) / 6) ** 2)) +
+    240 * Math.exp(-(((half - 26) / 7) ** 2)) +
+    560 * Math.exp(-(((half - 37) / 6) ** 2));
+
+  const day = Array.from({ length: 48 }, (_, half) => {
+    const demand = Math.round(demandAt(half));
+    const spread = Math.round(28 * Math.sqrt(Math.max(0, half - now)));
+    return {
+      time: clock(half),
+      // The two lines meet at the present.
+      actual: half <= now ? demand : null,
+      forecast: half >= now ? demand : null,
+      low: half >= now ? demand - spread : null,
+      high: half >= now ? demand + spread : null,
+    };
+  });
+
+  return (
+    <LineChart
+      label="Demand today, with the forecast from 14:00"
+      description={`The forecast line is dashed. ${running} MW of plant is running.`}
+      data={day}
+      dataKey="time"
+      series={[
+        { name: 'actual', label: 'Demand so far', color: 'link' },
+        {
+          name: 'forecast',
+          label: 'Forecast (dashed)',
+          color: 'link',
+          strokeDasharray: '6 4',
+        },
+      ]}
+      bands={[
+        {
+          series: 'forecast',
+          lower: 'low',
+          upper: 'high',
+          label: 'Likely range',
+          lowerLabel: 'Range, low',
+          upperLabel: 'Range, high',
+        },
+      ]}
+      referenceLines={[
+        {
+          y: running,
+          label: 'Running plant',
+          labelPosition: 'insideBottomLeft',
+        },
+        { x: clock(now), label: 'Now', labelPosition: 'insideBottomLeft' },
+      ]}
+      unit=" MW"
+      yAxisProps={{ width: 80, domain: [600, 1600], tickCount: 6 }}
+      xAxisProps={{
+        ticks: day.filter((_, i) => i % 6 === 0).map(row => row.time),
+      }}
+      hasDots={false}
+      hasLegend
+      height={340}
+    />
+  );
+}
+```
+
 ### Generation by Source
 
-A week of a small made-up grid, hour by hour, with each source's output stacked on the one below, so
-the top of the stack is everything the grid made. The steady source goes at the bottom, where its
+A week of the same kind of grid, hour by hour, with each source's output stacked on the one below,
+so the top of the stack is everything the grid made. The steady source goes at the bottom, where its
 flat top is easy to read, the ones that follow the weather go in the middle, and gas goes on top to
 fill whatever gap is left, so its band swells on still evenings and thins when the wind picks up. A
 week of hours is a lot to read at once, so a Recharts `Brush`, imported from `recharts` and passed
@@ -102,86 +182,6 @@ function example() {
         fill="var(--bulma-scheme-main)"
       />
     </AreaChart>
-  );
-}
-```
-
-### A Day's Demand
-
-The same kind of grid at two in the afternoon: demand so far as a solid line, and the rest of the
-day's forecast as a dashed one, inside a band for how far off it could be. The band widens because an
-hour from now is easier to call than tonight. A line at the plant already running makes the
-question for the control room plain: the forecast stays under it, but the top of the band goes over
-for a while around the evening peak, so it's worth having something ready to start.
-
-```tsx live
-function example() {
-  const now = 28; // half hours since midnight, so 14:00
-  const running = 1450; // MW of plant already on
-  const clock = (half: number) =>
-    `${String(Math.floor(half / 2)).padStart(2, '0')}:${half % 2 ? '30' : '00'}`;
-  // A low overnight, a morning rise and a taller evening peak at 18:30.
-  const demandAt = (half: number) =>
-    820 +
-    300 * Math.exp(-(((half - 17) / 6) ** 2)) +
-    240 * Math.exp(-(((half - 26) / 7) ** 2)) +
-    560 * Math.exp(-(((half - 37) / 6) ** 2));
-
-  const day = Array.from({ length: 48 }, (_, half) => {
-    const demand = Math.round(demandAt(half));
-    const spread = Math.round(28 * Math.sqrt(Math.max(0, half - now)));
-    return {
-      time: clock(half),
-      // The two lines meet at the present.
-      actual: half <= now ? demand : null,
-      forecast: half >= now ? demand : null,
-      low: half >= now ? demand - spread : null,
-      high: half >= now ? demand + spread : null,
-    };
-  });
-
-  return (
-    <LineChart
-      label="Demand today, with the forecast from 14:00"
-      description={`The forecast line is dashed. ${running} MW of plant is running.`}
-      data={day}
-      dataKey="time"
-      series={[
-        { name: 'actual', label: 'Demand so far', color: 'link' },
-        {
-          name: 'forecast',
-          label: 'Forecast (dashed)',
-          color: 'link',
-          strokeDasharray: '6 4',
-        },
-      ]}
-      bands={[
-        {
-          series: 'forecast',
-          lower: 'low',
-          upper: 'high',
-          label: 'Likely range',
-          lowerLabel: 'Range, low',
-          upperLabel: 'Range, high',
-        },
-      ]}
-      referenceLines={[
-        {
-          y: running,
-          label: 'Running plant',
-          labelPosition: 'insideBottomLeft',
-        },
-        { x: clock(now), label: 'Now', labelPosition: 'insideBottomLeft' },
-      ]}
-      unit=" MW"
-      yAxisProps={{ width: 80, domain: [600, 1600], tickCount: 6 }}
-      xAxisProps={{
-        ticks: day.filter((_, i) => i % 6 === 0).map(row => row.time),
-      }}
-      hasDots={false}
-      hasLegend
-      height={340}
-    />
   );
 }
 ```
