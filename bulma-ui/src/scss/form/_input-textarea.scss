@@ -3,8 +3,8 @@
 // read-only one Bulma's focus ring, and an outline in forced colors, and grows
 // a `has-auto-size` textarea with its content
 
-@use "bulma/sass/utilities/initial-variables" as iv;
-@use "bulma/sass/utilities/css-variables" as cv;
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
 
 // Bulma draws its focus ring on a focused field as a box-shadow, then gives a
 // read-only field `box-shadow: none`, to drop the inset shadow it shouldn't
@@ -17,18 +17,28 @@
 // whichever stylesheet loads first. A disabled field keeps Bulma's no ring,
 // and a static input, which reads as plain text, is left without one;
 // `:where()` leaves them out without ranking the rule any higher.
+// A required non-editable field drops native `readonly` for
+// `aria-readonly="true"` so constraint validation still runs (#3349, #3425);
+// keep Bulma's flat read-only look at rest (no inset shadow).
+.#{iv.$class-prefix}input[aria-readonly='true'] {
+  box-shadow: none;
+}
+
 .#{iv.$class-prefix}input[readonly]:where(
+    :not(.#{iv.$class-prefix}is-static, :disabled)
+  ),
+.#{iv.$class-prefix}input[aria-readonly='true']:where(
     :not(.#{iv.$class-prefix}is-static, :disabled)
   ),
 .#{iv.$class-prefix}textarea[readonly]:where(:not(:disabled)) {
   &:focus,
   &.#{iv.$class-prefix}is-focused {
-    box-shadow: cv.getVar("input-focus-shadow-size")
+    box-shadow: cv.getVar('input-focus-shadow-size')
       hsla(
-        cv.getVar("input-focus-h"),
-        cv.getVar("input-focus-s"),
-        cv.getVar("input-focus-l"),
-        cv.getVar("input-focus-shadow-alpha")
+        cv.getVar('input-focus-h'),
+        cv.getVar('input-focus-s'),
+        cv.getVar('input-focus-l'),
+        cv.getVar('input-focus-shadow-alpha')
       );
   }
 }
@@ -48,10 +58,10 @@
   &[rows] {
     field-sizing: content;
     height: auto;
-    max-height: cv.getVar("textarea-max-height");
+    max-height: cv.getVar('textarea-max-height');
     min-height: min(
-      #{cv.getVar("textarea-min-height")},
-      #{cv.getVar("textarea-max-height")}
+      #{cv.getVar('textarea-min-height')},
+      #{cv.getVar('textarea-max-height')}
     );
     resize: none;
   }
@@ -81,17 +91,18 @@
 // typed in, so each of them draws it too.
 @media (forced-colors: active) {
   .#{iv.$class-prefix}input[readonly],
+  .#{iv.$class-prefix}input[aria-readonly='true'],
   .#{iv.$class-prefix}textarea[readonly] {
     &:focus-visible,
     &.#{iv.$class-prefix}is-focused {
       outline-color: hsl(
-        cv.getVar("focus-h"),
-        cv.getVar("focus-s"),
-        cv.getVar("focus-l")
+        cv.getVar('focus-h'),
+        cv.getVar('focus-s'),
+        cv.getVar('focus-l')
       );
-      outline-offset: cv.getVar("focus-offset");
-      outline-style: cv.getVar("focus-style");
-      outline-width: cv.getVar("focus-width");
+      outline-offset: cv.getVar('focus-offset');
+      outline-style: cv.getVar('focus-style');
+      outline-width: cv.getVar('focus-width');
     }
   }
 

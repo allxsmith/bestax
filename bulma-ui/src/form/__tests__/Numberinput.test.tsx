@@ -532,6 +532,141 @@ describe('Numberinput', () => {
       const input = screen.getByRole('spinbutton');
       expect(input).not.toHaveAttribute('readonly');
     });
+
+    // #3425: a required field with editable={false} stays in constraint
+    // validation by dropping native readonly while blocking direct input.
+    it('stays in constraint validation and stops an empty form when required and editable={false} (#3425)', async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+      render(
+        <form data-testid="form" onSubmit={onSubmit}>
+          <Numberinput label="Guests" name="guests" required editable={false} />
+          <button type="submit">Send</button>
+        </form>
+      );
+      const form = screen.getByTestId('form') as HTMLFormElement;
+      const input = screen.getByRole('spinbutton', {
+        name: 'Guests',
+      }) as HTMLInputElement;
+
+      expect(input).not.toHaveAttribute('readonly');
+      expect(input).toHaveAttribute('aria-readonly', 'true');
+      expect(input).toHaveAttribute('inputmode', 'none');
+      expect(input.checkValidity()).toBe(false);
+      expect(form.checkValidity()).toBe(false);
+
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: 'Increase value' }));
+      expect(input).toHaveValue(1);
+      expect(input.checkValidity()).toBe(true);
+      expect(form.checkValidity()).toBe(true);
+
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('blocks typing, pasting, cutting, dropping, and focused wheel when required and editable={false}, while arrows and buttons still work (#3425)', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const onPaste = vi.fn();
+      const onCut = vi.fn();
+      const onDrop = vi.fn();
+      render(
+        <Numberinput
+          label="Guests"
+          defaultValue={5}
+          required
+          editable={false}
+          onChange={onChange}
+          onPaste={onPaste}
+          onCut={onCut}
+          onDrop={onDrop}
+        />
+      );
+      const input = screen.getByRole('spinbutton', {
+        name: 'Guests',
+      }) as HTMLInputElement;
+
+      // Direct change events are ignored
+      fireEvent.change(input, { target: { value: '99' } });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(input).toHaveValue(5);
+
+      // Typing / deletion keys are prevented; navigation & shortcut keys are not
+      expect(fireEvent.keyDown(input, { key: '9' })).toBe(false);
+      expect(fireEvent.keyDown(input, { key: 'Backspace' })).toBe(false);
+      expect(fireEvent.keyDown(input, { key: 'Delete' })).toBe(false);
+      expect(fireEvent.keyDown(input, { key: 'Tab' })).toBe(true);
+      expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true);
+      expect(fireEvent.keyDown(input, { key: 'c', ctrlKey: true })).toBe(true);
+
+      // Paste, cut, drop, and beforeinput are prevented while still invoking caller handlers
+      expect(fireEvent.paste(input)).toBe(false);
+      expect(onPaste).toHaveBeenCalledTimes(1);
+      expect(fireEvent.cut(input)).toBe(false);
+      expect(onCut).toHaveBeenCalledTimes(1);
+      expect(fireEvent.drop(input)).toBe(false);
+      expect(onDrop).toHaveBeenCalledTimes(1);
+
+      const beforeInputEvent = new InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        data: '7',
+      });
+      input.dispatchEvent(beforeInputEvent);
+      expect(beforeInputEvent.defaultPrevented).toBe(true);
+
+      // Mouse wheel is prevented only while focused
+      input.focus();
+      const focusedWheel = new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        deltaY: -100,
+      });
+      input.dispatchEvent(focusedWheel);
+      expect(focusedWheel.defaultPrevented).toBe(true);
+
+      input.blur();
+      const unfocusedWheel = new WheelEvent('wheel', {
+        bubbles: true,
+        cancelable: true,
+        deltaY: -100,
+      });
+      input.dispatchEvent(unfocusedWheel);
+      expect(unfocusedWheel.defaultPrevented).toBe(false);
+
+      // Arrow keys and buttons still step
+      input.focus();
+      await user.keyboard('{ArrowUp}');
+      expect(input).toHaveValue(6);
+      await user.keyboard('{ArrowDown}');
+      expect(input).toHaveValue(5);
+      await user.click(screen.getByRole('button', { name: 'Increase value' }));
+      expect(input).toHaveValue(6);
+    });
+
+    it('keeps readOnly and disabled fields out of validation even with required and editable={false} (#3425)', () => {
+      const { rerender } = render(
+        <Numberinput label="Guests" required editable={false} readOnly />
+      );
+      const input = screen.getByRole('spinbutton', {
+        name: 'Guests',
+      }) as HTMLInputElement;
+      expect(input).toHaveAttribute('readonly');
+      expect(input).not.toHaveAttribute('aria-readonly');
+      expect(input).not.toHaveAttribute('inputmode');
+      expect(input.checkValidity()).toBe(true);
+
+      rerender(
+        <Numberinput label="Guests" required editable={false} disabled />
+      );
+      expect(input).toHaveAttribute('readonly');
+      expect(input).not.toHaveAttribute('aria-readonly');
+      expect(input).not.toHaveAttribute('inputmode');
+      expect(input.checkValidity()).toBe(true);
+    });
   });
 
   // #2925: `readOnly` stops every way of changing the value, where
