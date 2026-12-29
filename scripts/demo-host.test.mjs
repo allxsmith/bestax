@@ -13,6 +13,7 @@ import {
   DEPLOY_MARK,
   FILE_LIST,
   HOME,
+  HOST_INDEX_URL,
   MOVED,
   PUBLISH_CODE,
   SPLITS,
@@ -24,6 +25,7 @@ import {
   handedProblems,
   hostSource,
   hostedDemo,
+  hostedDemoUrl,
   indexAfter,
   movedProblems,
   pageFiles,
@@ -120,6 +122,7 @@ describe('a Worker of demos', () => {
     assert.equal(prefixOf('comettrail', ['co', 'com', 's']), 'com');
     assert.equal(prefixOf('crm', ['co', 'com']), 'c');
     assert.equal(hostedDemo('crm'), 'https://templates.bestax.io/crm/');
+    assert.equal(HOST_INDEX_URL, 'https://templates.bestax.io/demos.json');
     // The Worker for the host's root has no prefix to be mistaken for.
     assert.ok(SPLITS.every(prefix => /^[a-z0-9][a-z0-9-]+$/.test(prefix)));
   });
@@ -326,6 +329,14 @@ describe('what a run does', () => {
 });
 
 describe('the index', () => {
+  it('gives a demo its address, and a template without one none', () => {
+    const live = indexOf({ crm: entry() });
+    assert.equal(hostedDemoUrl(live, 'crm'), hostedDemo('crm'));
+    assert.equal(hostedDemoUrl(live, 'cv'), null);
+    assert.equal(hostedDemoUrl(live, 'constructor'), null);
+    assert.equal(hostedDemoUrl(null, 'crm'), null);
+  });
+
   it('is read back only as one this host has', () => {
     const live = indexOf({ crm: entry() });
     assert.deepEqual(readIndex(JSON.stringify(live)), live);

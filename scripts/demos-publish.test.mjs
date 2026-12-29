@@ -69,6 +69,23 @@ test('a deploy is of main, by code from main', () => {
   );
 });
 
+test('the site is built again once new demos are up, from their index', () => {
+  const deploy = fs
+    .readFileSync(path.join(repoRoot, '.github/workflows/deploy.yml'), 'utf8')
+    .split(/\r?\n/);
+  const after = yamlGet(deploy, 'on', 'workflow_run', 'workflows').value;
+  assert.ok(after.includes(`'${yamlScalar(yamlGet(lines, 'name'))}'`), after);
+  const steps = yamlItems(
+    yamlGet(deploy, 'jobs', 'build-and-deploy', 'steps').lines
+  ).map(yamlMap);
+  const fetched = steps.find(
+    step => yamlScalar(step.get('name')) === 'Fetch the template demo index'
+  );
+  const run = fetched.get('run').lines.join('\n');
+  assert.match(run, /scripts\/lib\/demo-host\.mjs'\)/);
+  assert.match(run, /m\.HOST_INDEX_URL/);
+});
+
 const PAGE = { path: 'index.html', content: Buffer.from('<p>A demo</p>') };
 
 /**
