@@ -698,6 +698,7 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Economics: [The Yield Curve](../../guides/library/charts/gallery/economics.md#the-yield-curve), [Interest Rate Path](../../guides/library/charts/gallery/economics.md#interest-rate-path), [Unemployment by Group](../../guides/library/charts/gallery/economics.md#unemployment-by-group)
 - In the gallery, Blockchain: [Staking Rewards](../../guides/library/charts/gallery/blockchain.md#staking-rewards)
 - In the gallery, Product Analytics: [Daily, Weekly and Monthly Actives](../../guides/library/charts/gallery/product-analytics.md#daily-weekly-and-monthly-actives), [Stickiness](../../guides/library/charts/gallery/product-analytics.md#stickiness)
+- In the gallery, Energy and Climate: [A Day's Demand](../../guides/library/charts/gallery/energy-climate.md#a-days-demand)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 
