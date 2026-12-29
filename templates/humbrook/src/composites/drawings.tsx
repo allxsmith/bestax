@@ -41,7 +41,7 @@ const FACES: Record<string, TeamFaceKind> = {
 /** Someone's drawn picture. Their name is always beside it. */
 export function faceOf(id: string): ReactNode {
   const kind = FACES[id];
-  return kind && <TeamFace kind={kind} label="" />;
+  return kind && <TeamFace kind={kind} label="" className="face" />;
 }
 
 export function FrameDrawing({ alt }: { alt: string }) {

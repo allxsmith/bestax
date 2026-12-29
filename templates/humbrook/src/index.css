@@ -121,6 +121,8 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
+  /* Wider than the column the panel gives its art. */
+  margin-inline: -16%;
 }
 
 .team-at-work > div {
@@ -137,13 +139,41 @@
   .team-at-work {
     grid-template-columns: repeat(3, 1fr);
     gap: 0.5rem;
-    /* The band gives its art half the width. */
-    margin-inline: -48%;
+    /* The band gives its art half the width, inside a wide margin. */
+    margin-inline: calc(-50% - 1.25rem);
   }
 
   .team-at-work > :nth-child(n + 4) {
     display: none;
   }
+}
+
+/* The panel behind it, in the ink the app's own dark pages use. */
+.hero.is-primary:has(.team-at-work) {
+  background-color: hsl(202deg 35% 7%);
+}
+
+.hero.is-primary:has(.team-at-work) .tag {
+  background-color: hsl(202deg 35% 14%);
+  color: hsl(120deg 8% 86%);
+}
+
+/* The space is the mark's own, so the ring round the link stays clear of it. */
+.conversation-head .breadcrumb li + li::before {
+  margin-inline: 0.625em;
+  color: var(--bulma-text-weak);
+  content: '\203a';
+  font-size: 1.25em;
+  line-height: 1;
+}
+
+.conversation-head .breadcrumb li > a {
+  padding-inline: 0;
+}
+
+/* Everyone's picture is round, wherever it's shown. */
+.face {
+  border-radius: 50%;
 }
 
 /* The button that folds the list sits by the team's name, and under the rail's

@@ -17,11 +17,12 @@ const isReads = (value: unknown): value is Reads =>
   value !== null &&
   Object.values(value).every(at => typeof at === 'number');
 
+/** What a name holds, or nothing when it holds something else. */
 function load(key: string): unknown {
+  const found = localStorage.getItem(key);
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null');
+    return JSON.parse(found ?? 'null');
   } catch {
-    // Storage is blocked, or holds something else: it starts afresh.
     return null;
   }
 }
@@ -34,10 +35,28 @@ function load(key: string): unknown {
 export function openKeep(userId: string) {
   const visitKey = `humbrook:visit:${userId}`;
   const readsKey = `humbrook:reads:${userId}`;
-  const found = load(visitKey);
-  const visit = isVisit(found) ? found : undefined;
-  const read = visit && load(readsKey);
-  let reads = isReads(read) ? read : {};
+  /** The visit once storage has turned it away, which lasts as the page does. */
+  let unkept: SavedVisit | undefined;
+  /** The visit as it's kept now, whichever window kept it. */
+  const loadVisit = () => {
+    if (unkept) return unkept;
+    try {
+      const found = load(visitKey);
+      return isVisit(found) ? found : undefined;
+    } catch {
+      // Storage is blocked, so the visit starts afresh.
+      return undefined;
+    }
+  };
+  const loadReads = (): Reads => {
+    try {
+      const found = loadVisit() && load(readsKey);
+      return isReads(found) ? found : {};
+    } catch {
+      return {};
+    }
+  };
+  let reads = loadReads();
   const saveReads = (next: Reads) => {
     reads = next;
     try {
@@ -45,11 +64,11 @@ export function openKeep(userId: string) {
       if (localStorage.getItem(visitKey))
         localStorage.setItem(readsKey, JSON.stringify(reads));
     } catch {
-      // Storage is blocked or full, so this lasts as long as its window.
+      // Storage is blocked or full, so this lasts as long as the page.
     }
   };
   return {
-    visit,
+    loadVisit,
     reads,
     saveReads,
     saveVisit: (next: SavedVisit) => {
@@ -60,8 +79,10 @@ export function openKeep(userId: string) {
           localStorage.removeItem(visitKey);
           localStorage.removeItem(readsKey);
         }
+        unkept = undefined;
       } catch {
-        // As above.
+        // Storage is blocked or full.
+        unkept = next;
       }
       saveReads(reads);
     },

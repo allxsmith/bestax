@@ -132,7 +132,7 @@ function Day({ user }: { user: User }) {
     createTeam({
       script: scriptFor(user),
       me: ME,
-      saved: keep.visit,
+      saved: keep.loadVisit,
       onSave: keep.saveVisit,
     })
   );
