@@ -16,6 +16,11 @@
  * browser to forget one it doesn't know (`isInFolder` in the kit's
  * address.ts).
  *
+ * What the script can't reach is a worker of the page's own, which starts
+ * without it, and what it leaves alone is cookies, the Cache API and the
+ * origin's private files. No template uses any of them, and
+ * scripts/demo-storage.test.mjs holds every template to that.
+ *
  * It imports nothing.
  */
 
@@ -28,9 +33,14 @@ export function separateStorage(page, prefix) {
   const storage = page.Storage.prototype;
   const { getItem, setItem, removeItem, key: keyAt } = storage;
   const count = Object.getOwnPropertyDescriptor(storage, 'length').get;
+  /** The browser's store behind each stand-in this gives the page (below). */
+  const real = new WeakMap();
   const stripped = name => name.slice(prefix.length);
+  /** The browser's own store behind `area`, which may be a stand-in. */
+  const behind = area => real.get(area) ?? area;
   /** The names this demo keeps in `area`, as the template wrote them. */
-  const own = area => {
+  const own = view => {
+    const area = behind(view);
     const names = [];
     for (let i = 0; i < count.call(area); i++) {
       const name = keyAt.call(area, i);
@@ -39,19 +49,19 @@ export function separateStorage(page, prefix) {
     return names;
   };
   storage.getItem = function (name) {
-    return getItem.call(this, prefix + name);
+    return getItem.call(behind(this), prefix + name);
   };
   storage.setItem = function (name, value) {
-    setItem.call(this, prefix + name, value);
+    setItem.call(behind(this), prefix + name, value);
   };
   storage.removeItem = function (name) {
-    removeItem.call(this, prefix + name);
+    removeItem.call(behind(this), prefix + name);
   };
   storage.key = function (index) {
     return own(this)[index] ?? null;
   };
   storage.clear = function () {
-    for (const name of own(this)) removeItem.call(this, prefix + name);
+    for (const name of own(this)) removeItem.call(behind(this), prefix + name);
   };
   Object.defineProperty(storage, 'length', {
     configurable: true,
@@ -59,6 +69,58 @@ export function separateStorage(page, prefix) {
       return own(this).length;
     },
   });
+  // A page may also read a name as a property, `localStorage.theme`, or list
+  // them, `Object.keys(localStorage)`. The browser answers those itself, past
+  // the functions above, so the page gets a stand-in for each store that
+  // answers both. One that's blocked still throws when the page asks for it.
+  const views = new WeakMap();
+  const viewOf = area => {
+    if (!views.has(area)) {
+      const view = new Proxy(Object.create(storage), {
+        get: (_, name) =>
+          typeof name === 'symbol' || name in storage
+            ? Reflect.get(storage, name, view)
+            : (view.getItem(name) ?? undefined),
+        set: (_, name, value) => {
+          view.setItem(name, value);
+          return true;
+        },
+        has: (_, name) => name in storage || own(area).includes(name),
+        deleteProperty: (_, name) => {
+          view.removeItem(name);
+          return true;
+        },
+        defineProperty: (_, name, { value }) => {
+          view.setItem(name, value);
+          return true;
+        },
+        ownKeys: () => own(area),
+        getOwnPropertyDescriptor: (_, name) =>
+          own(area).includes(name)
+            ? {
+                configurable: true,
+                enumerable: true,
+                writable: true,
+                value: view.getItem(name),
+              }
+            : undefined,
+      });
+      views.set(area, view);
+      real.set(view, area);
+    }
+    return views.get(area);
+  };
+  for (const name of ['localStorage', 'sessionStorage']) {
+    let owner = page;
+    while (!Object.hasOwn(owner, name)) owner = Object.getPrototypeOf(owner);
+    const { get } = Object.getOwnPropertyDescriptor(owner, name);
+    Object.defineProperty(page, name, {
+      configurable: true,
+      enumerable: true,
+      get: () => viewOf(get.call(page)),
+    });
+  }
+
   // Another tab's change reaches every page of the host. A page hears only
   // its own demo's, by the name the template wrote. This listener is the
   // first, so it stops the browser's event before the template's hear it.
@@ -68,15 +130,17 @@ export function separateStorage(page, prefix) {
       if (!event.isTrusted) return;
       event.stopImmediatePropagation();
       if (!event.key?.startsWith(prefix)) return;
-      page.dispatchEvent(
-        new page.StorageEvent('storage', {
-          key: stripped(event.key),
-          oldValue: event.oldValue,
-          newValue: event.newValue,
-          storageArea: event.storageArea,
-          url: event.url,
-        })
-      );
+      const heard = new page.StorageEvent('storage', {
+        key: stripped(event.key),
+        oldValue: event.oldValue,
+        newValue: event.newValue,
+        url: event.url,
+      });
+      // Its constructor takes the browser's own store alone.
+      Object.defineProperty(heard, 'storageArea', {
+        value: event.storageArea && viewOf(event.storageArea),
+      });
+      page.dispatchEvent(heard);
     },
     true
   );
