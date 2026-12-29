@@ -64,8 +64,9 @@ a route change, joins whichever visit is open. Where a browser blocks this,
 
 The team stores only its pause, so a visit ends with its last window unless the app keeps it. Give
 `createTeam` an `onSave`, which hands over the visit as this window's visitor does something and as
-they leave, and hand that back as `saved` the next time. Store it at once, in `localStorage` say,
-since the page may be closing. What it hands over is plain data: what visitors posted, edited and
+they leave, and hand that back as `saved` the next time. Give `saved` as a function that reads it, so
+a page the browser brings back with Back reads it again and doesn't undo what another window kept.
+Store it at once, in `localStorage` say, since the page may be closing. What it hands over is plain data: what visitors posted, edited and
 reacted to, and how far the visit had got. The team's answers are worked out again from the posts, so
 an edit never changes one.
 

@@ -797,6 +797,15 @@ export function MessageFeed(props: MessageFeedProps) {
       />
     );
     previous = message;
+    // A message and its replies have how many there are between them.
+    if (message.id === thread && shown.length > 1) {
+      previous = undefined;
+      parts.push(
+        <div key="count" className="message-feed-count">
+          {shown.length - 1} {shown.length === 2 ? 'reply' : 'replies'}
+        </div>
+      );
+    }
   }
   drawCall();
 

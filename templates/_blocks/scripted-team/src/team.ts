@@ -54,7 +54,7 @@ export interface TeamOptions {
    * The visit to go on with, from `onSave`. Left out, it starts at the
    * script's `start`. If another window is open, its visit stands instead.
    */
-  saved?: SavedVisit;
+  saved?: SavedVisit | (() => SavedVisit | undefined);
   /**
    * Hands over the visit to keep: at once when this window's visitor posts,
    * edits, reacts or starts again, and as they leave the page. Keep it there
@@ -127,8 +127,9 @@ export function createTeam({
   onSave,
 }: TeamOptions): Team {
   const isGuest = script.people.some(({ id, isGuest }) => id === me && isGuest);
-  const posts = new Map(saved?.posts.map(post => [post.id, post]));
-  const marks = new Map(saved?.marks.map(mark => [mark.key, mark]));
+  const first = typeof saved === 'function' ? saved() : saved;
+  const posts = new Map(first?.posts.map(post => [post.id, post]));
+  const marks = new Map(first?.marks.map(mark => [mark.key, mark]));
   /** The other windows. */
   const others = new Map<
     string,
@@ -146,13 +147,14 @@ export function createTeam({
     born: 0,
     rev: 0,
     by: windowId,
-    at: saved?.at ?? 0,
+    at: first?.at ?? 0,
     since: 0,
     // Read now, so the first render has it and nothing says it as a change.
     isPaused: wasPaused(script),
     isHeld: true,
   };
   let isOpen = false;
+  let hasLeft = false;
   /** When this window last said hello. */
   let joined = 0;
   let isVisible = false;
@@ -408,10 +410,29 @@ export function createTeam({
     tell(true);
   };
 
+  /**
+   * A page the browser kept while it was away comes back with what it held
+   * then. Other windows may have gone on, or started again, and closed since,
+   * and this one saved all it had as it left, so what is kept now stands.
+   */
+  const catchUp = () => {
+    if (!hasLeft || typeof saved !== 'function') return;
+    const kept = saved();
+    // Nothing was ever kept, so the visit goes on as it was.
+    if (!kept && !posts.size && !marks.size) return;
+    posts.clear();
+    marks.clear();
+    keepPosts(kept?.posts ?? []);
+    kept?.marks.forEach(keepMark);
+    at = kept?.at ?? 0;
+    visit = { ...visit, at, since: clock.now() };
+  };
+
   /** Shows the visit in this window, and joins the others. */
   const open = () => {
     if (isOpen) return;
     isOpen = true;
+    catchUp();
     isVisible = document.visibilityState === 'visible';
     link = openLink(`${pauseKey(script)}:1`, hear);
     join();
@@ -423,6 +444,7 @@ export function createTeam({
   const leave = () => {
     if (!isOpen) return;
     isOpen = false;
+    hasLeft = true;
     if (stopLooking) look();
     // One out of sight may have missed what the others did since.
     if (isVisible) save();

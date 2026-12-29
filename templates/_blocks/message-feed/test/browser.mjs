@@ -376,6 +376,10 @@ const SCENES = {
     await page.keyboard.press('Enter');
     const replies = page.getByRole('region', { name: 'Replies' }).first();
     await replies.getByText('Keep twenty back for me.').waitFor();
+    expect(
+      'and says how many there are',
+      (await replies.locator('.message-feed-count').innerText()) === '4 replies'
+    );
     const write = page.getByRole('textbox', { name: 'Write to the replies' });
     await write.fill('Twenty it is.');
     await write.press('Enter');

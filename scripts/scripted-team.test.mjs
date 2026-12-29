@@ -1024,6 +1024,63 @@ describe('a visit that is kept', () => {
     assert.equal(messageOf(second, 'old'), undefined);
   });
 
+  describe('in a window that comes back after another has gone on', () => {
+    /** Two windows that keep one visit in one place. */
+    function sharing() {
+      const clock = handClock();
+      let kept;
+      const options = {
+        saved: () => structuredClone(kept),
+        onSave: given => {
+          kept =
+            given.posts.length || given.marks.length
+              ? structuredClone(given)
+              : undefined;
+        },
+      };
+      const one = visit(clock, 'casey', 'one', options);
+      const two = visit(clock, 'casey', 'two', options);
+      return { clock, one, two, kept: () => kept };
+    }
+
+    it('takes up what the other kept, and keeps it', () => {
+      const { clock, one, two, kept } = sharing();
+      two.away();
+      clock.advance(10 * SECOND);
+      one.post('orders', 'Written while you were away');
+      clock.advance(SECOND);
+      one.away();
+      clock.advance(60 * SECOND);
+      two.back();
+      assert.equal(last(two, 'orders'), 'casey: Written while you were away');
+      assert.equal(elapsed(two), 11 * SECOND);
+      two.hide();
+      assert.equal(kept().posts.length, 1);
+    });
+
+    it('starts again when the other did', () => {
+      const { clock, one, two, kept } = sharing();
+      two.post('orders', 'Before the restart');
+      clock.advance(10 * SECOND);
+      two.away();
+      one.restart();
+      one.away();
+      two.back();
+      assert.equal(elapsed(two), 0);
+      two.hide();
+      assert.equal(kept(), undefined);
+    });
+
+    it('goes on as it was when nothing was ever kept', () => {
+      const { clock, one, two } = sharing();
+      one.away();
+      clock.advance(10 * SECOND);
+      two.away();
+      two.back();
+      assert.equal(elapsed(two), 10 * SECOND);
+    });
+  });
+
   it('changes only the words of a message of your own', () => {
     const clock = handClock();
     const casey = visit(clock);
