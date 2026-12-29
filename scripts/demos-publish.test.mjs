@@ -89,13 +89,16 @@ function runDeploy({ spoil = () => {}, failing = '' }) {
       fs.writeFileSync(path.join(dir, slug[0], DEPLOY_MARK), '');
       fs.writeFileSync(path.join(dir, slug[0], slug, PAGE.path), PAGE.content);
       index.templates[slug] = {
-        source: '0'.repeat(16),
+        source: '1'.repeat(16),
         build: demoHash([PAGE]),
         commit: 'a'.repeat(40),
         bestax: '5.88.0',
       };
     }
     fs.writeFileSync(path.join(dir, 'demos.json'), JSON.stringify(index));
+    const { agency } = index.templates;
+    const live = { ...index, templates: { about: agency, agency } };
+    fs.writeFileSync(path.join(dir, 'live.json'), JSON.stringify(live));
     spoil(dir);
     fs.mkdirSync(bin);
     fs.writeFileSync(
@@ -146,7 +149,7 @@ test('each Worker is deployed with its demos, and the index last', () => {
   assert.ok(!workers[0].held.includes(DEPLOY_MARK));
 });
 
-test('a Worker that fails leaves its demos out of the index', () => {
+test('a Worker that fails has the index keep what it served before', () => {
   const { status, stderr, workers } = runDeploy({
     failing: 'bestax-templates-a',
   });
@@ -156,7 +159,7 @@ test('a Worker that fails leaves its demos out of the index', () => {
     "::error::deploy-demos: bestax-templates-a wasn't deployed"
   );
   assert.equal(workers.length, 3);
-  assert.deepEqual(workers[2].demos, ['crm']);
+  assert.deepEqual(workers[2].demos, ['crm', 'about', 'agency']);
 });
 
 test('a folder that holds more than demos is refused before any deploy', () => {
@@ -177,6 +180,10 @@ test('a folder that holds more than demos is refused before any deploy', () => {
     [
       dir => fs.appendFileSync(path.join(dir, page), 'x'),
       "crm's files aren't the ones the index has",
+    ],
+    [
+      dir => fs.writeFileSync(path.join(dir, 'live.json'), '{}'),
+      'live.json is not a demo index',
     ],
   ]) {
     assert.deepEqual(runDeploy({ spoil }), {

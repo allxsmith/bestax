@@ -7,8 +7,8 @@
  *
  *   --out <dir>    a new or empty folder, for what deploy-demos.mjs deploys:
  *                  a folder for each Worker to deploy, holding every demo of
- *                  its own, and demos.json. It stays empty when no demo
- *                  changed.
+ *                  its own, demos.json, and the live index it started from.
+ *                  It stays empty when no demo changed.
  *   --all          build every demo, for the newest release each template's
  *                  ranges admit. Without it, a run builds the ones whose
  *                  template, or whose publishing code, isn't what the live
@@ -41,6 +41,7 @@ import { parseArgs } from 'node:util';
 import {
   DEPLOY_MARK,
   HOST,
+  LIVE_INDEX_FILE,
   PUBLISH_CODE,
   copyDemo,
   demoFiles,
@@ -296,6 +297,7 @@ async function main() {
       join(out, DEMO_INDEX_FILE),
       `${JSON.stringify(index, null, 2)}\n`
     );
+    if (live) writeFileSync(join(out, LIVE_INDEX_FILE), JSON.stringify(live));
   }
   console.log(
     deployed.length

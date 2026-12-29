@@ -79,6 +79,12 @@ export const PUBLISH_CODE = [
   'scripts/lib/template-demos.mjs',
 ];
 
+/** The live index a run started from, beside the new one, if there was one. */
+export const LIVE_INDEX_FILE = 'live.json';
+
+/** A hostSource no demo has. */
+const NO_SOURCE = '0'.repeat(16);
+
 /** The list of a demo's files, among them. */
 export const FILE_LIST = 'demo-files.json';
 
@@ -315,18 +321,23 @@ export function publishPlan(
 }
 
 /**
- * `index` without the demos of `failed`, the prefixes whose Worker wasn't
- * deployed. It holds what is up from this run and the ones before, and the
- * next run builds the ones left out again.
+ * The index to put up once `failed`, some of the prefixes `index` was made
+ * for, turn out not to be deployed. Their demos are the ones `live`, the
+ * index before the run, has, with no source, so the next run deploys those
+ * Workers again, and one whose template is gone isn't forgotten.
  */
-export const withoutWorkers = (index, failed) => ({
-  ...index,
-  templates: Object.fromEntries(
-    Object.entries(index.templates).filter(
-      ([slug]) => !failed.includes(prefixOf(slug))
-    )
-  ),
-});
+export function indexAfter(index, live, failed) {
+  const lost = ([slug]) => failed.includes(prefixOf(slug));
+  return {
+    ...index,
+    templates: Object.fromEntries([
+      ...Object.entries(index.templates).filter(entry => !lost(entry)),
+      ...Object.entries(live.templates)
+        .filter(lost)
+        .map(([slug, entry]) => [slug, { ...entry, source: NO_SOURCE }]),
+    ]),
+  };
+}
 
 /** Problems with MOVED for the templates `slugs`, empty when there are none. */
 export function movedProblems(slugs, moved = MOVED) {
@@ -373,7 +384,7 @@ export function handedProblems(files, index) {
   const demos = new Map();
   const workers = new Map();
   for (const { path, content } of files) {
-    if (path === DEMO_INDEX_FILE) continue;
+    if (path === DEMO_INDEX_FILE || path === LIVE_INDEX_FILE) continue;
     const [prefix, slug, ...rest] = path.split('/');
     if (
       slug === DEPLOY_MARK &&

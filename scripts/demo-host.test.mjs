@@ -24,6 +24,7 @@ import {
   handedProblems,
   hostSource,
   hostedDemo,
+  indexAfter,
   movedProblems,
   pageFiles,
   prefixOf,
@@ -31,7 +32,6 @@ import {
   readIndex,
   topFiles,
   waitsFor,
-  withoutWorkers,
   workerConfig,
   workerName,
 } from './lib/demo-host.mjs';
@@ -337,17 +337,39 @@ describe('the index', () => {
 });
 
 describe('the index after a Worker failed', () => {
-  it('has the other demos, so the next run builds the ones left out', () => {
-    const index = indexOf({ agency: entry(1), crm: entry(2), cv: entry(3) });
-    const left = withoutWorkers(index, ['c', null]);
-    assert.deepEqual(left, indexOf({ agency: entry(1) }));
-    const sources = Object.fromEntries(
-      Object.entries(index.templates).map(([slug, { source }]) => [
-        slug,
-        source,
-      ])
-    );
-    assert.deepEqual(publishPlan(sources, left).build, ['crm', 'cv']);
+  const sourcesOf = ({ templates }, slugs) =>
+    Object.fromEntries(slugs.map(slug => [slug, templates[slug].source]));
+
+  it('has the demos that Worker still serves, to be built again', () => {
+    const live = indexOf({ agency: entry(1), crm: entry(2) });
+    const index = indexOf({ agency: entry(5), crm: entry(6), cv: entry(7) });
+    const after = indexAfter(index, live, ['c', null]);
+    assert.deepEqual(after.templates.agency, entry(5));
+    assert.equal(after.templates.crm.build, entry(2).build);
+    assert.ok(!Object.hasOwn(after.templates, 'cv'));
+    assert.deepEqual(readIndex(JSON.stringify(after)), after);
+    // Built again whatever its source is by then, the old one too.
+    for (const from of [
+      index,
+      { templates: { ...index.templates, ...live.templates } },
+    ]) {
+      const plan = publishPlan(
+        { ...sourcesOf(index, ['agency']), ...sourcesOf(from, ['crm', 'cv']) },
+        after
+      );
+      assert.deepEqual(plan.build, ['crm', 'cv']);
+    }
+  });
+
+  it("still has a removed template's, though no other has its letter", () => {
+    const live = indexOf({ admin: entry(1), quiz: entry(2) });
+    const index = indexOf({ admin: entry(1) });
+    const after = indexAfter(index, live, ['q']);
+    const plan = publishPlan(sourcesOf(index, ['admin']), after, {
+      moved: { quiz: 'admin' },
+    });
+    assert.deepEqual([plan.prefixes, plan.lost], [['q'], []]);
+    assert.deepEqual(indexAfter(index, live, []), index);
   });
 });
 
@@ -386,6 +408,7 @@ describe('what the build hands to the deploy', () => {
     file(`c/${DEPLOY_MARK}`),
     ...demo.map(({ path, content }) => ({ path: `c/crm/${path}`, content })),
     file(`z/${DEPLOY_MARK}`),
+    file('live.json'),
   ];
 
   it('is every demo of each Worker, as the index has it', () => {

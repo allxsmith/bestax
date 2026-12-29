@@ -2,7 +2,8 @@
  * Puts what publish-demos.mjs built on Cloudflare: a Worker of plain files
  * for each folder in `dir`, then the one with the index, so the index never
  * names a demo that isn't up. A Worker that fails doesn't stop the others:
- * the index goes up without its demos, which has the next run build them.
+ * the index says of its demos what the last one did, less their source, so
+ * the next run deploys it again.
  * When the index's own Worker fails, run the workflow by hand, which builds
  * every demo, since the index then has none of this run's.
  *
@@ -35,10 +36,12 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   DEPLOY_MARK,
+  LIVE_INDEX_FILE,
+  emptyIndex,
   handedProblems,
+  indexAfter,
   readIndex,
   topFiles,
-  withoutWorkers,
   workerConfig,
   workerName,
 } from '../../scripts/lib/demo-host.mjs';
@@ -76,10 +79,14 @@ const { values, positionals } = parseArgs({
 });
 if (positionals.length !== 1) refuse(['give the folder to deploy']);
 const dir = resolve(positionals[0]);
-const indexFile = join(dir, DEMO_INDEX_FILE);
-const index = existsSync(indexFile)
-  ? readIndex(readFileSync(indexFile, 'utf8'))
+const indexIn = name => readIndex(readFileSync(join(dir, name), 'utf8'));
+const index = existsSync(join(dir, DEMO_INDEX_FILE))
+  ? indexIn(DEMO_INDEX_FILE)
   : null;
+const live = existsSync(join(dir, LIVE_INDEX_FILE))
+  ? indexIn(LIVE_INDEX_FILE)
+  : emptyIndex();
+if (!live) refuse([`${LIVE_INDEX_FILE} is not a demo index`]);
 const files = pathsIn(dir).map(path => ({
   path,
   content: readFileSync(join(dir, path)),
@@ -107,7 +114,9 @@ const deploy = (prefix, fill) => {
   console.error(`::error::deploy-demos: ${workerName(prefix)} wasn't deployed`);
 };
 try {
-  const prefixes = readdirSync(dir).filter(name => name !== DEMO_INDEX_FILE);
+  const prefixes = readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(({ name }) => name);
   for (const prefix of prefixes.sort()) {
     deploy(prefix, files =>
       cpSync(join(dir, prefix), files, {
@@ -116,7 +125,7 @@ try {
       })
     );
   }
-  const up = JSON.stringify(withoutWorkers(index, failed), null, 2);
+  const up = JSON.stringify(indexAfter(index, live, failed), null, 2);
   deploy(null, files => writeFileSync(join(files, DEMO_INDEX_FILE), `${up}\n`));
   if (failed.length) process.exitCode = 1;
 } finally {
