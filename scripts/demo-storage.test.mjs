@@ -5,9 +5,15 @@
  * one has. The auth kit's `folder` browser test runs the script in Chromium.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { describe, it } from 'vitest';
 import { separateStorage, withDemoStorage } from './lib/demo-storage.mjs';
+import { trackedTemplates } from './lib/templates.mjs';
+
+const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 
 /** What a host keeps, for all its pages. */
 const host = () => ({ kept: new Map(), databases: new Map(), asked: [] });
@@ -65,13 +71,26 @@ function pageOf(shared, { older = false } = {}) {
       Object.assign(this, change);
     }
   }
-  const page = new EventTarget();
+  // A browser has each store behind a getter, which throws where the visitor
+  // blocks storage.
+  const stores = { localStorage: new Storage(), sessionStorage: new Storage() };
+  class Window extends EventTarget {
+    get sessionStorage() {
+      if (shared.blocked) throw new Error('blocked');
+      return stores.sessionStorage;
+    }
+  }
+  const page = new Window();
+  Object.defineProperty(page, 'localStorage', {
+    configurable: true,
+    get: () => stores.localStorage,
+  });
   return Object.assign(page, {
+    stores,
     Storage,
     IDBFactory,
     StorageEvent,
     ...(older ? {} : { BroadcastChannel, LockManager }),
-    localStorage: new Storage(),
     indexedDB: new IDBFactory(),
     locks: new LockManager(),
   });
@@ -178,9 +197,128 @@ describe("another tab's change", () => {
     ]);
   });
 
+  it('names the store the page has', () => {
+    const page = pageOf(host());
+    let fromBrowser;
+    const add = page.addEventListener.bind(page);
+    page.addEventListener = (_, listener) => (fromBrowser = listener);
+    separateStorage(page, 'crm:');
+    let area;
+    add('storage', event => (area = event.storageArea));
+    fromBrowser({
+      isTrusted: true,
+      stopImmediatePropagation: () => {},
+      key: 'crm:theme',
+      storageArea: page.stores.localStorage,
+    });
+    assert.equal(area, page.localStorage);
+  });
+
   it("isn't heard when it's another demo's, or the whole host's", () => {
     assert.deepEqual(hear({ key: 'gym:theme', newValue: 'dark' }), []);
     assert.deepEqual(hear({ key: null, newValue: null }), []);
+  });
+});
+
+describe('a store read as an object', () => {
+  it("has the demo's own names as properties, and no other's", () => {
+    const shared = host();
+    const [crm, gym] = [demo(shared, 'crm'), demo(shared, 'gym')];
+    crm.localStorage.theme = 'dark';
+    gym.localStorage.setItem('draft', 'x');
+    assert.deepEqual([...shared.kept.keys()], ['crm:theme', 'gym:draft']);
+    assert.equal(crm.localStorage.theme, 'dark');
+    assert.equal(crm.localStorage.draft, undefined);
+    assert.deepEqual({ ...crm.localStorage }, { theme: 'dark' });
+    assert.deepEqual(Object.keys(gym.localStorage), ['draft']);
+    assert.ok('theme' in crm.localStorage);
+    assert.ok('getItem' in crm.localStorage);
+    assert.ok(!('draft' in crm.localStorage));
+    assert.ok(!Object.hasOwn(crm.localStorage, 'draft'));
+    delete crm.localStorage.draft;
+    delete crm.localStorage.theme;
+    Object.defineProperty(gym.localStorage, 'theme', { value: 'light' });
+    assert.deepEqual([...shared.kept.keys()], ['gym:draft', 'gym:theme']);
+  });
+
+  it('is still a Storage, and the same one each time', () => {
+    const crm = demo(host(), 'crm');
+    assert.ok(crm.localStorage instanceof crm.Storage);
+    assert.equal(crm.localStorage, crm.localStorage);
+    assert.equal(crm.localStorage[Symbol.toStringTag], undefined);
+    crm.sessionStorage.setItem('step', '2');
+    assert.equal(
+      crm.Storage.prototype.getItem.call(crm.stores.sessionStorage, 'step'),
+      '2'
+    );
+  });
+
+  it('still throws where the visitor blocks storage', () => {
+    const crm = demo({ ...host(), blocked: true }, 'crm');
+    assert.throws(() => crm.sessionStorage, /blocked/);
+    crm.localStorage.setItem('theme', 'dark');
+  });
+});
+
+describe('the templates in this checkout', () => {
+  /**
+   * Whether a template's or a block's file can be code a page runs: anything
+   * but its test/ folder and the build's config beside its package.json.
+   */
+  const readable = path =>
+    /\.(?:html|[cm]?[jt]sx?)$/.test(path) &&
+    !/^templates\/(?:_\w+\/)?[^/]+\/(?:test\/|[^/]+\.config\.\w+$)/.test(path);
+  /** What `code` keeps where the script doesn't reach, comments aside. */
+  const shares = code =>
+    code
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+      .match(
+        /\bnew (?:[\w$]+\.)*(?:Shared)?Worker\(|\bcaches\.\w+|\bdocument\.cookie\b|\bcookieStore\b|\bstorage\.getDirectory\b/g
+      ) ?? [];
+
+  it('would be caught at it, in a script of the page too', () => {
+    assert.deepEqual(
+      shares('<script>\n  // document.cookie\n  document.cookie = "a=1";'),
+      ['document.cookie']
+    );
+    for (const code of [
+      'new Worker(url)',
+      'new SharedWorker(url)',
+      'new window.Worker(url)',
+      'new self.SharedWorker(url)',
+      'await caches.open("x")',
+      'cookieStore.get("x")',
+      'navigator.storage.getDirectory()',
+    ]) {
+      assert.equal(shares(code).length, 1, code);
+    }
+  });
+
+  it('are read wherever a page has code', () => {
+    for (const path of ['index.html', 'src/theme.config.ts', 'src/test/a.ts']) {
+      assert.ok(readable(`templates/crm/${path}`), path);
+      assert.ok(readable(`templates/_blocks/waitlist/${path}`), path);
+    }
+    for (const path of ['crm/vite.config.ts', 'crm/test/browser.mjs']) {
+      assert.ok(!readable(`templates/${path}`), path);
+    }
+    assert.ok(!readable('templates/_blocks/waitlist/test/browser.mjs'));
+  });
+
+  it('keep nothing the script leaves alone', () => {
+    const found = trackedTemplates(REPO)
+      .filter(readable)
+      .flatMap(path =>
+        shares(readFileSync(join(REPO, path), 'utf8')).map(
+          use => `${path}: ${use}`
+        )
+      );
+    assert.deepEqual(
+      found,
+      [],
+      'a demo shares these with every other on its host: keep it in localStorage or IndexedDB, or teach lib/demo-storage.mjs to keep it apart'
+    );
   });
 });
 

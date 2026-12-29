@@ -24,6 +24,7 @@
   "scripts/lib/api-sources.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/bypass-annotations.mjs": { "lines": 100, "branches": 89, "functions": 100 },
   "scripts/lib/compiled-css-vars.mjs": { "lines": 98, "branches": 89, "functions": 100 },
+  "scripts/lib/demo-host.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/demo-storage.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/docs-url.mjs": { "lines": 100, "branches": 100, "functions": 100 },
   "scripts/lib/example-sources.mjs": { "lines": 100, "branches": 100, "functions": 100 },
