@@ -178,6 +178,14 @@
   min-height: 0;
 }
 
+/* A phone's replies and people, over the conversation they were opened from. */
+.conversation-over {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--bulma-scheme-main);
+}
+
 .sidebar .conversation {
   height: 100%;
 }
@@ -288,6 +296,7 @@
 .page-frame-room {
   flex: 1 1 0;
   overflow-y: auto;
+  padding: 3rem;
 }
 
 .you {
@@ -355,6 +364,10 @@
 }
 
 @media screen and (max-width: 768px) {
+  .page-frame-room {
+    padding: 1rem;
+  }
+
   .conversation-head {
     padding-inline: 0.5rem;
   }

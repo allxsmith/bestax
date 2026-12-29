@@ -7,58 +7,63 @@ import type { SavedVisit } from '../blocks/scripted-team';
 /** How far each channel is read, by its id, in milliseconds since the epoch. */
 export type Reads = Record<string, number>;
 
-interface Kept {
-  visit: SavedVisit;
-  reads: Reads;
-}
-
-const isKept = (value: unknown): value is Kept => {
-  const { visit, reads } = (value ?? {}) as Partial<Kept>;
-  return (
-    typeof visit?.at === 'number' &&
-    Array.isArray(visit.posts) &&
-    Array.isArray(visit.marks) &&
-    typeof reads === 'object' &&
-    reads !== null
-  );
+const isVisit = (value: unknown): value is SavedVisit => {
+  const { at, posts, marks } = (value ?? {}) as Partial<SavedVisit>;
+  return typeof at === 'number' && Array.isArray(posts) && Array.isArray(marks);
 };
 
-/** One account's visit, in this browser. */
-export function openKeep(userId: string) {
-  const key = `humbrook:visit:${userId}`;
-  let kept: Kept | undefined;
+const isReads = (value: unknown): value is Reads =>
+  typeof value === 'object' &&
+  value !== null &&
+  Object.values(value).every(at => typeof at === 'number');
+
+function load(key: string): unknown {
   try {
-    const found: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-    if (isKept(found)) kept = found;
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
   } catch {
-    // Storage is blocked, or holds something else: the visit starts afresh.
+    // Storage is blocked, or holds something else: it starts afresh.
+    return null;
   }
-  const { visit } = kept ?? {};
-  let latest: Kept = {
-    visit: visit ?? { at: 0, posts: [], marks: [] },
-    reads: kept?.reads ?? {},
-  };
-  const write = () => {
-    const { posts, marks } = latest.visit;
+}
+
+/**
+ * One account's visit, in this browser. What was written and what was read go
+ * by names of their own, so a window that only reads never writes over what
+ * was posted in another.
+ */
+export function openKeep(userId: string) {
+  const visitKey = `humbrook:visit:${userId}`;
+  const readsKey = `humbrook:reads:${userId}`;
+  const found = load(visitKey);
+  const visit = isVisit(found) ? found : undefined;
+  const read = visit && load(readsKey);
+  let reads = isReads(read) ? read : {};
+  const saveReads = (next: Reads) => {
+    reads = next;
     try {
       // A visitor who only looked round starts the day at its start again.
-      if (posts.length || marks.length)
-        localStorage.setItem(key, JSON.stringify(latest));
-      else localStorage.removeItem(key);
+      if (localStorage.getItem(visitKey))
+        localStorage.setItem(readsKey, JSON.stringify(reads));
     } catch {
-      // Storage is blocked or full, so the visit lasts as long as its window.
+      // Storage is blocked or full, so this lasts as long as its window.
     }
   };
   return {
     visit,
-    reads: latest.reads,
+    reads,
+    saveReads,
     saveVisit: (next: SavedVisit) => {
-      latest = { ...latest, visit: next };
-      write();
-    },
-    saveReads: (reads: Reads) => {
-      latest = { ...latest, reads };
-      write();
+      try {
+        if (next.posts.length || next.marks.length) {
+          localStorage.setItem(visitKey, JSON.stringify(next));
+        } else {
+          localStorage.removeItem(visitKey);
+          localStorage.removeItem(readsKey);
+        }
+      } catch {
+        // As above.
+      }
+      saveReads(reads);
     },
   };
 }

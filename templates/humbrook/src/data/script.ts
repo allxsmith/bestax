@@ -44,7 +44,9 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
   const [first] = name.split(/\s+/);
   const naming = <T extends { text: string }>(message: T): T => ({
     ...message,
-    text: message.text.replaceAll(SEAT, name).replaceAll('Casey', first),
+    text: message.text.replace(/Casey Miller|Casey/g, found =>
+      found === SEAT ? name : first
+    ),
   });
   const channels = [...marrowby.channels, ...DIRECT_CHANNELS];
   return {

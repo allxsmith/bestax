@@ -12,6 +12,7 @@ import { TEAMMATES } from '../data/script';
 import { dayName } from './days';
 import { addressOf, useHumbrook } from './humbrook';
 import { useAbout } from './useConversations';
+import { useWidth } from './useWidth';
 
 /** How many messages a search shows, the newest. */
 const MOST = 8;
@@ -41,14 +42,20 @@ export function CommandMenu({
 }) {
   const navigate = useNavigate();
   const submit = useSubmit();
-  const { pathname } = useLocation();
+  const { pathname, search: params } = useLocation();
+  const width = useWidth();
   const { script, pause, play } = useTeam();
   const { isPaused, messages, people } = useTeamView();
   const { person, picture, setIsPickingDay } = useHumbrook();
   const { scheme } = useColorMode();
   const about = useAbout();
   const timeZone = useMyTimeZone();
-  const isTalking = /^\/app\/[cd]\//.test(pathname);
+  // Where the calendar shows: over a conversation, and anywhere but on a wide
+  // window the replies or the people cover that.
+  const isTalking =
+    /^\/app\/[cd]\//.test(pathname) &&
+    (width === 'wide' ||
+      (pathname.split('/').length === 4 && !params.includes('people=')));
   const nextScheme = scheme === 'dark' ? 'light' : 'dark';
 
   const actions: CommandAction[] = [

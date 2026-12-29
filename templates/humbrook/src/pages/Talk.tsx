@@ -5,6 +5,7 @@ import {
   Icon,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { useScrollPlace } from '../blocks/scroll-memory';
 import { ListColumn } from '../composites/ListColumn';
 import { PhoneTabs } from '../composites/PhoneTabs';
 import { addressOf } from '../composites/humbrook';
@@ -13,13 +14,21 @@ import { FIRST } from '../data/script';
 
 /** The list as a page, on a phone. Anywhere wider it's beside a channel. */
 export function Talk() {
-  if (useWidth() !== 'phone') return <Navigate to={addressOf(FIRST)} replace />;
+  return useWidth() === 'phone' ? (
+    <TalkPage />
+  ) : (
+    <Navigate to={addressOf(FIRST)} replace />
+  );
+}
+
+function TalkPage() {
+  const place = useScrollPlace();
   return (
     <div className="talk">
       <Title as="h1" visibility="sr-only">
         Talk
       </Title>
-      <div className="talk-list">
+      <div className="talk-list" ref={place}>
         <ListColumn hasPlaces={false} />
       </div>
       <FloatButtons className="talk-new">

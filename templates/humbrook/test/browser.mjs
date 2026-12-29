@@ -172,6 +172,98 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /** A window that only reads leaves alone what another wrote. */
+  async 'shares-a-visit'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 844 },
+    });
+    const one = await signedIn(context, app, 1280);
+    await one.goto(`${app}${HAYWAIN}`);
+    const other = await context.newPage();
+    await other.goto(`${app}${HAYWAIN}`);
+    await box(other, 'Haywain launch').fill('The bigger one, please');
+    await other.keyboard.press('Enter');
+    await said(other, 'The bigger one, please').waitFor();
+    expect(
+      'the other window hears it',
+      await comes(
+        async () => (await said(one, 'The bigger one, please').count()) === 1
+      )
+    );
+    await other.close();
+    await one.reload();
+    await said(one, 'Keep it on the box').waitFor();
+    expect(
+      'and it is still kept',
+      (await said(one, 'The bigger one, please').count()) === 1
+    );
+    await context.close();
+  },
+
+  /** On a phone the replies go over the channel, which keeps its place. */
+  async 'keeps-the-place'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390);
+    await page.goto(`${app}${HAYWAIN}?day=2027-01-06`);
+    const opener = said(page, 'The frame twists').getByRole('button', {
+      name: /^\d+ repl/,
+    });
+    await opener.click();
+    const close = page.getByRole('button', { name: 'Close the replies' });
+    await close.waitFor();
+    await said(page, 'Five or less').waitFor();
+    await page.keyboard.press('ControlOrMeta+k');
+    const menu = page.getByPlaceholder('Find a channel');
+    await menu.fill('jump to');
+    expect(
+      'no calendar is offered under them',
+      (await page.getByRole('option', { name: /Jump to a day/ }).count()) === 0
+    );
+    await page.keyboard.press('Escape');
+    await close.click();
+    await close.waitFor({ state: 'detached' });
+    expect(
+      'the button that opened them has the focus',
+      await comes(() => opener.evaluate(one => one === document.activeElement))
+    );
+    const place = await opener.boundingBox();
+    expect('and is still on the screen', place.y > 0 && place.y < 844, place);
+
+    await page.goto(`${app}${HAYWAIN}/wiring`);
+    await close.click();
+    await close.waitFor({ state: 'detached' });
+    expect(
+      'opened at the replies, the channel takes the focus',
+      await comes(async () => (await focused(page)) === 'Haywain launch'),
+      { focus: await focused(page) }
+    );
+
+    await page.goto(`${app}/app/you`);
+    await page.getByRole('link', { name: 'Password and passkeys' }).click();
+    await page.getByRole('heading', { name: 'Security' }).waitFor();
+    expect(
+      'the next page opens at its top',
+      await comes(() =>
+        page.locator('.page-frame-room').evaluate(one => one.scrollTop === 0)
+      )
+    );
+    await page.close();
+  },
+
+  /** A day that isn't one is left alone. */
+  async 'survives-a-bad-day'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}${HAYWAIN}?day=friday`);
+    await page.getByRole('button', { name: 'Jump to a day' }).click();
+    const picker = page.locator('.day-picker');
+    await picker.getByText('January 2027').first().waitFor();
+    expect('the calendar opens', true);
+    await page.goBack();
+    await page.goto(`${app}${HAYWAIN}`);
+    await said(page, 'Keep it on the box').waitFor();
+    expect('and is shut on the next page', (await picker.count()) === 0);
+    await page.close();
+  },
+
   /** The calendar goes to a day, under the live call, and back. */
   async 'jumps-to-a-day'({ browser, app, expect }) {
     for (const width of [390, 1280]) {

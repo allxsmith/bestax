@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import {
   AppFrame,
   Icon,
@@ -40,7 +40,9 @@ function Frame({ keep }: { keep: ReturnType<typeof openKeep> }) {
   const width = useWidth();
   const about = useAbout();
   const [isFinding, setIsFinding] = useState(false);
-  const [isPickingDay, setIsPickingDay] = useState(false);
+  // The visit to a page the calendar is open on, so leaving the page shuts it.
+  const { key: page } = useLocation();
+  const [pickingDayOn, setPickingDayOn] = useState<string>();
   const [reads, setReads] = useState<Reads>(keep.reads);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   // The list folds itself on a tablet, until someone says how they want it.
@@ -88,8 +90,8 @@ function Frame({ keep }: { keep: ReturnType<typeof openKeep> }) {
     drafts,
     setDraft: (place, text) => setDrafts(now => ({ ...now, [place]: text })),
     find: () => setIsFinding(true),
-    isPickingDay,
-    setIsPickingDay,
+    isPickingDay: pickingDayOn === page,
+    setIsPickingDay: isOpen => setPickingDayOn(isOpen ? page : undefined),
     startAgain: () => {
       team.restart();
       setReads({});

@@ -154,15 +154,6 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     if (newest) markRead(id, newest);
   }, [id, newest, markRead]);
 
-  // A day or a message the address names, again each time it's asked for.
-  const day = search.get('day');
-  const message = search.get('message');
-  const goTo = useMemo<FeedPlace | undefined>(
-    () => (message ? { message } : day ? { day } : undefined),
-    // The key changes when the same place is asked for twice.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [day, message, location.key]
-  );
   const days = useMemo(
     () =>
       new Set(
@@ -171,6 +162,17 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           .map(({ at }) => dayOf(at, timeZone))
       ),
     [messages, timeZone]
+  );
+  // A day or a message the address names, again each time it's asked for.
+  const asked = search.get('day');
+  // Anything but a day with messages here is left alone.
+  const day = asked && days.has(asked) ? asked : undefined;
+  const message = search.get('message');
+  const goTo = useMemo<FeedPlace | undefined>(
+    () => (message ? { message } : day ? { day } : undefined),
+    // The key changes when the same place is asked for twice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [day, message, location.key]
   );
   const today = dayOf(team.getTime(), timeZone);
 
@@ -193,15 +195,19 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     openerRef.current = document.activeElement;
     void navigate(to);
   };
-  const close = () => {
-    void navigate(base);
-    // Once the column is gone, and the page is back on a phone.
-    setTimeout(() => {
+  const close = () => void navigate(base);
+  const hasColumn = Boolean(topic) || hasPeople;
+  const hadColumnRef = useRef(hasColumn);
+  useEffect(() => {
+    if (hadColumnRef.current && !hasColumn) {
       const opener = openerRef.current;
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-      else focusIfLost(heading());
-    });
-  };
+      openerRef.current = null;
+      focusIfLost(
+        opener instanceof HTMLElement && opener.isConnected ? opener : heading()
+      );
+    }
+    hadColumnRef.current = hasColumn;
+  }, [hasColumn]);
 
   // "Latest" comes back here to start the feed again, which is at its end.
   const [latest, setLatest] = useState('');
@@ -236,11 +242,12 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     <PeopleColumn channel={channel} onClose={close} />
   ) : null;
 
-  if (column && width === 'phone')
-    return <div className="conversation">{column}</div>;
+  // On a phone the column covers the conversation, which stays where it was
+  // underneath, out of reach.
+  const isCovered = Boolean(column) && width === 'phone';
 
   const talk = (
-    <div className="conversation">
+    <div className="conversation" inert={isCovered}>
       <Flex
         as="header"
         className="conversation-head"
@@ -282,7 +289,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
         <DayPicker
           days={days}
           today={today}
-          picked={day ?? undefined}
+          picked={day}
           isOpen={isPickingDay}
           onOpenChange={setIsPickingDay}
           onPick={next => {
@@ -302,7 +309,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
         )}
       </Flex>
       {hasCall && <LiveCall />}
-      {day && days.has(day) && (
+      {day && (
         <Flex className="conversation-day" alignItems="center" gap="2">
           <Icon name="calendar-day" size="small" />
           <Span flexGrow="1">{longDay(day)}</Span>
@@ -377,6 +384,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     <>
       <Splitter
         className="panes"
+        mb="0"
         sizes={panes}
         onSizesChange={next => {
           // With the column closed there's one pane, and nothing to keep.
@@ -394,6 +402,9 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           </Splitter.Pane>
         )}
       </Splitter>
+      {isCovered && (
+        <div className="conversation conversation-over">{column}</div>
+      )}
       {width === 'tablet' && (
         <Sidebar
           position="right"
