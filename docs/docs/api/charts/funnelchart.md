@@ -354,6 +354,7 @@ it follows `Theme` and dark mode with nothing set. A funnel uses these, and the
 - [Charts guide](../../guides/library/charts/index.md)
 - In the gallery, Engineering and DevOps (Reliability): [Alert Noise](../../guides/library/charts/gallery/devops-reliability.md#alert-noise)
 - In the gallery, Product Analytics: [Signup Funnel](../../guides/library/charts/gallery/product-analytics.md#signup-funnel)
+- In the gallery, Education: [From Enrolling to Finishing](../../guides/library/charts/gallery/education.md#from-enrolling-to-finishing)
 - In the gallery, Marketing: [Two Campaigns' Funnels](../../guides/library/charts/gallery/marketing.md#two-campaigns-funnels)
 - [Recharts: FunnelChart](https://recharts.github.io/en-US/api/FunnelChart/)
 - [Recharts: Funnel](https://recharts.github.io/en-US/api/Funnel/)

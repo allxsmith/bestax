@@ -684,6 +684,7 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Census and Demographics: [Population over Time](../../guides/library/charts/gallery/census-demographics.md#population-over-time)
 - In the gallery, Blockchain: [Supply Schedule](../../guides/library/charts/gallery/blockchain.md#supply-schedule), [Active Addresses](../../guides/library/charts/gallery/blockchain.md#active-addresses)
 - In the gallery, Product Analytics: [Plan Mix over Time](../../guides/library/charts/gallery/product-analytics.md#plan-mix-over-time)
+- In the gallery, Sports: [The Lead, Minute by Minute](../../guides/library/charts/gallery/sports.md#the-lead-minute-by-minute)
 - In the gallery, Energy and Climate: [Generation by Source](../../guides/library/charts/gallery/energy-climate.md#generation-by-source), [Solar Against Use](../../guides/library/charts/gallery/energy-climate.md#solar-against-use)
 - [Recharts: AreaChart](https://recharts.github.io/en-US/api/AreaChart/)
 - [Storybook: AreaChart Stories](https://bestax.io/storybook/?path=/docs/charts-areachart--docs)
