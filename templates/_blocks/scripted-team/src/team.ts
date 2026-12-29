@@ -202,8 +202,8 @@ export function createTeam({
     note:
       | { kind: 'hello'; held: Held }
       | { kind: 'welcome'; to: string; held: Held }
-      | { kind: 'post'; post: VisitorPost }
-      | { kind: 'mark'; mark: VisitorMark }
+      | { kind: 'post'; visitId: string; post: VisitorPost }
+      | { kind: 'mark'; visitId: string; mark: VisitorMark }
       | { kind: 'typing'; channel: string | null }
       | { kind: 'visit'; visit: Visit }
       | { kind: 'ask' }
@@ -365,8 +365,10 @@ export function createTeam({
       others.set(from, { who, isVisible, typing, isSilent: false });
     }
     if (note.kind === 'ask') send({ kind: 'here', to: note.from });
-    if (note.kind === 'post') keepPosts([note.post]);
-    if (note.kind === 'mark') keepMark(note.mark);
+    // One sent before its window heard of a restart goes with the old visit.
+    if (note.kind === 'post' && note.visitId === visit.id)
+      keepPosts([note.post]);
+    if (note.kind === 'mark' && note.visitId === visit.id) keepMark(note.mark);
     if (note.kind === 'visit' && note.visit.id === visit.id)
       visit = laterVisit(visit, note.visit);
     if (note.kind === 'hello' || note.kind === 'welcome') merge(note.held);
@@ -385,7 +387,7 @@ export function createTeam({
     const rev = (marks.get(key)?.rev ?? 0) + 1;
     const mark = { key, who: me, isOn, ...what, at, rev, by: windowId };
     marks.set(key, mark);
-    send({ kind: 'mark', mark });
+    send({ kind: 'mark', visitId: visit.id, mark });
     save();
     tell(true);
   };
@@ -521,7 +523,7 @@ export function createTeam({
         sent: clock.now(),
       };
       keepPosts([post]);
-      send({ kind: 'post', post });
+      send({ kind: 'post', visitId: visit.id, post });
       save();
       tell(true);
       return post.id;

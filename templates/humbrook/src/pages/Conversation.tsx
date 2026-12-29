@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import {
   Link,
   useLocation,
@@ -17,6 +25,7 @@ import {
   Splitter,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { useSession } from '../blocks/auth-kit';
 import { PersonPicture } from '../blocks/channel-list';
 import { focusIfLost } from '../blocks/lost-focus';
 import {
@@ -44,6 +53,7 @@ import { dayOf, longDay } from '../composites/days';
 import { FrameDrawing, LabelsDrawing } from '../composites/drawings';
 import { addressOf, useHumbrook } from '../composites/humbrook';
 import { useAbout } from '../composites/useConversations';
+import { useFeedPlace } from '../composites/useFeedPlace';
 import { useWidth } from '../composites/useWidth';
 import { directId, directWith } from '../data/direct';
 import { savePanes, savedPanes } from '../data/keep';
@@ -112,6 +122,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
   const location = useLocation();
   const [search] = useSearchParams();
   const width = useWidth();
+  const userId = useSession()?.user.id ?? '';
   const team = useTeam();
   const { script, me } = team;
   const view = useTeamView();
@@ -191,8 +202,10 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     else focusIfLost(heading());
   }, [isWriting]);
 
+  // Safari leaves the focus where it was when a button is clicked.
+  const clickedRef = useRef<Element | null>(null);
   const open = (to: string) => {
-    openerRef.current = document.activeElement;
+    openerRef.current = clickedRef.current;
     void navigate(to);
   };
   const close = () => void navigate(base);
@@ -212,7 +225,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
   // "Latest" comes back here to start the feed again, which is at its end.
   const [latest, setLatest] = useState('');
   if (state?.isLatest && latest !== location.key) setLatest(location.key);
-  const [panes, setPanes] = useState(savedPanes);
+  const [panes, setPanes] = useState(() => savedPanes(userId));
 
   const shared: MessageFeedProps = {
     messages,
@@ -242,12 +255,31 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     <PeopleColumn channel={channel} onClose={close} />
   ) : null;
 
+  // The column is drawn into a box of its own, which moves between the places
+  // the widths have for it. What is being written there goes with it.
+  const [columnBox] = useState(() => {
+    const made = document.createElement('div');
+    made.style.display = 'contents';
+    return made;
+  });
+  const holdColumn = useCallback(
+    (place: HTMLElement | null) => place?.append(columnBox),
+    [columnBox]
+  );
+  const feedPlace = useFeedPlace();
+
   // On a phone the column covers the conversation, which stays where it was
   // underneath, out of reach.
   const isCovered = Boolean(column) && width === 'phone';
 
   const talk = (
-    <div className="conversation" inert={isCovered}>
+    <div
+      className="conversation"
+      inert={isCovered}
+      onClickCapture={({ target }) => {
+        clickedRef.current = (target as Element).closest('a, button');
+      }}
+    >
       <Flex
         as="header"
         className="conversation-head"
@@ -325,7 +357,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           </Button>
         </Flex>
       )}
-      <div className="conversation-feed">
+      <div className="conversation-feed" {...feedPlace}>
         <Feed
           key={latest}
           {...shared}
@@ -390,7 +422,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           // With the column closed there's one pane, and nothing to keep.
           if (next.length !== 2) return;
           setPanes(next);
-          savePanes(next);
+          savePanes(userId, next);
         }}
       >
         <Splitter.Pane label="Conversation" minSize="22rem">
@@ -398,12 +430,12 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
         </Splitter.Pane>
         {column && width === 'wide' && (
           <Splitter.Pane label={topic ? 'Replies' : 'People'} minSize="17rem">
-            <div className="conversation">{column}</div>
+            <div className="conversation" ref={holdColumn} />
           </Splitter.Pane>
         )}
       </Splitter>
       {isCovered && (
-        <div className="conversation conversation-over">{column}</div>
+        <div className="conversation conversation-over" ref={holdColumn} />
       )}
       {width === 'tablet' && (
         <Sidebar
@@ -413,9 +445,10 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           onClose={close}
           aria-label={topic ? 'Replies' : 'People in this channel'}
         >
-          <div className="conversation">{column}</div>
+          <div className="conversation" ref={holdColumn} />
         </Sidebar>
       )}
+      {createPortal(column, columnBox)}
     </>
   );
 }

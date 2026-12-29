@@ -59,17 +59,21 @@ export function openKeep(userId: string) {
   let reads = loadReads();
   const saveReads = (next: Reads) => {
     reads = next;
+    // Another window may have read further, or in other channels.
+    const all = loadReads();
+    for (const [channel, at] of Object.entries(reads))
+      all[channel] = Math.max(all[channel] ?? 0, at);
     try {
       // A visitor who only looked round starts the day at its start again.
       if (localStorage.getItem(visitKey))
-        localStorage.setItem(readsKey, JSON.stringify(reads));
+        localStorage.setItem(readsKey, JSON.stringify(all));
     } catch {
       // Storage is blocked or full, so this lasts as long as the page.
     }
   };
   return {
     loadVisit,
-    reads,
+    loadReads,
     saveReads,
     saveVisit: (next: SavedVisit) => {
       try {
@@ -89,12 +93,14 @@ export function openKeep(userId: string) {
   };
 }
 
-const PANES = 'humbrook:panes';
+const panesKey = (userId: string) => `humbrook:panes:${userId}`;
 
 /** The width of the conversation and of the column beside it, in percent. */
-export function savedPanes(): number[] {
+export function savedPanes(userId: string): number[] {
   try {
-    const sizes: unknown = JSON.parse(localStorage.getItem(PANES) ?? 'null');
+    const sizes: unknown = JSON.parse(
+      localStorage.getItem(panesKey(userId)) ?? 'null'
+    );
     if (
       Array.isArray(sizes) &&
       sizes.length === 2 &&
@@ -107,9 +113,9 @@ export function savedPanes(): number[] {
   return [68, 32];
 }
 
-export function savePanes(sizes: number[]) {
+export function savePanes(userId: string, sizes: number[]) {
   try {
-    localStorage.setItem(PANES, JSON.stringify(sizes));
+    localStorage.setItem(panesKey(userId), JSON.stringify(sizes));
   } catch {
     // Storage is blocked, so the sizes last as long as the page.
   }

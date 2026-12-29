@@ -197,6 +197,39 @@ const SCENARIOS = {
       'and it is still kept',
       (await said(one, 'The bigger one, please').count()) === 1
     );
+
+    // Each window reads a channel the other doesn't.
+    const third = await context.newPage();
+    await third.goto(`${app}/app/you`);
+    const paint = third.getByRole('link', { name: /^Paint and labels/ });
+    await paint.waitFor();
+    const reads = () =>
+      one.evaluate(() => {
+        const key = Object.keys(localStorage).find(name =>
+          name.startsWith('humbrook:reads:')
+        );
+        return Object.keys(JSON.parse(localStorage.getItem(key) ?? '{}'));
+      });
+    await one.getByRole('link', { name: /^Paint and labels/ }).click();
+    await comes(async () => (await reads()).includes('paint'));
+    await third.getByRole('link', { name: /^Orders/ }).click();
+    await comes(async () => (await reads()).includes('orders'));
+    const both = await reads();
+    expect(
+      'what each window read is kept',
+      both.includes('paint') && both.includes('orders'),
+      both
+    );
+
+    await third.goto(`${app}/app/you`);
+    await one.goto(`${app}/app/you`);
+    const read = await paint.innerText();
+    await one.getByRole('button', { name: 'Start the day again' }).click();
+    expect(
+      'and a day started again is unread in every window',
+      await comes(async () => (await paint.innerText()) !== read),
+      { read, after: await paint.innerText() }
+    );
     await context.close();
   },
 
@@ -227,6 +260,17 @@ const SCENARIOS = {
     );
     const place = await opener.boundingBox();
     expect('and is still on the screen', place.y > 0 && place.y < 844, place);
+    // Safari doesn't give a clicked button the focus.
+    await opener.evaluate(one => {
+      one.blur();
+      one.click();
+    });
+    await close.click();
+    await close.waitFor({ state: 'detached' });
+    expect(
+      'also when the click left the focus alone',
+      await comes(() => opener.evaluate(one => one === document.activeElement))
+    );
 
     await page.goto(`${app}${HAYWAIN}/wiring`);
     await close.click();
@@ -246,6 +290,60 @@ const SCENARIOS = {
         page.locator('.page-frame-room').evaluate(one => one.scrollTop === 0)
       )
     );
+    await page.close();
+  },
+
+  /** Back to a channel is back to where its feed was. */
+  async 'goes-back-to-the-place'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}${HAYWAIN}`);
+    const feed = page.locator('.conversation-feed .scroll-area-viewport');
+    await said(page, 'Keep it on the box').waitFor();
+    const top = () => feed.first().evaluate(one => Math.round(one.scrollTop));
+    await feed.hover();
+    await page.mouse.wheel(0, -700);
+    await page.waitForTimeout(400);
+    const left = await top();
+    await page.getByRole('link', { name: /^Frames/ }).click();
+    await page.getByRole('heading', { name: 'Frames', level: 1 }).waitFor();
+    await page.goBack();
+    await said(page, 'Keep it on the box').waitFor();
+    await page.waitForTimeout(400);
+    expect('Back finds the feed where it was', (await top()) === left, {
+      left,
+      back: await top(),
+    });
+    await page.getByRole('link', { name: /^Frames/ }).click();
+    await page.getByRole('heading', { name: 'Frames', level: 1 }).waitFor();
+    await page.getByRole('link', { name: /^Haywain launch/ }).click();
+    await said(page, 'Keep it on the box').waitFor();
+    expect(
+      'and the list opens it at its end',
+      await comes(async () => (await top()) > left)
+    );
+    await page.close();
+  },
+
+  /** A change being written in the replies outlasts a change of width. */
+  async 'turns-the-tablet'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}${HAYWAIN}/wiring`);
+    await box(page, 'the replies').fill('One for me');
+    await page.keyboard.press('Enter');
+    const mine = said(page, 'One for me');
+    await mine.hover();
+    await mine.getByRole('button', { name: /edit/i }).click();
+    const change = page.locator('.message-feed-entry textarea');
+    await change.fill('Two for me');
+    for (const width of [820, 390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(400);
+      expect(
+        `the change is still there at ${width}`,
+        (await change.isVisible()) &&
+          (await change.inputValue()) === 'Two for me'
+      );
+    }
     await page.close();
   },
 

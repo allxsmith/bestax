@@ -1024,6 +1024,21 @@ describe('a visit that is kept', () => {
     assert.equal(messageOf(second, 'old'), undefined);
   });
 
+  it('leaves out what was sent before its window heard of the restart', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const rowan = visit(clock, 'rowan');
+    clock.advance(SECOND);
+    casey.stall();
+    rowan.post('orders', 'Sent just too soon');
+    rowan.react('morning-orders', '🎉');
+    casey.restart();
+    casey.resume();
+    const fresh = createTeam({ script: marrowby, me: 'casey' });
+    for (const team of [casey, rowan])
+      assert.deepEqual(team.getView().messages, fresh.getView().messages);
+  });
+
   describe('in a window that comes back after another has gone on', () => {
     /** Two windows that keep one visit in one place. */
     function sharing() {

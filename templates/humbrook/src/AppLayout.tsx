@@ -35,7 +35,13 @@ function FoldButton() {
   );
 }
 
-function Frame({ keep }: { keep: ReturnType<typeof openKeep> }) {
+function Frame({
+  keep,
+  userId,
+}: {
+  keep: ReturnType<typeof openKeep>;
+  userId: string;
+}) {
   const team = useTeam();
   const width = useWidth();
   const about = useAbout();
@@ -43,11 +49,35 @@ function Frame({ keep }: { keep: ReturnType<typeof openKeep> }) {
   // The visit to a page the calendar is open on, so leaving the page shuts it.
   const { key: page } = useLocation();
   const [pickingDayOn, setPickingDayOn] = useState<string>();
-  const [reads, setReads] = useState<Reads>(keep.reads);
+  const [reads, setReads] = useState<Reads>(keep.loadReads);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   // The list folds itself on a tablet, until someone says how they want it.
   const [isFolded, setIsFolded] = useState<boolean>();
   useEffect(() => keep.saveReads(reads), [keep, reads]);
+
+  // Another window can start the day again, or have gone on while the browser
+  // kept this one for Back. What was read goes with the visit it was read in.
+  useEffect(() => {
+    let last = team.getTime();
+    const stop = team.subscribe(() => {
+      const now = team.getTime();
+      if (now < last)
+        setReads(
+          Object.fromEntries(
+            Object.entries(keep.loadReads()).filter(([, at]) => at <= now)
+          )
+        );
+      last = now;
+    });
+    const onReturn = (event: PageTransitionEvent) => {
+      if (event.persisted && keep.loadVisit()) setReads(keep.loadReads());
+    };
+    window.addEventListener('pageshow', onReturn);
+    return () => {
+      stop();
+      window.removeEventListener('pageshow', onReturn);
+    };
+  }, [keep, team]);
 
   // Whoever takes Casey's seat under another name has their initials.
   const picture = useCallback(
@@ -110,7 +140,7 @@ function Frame({ keep }: { keep: ReturnType<typeof openKeep> }) {
         {width !== 'phone' && (
           <ChannelNav
             aria-label="Channels and people"
-            storageKey="humbrook:list"
+            storageKey={`humbrook:list:${userId}`}
           >
             <FoldButton />
             <ListColumn />
@@ -138,7 +168,7 @@ function Day({ user }: { user: User }) {
   );
   return (
     <TeamProvider team={team}>
-      <Frame keep={keep} />
+      <Frame keep={keep} userId={user.id} />
     </TeamProvider>
   );
 }
