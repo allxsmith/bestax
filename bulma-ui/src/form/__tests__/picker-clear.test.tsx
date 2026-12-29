@@ -785,6 +785,75 @@ describe.each([
   });
 });
 
+it.each([2, 3])(
+  'opens DateTimeRangeInput on today’s month first after a later range is cleared (%i months)',
+  async monthsToShow => {
+    const today = new Date();
+    const laterStart = new Date(today.getFullYear(), today.getMonth() + 5, 10);
+    const laterEnd = new Date(today.getFullYear(), today.getMonth() + 5, 12);
+    const monthNames = (dialog: HTMLElement) =>
+      Array.from(dialog.querySelectorAll('[role="grid"]')).map(
+        g =>
+          document.getElementById(g.getAttribute('aria-labelledby')!)
+            ?.textContent
+      );
+
+    const blank = render(
+      <DateTimeRangeInput
+        clearable
+        openOnFocus={false}
+        monthsToShow={monthsToShow}
+      />
+    );
+    act(() => fields()[0].focus());
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    const expected = monthNames(screen.getByRole('dialog'));
+    blank.unmount();
+
+    render(
+      <DateTimeRangeInput
+        clearable
+        openOnFocus={false}
+        monthsToShow={monthsToShow}
+        defaultValue={[laterStart, laterEnd]}
+      />
+    );
+    act(() => fields()[0].focus());
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    await userEvent.keyboard('{Escape}');
+    await press();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(monthNames(screen.getByRole('dialog'))).toEqual(expected);
+  }
+);
+
+it('leaves DateRangeInput on the months it was showing after a later range is cleared', async () => {
+  const today = new Date();
+  const laterStart = new Date(today.getFullYear(), today.getMonth() + 5, 10);
+  const laterEnd = new Date(today.getFullYear(), today.getMonth() + 5, 12);
+  const monthNames = (dialog: HTMLElement) =>
+    Array.from(dialog.querySelectorAll('[role="grid"]')).map(
+      g =>
+        document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent
+    );
+
+  render(
+    <DateRangeInput
+      clearable
+      openOnFocus={false}
+      monthsToShow={2}
+      defaultValue={[laterStart, laterEnd]}
+    />
+  );
+  act(() => fields()[0].focus());
+  await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+  const before = monthNames(screen.getByRole('dialog'));
+  await userEvent.keyboard('{Escape}');
+  await press();
+  await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+  expect(monthNames(screen.getByRole('dialog'))).toEqual(before);
+});
+
 // Six of them drop the input's own `readOnly` for `aria-readonly` here, so the
 // browser holds the emptied field to `required` (#3349).
 it.each(pickers)(
