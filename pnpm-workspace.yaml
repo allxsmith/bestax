@@ -168,12 +168,13 @@ overrides:
   # a wrangler whose miniflare does too; re-resolve and leave it out if the
   # version is unchanged.
   # Force patched ws for GHSA-37g9-w4hg-h9qr (memory exhaustion from unbounded
-  # automatic pong replies), fixed in 8.23.0. miniflare, which reaches this tree
-  # through wrangler, pins ws to one exact 8.x release, so its copy cannot float
-  # to the fix. The 7.x line has its own backport (7.5.14), which its one parent
-  # here already allows, so this is scoped to the 8 line. 8.23.0 is past the
-  # cooldown.
-  'ws@8': '>=8.23.0 <9'
+  # automatic pong replies), GHSA-w7p6-25gg-jppr (a crash on crafted frames),
+  # GHSA-25qv-j4h4-x525 and GHSA-8862-65x6-997w (frames that hold up the
+  # process), all fixed by 8.23.4. miniflare, which reaches this tree through
+  # wrangler, pins ws to one exact 8.x release, so its copy cannot float to the
+  # fix. The 7.x line has its own backport (7.5.16), which its one parent here
+  # already allows, so this is scoped to the 8 line. 8.23.4 is past the cooldown.
+  'ws@8': '>=8.23.4 <9'
   # bestax:review 2027-02-13 — quarterly sweep; still load-bearing while
   # @storybook/react-vite asks for ^0.7.0.
   # Lift Storybook's react-docgen-typescript Vite plugin to 0.9.1, which replaced
