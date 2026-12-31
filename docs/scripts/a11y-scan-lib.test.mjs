@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import exemptions from './a11y-exemptions.mjs';
 import {
+  StallError,
   appliesIn,
+  checkInTab,
   colorsMatch,
   coverFor,
   describeFailures,
@@ -12,7 +14,9 @@ import {
   pageMatches,
   pagesFromSitemap,
   parseArgs,
+  retryStall,
   settleAnimations,
+  trackSteps,
   withTimeout,
 } from './a11y-scan-lib.mjs';
 
@@ -598,33 +602,164 @@ describe('settleAnimations', () => {
   });
 });
 
+/** A promise that never settles, as a stalled tab's never does. */
+const never = () => new Promise(() => {});
+
 describe('withTimeout', () => {
   it('resolves when the promise finishes before the deadline', async () => {
-    let timedOut = false;
-    const result = await withTimeout(
-      Promise.resolve('ok'),
-      1_000,
-      'Timed out.',
-      () => {
-        timedOut = true;
-      }
-    );
-    expect(result).toBe('ok');
-    expect(timedOut).toBe(false);
+    await expect(
+      withTimeout(Promise.resolve('ok'), 1_000, () => 'Timed out.')
+    ).resolves.toBe('ok');
   });
 
-  it('rejects with the message and invokes onTimeout when the deadline passes', async () => {
-    let timedOut = false;
-    let rejectLate;
-    const stalled = new Promise((_resolve, reject) => {
-      rejectLate = reject;
-    });
+  it('rejects as a stall, with a message made when the deadline passes', async () => {
+    let step = 'loading';
+    const stalled = withTimeout(never(), 20, () => `Timed out ${step}.`);
+    step = 'scrolling';
+    await expect(stalled).rejects.toThrow('Timed out scrolling.');
+    await expect(stalled).rejects.toBeInstanceOf(StallError);
+  });
+
+  it("passes on the promise's own failure, which is no stall", async () => {
+    const failed = withTimeout(
+      Promise.reject(new Error('404')),
+      1_000,
+      () => 'Timed out.'
+    );
+    await expect(failed).rejects.toThrow('404');
+    await expect(failed).rejects.not.toBeInstanceOf(StallError);
+  });
+});
+
+describe('trackSteps', () => {
+  it('names the step it is on and the time spent there', () => {
+    let time = 0;
+    const steps = trackSteps(() => time);
+    steps.start('loading the page');
+    time = 3_000;
+    steps.start('scrolling down it');
+    time = 120_000;
+    expect(steps.describe()).toBe('scrolling down it (117s on that step)');
+  });
+});
+
+describe('checkInTab', () => {
+  const tab = () => {
+    const page = { closed: 0, close: async () => void page.closed++ };
+    return page;
+  };
+
+  it('returns what the visit found and closes the tab', async () => {
+    const page = tab();
+    const result = await checkInTab(
+      { newPage: async () => page },
+      async visited => ({ visited }),
+      { timeoutMs: 1_000 }
+    );
+    expect(result.visited).toBe(page);
+    expect(page.closed).toBe(1);
+  });
+
+  it('names the step that stalled and closes the tab', async () => {
+    const page = tab();
     await expect(
-      withTimeout(stalled, 20, 'Timed out after 120s.', () => {
-        timedOut = true;
-        rejectLate(new Error('tab closed'));
+      checkInTab(
+        { newPage: async () => page },
+        (_page, steps) => {
+          steps.start('running axe');
+          return never();
+        },
+        { timeoutMs: 20 }
+      )
+    ).rejects.toThrow(
+      /^Timed out after 0\.02s running axe \(0s on that step\)\.$/
+    );
+    expect(page.closed).toBe(1);
+  });
+
+  it('gives up on a tab that never opens', async () => {
+    await expect(
+      checkInTab({ newPage: never }, async () => {}, { timeoutMs: 20 })
+    ).rejects.toThrow('opening a tab');
+  });
+
+  it('closes a tab that opens too late, without visiting it', async () => {
+    const page = tab();
+    let open;
+    let visited = false;
+    const newPage = () => new Promise(resolve => (open = resolve));
+    await expect(
+      checkInTab({ newPage }, async () => void (visited = true), {
+        timeoutMs: 20,
       })
-    ).rejects.toThrow('Timed out after 120s.');
-    expect(timedOut).toBe(true);
+    ).rejects.toBeInstanceOf(StallError);
+    open(page);
+    await new Promise(resolve => setTimeout(resolve));
+    expect(page.closed).toBe(1);
+    expect(visited).toBe(false);
+  });
+
+  it("doesn't wait forever for a tab to close", async () => {
+    await expect(
+      checkInTab(
+        { newPage: async () => ({ close: never }) },
+        async () => 'ok',
+        {
+          timeoutMs: 1_000,
+          closeTimeoutMs: 20,
+        }
+      )
+    ).resolves.toBe('ok');
+  });
+});
+
+describe('retryStall', () => {
+  const run = async outcomes => {
+    const stalls = [];
+    let tries = 0;
+    const result = await retryStall(
+      async () => {
+        const outcome = outcomes[tries++];
+        if (outcome instanceof Error) throw outcome;
+        return outcome;
+      },
+      error => stalls.push(error.message)
+    ).catch(error => error);
+    return { result, stalls, tries };
+  };
+
+  it('checks a page that answers once, and keeps its violations', async () => {
+    const found = { violations: ['label'] };
+    expect(await run([found])).toEqual({ result: found, stalls: [], tries: 1 });
+  });
+
+  it("reports the first stall and keeps the second try's violations", async () => {
+    const found = { violations: ['label'] };
+    expect(await run([new StallError('first'), found])).toEqual({
+      result: found,
+      stalls: ['first'],
+      tries: 2,
+    });
+  });
+
+  it('fails a page that stalls twice', async () => {
+    const second = new StallError('second');
+    const { result, stalls, tries } = await run([
+      new StallError('first'),
+      second,
+      { violations: [] },
+    ]);
+    expect(result).toBe(second);
+    expect(stalls).toEqual(['first']);
+    expect(tries).toBe(2);
+  });
+
+  it("doesn't try again after any other failure", async () => {
+    const failure = new Error('The server answered 404.');
+    expect(await run([failure, { violations: [] }])).toEqual({
+      result: failure,
+      stalls: [],
+      tries: 1,
+    });
   });
 });

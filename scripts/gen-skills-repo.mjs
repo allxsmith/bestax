@@ -272,9 +272,11 @@ export const NPM_REGISTRY = 'https://registry.npmjs.org';
 /**
  * Waits between asks of the registry, in ms. A run a release starts reaches
  * the registry soon after `pnpm publish`, when a new version can still
- * answer 404, so a 404 is asked again for about a minute before it counts.
+ * answer 404, so a 404 is asked again for about five minutes before it counts.
  */
-export const PUBLISHED_BACKOFF_MS = [5_000, 10_000, 20_000, 30_000];
+export const PUBLISHED_BACKOFF_MS = [
+  5_000, 10_000, 20_000, 30_000, 45_000, 60_000, 60_000, 60_000,
+];
 
 /** The generated regions plugin/README.md must carry. */
 export const README_REGIONS = { skills: 'skills', mcp: 'mcp-server' };

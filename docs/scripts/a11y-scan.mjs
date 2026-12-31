@@ -29,6 +29,7 @@ import { chromium } from 'playwright';
 import exemptions from './a11y-exemptions.mjs';
 import {
   WCAG_TAGS,
+  checkInTab,
   describeFailures,
   formatTarget,
   invalidExemptions,
@@ -36,8 +37,8 @@ import {
   measuredColors,
   pagesFromSitemap,
   parseArgs,
+  retryStall,
   settleAnimations,
-  withTimeout,
 } from './a11y-scan-lib.mjs';
 
 const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -127,9 +128,9 @@ async function serve(port) {
  * Loads one page and returns axe's violations on it, and whether it was still
  * animating when axe checked it.
  */
-async function check(context, base, path) {
-  const page = await context.newPage();
-  const run = async () => {
+function check(context, base, path) {
+  const visit = async (page, steps) => {
+    steps.start('loading the page');
     const response = await page.goto(base + path, {
       waitUntil: 'load',
       timeout: PAGE_TIMEOUT_MS,
@@ -141,11 +142,13 @@ async function check(context, base, path) {
         `The server answered ${response?.status() ?? 'nothing'}.`
       );
     }
+    steps.start('waiting for React to hydrate it');
     // Docusaurus marks the page once React has hydrated it. A page that never
     // says so is checked as it stands.
     await page
       .waitForSelector('html[data-has-hydrated="true"]', { timeout: 15_000 })
       .catch(() => {});
+    steps.start('scrolling down it');
     // A live example mounts only once it scrolls near the viewport (the
     // CodeBlock theme's DeferredShadowPreview), and renders into a shadow
     // root, which axe reads. Scrolling down the page mounts every one that's
@@ -158,6 +161,7 @@ async function check(context, base, path) {
       }
       scrollTo(0, 0);
     });
+    steps.start('waiting for its live examples');
     await page
       .waitForFunction(
         () =>
@@ -180,6 +184,7 @@ async function check(context, base, path) {
       .catch(() => {
         throw new Error('Its live examples did not all render.');
       });
+    steps.start('waiting for two animation frames');
     // Scrolling down the page holds back what it fades in: the homepage hero
     // pauses its animations while scrolled out of view. So axe waits for the
     // fades to end, rather than taking half-faded text for hidden. Two frames
@@ -190,10 +195,12 @@ async function check(context, base, path) {
           requestAnimationFrame(() => requestAnimationFrame(resolve))
         )
     );
+    steps.start('waiting for its animations to end');
     const { timedOut } = await page.evaluate(
       settleAnimations,
       SETTLE_TIMEOUT_MS
     );
+    steps.start('running axe');
     const { violations } = await new AxeBuilder({ page })
       .withTags(WCAG_TAGS)
       .analyze();
@@ -210,18 +217,7 @@ async function check(context, base, path) {
       unsettled: timedOut,
     };
   };
-  try {
-    return await withTimeout(
-      run(),
-      CHECK_TIMEOUT_MS,
-      `Timed out after ${CHECK_TIMEOUT_MS / 1000}s.`,
-      () => {
-        page.close().catch(() => {});
-      }
-    );
-  } finally {
-    await page.close().catch(() => {});
-  }
+  return checkInTab(context, visit, { timeoutMs: CHECK_TIMEOUT_MS });
 }
 
 async function main() {
@@ -268,7 +264,11 @@ async function main() {
       while (next < pages.length) {
         const path = pages[next++];
         try {
-          const result = await check(context, base, path);
+          const result = await retryStall(
+            () => check(context, base, path),
+            // Printed as it happens, so a run that passes still shows it.
+            error => console.log(`Trying ${path} again: ${error.message}`)
+          );
           violations.push(...result.violations);
           if (result.unsettled) unsettled.push(path);
         } catch (error) {

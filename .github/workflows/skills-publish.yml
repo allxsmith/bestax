@@ -218,7 +218,7 @@ jobs:
       github.event_name != 'release' &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read # checkout of a public repository
     outputs:
@@ -330,11 +330,11 @@ jobs:
       # makes a git listing that fails a refusal, where a local run would
       # skip the vetting gate. --require-published refuses a bestax-mcp pin
       # npm does not serve (see the release trigger above), asking again for
-      # about a minute first. Deliberately no setup-node, as in
+      # about five minutes first. Deliberately no setup-node, as in
       # mcp-registry's `publish`: the runner image's Node runs it, and the
       # version is printed for the record.
       - name: Generate the bestax-skills tree
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           node --version
           node scripts/gen-skills-repo.mjs --require-checkout --require-published "$RUNNER_TEMP/bestax-skills-tree"
@@ -365,7 +365,7 @@ jobs:
     # runs only when `generate` ran and succeeded.
     needs: generate
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: skills-publish
     # No grants: no checkout and no API call. download-artifact reads this
     # run's own artifact with the runner's token, as test-deploy.yml's
