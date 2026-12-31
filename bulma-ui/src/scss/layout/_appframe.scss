@@ -380,11 +380,13 @@ $-rail-item-side: min(
     }
 
     // The wrapper is as wide as the square and in the middle of the rail,
-    // so the tooltip sits beside the square. The margins are negative where
-    // the padding around the menu leaves less room than the square takes.
+    // so the tooltip sits beside the square. It's moved there, a negative
+    // way where the padding around the menu leaves less room than the square
+    // takes, rather than given margins, which would count against its width
+    // in a menu sized by what's in it, such as one in a row of flex items.
     .#{iv.$class-prefix}app-frame-rail-tooltip {
       inline-size: $-rail-item-side;
-      margin-inline: calc((100% - #{$-rail-item-side}) / 2);
+      inset-inline-start: calc((100% - #{$-rail-item-side}) / 2);
 
       > .#{iv.$class-prefix}tooltip-content,
       &::after {

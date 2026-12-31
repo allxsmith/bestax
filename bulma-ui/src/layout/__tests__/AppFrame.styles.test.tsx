@@ -436,7 +436,7 @@ describe('AppFrame styles', () => {
         expect(find(PLAIN, `${rail} .app-frame-rail-tooltip`, [media])).toEqual(
           {
             'inline-size': side,
-            'margin-inline': `calc((100% - ${side}) / 2)`,
+            'inset-inline-start': `calc((100% - ${side}) / 2)`,
           }
         );
         expect(
