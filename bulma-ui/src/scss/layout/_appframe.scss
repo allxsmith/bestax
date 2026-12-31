@@ -34,7 +34,9 @@ $app-frame-nav-rail-width: 4rem !default;
 // icon's, the menu's text size or the padding around the menu, and never
 // wider than the rail.
 $app-frame-nav-rail-item-size: 2.5rem !default;
-$app-frame-nav-rail-item-radius: cv.getVar('radius-large') !default;
+// 8px. Bulma's medium radius is `0.5em`, which would change with the menu's text
+// size while the square doesn't.
+$app-frame-nav-rail-item-radius: 0.5rem !default;
 $app-frame-nav-padding: 0.75rem !default;
 $app-frame-nav-background: cv.getVar('scheme-main') !default;
 $app-frame-aside-width: 20rem !default;

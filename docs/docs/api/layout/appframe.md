@@ -312,12 +312,12 @@ the rail's width, 4rem by default.
 Each item and each section's button in the rail is a square in the middle of it, whatever the
 icon's size, the menu's text size or the padding around the menu, and the active item's highlight,
 the hover and the focus ring all take its shape. `--bulma-app-frame-nav-rail-item-size` sets its
-side, 2.5rem by default, and `--bulma-app-frame-nav-rail-item-radius` its corners, Bulma's large
-radius by default. A `--bulma-menu-item-radius` your app sets on `.menu` still wins in the rail, and
-a Sass build that sets `$menu-item-radius` sets `$app-frame-nav-rail-item-radius` too. The corners
-need the bestax styles loaded after Bulma's, as every setup in these docs does. A square wider than
-the rail shrinks to fit it. For icons larger than the square, set the rail and the square both
-larger.
+side, 2.5rem by default, and `--bulma-app-frame-nav-rail-item-radius` its corners, 0.5rem by
+default. A `--bulma-menu-item-radius` your app sets on `.menu` still wins in the rail, and a Sass
+build that sets `$menu-item-radius` sets `$app-frame-nav-rail-item-radius` too. The corners need the
+bestax styles loaded after Bulma's, as every setup in these docs does. The square shrinks in a rail
+narrower than it. In one narrower than the padding inside it, lower the square's size or the padding
+yourself. For icons larger than the square, set the rail and the square both larger.
 
 ### Resizing the Column
 
@@ -789,7 +789,7 @@ The parts are attached to `AppFrame`, and also exported on their own as `AppFram
 | `--bulma-app-frame-nav-width`               | `$app-frame-nav-width`               | `16rem`                                                                                  |
 | `--bulma-app-frame-nav-rail-width`          | `$app-frame-nav-rail-width`          | `4rem`                                                                                   |
 | `--bulma-app-frame-nav-rail-item-size`      | `$app-frame-nav-rail-item-size`      | `2.5rem`                                                                                 |
-| `--bulma-app-frame-nav-rail-item-radius`    | `$app-frame-nav-rail-item-radius`    | `var(--bulma-radius-large)`                                                              |
+| `--bulma-app-frame-nav-rail-item-radius`    | `$app-frame-nav-rail-item-radius`    | `0.5rem`                                                                                 |
 | `--bulma-app-frame-nav-padding`             | `$app-frame-nav-padding`             | `0.75rem`                                                                                |
 | `--bulma-app-frame-nav-background`          | `$app-frame-nav-background`          | `var(--bulma-scheme-main)`                                                               |
 | `--bulma-app-frame-aside-width`             | `$app-frame-aside-width`             | `20rem`                                                                                  |

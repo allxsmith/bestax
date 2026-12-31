@@ -99,7 +99,7 @@ describe('AppFrame styles', () => {
       '--bulma-app-frame-nav-width': '16rem',
       '--bulma-app-frame-nav-rail-width': '4rem',
       '--bulma-app-frame-nav-rail-item-size': '2.5rem',
-      '--bulma-app-frame-nav-rail-item-radius': 'var(--bulma-radius-large)',
+      '--bulma-app-frame-nav-rail-item-radius': '0.5rem',
       '--bulma-app-frame-handle-size': '0.75rem',
       '--bulma-app-frame-handle-size-coarse': '1.5rem',
       '--bulma-app-frame-line-active-color': 'var(--bulma-primary)',

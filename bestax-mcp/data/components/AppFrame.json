@@ -725,7 +725,7 @@
     {
       "css": "--bulma-app-frame-nav-rail-item-radius",
       "sass": "$app-frame-nav-rail-item-radius",
-      "default": "var(--bulma-radius-large)",
+      "default": "0.5rem",
       "scope": "root"
     },
     {

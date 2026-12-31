@@ -297,7 +297,7 @@ export const IconRail: Story = {
       const { width, height } = item.getBoundingClientRect();
       await expect(width).toBeCloseTo(40);
       await expect(height).toBeCloseTo(40);
-      await expect(getComputedStyle(item).borderRadius).toBe('12px');
+      await expect(getComputedStyle(item).borderRadius).toBe('8px');
     }
     await userEvent.click(reports);
     await expect(canvasElement.querySelector('.app-frame-nav')).not.toHaveClass(
