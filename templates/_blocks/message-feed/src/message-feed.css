@@ -1,0 +1,537 @@
+/* What no component or helper draws: the line that runs down the feed beside
+   the pictures, the wave beside a call, the marks on both, the actions over a
+   message, and the list of people over the box. Colors are Bulma's. */
+
+.message-feed {
+  --message-feed-side: 2.75rem;
+  --message-feed-gap: 0.75rem;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.message-feed-thread {
+  flex: 1 1 0;
+}
+
+.message-feed-messages {
+  padding-inline: 0.75rem;
+}
+
+@media screen and (max-width: 768px) {
+  .message-feed-messages {
+    padding-inline: 0;
+  }
+}
+
+/* A row: its picture's column, then what it says. The line behind it is a
+   part of each row, so it reaches as far as the rows do. */
+.message-feed-entry,
+.message-feed-divider {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--message-feed-gap);
+}
+
+/* A day someone jumps to takes the focus, for a screen reader to read on from. */
+.message-feed-divider:focus-visible {
+  outline: var(--bulma-focus-width) solid var(--bulma-link-on-scheme);
+  outline-offset: calc(-1 * var(--bulma-focus-width));
+  border-radius: var(--bulma-radius);
+}
+
+.message-feed-entry.chat-entry {
+  gap: var(--message-feed-gap);
+  margin-bottom: 0;
+  padding-block: 0.1875rem;
+}
+
+.message-feed-entry.is-first {
+  padding-top: 0.625rem;
+}
+
+.message-feed-entry::before,
+.message-feed-divider::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--message-feed-side) / 2 - 1px);
+  width: 2px;
+  background: var(--bulma-border);
+  content: '';
+}
+
+.message-feed.is-thread .message-feed-entry::before,
+.message-feed-call .message-feed-entry::before {
+  display: none;
+}
+
+.message-feed-side {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--message-feed-side);
+}
+
+.message-feed-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* A picture stands clear of the line behind it. */
+.message-feed-picture {
+  display: inline-block;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.message-feed-side > * {
+  box-shadow: 0 0 0 4px var(--bulma-scheme-main);
+}
+
+/* Days, and the line over what is new. */
+.message-feed-divider {
+  align-items: center;
+  padding-block: 0.75rem;
+}
+
+.message-feed-count {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-small);
+}
+
+.message-feed-count::after {
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--bulma-border);
+  content: '';
+}
+
+.message-feed-divider-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline: calc((var(--message-feed-side) - 0.75rem) / 2);
+  border: 2px solid var(--bulma-text-weak);
+  border-radius: 50%;
+  background: var(--bulma-scheme-main);
+}
+
+.message-feed-divider.is-new::after {
+  flex: 1 1 auto;
+  height: 2px;
+  background: var(--bulma-primary-on-scheme);
+  content: '';
+  opacity: 0.5;
+}
+
+.message-feed-divider.is-new .title {
+  color: var(--bulma-primary-on-scheme);
+}
+
+.message-feed-divider.is-new .message-feed-divider-mark {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline: calc((var(--message-feed-side) - 1.5rem) / 2);
+  border: 0;
+  background: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+  font-size: 0.625rem;
+}
+
+/* What a message holds. Its last paragraph leaves no room under it, since the
+   next message has its own above. */
+.message-feed-entry .chat-entry-content > .content {
+  margin-bottom: 0;
+}
+
+/* The lines someone typed stay lines, as the box showed them. */
+.message-feed-entry .chat-entry-content > .content :is(p, li) {
+  white-space: pre-line;
+}
+
+/* The feed's true end, over ChatThread's own room under the last message, so
+   a message brought into view leaves the feed following. */
+.message-feed-end {
+  height: var(--bulma-chat-thread-padding);
+  margin-bottom: calc(-1 * var(--bulma-chat-thread-padding));
+}
+
+.message-feed-reactions .button[aria-pressed='true'] {
+  border-color: var(--bulma-primary-on-scheme);
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.15
+  );
+  color: var(--bulma-primary-on-scheme);
+}
+
+.message-feed-mention {
+  padding-inline: 0.25em;
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.15
+  );
+  color: var(--bulma-primary-on-scheme);
+}
+
+.message-feed-file {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.5rem;
+}
+
+.message-feed-code {
+  max-width: 34rem;
+  margin-top: 0.5rem;
+}
+
+.message-feed-drawing {
+  max-width: 28rem;
+  margin-top: 0.5rem;
+}
+
+.message-feed-share {
+  max-width: 24rem;
+}
+
+.message-feed-drawing > svg,
+.message-feed-share > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--bulma-radius-large);
+}
+
+.message-feed-quote {
+  display: flex;
+  gap: 0.375rem;
+  color: var(--bulma-text-weak);
+}
+
+/* Your own message as you change it, and the one you asked to be shown. */
+.message-feed-edit {
+  max-width: 40rem;
+  padding-block: 0.25rem;
+}
+
+.message-feed-entry.is-shown {
+  border-radius: var(--bulma-radius);
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.12
+  );
+}
+
+@media (hover: none), (max-width: 768px) {
+  .message-feed-edit-keys {
+    display: none;
+  }
+}
+
+/* What you can do with a message. On a touch screen it's a row under the
+   words. With a mouse it sits over the message's corner, clear of the words,
+   and shows while the pointer or the focus is in the message. */
+.message-feed-actions {
+  display: flex;
+  width: fit-content;
+  margin-inline-start: -0.375rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .message-feed-actions {
+    position: absolute;
+    top: -0.625rem;
+    inset-inline-end: 0;
+    z-index: 1;
+    border: 1px solid var(--bulma-border);
+    border-radius: var(--bulma-radius);
+    background: var(--bulma-scheme-main);
+    opacity: 0;
+  }
+
+  .message-feed-entry:hover .message-feed-actions,
+  .message-feed-entry:focus-within .message-feed-actions,
+  .message-feed-actions:has([aria-expanded='true']) {
+    opacity: 1;
+  }
+}
+
+/* The call. Its wave takes the line's place, and moves only while it's live. */
+.message-feed-call {
+  position: relative;
+}
+
+.message-feed-wave {
+  position: absolute;
+  top: 0;
+  inset-inline-start: calc(var(--message-feed-side) / 2 - 0.5rem);
+  width: 1rem;
+  height: 100%;
+  color: var(--bulma-text-weak);
+  opacity: 0.5;
+}
+
+.message-feed-call.is-live > .message-feed-wave {
+  color: var(--bulma-warning);
+  opacity: 1;
+}
+
+.message-feed-call-mark,
+.message-feed-share-mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--bulma-warning);
+  color: var(--bulma-warning-invert);
+}
+
+.message-feed-share-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  background: var(--bulma-background);
+  color: var(--bulma-text);
+}
+
+.message-feed-call-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.message-feed-entry.is-spoken .chat-entry-content {
+  position: relative;
+}
+
+.message-feed-said-at {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.message-feed-said-at > span:first-child {
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-small);
+}
+
+.message-feed-speaking {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--bulma-warning-on-scheme);
+  font-size: var(--bulma-size-small);
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.message-feed-voice {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.message-feed-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-inline-start: 0.25rem;
+  background: var(--bulma-warning);
+  vertical-align: -0.125em;
+}
+
+.message-feed-bars {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.125rem;
+  height: 0.875rem;
+}
+
+.message-feed-bars > span {
+  width: 0.1875rem;
+  height: 45%;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.message-feed-bars > span:nth-child(2) {
+  height: 100%;
+}
+
+.message-feed-bars > span:nth-child(3) {
+  height: 65%;
+}
+
+.message-feed-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.375rem 1.25rem;
+  border-block-end: 1px solid var(--bulma-warning);
+  background: hsla(
+    var(--bulma-warning-h),
+    var(--bulma-warning-s),
+    var(--bulma-warning-l),
+    0.15
+  );
+  font-size: var(--bulma-size-small);
+}
+
+@media screen and (max-width: 768px) {
+  .message-feed-strip-counts {
+    display: none;
+  }
+}
+
+/* Who is typing. The line keeps its height, so the feed doesn't move. */
+.message-feed-typing {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.75rem;
+  padding-inline: 0.75rem;
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-small);
+}
+
+.message-feed-dots {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.message-feed-dots > span {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: var(--bulma-primary-on-scheme);
+  opacity: 0.4;
+}
+
+.message-feed-dots > span:nth-child(2) {
+  opacity: 0.7;
+}
+
+.message-feed-dots > span:nth-child(3) {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .message-feed-dots > span {
+    animation: message-feed-dot 1.4s ease-in-out infinite;
+  }
+
+  .message-feed-dots > span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .message-feed-dots > span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+
+@keyframes message-feed-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+/* The writing box, with the list of people over it. */
+.message-feed-writing {
+  position: relative;
+}
+
+.message-feed-formats {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 0.25rem;
+}
+
+.message-feed-people {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 10;
+  width: 22rem;
+  max-width: 100%;
+}
+
+.message-feed-person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--bulma-radius);
+  cursor: pointer;
+}
+
+.message-feed-person > .message-feed-picture {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.message-feed-person[aria-selected='true'] {
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.15
+  );
+}
+
+@media (forced-colors: active) {
+  .message-feed-person[aria-selected='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.message-feed-emoji {
+  width: 21rem;
+  max-width: calc(100vw - 1rem);
+}
+
+.message-feed-emoji-sets {
+  max-height: 17rem;
+  overflow-y: auto;
+}
+
+.message-feed-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+}
+
+.message-feed-emoji-grid > .button {
+  height: 2.25rem;
+  padding: 0;
+  font-size: 1.3rem;
+  text-decoration: none;
+}

@@ -36,6 +36,10 @@ import {
 } from '../data/homes';
 import { savedHomes, searches, useValue } from '../stores';
 
+/** One of the site's paths as the browser opens it, for a link the router doesn't draw. */
+const browserPath = (path: string) =>
+  `${import.meta.env.BASE_URL}${path.slice(1)}`;
+
 /** The most homes the table sets side by side. */
 const MOST = 3;
 
@@ -278,9 +282,10 @@ export function Saved() {
             </Title>
             <SavedSearches
               searches={[...kept]}
-              hrefFor={({ id }) =>
-                kept.find(search => search.id === id)?.href ?? '/homes'
-              }
+              hrefFor={({ id }) => {
+                const search = kept.find(each => each.id === id);
+                return browserPath(search?.href ?? '/homes');
+              }}
               onAlertsChange={(id, alerts) =>
                 searches.set(
                   kept.map(each =>

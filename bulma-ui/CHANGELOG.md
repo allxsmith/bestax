@@ -1,3 +1,47 @@
+# [5.104.0](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-bulma%405.103.5...%40allxsmith%2Fbestax-bulma%405.104.0) (2026-12-28)
+
+### Bug Fixes
+
+* **bulma-ui:** keep a cleared picker empty when its owner moves focus from an effect ([d13935d](https://github.com/allxsmith/bestax/commit/d13935df8945b4c7f28a2afa3b80003b29107754))
+
+### Features
+
+* **bulma-ui:** add a clear button to the date and time pickers ([11fdecc](https://github.com/allxsmith/bestax/commit/11fdecc88c7e209a79643a3fab1c9a9b301af776)), closes [#2927](https://github.com/allxsmith/bestax/issues/2927)
+
+## [5.103.5](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-bulma%405.103.4...%40allxsmith%2Fbestax-bulma%405.103.5) (2026-12-28)
+
+### Bug Fixes
+
+* **bulma-ui:** size the date and time pickers' icons with the field ([218df31](https://github.com/allxsmith/bestax/commit/218df3134e67eee15c8232ae376d1ca8c47aaf04)), closes [#3329](https://github.com/allxsmith/bestax/issues/3329)
+
+## [5.103.4](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.103.3...@allxsmith/bestax-bulma@5.103.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** skip missing DST hours when stepping time fields ([#3422](https://github.com/allxsmith/bestax/issues/3422)) ([0fdde83](https://github.com/allxsmith/bestax/commit/0fdde831ae4d6c67d0b20c13e6653a1e398404dc))
+
+## [5.103.3](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.103.2...@allxsmith/bestax-bulma@5.103.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep AppFrame skip link visible during mouse activation in WebKit ([#3421](https://github.com/allxsmith/bestax/issues/3421)) ([21f2503](https://github.com/allxsmith/bestax/commit/21f25039ac1899b0136fe9125735eaf3c3395b7e))
+
+## [5.103.2](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.103.1...@allxsmith/bestax-bulma@5.103.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep required non-editable pickers in form validation ([#3351](https://github.com/allxsmith/bestax/issues/3351)) ([b6d5e34](https://github.com/allxsmith/bestax/commit/b6d5e34c5d760492fea77da5ae7c34700b808ab8))
+
+## [5.103.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.103.0...@allxsmith/bestax-bulma@5.103.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** skip missing DST hour when stepping hour wheel ([#3347](https://github.com/allxsmith/bestax/issues/3347)) ([d32c7b5](https://github.com/allxsmith/bestax/commit/d32c7b50be0b68bf398910b800e74457c0e54a71))
+
 # [5.103.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.102.0...@allxsmith/bestax-bulma@5.103.0) (2026-12-28)
 
 

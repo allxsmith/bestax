@@ -575,3 +575,179 @@ export async function emptyOutsideFrames(page, origin) {
     }
   );
 }
+
+/** How long the network stays quiet before a capture, and the most to wait. */
+const QUIET_MS = 500;
+const QUIET_MAX_MS = 15_000;
+
+/** The most to wait for a page to draw, in real time, and between looks. */
+const DRAWN_MAX_MS = 15_000;
+const LOOK_MS = 50;
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/**
+ * The requests a page has open, from `client`, a DevTools session of it:
+ * `{ open, last }`, their addresses by id, and when one last started or
+ * ended. Playwright's own request events, and its `networkidle`, can't stand
+ * in for it: once a page has a route (emptyOutsideFrames), they leave out a
+ * request its service worker holds until the worker answers. The auth kit's
+ * mock API answers from one, and takes as long as a password's hash does.
+ */
+export async function watchRequests(client) {
+  const network = { open: new Map(), last: Date.now() };
+  client.on('Network.requestWillBeSent', ({ requestId, request }) => {
+    network.open.set(requestId, request.url);
+    network.last = Date.now();
+  });
+  for (const ended of ['Network.loadingFinished', 'Network.loadingFailed']) {
+    client.on(ended, ({ requestId }) => {
+      network.open.delete(requestId);
+      network.last = Date.now();
+    });
+  }
+  await client.send('Network.enable');
+  return network;
+}
+
+/**
+ * Waits until no request of `network` (watchRequests) has started or ended
+ * for `quiet` milliseconds, with none open, or fails after `most`.
+ */
+export async function quietNetwork(
+  network,
+  { quiet = QUIET_MS, most = QUIET_MAX_MS } = {}
+) {
+  const deadline = Date.now() + most;
+  while (network.open.size || Date.now() - network.last < quiet) {
+    if (Date.now() > deadline) {
+      throw new CaptureError(
+        network.open.size
+          ? `requests never finished: ${[...network.open.values()].join(', ')}`
+          : 'the page never stopped making requests'
+      );
+    }
+    await pause(LOOK_MS);
+  }
+}
+
+/**
+ * Why `page`, a document, isn't drawn yet, or null once it shows some text,
+ * an image or a control outside a loading state: a progress indicator with
+ * no value, or a part marked `aria-busy`. A page that is only a spinner is
+ * one still loading. It runs in the captured page, written out as its own
+ * source, so it uses nothing from this module.
+ */
+export function drawnProblem(page = globalThis.document) {
+  const LOADING =
+    '[role="progressbar"]:not([aria-valuenow]), progress:not([value]), ' +
+    '[aria-busy="true"]';
+  const SHOWN =
+    'img, svg, canvas, video, iframe, button, input, select, textarea';
+  let isLoading = false;
+  // Text for a screen reader alone sits in a box a pixel wide.
+  const isSeen = element => {
+    const { width, height } = element.getBoundingClientRect();
+    return (
+      width > 1 &&
+      height > 1 &&
+      element.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+      })
+    );
+  };
+  const shows = element => {
+    if (element.matches('script, style, noscript, template')) return false;
+    if (element.matches(LOADING)) {
+      isLoading ||= isSeen(element);
+      return false;
+    }
+    if (element.matches(SHOWN)) return isSeen(element);
+    for (const node of element.childNodes) {
+      if (node.nodeType === 3 && node.data.trim() && isSeen(element)) {
+        return true;
+      }
+      if (node.nodeType === 1 && shows(node)) return true;
+    }
+    return false;
+  };
+  if (shows(page.body)) return null;
+  return isLoading
+    ? 'the page still shows only its loading state'
+    : 'the page shows nothing';
+}
+
+/** Looks at `page` until it has drawn, for `most` ms; the last problem, or null. */
+async function drawnWithin(page, most) {
+  const deadline = Date.now() + most;
+  for (;;) {
+    const problem = await page.evaluate(drawnProblem);
+    if (!problem || Date.now() > deadline) return problem;
+    await pause(LOOK_MS);
+  }
+}
+
+/**
+ * Waits for `page`, loaded with its clock standing still, to be ready for
+ * its picture: the app drawn, and its network quiet (`quiet()`), what it
+ * asks for as it draws included. `settle()` then moves the clock on, for the
+ * timers that set the page up. It comes after the wait, so how long the app
+ * took to load doesn't change the picture. An app that isn't drawn by then,
+ * such as one that draws from a timer, gets the same once more, and is a
+ * CaptureError if that doesn't do it.
+ */
+export async function untilDrawn(page, { quiet, settle, most = DRAWN_MAX_MS }) {
+  let problem;
+  for (let turn = 0; turn < 2; turn += 1) {
+    await quiet();
+    const isLate = await drawnWithin(page, most);
+    await quiet();
+    await settle();
+    await quiet();
+    problem = await page.evaluate(drawnProblem);
+    if (!isLate && !problem) return;
+  }
+  if (problem) throw new CaptureError(`${problem} after ${most / 1000} s`);
+}
+
+/**
+ * How much of a picture is something, from 0 to 1: the share of its pixels,
+ * as a Uint32Array of RGBA, that stand out from its commonest color. It runs
+ * in the browser that encodes the pictures, written out as its own source, so
+ * it uses nothing from this module.
+ */
+export function paintedShare(pixels) {
+  const counts = new Map();
+  for (let i = 0; i < pixels.length;) {
+    const color = pixels[i];
+    const from = i;
+    while (i < pixels.length && pixels[i] === color) i += 1;
+    counts.set(color, (counts.get(color) ?? 0) + i - from);
+  }
+  const [[ground]] = [...counts].sort((a, b) => b[1] - a[1]);
+  const standsOut = color =>
+    [0, 8, 16].some(
+      bits =>
+        Math.abs(((color >>> bits) & 255) - ((ground >>> bits) & 255)) > 16
+    );
+  let painted = 0;
+  for (const [color, count] of counts) {
+    if (standsOut(color)) painted += count;
+  }
+  return painted / pixels.length;
+}
+
+/**
+ * The least of a picture that is painted in one worth publishing. A spinner
+ * alone on a page is 0.0001 of it, and the sparsest page the templates and
+ * parts have, a block's own project with one control on it, is over 0.006.
+ */
+export const PAINTED_MIN = 0.002;
+
+/** What's wrong with a picture painted by `share` (paintedShare), or null. */
+export const blankProblem = share =>
+  share < PAINTED_MIN
+    ? `the picture is all but blank: ${(share * 100).toFixed(3)}% of it is ` +
+      `painted, and a page has at least ${PAINTED_MIN * 100}%`
+    : null;

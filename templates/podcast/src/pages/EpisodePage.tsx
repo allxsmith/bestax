@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
+import {
+  Link as RouterLink,
+  useParams,
+  useSearchParams,
+  useHref,
+} from 'react-router';
 import {
   Avatar,
   Block,
@@ -392,9 +397,10 @@ export function EpisodePage() {
 function Share({ episode }: { episode: Episode }) {
   const { track, position } = usePlayer();
   const at = track?.id === trackOf(episode).id ? Math.floor(position) : 0;
+  const href = useHref(`/episodes/${episode.n}${at ? `?t=${at}` : ''}`);
   return (
     <CopyButton
-      value={`${window.location.origin}/episodes/${episode.n}${at ? `?t=${at}` : ''}`}
+      value={new URL(href, window.location.href).href}
       showLabel={false}
       labels={{ copy: 'Copy a link to this time' }}
       color="ghost"

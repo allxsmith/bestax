@@ -146,7 +146,7 @@ describe('Lightbox styles', () => {
       'grid-template-rows': 'minmax(0, 1fr) auto',
     });
     expect(find(PLAIN, '.lightbox-figure > :not(.lightbox-caption)')).toEqual({
-      'grid-area': '1/1',
+      'grid-area': '1 / 1',
       'place-self': 'center',
     });
   });

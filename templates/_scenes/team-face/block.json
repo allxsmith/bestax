@@ -1,0 +1,16 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Team face",
+  "description": "A person with short hair and goggles pushed up on their forehead.",
+  "scenes": ["scene-kit", "people-kit"],
+  "kinds": {
+    "goggles": "A person with short hair and goggles pushed up on their forehead.",
+    "curls": "A person with short curly hair.",
+    "headphones": "A person with long hair and headphones.",
+    "beanie": "A person in a knitted hat with a bobble.",
+    "bob": "A person with chin-length hair.",
+    "headscarf": "A person in a headscarf.",
+    "buns": "A person with two buns and a headband.",
+    "cap": "A person with a ponytail and a cap."
+  }
+}

@@ -118,7 +118,7 @@ describe('RingProgress styles', () => {
     expect(find(PLAIN, '.ring-progress-ring').transform).toBe('rotate(-90deg)');
     expect(
       find(PLAIN, '.ring-progress-ring, .ring-progress-label')['grid-area']
-    ).toBe('1/1');
+    ).toBe('1 / 1');
   });
 
   it('draws each arc as a dash of its length from its start, in path units', () => {

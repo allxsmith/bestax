@@ -1,0 +1,51 @@
+/*
+ * The mark's own colors, which are its brand's and so none of Bulma's. The
+ * bare mark takes lighter ones on a dark page. They are set where a scheme is
+ * set, on the page or on any part of it, and the mark inherits them, so a
+ * light box on a dark page gives its mark the light box's colors. The tile
+ * looks the same on both.
+ */
+:root {
+  --humbrook-stem: #0f6a65;
+  --humbrook-ripple: #37a297;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --humbrook-stem: #6fcfc3;
+    --humbrook-ripple: #d9f2ec;
+  }
+}
+
+[data-theme='light'],
+.theme-light {
+  --humbrook-stem: #0f6a65;
+  --humbrook-ripple: #37a297;
+}
+
+[data-theme='dark'],
+.theme-dark {
+  --humbrook-stem: #6fcfc3;
+  --humbrook-ripple: #d9f2ec;
+}
+
+.humbrook-mark {
+  flex-shrink: 0;
+}
+
+.humbrook-mark.is-tile {
+  --humbrook-stem: #fbf8f2;
+  --humbrook-ripple: #a5ded4;
+}
+
+.humbrook-mark-stem {
+  stroke: var(--humbrook-stem);
+}
+
+.humbrook-mark-ripple {
+  stroke: var(--humbrook-ripple);
+}
+
+.humbrook-mark-ground {
+  fill: #0f6a65;
+}

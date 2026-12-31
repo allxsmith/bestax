@@ -244,20 +244,20 @@ describe.each([
     const both = `${c('code-block')}${c('has-line-numbers')}${c('has-diff')} ${c('code-block-line')}`;
     expect(find(numbers).content).toEqual([
       'attr(data-line)',
-      'attr(data-line)/""',
+      'attr(data-line) / ""',
     ]);
-    expect(find(`${diff}::before`).content).toEqual(['" "', '" "/""']);
+    expect(find(`${diff}::before`).content).toEqual(['" "', '" " / ""']);
     expect(find(`${diff}${c('is-added')}::before`).content).toEqual([
       '"+"',
-      '"+"/""',
+      '"+" / ""',
     ]);
     expect(find(`${diff}${c('is-removed')}::before`).content).toEqual([
       '"-"',
-      '"-"/""',
+      '"-" / ""',
     ]);
     expect(find(`${both}${c('is-added')}::before`).content).toEqual([
       'attr(data-line) " +"',
-      'attr(data-line) " +"/""',
+      'attr(data-line) " +" / ""',
     ]);
     const gutter = blocks.find(
       b =>

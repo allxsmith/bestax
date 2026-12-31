@@ -23,6 +23,12 @@ change anything, and keep what you need.
 <!-- bestax:generated layout -->
 <!-- /bestax:generated layout -->
 
+To put the app in a folder of a site, `example.com/portal/`, build it with
+`npm run build -- --base=/portal/`, or set `base` in `vite.config.ts`. The code
+takes the folder from `import.meta.env.BASE_URL`, so write a path without it for
+the router (`Link`, `redirect`, `navigate`), and with it, through `useHref`,
+wherever the browser opens an address by itself.
+
 ## Working with bestax
 
 Reach for a bestax component before a raw Bulma class: each one renders

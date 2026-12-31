@@ -491,6 +491,23 @@ Icons should render correctly. If you see placeholder text instead of icons:
 
 - Solution: Add viewport meta tag to your HTML
 
+**Right-to-left styles missing in a Vite production build**
+
+- Cause: At Vite's default CSS target, Lightning CSS rewrites `:dir(rtl)` into a `:is(:lang(...))` selector list that ignores `dir="rtl"` when `lang` is not a right-to-left language (for example `<html lang="en" dir="rtl">`).
+- Workarounds:
+  - Set `lang` to the page's actual right-to-left language (for example `lang="ar"` or `lang="he"`).
+  - Or raise `build.cssTarget` in `vite.config.ts` if you don't need older browsers:
+
+    ```ts
+    export default defineConfig({
+      build: {
+        cssTarget: ['chrome120', 'edge120', 'firefox121', 'safari16.4'],
+      },
+    });
+    ```
+
+  - Or disable CSS minification with `build: { cssMinify: false }`.
+
 ### Getting Help
 
 - Check our [Toolchains guide](/docs/guides/getting-started/react-setups) for toolchain-specific issues

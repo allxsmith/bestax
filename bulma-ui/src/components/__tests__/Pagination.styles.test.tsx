@@ -245,8 +245,8 @@ function linksOf(container: HTMLElement, prefix: string) {
 }
 
 describe('the current page on a forced-colors page', () => {
-  // Bulma's CSS can land on either side of the extras: `bestax-no-dark-mode`
-  // emits them first, and an app can link `extras.css` before its own Bulma.
+  // Bulma's CSS can land on either side of the extras: an app can link
+  // `extras.css` before its own Bulma.
   describe.each(ORDERS)('with %s', (_order, prefix, css) => {
     it('is drawn in Highlight, and the other pages are left to the browser', () => {
       const { container } = render(

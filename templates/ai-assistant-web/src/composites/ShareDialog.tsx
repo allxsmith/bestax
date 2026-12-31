@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useHref } from 'react-router';
 import {
   Box,
   Button,
@@ -40,7 +40,7 @@ export function ShareDialog({
   // Behind by later messages only, or by a reply written again as well.
   const behind = !!share && share.ids.every((id, index) => id === ids[index]);
   // The address this preview serves the copy at, so a copied link opens.
-  const link = `${window.location.origin}/s/${chatId}`;
+  const link = new URL(useHref(`/s/${chatId}`), window.location.href).href;
 
   const write = (changes: Partial<ShareOptions>) => {
     if (!chatId) return;

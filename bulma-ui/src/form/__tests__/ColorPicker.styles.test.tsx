@@ -113,7 +113,7 @@ describe('ColorPicker styles', () => {
     );
     const alpha = '.color-slider.is-alpha .color-slider-track';
     expect(find(PLAIN, alpha).background).toContain(
-      'rgb(var(--color-picker-rgb, 0 0 0)/0)'
+      'rgb(var(--color-picker-rgb, 0 0 0) / 0)'
     );
     expect(find(PLAIN, alpha).background).toContain('repeating-conic-gradient');
     expect(find(PLAIN, `${alpha}:dir(rtl)`).background).toMatch(
