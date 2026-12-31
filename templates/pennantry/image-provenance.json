@@ -1,0 +1,15 @@
+{
+  "template": "pennantry",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "01c93cb5da2a7f6e99214ef0ebda9a29a9563259a06f736dd36468db24abd927",
+      "origin": "original",
+      "made": "2026-12-31",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a line and two notched flags, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Pennantry's mark: two pennants on a pole.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
