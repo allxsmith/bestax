@@ -1,0 +1,521 @@
+/**
+ * Daylarder in Chromium, against a build of its project
+ * (`browser-test daylarder`): the figures agree with each other, a bar, a day
+ * and a circuit open by press and by keyboard, the ovens change the plan, what
+ * is picked stays in the address, the empty states have a way on, and no page
+ * scrolls sideways.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, window, getComputedStyle */
+
+const WIDTHS = [320, 390, 768, 1440];
+const PAGES = [
+  '/',
+  '/?range=month',
+  '/?day=2026-06-14&circuits=vans',
+  '/circuits/cold-store',
+  '/circuits/cafe?hours=above',
+  '/circuits/none',
+];
+
+async function open(browser, url, path = '/', options = {}) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+    ...options,
+  });
+  const page = await context.newPage();
+  await page.goto(`${url.replace(/\/$/, '')}${path}`);
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  return page;
+}
+
+const number = text => Number(text.replace(/[^\d.−-]/g, '').replace('−', '-'));
+const near = (a, b) => Math.abs(a - b) < 0.001;
+
+/** A figure of the ledger, by its name. */
+const ledger = async (page, name) =>
+  number(
+    await page
+      .locator('.ledger > *', { hasText: name })
+      .locator('dd')
+      .first()
+      .innerText()
+  );
+
+/** The body rows of the table with this name, each cell's text. */
+const rowsOf = (page, name) =>
+  page
+    .getByRole('table', { name })
+    .locator('tbody tr')
+    .evaluateAll(rows =>
+      rows.map(row => [...row.cells].map(cell => cell.textContent.trim()))
+    );
+
+const heading = (page, name) =>
+  page.getByRole('heading', { name, exact: true });
+/** Whether it holds within a few seconds: the page follows its address a moment later. */
+async function until(check) {
+  for (let tries = 0; tries < 50; tries += 1) {
+    if (await check()) return true;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return false;
+}
+/** Whether it takes the keyboard's focus. */
+const focused = locator =>
+  until(() => locator.evaluate(node => node === document.activeElement));
+/** Whether it comes on show, given a moment. */
+const shows = locator =>
+  locator.waitFor({ timeout: 5000 }).then(
+    () => true,
+    () => false
+  );
+const day = page => page.getByRole('combobox', { name: 'Day', exact: true });
+
+/**
+ * Presses a place in a chart, once it's drawn and stays where it is: the fonts
+ * can still move the page under it as it opens.
+ */
+async function press(page, chart, place) {
+  const plot = page
+    .getByRole('figure', { name: chart })
+    .locator('svg.recharts-surface')
+    .last();
+  await plot.locator('path, rect').first().waitFor({ state: 'attached' });
+  await page.evaluate(() => document.fonts.ready);
+  await plot.scrollIntoViewIfNeeded();
+  let box = await plot.boundingBox();
+  for (let tries = 0; tries < 20; tries += 1) {
+    await page.waitForTimeout(100);
+    const next = await plot.boundingBox();
+    if (JSON.stringify(next) === JSON.stringify(box)) break;
+    box = next;
+  }
+  const at = [
+    box.x + box.width * place.across,
+    box.y + box.height * place.down,
+  ];
+  await page.mouse.move(...at);
+  await page.mouse.click(...at);
+}
+
+const SCENARIOS = {
+  async 'every-page-keeps-its-width'({ browser, url, expect }) {
+    for (const width of WIDTHS)
+      for (const path of PAGES) {
+        const page = await open(browser, url, path, {
+          viewport: { width, height: 900 },
+        });
+        await page.waitForTimeout(300);
+        const size = await page.evaluate(() => ({
+          wide: document.documentElement.scrollWidth - window.innerWidth,
+          // What's hidden for screen readers must not stretch the page either.
+          below:
+            document.documentElement.scrollHeight -
+            Math.max(
+              window.innerHeight,
+              document.querySelector('main').getBoundingClientRect().bottom +
+                window.scrollY
+            ),
+        }));
+        expect(
+          `${path} fits ${width}`,
+          size.wide <= 0 && size.below <= 1,
+          JSON.stringify(size)
+        );
+        await page.context().close();
+      }
+  },
+
+  async 'the-figures-agree'({ browser, url, expect }) {
+    for (const path of [
+      '/',
+      '/?day=2026-06-10',
+      '/?range=week',
+      '/?range=month',
+      '/?circuits=bakery',
+    ]) {
+      const page = await open(browser, url, path);
+      const used = await ledger(page, 'Used');
+      const sources = {
+        roof: await ledger(page, 'Straight from the roof'),
+        battery: await ledger(page, 'From the battery'),
+        grid: await ledger(page, 'Bought from the grid'),
+      };
+      expect(
+        `${path}: the sources add up to what was used`,
+        near(used, sources.roof + sources.battery + sources.grid),
+        JSON.stringify({ used, ...sources })
+      );
+      const circuits = await rowsOf(page, 'Power by circuit');
+      const sum = column =>
+        circuits.reduce((total, row) => total + number(row[column]), 0);
+      expect(`${path}: so do the circuits`, near(used, sum(2)), sum(2));
+      expect(
+        `${path}: and what they bought`,
+        near(sources.grid, sum(3)),
+        sum(3)
+      );
+      const cost = await rowsOf(page, 'What the power cost');
+      const steps = cost.map(row => number(row[1]));
+      const net = steps.pop();
+      expect(
+        `${path}: the steps of the cost end at what is paid`,
+        near(
+          net,
+          steps.reduce((total, step) => total + step, 0)
+        ),
+        `${steps} -> ${net}`
+      );
+      const paid = (
+        await page
+          .locator('.ledger > *', { hasText: 'Bought from' })
+          .innerText()
+      ).match(/\$[\d,.]+/)[0];
+      expect(
+        `${path}: the bill is the circuits'`,
+        near(number(paid), sum(4)),
+        paid
+      );
+      const flows = await rowsOf(page, 'Where the power went');
+      const from = name =>
+        flows
+          .filter(row => row[0] === name)
+          .reduce((total, row) => total + number(row[2]), 0);
+      expect(
+        `${path}: the grid's flows too`,
+        near(from('The grid'), sources.grid),
+        from('The grid')
+      );
+      await page.context().close();
+    }
+  },
+
+  async 'the-ovens-change-the-plan'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const title = page.getByRole('heading', { level: 1 });
+    expect('it opens on 03:00', (await title.innerText()).includes('06:10'));
+    await page.getByRole('radio', { name: '03:00' }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForURL(/ovens=05/);
+    await shows(page.getByText('less than starting at 03:00'));
+    let ring;
+    expect(
+      'the focus shows on the night, on a light page too',
+      await until(async () => {
+        ring = await page
+          .getByRole('radio', { name: '05:00' })
+          .evaluate(node => getComputedStyle(node).boxShadow);
+        const [red, , , alpha = 1] = (ring.match(/[\d.]+/g) ?? []).map(Number);
+        return red > 200 && alpha >= 0.5;
+      }),
+      ring
+    );
+    expect(
+      'a later bake lasts longer on the battery',
+      (await title.innerText()).includes('08:35'),
+      await title.innerText()
+    );
+    expect(
+      'and buys less',
+      await page.getByText('less than starting at 03:00').isVisible()
+    );
+    const said = page.locator('[role="status"]', { hasText: 'Ovens on at' });
+    expect(
+      'a screen reader hears the new plan',
+      await said.waitFor({ state: 'attached', timeout: 3000 }).then(
+        () => true,
+        () => false
+      )
+    );
+    await page.reload();
+    await page
+      .getByRole('table', { name: 'Power by circuit' })
+      .getByRole('link', { name: 'Café' })
+      .click();
+    await page.getByRole('heading', { level: 1, name: 'Café' }).waitFor();
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Overview' })
+      .click();
+    expect(
+      'and so does a look at a circuit',
+      await shows(page.getByText('less than starting at 03:00'))
+    );
+    expect('a reload keeps it', (await title.innerText()).includes('08:35'));
+    await page.context().close();
+  },
+
+  async 'a-half-hour-opens-by-press-and-by-keyboard'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    expect(
+      'it opens on 06:00',
+      await heading(page, '06:00 to 06:30').isVisible()
+    );
+    await press(page, /^Power in each half hour/, { across: 0.5, down: 0.4 });
+    await page.waitForURL(/at=/);
+    const picked = new URL(page.url()).searchParams.get('at');
+    expect('a pressed bar opens its half hour', /^1[12]:/.test(picked), picked);
+    const after = page.getByRole('button', { name: 'The half hour after' });
+    await after.focus();
+    const before = await page
+      .getByRole('combobox', { name: 'Half hour' })
+      .inputValue();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+    const now = await page
+      .getByRole('combobox', { name: 'Half hour' })
+      .inputValue();
+    expect(
+      'the arrow opens the one after',
+      Number(now) === Number(before) + 1,
+      `${before} ${now}`
+    );
+    await page.getByRole('combobox', { name: 'Half hour' }).selectOption('32');
+    await heading(page, '16:00 to 16:30').waitFor();
+    expect(
+      'the last one is the one that just ended',
+      (await after.getAttribute('aria-disabled')) === 'true'
+    );
+    await after.focus();
+    await page.keyboard.press('Enter');
+    expect(
+      'and its arrow does nothing, but keeps the focus',
+      (await heading(page, '16:00 to 16:30').isVisible()) &&
+        (await focused(after))
+    );
+    await page.context().close();
+  },
+
+  async 'a-day-opens-from-the-arrows-the-list-and-a-bar'({
+    browser,
+    url,
+    expect,
+  }) {
+    const page = await open(browser, url);
+    // Two presses with nothing between them count as two.
+    await page
+      .getByRole('button', { name: 'The day before' })
+      .evaluate(button => {
+        button.click();
+        button.click();
+      });
+    expect(
+      'two quick presses go two days back',
+      await shows(heading(page, 'Tuesday, June 16'))
+    );
+    await page.getByRole('button', { name: 'The day after' }).click();
+    await heading(page, 'Wednesday, June 17').waitFor();
+    expect('the arrow opens yesterday', page.url().includes('day=2026-06-17'));
+    await day(page).selectOption({ label: 'Thu, May 21' });
+    await heading(page, 'Thursday, May 21').waitFor();
+    const back = page.getByRole('button', { name: 'The day before' });
+    expect(
+      'the first day kept has none before it',
+      (await back.getAttribute('aria-disabled')) === 'true'
+    );
+    await page.getByRole('radio', { name: '7 days' }).click();
+    await heading(page, 'The last 7 days').waitFor();
+    await press(page, /^Power in each of the last 7 days/, {
+      across: 0.5,
+      down: 0.4,
+    });
+    expect(
+      'a day’s bar opens it',
+      await heading(page, 'Monday, June 15')
+        .waitFor({ timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        ),
+      page.url()
+    );
+    await page.getByRole('radio', { name: '28 days' }).click();
+    const list = page.getByRole('combobox', { name: 'Open a day' });
+    await list.focus();
+    await list.selectOption({ label: 'Fri, Jun 12' });
+    await heading(page, 'Friday, June 12').waitFor();
+    expect(
+      'a day picked from the list takes the focus with it',
+      await focused(day(page))
+    );
+    await page.goto(
+      `${url.replace(/\/$/, '')}/?day=1999-01-01&range=x&circuits=y&at=z&ovens=q`
+    );
+    expect(
+      'an address it can’t read opens today',
+      await heading(page, 'Today, half hour by half hour').isVisible()
+    );
+    await page.context().close();
+  },
+
+  async 'an-empty-day-has-a-way-on'({ browser, url, expect }) {
+    const page = await open(browser, url, '/?day=2026-06-14');
+    await page.getByRole('combobox', { name: 'Circuits' }).selectOption('vans');
+    await heading(page, 'Nothing drew power here on Sunday, June 14').waitFor();
+    expect(
+      'no other card is left with nothing in it',
+      (await heading(page, 'What it cost').count()) === 0
+    );
+    await page.getByRole('button', { name: 'Open Sat, Jun 13' }).click();
+    await heading(page, 'Saturday, June 13').waitFor();
+    expect('the day before has figures', (await ledger(page, 'Used')) > 0);
+    expect('and the keyboard is still on the page', await focused(day(page)));
+    await day(page).selectOption('0');
+    expect(
+      'today, before the vans are back, says so',
+      await shows(page.getByText('Nothing drawn yet today'))
+    );
+    await page.context().close();
+  },
+
+  async 'a-circuit-shows-its-days'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await page
+      .getByRole('table', { name: 'Power by circuit' })
+      .getByRole('link', { name: 'Cold store' })
+      .click();
+    await page.getByRole('heading', { level: 1, name: 'Cold store' }).waitFor();
+    expect(
+      'it keeps the day it was opened from',
+      page.url().includes('day=2026-06-18')
+    );
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Circuits' })
+      .click();
+    await heading(page, 'Tuesday, June 16').waitFor();
+    await press(page, 'Power in every hour for two weeks', {
+      across: 0.5,
+      down: 0.05,
+    });
+    expect(
+      'a press on the grid opens its day',
+      await heading(page, 'Friday, June 5')
+        .waitFor({ timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        ),
+      page.url()
+    );
+    await page
+      .getByRole('button', { name: /^Tue, Jun 9, 18:00 to 21:00/ })
+      .click();
+    await heading(page, 'Tuesday, June 9').waitFor();
+    await page.getByRole('radio', { name: 'Above usual' }).click();
+    const hours = page
+      .getByRole('table', { name: /^Power by hour/ })
+      .locator('tbody tr');
+    await hours.nth(3).waitFor({ state: 'detached' });
+    const above = await rowsOf(page, 'Power by hour on Tuesday, June 9');
+    expect(
+      'only the hours above usual are left',
+      above.length === 3,
+      above.length
+    );
+    const all = (await page.locator('.circuit-figures').innerText()).match(
+      /Hours above usual\s+(\d+)/
+    )[1];
+    expect('the page counts them all', all === '9', all);
+    await day(page).selectOption({ label: 'Mon, Jun 8' });
+    await heading(page, 'No hour was above usual').waitFor();
+    await page.getByRole('button', { name: 'Show all hours' }).click();
+    await hours.nth(23).waitFor();
+    expect(
+      'a day’s hours are all there',
+      (await rowsOf(page, 'Power by hour on Monday, June 8')).length === 24
+    );
+    expect(
+      'and the focus is on the choice it made',
+      await focused(page.getByRole('radio', { name: 'All hours' }))
+    );
+    const region = page.getByRole('region', {
+      name: 'The hours of Monday, June 8',
+    });
+    await region.focus();
+    await page.keyboard.press('End');
+    await page.waitForTimeout(400);
+    expect(
+      'the hours scroll by keyboard',
+      await region.evaluate(node => node.scrollTop > 0)
+    );
+    await page
+      .getByRole('combobox', { name: 'Circuit', exact: true })
+      .selectOption('pottery-kiln');
+    await page
+      .getByRole('heading', { level: 1, name: 'Pottery kiln' })
+      .waitFor();
+    expect(
+      'the tab has the circuit’s name',
+      (await page.title()).startsWith('Pottery kiln'),
+      await page.title()
+    );
+    await page.context().close();
+  },
+
+  async 'the-schemes'({ browser, url, expect }) {
+    const page = await open(browser, url, '/', { colorScheme: 'light' });
+    const lightness = place =>
+      page
+        .locator(place)
+        .first()
+        .evaluate(node => {
+          const [r, g, b] = getComputedStyle(node)
+            .backgroundColor.match(/[\d.]+/g)
+            .map(Number);
+          return (r + g + b) / 3;
+        });
+    expect('a light page', (await lightness('.sheet')) > 200);
+    expect('with a night over it', (await lightness('.tonight')) < 80);
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await page.waitForTimeout(400);
+    expect(
+      'turns dark',
+      (await lightness('.sheet')) < 60,
+      await lightness('.sheet')
+    );
+    await page.reload();
+    expect('and stays dark', (await lightness('.sheet')) < 60);
+    await page.context().close();
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`daylarder: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ playwright, browser, url, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}
