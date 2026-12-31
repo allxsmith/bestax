@@ -298,6 +298,16 @@ describe.each(typing)(
     const first = name.startsWith('Time') ? '14' : '2025';
     const part = refused.length === 2 ? '04' : '2026';
 
+    beforeEach(() => {
+      vi.useFakeTimers({
+        toFake: ['Date'],
+        now: new Date(2025, 11, 28, 12, 30),
+      });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     it.each([
       ['a part not finished', '1', 0],
       ['a part it refused', refused, 0],
