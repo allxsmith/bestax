@@ -2,9 +2,10 @@
  * The message feed in Chromium, against a build of its preview, by
  * docs/scripts/part-browser-test.mjs (`browser-test block:message-feed`):
  * the messages group by day and person, a reaction and a reply go through,
- * both pickers work from the keyboard, new messages are read out and what is
- * said in the call isn't until it's asked for, a shared screen keeps its
- * colors in the dark, and nothing pans on a phone.
+ * both pickers work from the keyboard, an emoji's focus ring shows whole, new
+ * messages are read out and what is said in the call isn't until it's asked
+ * for, a shared screen keeps its colors in the dark, and nothing pans on a
+ * phone.
  *
  * The runner hands in Playwright and the build, so this imports nothing.
  */
@@ -353,6 +354,76 @@ const SCENES = {
       'and the focus goes back to the text',
       await box(page).evaluate(node => node === document.activeElement)
     );
+  },
+
+  async 'shows-the-whole-ring'({ open, expect }) {
+    for (const [width, dir] of [
+      [1440, 'ltr'],
+      [1440, 'rtl'],
+      [390, 'ltr'],
+    ]) {
+      const page = await open(width);
+      await page.evaluate(to => {
+        document.documentElement.dir = to;
+      }, dir);
+      await page.getByRole('button', { name: 'Emoji', exact: true }).focus();
+      await page.keyboard.press('Enter');
+      const search = page.getByRole('searchbox', { name: 'Find an emoji' });
+      await search.waitFor();
+      await page.keyboard.press('ArrowDown');
+      const sets = page.locator('.message-feed-emoji-sets');
+      const count = await sets.getByRole('button').count();
+      const cut = [];
+      let rings = 0;
+      for (let i = 0; i < count; i++) {
+        const { name, ring, room } = await sets.evaluate(scroller => {
+          const on = document.activeElement;
+          const style = getComputedStyle(on);
+          const at = on.getBoundingClientRect();
+          const box = scroller.getBoundingClientRect();
+          const left = box.left + scroller.clientLeft;
+          const top = box.top + scroller.clientTop;
+          return {
+            name: on.getAttribute('aria-label'),
+            ring:
+              style.outlineStyle === 'none'
+                ? 0
+                : parseFloat(style.outlineWidth) +
+                  parseFloat(style.outlineOffset),
+            room: Math.min(
+              at.left - left,
+              left + scroller.clientWidth - at.right,
+              at.top - top,
+              top + scroller.clientHeight - at.bottom
+            ),
+          };
+        });
+        if (ring > 0) rings++;
+        if (room < ring) cut.push(`${name}: ${ring}px in ${room}px`);
+        await page.keyboard.press('ArrowRight');
+      }
+      const where = `at ${width}px, ${dir}`;
+      expect(
+        `each emoji has a ring from the keyboard, ${where}`,
+        count > 0 && rings === count,
+        `${rings} of ${count}`
+      );
+      expect(`no ring is cut off, ${where}`, !cut.length, cut.join('; '));
+      const lines = await sets.evaluate(scroller => {
+        const grid = scroller
+          .querySelector('.message-feed-emoji-grid')
+          .getBoundingClientRect();
+        const input = scroller.parentElement
+          .querySelector('input')
+          .getBoundingClientRect();
+        return [grid.left - input.left, grid.right - input.right];
+      });
+      expect(
+        `the emoji line up with the search, ${where}`,
+        lines.every(off => Math.abs(off) < 1),
+        lines.join(', ')
+      );
+    }
   },
 
   async 'formats-text'({ open, expect }) {

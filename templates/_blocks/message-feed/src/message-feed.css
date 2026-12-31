@@ -519,9 +519,13 @@
   max-width: calc(100vw - 1rem);
 }
 
+/* Scrolling clips the sides too, so there's room at each for an emoji's focus
+   ring, and the margin keeps the emoji in line with the search. */
 .message-feed-emoji-sets {
   max-height: 17rem;
+  margin-inline: -0.25rem;
   overflow-y: auto;
+  padding-inline: 0.25rem;
 }
 
 .message-feed-emoji-grid {
