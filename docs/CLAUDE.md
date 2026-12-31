@@ -84,7 +84,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   (`.github/workflows/docs-a11y.yml`, one leg per color mode, not a PR check; start it by hand
   to check a branch, or run `pnpm --filter @allxsmith/bestax-docs run a11y --theme=light` on a
   built site). The scan
-  scrolls each page so its live examples mount, and checks those too. When it fails on a
+  scrolls each page so its live examples mount, and checks those too. A page that stalls gets
+  one more try, and the run's log names the step it stalled on. When it fails on a
   page's own markup or an example's code, fix it there (name the input, give the image its
   `alt`). An exemption goes in `scripts/a11y-exemptions.mjs` with the issue that removes it, the
   reason axe is wrong, or the gap the site keeps by design. The scan reports an exemption that covered nothing, and the fix for
