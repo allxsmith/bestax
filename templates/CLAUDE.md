@@ -151,7 +151,7 @@ and the fix.
 ## Served from a folder
 
 A template runs from a folder of a host, `example.com/crm/`, as it does from the root. The live demos
-are to share one address, a folder each, and a reader's own site may put an app in one. Vite's
+share one address, a folder each, and a reader's own site may put an app in one. Vite's
 `base` says which folder, and the template's code takes it from `import.meta.env.BASE_URL`, which
 is `/` unless someone sets it. The lint of the templates refuses what would open the host's root
 instead, and `scripts/template-folder.test.mjs` holds each of its rules to the fault it's for.

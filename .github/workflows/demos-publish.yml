@@ -7,11 +7,11 @@ name: Demos publish
 # too, with tests (rule 9). This file holds the triggers and the trust
 # decisions.
 #
-# It runs beside template-previews.yml, which still deploys the demos the
-# gallery links to, at a subdomain each. Neither reads or writes anything of
-# the other's. Until templates.bestax.io has a DNS record nobody can open
-# what this publishes, and there is no index to read, so a run builds every
-# demo rather than the ones that changed.
+# The gallery links here, from the index this publishes: deploy.yml builds the
+# site again after a run on main. It runs beside template-previews.yml, which
+# still deploys the demos to the addresses the gallery linked before, a
+# subdomain each, so links shared then still open. Neither reads or writes
+# anything of the other's.
 #
 # Triggers.
 #

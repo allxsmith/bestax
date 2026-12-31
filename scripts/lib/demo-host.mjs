@@ -7,8 +7,8 @@
  * docs/scripts/deploy-demos.mjs puts them on Cloudflare, from
  * .github/workflows/demos-publish.yml. What they decide without a build, a
  * browser or the network is here, where the root scripts suite tests it.
- * Until the gallery links here, the demos visitors open are still the ones
- * template-demos.mjs describes.
+ * The gallery links here (hostedDemoUrl). The addresses it linked before, the
+ * ones template-demos.mjs describes, still open the demos deployed there.
  *
  * Nothing here can charge. Cloudflare neither bills nor caps a request that
  * a Worker answers with a file, as long as it runs no script for it, and the
@@ -48,6 +48,13 @@ export const HOST = `https://${DEMO_DOMAIN}/`;
 
 /** Where a template's demo is, for good. */
 export const hostedDemo = slug => `${HOST}${slug}/`;
+
+/** Where this host's index is read, by the docs build too. */
+export const HOST_INDEX_URL = `${HOST}${DEMO_INDEX_FILE}`;
+
+/** A template's demo URL, from this host's index, or null when it has none. */
+export const hostedDemoUrl = (index, slug) =>
+  index && Object.hasOwn(index.templates, slug) ? hostedDemo(slug) : null;
 
 /** The Worker for the host's root and index; a letter's adds the letter. */
 export const HOME = 'bestax-templates';
