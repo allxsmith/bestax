@@ -401,6 +401,8 @@ describe('AppFrame styles', () => {
         expect(nav.declarations).toEqual({
           'z-index': '29',
           'margin-inline-start': '0',
+          '--bulma-app-frame-rail-divider':
+            'var(--bulma-app-frame-border-width)',
           'inline-size': 'var(--bulma-app-frame-nav-rail-width)',
           'block-size': 'auto',
           'min-block-size':
@@ -430,7 +432,7 @@ describe('AppFrame styles', () => {
 
       it('draws each link or button as one square, centered in the rail and never wider than it', () => {
         const side =
-          'min(var(--bulma-app-frame-nav-rail-item-size), var(--bulma-app-frame-nav-rail-width) - 0.25rem)';
+          'min(var(--bulma-app-frame-nav-rail-item-size), var(--bulma-app-frame-nav-rail-width) - var(--bulma-app-frame-rail-divider))';
         expect(find(PLAIN, `${rail} .app-frame-rail-tooltip`, [media])).toEqual(
           {
             'inline-size': side,
@@ -445,10 +447,21 @@ describe('AppFrame styles', () => {
           'inline-size': '100%',
           'block-size': side,
           padding: '0',
-          'border-radius': 'var(--bulma-app-frame-nav-rail-item-radius)',
           'align-items': 'center',
           'justify-content': 'center',
         });
+      });
+
+      // No heavier than Bulma's own `.menu`, which declares the same variable,
+      // so an app's `.menu { --bulma-menu-item-radius: … }` still wins.
+      it('gives the square its corners through the menu’s own variable, at the weight of `.menu`', () => {
+        expect(find(PLAIN, `:where(${rail}) .menu`, [media])).toEqual({
+          '--bulma-menu-item-radius':
+            'var(--bulma-app-frame-nav-rail-item-radius)',
+        });
+        expect(
+          find(PLAIN, `${rail} .menu-section-toggle`, [media])['border-radius']
+        ).toBe('var(--bulma-menu-item-radius)');
       });
 
       it('raises the focused item, so the next one doesn’t cover its ring', () => {
@@ -475,7 +488,9 @@ describe('AppFrame styles', () => {
           'margin-inline-end': '0',
         });
         // A section's icon as large as the items', not the heading's size.
-        expect(find(PLAIN, `${rail} .menu-section-toggle`, [media])).toEqual({
+        expect(
+          find(PLAIN, `${rail} .menu-section-toggle`, [media])
+        ).toMatchObject({
           'font-size': 'inherit',
         });
       });
@@ -726,6 +741,13 @@ describe('AppFrame styles', () => {
     });
   });
 
+  // Registered as a length, so a plain `0` divider is one `calc()` can take.
+  it('registers the divider’s width as a length', () => {
+    expect(compile('')).toMatch(
+      /@property --bulma-app-frame-rail-divider \{\s*syntax: ["']<length>["'];\s*inherits: true;\s*initial-value: 0px;\s*\}/
+    );
+  });
+
   it('stops every transition under reduced motion', () => {
     expect(
       find(PLAIN, '.app-frame-nav, .app-frame-backdrop', [
@@ -752,22 +774,14 @@ describe('AppFrame styles', () => {
         )
       )
     ).toBe(true);
-    const item =
-      ' > .app-frame-nav.is-rail .app-frame-rail-tooltip > :first-child';
     expect(
       find(
         PREFIXED,
-        `.app-frame.is-desktop.is-nav-collapsed${item}`.replace(
-          /\.(?=[a-z])/g,
-          '.bestax-'
-        ),
+        ':where(.bestax-app-frame.bestax-is-desktop.bestax-is-nav-collapsed > .bestax-app-frame-nav.bestax-is-rail) .bestax-menu',
         [DESKTOP]
       )
-    ).toMatchObject({
-      'block-size': expect.stringContaining(
-        'var(--bulma-app-frame-nav-rail-item-size)'
-      ),
-      'border-radius': 'var(--bulma-app-frame-nav-rail-item-radius)',
+    ).toEqual({
+      '--bulma-menu-item-radius': 'var(--bulma-app-frame-nav-rail-item-radius)',
     });
   });
 });

@@ -83,10 +83,6 @@ $app-frame-button-hover-color: hsl(
 // backdrop to press.
 $-drawer-gap: 3rem;
 
-// In a rail too narrow for the whole square, the square leaves half of this
-// free on each side, so it stays off the column's divider.
-$-rail-gap: 0.25rem;
-
 // On Bulma's variables host, as `--bulma-navbar-height` is, so the document
 // can read it for `scroll-padding-top`.
 #{iv.$variables-host} {
@@ -292,11 +288,23 @@ html:has(.#{iv.$class-prefix}app-frame) {
 
 @include extras-resize-buttons('app-frame');
 
-// The square's side in the collapsed rail. The divider's width stays out of
-// it: an app may set that to a plain `0`, which `calc()` can't subtract.
+// The divider's width as a length, for the square below to subtract. An app may
+// set `app-frame-border-width` to a plain `0`, which is a width to a border and
+// nothing `calc()` can take from a length. Registered, this one makes it `0px`.
+// The partial sets it, so it isn't a theming variable and has a fixed name.
+@property --bulma-app-frame-rail-divider {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+// The square's side in the collapsed rail, which stops at the divider.
 $-rail-item-side: min(
   #{cv.getVar('app-frame-nav-rail-item-size')},
-  calc(#{cv.getVar('app-frame-nav-rail-width')} - #{$-rail-gap})
+  calc(
+    #{cv.getVar('app-frame-nav-rail-width')} -
+      #{'var(--bulma-app-frame-rail-divider)'}
+  )
 );
 
 // ---- From the breakpoint up ------------------------------------------------------
@@ -348,6 +356,7 @@ $-rail-item-side: min(
   // over the page, so a tooltip does too.
   &.#{iv.$class-prefix}is-nav-collapsed
     > .#{iv.$class-prefix}app-frame-nav.#{iv.$class-prefix}is-rail {
+    --bulma-app-frame-rail-divider: #{cv.getVar('app-frame-border-width')};
     z-index: $extras-z-index-sticky - 1;
     margin-inline-start: 0;
     inline-size: cv.getVar('app-frame-nav-rail-width');
@@ -395,7 +404,6 @@ $-rail-item-side: min(
         inline-size: 100%;
         block-size: $-rail-item-side;
         padding: 0;
-        border-radius: cv.getVar('app-frame-nav-rail-item-radius');
         align-items: center;
         justify-content: center;
       }
@@ -415,6 +423,7 @@ $-rail-item-side: min(
     // A section's heading is set small, like a label, and its icon with it.
     // In the rail it's the icon alone, as large as the items' icons.
     .#{iv.$class-prefix}menu-section-toggle {
+      border-radius: cv.getVar('menu-item-radius');
       font-size: inherit;
     }
 
@@ -426,6 +435,23 @@ $-rail-item-side: min(
     .#{iv.$class-prefix}menu-section-list {
       display: none;
     }
+  }
+
+  // The square's corners, through the variable the menu's items read. The rail
+  // is in a `:where()`, so this weighs what Bulma's own `.menu` rule does and an
+  // app's `.menu { --bulma-menu-item-radius: 0 }` still wins by coming later.
+  // Bulma's own comes later too where an app loads it after the extras, and the
+  // square keeps the menu's corners there.
+  @at-root :where(
+        #{&}.#{iv.$class-prefix}is-nav-collapsed
+          > .#{iv.$class-prefix}app-frame-nav.#{iv.$class-prefix}is-rail
+      )
+      .#{iv.$class-prefix}menu {
+    @include cv.register-vars(
+      (
+        'menu-item-radius': cv.getVar('app-frame-nav-rail-item-radius'),
+      )
+    );
   }
 
   > .#{iv.$class-prefix}app-frame-nav > .#{iv.$class-prefix}app-frame-close,

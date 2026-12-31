@@ -337,7 +337,8 @@ header taller than Bulma's navbar sets it there. `AppFrame.Nav width` writes
 `--bulma-app-frame-nav-width` on the nav, and `AppFrame.Aside width` writes
 `--bulma-app-frame-aside-width` on the aside. With `AppFrame.Nav rail`, each item in the collapsed
 rail is a square `--bulma-app-frame-nav-rail-item-size` a side, with
-`--bulma-app-frame-nav-rail-item-radius` corners in place of `--bulma-menu-item-radius`.
+`--bulma-app-frame-nav-rail-item-radius` corners, unless the app sets `--bulma-menu-item-radius` on
+`.menu`.
 
 `--bulma-app-frame-aside-width`, `--bulma-app-frame-backdrop-background`,
 `--bulma-app-frame-border-color`, `--bulma-app-frame-border-width`,

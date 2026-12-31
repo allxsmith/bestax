@@ -264,7 +264,8 @@ export interface AppFrameNavProps
    * the browser, so before the page hydrates such a rail sticks. Each item
    * and each section's button in the rail is a square of one size, set by
    * `--bulma-app-frame-nav-rail-item-size`, with corners set by
-   * `--bulma-app-frame-nav-rail-item-radius` rather than the menu's own.
+   * `--bulma-app-frame-nav-rail-item-radius`, unless the app sets
+   * `--bulma-menu-item-radius` on the menu.
    */
   rail?: boolean;
   /**
