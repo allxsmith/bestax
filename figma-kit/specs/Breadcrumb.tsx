@@ -12,7 +12,9 @@ export default kit({
       render: v => <Breadcrumb separator={v.separator === 'none' ? undefined : val(v.separator)} size={size(v.size)}>{v.separator === 'none' ? null : <li style={{ display: 'none' }} />}<li className={'kit' + (v.state === 'active' ? ' is-active' : '')}><a href="#"><Icon name="folder" /><span>Category</span></a></li></Breadcrumb>,
       force: v => v.state === 'hovered' ? { 'li.kit a': ['hover'] } : v.state === 'focused' ? { 'li.kit a': ['focus', 'focus-visible'] } : undefined, text: { children: el => el.querySelector('a > span:not(.icon), span > span:not(.icon)') ?? el.querySelector('a, span:not(.icon)') }, show: { hasIcon: { sel: '.icon', def: false } }, swap: { icon: '.icon' },
       toVariant: (p, el) => ({ separator: el.previousElementSibling ? p.separator ?? 'default' : 'none', size: p.size ?? 'normal', state: el.classList.contains('is-active') ? 'active' : 'default' }) },
-    { name: 'Components/Breadcrumb', of: Breadcrumb, width: 440, axes: { separator: SEP, size: SIZES, alignment: ['left', 'centered', 'right'] },
+    { name: 'Components/Breadcrumb',
+      code: (_v, p) => ({ children: p.parts('children') }),
+      of: Breadcrumb, width: 440, axes: { separator: SEP, size: SIZES, alignment: ['left', 'centered', 'right'] },
       render: v => <Breadcrumb separator={val(v.separator)} size={size(v.size)} alignment={v.alignment === 'left' ? undefined : val(v.alignment)}><li><a href="#">Home</a></li><li><a href="#">Products</a></li><li className="is-active"><a href="#" aria-current="page">Lamps</a></li></Breadcrumb>, slots: { children: 'ul, ol' } },
   ],
   examples: [

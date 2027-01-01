@@ -2,7 +2,7 @@
  * The templates of every component, from the specs, the registry and the MCP
  * index. Nothing here is written to disk: code-connect.mjs does that.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { Library } from './library.mjs';
@@ -46,15 +46,70 @@ function samples(set, cases) {
   for (const n of Object.keys(set.text ?? {})) text[n] = 'Text';
   for (const { tree } of cases)
     walk(tree, n => {
-      if (n.t === "number") text[n.p] = "5";
-      if (n.t === "date") text[n.p] = "2026-12-18";
+      if (n.t === 'number') text[n.p] = '5';
+      if (n.t === 'date') text[n.p] = '2026-12-18';
     });
   return text;
 }
 
+/** The icons of the kit as icons of the library. */
+const readIcons = () =>
+  Object.entries(readJson(join(KIT, 'registry/icons.json'))).map(
+    ([path, id]) => {
+      const [, style, name] = path.split('/');
+      return { id, name, ...(style !== 'solid' && { variant: style }) };
+    }
+  );
+
 /**
- * `{ files, sets, problems }`: the files by name, what is known of each set, and
- * what keeps a set from having one.
+ * One template for every icon and the list of them: a batch file, since the
+ * code of an icon differs only in its name.
+ */
+async function iconFiles() {
+  const entry = ({ id, ...icon }) =>
+    JSON.stringify({
+      url: nodeUrl(id),
+      component: 'Icon',
+      source: `${SOURCE}bulma-ui/src/elements/Icon.tsx`,
+      ...icon,
+    });
+  return {
+    'Icons.figma.batch.ts': await format(
+      [
+        `// Every icon of the kit, from registry/icons.json by code-connect.mjs: change that, not this.`,
+        `import figma from 'figma';`,
+        `import { code, from, jsx } from './jsx';`,
+        '',
+        `const { name, variant } = figma.batch;`,
+        '',
+        `export default {`,
+        `example: code(jsx('Icon', { name, variant })),`,
+        `imports: from('@allxsmith/bestax-bulma', 'Icon'),`,
+        `id: 'Icons',`,
+        `// what a component that takes an icon by its name reads`,
+        `metadata: { nestable: true, props: { name, variant } },`,
+        `};`,
+        '',
+      ].join('\n'),
+      'Icons.figma.batch.ts'
+    ),
+    'Icons.figma.batch.json': `{\n  "templateFile": "./Icons.figma.batch.ts",\n  "components": [\n${readIcons()
+      .map(i => `    ${entry(i)}`)
+      .join(',\n')}\n  ]\n}\n`,
+  };
+}
+
+/** The sets that have no code, with the reason each spec gives. */
+const onlyInFigma = sets =>
+  JSON.stringify(
+    Object.fromEntries(sets.filter(s => s.reason).map(s => [s.name, s.reason])),
+    null,
+    2
+  ) + '\n';
+
+/**
+ * `{ files, sets, problems, broken }`: the files by name, what is known of each
+ * set, what keeps a set from having a file, and the names of those files.
  *
  * `inputs` can replace what is read from disk: `registry`, `docs`, and `edit`
  * for the source of a spec.
@@ -72,7 +127,9 @@ export async function generate({
       removeEventListener() {},
     }),
   };
-  const wanted = registry.filter(r => !names?.length || names.includes(r.component));
+  const wanted = registry.filter(
+    r => !names?.length || names.includes(r.component)
+  );
   const problems = [];
   const specs = wanted.filter(r => {
     const has = existsSync(join(KIT, 'specs', r.component + '.tsx'));
@@ -120,8 +177,13 @@ export async function generate({
         );
   }
   const files = {};
+  const broken = new Set();
   for (const s of sets) {
-    if (s.reason || s.problems?.length || !s.cases?.length) continue;
+    if (s.reason) continue;
+    if (s.problems?.length || !s.cases?.length) {
+      broken.add(fileOf(s.component, s.name));
+      continue;
+    }
     s.file = fileOf(s.component, s.name);
     if (files[s.file]) problems.push(`${s.component}: two sets for ${s.file}`);
     const root = s.cases[0].tree.name;
@@ -133,7 +195,9 @@ export async function generate({
         id: s.name,
         head: [
           `// url=${nodeUrl(s.id)}`,
-          ...(page?.sourceFile ? [`// source=${SOURCE}${page.sourceFile}`] : []),
+          ...(page?.sourceFile
+            ? [`// source=${SOURCE}${page.sourceFile}`]
+            : []),
           `// component=${lib.isPart(root) ? root : s.component}`,
           `// From specs/${s.component}.tsx by code-connect.mjs: change that, not this.`,
         ],
@@ -141,16 +205,9 @@ export async function generate({
       s.file
     );
   }
-  return { files, sets, problems, lib };
+  if (!names?.length)
+    Object.assign(files, await iconFiles(), {
+      'figma-only.json': onlyInFigma(sets),
+    });
+  return { files, sets, problems, broken, lib };
 }
-
-/** The glyphs of the kit as icons of the library. */
-export function readIcons() {
-  const all = readJson(join(KIT, 'registry/icons.json'));
-  return Object.entries(all).map(([name, id]) => {
-    const [, style, icon] = name.split('/');
-    return { name: icon, ...(style !== 'solid' && { variant: style }), id };
-  });
-}
-
-export const readSource = file => readFileSync(file, 'utf8');

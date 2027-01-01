@@ -7,6 +7,7 @@ const set = (name: string, description: string, extra: object, when: (p: any) =>
   render: v => <Switch color={val(v.color)} size={sz(v.size)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'} {...extra}>Setting</Switch>,
   force: v => (v.state === 'focused' ? { input: ['focus', 'focus-visible'] } : undefined),
   text: { children: '.control-label' }, show: { hasLabel: '.control-label' },
+  code: (_v, p) => ({ children: p.on('hasLabel') && p.text('children') }),
   toVariant: (p, el) => ({ checked: String(!!el.querySelector('input')?.checked), state: el.querySelector('input')?.disabled ? 'disabled' : 'default' }),
 });
 const list = { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 12 } as const;

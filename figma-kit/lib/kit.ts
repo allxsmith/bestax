@@ -14,6 +14,8 @@ export interface CodeProps {
   icon: (name: string, unless?: string) => string;
   /** A SLOT property. */
   slot: (name: string) => ReactNode;
+  /** A SLOT property that only holds other components of the kit, such as the steps of Steps: Dev Mode shows their code. */
+  parts: (name: string) => ReactNode;
   /** Whether a BOOLEAN property is on. */
   on: (name: string) => boolean;
   /** Names properties that no code stands for. Gives no props, so a `code` can return it. */

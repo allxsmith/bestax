@@ -19,6 +19,7 @@ const set = (name: string, description: string, collapsed: boolean): KitSet => (
   ...(collapsed ? {} : { show: { collapsible: { sel: '.splitter-button[aria-expanded]', def: false } } }),
   when: (p, el) => { const panes = [...el.querySelectorAll(':scope > .splitter-pane')]; if (panes.length !== 2) return false; const r = panes[0].getBoundingClientRect(), e = el.getBoundingClientRect(); const size = p.orientation === 'vertical' ? r.height : r.width, all = p.orientation === 'vertical' ? e.height : e.width; return collapsed ? size < 1 : Math.abs(all - (p.orientation === 'vertical' ? H : W)) < 1 && Math.abs(size - (p.orientation === 'vertical' ? .4 * (H - 12) : .3 * (W - 12))) < 1; },
   toVariant: p => ({ orientation: p.orientation ?? 'horizontal' }),
+  code: (v, p) => ({ children: <><Splitter.Pane label="Files" defaultSize={v.orientation === 'vertical' ? 40 : 30} collapsible={collapsed || p.on('collapsible')} defaultCollapsed={collapsed}>{collapsed ? 'Pane' : p.slot('pane1')}</Splitter.Pane><Splitter.Pane label="Editor">{p.slot('pane2')}</Splitter.Pane></> }),
 });
 const files = ['README.md', 'index.html', 'styles.css', 'app.ts'];
 export default kit({

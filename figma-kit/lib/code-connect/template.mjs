@@ -115,7 +115,8 @@ class Writer {
           n.p,
           `instance.getString(${quote(n.p)})`
         );
-        const value = n.t === 'text' ? text : `${this.#help('number')}(${text})`;
+        const value =
+          n.t === 'text' ? text : `${this.#help('number')}(${text})`;
         return n.unless === undefined
           ? value
           : `${text} !== ${quote(String(n.unless))} && ${value}`;
@@ -177,7 +178,9 @@ class Writer {
     const args = [quote(name)];
     if (icon && !attrs.length) args.push(icon);
     else if (attrs.length || children.length)
-      args.push(`{ ${[icon && `...${icon}`, ...attrs].filter(Boolean).join(', ')} }`);
+      args.push(
+        `{ ${[icon && `...${icon}`, ...attrs].filter(Boolean).join(', ')} }`
+      );
     if (children.length) args.push(`[${children.join(', ')}]`);
     return `${this.#help('jsx')}(${args.join(', ')})`;
   }
@@ -224,7 +227,8 @@ class Writer {
     const nodes = rows.map(r => r[1]);
     const names = [];
     for (const n of nodes)
-      for (const k of Object.keys(n.props)) if (!names.includes(k)) names.push(k);
+      for (const k of Object.keys(n.props))
+        if (!names.includes(k)) names.push(k);
     const order = this.orders.get(nodes[0].name) ?? [];
     names.sort((a, b) => order.indexOf(a) - order.indexOf(b));
     const props = names.map(k => [
@@ -253,7 +257,14 @@ class Writer {
 
   /** An array or object with values that differ. */
   #insideData(rows) {
-    const keys = [...new Set(rows.flatMap(([, n]) => Object.keys(n.v)))];
+    const keys = [
+      ...new Set(
+        rows
+          .map(([, n]) => Object.keys(n.v))
+          .sort((a, b) => b.length - a.length)
+          .flat()
+      ),
+    ];
     return this.#data(
       Array.isArray(rows[0][1].v),
       keys.map(k => [k, this.write(rows.map(([env, n]) => [env, n.v[k]]))])
@@ -314,13 +325,10 @@ class Writer {
     const test = values => {
       const axis = this.#axis(k);
       if (values.length === 1) return `${axis} === ${quote(values[0])}`;
-      return values.length < total / 2 + 1
-        ? `[${values.map(quote).join(', ')}].includes(${axis})`
-        : `![${this.axes[k]
-            .map(String)
-            .filter(v => !values.includes(v))
-            .map(quote)
-            .join(', ')}].includes(${axis})`;
+      const others = this.axes[k].map(String).filter(v => !values.includes(v));
+      const few = values.length < total / 2 + 1;
+      const list = (few ? values : others).map(quote).join(', ');
+      return `${few ? '' : '!'}${this.#help('isOneOf')}(${axis}, ${list})`;
     };
     return inner.reduceRight(
       (no, g) => join({ when: test(g.values), yes: g.e, no }),
@@ -340,19 +348,17 @@ class Writer {
         no === 'true'
           ? negate(when)
           : `${and(negate(when))} && ${this.#source(no, true)}`;
-    else
-      s = `${when} ? ${this.#source(yes, true)} : ${this.#source(no, true)}`;
+    else s = `${when} ? ${this.#source(yes, true)} : ${this.#source(no, true)}`;
     return nested ? `(${s})` : s;
   }
 }
 
 const and = when => (/\|\|/.test(when) ? `(${when})` : when);
-const negate = when =>
-  /^\w+ === /.test(when) && !/[|&]/.test(when)
-    ? when.replace('===', '!==')
-    : ID.test(when)
-      ? `!${when}`
-      : `!(${when})`;
+const negate = when => {
+  if (/[|&]/.test(when)) return `!(${when})`;
+  if (/^!isOneOf\(/.test(when)) return when.slice(1);
+  return /^\w+ === /.test(when) ? when.replace('===', '!==') : `!${when}`;
+};
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Two conditions with the same outcome become one. */
 function join(e) {
@@ -429,9 +435,7 @@ export function writeTemplate({ set, cases, switches, orders, lib, head, id }) {
   const unused = silent(set, cases);
   return [
     ...head,
-    ...(unused.length
-      ? [`// In Figma only: ${unused.join(', ')}`]
-      : []),
+    ...(unused.length ? [`// In Figma only: ${unused.join(', ')}`] : []),
     `import figma from 'figma';`,
     `import { ${[...w.helpers].sort().join(', ')} } from './jsx';`,
     '',

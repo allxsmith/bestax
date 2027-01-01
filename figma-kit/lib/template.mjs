@@ -1,6 +1,7 @@
 // node kit.mjs template <slug> [--pages /,/menu] [--no-dark] [--no-phone]
 // Opens a template's own app at each of its pages, desktop and phone, and lays every page out as a screen.
 // Its packages come from cache/templates-npm. kit.mjs hands over the tools in K.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { Colors, makeLayout } from './layout.mjs';
@@ -33,11 +34,18 @@ async function bundle(dir, K) {
 
 // ---------- the browser ----------
 const STILL = `[data-kit-name=children][data-kit-name]{margin:0!important}*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important;scroll-behavior:auto!important}[data-kit-np='::before']::before,[data-kit-np='::after']::after{content:none!important;display:none!important}html{scrollbar-width:none}html.kit-soloed,html.kit-soloed body{background:transparent!important}html.kit-soloed body{min-height:0!important}html.kit-soloed body>*,html.kit-soloed body>:not(#kit-solo) *{visibility:hidden!important}html.kit-soloed body>#kit-solo,html.kit-soloed body>#kit-solo *{visibility:visible}`;
+/** The fonts a template loads from Google, kept in cache/webfonts once they are here. */
+async function webFont(url, r) {
+  const dir = join(KIT, 'cache/webfonts'), f = join(dir, createHash('sha1').update(url).digest('hex')), contentType = /gstatic/.test(url) ? 'font/woff2' : 'text/css', headers = { 'access-control-allow-origin': '*' };
+  if (!existsSync(f)) { mkdirSync(dir, { recursive: true }); const a = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36' } }); if (!a.ok) return r.fulfill({ status: 404, body: '' }); writeFileSync(f, Buffer.from(await a.arrayBuffer())); }
+  return r.fulfill({ body: readFileSync(f), contentType, headers });
+}
 async function context(b, dir, app, vp, K) {
   const ctx = await b.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: vp.phone, hasTouch: vp.phone, reducedMotion: 'reduce', colorScheme: 'light', locale: 'en-US', timezoneId: 'America/New_York' });
   await ctx.addInitScript(() => { try { localStorage.setItem('bestax-page-viewer', 'hidden'); } catch { /* storage refused */ } });
   const html = readFileSync(join(dir, 'index.html'), 'utf8').replace(/<script[^>]*src="\/src\/main\.tsx"[^>]*><\/script>/, '<script type="module" src="/bundle.js"></script>').replace('</head>', `<link rel="stylesheet" href="/bundle.css"><style>${K.fontFaces()}${STILL}</style></head>`);
-  await ctx.route('**/*', async r => { const u = new URL(r.request().url()); if (/^(data|blob):/.test(u.protocol)) return r.continue(); const send = (body, contentType) => r.fulfill({ body, contentType }); if (u.hostname !== 'localhost') return r.fulfill({ status: 404, body: '' });
+  await ctx.route('**/*', async r => { const u = new URL(r.request().url()); if (/^(data|blob):/.test(u.protocol)) return r.continue(); const send = (body, contentType) => r.fulfill({ body, contentType }); if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return webFont(u.href, r);
+    if (u.hostname !== 'localhost') return r.fulfill({ status: 404, body: '' });
     if (u.pathname === '/bundle.js') return send(app.js, 'text/javascript'); if (u.pathname === '/bundle.css') return send(app.css, 'text/css'); if (u.pathname.startsWith('/font/')) { const [, , fam, file] = u.pathname.split('/'); return send(readFileSync(join(K.fontDir(fam), file)), 'font/woff2'); }
     const f = join(dir, 'public', decodeURIComponent(u.pathname)); if (extname(f) && existsSync(f)) return send(readFileSync(f), K.MIME[extname(f)] ?? 'application/octet-stream'); if (extname(u.pathname)) return r.fulfill({ status: 404, body: '' }); return send(html, 'text/html'); });
   return ctx;
@@ -139,12 +147,12 @@ export async function template(slug, rest, K) {
   await K.turn(); await buildCss(); const name = 'template-' + slug, out = K.out(name); mkdirSync(join(out, 'img'), { recursive: true }); const { dir, record } = await write(slug); const app = await bundle(dir, K);
   const dark = record.scheme !== 'light' && !rest.includes('--no-dark'); const views = [{ key: '', width: 1440, height: 900, phone: false }, ...(rest.includes('--no-phone') ? [] : [{ key: ' / Phone', width: 390, height: 844, phone: true }])];
   const pages = record.pages.filter(p => !only || only.includes(p.path)); if (!pages.length) throw new Error('pages are ' + record.pages.map(p => p.path).join(' '));
-  const warnings = new Set(), warn = m => warnings.add(m), errors = []; const table = JSON.parse(readFileSync(join(KIT, 'lib/figma-fonts.json'), 'utf8')); const shots = []; const pics = {}; const plain = {}; let values = null, family = null; const known = [looks(K), Object.keys(K.json(join(KIT, 'registry/icons.json'), {}))];
+  const warnings = new Set(), warn = m => warnings.add(m), errors = []; const table = JSON.parse(readFileSync(join(KIT, 'lib/figma-fonts.json'), 'utf8')); const shots = []; const pics = {}; const plain = {}; let values = null, family = null, sys = null; const known = [looks(K), Object.keys(K.json(join(KIT, 'registry/icons.json'), {}))];
   const { chromium } = K.req('playwright'); const b = await chromium.launch();
   try {
     await Promise.all(views.map(async (vp, vi) => { const ctx = await context(b, dir, app, vp, K);
       for (const [pi, pg] of pages.entries()) {
-        const i = pi * views.length + vi; const p = await openPage(ctx, pg.path, errors); await p.evaluate(([k, ic]) => { window.__kit.know(k, ic); window.__kit.blur(); window.__kit.names(); }, known); family ??= await p.evaluate(() => window.__kit.family());
+        const i = pi * views.length + vi; const p = await openPage(ctx, pg.path, errors); await p.evaluate(([k, ic]) => { window.__kit.know(k, ic); window.__kit.blur(); window.__kit.names(); }, known); family ??= await p.evaluate(() => window.__kit.family()); sys ??= await p.evaluate(() => window.__kit.sys());
         // room for the whole page, so a full-height side bar reaches its end, unless the page grows with the window
         const h0 = await p.evaluate(() => window.__kit.height()); let H = h0; if (h0 > vp.height) { await p.setViewportSize({ width: vp.width, height: h0 }); await settle(p, 20, 1); const h1 = await p.evaluate(() => window.__kit.height()); if (h1 > h0 + 4) { await p.setViewportSize({ width: vp.width, height: vp.height }); await settle(p, 20, 1); H = await p.evaluate(() => window.__kit.height()); } else H = Math.max(h1, vp.height); } H = Math.max(H, vp.height);
         const look = async mode => {
@@ -164,7 +172,7 @@ export async function template(slug, rest, K) {
   for (const [i, s] of shots.entries()) {
     prune(s.L, s.vp.width, s.H); if (s.D) prune(s.D, s.vp.width, s.H); const t = tidy(s.D ? pair(s.L, s.D) : pair(s.L, s.L)); inline(t); glyphs(t, icset, K); fonts(t, table, warn); t.h = s.H; t.n = s.page.title + s.vp.key; const d = Lay.draw(t, 'F', s.flow ? 'H' : 'F'); if (s.D) d.mode = undefined; d.cl = 1;
     const from = P.frames.length; P.frames.push({ name: t.n, x, y: 0, t: d }); x += s.vp.width + 120; if (s.D && !s.vp.phone) { P.frames.push({ name: t.n + ' / Dark', x, y: 0, from, mode: 'Dark' }); x += s.vp.width + 120; } if (s.vp.phone || views.length === 1) x += 120; let n = 0, alt = 0, bind = 0; const count = q => { n++; if (q.k === 'k') { bind++; const w = known[0][q.set]?.[Object.entries(q.v).map(([a, b]) => `${a}=${b}`).sort().join()]; if (q.sh !== 'L' && w?.wrap && q.h < w.h + 2) Object.assign(q, { sh: 'F', w: Math.ceil(q.w * 1.004) + 1 }); } // one line of text needs a little room
-       else if (q.L?.d === 'V' && q.sh === 'H' && !q.kids.some(c => !c.A && c.sh !== 'L' && c.w > q.w - q.L.p[1] - q.L.p[3] - 2)) q.sh = 'F'; // nothing in it holds its width
+       else if (q.L?.d === 'V' && q.sh === 'H' && q.kids.filter(c => !c.A && c.sh !== 'L' && c.w > q.w - q.L.p[1] - q.L.p[3] - 2).every(c => c.k === 'k' && !c.sl && known[0][c.set]?.[Object.entries(c.v).map(([a, b]) => `${a}=${b}`).sort().join()]?.wrap && Object.values(c.tx).join('').length * (Object.values(c.ts ?? {})[0]?.s ?? 16) * 0.65 < c.w)) { q.sh = 'F'; for (const c of q.kids) if (!c.A && c.k === 'k' && c.w > q.w - q.L.p[1] - q.L.p[3] - 2) c.sh = 'L'; } // nothing in it holds its width, and a short title as wide as its column doesn't either
        if (q.alt) alt++; q.kids?.forEach(count); Object.values(q.sl ?? {}).forEach(count); }; count(d); list.push(`screen${i} ${t.n}: ${s.vp.width}x${Math.round(s.H)}, ${n} layers, ${bind} components${alt ? `, ${alt} drawn apart in dark` : ''}`);
   }
   colors.save(); P.vars = colors.list;
@@ -173,7 +181,7 @@ export async function template(slug, rest, K) {
   colors.save(); P.newVars = [...colors.over.filter(o => o.used), ...colors.own.filter(o => o.seen)].map(({ c, n, l, d, al, ad, role, css, s }) => ({ c, n, l, d, al, ad, role, css, s }));
   const reg = Object.assign({}, ...K.regs().map(r => r.sets)), ic = K.json(join(KIT, 'registry/icons.json'), {}), im = K.json(join(KIT, 'registry', name + '.images.json'), {}); P.deps = Object.fromEntries([...deps].map(d => [d, reg[d]])); P.icons = Object.fromEntries([...icons].map(i => [i, ic[i]])); P.images = Object.fromEntries([...images].map(i => [i, im[i] ?? null]));
   const ff = new Set(); const scan = n => { if (n.g && n.k === 't') for (const [, s] of n.g) ff.add(`${s.f}|${s.w}|${s.i ?? 0}`); for (const s of Object.values(n.ts ?? {})) ff.add(`${s.f}|${s.w}|${s.i ?? 0}`); n.kids?.forEach(scan); if (n.alt) scan(n.alt); for (const w of Object.values(n.sl ?? {})) scan(w); }; for (const f of P.frames) if (f.t) scan(f.t); P.fonts = [...ff]; if (family !== 'Inter' && table[family]) { P.family = family; P.weights = Object.fromEntries([300, 400, 500, 600, 700, 800, 900].map(w => [w, nearest(table[family].w, w)])); for (const w of new Set(Object.values(P.weights))) if (!P.fonts.includes(`${family}|${w}|0`)) P.fonts.push(`${family}|${w}|0`); }
-  save(out, P); const need = Object.entries(P.images).filter(([, h]) => !h).map(([k]) => k);
+  if (sys) P.sys = 1; save(out, P); const need = Object.entries(P.images).filter(([, h]) => !h).map(([k]) => k);
   console.log(JSON.stringify({ template: record.title, screens: list, payloadKB: Math.round(JSON.stringify(P).length / 1024), colors: { own: P.newVars.filter(v => !v.css).length, moved: colors.over.length }, fonts: P.fonts, instances: [...deps], missingIcons: Object.entries(P.icons).filter(([, v]) => !v).map(([k]) => k), pictures: images.size, urlsToAskFor: 1 + need.length, seconds: Math.round((Date.now() - T0) / 1000), plainLayersFor: plain, warnings: [...warnings], errors }, null, 1)); if (errors.length) process.exitCode = 1;
 }
 const save = (out, P) => { writeFileSync(join(out, 'payload.json'), JSON.stringify(P)); writeFileSync(join(out, 'payload.svg'), toSvg(P)); };

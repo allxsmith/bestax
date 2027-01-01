@@ -108,5 +108,195 @@
   "al": null,
   "ad": null,
   "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#404654ff#404654fftext",
+  "n": "crm/page/strong-text",
+  "l": "#404654ff",
+  "d": "#404654ff",
+  "al": "text/30",
+  "ad": "text/30",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0ffborder",
+  "n": "crm/page/button-border",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#404654ff#404654fficon",
+  "n": "crm/page/text-icon",
+  "l": "#404654ff",
+  "d": "#404654ff",
+  "al": "text/30",
+  "ad": "text/30",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#004766ff#004766fficon",
+  "n": "crm/page/icon-icon-2",
+  "l": "#004766ff",
+  "d": "#004766ff",
+  "al": "info/20",
+  "ad": "info/20",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#004766ff#004766fftext",
+  "n": "crm/page/strong-text-2",
+  "l": "#004766ff",
+  "d": "#004766ff",
+  "al": "info/20",
+  "ad": "info/20",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#f9fafbff#f9fafbffbg",
+  "n": "crm/page/sectiongoodmorningcasey-background",
+  "l": "#f9fafbff",
+  "d": "#f9fafbff",
+  "al": "grey/white-bis",
+  "ad": "grey/white-bis",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#2942ffff#2942fffftext",
+  "n": "crm/page/p-text",
+  "l": "#2942ffff",
+  "d": "#2942ffff",
+  "al": "link/60",
+  "ad": "link/60",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c1a#090a0c1ashadow",
+  "n": "crm/page/box-shadow",
+  "l": "#090a0c1a",
+  "d": "#090a0c1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c05#090a0c05shadow",
+  "n": "crm/page/box-shadow-2",
+  "l": "#090a0c05",
+  "d": "#090a0c05",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#000c66ff#000c66fficon",
+  "n": "crm/page/icon-icon-3",
+  "l": "#000c66ff",
+  "d": "#000c66ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ccd2ffff#ccd2ffffbg",
+  "n": "crm/page/icon-background",
+  "l": "#ccd2ffff",
+  "d": "#ccd2ffff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#184e36ff#184e36fficon",
+  "n": "crm/page/icon-icon-4",
+  "l": "#184e36ff",
+  "d": "#184e36ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#d8f3e7ff#d8f3e7ffbg",
+  "n": "crm/page/icon-background-2",
+  "l": "#d8f3e7ff",
+  "d": "#d8f3e7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ebecf0ff#ebecf0ffbg",
+  "n": "crm/page/progress-background",
+  "l": "#ebecf0ff",
+  "d": "#ebecf0ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#664700ff#664700fficon",
+  "n": "crm/page/icon-icon-5",
+  "l": "#664700ff",
+  "d": "#664700ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#fff0ccff#fff0ccffbg",
+  "n": "crm/page/icon-background-3",
+  "l": "#fff0ccff",
+  "d": "#fff0ccff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#660014ff#660014fftext",
+  "n": "crm/page/title-text",
+  "l": "#660014ff",
+  "d": "#660014ff",
+  "al": "danger/20",
+  "ad": "danger/20",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ebecf0ff#ebecf0ffborder",
+  "n": "crm/page/ruled-row-border",
+  "l": "#ebecf0ff",
+  "d": "#ebecf0ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#664700ff#664700fftext",
+  "n": "crm/page/p-text-2",
+  "l": "#664700ff",
+  "d": "#664700ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
  }
 ]

@@ -27,7 +27,7 @@ export default kit({
       render: v => { phone(); return <div className={cls(v)}><Level as="div" isMobile={v.isMobile === 'true'}><Level.Left><Level.Item><Ph w={88} h={40} /></Level.Item><Level.Item><Ph w={64} h={24} /></Level.Item></Level.Left><Level.Right><Level.Item><Ph w={56} h={24} /></Level.Item><Level.Item><Ph w={72} h={32} /></Level.Item></Level.Right></Level></div>; },
       slots: { left: '.level-left', right: '.level-right' }, when: (p, el) => plain(p, el) && !!el.querySelector(':scope > .level-left') && !!el.querySelector(':scope > .level-right') && el.children.length === 2, toVariant },
     { name: 'Layout/Level/Items',
-      code: () => ({ as: undefined }),
+      code: (v, p) => <Level isMobile={v.isMobile === 'true'}>{p.slot('children')}</Level>,
       of: Level, axes, cols: 'isMobile', width, root: h => h.querySelector('[data-kit-name="level"]'),
       description: 'Items spread evenly over the row, each centered in its share. Made for a line of figures.',
       render: v => { phone(); return <div className={cls(v)}><div data-kit-name="level"><Level data-slot="" data-kit-name="children" as="div" isMobile={v.isMobile === 'true'}>{[0, 1, 2].map(i => <Level.Item key={i}><Ph w={i % 2 ? 72 : 88} h={i % 2 ? 40 : 56} /></Level.Item>)}</Level></div></div>; },

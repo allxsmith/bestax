@@ -48,16 +48,23 @@ const parts: Partial<KitSet> = {
   show: { hasHeader: '.code-block-header', hasTitle: '.code-block-title', showLanguage: '.code-block-language', hasActions: { sel: el => el.querySelector('.code-block-actions > .button:not([data-kit-raw])'), def: false }, showWrapToggle: { sel: '.code-block-actions > [aria-pressed]', def: false }, showCopyButton: '.code-block-actions > .button:last-child:not([aria-pressed])' },
 };
 const common = { language: 'tsx', title: 'SaveDraft.tsx', highlighter: colored, showWrapToggle: true };
+const coded: KitSet['code'] = (v, p) => { const header = p.on('hasHeader'); p.none('code'); return { code: () => {}, language: p.text('language'), title: header && p.on('hasTitle') ? p.text('title') : undefined, showLanguage: header && p.on('showLanguage'), actions: header && p.on('hasActions') ? () => {} : undefined, showWrapToggle: header && p.on('showWrapToggle'), showCopyButton: header && p.on('showCopyButton'), open: undefined, defaultOpen: v.open === 'true' }; };
 export default kit({
   name: 'CodeBlock', group: 'Components',
   sets: [
-    { ...parts, name: 'Components/CodeBlock', when: p => !p.isCollapsible, description: 'A block of code under a header with its name, its language and a copy button.', axes: { size: SIZES, showLineNumbers: ['false', 'true'], isStreaming: ['false', 'true'], state: ['default', 'focused'] },
+    { ...parts, name: 'Components/CodeBlock',
+      code: coded,
+      when: p => !p.isCollapsible, description: 'A block of code under a header with its name, its language and a copy button.', axes: { size: SIZES, showLineNumbers: ['false', 'true'], isStreaming: ['false', 'true'], state: ['default', 'focused'] },
       render: v => <CodeBlock {...common} code={SAVE} size={size(v.size)} showLineNumbers={v.showLineNumbers === 'true'} isStreaming={v.isStreaming === 'true'} actions={<Button size="small" color="link" isLight>Run</Button>} />,
       force: v => v.state === 'focused' ? { '.code-block-body': ['focus-visible'] } : undefined, toVariant: () => ({ state: 'default' }) },
-    { ...parts, name: 'Components/CodeBlock/Collapsible', when: p => !!p.isCollapsible, description: 'Long code cut off at `maxHeight`, with a button that shows the rest: `isCollapsible`.', axes: { size: SIZES, showLineNumbers: ['false', 'true'], open: ['false', 'true'] },
+    { ...parts, name: 'Components/CodeBlock/Collapsible',
+      code: coded,
+      when: p => !!p.isCollapsible, description: 'Long code cut off at `maxHeight`, with a button that shows the rest: `isCollapsible`.', axes: { size: SIZES, showLineNumbers: ['false', 'true'], open: ['false', 'true'] },
       render: v => <CodeBlock {...common} code={LONG} isCollapsible maxHeight={({ small: 111, medium: 184, large: 221 } as any)[v.size] ?? 148} open={v.open === 'true'} size={size(v.size)} showLineNumbers={v.showLineNumbers === 'true'} actions={<Button size="small" color="link" isLight>Run</Button>} />,
       toVariant: (_, el) => ({ open: String(!el.classList.contains('is-collapsed')) }) },
-    { name: 'Components/CodeBlock/Line', description: 'One line of code, to add to the `code` slot of a CodeBlock. A context line is an unchanged line of a diff.', width: 620, act: (h, v) => { act(h, v); h.querySelector<HTMLElement>('.code-block')!.style.background = 'none'; h.querySelectorAll<HTMLElement>('.code-block-line').forEach((l, i) => { if (i) l.style.visibility = 'hidden'; }); }, axes: { size: SIZES, showLineNumbers: ['false', 'true'], kind: ['default', 'highlighted', 'context', 'added', 'removed'] },
+    { name: 'Components/CodeBlock/Line',
+      code: 'CodeBlock draws each line of `code`. `highlightLines`, `addedLines` and `removedLines` mark them.',
+      description: 'One line of code, to add to the `code` slot of a CodeBlock. A context line is an unchanged line of a diff.', width: 620, act: (h, v) => { act(h, v); h.querySelector<HTMLElement>('.code-block')!.style.background = 'none'; h.querySelectorAll<HTMLElement>('.code-block-line').forEach((l, i) => { if (i) l.style.visibility = 'hidden'; }); }, axes: { size: SIZES, showLineNumbers: ['false', 'true'], kind: ['default', 'highlighted', 'context', 'added', 'removed'] },
       render: v => <CodeBlock code={v.kind === 'context' ? 'const total = items.length;\n+' : 'const total = items.length;'} language="js" showLanguage={false} showCopyButton={false} highlighter={plain} size={size(v.size)} startLine={4} showLineNumbers={v.showLineNumbers === 'true'} highlightLines={v.kind === 'highlighted' ? [1] : undefined} addedLines={v.kind === 'added' ? [1] : v.kind === 'context' ? [2] : undefined} removedLines={v.kind === 'removed' ? [1] : undefined} />,
       root: h => h.querySelector('.code-block-line'), text: { code: '.code' } },
   ],

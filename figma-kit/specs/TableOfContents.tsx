@@ -12,7 +12,9 @@ const nav = (h: Element) => h.matches('.table-of-contents') ? h : h.querySelecto
 export default kit({
   name: 'TableOfContents', group: 'Components',
   sets: [
-    { name: 'Components/TableOfContents', of: TableOfContents, width: 240, solo: true, settle: 300, description: 'The sections of a long page as links, with the one being read filled. Edit the slot to add Menu / Item links.',
+    { name: 'Components/TableOfContents',
+      code: (_v, p) => ({ items: () => {}, labels: { title: p.text('labels.title', 'On this page') }, ...p.none('items') }),
+      of: TableOfContents, width: 240, solo: true, settle: 300, description: 'The sections of a long page as links, with the one being read filled. Edit the slot to add Menu / Item links.',
       render: () => <Read items={guide} at="soil"><TableOfContents items={guide} /></Read>, root: nav, act: plain,
       text: { 'labels.title': '.table-of-contents > .menu-label' }, slots: { items: '.table-of-contents > .menu-list' }, names: { '.table-of-contents > .menu-label': 'title', '.table-of-contents > .menu-list': 'items' } },
   ],

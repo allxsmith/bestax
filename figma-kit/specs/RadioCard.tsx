@@ -8,7 +8,9 @@ const Apart = ({ children }: { children: (name: string) => React.ReactNode }) =>
 export default kit({
   name: 'RadioCard', group: 'Form',
   sets: [{
-    name: 'Form/RadioCard', of: RadioCard, at: '.radio-card', description: 'A radio drawn as a card, with a title and a description. The whole card is clickable.',
+    name: 'Form/RadioCard',
+      code: () => ({ name: undefined }),
+      of: RadioCard, at: '.radio-card', description: 'A radio drawn as a card, with a title and a description. The whole card is clickable.',
     axes: { color: ['default', ...COLORS], state: ['default', 'hovered', 'focused', 'disabled'], checked: ['false', 'true'] }, cols: 'state', width: 300,
     render: v => <RadioCard name={Object.values(v).join('-')} color={val(v.color)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'} title="Title" description="A line about this option."><div data-kit-name="children"><Strong>$10</Strong></div></RadioCard>,
     force: v => (v.state === 'focused' ? { input: ['focus', 'focus-visible'] } : v.state === 'hovered' ? { ':root': ['hover'] } : undefined),

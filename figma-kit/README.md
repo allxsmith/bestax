@@ -66,6 +66,62 @@ Colors are mirrored exactly as the library ships them. Every color is matched to
 dark value together. One that matches nothing becomes `component/<name>/…` in the Semantic collection, and
 `registry/<Name>.vars.json` keeps its name stable. Never change a color here to fix contrast.
 
+## Code in Dev Mode
+
+`code-connect/` holds what a developer sees in Figma's Dev Mode after selecting a component of the kit: the bestax
+code for that variant, with its texts, icons and slots. The files are
+[Code Connect templates](https://developers.figma.com/docs/code-connect/template-files/). They are generated, all but `jsx.ts`, so never edit one.
+
+```bash
+node code-connect.mjs                 # writes every template, and removes those of sets that are gone
+node code-connect.mjs <Name> …        # only these components
+node code-connect.mjs --check         # fails, naming the component and the property, when a template is out of date
+node code-connect.mjs --types         # type-checks the code of every set against the packages' sources
+pnpm -C .. exec vitest run --root figma-kit code-connect.test.mjs
+```
+
+None of them needs a browser, Figma or a token. Run the first after a change to a spec, to the library's props
+(once `pnpm gen:mcp` has run) or to a set's id in `registry/`.
+
+- `<Component>.figma.ts` is the template of one set, `<Component>.<Set>.figma.ts` of a component's other sets, since
+  [a template names one component](https://developers.figma.com/docs/code-connect/template-files/) in its `url` line. Its `In Figma only`
+  comment lists the axes and values that change nothing in code.
+- `Icons.figma.batch.ts` and `.json` are one template for all the icons, a [batch file](https://developers.figma.com/docs/code-connect/batch-files/).
+- `figma-only.json` lists the sets without a template and why, mostly parts that a component draws itself.
+- `jsx.ts` is what the templates share. The generator is in `lib/code-connect/`.
+
+The code comes from the spec: what `render` returns for a variant, less every prop that is at its default. When that
+is not what someone would write, the set has a `code` entry, described at `KitSet.code` in `lib/kit.ts`. It gives the
+props that differ or a whole element, or, for a part that only Figma has, the reason as a string. The generator fails
+on a prop or value the library does not have, and on a text, icon, switch or slot that no code shows.
+
+### Publishing
+
+None of the commands above publishes. That takes:
+
+- **A plan and a seat.** A Dev or Full seat on a Professional, Organization or Enterprise plan. Professional has one active
+  library and one active framework, which a team's first publish sets ([Code Connect](https://developers.figma.com/docs/code-connect)).
+- **A library.** Code Connect in Figma's own interface asks for published components
+  ([setup](https://developers.figma.com/docs/code-connect/code-connect-ui-setup/)). The CLI's
+  [quickstart](https://developers.figma.com/docs/code-connect/quickstart-guide/) only asks for a library file, so publish the
+  kit's library first to be safe.
+- **A token.** A personal access token with the scopes Code Connect: Write and File content: Read, in `FIGMA_ACCESS_TOKEN`
+  ([quickstart](https://developers.figma.com/docs/code-connect/quickstart-guide/)). Never commit it.
+- **Figma's CLI.** `@figma/code-connect`, which is no dependency of this repo. The templates share `jsx.ts`, which needs 1.5.0
+  or later ([changelog](https://github.com/figma/code-connect/blob/main/CHANGELOG.md)). They were read with 2.2.0.
+
+Run these in this folder, where `figma.config.json` is ([its fields](https://developers.figma.com/docs/code-connect/api/config-file/),
+[the commands](https://developers.figma.com/docs/code-connect/cli-reference/)):
+
+```bash
+npx --package=@figma/code-connect@2.2.0 figma connect parse     # reads the files, no token needed
+npx --package=@figma/code-connect@2.2.0 figma connect publish --dry-run --exit-on-unreadable-files
+npx --package=@figma/code-connect@2.2.0 figma connect publish --exit-on-unreadable-files
+```
+
+The templates point at the kit's own file. To connect a copy of it, such as a duplicate from Community, map the file's
+address to the copy's with [`documentUrlSubstitutions`](https://developers.figma.com/docs/code-connect/api/config-file/).
+
 ## Folders
 
 `registry/` ids and names that must stay stable · `published/` the last spec of each component that reached

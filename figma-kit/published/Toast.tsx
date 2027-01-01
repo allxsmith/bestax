@@ -11,7 +11,9 @@ const flat = (t: HTMLElement | null) => {
 const Corner = ({ at, children }: any) => <div style={{ position: 'relative', height: 230, background: 'var(--bulma-background)', borderRadius: 6 }}><div style={{ position: 'absolute', right: 32, [at]: 32, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-end' }}>{children}</div></div>;
 export default kit({
   name: 'Toast', group: 'Components',
-  sets: [{ name: 'Components/Toast', of: Toast, root: h => flat(h.querySelector('.toast')), description: 'A short message that shows for a moment in a corner of the screen.', cols: 'actionType', width: 360, gap: 24, axes: { type: colors, rounded: ['false', 'true'], actionType: colors },
+  sets: [{ name: 'Components/Toast',
+      code: (v, p) => ({ inline: undefined, indefinite: undefined, cancelText: p.on('hasCancel') ? p.text('cancelText') : undefined, ...(p.on('hasAction') ? { actionText: p.text('actionText') } : { actionText: undefined, actionType: undefined, onAction: undefined }) }),
+      of: Toast, root: h => flat(h.querySelector('.toast')), description: 'A short message that shows for a moment in a corner of the screen.', cols: 'actionType', width: 360, gap: 24, axes: { type: colors, rounded: ['false', 'true'], actionType: colors },
     render: v => <div><T type={v.type} rounded={v.rounded === 'true'} actionType={val(v.actionType)} message="Order archived" cancelText="Dismiss" actionText="Undo" closable onAction={noop} /></div>,
     text: { message: '.toast-message', cancelText: '.toast-cancel .button', actionText: '.toast-action .button' }, show: { hasCancel: { sel: '.toast-cancel', def: false }, hasAction: { sel: '.toast-action', def: true }, closable: { sel: '[data-kit-name="close"], .toast > .delete', def: false } } }],
   examples: [

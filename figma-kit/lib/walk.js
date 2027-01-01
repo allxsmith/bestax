@@ -128,7 +128,7 @@ function textRun(nodes, host, root, ctx) {
     const st = segStyle(cssOf(el), 'text', hueOf(el, root, ctx));
     // an inline link or emphasis inherits its decoration from the nearest element that draws one.
     // A line does not reach into an inline-block, a float or a positioned box from outside.
-    st.d ??= lineOn(el, root); if (!st.d) delete st.d;
+    st.d ??= lineOn(el, root); if (!st.d) delete st.d; else if (globalThis.__kitFits) { const c = lineOn(el, root, 1); if (c && !st.c.startsWith('~' + c)) st.dc = `~${c}|border|`; } // a line in a color of its own
     const last = segs[segs.length - 1]; const key = JSON.stringify(st);
     if (last && last.key === key) last.n += str.length; else segs.push({ key, st, n: str.length });
     text += str;
@@ -162,7 +162,7 @@ function textRun(nodes, host, root, ctx) {
 }
 
 // --- boxes
-const PROPS = ['display', 'position', 'flexDirection', 'flexWrap', 'justifyContent', 'alignItems', 'alignSelf', 'justifySelf', 'justifyItems', 'flexGrow', 'columnGap', 'rowGap', 'textAlign', 'verticalAlign', 'float', 'overflowX', 'overflowY', 'direction', 'boxSizing', 'writingMode', 'zIndex'];
+const PROPS = ['display', 'position', 'flexDirection', 'flexWrap', 'justifyContent', 'alignItems', 'alignSelf', 'justifySelf', 'justifyItems', 'flexGrow', 'flexBasis', 'columnGap', 'rowGap', 'textAlign', 'verticalAlign', 'float', 'overflowX', 'overflowY', 'direction', 'boxSizing', 'writingMode', 'zIndex'];
 function autos(el) {
   const o = {}; if (!el.computedStyleMap) return o; const m = el.computedStyleMap();
   const g = p => { try { return m.get(p)?.toString(); } catch { return undefined; } };
@@ -174,7 +174,7 @@ function radii(s, w, h) {
   let r = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].map(one).map(v => +Math.min(v, 9999).toFixed(2));
   return r.every(v => v === r[0]) ? r[0] : r;
 }
-function lineOn(el, root) { for (let e = el; e; e = e.parentElement) { const d = cssOf(e); if (/underline/.test(d.textDecorationLine)) return 'U'; if (/line-through/.test(d.textDecorationLine)) return 'S'; if (/^inline-./.test(d.display) || d.float !== 'none' || /absolute|fixed/.test(d.position) || e === root) return undefined; } }
+function lineOn(el, root, ink) { for (let e = el; e; e = e.parentElement) { const d = cssOf(e); if (/underline|line-through/.test(d.textDecorationLine)) return ink ? hex(d.textDecorationColor) : /underline/.test(d.textDecorationLine) ? 'U' : 'S'; if (/^inline-./.test(d.display) || d.float !== 'none' || /absolute|fixed/.test(d.position) || e === root) return undefined; } }
 function shadows(s, hue) {
   if (!s.boxShadow || s.boxShadow === 'none') return null;
   const out = [];
@@ -210,6 +210,8 @@ function paint(node, s, el, root, ctx) {
     const sizes = s.backgroundSize.split(',');
     for (const [i, l] of layers.entries()) {
       const svg = dataSvg(l); const g = gradient(l.trim(), hue, w, h);
+      const thin = g && globalThis.__kitFits && layers.length === 1 && s.backgroundRepeat === 'no-repeat' && g.stops.every(q => q[1] === g.stops[0][1]) && sizes[0].trim().split(' ').map((v, j) => /px$/.test(v) ? parseFloat(v) : /%$/.test(v) ? (j ? h : w) * parseFloat(v) / 100 : 0), at = thin && s.backgroundPosition.split(' ').map((v, j) => /%$/.test(v) ? ((j ? h : w) - thin[j]) * parseFloat(v) / 100 : parseFloat(v));
+      if (thin?.length === 2 && thin.every(v => v > 0) && at.every(Number.isFinite) && thin[0] * thin[1] < w * h * 0.5) { (node.lines ??= []).push({ k: 'g', n: 'line', x: node.x + at[0], y: node.y + at[1], w: thin[0], h: thin[1], abs: 1, css: {}, au: {}, mg: [0, 0, 0, 0], pd: [0, 0, 0, 0], bg: g.stops[0][1].replace('|grad|', '|border|') }); continue; } // one line, such as a gutter's
       if (g && globalThis.__kitFits && sizes[i % sizes.length].trim().split(' ').some((v, j) => /px$/.test(v) && parseFloat(v) < (j ? h : w) - 1.5)) { warn(`a pattern of gradients on .${node.n} not drawn`); continue; } // lines or dots that repeat
       if (svg) (node.over ??= []).push({ svg, size: s.backgroundSize, pos: s.backgroundPosition });
       else if (g) (node.gr ??= []).push(g);
@@ -416,7 +418,7 @@ export function walk(el, root, ctx, top = false) {
   if (/^(CANVAS|VIDEO|IFRAME)$/.test(el.tagName)) { warn(`<${el.tagName.toLowerCase()}> drawn as an empty box`); return fin(node); }
   // children: runs of text and plain inline elements become one text node
   const bullet = s.display === 'list-item' && marker(el, s, b, root, ctx); if (bullet) node.kids.push(bullet);
-  const before = pseudo(el, '::before', root, ctx); if (before) node.kids.push(before);
+  if (node.lines) { node.kids.push(...node.lines); delete node.lines; } const before = pseudo(el, '::before', root, ctx); if (before) node.kids.push(before);
   let run = []; const kids = [...el.childNodes].filter(c => c.nodeType === 1 || c.nodeType === 3);
   const flush = () => { if (!run.length) return; if (run.some(c => c.nodeType === 3 ? c.data.trim() : c.textContent.trim())) { const t = textRun(run, el, root, ctx); if (t) { t.css = { display: 'inline' }; const el1 = run.filter(c => c.nodeType === 1); const own = el1.length === 1 && run.every(c => c === el1[0] || !c.data?.trim()) ? marksFor(el1[0], ctx) : []; if (own.length) t.mk = own; if (el1.length === 1 && run.length === 1) t.n = nameOf(el1[0], ctx) === el1[0].tagName.toLowerCase() ? 'text' : nameOf(el1[0], ctx); node.kids.push(t); } } run = []; };
   const flexy = /flex|grid/.test(s.display);
@@ -475,7 +477,7 @@ function kitNode(el, { s, p }, root, ctx, cs) {
   // corners can differ from the component's own: joined to a neighbour, or rounded by a prop that has no variant
   const shown = e => px(cssOf(e).borderTopWidth) && !clear(hex(cssOf(e).borderTopColor)) || !clear(hex(cssOf(e).backgroundColor)) || cssOf(e).backgroundImage !== 'none'; const box = shown(el) ? el : [...el.querySelectorAll('*')].find(shown); if (box && (box === el || box.matches('.input,select,.textarea'))) { // only when the field is the first box drawn: build.js puts it there
     const c = radii(cssOf(box), box.offsetWidth, box.offsetHeight); n.rad = Array.isArray(c) ? c : [c, c, c, c]; }
-  if (!['Top', 'Right', 'Bottom', 'Left'].some(q => px(cs[`border${q}Width`]) && !clear(hex(cs[`border${q}Color`])))) n.nl = 1; // no line here, whatever the component has: the last row of a table
+  const lined = e => ['Top', 'Right', 'Bottom', 'Left'].some(q => px(cssOf(e)[`border${q}Width`]) && !clear(hex(cssOf(e)[`border${q}Color`]))), only = el.children.length === 1 && globalThis.__kitFits && Math.abs(el.children[0].getBoundingClientRect().width - el.getBoundingClientRect().width) < 1.5 ? el.children[0] : null; if (!lined(el) && !(only && lined(only))) n.nl = 1; // no line here, whatever the component has: the last row of a table
   const rot = rotation(cs); if (rot) n.rot = rot; if (parseFloat(cs.opacity) < 1) n.op = parseFloat(cs.opacity); if (globalThis.__kitFits) { if (cs.mixBlendMode !== 'normal') n.bm = cs.mixBlendMode.toUpperCase().replace('-', '_'); if (cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) n.cl = 1; }
   if (globalThis.__kitFits && !globalThis.__kitFits(el, n, s, { query, iconName, hex, cssOf, shadows, lineOn })) return null; // a template screen: what the copy cannot show is drawn as plain layers
   return n;

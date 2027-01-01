@@ -42,7 +42,7 @@ export default kit({
       axes: { state: ['default', 'focused'] }, render: () => <View items={ITEMS}><Trigger index={0}><div data-slot="" data-kit-name="content"><Image as="div" src={ITEMS[0].src} alt="" size="3by2" /></div></Trigger></View>,
       force: v => v.state === 'focused' ? { '.lightbox-trigger': ['focus', 'focus-visible'] } : undefined, toVariant: () => ({ state: 'default' }), slots: { children: el => el.querySelector(':scope > [data-slot]') ?? el } },
     { name: 'Components/Lightbox',
-      code: (v, p) => { p.none('progress', 'progress counter', 'caption', 'hasCaption', 'previous arrow', 'next arrow', 'picture'); return <Lightbox defaultOpen items={(() => {}) as any} zoomable={p.on('zoomable')} panButtons={p.on('panButtons') && v.status === 'zoomed'} />; },
+      code: (v, p) => { p.none('progress', 'progress counter', 'caption', 'hasCaption', 'previous arrow', 'next arrow', 'picture'); return <Lightbox open={(() => {}) as any} onOpenChange={() => {}} items={(() => {}) as any} zoomable={p.on('zoomable')} panButtons={p.on('panButtons') && v.status === 'zoomed'} />; },
       of: Lightbox, at: '.modal.lightbox', solo: true, width: 960, root: h => h.querySelector('.modal.lightbox'), description: 'The viewer, over the whole screen. Resize it to the screen and change the fill of the picture.',
       axes: { status: ['loaded', 'zoomed', 'loading', 'error'] },
       render: v => <Stage>{open({ panButtons: true, items: v.status === 'error' ? [{ ...ITEMS[0], src: '/img/gone.jpg' }, ...ITEMS.slice(1)] : ITEMS })}<Spare /></Stage>,

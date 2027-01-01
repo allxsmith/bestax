@@ -22,3 +22,13 @@ Figma takes at most 50,000 characters in one call, and the whole script goes int
 | `out` | a ring stretched while its parent was still growing |
 | `out` | linking drops it |
 | `out` | nested too deep |
+| `text` | an underline on a linked text with a text style spreads to all texts of that property, so it goes without the style |
+| `rings` | a spread shadow on a see-through box |
+| `looks` | no such text here, nor the see-through box around it. A hidden layer can't be read, so its parents are read first |
+| `kit` | a button with an icon alone is narrower |
+| `drawn` | the dark screen is a copy, with the parts that look different drawn again |
+| `run` | edits inside a set are slow, so an existing variant takes over layers drawn outside it |
+| `run` | layers that came out another size than in the browser, innermost first |
+| `space` | A template in a font of the system (`P.sys`) is drawn in Inter, which is wider: its letters move closer until each line is as wide as in the browser. The same holds justified text to its lines. |
+| `hb` | the bar of a scroll area that the browser does not show |
+| `fw` | the content of a slot that is as wide as the page makes it, not as wide as its parts |

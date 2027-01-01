@@ -163,12 +163,15 @@ export class Reader {
       date: uses((n, list) => token('date', n, list)),
       icon: uses((n, unless) => token('icon', n, unless)),
       slot: uses(n => token('slot', n)),
+      parts: uses(n => token('slot', n, true)),
       none: (...names) => (names.forEach(n => own?.add(n)), {}),
       on: n => {
         own?.add(n);
         read?.add(n);
         if (!(n in (set.show ?? {})))
-          this.#problem(`the code asks for "${n}", which is no boolean property`);
+          this.#problem(
+            `the code asks for "${n}", which is no boolean property`
+          );
         return on(n);
       },
     });
@@ -252,7 +255,8 @@ export class Reader {
 
   /** An element's children. One that is off leaves a hole, so the others keep their place. */
   #children(x) {
-    const nothing = y => y === null || y === undefined || typeof y === 'boolean';
+    const nothing = y =>
+      y === null || y === undefined || typeof y === 'boolean';
     if (nothing(x)) return [];
     if (Array.isArray(x))
       return x.flatMap(y => (nothing(y) ? [null] : this.#children(y)));
@@ -280,6 +284,7 @@ export class Reader {
       };
     const [t, p, more] = JSON.parse(m[1]);
     if (t === 'date') return { t, p, ...(more && { list: true }) };
+    if (t === 'slot') return { t, p, ...(more && { inline: true }) };
     return { t, p, ...((more ?? null) !== null && { unless: more }) };
   }
 
@@ -364,10 +369,13 @@ export class Reader {
 
   #data(x, prop, of) {
     if (x && typeof x === 'object' && !x.$$typeof && !isDate(x)) {
-      if (Array.isArray(x)) // one that is off leaves a hole, as with children
+      if (Array.isArray(x))
+        // one that is off leaves a hole, as with children
         return {
           t: 'data',
-          v: x.map(y => (y ?? false) === false ? undefined : this.#data(y, prop, of)),
+          v: x.map(y =>
+            (y ?? false) === false ? undefined : this.#data(y, prop, of)
+          ),
         };
       return {
         t: 'data',
@@ -425,7 +433,11 @@ export class Reader {
       if (slot === 'children') {
         root.children = root.children.filter(Boolean);
         const [first, ...others] = root.children;
-        if (!others.length && first?.children?.length > 1 && first.name?.startsWith(root.name + '.')) {
+        if (
+          !others.length &&
+          first?.children?.length > 1 &&
+          first.name?.startsWith(root.name + '.')
+        ) {
           this.#problem(`the children are in a ${first.name}: say so`);
           continue;
         }
@@ -495,20 +507,21 @@ export class Reader {
         if (this.lib.isPart(n.name) && !prop && !/^(aria-|href$|id$)/.test(k))
           if (!this.lib.takes(n.name, k))
             this.#problem(`${n.name} has no prop "${k}"`);
-        if (v.t === 'str' && prop && !this.lib.allows(prop, v.v))
-          this.#problem(`"${v.v}" is no value of ${n.name}'s ${k}`);
-        const source = v.t === 'str' ? quote(v.v) : v.v;
         if (v.t !== 'str' && v.t !== 'code') continue;
+        const source = v.t === 'str' ? quote(v.v) : v.v;
         let initial = this.lib.initial(prop);
         const other = this.lib.prop(n.name, initial); // the default is another prop's value
         if (other)
           initial = n.props[initial]?.v ?? this.lib.initial(other) ?? 'false';
         if (
           source === initial ||
+          source === '{}' ||
           (source === 'false' && initial === undefined) ||
           (source === "'normal'" && /size$/i.test(k) && initial === undefined)
         )
           delete n.props[k];
+        else if (v.t === 'str' && prop && !this.lib.allows(prop, v.v))
+          this.#problem(`"${v.v}" is no value of ${n.name}'s ${k}`);
       }
     });
     return root;

@@ -5,7 +5,9 @@ const SAMPLE = 'pnpm create bestax@latest my-app\ncd my-app\npnpm install\npnpm 
 export default kit({
   name: 'Pre', group: 'Elements',
   sets: [{
-    name: 'Elements/Pre', of: Pre, when: asDrawn, description: 'Text that keeps its line breaks and spaces, in the code font.', width: 400, gap: 40,
+    name: 'Elements/Pre',
+      code: () => ({ tabIndex: undefined }),
+      of: Pre, when: asDrawn, description: 'Text that keeps its line breaks and spaces, in the code font.', width: 400, gap: 40,
     axes: { state: ['default', 'focused'] },
     render: v => <Pre tabIndex={v.state === 'focused' ? 0 : undefined}><Code>{SAMPLE}</Code></Pre>,
     force: v => ({ ':root': v.state === 'focused' ? ['focus', 'focus-visible'] : [] }),

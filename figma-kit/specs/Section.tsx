@@ -17,6 +17,7 @@ export default kit({
     name: 'Layout/Section', of: Section, axes: { size: ['default', 'medium', 'large'], viewport: ['desktop', 'mobile'] }, cols: 'size', width: v => v.viewport === 'mobile' ? 390 : 960,
     description: 'A band of the page with room above, below and beside what it holds. Drop the content in the slot; blocks stack with the usual 24px between them.',
     render: v => { phone(); return <div className={v.viewport === 'mobile' ? 'kit-phone' : undefined}><Section size={val(v.size)}><div data-slot="" data-kit-name="children" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}><Ph>Block</Ph><Ph>Block</Ph></div></Section></div>; },
+    code: (v, p) => <Section size={val(v.size)}>{p.slot('children')}</Section>,
     root: h => h.querySelector('.section'), slots: { children: el => el.querySelector(':scope > [data-slot]') ?? el },
     when: (p, el) => !p.bgColor && !/(^| )p[trblxy]?-/.test(el.className),
     toVariant: (p, el) => ({ viewport: isPhone(el) ? 'mobile' : 'desktop' }),

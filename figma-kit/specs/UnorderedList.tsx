@@ -4,7 +4,9 @@ const asDrawn = (p: any, el: Element) => { const s = getComputedStyle(el); retur
 export default kit({
   name: 'UnorderedList', group: 'Elements',
   sets: [{
-    name: 'Elements/UnorderedList', of: UnorderedList, when: asDrawn, description: 'A list whose order does not matter. The slot holds ListItems.', width: 320, gap: 48, expose: false,
+    name: 'Elements/UnorderedList',
+      code: (_v, p) => ({ children: p.parts('children') }),
+      of: UnorderedList, when: asDrawn, description: 'A list whose order does not matter. The slot holds ListItems.', width: 320, gap: 48, expose: false,
     axes: { marker: ['none', 'disc', 'circle', 'square'] },
     render: v => <UnorderedList style={{ listStyle: v.marker === 'none' ? 'none' : `${v.marker} outside` }}><div data-kit-slot="" data-kit-name="children"><ListItem>First item</ListItem><ListItem>Second item</ListItem><ListItem>Third item</ListItem></div></UnorderedList>,
     slots: { children: el => el.querySelector(':scope > [data-kit-slot]') ?? el },

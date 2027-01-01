@@ -29,10 +29,14 @@ const sets: KitSet[] = [
     render: v => <Command label="Commands"><C.List>{v.divider === 'true' && <C.Group label="Before"><C.Item value="z">Before</C.Item></C.Group>}<C.Group label="Group"><div className="items">{DO.slice(0, 2).map(a => Item({ ...a, description: undefined }))}</div></C.Group></C.List></Command>,
     root: h => h.querySelector('.command-group:last-child'), act: h => { const c = h.querySelector<HTMLElement>('.command')!; c.style.cssText += ';border:0;padding:0'; c.querySelector<HTMLElement>('.control')?.remove(); const g = h.querySelectorAll<HTMLElement>('.command-group'); if (g.length > 1) g[0].style.visibility = 'hidden'; h.querySelectorAll('.is-active').forEach(e => e.classList.remove('is-active')); },
     text: { label: '.command-group-label' }, slots: { children: '.items' }, toVariant: (_, el) => ({ divider: String(!!el.previousElementSibling) }) },
-  { name: 'Components/Command', of: Command, width: 560, description: 'A search field over a list of things to do.', axes: { state: STATES }, cols: 'state',
+  { name: 'Components/Command',
+      code: (v, p) => <Command><C.Input iconLeftName="search" placeholder="Search or run a command" isLoading={v.state === 'loading'} />{v.state === 'noResults' ? <C.Empty>{p.text('empty')}</C.Empty> : <C.List>{p.slot('children')}</C.List>}</Command>,
+      of: Command, width: 560, description: 'A search field over a list of things to do.', axes: { state: STATES }, cols: 'state',
     render: v => <Command label="Commands" query={typed(v.state)} onQueryChange={() => {}}><Body {...look(v.state) as any} /></Command>, act: light,
     slots: { children: '.command-list' }, text: { empty: '.command-empty' }, toVariant: (p, el) => ({ state: el.querySelector('.command-empty') ? 'noResults' : el.querySelector('.is-loading') ? 'loading' : p.query ? 'typed' : 'default' }) },
-  { name: 'Components/Command/Dialog', of: C.Dialog, solo: true, width: 1000, description: 'The same Command in a box over the page, opened with a shortcut such as Ctrl K.', axes: { state: ['default', 'noResults'] }, root: h => h.querySelector('.modal'),
+  { name: 'Components/Command/Dialog',
+      code: () => <C.Dialog shortcut="mod+k" placeholder="Search or run a command" actions={(() => {}) as any} />,
+      of: C.Dialog, solo: true, width: 1000, description: 'The same Command in a box over the page, opened with a shortcut such as Ctrl K.', axes: { state: ['default', 'noResults'] }, root: h => h.querySelector('.modal'),
     render: v => stage(<C.Dialog open label="Commands" portal={false} query={typed(v.state)} onQueryChange={() => {}}><Body {...look(v.state) as any} /></C.Dialog>, 740), act: light, toVariant: p => ({ state: p.query ? 'noResults' : 'default' }) },
 ];
 export default kit({

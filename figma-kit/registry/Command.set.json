@@ -1,7 +1,7 @@
 {
  "component": "Command",
  "page": "Command",
- "docs": "41:87767",
+ "docs": "78:4012",
  "sets": {
   "Components/Command/Item": "37:92508",
   "Components/Command/Group": "37:92591",

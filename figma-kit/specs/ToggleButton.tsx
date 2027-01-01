@@ -14,7 +14,7 @@ export default kit({
   sets: [
     set('Text', 'A button with a label that stays pressed until it is pressed again.', (p, el) => words(el), body, {
       text: { children: el => el.querySelector(':scope > span:not(.icon)') ?? (el.children.length ? null : el) }, show: { iconLeft: { sel: '.icon:first-child', def: false } }, swap: { 'icon left': '.icon:first-child' } }),
-    set('Icon', 'A toggle with only an icon, for toolbars.', (p, el) => !words(el), <Icon name="star" />, { swap: { icon: '.icon' } }),
+    set('Icon', 'A toggle with only an icon, for toolbars.', (p, el) => !words(el), <Icon name="star" />, { swap: { icon: '.icon' }, code: () => ({ 'aria-label': 'Favorite' }) }),
   ],
   examples: [
     { title: 'Text style', note: 'Each one turns on and off on its own.', render: () => <Buttons hasAddons role="group" aria-label="Text style"><ToggleButton aria-label="Bold" defaultPressed><Icon name="bold" /></ToggleButton><ToggleButton aria-label="Italic"><Icon name="italic" /></ToggleButton><ToggleButton aria-label="Underline" defaultPressed><Icon name="underline" /></ToggleButton><ToggleButton aria-label="Strikethrough"><Icon name="strikethrough" /></ToggleButton></Buttons> },

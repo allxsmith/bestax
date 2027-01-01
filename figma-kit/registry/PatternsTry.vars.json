@@ -124,5 +124,14 @@
   "al": null,
   "ad": null,
   "role": "shadow"
+ },
+ {
+  "k": "#ffffff40#ffffff40border",
+  "n": "component/patternstry/dark-border",
+  "l": "#ffffff40",
+  "d": "#ffffff40",
+  "al": null,
+  "ad": null,
+  "role": "border"
  }
 ]

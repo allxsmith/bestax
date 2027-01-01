@@ -22,7 +22,7 @@ export default kit({
       act: async (h, v) => { await type(h); if (v.state === 'highlighted') await key(h, 'ArrowDown'); only(h, h.querySelector('.dropdown-item')); },
       toVariant: (p, el) => ({ size: p.size ?? 'normal', state: el.classList.contains('is-disabled') ? 'disabled' : el.classList.contains('is-active') ? 'highlighted' : 'default' }), text: { children: ':root' } },
     { name: 'Form/Autocomplete',
-      code: (v, p) => (v.state === 'filled' ? { placeholder: undefined, defaultValue: p.text('placeholder') } : { placeholder: p.text('placeholder') }),
+      code: (v, p) => ({ data: () => {}, ...(v.state === 'filled' ? { placeholder: undefined, defaultValue: p.text('placeholder') } : { placeholder: p.text('placeholder') }) }),
       of: Autocomplete, at: '.control', description: 'The field. Its open list is Form/Autocomplete/Menu.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'] }, width: 280,
       render: v => <Autocomplete aria-label="City" placeholder="Search cities" color={val(v.color)} size={size(v.size)} disabled={v.state === 'disabled'} loading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? 'Lisbon' : undefined} />, root: h => h.querySelector('.control'),

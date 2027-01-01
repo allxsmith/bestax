@@ -2,7 +2,9 @@ import { Card, CardHeaderIcon, Button, Icon, Tag } from '@allxsmith/bestax-bulma
 import { kit } from 'kit';
 export default kit({
   name: 'Card', group: 'Components',
-  sets: [{ name: 'Components/Card', of: Card, axes: { hasShadow: ['true', 'false'] }, width: 360, render: v => <Card hasShadow={v.hasShadow === 'true'} header="Card title" headerIcon={<CardHeaderIcon><Icon name="angle-down" /></CardHeaderIcon>} footer={['Save', 'Edit', 'Delete']} image={<div style={{ height: 180, background: 'var(--bulma-background-active)' }} />}>Card content goes here. Swap this slot for anything.</Card>,
+  sets: [{ name: 'Components/Card',
+      code: (_v, p) => ({ image: p.on('hasImage') ? () => {} : undefined }),
+      of: Card, axes: { hasShadow: ['true', 'false'] }, width: 360, render: v => <Card hasShadow={v.hasShadow === 'true'} header="Card title" headerIcon={<CardHeaderIcon><Icon name="angle-down" /></CardHeaderIcon>} footer={['Save', 'Edit', 'Delete']} image={<div style={{ height: 180, background: 'var(--bulma-background-active)' }} />}>Card content goes here. Swap this slot for anything.</Card>,
     text: { header: '.card-header-title' }, show: { hasHeader: '.card-header', hasHeaderIcon: '.card-header-icon', hasImage: { sel: '.card-image', def: false }, hasFooter: '.card-footer' }, slots: { children: '.card-content', footer: '.card-footer' } }],
   examples: [{ title: 'Project', note: 'The Tag and the text sit in the children slot.', render: () => <Card header="Apollo" footer={['Open', 'Share']}><Tag color="success" isSoft>Active</Tag><p style={{ marginTop: 12 }}>Six people are working on this project. The next milestone is on Friday.</p></Card> },
     { title: 'Only content', render: () => <Card hasShadow={false}><p style={{ fontWeight: 600 }}>3 of 5 seats used</p><p style={{ marginTop: 8 }}>Invite two more people before your plan renews.</p></Card> }],

@@ -41,7 +41,10 @@ export function date(text: string, list = false): Raw {
       /^(\d{4}-\d{2}-\d{2})?\s*(\d{1,2}:\d{2})?\s*([AP]M)?$/.exec(
         part.trim()
       ) ?? [];
-    const numbers = [...(day ?? '2026-01-01').split('-'), ...(time ?? '').split(':')]
+    const numbers = [
+      ...(day ?? '2026-01-01').split('-'),
+      ...(time ?? '').split(':'),
+    ]
       .filter(Boolean)
       .map(Number);
     numbers[1] -= 1; // months count from 0
@@ -58,6 +61,9 @@ export const jsx = (
   children: unknown[] = []
 ): Element => ({ tag, props, children });
 
+export const isOneOf = (value: string | undefined, ...these: string[]) =>
+  value !== undefined && these.includes(value);
+
 /** The icon in an INSTANCE_SWAP property, as the props of Icon. */
 export function glyph(instance: Instance, name: string) {
   const icon = instance.getInstanceSwap(name);
@@ -72,13 +78,18 @@ export const short = (icon: { name?: string; variant?: string }) =>
   icon.variant ? jsx('Icon', icon) : icon.name;
 
 /** What is in a slot, as a link to it. */
-export const slot = (instance: Instance, name: string) => instance.getSlot(name);
+export const slot = (instance: Instance, name: string) =>
+  instance.getSlot(name);
 /** The code of the components in a slot, or a link to it when there are none. */
 export function parts(instance: Instance, name: string): unknown {
   const content = instance.getSlot(name);
   const inside = content?.connectedInstances ?? [];
   return inside.length
-    ? jsx('', {}, inside.map(part => part.executeTemplate().example))
+    ? jsx(
+        '',
+        {},
+        inside.map(part => part.executeTemplate().example)
+      )
     : content;
 }
 
@@ -134,7 +145,10 @@ function value(x: unknown, indent: string): Piece[] {
       ...value(v, indent),
     ]);
   const inside = items.flatMap((item, i) => (i ? [', ', ...item] : item));
-  return list ? ['[', ...inside, ']'] : ['{ ', ...inside, ' }'];
+  if (!isLong([indent, ...inside]))
+    return list ? ['[', ...inside, ']'] : ['{ ', ...inside, ' }'];
+  const rows = items.flatMap(item => [`\n${indent}  `, ...item, ',']);
+  return [list ? '[' : '{', ...rows, `\n${indent}${list ? ']' : '}'}`];
 }
 
 function attribute(name: string, x: unknown, indent: string): Piece[] {
@@ -165,10 +179,7 @@ function element({ tag, props, children }: Element, indent: string): Piece[] {
   const flat = attributes.flatMap(a => [' ', ...a]);
   const long = isLong([`${indent}<${tag} />`, ...flat]);
   const open = long
-    ? [
-        ...attributes.flatMap(a => [`\n${deeper}`, ...a]),
-        `\n${indent}`,
-      ]
+    ? [...attributes.flatMap(a => [`\n${deeper}`, ...a]), `\n${indent}`]
     : flat;
   const content = children
     .flatMap(c => (isElement(c) && !c.tag ? c.children : [c]))
@@ -185,8 +196,9 @@ function element({ tag, props, children }: Element, indent: string): Piece[] {
 }
 
 /** The snippet of an element. */
-export function code(root: Element) {
+export function code(root: Element | undefined) {
   const pieces: Piece[] = [];
+  if (!root) return figma.code``;
   for (const p of element(root, ''))
     if (typeof p === 'string' && typeof pieces.at(-1) === 'string')
       pieces[pieces.length - 1] = `${pieces.at(-1)}${p}`;

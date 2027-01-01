@@ -11,11 +11,14 @@ const HELPERS = join(KIT, 'code-connect');
 /** A template as a function of the figma module, bundled the way the CLI does. */
 export async function compile(files) {
   const esbuild = fromStore('esbuild');
-  const names = Object.keys(files);
+  const names = Object.keys(files).filter(f => f.endsWith('.ts'));
   const { outputFiles } = await esbuild.build({
     stdin: {
       contents: names
-        .map((n, i) => `export const t${i} = () => require(${JSON.stringify('template:' + n)}).default;`)
+        .map(
+          (n, i) =>
+            `export const t${i} = () => require(${JSON.stringify('template:' + n)}).default;`
+        )
         .join('\n'),
       resolveDir: HELPERS,
       loader: 'ts',

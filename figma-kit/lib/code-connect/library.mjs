@@ -9,7 +9,8 @@ import { PACKAGES, ROOT, readJson } from './specs.mjs';
 
 const DATA = join(ROOT, 'bestax-mcp/data/components');
 /** Props an element takes from HTML, which the index does not list. */
-const NATIVE = /^(aria-.+|href|id|alt|src|name|value|type|role|rows|title|tabIndex|onClick|onSubmit|placeholder|disabled|required|multiple|rel|target|dateTime|defaultValue|defaultChecked|checked|readOnly)$/;
+const NATIVE =
+  /^(aria-.+|href|id|alt|src|name|value|type|role|rows|title|tabIndex|onClick|onChange|onSubmit|placeholder|disabled|required|multiple|rel|target|dateTime|defaultValue|defaultChecked|checked|readOnly)$/;
 
 /** Every helper prop, from the list the ESLint plugin is generated with. */
 function helperProps() {
@@ -29,7 +30,8 @@ export const readDocs = () =>
     .map(f => readJson(join(DATA, f)));
 
 const isComponent = x =>
-  typeof x === 'function' || (typeof x === 'object' && x !== null && x.$$typeof);
+  typeof x === 'function' ||
+  (typeof x === 'object' && x !== null && x.$$typeof);
 
 export class Library {
   constructor({ packages, Fragment }, docs = readDocs()) {

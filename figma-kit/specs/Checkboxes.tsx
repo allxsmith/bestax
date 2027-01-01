@@ -5,7 +5,9 @@ const held = (el: Element) => { const old = el.querySelector(':scope > [data-kit
 export default kit({
   name: 'Checkboxes', group: 'Form',
   sets: [{
-    name: 'Form/Checkboxes', of: Checkboxes, at: '.checkboxes:not([data-kit-name])', root: h => h.querySelector('.checkboxes'), description: 'A group of checkboxes that answer one question. The slot takes Checkbox or CheckboxCard.',
+    name: 'Form/Checkboxes',
+      code: () => ({ name: undefined, defaultValue: undefined }),
+      of: Checkboxes, at: '.checkboxes:not([data-kit-name])', root: h => h.querySelector('.checkboxes'), description: 'A group of checkboxes that answer one question. The slot takes Checkbox or CheckboxCard.',
     axes: { disabled: ['false', 'true'] }, width: 320,
     render: v => <Checkboxes aria-label="Checkboxes" name={'c' + v.disabled} disabled={v.disabled === 'true'} defaultValue={['a']}><Checkbox value="a">First</Checkbox><Checkbox value="b">Second</Checkbox><Checkbox value="c">Third</Checkbox></Checkboxes>,
     slots: { children: held },

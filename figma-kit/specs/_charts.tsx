@@ -173,8 +173,10 @@ export function prep(host: Element) {
   tooltips(host); scales(host);
 }
 /** What every chart's own sets share. */
-export const chart: Pick<KitSet, 'width' | 'settle' | 'act' | 'text' | 'show' | 'slots' | 'expose'> = {
+export const chart: Pick<KitSet, 'width' | 'settle' | 'act' | 'text' | 'show' | 'slots' | 'expose' | 'code'> = {
   expose: false, width: W, settle: 1500, act: prep, text: { label: '.chart-label' }, show: { showLabel: { sel: '.chart-label', def: false }, hasLegend: '.chart-legend' }, slots: { legend: '.chart-legend' },
+  /** The legend comes from the series or the data, and a chart opens its tooltip by itself. */
+  code: (_v, p) => ({ tooltipProps: undefined, ...p.none('legend') }),
 };
 /** A chart whose legend is a color scale, and one with no legend. */
 export const scaled = { ...chart, show: { ...chart.show, hasLegend: '.chart-legend-box' }, slots: { legend: '.chart-legend-box' } };

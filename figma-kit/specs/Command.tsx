@@ -20,7 +20,9 @@ const look = (s: string) => s === 'noResults' ? { groups: [], query: true } : { 
 const typed = (s: string) => s === 'noResults' ? 'refund' : s === 'typed' ? 'inv' : '';
 const stage = (node: ReactNode, height: number) => <div style={{ position: 'relative', height, transform: 'translate(0,0)' }}>{node}</div>;
 const sets: KitSet[] = [
-  { name: 'Components/Command/Item', of: C.Item, width: 560, gap: 24, description: 'One thing to do in a Command, Command.Item.', axes: { state: ['default', 'hovered', 'active', 'disabled'] },
+  { name: 'Components/Command/Item',
+      code: () => ({ value: () => {} }),
+      of: C.Item, width: 560, gap: 24, description: 'One thing to do in a Command, Command.Item.', axes: { state: ['default', 'hovered', 'active', 'disabled'] },
     render: v => <Command label="Commands"><C.List><C.Item value="a" disabled={v.state === 'disabled'} icon={<Icon name="file-invoice" />} description="What it does, in a few words" hint={keys('G', 'I')}>Label</C.Item></C.List></Command>,
     root: h => h.querySelector('.command-item'), act: (h, v) => { h.querySelector<HTMLElement>('.command')!.style.cssText += ';border:0;padding:0'; h.querySelector('.command-item')!.classList.toggle('is-active', v.state === 'active'); /* the text already takes the room that is left */ h.querySelector<HTMLElement>('.command-item-hint')!.style.marginInlineStart = '0'; }, force: v => v.state === 'hovered' ? { '.command-item': ['hover'] } : undefined,
     text: { children: '.command-item-label', description: '.command-item-description' }, show: { hasIcon: '.command-item-icon', hasDescription: { sel: '.command-item-description', def: false }, hasHint: '.command-item-hint' }, swap: { icon: '.command-item-icon .icon' }, slots: { hint: '.command-item-hint' },
@@ -30,7 +32,7 @@ const sets: KitSet[] = [
     root: h => h.querySelector('.command-group:last-child'), act: h => { const c = h.querySelector<HTMLElement>('.command')!; c.style.cssText += ';border:0;padding:0'; c.querySelector<HTMLElement>('.control')?.remove(); const g = h.querySelectorAll<HTMLElement>('.command-group'); if (g.length > 1) g[0].style.visibility = 'hidden'; h.querySelectorAll('.is-active').forEach(e => e.classList.remove('is-active')); },
     text: { label: '.command-group-label' }, slots: { children: '.items' }, toVariant: (_, el) => ({ divider: String(!!el.previousElementSibling) }) },
   { name: 'Components/Command',
-      code: (v, p) => <Command><C.Input iconLeftName="search" placeholder="Search or run a command" isLoading={v.state === 'loading'} />{v.state === 'noResults' ? <C.Empty>{p.text('empty')}</C.Empty> : <C.List>{p.slot('children')}</C.List>}</Command>,
+      code: (v, p) => <Command><C.Input iconLeftName="search" placeholder="Search or run a command" isLoading={v.state === 'loading'} />{v.state === 'noResults' ? <C.Empty>{p.text('empty')}</C.Empty> : <C.List>{p.parts('children')}</C.List>}</Command>,
       of: Command, width: 560, description: 'A search field over a list of things to do.', axes: { state: STATES }, cols: 'state',
     render: v => <Command label="Commands" query={typed(v.state)} onQueryChange={() => {}}><Body {...look(v.state) as any} /></Command>, act: light,
     slots: { children: '.command-list' }, text: { empty: '.command-empty' }, toVariant: (p, el) => ({ state: el.querySelector('.command-empty') ? 'noResults' : el.querySelector('.is-loading') ? 'loading' : p.query ? 'typed' : 'default' }) },

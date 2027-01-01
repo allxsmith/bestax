@@ -32,6 +32,8 @@ const set = (name: string, align: 'start' | 'alternate', extra: KitSet): KitSet 
   inset: el => [0, 0, parseFloat(getComputedStyle(el).paddingBottom) || 0, 0],
   text: { title: '.timeline-title', time: '.timeline-time', children: '.timeline-content > p:not(.timeline-title)' },
   show: { hasTime: { sel: '.timeline-time', def: true }, hasChildren: { sel: '.timeline-content > p:not(.timeline-title)', def: false }, hasLine: el => own(el, 'solid') ?? (next(el) && !next(el)!.matches('.is-pending') ? el : null), hasDashedLine: { sel: el => own(el, 'dashed') ?? (next(el)?.matches('.is-pending') ? el : null), def: false } },
+  // `status` comes from the `active` and `pending` of Timeline, and so does the line to the next item
+  code: (v, p) => <Item title={p.text('title')} time={p.on('hasTime') ? p.text('time') : undefined} icon={v.marker === 'icon' && v.status !== 'pending' ? p.icon('icon') : undefined} color={val(v.color)} {...p.none('hasLine', 'hasDashedLine')}>{p.on('hasChildren') && <Paragraph>{p.text('children')}</Paragraph>}</Item>,
   swap: { icon: '.timeline-marker .icon' }, names: { '[data-it]': 'Item', '.timeline-marker': 'marker', '.timeline-content': 'content' }, ...extra, name,
 } as KitSet);
 const root = (el: Element) => el.matches('.timeline') ? el : el.querySelector('.timeline');
@@ -41,7 +43,9 @@ export default kit({
   sets: [
     set('Components/Timeline/Item', 'start', { description: 'One event on the rail. `status` is record in a plain history, and the other four show progress.', when: (_p: any, el: Element) => !wide(el), axes: { color: colors, align: ['start', 'end'], marker: markers, status: STATUS }, render: v => one(v.align as 'start')(v) } as any),
     set('Components/Timeline/Item/Alternate', 'alternate', { description: 'One event on a rail down the middle, with the time across from the title. `side` is where the title goes: end for the first item, start for the second, and so on.', when: (_p: any, el: Element) => wide(el), axes: { color: colors, side: ['end', 'start'], marker: markers, status: STATUS }, render: one('alternate') } as any),
-    { name: 'Components/Timeline', of: Timeline, description: 'Events in the order they happened. Add, remove or edit the items in the slot.',
+    { name: 'Components/Timeline',
+      code: (_v, p) => ({ titleAs: undefined, active: () => {}, pending: undefined, children: p.parts('children') }),
+      of: Timeline, description: 'Events in the order they happened. Add, remove or edit the items in the slot.',
       axes: { align: ['start', 'end', 'alternate'], color: colors }, width: v => v.align === 'alternate' ? 640 : 360,
       render: v => <div data-kit-name="Timeline"><Timeline titleAs="h3" align={v.align as 'start'} color={val(v.color)} active={2} pending="Out for delivery">{order.map(o => <Item key={o.title} {...o} />)}</Timeline></div>,
       slots: { children: root }, names: { '.timeline': 'items' } },
