@@ -1,3 +1,16 @@
+# [2.0.0](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-forms%401.6.1...%40allxsmith%2Fbestax-forms%402.0.0) (2027-01-01)
+
+### Features
+
+* **bestax-forms:** bind the bestax-bulma controls and drop their doubles ([8466f34](https://github.com/allxsmith/bestax/commit/8466f34d0b0fbbea3519ef04f4ec0c196a53e09d)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
+### BREAKING CHANGES
+
+* **bestax-forms:** `FormInput` and the other `Form<Control>` components are
+  removed. Use the bestax-bulma control with `bind={form.field('name')}`, and
+  pass `rules`, `defaultValue`, `shouldUnregister` and `disabled` as the second
+  argument of `form.field`. bestax-bulma 5.103.0 or later is needed.
+
 ## [1.6.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.6.0...@allxsmith/bestax-forms@1.6.1) (2026-12-28)
 
 
