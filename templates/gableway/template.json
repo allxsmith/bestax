@@ -41,7 +41,7 @@
   ],
   "scenes": ["home-street", "home-front", "home-room", "town-map"],
   "dependencies": {
-    "@allxsmith/bestax-bulma": "^5.100.0",
+    "@allxsmith/bestax-bulma": "^5.103.0",
     "@allxsmith/bestax-charts": "^1.8.0",
     "@allxsmith/bestax-forms": "^2.0.0",
     "@fortawesome/fontawesome-free": "^7.2.0",
