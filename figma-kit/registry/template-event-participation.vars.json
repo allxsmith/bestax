@@ -255,5 +255,15 @@
   "al": null,
   "ad": null,
   "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#00000080#00000080shadow",
+  "n": "event-participation/page/title-shadow",
+  "l": "#00000080",
+  "d": "#00000080",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
  }
 ]

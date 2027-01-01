@@ -110,7 +110,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     if (n.over) o.over = n.over; if (n.img) { o.img = n.img; images.add(n.img); } if (n.fitimg) o.fit = n.fitimg;
   }
   function text(n, sh) {
-    if (sh === 'H' && n.T.ln > 1 && !n.abs) sh = 'F'; // wrapped text keeps its width
+    if (sh === 'H' && (n.T.ln > 1 && !n.abs || screen && n.tw && n.w - n.tw > 1.5 && n.T.al !== 'L')) sh = 'F'; // wrapped text keeps its width, and so does a centered one in a wider box
     const t = n.T; const g = t.g.map(([len, s]) => { const lh = t.lh; const sty = styleFor(s.f, s.w, s.s, lh); const c = col(s.c, n); return [len, { f: s.f, w: s.w, s: r2(s.s), c: c === null ? -1 : c, ...(sty ? { y: sty } : {}), ...(s.i ? { i: 1 } : {}), ...(s.d ? { d: s.d } : {}), ...(s.ls ? { ls: s.ls } : {}), ...(s.tc ? { tc: s.tc } : {}) }]; });
     const o = { k: 't', n: n.n, sh, sv: 'H', w: r2(n.w), h: r2(n.h), t: t.t, g, ...(t.in ? { in: t.in } : {}), lh: r2(screen && g.length > 1 && t.ln < 2 && n.h > t.lh + 1 ? n.h : t.lh), al: t.al, ...(t.tr ? { tr: t.ln } : {}) }; const fx = (t.fx ?? []).map(x => ({ t: 'D', x: r2(x.x), y: r2(x.y), b: r2(x.b), s: 0, c: col(x.c, n) })).filter(x => x.c !== null); if (fx.length) o.fx = fx; refs(n, o); return o;
   }
@@ -183,7 +183,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     for (const k of ord) { const R = rows.find(r => { const t = Math.min(...r.map(q => q.y)), b = Math.max(...r.map(q => q.y + q.h)); return Math.min(b, k.y + k.h) - Math.max(t, k.y) > 0.5 * Math.min(b - t, k.h); }); if (R) R.push(k); else rows.push([k]); }
     rows.forEach(r => r.sort((a, b) => a.x - b.x)); rows.sort((a, b) => a[0].y - b[0].y);
     let dir, wrap = null;
-    if (flow.length === 1) { dir = /flex/.test(n.css.display) && !/column/.test(n.css.flexDirection) || inline(n) || flow[0].k === 't' && flow[0].T.ln === 1 && n.css.display !== 'block' ? 'H' : 'V'; }
+    if (flow.length === 1) { dir = screen && flow[0].y < n.y - 0.8 ? 'V' : /flex/.test(n.css.display) && !/column/.test(n.css.flexDirection) || inline(n) || flow[0].k === 't' && flow[0].T.ln === 1 && n.css.display !== 'block' ? 'H' : 'V'; }
     else if (rows.length === 1) { dir = 'H'; flow = rows[0]; } else if (rows.every(r => r.length === 1)) { dir = 'V'; flow = rows.map(r => r[0]); }
     else {
       const gx = rows.flatMap(r => r.slice(1).map((k, i) => k.x - r[i].x - r[i].w)), gy = rows.slice(1).map((r, i) => Math.min(...r.map(k => k.y)) - Math.max(...rows[i].map(k => k.y + k.h)));
@@ -197,13 +197,13 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     const m0 = n[S] + bM[0] + pM[0], m1 = n[S] + n[Z] - bM[1] - pM[1], c0 = n[CS] + bC[0] + pC[0], c1 = n[CS] + n[CZ] - bC[1] - pC[1];
     const first = flow[0], last = flow[flow.length - 1]; let lead = first[S] - m0, trail = m1 - last[S] - last[Z]; if (wrap) { const xe = Math.max(...flow.map(k => k.x + k.w)); trail = m1 - xe; lead = Math.min(...flow.map(k => k.x)) - m0; }
     // content that starts before its box by a negative margin is held at the other end, or at the middle
-    const out = screen && !wrap && lead < -pM[0] - 0.8 ? near(trail, 0, 1) ? 'MAX' : near(lead, trail, 1.6) ? 'CENTER' : '' : ''; if (out && hugM) { if (H) o.sh = 'F'; else o.sv = 'F'; hugM = false; }
+    const out = screen && !wrap && lead < -pM[0] - 0.8 ? near(trail, 0, 1) ? 'MAX' : 'CENTER' : ''; if (out && hugM) { if (H) o.sh = 'F'; else o.sv = 'F'; hugM = false; }
     const gaps = wrap ? [] : flow.slice(1).map((k, i) => k[S] - flow[i][S] - flow[i][Z]); const jc = n.css.justifyContent ?? '';
     let m = 'MIN', g = wrap ? wrap.g : 0, pad = [pM[0], pM[1]]; const extra = flow.map(() => 0), spacer = new Set();
     const autoBefore = i => !hugM && (flow[i].au?.[H ? 'margin-left' : 'margin-top'] === 'auto' || flow[i - 1]?.au?.[H ? 'margin-right' : 'margin-bottom'] === 'auto');
     if (hugM) { pad = even(pM[0] + lead, pM[1] + trail); if (/center/.test(jc)) m = 'CENTER'; else if (/end|right/.test(jc)) m = 'MAX'; } else if (/space-between/.test(n.synth ? n.justify ?? '' : jc) && flow.length > 1 && near(lead, 0) && near(trail, 0)) m = 'SPACE_BETWEEN';
     else if (lead > 0.8 && near(lead, trail, 1.6)) m = 'CENTER'; else if (lead > 0.8 && near(trail, 0)) m = 'MAX'; else if (/center/.test(jc) && near(lead, trail, 1.6)) m = 'CENTER'; else if (Math.abs(lead) > 0.4) pad[0] += lead;
-    if (out) { m = out; if (out === 'CENTER') pad = [0, 0]; } if (gaps.length && m !== 'SPACE_BETWEEN') {
+    if (out) { m = out; if (out === 'CENTER') pad = [Math.max(0, lead - trail), Math.max(0, trail - lead)]; } else if (screen && !hugM && !wrap && trail < -0.8) pad[1] = Math.max(0, pad[1] + trail); /* it runs over the padding at the end */ if (gaps.length && m !== 'SPACE_BETWEEN') {
       const real = gaps.filter((_, i) => !autoBefore(i + 1)); g = real.length ? Math.min(...real) : 0; if (Math.max(...(real.length ? real : [0])) - g < 0.8) g = real.length ? real.reduce((a, b) => a + b, 0) / real.length : 0; if (screen) g = Math.min(g, ...gaps); // an automatic margin with no room left
       gaps.forEach((v, i) => { if (autoBefore(i + 1) && !(screen && v < 2 * g + 1)) spacer.add(i + 1); /* a spacer costs a gap on both sides */ else if (v - g > 0.8) extra[i + 1] = v - g; });
     }
@@ -259,7 +259,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
   function collapse(n) {
     if (n.k !== 'f' || !plain(n) || n.kids.length !== 1 || n.kids[0].k !== 't' || n.cl && !n.kids[0].T.tr || n.pd.some(v => v > 0.4) || n.bw?.some(Boolean) || n.mk?.some(m => m.kind === 'slot') || n.mode || n.alt) return n;
     const t = n.kids[0]; if (!near(t.h, n.h, 2) || t.abs) return n; if (t.T.ln === 1 && !near(t.x, n.x, 1) && t.T.al === 'L') return n;
-    return { ...t, n: n.n, x: n.x, w: n.w, y: t.y, mk: [...(n.mk ?? []), ...(t.mk ?? [])], abs: n.abs, css: n.css, au: n.au };
+    return { ...t, n: n.n, x: n.x, w: n.w, tw: t.w, y: t.y, mk: [...(n.mk ?? []), ...(t.mk ?? [])], abs: n.abs, css: n.css, au: n.au };
   }
   return { draw, collapse };
 }

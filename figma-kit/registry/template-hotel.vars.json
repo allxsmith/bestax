@@ -526,5 +526,15 @@
   "al": null,
   "ad": null,
   "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#29211bff#29211bffshadow",
+  "n": "hotel/page/title-shadow",
+  "l": "#29211bff",
+  "d": "#29211bff",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
  }
 ]

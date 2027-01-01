@@ -147,7 +147,7 @@ function textRun(nodes, host, root, ctx) {
   for (const x of rs) { L = Math.min(L, x.left); R = Math.max(R, x.right); T = Math.min(T, x.top); B = Math.max(B, x.bottom); const mid = (x.top + x.bottom) / 2; if (!tops.some(t => Math.abs(t - mid) < x.height * 0.45)) tops.push(mid); }
   const lines = tops.length; const fs = px(hs.fontSize);
   let lh = hs.lineHeight === 'normal' ? 0 : px(hs.lineHeight);
-  const mids = tops.sort((a, b) => a - b); const step = lh || (lines > 1 ? (mids[lines - 1] - mids[0]) / (lines - 1) : B - T);
+  const mids = tops.sort((a, b) => a - b); const seen = globalThis.__kitFits && !pre && lines > 1 ? (mids[lines - 1] - mids[0]) / (lines - 1) : 0; const step = seen - lh > 1 ? seen : /* small words on the lines of a larger text */ lh || (lines > 1 ? (mids[lines - 1] - mids[0]) / (lines - 1) : B - T);
   const y = mids[0] - step / 2, h = lines > 1 ? mids[lines - 1] - mids[0] + step : step;
   const clip = hs.textOverflow === 'ellipsis' && hs.overflowX !== 'visible' && R - L > 0;
   const hb = host.getBoundingClientRect();
@@ -370,7 +370,7 @@ export function walk(el, root, ctx, top = false) {
   const fin = n => { if (!n) return n; if (ghost) n.o = 0.0001; if (mk.length) n.mk = mk; n.css ??= pick(s); n.au ??= autos(el); n.mg = [s.marginTop, s.marginRight, s.marginBottom, s.marginLeft].map(v => parseFloat(v) || 0); if (abs) { n.abs = 1; } n.z = parseInt(s.zIndex) || 0; if (el.dataset?.kitMode) n.mode = el.dataset.kitMode; if (el.dataset?.kitPin) n.pin = el.dataset.kitPin.split(' '); return n; };
   if (s.display === 'contents') { return [...el.childNodes].flatMap(c => c.nodeType === 1 ? walk(c, root, ctx) ?? [] : []); }
   if (!top || ctx.nestTop) { const kit = kitAt(el, ctx); const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
-    if (kit && !open && !(top && kit.s.name === ctx.setName)) { const undo = globalThis.__kitUndo, at = undo?.at(); const n = kitNode(el, kit, root, ctx, s); if (n) return fin(n); undo?.back(at); } }
+    if (kit && !open && !(top && kit.s.name === ctx.setName)) { const undo = globalThis.__kitUndo, at = undo?.at(); const n = kitNode(el, kit, root, ctx, s); undo?.back(at); /* what a spec changed to measure would move the rest of the page */ if (n) return fin(n); } }
   if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(); return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } return fin(svgNode(el, root, ctx)); }
   const ic = el.tagName === 'I' || el.tagName === 'SPAN' ? iconName(el) : null;
   if (ic) { const r = el.getBoundingClientRect(); const fs = px(s.fontSize); const w = fs * 1.25, h = fs; const rot = rotation(s); return fin({ k: 'i', n: 'glyph', i: ic, x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h, ...(rot ? { rot } : {}), c: `~${hex(s.color)}|icon|${hueOf(el, root, ctx)}` }); }
@@ -432,7 +432,7 @@ function words(str, el) {
   const ws = cssOf(el).whiteSpace; if (/^(pre|break)/.test(ws) && /\n/.test(str)) return (ws === 'pre-line' ? str.replace(/[ \t]+/g, ' ') : str).replace(/\u0001/g, '\n').replace(/\s+$/, '');
   return str.replace(/\s+/g, ' ').replace(/ ?\u0001 ?/g, '\n').trim();
 }
-function textOf(el) { return el ? words(el.tagName === 'SELECT' ? el.selectedOptions[0]?.textContent ?? '' : el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ? el.value || el.placeholder : el.innerText ?? el.textContent, el) : ''; }
+function textOf(el) { return el ? words(el.tagName === 'SELECT' ? el.selectedOptions[0]?.textContent ?? '' : el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ? el.value || el.placeholder || { submit: 'Submit', reset: 'Reset' }[el.type] || '' : el.innerText ?? el.textContent, el) : ''; }
 export const query = (root, sel) => typeof sel === 'function' ? sel(root) : sel === ':root' ? root : root.querySelector(sel);
 const CASE = { uppercase: 'UPPER', capitalize: 'TITLE', lowercase: 'LOWER' };
 /** The element that gives a text its look: the one around its first letters. */
