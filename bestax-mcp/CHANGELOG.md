@@ -1,3 +1,9 @@
+## [1.21.40](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.39...bestax-mcp%401.21.40) (2027-01-01)
+
+### Bug Fixes
+
+* **bulma-ui:** start a cleared DateTimeRangeInput on today's month ([87a4fe9](https://github.com/allxsmith/bestax/commit/87a4fe9144b9c434d39aae227dc95d5c193cc35f))
+
 ## [1.21.39](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.38...bestax-mcp%401.21.39) (2027-01-01)
 
 ### Bug Fixes
