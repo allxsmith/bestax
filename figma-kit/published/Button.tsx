@@ -31,7 +31,7 @@ export default kit({
     anatomy: [['button', 'The clickable box. Its padding, border and corner radius come from the Dimensions variables.'], ['icon', 'Optional, on either side. Turn it on with `iconLeft` or `iconRight` and swap it with `icon left` or `icon right`.'], ['label', 'The `children` property.']],
     usage: ['Choose the set by style: Solid, Light, Outlined, Inverted or Text. In code these are the `isLight`, `isOutlined` and `isInverted` props.', 'For `isRounded`, bind the corner radius of the instance to radius/rounded.', 'For `isFullWidth`, set the instance to fill its container.'],
     dos: ['Start the label with a verb that says what happens.', 'Use one solid color button per view for the main action.', 'Use danger for actions that delete or cannot be undone.'],
-    donts: ["Don't use a button to go to another page. Use LinkButton or Link.", "Don't put two solid color buttons side by side."],
+    donts: ["Don't use a button to go to another page. Use Link.", "Don't put two solid color buttons side by side."],
     states: ['hovered, focused, active, disabled and loading are the `isHovered`, `isFocused`, `isActive`, `isDisabled` and `isLoading` props.', 'A loading button keeps its width and hides its label behind the spinner.'],
     a11y: ['A button with only an icon needs a name. Use IconButton, which requires one.', 'The focus ring shows on keyboard focus and is part of the focused variant.'],
     props: ['color', 'size', 'isLight', 'isOutlined', 'isInverted', 'isRounded', 'isFullWidth', 'isHovered', 'isFocused', 'isActive', 'isDisabled', 'isLoading', 'isStatic', 'children'],
