@@ -9,13 +9,19 @@ const FILES: Record<string, any> = {
 // A text property has one default for the whole set, so every variant carries the same words.
 const SAME: Record<string, any> = { document: { name: 'sky-survey', size: 2_310_000, url: 'https://example.com/sky-survey' }, image: { name: 'sky-survey', size: 2_310_000, url: PHOTO, mediaType: 'image/jpeg' }, icon: { name: 'sky-survey', size: 2_310_000, url: 'https://example.com/sky-survey' } };
 const noop = () => {};
-// The link's ::after covers the whole card and draws the hover border and the ring, so what shortens a long name sits inside the link.
-const inner = (host: HTMLElement) => host.querySelectorAll<HTMLElement>('.file-card-name').forEach(a => { const s = document.createElement('span'); s.style.cssText = 'display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; s.append(...Array.from(a.childNodes)); a.append(s); a.style.overflow = 'visible'; });
+// The link's ::after covers the whole card and draws the hover border and the ring. Here the card has that layer itself, so it isn't cut
+// off by the box that shortens a long name, and it keeps the card's size when an instance gets wider.
+const whole = (host: HTMLElement, v: Record<string, string>) => {
+  if (v.state !== 'hovered' && v.state !== 'focused') return;
+  const hide = document.createElement('style'); hide.textContent = '.file-card-name::after{content:none!important}'; host.append(hide);
+  const s = document.createElement('span'); s.className = 'file-card-cover'; s.style.cssText = 'position:absolute;inset:-1px;pointer-events:none;border-radius:var(--bulma-file-card-radius);' + (v.state === 'hovered' ? 'border:1px solid var(--bulma-file-card-hover-border-color)' : 'outline:2px solid var(--bulma-link);outline-offset:2px');
+  host.querySelector('.file-card')!.append(s);
+};
 export default kit({
   name: 'FileCard', group: 'AI kit',
   sets: [{ name: 'AI/FileCard', of: FileCard, ownSvg: true, axes: { preview: ['document', 'image', 'icon'], state: ['default', 'hovered', 'focused', 'uploading', 'error'] }, cols: 'state', width: 288,
     render: v => <FileCard file={SAME[v.preview]} icon={v.preview === 'icon' ? <Icon name="file-zipper" /> : undefined} onRemove={noop} isUploading={v.state === 'uploading'} progress={50} error={v.state === 'error' ? 'The server refused it.' : undefined} />,
-    act: inner,
+    act: whole,
     force: v => v.state === 'hovered' ? { 'a.file-card-name': ['hover'] } : v.state === 'focused' ? { 'a.file-card-name': ['focus', 'focus-visible'] } : undefined,
     text: { name: '.file-card-name', size: '.file-card-meta', error: '.file-card-error' }, show: { onRemove: { sel: '.file-card-remove', def: false } }, swap: { icon: '.file-card-preview .icon' },
     toVariant: (p, el) => ({ preview: el.querySelector('.file-card-thumbnail') ? 'image' : el.querySelector('.file-card-preview .icon') ? 'icon' : 'document', state: p.error ? 'error' : p.isUploading ? 'uploading' : 'default' }) }],

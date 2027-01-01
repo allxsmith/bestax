@@ -1,7 +1,7 @@
 {
  "component": "CandlestickChart",
  "page": "CandlestickChart",
- "docs": "46:134489",
+ "docs": "64:35839",
  "sets": {
   "Charts/CandlestickChart": "46:134245",
   "Charts/CandlestickChart/Features": "46:134486"

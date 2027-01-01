@@ -1,7 +1,7 @@
 {
  "component": "ComposedChart",
  "page": "ComposedChart",
- "docs": "46:56006",
+ "docs": "64:33309",
  "sets": {
   "Charts/ComposedChart": "45:123462",
   "Charts/ComposedChart/Features": "45:123719"

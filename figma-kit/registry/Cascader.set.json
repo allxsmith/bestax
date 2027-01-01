@@ -1,0 +1,12 @@
+{
+ "component": "Cascader",
+ "page": "Cascader",
+ "docs": "64:103375",
+ "sets": {
+  "Form/Cascader/Item": "64:48016",
+  "Form/Cascader/Status": "64:103373",
+  "Form/Cascader/Column": "64:48230",
+  "Form/Cascader": "64:49687",
+  "Form/Cascader/Panel": "64:50148"
+ }
+}

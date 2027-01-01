@@ -156,6 +156,8 @@ function textRun(nodes, host, root, ctx) {
   const first = globalThis.__kitFits && lines > 1 && al === 'L' && !pre ? Math.min(...rs.filter(x => Math.abs((x.top + x.bottom) / 2 - mids[0]) < x.height * 0.45).map(x => x.left)) - L : 0; // an icon stands before the first line
   let bk = host; while (/^inline$/.test(cssOf(bk).display) && bk.parentElement) bk = bk.parentElement; const bs = cssOf(bk), bb = bk.getBoundingClientRect(), b0 = bb.left + px(bs.borderLeftWidth) + px(bs.paddingLeft), b1 = bb.right - px(bs.borderRightWidth) - px(bs.paddingRight);
   const line1 = globalThis.__kitFits && lines > 1 && al === 'C' && !pre ? rs.filter(x => Math.abs((x.top + x.bottom) / 2 - mids[0]) < x.height * 0.45) : []; const gap = line1.length ? Math.min(...line1.map(x => x.left)) + Math.max(...line1.map(x => x.right)) - b0 - b1 : 0; if (gap > 4) { L = b0; R = b1; } // and before a centered one, which is as wide as its block
+  let clamp = 0; if (globalThis.__kitFits && lines > 1) for (let e = host, i = 0; e && i < 3; e = e.parentElement, i++) { const c = parseInt(cssOf(e).webkitLineClamp); if (c > 0) { if (c < lines) clamp = c; break; } } // the lines a box shows of a longer text
+  if (clamp) return { k: 't', n: 'text', x: L, y, w: R - L, h: step * clamp, T: { t: text, g: segs.map(s => [s.n, s.st]), lh: +(step).toFixed(3), fs, al, ln: clamp, tr: 1 } };
   return { k: 't', n: 'text', x: L, y, w: (cut2 ? hb.right : R) - L, h, T: { t: text, g: segs.map(s => [s.n, s.st]), lh: +(step).toFixed(3), fs, al, ln: lines, ...(cut2 ? { tr: 1 } : clip && lines === 1 && (hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap') ? { cl: 1 } : {}), ...(pre ? { pre: 1 } : {}), ...(globalThis.__kitFits && lines > 1 && al === 'L' && /balance|pretty/.test(hs.textWrapStyle ?? '') ? { bal: 1 } : {}), ...(first > 2 || gap > 4 ? { in: +(first || gap).toFixed(1) } : {}), ...(globalThis.__kitFits && hs.textShadow && hs.textShadow !== 'none' ? { fx: shadows({ boxShadow: hs.textShadow }, '') ?? undefined } : {}), ...(hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap' ? { nw: 1 } : {}) } };
 }
 
@@ -183,11 +185,12 @@ function shadows(s, hue) {
   }
   return out.length ? out : null;
 }
-function gradient(img, hue) {
+function gradient(img, hue, w, h) {
   const m = img.match(/^(repeating-)?linear-gradient\((.*)\)$/s); if (!m) return null;
   const parts = m[2].split(/,(?![^(]*\))/).map(x => x.trim()); let ang = 180;
   if (/deg$/.test(parts[0])) ang = parseFloat(parts.shift()); else if (/^to /.test(parts[0])) ang = { 'to top': 0, 'to right': 90, 'to bottom': 180, 'to left': 270, 'to top right': 45, 'to bottom right': 135, 'to bottom left': 225, 'to top left': 315 }[parts.shift()] ?? 180;
-  const stops = parts.map(p => { const c = p.match(/(rgba?|color|hsla?)\([^)]*\)|#[0-9a-f]+|transparent/i)?.[0]; const ps = [...p.replace(c ?? '', '').matchAll(/(-?[\d.]+)%/g)].map(x => +x[1] / 100); return { c, ps }; }).filter(x => x.c);
+  const stops = parts.map(p => { const c = p.match(/(rgba?|color|hsla?)\([^)]*\)|#[0-9a-f]+|transparent/i)?.[0]; const fits = globalThis.__kitFits && w, a = ang * Math.PI / 180, len = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)) || 1; const ps = [...p.replace(c ?? '', '').matchAll(fits ? /(-?[\d.]+)(%|px)/g : /(-?[\d.]+)(%)/g)].map(x => +x[1] / (x[2] === '%' ? 100 : len)); return { c, ps }; }).filter(x => x.c);
+  if (globalThis.__kitFits && stops.some(x => x.ps.length)) { stops.forEach((x, i) => { if (!x.ps.length && (!i || i === stops.length - 1)) x.ps = [i ? 1 : 0]; }); stops.forEach((x, i) => { if (x.ps.length) return; const a = stops.slice(0, i).at(-1).ps.at(-1); let j = i; while (!stops[j].ps.length) j++; x.ps = [a + (stops[j].ps[0] - a) / (j - i + 1)]; }); } // a stop without a place stands between its neighbours
   const out = []; stops.forEach((x, i) => { const ps = x.ps.length ? x.ps : [stops.length > 1 ? i / (stops.length - 1) : 0]; for (const p of ps) out.push([+Math.max(0, Math.min(1, p)).toFixed(4), `~${hex(x.c)}|grad|${hue}`]); });
   return out.length > 1 ? { ang, stops: out } : null;
 }
@@ -206,7 +209,7 @@ function paint(node, s, el, root, ctx) {
     const layers = s.backgroundImage.split(/,(?=\s*(?:url|linear|radial|conic|repeating))/);
     const sizes = s.backgroundSize.split(',');
     for (const [i, l] of layers.entries()) {
-      const svg = dataSvg(l); const g = gradient(l.trim(), hue);
+      const svg = dataSvg(l); const g = gradient(l.trim(), hue, w, h);
       if (g && globalThis.__kitFits && sizes[i % sizes.length].trim().split(' ').some((v, j) => /px$/.test(v) && parseFloat(v) < (j ? h : w) - 1.5)) { warn(`a pattern of gradients on .${node.n} not drawn`); continue; } // lines or dots that repeat
       if (svg) (node.over ??= []).push({ svg, size: s.backgroundSize, pos: s.backgroundPosition });
       else if (g) (node.gr ??= []).push(g);
@@ -381,7 +384,7 @@ export function walk(el, root, ctx, top = false) {
   if (s.display === 'contents') { return [...el.childNodes].flatMap(c => c.nodeType === 1 ? walk(c, root, ctx) ?? [] : []); }
   if (!top || ctx.nestTop) { const undo = globalThis.__kitUndo, at = undo?.at(); const kit = kitAt(el, ctx); const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
     if (kit && !open && !(top && kit.s.name === ctx.setName)) { const n = kitNode(el, kit, root, ctx, s); undo?.back(at); /* what a spec changed to measure would move the rest of the page */ if (n) return fin(n); } else undo?.back(at); }
-  if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(); return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } const art = svgNode(el, root, ctx), rd = globalThis.__kitFits && art && !Array.isArray(art) ? radii(s, el.clientWidth, el.clientHeight) : 0; if (rd) art.rnd = rd; return fin(art); }
+  if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(), pd = pads(s); if (pd.some(v => v > 0.5)) { const f = { k: 'f', n: nameOf(el, ctx), ...boxOf(el, s), css: pick(s), au: autos(el), pd, kids: [] }; paint(f, s, el, root, ctx); const [t, a, q, l] = pd.map((v, i) => v + (f.bw?.[i] ?? 0)); f.kids = [{ k: 'g', n: 'picture', x: f.x + l, y: f.y + t, w: f.w - l - a, h: f.h - t - q, img: pic, fitimg: 'cover', css: {}, au: {}, mg: [0, 0, 0, 0] }]; return fin(f); } /* a drawing in a frame of its own */ return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } const art = svgNode(el, root, ctx), rd = globalThis.__kitFits && art && !Array.isArray(art) ? radii(s, el.clientWidth, el.clientHeight) : 0; if (rd) art.rnd = rd; return fin(art); }
   const ic = el.tagName === 'I' || el.tagName === 'SPAN' ? iconName(el) : null;
   if (ic) { const r = el.getBoundingClientRect(); const fs = px(s.fontSize); const w = fs * 1.25, h = fs; const rot = rotation(s); return fin({ k: 'i', n: 'glyph', i: ic, x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h, ...(rot ? { rot } : {}), c: `~${hex(s.color)}|icon|${hueOf(el, root, ctx)}` }); }
   const turn = globalThis.__kitFits && el.children.length && s.transform.match(/^matrix\(([^)]+)\)/); // a turned or scaled box is read straight, then turned or scaled in one piece
@@ -395,6 +398,7 @@ export function walk(el, root, ctx, top = false) {
     }
   }
   const b = boxOf(el, s); const node = { k: 'f', n: nameOf(el, ctx), ...b, css: pick(s), au: autos(el), pd: pads(s), kids: [] };
+  if (el.tagName === 'IMG' && globalThis.__kitFits && node.pd.some(v => v > 0.5)) { paint(node, s, el, root, ctx); const [t, r, q, l] = node.pd.map((v, i) => v + (node.bw?.[i] ?? 0)); node.kids = [{ k: 'g', n: 'picture', x: node.x + l, y: node.y + t, w: node.w - l - r, h: node.h - t - q, img: el.currentSrc || el.src, fitimg: s.objectFit, css: {}, au: {}, mg: [0, 0, 0, 0] }]; return fin(node); } // a picture in a frame of its own
   if (el.tagName === 'IMG') { node.k = 'g'; node.img = el.currentSrc || el.src; node.fitimg = s.objectFit; paint(node, s, el, root, ctx); delete node.kids; return fin(node); }
   if (el.tagName === 'INPUT' && /^(checkbox|radio)$/.test(el.type) && s.appearance !== 'none') return fin(nativeCheck(el, s, el.getBoundingClientRect()));
   if (el.tagName === 'INPUT' && el.type === 'hidden') return null;
@@ -454,7 +458,8 @@ function kitNode(el, { s, p }, root, ctx, cs) {
   const v = { ...defaultVariant(s, p), ...(s.toVariant ? s.toVariant(p, el) : {}) };
   for (const [a, vals] of Object.entries(s.axes ?? {})) if (!vals.map(String).includes(v[a])) { warn(`${s.name}: no variant ${a}=${v[a]}, drawn as plain layers`); return null; }
   if (!s.ownSvg && Object.keys(s.swap ?? {}).length) { const areas = Object.values(s.slots ?? {}).map(d => query(el, d?.sel ?? d)).filter(Boolean); if ([...el.querySelectorAll('svg')].some(v => !areas.some(a => a.contains(v)))) return null; } // its own drawing for an icon, so plain layers
-  const b = el.getBoundingClientRect(), i = s.inset?.(el) ?? [0, 0, 0, 0]; const r = { left: b.left + i[3], top: b.top + i[0], width: b.width - i[1] - i[3], height: b.height - i[0] - i[2] };
+  let b = el.getBoundingClientRect(); const least = globalThis.__kitFits && el.style?.minWidth; if (least) { el.style.minWidth = ''; const q = el.getBoundingClientRect(), d = px(least) - q.width; if (d > 0 && d < 4) b = { left: q.left, top: q.top, width: px(least), height: q.height }; else el.style.minWidth = least; } // the room a spec gives Figma's letters moves nothing on the page
+  const i = s.inset?.(el) ?? [0, 0, 0, 0]; const r = { left: b.left + i[3], top: b.top + i[0], width: b.width - i[1] - i[3], height: b.height - i[0] - i[2] };
   const n = { k: 'k', n: s.name.split('/').pop(), set: s.name, v, x: r.left, y: r.top, w: r.width, h: r.height, ...(s.width && !/^inline/.test(cs.display) ? { wide: 1 } : {}), tx: {}, sh: {}, sw: {}, sl: {}, ovc: {} };
   for (const [name, sel] of Object.entries(s.text ?? {})) { const t = query(el, sel?.sel ?? sel); if (t) { const str = ownText(t, ctx) ?? textOf(t); if (str) { const by = speaker(t), ts = cssOf(by); n.tx[name] = str; (n.ts ??= {})[name] = { f: family(ts.fontFamily), w: +ts.fontWeight || 400, s: px(ts.fontSize), ...(ts.fontStyle === 'italic' ? { i: 1 } : {}), ...(lineOn(by, root) ? { d: lineOn(by, root) } : {}), ...(CASE[ts.textTransform] ? { tc: CASE[ts.textTransform] } : {}), al: ALIGN[ts.textAlign] ?? (ts.textAlign === 'end' && ts.direction !== 'rtl' ? 'R' : 'L'), lh: px(cssOf(t).lineHeight) || 0 }; n.ovc[name] = `~${inkOf(by)}|text|${hueOf(by, root, ctx)}`; } } if (!n.tx[name]) (n.no ??= []).push(name); }
   for (const [name, d] of Object.entries(s.show ?? {})) { const t = query(el, d?.sel ?? d); n.sh[name] = !!t && cssOf(t).display !== 'none'; }

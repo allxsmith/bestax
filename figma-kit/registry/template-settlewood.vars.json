@@ -268,5 +268,35 @@
   "al": "success/15",
   "ad": null,
   "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#c99a63ff#c99a63ffgrad",
+  "n": "settlewood/page/primary-gradient",
+  "l": "#c99a63ff",
+  "d": "#c99a63ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#6e4a33ff#6e4a33ffgrad",
+  "n": "settlewood/page/primary-gradient-2",
+  "l": "#6e4a33ff",
+  "d": "#6e4a33ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#2d2b2aff#2d2b2affgrad",
+  "n": "settlewood/page/primary-gradient-3",
+  "l": "#2d2b2aff",
+  "d": "#2d2b2aff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
  }
 ]

@@ -1,0 +1,9 @@
+{
+ "component": "TreeSelect",
+ "page": "TreeSelect",
+ "docs": "64:45052",
+ "sets": {
+  "Form/TreeSelect": "64:44667",
+  "Form/TreeSelect/Panel": "64:45049"
+ }
+}

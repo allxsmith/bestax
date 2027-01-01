@@ -1,7 +1,7 @@
 {
  "component": "ChatEntry",
  "page": "ChatEntry",
- "docs": "37:19099",
+ "docs": "60:112665",
  "sets": {
   "AI/ChatEntry": "35:59944"
  }

@@ -14,7 +14,7 @@ export default kit({
   name: 'ChatThread', group: 'AI kit',
   sets: [{ name: 'AI/ChatThread', of: ChatThread, axes: { position: ['latest', 'scrolled up'] }, width: 640,
     render: v => <ChatThread height={v.position === 'latest' ? 400 : 320}>{v.position === 'latest' ? talk : [...talk, ...more]}</ChatThread>,
-    act: async (h, v) => { const s = h.querySelector('.scroll-area-viewport')!; if (v.position !== 'latest') { s.scrollTo(0, 0); await new Promise(r => setTimeout(r, 120)); } (s as HTMLElement).style.cssText += `;height:${s.clientHeight}px;flex:none`; raw(PLAIN)(h); },
+    act: async (h, v) => { const s = h.querySelector('.scroll-area-viewport')!; if (v.position !== 'latest') { s.scrollTo(0, 0); await new Promise(r => setTimeout(r, 120)); } /* the viewport takes the height the thread has */ s.parentElement!.style.cssText += ';display:flex;flex-direction:column'; (s as HTMLElement).style.cssText += ';height:auto;max-height:none;min-height:0;flex:1 1 0'; raw(PLAIN)(h); },
     slots: { children: '.chat-thread-log' }, toVariant: (_p, el) => ({ position: el.querySelector('.chat-thread-jump') ? 'scrolled up' : 'latest' }) }],
   examples: [
     { title: 'A whole chat', note: 'The thread fills the room above the composer and scrolls on its own.', width: 900, act: raw(PLAIN), render: () => <Box><ChatThread height={400}>{talk}</ChatThread><div style={{ marginTop: 16 }}><Composer placeholder="Ask anything" /></div></Box> },

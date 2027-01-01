@@ -1,7 +1,7 @@
 {
  "component": "BarChart",
  "page": "BarChart",
- "docs": "46:51115",
+ "docs": "64:89117",
  "sets": {
   "Charts/BarChart": "46:50352",
   "Charts/BarChart/FromZero": "46:50769",

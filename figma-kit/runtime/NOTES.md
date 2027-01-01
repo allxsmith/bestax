@@ -15,7 +15,7 @@ Figma takes at most 50,000 characters in one call, and the whole script goes int
 | `soft` | An outline around a filled box that clips: a child would be cut off, so it is one more shadow, under the others. |
 | `text` | room for an icon before a centered line |
 | `text` | after the style, which has none |
-| `svg` | a bound paint is solid, so the layer carries the opacity |
+| `svg` | a bound paint is solid, so the layer carries the opacity. A shape with a see-through fill and a line becomes two layers |
 | `p` | first, as its layers get other ids in a slot |
 | `kit` | room beyond the slot's own |
 | `patch` | a slot is named after its property |

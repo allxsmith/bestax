@@ -1,7 +1,7 @@
 {
  "component": "AreaChart",
  "page": "AreaChart",
- "docs": "49:148385",
+ "docs": "64:92521",
  "sets": {
   "Charts/AreaChart": "49:147716",
   "Charts/AreaChart/Curves": "49:148088",

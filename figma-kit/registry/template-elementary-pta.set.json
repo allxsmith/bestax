@@ -1,0 +1,10 @@
+{
+ "component": "template-elementary-pta",
+ "page": "School PTA",
+ "sets": {},
+ "frames": {
+  "Home": "64:80708",
+  "Home / Dark": "64:81504",
+  "Home / Phone": "64:81916"
+ }
+}

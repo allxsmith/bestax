@@ -724,5 +724,15 @@
   "al": null,
   "ad": null,
   "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "daylarder/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
  }
 ]

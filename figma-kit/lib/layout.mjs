@@ -96,6 +96,9 @@ function tall(n) { const fl = n.kids?.filter(k => !k.abs) ?? []; if (n.k !== 'f'
 /** Figma draws a text in whole pixels: how much taller a stack of them gets. */
 const rounds = n => { const t = n.kids?.filter(k => !k.abs) ?? []; return t.length > 1 && t[1].y > t[0].y + 1 ? t.map(k => k.k === 'f' && plain(k) && k.kids?.length === 1 ? k.kids[0] : k).filter(k => k.k === 't').reduce((a, k) => a + Math.ceil(k.h - 0.01) - k.h, 0) : 0; };
 
+/** The same for a drawn layer with all that is in it. */
+const grown = o => { if (o.k === 't') return o.T || o.sv !== 'H' ? 0 : Math.ceil(o.h - 0.01) - o.h; if (o.k !== 'f' || o.sv !== 'H' || !o.L || o.L.w) return 0; const q = o.kids.filter(k => !k.A); return o.L.d === 'V' ? q.reduce((a, k) => a + grown(k), 0) : Math.max(0, ...q.map(k => grown(k) - Math.max(0, o.h - o.L.p[0] - o.L.p[2] - k.h))); };
+
 /** `screen` is a template's page: there a part keeps a height its content would not give it, also where a single word broke in two. */
 export function makeLayout({ colors, warn, icons, deps, images, screen }) {
   const col = (c, n) => colors.ref(c, n);
@@ -126,7 +129,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
   }
   /** Draws `n` with the sizing its parent gave it. */
   function draw(n, sh, sv) {
-    if (n.k === 't') return text(n, sh); if (!screen && n.k === 'f' && sv === 'H' && n.h > 1 && !n.cl && !/auto|scroll|hidden|clip/.test(n.css?.overflowY ?? '') && !/^table/.test(n.css?.display ?? '') && n.kids?.some(k => !k.abs && (k.k === 'f' || k.k === 'k') && (k.y + k.h > n.y + n.h + 0.6 || k.y < n.y - 0.6))) sv = 'F'; /* a part with a negative margin reaches out of it, such as a tab over the line below */
+    if (n.k === 't') return text(n, sh); if (n.k === 'f' && sv === 'H' && n.h > 1 && !n.cl && !/auto|scroll|hidden|clip/.test(n.css?.overflowY ?? '') && !/^table/.test(n.css?.display ?? '') && n.kids?.some(k => !k.abs && (k.k === 'f' || k.k === 'k') && (k.y + k.h > n.y + n.h + 0.6 || k.y < n.y - 0.6) && (!screen || n.kids.length === 1 && k.y > n.y - 0.6 && k.y + k.h < n.y + n.h + 2.5))) sv = 'F'; /* a part with a negative margin reaches out of it, such as a tab over the line below */
     const base = { ...(n.sc ? { sc: n.sc } : {}), k: n.k, n: n.n, sh, sv, w: r2(Math.max(n.w, 0.01)), h: r2(Math.max(n.h, 0.01)) }; refs(n, base); if (n.rot) base.rot = n.rot;
     if (n.k === 'i') { icons.add(n.i); return { ...base, i: n.i, c: col(n.c, n), sh: 'F', sv: 'F' }; }
     if (n.k === 'v') {
@@ -136,7 +139,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     if (n.k === 'k') {
       deps.add(n.set); for (const i of Object.values(n.sw)) icons.add(i);
       const o = { ...base, set: n.set, v: n.v, tx: n.tx, vis: n.sh, sw: n.sw }; if (n.op !== undefined) o.o = n.op; if (n.cl) o.cl = 1; if (n.bm) o.bm = n.bm; if (n.nb) o.nb = 1; if (n.nl) o.nl = 1; if (n.dp) o.dp = n.dp; if (n.fx) o.fx = n.fx.map(x => ({ t: x.t, x: r2(x.x), y: r2(x.y), b: r2(x.b), s: r2(x.s), c: col(x.c, n) })).filter(x => x.c !== null); if (n.se) o.se = n.se; if (n.sz && o.sv === 'H') o.sv = 'F'; if (n.rad) o.r = n.rad; if (n.no) o.no = n.no; if (n.ts && Object.keys(n.ts).length) o.ts = n.ts; colors.from = n.set; const oc = Object.entries(n.ovc ?? {}).map(([k, c]) => [k, col(c, n)]).filter(x => x[1] === null ? screen && /^@(bg|line)$/.test(x[0]) : x[1] >= 0); if (oc.length) o.oc = oc; colors.from = null;
-      const sl = Object.entries(n.sl ?? {}); if (sl.length) o.sl = Object.fromEntries(sl.map(([k, w]) => { const t = draw(w, w.shrink ? 'H' : 'L', screen && w.k === 'f' && Math.abs(tall(w) - w.h) > 1 ? 'F' : 'H'); if (w.end && t) t.end = 1; return [k, t]; })); return o;
+      const sl = Object.entries(n.sl ?? {}); if (sl.length) o.sl = Object.fromEntries(sl.map(([k, w]) => { const t = draw(w, w.shrink ? 'H' : 'L', screen && w.k === 'f' && Math.abs(tall(w) - w.h) > 1 ? 'F' : 'H'); if (w.end && t) t.end = 1; if (screen && t) t.sx = r2(w.x - n.x); return [k, t]; })); return o;
     }
     if (n.k === 'g') { const o = { ...base, sh: sh === 'H' ? 'F' : sh, sv: 'F' }; deco(n, o); return o; }
     return frame(n, base);
@@ -156,6 +159,11 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     const fl = k.kids?.filter(q => !q.abs) ?? []; if (k.k !== 'f' || fl.length < 2 || !plain(k) || k.cl || fl.some((q, i) => i && q.x < fl[i - 1].x + fl[i - 1].w - 1)) return k;
     const l = Math.max(0, k.x - fl[0].x), e = fl[fl.length - 1], r = Math.max(0, e.x + e.w - k.x - k.w); if (l + r < 0.8 || k.x - l < P.x - 0.5 || k.x + k.w + r > P.x + P.w + 0.5) return k; return { ...k, x: k.x - l, w: k.w + l + r, au: { ...k.au, ...(/px$/.test(k.au?.width ?? '') ? { width: k.w + l + r + 'px' } : {}) } };
   }
+  /** A navbar whose ends hang out of it by their negative margins is as wide as they are. */
+  function hangs(k) {
+    if (k.k !== 'k' || !/\/Navbar$/.test(k.set) || !k.sl) return k; const q = Object.values(k.sl).filter(w => w.w > 1); if (!q.length) return k;
+    const l = Math.max(0, k.x - Math.min(...q.map(w => w.x))), r = Math.max(0, Math.max(...q.map(w => w.x + w.w)) - k.x - k.w); return l + r < 0.8 || l > 16 || r > 16 ? k : { ...k, x: k.x - l, w: k.w + l + r, wide: 1 };
+  }
   function frame(n, o) {
     n.kids.forEach((k, i) => { k.ord ??= i; }); for (const k of n.kids) if (k.abs) { let above = 0, below = 0; for (const q of n.kids) if (!q.abs) { const a = over(k, q); if (rank(q) > rank(k) || rank(q) === rank(k) && q.ord > k.ord) above += a; else below += a; } if (above > below) k.under = 1; }
     deco(n, o); const bw = n.bw ?? [0, 0, 0, 0]; let flow = n.kids.filter(k => !k.abs), abs = n.kids.filter(k => k.abs);
@@ -174,7 +182,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     flow = flow.filter(k => k.w > 0.3 || k.h > 0.3).filter(k => !(k.k === 'f' && !k.kids?.length && plain(k) && !k.mk?.length && (k.w < 0.5 || k.h < 0.5)));
     // next to a part that can be switched off, a negative margin is a narrower box its content hangs out of
     if (n.kids.some(k => k.mk?.some(m => m.kind === 'show'))) flow = flow.map(k => { const ml = Math.min(0, k.mg?.[3] ?? 0), mr = Math.min(0, k.mg?.[1] ?? 0); if (ml + mr > -0.5 || k.w + ml + mr < 1 || k.k !== 'f' || !plain({ ...k, o: 0 })) return k; return { ...k, x: k.x - ml, w: k.w + ml + mr, mg: [0, 0, 0, 0], au: { ...k.au, width: k.w + ml + mr + 'px' }, pd: [0, 0, 0, 0], kids: k.kids.map(q => ({ ...q, abs: 1, au: {} })) }; });
-    if (screen) flow = flow.map(k => outset(inset(k, n.x + bw[3] + n.pd[3] - k.x, k.x + k.w - n.x - n.w + bw[1] + n.pd[1]), n));
+    if (screen) flow = flow.map(k => outset(inset(k = hangs(k), n.x + bw[3] + n.pd[3] - k.x, k.x + k.w - n.x - n.w + bw[1] + n.pd[1]), n));
     // a rotated part keeps its place inside an upright box
     flow = flow.map(k => { if (!k.rot || k.k === 'k') return k; const a = k.rot * Math.PI / 180, W = Math.abs(k.w * Math.cos(a)) + Math.abs(k.h * Math.sin(a)), H = Math.abs(k.w * Math.sin(a)) + Math.abs(k.h * Math.cos(a)); const cx = k.x + k.w / 2, cy = k.y + k.h / 2; return { k: 'f', n: k.n + '-box', x: cx - W / 2, y: cy - H / 2, w: W, h: H, css: {}, au: {}, pd: [0, 0, 0, 0], kids: [{ ...k, abs: 1, au: {} }] }; });
     // kids painted over one another come out of the flow, but not a row of parts pulled together by a negative margin, such as avatars
@@ -194,7 +202,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
       const gx = rows.flatMap(r => r.slice(1).map((k, i) => k.x - r[i].x - r[i].w)), gy = rows.slice(1).map((r, i) => Math.min(...r.map(k => k.y)) - Math.max(...rows[i].map(k => k.y + k.h)));
       const same = a => !a.length || Math.max(...a) - Math.min(...a) < 1; const heights = flow.map(k => k.h);
       if (same(gx) && same(gy) && (n.css.flexWrap === 'wrap' || !/flex|grid|table/.test(n.css.display)) && Math.max(...heights) - Math.min(...heights) < 1 && o.sh !== 'H') { dir = 'H'; wrap = { g: gx[0] ?? 0, cg: gy[0] ?? 0 }; flow = rows.flat(); }
-      else { dir = 'V'; flow = rows.map(r => r.length === 1 ? r[0] : Object.assign(synth(r, 'row', 'H'), { x: n.x + bw[3] + n.pd[3], w: n.w - bw[1] - bw[3] - n.pd[1] - n.pd[3], justify: n.css.justifyContent })); }
+      else { dir = 'V'; flow = rows.map(r => r.length === 1 ? r[0] : Object.assign(synth(r, 'row', 'H'), { cells: /grid/.test(n.css.display ?? ''), x: n.x + bw[3] + n.pd[3], w: n.w - bw[1] - bw[3] - n.pd[1] - n.pd[3], justify: n.css.justifyContent })); }
     }
     const H = dir === 'H'; let hugM = (H ? o.sh : o.sv) === 'H'; const hugC = (H ? o.sv : o.sh) === 'H';
     const S = H ? 'x' : 'y', Z = H ? 'w' : 'h', CS = H ? 'y' : 'x', CZ = H ? 'h' : 'w';
@@ -208,7 +216,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     const autoBefore = i => !hugM && (flow[i].au?.[H ? 'margin-left' : 'margin-top'] === 'auto' || flow[i - 1]?.au?.[H ? 'margin-right' : 'margin-bottom'] === 'auto');
     if (hugM) { pad = even(pM[0] + lead, pM[1] + trail); if (/center/.test(jc)) m = 'CENTER'; else if (/end|right/.test(jc)) m = 'MAX'; } else if (/space-between/.test(n.synth ? n.justify ?? '' : jc) && flow.length > 1 && near(lead, 0) && near(trail, 0)) m = 'SPACE_BETWEEN';
     else if (lead > 0.8 && near(lead, trail, 1.6)) m = 'CENTER'; else if (lead > 0.8 && near(trail, 0)) m = 'MAX'; else if (/center/.test(jc) && near(lead, trail, 1.6)) m = 'CENTER'; else if (Math.abs(lead) > 0.4) pad[0] += lead;
-    if (out) { m = out; if (out === 'CENTER') pad = [Math.max(0, lead - trail), Math.max(0, trail - lead)]; } else if (screen && !hugM && !wrap && trail < -0.8) pad[1] = Math.max(0, pad[1] + trail); /* it runs over the padding at the end */ if (gaps.length && m !== 'SPACE_BETWEEN') {
+    if (out) { m = out; if (out === 'CENTER') pad = [Math.max(0, lead - trail), Math.max(0, trail - lead)]; } else if (screen && !hugM && !wrap && trail < -0.8) { if (m === 'CENTER') pad[0] = Math.max(0, pad[0] + lead); pad[1] = Math.max(0, pad[1] + trail); } /* it runs over the padding at the end, or at both */ if (gaps.length && m !== 'SPACE_BETWEEN') {
       const real = gaps.filter((_, i) => !autoBefore(i + 1)); g = real.length ? Math.min(...real) : 0; if (Math.max(...(real.length ? real : [0])) - g < 0.8) g = real.length ? real.reduce((a, b) => a + b, 0) / real.length : 0; if (screen) g = Math.min(g, ...gaps); // an automatic margin with no room left
       gaps.forEach((v, i) => { if (autoBefore(i + 1) && !(screen && v < 2 * g + 1)) spacer.add(i + 1); /* a spacer costs a gap on both sides */ else if (v - g > 0.8) extra[i + 1] = v - g; });
     }
@@ -222,7 +230,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     const cls = flow.map((_, i) => near(o1[i], 0) && near(o2[i], 0) ? 'f' : near(o1[i], o2[i], 1.6) ? 'c' : near(o1[i], 0) ? 's' : near(o2[i], 0) ? 'e' : 'x');
     if (screen && !H && !hugC && flow.length === 1 && cls[0] === 'e' && flow[0].k === 't' && flow[0].T.al === 'L' && !/flex|grid/.test(n.css.display ?? '')) cls[0] = 'x'; // an indent, not the right side
     // a block with side margins fills what they leave
-    const indent = new Set(H || hugC || wrap ? [] : flow.filter((k, i) => (k.k === 'f' || !screen && k.k === 'k' && k.wide) && k.au?.width === 'auto' && /^(block|flex|grid|list-item|flow-root)$/.test(k.css?.display ?? '') && k.mg && (k.mg[1] > 0.4 || k.mg[3] > 0.4) && near(o1[i], k.mg[3], 0.6) && near(o2[i], k.mg[1], 0.6))); if (hang && !H) flow.forEach((k, i) => { if (was[i]) indent.add(k); }); flow.forEach((k, i) => { if (indent.has(k)) cls[i] = 'x'; });
+    const indent = new Set(H || hugC || wrap ? [] : flow.filter((k, i) => (k.k === 'f' || !screen && k.k === 'k' && k.wide) && k.au?.width === 'auto' && !(screen && k.au['margin-left'] === 'auto' && k.au['margin-right'] === 'auto') && /^(block|flex|grid|list-item|flow-root)$/.test(k.css?.display ?? '') && k.mg && (k.mg[1] > 0.4 || k.mg[3] > 0.4) && near(o1[i], k.mg[3], 0.6) && near(o2[i], k.mg[1], 0.6))); if (hang && !H) flow.forEach((k, i) => { if (was[i]) indent.add(k); }); flow.forEach((k, i) => { if (indent.has(k)) cls[i] = 'x'; });
     let c = 'MIN'; if (wrap) { c = /center/.test(n.css.alignItems ?? '') ? 'CENTER' : 'MIN'; if (!hugC) cpad = [pC[0] + Math.min(...o1), pC[1]]; } else if (H && /baseline/.test(n.css.alignItems ?? '') && cls.some(x => x !== 'c' && x !== 'f') && flow.every(k => k.k === 't' || k.kids)) c = 'BASELINE';
     else if (cls.every(x => x === 'f') && /flex/.test(n.css.display ?? '') && /column/.test(n.css.flexDirection ?? '') !== H && /center|end/.test(n.css.alignItems ?? '')) c = /center/.test(n.css.alignItems) ? 'CENTER' : 'MAX'; else if (cls.every(x => x === 'f' || x === 'c') && cls.includes('c')) c = 'CENTER'; else if (cls.every(x => x === 'f' || x === 'e') && cls.includes('e')) c = 'MAX';
     else if (!hugC && cls.every(x => x === 'x') && o1.every(v => near(v, o1[0])) && (!indent.size || indent.size === flow.length && o2.every(v => near(v, o2[0])))) { cpad[0] += o1[0]; if (indent.size) cpad[1] += o2[0]; o1 = o1.map(() => 0); cls.fill('s'); } else if (cls.every(x => 'fsx'.includes(x)) === false && cls.filter(x => x === 'c').length > flow.length / 2) c = 'CENTER';
@@ -233,12 +241,13 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     // children sizing
     const cw = n.w - bw[1] - bw[3] - n.pd[1] - n.pd[3], ch = n.h - bw[0] - bw[2] - n.pd[0] - n.pd[2]; const hugW = o.sh === 'H', hugH = o.sv === 'H';
     const grows = k => parseFloat(k.css?.flexGrow) > 0 && /flex/.test(n.css.display), most = Math.max(...flow.filter(grows).map(k => k[Z])), roomy = screen && !wrap && m !== 'SPACE_BETWEEN' && !spacer.size && m1 - m0 - (last[S] + last[Z] - first[S]) > 1.5; // Figma gives growing parts equal shares of all there is
+    const sides = k => H ? (k.pd?.[1] ?? 0) + (k.pd?.[3] ?? 0) : (k.pd?.[0] ?? 0) + (k.pd?.[2] ?? 0), uneven = flow.filter(grows).some((k, i, a) => Math.abs(sides(k) - sides(a[0])) > 1); // it shares out what their paddings leave
     let widest = null; if (hugW && !H) widest = [...flow].sort((a, b) => needs(b, 'H') - needs(a, 'H'))[0];
     // cells of a grid or a table, and equal flex parts, share what a wider box gives them; in a table of uneven columns the last one takes it
     const disp = n.css.display ?? '', full = !screen && H && !hugW && !wrap && m === 'MIN' && !spacer.size && flow.length > 1 && /^(grid|table-row)$/.test(disp) && near(first[S], m0, 1.5) && near(last[S] + last[Z], m1, 1.5), equal = full && flow.every(k => near(k[Z], first[Z], 1));
     const shares = k => full && (k.k === 'f' || k.k === 'k') && (equal || disp === 'table-row' && k === last);
     const size = k => { const [a, b] = sized(k); return [shares(k) ? 'L' : a, b]; }, sized = k => {
-      const aw = k.au?.width, ah = k.au?.height; const grow = grows(k) && !(screen && (roomy || most - k[Z] > 1.5)); let sh, sv;
+      const aw = k.au?.width, ah = k.au?.height; const grow = grows(k) && !(screen && (roomy || most - k[Z] > 1.5 || uneven)); let sh, sv;
       const fullW = near(k.w, cw, 1), fullH = near(k.h, ch, 1); const kit = k.k === 'k';
       if (k.k === 't') { if (k.T.tr && k.T.ln === 1 && hugW) { k.T.tr = 0; return ['H', 'H']; } sh = k.T.ln > 1 || k.T.tr || k.fillw ? (hugW ? 'F' : 'L') : !H && !hugW ? 'L' : 'H'; if (k.T.ln > 1 && hugW) sh = 'F'; if (screen && k.T.ln === 1 && !k.T.tr && !k.T.cl && !hugW && k.w > cw + 0.8) sh = 'H'; /* a word longer than its line runs over */ if (screen && !H && sh === 'L' && k.T.ln === 1 && k.T.al === 'L' && c !== 'MIN' && !k.T.tr && !k.T.cl && !k.fillw && k.w < cw - 1.5) sh = 'H'; /* its column centers it */ if (k.T.cl && sh === 'L') k.T.tr = 1; /* it would be cut, not wrapped, if the words were longer */ return [sh, 'H']; }
       if (!H) sh = indent.has(k) && !hugW ? 'L' : !hugW && fullW && !(kit && inline(k)) ? 'L' : hugW && fullW && k !== widest && !(needs(k, 'H') > k.w * 0.97 && k.kids?.length === 1 && k.kids[0].k === 't') ? 'L' : aw === 'auto' || aw === undefined && kit ? 'H' : /fit-content|max-content/.test(aw ?? '') ? 'H' : 'F';
@@ -246,7 +255,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
       const stretch = H && !/start|end|center|baseline/.test(k.css?.alignSelf === 'auto' ? n.css.alignItems ?? '' : k.css?.alignSelf ?? '') && /flex|grid|table/.test(n.css.display);
       if (H) sv = (ah === 'auto' || ah === undefined) && stretch && fullH && (!hugH || needs(k, 'V') < k.h - 1) ? 'L' : ah === 'auto' || k.synth ? 'H' : 'F';
       else sv = grow && /column/.test(n.css.flexDirection ?? '') && !hugH ? 'L' : ah === 'auto' || ah === undefined && kit || k.synth ? 'H' : 'F';
-      if (screen && wrap && sh === 'H' && /grid/.test(n.css.display)) return ['F', sv]; // a cell of a grid is as wide as its column
+      if (screen && sh === 'H' && (wrap && /grid/.test(n.css.display) || (n.cells || H && /grid/.test(n.css.display ?? '')) && k.k === 'f')) return ['F', sv]; // a cell of a grid is as wide as its column
       if (k.k === 'f' && !k.kids?.some(q => !q.abs)) { if (sh === 'H') sh = 'F'; if (sv === 'H') sv = 'F'; }
       if (screen && sv === 'H' && k.k === 'f' && (Math.abs(tall(k) - k.h) > 1 || rounds(k) > 0.9 || k.kids.some(q => q.k === 't' && q.T.ln > 1 && !/\s/.test(q.T.t.trim())))) sv = 'F';
       if (kit) { if (sh === 'F' && (aw === undefined || aw === 'auto')) sh = 'H'; if (sv === 'F' && ah === 'auto') sv = 'H'; if (k.wide && sh === 'H') sh = !screen && !H && !hugW && c === 'CENTER' && k.ts?.children?.al === 'C' ? 'L' : 'F'; /* a centered title may take the whole width, and wraps there */ }
@@ -258,7 +267,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     if (m === 'SPACE_BETWEEN' && wraps(collapse(flow[0]), 0)) { o.L.m = 'MIN'; o.L.g = r2(parseFloat(n.css.columnGap) || 0); }
     flow.forEach((k, i) => {
       for (let j = spacer.has(i) ? twice.has(i) ? 2 : 1 : 0; j > 0; j--) o.kids.push({ k: 'f', n: 'spacer', sh: H ? 'L' : 'F', sv: H ? 'F' : 'L', w: 1, h: 1, kids: [] });
-      let [sh, sv] = size(k); const q = collapse(k); if (wraps(q, i)) { sh = 'L'; sv = 'H'; } if (screen && q.T?.bal && sh === 'L') sh = 'F'; let d = draw(q, sh, sv); if (gone(d)) return;
+      let [sh, sv] = size(k); const q = collapse(k); if (wraps(q, i)) { sh = 'L'; sv = 'H'; } if (screen && q.T?.bal && sh === 'L') sh = 'F'; if (screen && !H && hugW && sh === 'L' && q.k === 't' && q.T.ln === 1 && q.T.al === 'L' && !q.T.tr && !q.T.cl) sh = 'H'; let d = draw(q, sh, sv); if (gone(d)) return;
       const off = c === 'MIN' && !wrap && (cls[i] === 'x' || cls[i] === 'c' || cls[i] === 'e') ? cls[i] : null;
       if (extra[i] || off) {
         const pd = [0, 0, 0, 0]; if (extra[i]) pd[H ? 3 : 0] = r2(extra[i]); if (off === 'x') pd[H ? 0 : 3] = r2(Math.max(0, o1[i])); if (indent.has(k)) pd[1] = r2(Math.max(0, o2[i]));
@@ -267,7 +276,8 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
       o.kids.push(d);
     });
     if (ends) o.kids.push({ k: 'f', n: 'spacer', sh: H ? 'L' : 'F', sv: H ? 'F' : 'L', w: 1, h: 1, kids: [] });
-    if (screen && o.sv === 'H' && !wrap && o.kids.length) { const all = o.kids.map(k => k.h), need = o.L.p[0] + o.L.p[2] + (o.st && !ns ? bw[0] + bw[2] : 0) + (H ? Math.max(...all) : all.reduce((a, b) => a + b, 0) + o.L.g * (all.length - 1)); if (need < n.h - 2) { o.sv = 'F'; if (process.env.KIT_LOW) console.log('LOW', o.n, n.h, need); } } // room that no child asks for
+    if (screen && o.sv === 'H' && !wrap && o.kids.length) { const own = k => k.sv !== 'L' || k.k !== 'f' || !k.L ? k.h : k.L.p[0] + k.L.p[2] + (k.L.d === 'H' ? Math.max(0, ...k.kids.filter(q => !q.A).map(own)) : k.kids.filter(q => !q.A).reduce((a, q) => a + own(q), 0) + k.L.g * Math.max(0, k.kids.filter(q => !q.A).length - 1)), all = o.kids.map(H && o.kids.some(k => k.sv !== 'L') ? own : k => k.h), need = o.L.p[0] + o.L.p[2] + (o.st && !ns ? bw[0] + bw[2] : 0) + (H ? Math.max(...all) : all.reduce((a, b) => a + b, 0) + o.L.g * (all.length - 1)); if (need < n.h - 2) { o.sv = 'F'; if (process.env.KIT_LOW) console.log('LOW', o.n, n.h, need); } } // room that no child asks for
+    if (screen && o.sv === 'H' && grown(o) > 0.9) o.sv = 'F';
     o.kids.push(...kidsAbs(abs, n)); return o;
   }
   function kidsAbs(abs, n) { return abs.sort((a, b) => (a.z ?? 0) - (b.z ?? 0)).map(k => { const shrink = k.k === 'f' && k.kids?.some(q => !q.abs); const hW = shrink && k.au?.width === 'auto' && near(needs(k, 'H'), k.w, 1.5), hH = shrink && k.au?.height === 'auto'; const A = constraint(k, n); const d = draw(collapse(k), k.k === 't' ? 'H' : hW && A[0] !== 'STRETCH' ? 'H' : 'F', hH && A[1] !== 'STRETCH' ? 'H' : k.k === 't' ? 'H' : 'F'); if (!d) return null; return Object.assign(d, { A, ...absPos(k, n), ...((k.z ?? 0) < 0 || k.under ? { back: 1 } : {}) }); }).filter(Boolean); }

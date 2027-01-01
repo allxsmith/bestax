@@ -1,10 +1,19 @@
 {
  "component": "Tabs",
  "page": "Tabs",
- "docs": "42:81649",
+ "docs": "64:99623",
  "sets": {
   "Components/Tabs": "13:1039",
   "Components/Tabs/Tab": "21:56309",
-  "Components/Tabs/Vertical": "21:57546"
+  "Components/Tabs/Vertical": "21:57546",
+  "Components/Tabs/VerticalTab": "64:99514"
+ },
+ "frames": {
+  "redrawn": {
+   "Components/Tabs/Vertical": [
+    "6 instance k VerticalTab",
+    "8 tree f a"
+   ]
+  }
  }
 }
