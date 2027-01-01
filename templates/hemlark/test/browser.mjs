@@ -238,7 +238,7 @@ const SCENARIOS = {
     await page.getByRole('link', { name: 'Book a repair' }).first().click();
     await page.waitForURL(/\/repairs\/book\?order=HL-/);
     const picked = await page
-      .locator('input[name="repair-piece"]:checked')
+      .locator('input[name="piece"]:checked')
       .inputValue();
     expect('a repair opens on a piece of its order', /^HL-\d+\//.test(picked), {
       picked,
@@ -488,6 +488,26 @@ const SCENARIOS = {
     const page = await laptop(browser);
     const kept = key =>
       page.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
+    // On a phone, whose own date field can be cleared.
+    const phone = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    await open(phone, app, '/gift-cards');
+    await phone.getByText('Other', { exact: true }).click();
+    await phone.locator('#gift-other').fill('3');
+    await phone.getByLabel('Send it on', { exact: true }).fill('');
+    await phone.getByRole('button', { name: /^Add to bag/ }).click();
+    await phone.locator('#gift-other[aria-invalid="true"]').waitFor();
+    expect(
+      'a bad amount and a day left out are both said, the amount first',
+      (await phone.getByText('Pick today or a day after it.').isVisible()) &&
+        (await phone.evaluate(() => document.activeElement?.id)) ===
+          'gift-other',
+      {}
+    );
+    await phone.close();
     await open(page, app, '/gift-cards');
     await page.getByRole('button', { name: /^Add to bag/ }).click();
     await page.getByText('Say who it is for.').first().waitFor();
@@ -507,6 +527,8 @@ const SCENARIOS = {
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: /^Add to bag/ }).dblclick();
     await page.waitForURL(/\/bag/);
+    // The address changes before the bag is drawn.
+    await page.getByText('By email,').first().waitFor();
     const held = (await kept('hemlark-bag')).lines.length;
     expect('pressing it twice adds one gift card', held === 1, { held });
     const said = await page.locator('main').innerText();
@@ -706,6 +728,7 @@ const SCENARIOS = {
     await page.getByRole('button', { name: 'Add address' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Save address' }).click();
+    await dialog.getByText('Give it a name, such as Home.').first().waitFor();
     expect(
       'a nameless address goes to its name',
       await page.evaluate(() => document.activeElement?.id === 'address-name'),
