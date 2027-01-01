@@ -17,14 +17,14 @@ export const CAPACITY = 120;
 export const RESERVE = 12;
 
 /** What the grid pays for a kWh, in dollars. */
-export const SELL_PRICE = 0.08;
+export const SELL_PRICE = 0.1;
 
 /** The half hours power costs more in, 17:00 to 21:00. */
 export const PEAK = { from: 34, to: 42 };
 
 /** What a kWh costs in a half hour, in dollars. */
 export const priceAt = (half: number) =>
-  half >= PEAK.from && half < PEAK.to ? 0.39 : 0.26;
+  half >= PEAK.from && half < PEAK.to ? 0.4 : 0.3;
 
 export const CIRCUIT_IDS = [
   'bread-ovens',

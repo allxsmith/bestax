@@ -4,10 +4,11 @@ import {
   Button,
   EmptyState,
   Icon,
+  Paragraph,
   ScrollArea,
   Table,
 } from '@allxsmith/bestax-bulma';
-import { hourClock, longDay } from '../data/building';
+import { NOW, clock, hourClock, longDay } from '../data/building';
 import type { HourRow } from '../data/figures';
 import { dollars, tenths } from '../data/write';
 import { useIsPhone } from './hooks';
@@ -47,38 +48,48 @@ export function DayHours({
   const shown = onlyAbove ? rows.filter(row => row.isAbove) : rows;
   return (
     <div className="sheet-split is-even">
-      <LineChart
-        label={`Power in each hour of ${longDay(day)}`}
-        description="The band is the usual range. A dot marks an hour well above it."
-        data={rows.map(row => ({ ...row, time: hourClock(row.hour) }))}
-        dataKey="time"
-        series={[
-          { name: 'use', label: 'Used', color: 'var(--bulma-text-strong)' },
-        ]}
-        bands={[
-          {
-            series: 'use',
-            lower: 'low',
-            upper: 'high',
-            label: 'Usual range',
-            lowerLabel: 'Usual, from',
-            upperLabel: 'Usual, to',
-          },
-        ]}
-        bandProps={{
-          fill: COLORS.battery,
-          fillOpacity: 0.3,
-          stroke: 'none',
-        }}
-        lineProps={{ dot: aboveDot }}
-        curveType="linear"
-        valueFormatter={tenths}
-        unit=" kWh"
-        height={isPhone ? 260 : 368}
-        xAxisProps={{ interval: isPhone ? 5 : 2, tickMargin: 8 }}
-        yAxisProps={{ tickFormatter: String, width: 32, domain: [0, 'auto'] }}
-        chartProps={{ margin: { top: 10, right: 20, bottom: 0, left: 0 } }}
-      />
+      <div>
+        <LineChart
+          label={`Power in each hour of ${longDay(day)}`}
+          description="The band is the usual range. A dot marks an hour well above it."
+          data={rows
+            .filter(row => row.isWhole)
+            .map(row => ({ ...row, time: hourClock(row.hour) }))}
+          dataKey="time"
+          series={[
+            { name: 'use', label: 'Used', color: 'var(--bulma-text-strong)' },
+          ]}
+          bands={[
+            {
+              series: 'use',
+              lower: 'low',
+              upper: 'high',
+              label: 'Usual range',
+              lowerLabel: 'Usual, from',
+              upperLabel: 'Usual, to',
+            },
+          ]}
+          bandProps={{
+            fill: COLORS.battery,
+            fillOpacity: 0.3,
+            stroke: 'none',
+          }}
+          lineProps={{ dot: aboveDot }}
+          curveType="linear"
+          valueFormatter={tenths}
+          unit=" kWh"
+          height={isPhone ? 260 : 368}
+          xAxisProps={{ interval: isPhone ? 5 : 2, tickMargin: 8 }}
+          yAxisProps={{ tickFormatter: String, width: 32, domain: [0, 'auto'] }}
+          chartProps={{ margin: { top: 10, right: 20, bottom: 0, left: 0 } }}
+        />
+        {rows.some(row => !row.isWhole) ? (
+          <Paragraph className="is-quiet" textSize="7" mt="2">
+            The hour still going is in the table so far, and joins the charts
+            once it’s over.
+          </Paragraph>
+        ) : null}
+      </div>
       {shown.length ? (
         <ScrollArea
           maxHeight="24.25rem"
@@ -112,7 +123,9 @@ export function DayHours({
               {shown.map(row => (
                 <Table.Tr key={row.hour}>
                   <Table.Th scope="row">
-                    {hourClock(row.hour)}
+                    {row.isWhole
+                      ? hourClock(row.hour)
+                      : `${hourClock(row.hour)} to ${clock(NOW)}`}
                     {row.isAbove ? (
                       <Icon
                         name="triangle-exclamation"
@@ -125,7 +138,9 @@ export function DayHours({
                   </Table.Th>
                   <Table.Td className="is-figure">{tenths(row.use)}</Table.Td>
                   <Table.Td className="is-quiet is-figure">
-                    {tenths(row.low)}–{tenths(row.high)}
+                    {row.isWhole
+                      ? `${tenths(row.low)}–${tenths(row.high)}`
+                      : '–'}
                   </Table.Td>
                   <Table.Td className="is-mix">
                     <SourceMix power={row} />

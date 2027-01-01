@@ -1,7 +1,7 @@
 /**
- * What the pages show, added up from the meter. A circuit's power is rounded
- * to a tenth of a kWh by where it came from, and its money to a cent, and
- * every total is a sum of those, so a column adds up to the figure above it.
+ * What the pages show, added up from the meter. Its readings are tenths of a
+ * kWh, and a circuit's money is worked out to the cent for each half hour, so
+ * every figure is a sum of the same parts, and agrees with the others.
  */
 import {
   NOW,
@@ -12,42 +12,12 @@ import {
 } from './building';
 import { measured, slotAt, type HalfHour, type Sources } from './meter';
 
+/** A sum of tenths, or of cents, without the hair a computer adds to one. */
 const tenth = (value: number) => Math.round(value * 10) / 10;
 const cent = (value: number) => Math.round(value * 100) / 100;
 
-/**
- * Rounds parts so they add up to their rounded total. Each is rounded down to
- * `1 / per`, and what's left over goes to the ones that lost the most.
- */
-function roundParts(parts: number[], per: number) {
-  const exact = parts.map(part => part * per);
-  const rounded = exact.map(Math.floor);
-  let left =
-    Math.round(exact.reduce((total, part) => total + part, 0)) -
-    rounded.reduce((total, part) => total + part, 0);
-  const lost = (index: number) => exact[index]! - rounded[index]!;
-  const order = exact.map((_, index) => index);
-  order.sort((a, b) => lost(b) - lost(a));
-  for (const index of order) {
-    if (left <= 0) break;
-    rounded[index]! += 1;
-    left -= 1;
-  }
-  return rounded.map(part => part / per);
-}
-
 const add = <T>(rows: readonly T[], of: (row: T) => number) =>
   rows.reduce((total, row) => total + of(row), 0);
-
-/** A circuit's part of a half hour, from each source in the building's own mix. */
-function shareOf(slot: HalfHour, id: CircuitId): Sources {
-  const share = slot.load[id] / slot.use;
-  return {
-    sun: slot.from.sun * share,
-    battery: slot.from.battery * share,
-    grid: slot.from.grid * share,
-  };
-}
 
 export interface Power extends Sources {
   use: number;
@@ -75,68 +45,52 @@ export interface Tally extends Omit<CircuitTally, 'id'> {
 export function tally(slots: HalfHour[], ids: readonly CircuitId[]): Tally {
   const circuits = ids
     .map((id): CircuitTally => {
-      const parts = slots.map(slot => ({
-        ...shareOf(slot, id),
-        price: priceAt(slot.half),
-      }));
-      const [sun = 0, battery = 0, grid = 0] = roundParts(
-        [
-          add(parts, part => part.sun),
-          add(parts, part => part.battery),
-          add(parts, part => part.grid),
-        ],
-        10
-      );
-      const [sunSaved = 0, batterySaved = 0, paid = 0] = roundParts(
-        [
-          add(parts, part => part.sun * part.price),
-          add(parts, part => part.battery * part.price),
-          add(parts, part => part.grid * part.price),
-        ],
-        100
-      );
+      const kWh = (source: keyof Sources) =>
+        tenth(add(slots, slot => slot.parts[id][source]));
+      const dollars = (source: keyof Sources) =>
+        cent(
+          add(slots, slot => cent(slot.parts[id][source] * priceAt(slot.half)))
+        );
       return {
         id,
-        sun,
-        battery,
-        grid,
-        use: sun + battery + grid,
-        paid,
-        sunSaved,
-        batterySaved,
+        sun: kWh('sun'),
+        battery: kWh('battery'),
+        grid: kWh('grid'),
+        use: tenth(add(slots, slot => slot.load[id])),
+        paid: dollars('grid'),
+        sunSaved: dollars('sun'),
+        batterySaved: dollars('battery'),
       };
     })
     .sort((a, b) => b.use - a.use);
   const total = (key: Exclude<keyof CircuitTally, 'id'>) =>
     add(circuits, circuit => circuit[key]);
-  const [paid, sunSaved, batterySaved] = [
-    total('paid'),
-    total('sunSaved'),
-    total('batterySaved'),
-  ];
+  const paid = cent(total('paid'));
+  const sunSaved = cent(total('sunSaved'));
+  const batterySaved = cent(total('batterySaved'));
   return {
     circuits,
-    use: total('use'),
-    sun: total('sun'),
-    battery: total('battery'),
-    grid: total('grid'),
+    use: tenth(total('use')),
+    sun: tenth(total('sun')),
+    battery: tenth(total('battery')),
+    grid: tenth(total('grid')),
     paid,
     sunSaved,
     batterySaved,
-    full: paid + sunSaved + batterySaved,
+    full: cent(paid + sunSaved + batterySaved),
     stored: tenth(add(slots, slot => slot.stored)),
     sold: tenth(add(slots, slot => slot.sold)),
-    earned: cent(add(slots, slot => slot.sold) * SELL_PRICE),
+    earned: cent(add(slots, slot => cent(slot.sold * SELL_PRICE))),
   };
 }
 
-/** What a circuit usually draws in a half hour: its mean on the same weekday in the weeks before. */
+/** What a circuit usually draws in a half hour, to a tenth: its mean on the same weekday in the weeks before. */
 export function usualAt(day: number, half: number, id: CircuitId) {
   const days = [1, 2, 3, 4]
     .map(weeks => day - weeks * 7)
     .filter(before => before >= -PAST_DAYS);
   return days.length
-    ? add(days, before => slotAt(before, half).load[id]) / days.length
+    ? tenth(add(days, before => slotAt(before, half).load[id]) / days.length)
     : null;
 }
 
@@ -164,7 +118,7 @@ export function powerOf(slots: HalfHour[], ids: readonly CircuitId[]): Power {
 export const CIRCUIT_DAYS = 14;
 
 const drawnIn = (day: number, hour: number, id: CircuitId) =>
-  slotAt(day, hour * 2).load[id] + slotAt(day, hour * 2 + 1).load[id];
+  tenth(slotAt(day, hour * 2).load[id] + slotAt(day, hour * 2 + 1).load[id]);
 
 /** What an hour drew in 28 days, without its two highest and two lowest. */
 function usualRange(hour: number, id: CircuitId): [number, number] {
@@ -182,21 +136,23 @@ export interface HourRow extends Power {
   high: number;
   paid: number;
   isAbove: boolean;
+  /** False for the hour that is still going, which has its first half alone. */
+  isWhole: boolean;
 }
 
-/** Every whole hour a circuit has had since the first of its days. */
+/** Every hour a circuit has had since the first of its days, the one still going with them. */
 export function hoursOf(id: CircuitId): HourRow[] {
   const ranges = Array.from({ length: 24 }, (_, hour) => usualRange(hour, id));
   const rows: HourRow[] = [];
   for (let day = 1 - CIRCUIT_DAYS; day <= 0; day += 1)
     for (let hour = 0; hour < 24; hour += 1) {
-      if (day === 0 && hour * 2 + 1 >= NOW) break;
-      const [low, high] = ranges[hour]!;
-      const drawn = drawnIn(day, hour, id);
-      const { use, sun, battery, grid, paid } = tally(
-        [slotAt(day, hour * 2), slotAt(day, hour * 2 + 1)],
-        [id]
+      const slots = [slotAt(day, hour * 2), slotAt(day, hour * 2 + 1)].filter(
+        slot => day < 0 || slot.half < NOW
       );
+      if (!slots.length) break;
+      const isWhole = slots.length === 2;
+      const [low, high] = ranges[hour]!;
+      const { use, sun, battery, grid, paid } = tally(slots, [id]);
       rows.push({
         day,
         hour,
@@ -208,7 +164,8 @@ export function hoursOf(id: CircuitId): HourRow[] {
         low,
         high,
         // Clearly over: by a quarter, and by enough to matter.
-        isAbove: drawn > high * 1.25 && drawn > high + 0.8,
+        isAbove: isWhole && use > high * 1.25 && use > high + 0.8,
+        isWhole,
       });
     }
   return rows;

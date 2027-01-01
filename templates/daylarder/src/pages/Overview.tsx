@@ -50,7 +50,8 @@ export function Overview() {
   useTitle('Overview');
   const [params, pick] = usePicked();
   const dayRef = useRef<HTMLSelectElement>(null);
-  const days = { week: 7, month: 28 }[params.get('range') ?? ''] ?? 1;
+  const range = params.get('range');
+  const days = range === 'week' ? 7 : range === 'month' ? 28 : 1;
   const isDay = days === 1;
   const day = dayFromAddress(params.get('day')) ?? 0;
   const group = GROUPS.find(({ id }) => id === params.get('circuits')) ?? WHOLE;
@@ -160,7 +161,11 @@ export function Overview() {
               titleAs="h3"
               icon={<Icon name="moon" size="large" />}
               title={`Nothing drew power here on ${longDay(day)}`}
-              description="The vans stay parked on Sundays."
+              description={
+                lastDay === null
+                  ? 'No day before it has any either. Pick another group of circuits.'
+                  : `The last day with some was ${longDay(lastDay)}.`
+              }
             >
               {lastDay === null ? null : (
                 <Button onClick={() => openDayAndFocus(lastDay)}>

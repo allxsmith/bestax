@@ -193,6 +193,133 @@ const SCENARIOS = {
     }
   },
 
+  async 'every-length-of-time-agrees'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const go = async path => {
+      await page.goto(`${url.replace(/\/$/, '')}${path}`);
+      await page.getByRole('heading', { level: 1 }).waitFor();
+    };
+    const keys = [
+      'Straight from the roof',
+      'From the battery',
+      'Bought from the grid',
+      'Into the battery',
+      'Sold to the grid',
+    ];
+    const figures = async () => {
+      const all = {};
+      for (const key of keys) all[key] = await ledger(page, key);
+      return all;
+    };
+    const same = (one, other) => keys.every(key => near(one[key], other[key]));
+    const addUp = rows =>
+      Object.fromEntries(
+        keys.map((key, at) => [
+          key,
+          rows.reduce((total, row) => total + number(row[at + 1]), 0),
+        ])
+      );
+
+    // A bar's own table against the ledger, a day at a time over the week.
+    const days = [
+      '06-12',
+      '06-13',
+      '06-14',
+      '06-15',
+      '06-16',
+      '06-17',
+      '06-18',
+    ];
+    const byDay = [];
+    for (const date of days) {
+      await go(`/?day=2026-${date}`);
+      const day = await figures();
+      byDay.push(day);
+      const halves = (await rowsOf(page, /^Power in each half hour/)).filter(
+        row => !row[0].includes('planned')
+      );
+      expect(
+        `${date}: its half hours add up to it`,
+        same(addUp(halves), day),
+        JSON.stringify([addUp(halves), day])
+      );
+    }
+    for (const range of ['week', 'month']) {
+      await go(`/?range=${range}`);
+      const all = await figures();
+      const bars = await rowsOf(page, /^Power in each of the last/);
+      expect(
+        `the ${range}'s days add up to it`,
+        same(addUp(bars), all),
+        JSON.stringify([addUp(bars), all])
+      );
+      expect(
+        `each of the ${range}'s last seven is the day on its own`,
+        bars.slice(-7).every((row, index) => same(addUp([row]), byDay[index]))
+      );
+    }
+
+    // One half hour, circuit by circuit, against its bar.
+    await go('/?day=2026-06-17&at=06:00');
+    const bar = (await rowsOf(page, /^Power in each half hour/)).find(row =>
+      row[0].startsWith('06:00')
+    );
+    const used = number(bar[1]) + number(bar[2]) + number(bar[3]);
+    const half = await rowsOf(page, /^What drew power/);
+    const drew = half.reduce((total, row) => total + number(row[2]), 0);
+    expect(
+      'a half hour’s circuits add up to its bar',
+      near(drew, used),
+      `${drew} ${used}`
+    );
+
+    // A circuit's hours against the overview's row for it, today included.
+    for (const [id, name] of [
+      ['cafe', 'Café'],
+      ['cold-store', 'Cold store'],
+      ['bread-ovens', 'Bread ovens'],
+    ])
+      for (const date of ['06-16', '06-17', '06-18']) {
+        await go(`/?day=2026-${date}`);
+        const row = (await rowsOf(page, 'Power by circuit')).find(
+          cells => cells[0] === name
+        );
+        await go(`/circuits/${id}?day=2026-${date}`);
+        const hours = await rowsOf(page, /^Power by hour/);
+        const sum = at =>
+          hours.reduce((total, cells) => total + number(cells[at]), 0);
+        expect(
+          `${name}, ${date}: the hours add up to the day`,
+          near(sum(1), number(row[2])),
+          `${sum(1)} ${row[2]}`
+        );
+        expect(
+          `${name}, ${date}: and so does what was paid`,
+          near(sum(4), number(row[4])),
+          `${sum(4)} ${row[4]}`
+        );
+      }
+
+    // And the circuit's two weeks against its days.
+    let paid = 0;
+    for (let day = 5; day <= 18; day += 1) {
+      await go(`/circuits/cafe?day=2026-06-${String(day).padStart(2, '0')}`);
+      paid += (await rowsOf(page, /^Power by hour/)).reduce(
+        (total, cells) => total + number(cells[4]),
+        0
+      );
+    }
+    const shown = (await page.locator('.circuit-figures').innerText()).match(
+      /\$[\d,.]+/
+    )[0];
+    expect(
+      'a circuit’s two weeks are its days',
+      near(number(shown), paid),
+      `${shown} ${paid}`
+    );
+    await page.context().close();
+  },
+
   async 'the-ovens-change-the-plan'({ browser, url, expect }) {
     const page = await open(browser, url);
     const title = page.getByRole('heading', { level: 1 });
@@ -452,6 +579,38 @@ const SCENARIOS = {
       'the tab has the circuit’s name',
       (await page.title()).startsWith('Pottery kiln'),
       await page.title()
+    );
+    await page.context().close();
+  },
+
+  async 'the-way-in-and-back'({ browser, url, expect }) {
+    const page = await open(browser, url, '/');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    const main = page.locator('main');
+    expect('the skip link goes to the figures', await focused(main));
+    expect(
+      'and shows where the focus is',
+      await main.evaluate(node => {
+        const { outlineStyle, outlineWidth } = getComputedStyle(node);
+        return outlineStyle === 'solid' && parseFloat(outlineWidth) >= 2;
+      })
+    );
+    for (const way of ['toString', 'constructor', '__proto__']) {
+      await page.goto(
+        `${url.replace(/\/$/, '')}/?range=${way}&day=${way}&circuits=${way}&at=${way}&ovens=${way}`
+      );
+      expect(
+        `an address with ${way} opens as if it weren't there`,
+        await shows(page.getByText('Today, half hour by half hour'))
+      );
+    }
+    await page.goto(`${url.replace(/\/$/, '')}/nowhere?ovens=04%3A00`);
+    await page.getByRole('link', { name: 'Back to the overview' }).click();
+    expect(
+      'the way back from a wrong address keeps the ovens',
+      await until(() => page.url().includes('ovens=')),
+      page.url()
     );
     await page.context().close();
   },

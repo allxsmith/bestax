@@ -60,16 +60,18 @@ export function HourGrid({
   return (
     <Heatmap
       label="Power in every hour for two weeks"
-      data={rows.map(row => ({
-        day: shortDay(row.day),
-        hour: hourClock(row.hour),
-        use: row.use,
-      }))}
+      data={rows
+        .filter(row => row.isWhole)
+        .map(row => ({
+          day: shortDay(row.day),
+          hour: hourClock(row.hour),
+          use: row.use,
+        }))}
       dataKey={{ x: 'hour', y: 'day', value: 'use' }}
       xCategories={HOURS}
       yCategories={DAYS.map(shortDay)}
       valueLabel="Used"
-      labels={{ empty: 'Still to come' }}
+      labels={{ empty: 'Not over yet' }}
       highColor={COLORS.battery}
       lowColor="var(--daylarder-empty)"
       domain={[0, most]}

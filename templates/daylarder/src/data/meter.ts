@@ -1,8 +1,9 @@
 /**
  * The meter: what every circuit drew in each half hour of four weeks, today
  * and tomorrow, and which of the roof, the battery and the grid it came from.
- * It stands where your own meter's readings go. Everything on the pages is a
- * sum over these half hours, so the figures agree.
+ * It stands where your own meter's readings go. It reads in tenths of a kWh,
+ * and everything on the pages is a sum of those readings, never rounded again,
+ * so a half hour, an hour, a day and a month agree.
  */
 import {
   CAPACITY,
@@ -31,6 +32,8 @@ export interface HalfHour {
   /** All the circuits together. */
   use: number;
   from: Sources;
+  /** The same by circuit. They add up to `load` and to `from`, tenth by tenth. */
+  parts: Record<CircuitId, Sources>;
   /** What the roof made to spare: kept, and sold. */
   stored: number;
   sold: number;
@@ -43,6 +46,51 @@ const FLOW = 15;
 
 /** The share of what goes into the battery that comes out again. */
 const KEPT = 0.94;
+
+/** Down to a tenth, past the hair a sum of tenths can be under one. */
+const tenthsIn = (value: number) => Math.floor(value * 10 + 1e-6);
+const toTenth = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * Hands `total` tenths out by weight, whole ones, none past its weight. What
+ * rounding down leaves goes to those that lost the most.
+ */
+function handOut(total: number, weights: number[]) {
+  const all = weights.reduce((sum, weight) => sum + weight, 0);
+  const exact = weights.map(weight => (all ? (weight * total) / all : 0));
+  const given = exact.map(part => Math.floor(part + 1e-9));
+  const order = exact.map((_, index) => index);
+  order.sort((a, b) => exact[b]! - given[b]! - (exact[a]! - given[a]!));
+  let left = total - given.reduce((sum, part) => sum + part, 0);
+  for (const index of order) {
+    if (left <= 0) break;
+    given[index]! += 1;
+    left -= 1;
+  }
+  return given;
+}
+
+/** Each circuit's part of a half hour's sources, in the building's own mix. */
+function partsOf(load: Record<CircuitId, number>, from: Sources) {
+  let left = CIRCUIT_IDS.map(id => Math.round(load[id] * 10));
+  const take = (source: number) => {
+    const given = handOut(Math.round(source * 10), left);
+    left = left.map((rest, index) => rest - given[index]!);
+    return given;
+  };
+  const sun = take(from.sun);
+  const battery = take(from.battery);
+  return Object.fromEntries(
+    CIRCUIT_IDS.map((id, index) => [
+      id,
+      {
+        sun: sun[index]! / 10,
+        battery: battery[index]! / 10,
+        grid: left[index]! / 10,
+      },
+    ])
+  ) as Record<CircuitId, Sources>;
+}
 
 /** A number from 0 to 1 that is the same every time for the same seed. */
 function noise(seed: number) {
@@ -135,7 +183,7 @@ function drawIn(day: number, half: number, late: number) {
   CIRCUIT_IDS.forEach((id, index) => {
     const seed = (day + 50) * 97 + half * 13 + (index + 1) * 7919;
     // Kilowatts for half an hour are half as many kilowatt hours.
-    load[id] = (power[id] * (1 + (noise(seed) - 0.5) * 0.16)) / 2;
+    load[id] = toTenth((power[id] * (1 + (noise(seed) - 0.5) * 0.16)) / 2);
   });
   return load;
 }
@@ -151,21 +199,27 @@ function readMeter(late: number) {
   for (let day = -PAST_DAYS; day <= 1; day += 1)
     for (let half = 0; half < HALF_HOURS; half += 1) {
       const load = drawIn(day, half, late);
-      const use = CIRCUIT_IDS.reduce((total, id) => total + load[id], 0);
-      const made = madeIn(day, half);
+      const use = toTenth(
+        CIRCUIT_IDS.reduce((total, id) => total + load[id], 0)
+      );
+      const made = toTenth(madeIn(day, half));
       const sun = Math.min(use, made);
-      const battery = Math.min(use - sun, FLOW, Math.max(0, level - RESERVE));
+      const battery =
+        tenthsIn(Math.min(use - sun, FLOW, Math.max(0, level - RESERVE))) / 10;
       level -= battery;
-      const stored = Math.min(made - sun, FLOW, (CAPACITY - level) / KEPT);
+      const stored =
+        tenthsIn(Math.min(made - sun, FLOW, (CAPACITY - level) / KEPT)) / 10;
+      const from = { sun, battery, grid: toTenth(use - sun - battery) };
       level += stored * KEPT;
       slots.push({
         day,
         half,
         load,
         use,
-        from: { sun, battery, grid: use - sun - battery },
+        from,
+        parts: partsOf(load, from),
         stored,
-        sold: made - sun - stored,
+        sold: toTenth(made - sun - stored),
         level,
       });
     }

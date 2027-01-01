@@ -34,8 +34,9 @@ with its blocks, installs it and starts it.
 
 `src/data/building.ts` names the circuits, their groups, the battery and the prices.
 `src/data/meter.ts` makes up the readings: replace `readMeter` with your own meter's half hours, and
-`planFor` with your forecast. `src/data/figures.ts` adds them up. It rounds each circuit's figures
-once and sums those, so the cards, the charts and the tables agree. `src/data/write.ts` writes them.
+`planFor` with your forecast. `src/data/figures.ts` adds them up.
+The readings are tenths of a kWh, and money is worked out to the cent for each half hour, so every
+card, chart and table is a sum of the same parts, and they agree. `src/data/write.ts` writes them.
 
 The colors are in `src/index.css`, in Bulma's variables, with one for each source of power.
 

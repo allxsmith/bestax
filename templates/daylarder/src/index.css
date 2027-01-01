@@ -37,6 +37,7 @@
   --daylarder-above: #c2410c;
   --daylarder-warning: #a33a0a;
   --daylarder-empty: #eef2f7;
+  --daylarder-focus: #008f82;
 
   color-scheme: light dark;
 }
@@ -73,6 +74,7 @@
   --daylarder-above: #f08a4b;
   --daylarder-warning: #f6a574;
   --daylarder-empty: #1f2b39;
+  --daylarder-focus: #1fa596;
 }
 
 /* The same again for a visitor whose system is dark and who picked nothing. */
@@ -103,6 +105,7 @@
     --daylarder-above: #f08a4b;
     --daylarder-warning: #f6a574;
     --daylarder-empty: #1f2b39;
+    --daylarder-focus: #1fa596;
   }
 }
 
@@ -193,8 +196,14 @@ body {
   color: var(--bulma-text-strong);
 }
 
+/* The skip link's way in. A click in the page gives it no outline. */
 main:focus {
   outline: none;
+}
+
+main:focus-visible {
+  outline: 3px solid var(--daylarder-focus);
+  outline-offset: -3px;
 }
 
 /* The bar across the top. On a phone its pages take a line of their own. */
