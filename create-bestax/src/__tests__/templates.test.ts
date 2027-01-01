@@ -33,6 +33,7 @@ const {
   NEXT_ESLINT_DEV_DEPENDENCIES,
   NEXT_STARTER_EDITS,
   FORMS_PACKAGE,
+  FORMS_CLAUDE_MD,
   FORMS_DEPENDENCIES,
   FORMS_README,
   MESSAGES,
@@ -1183,6 +1184,20 @@ describe('the forms example files', () => {
     expect(code(await read('vite', 'jsx'))).toBe(
       code(await read('vite-ts', 'tsx'))
     );
+  });
+
+  // The README and the CLAUDE.md teach the binding, so they have to name the
+  // one the example uses, and the forms release a scaffold gets has to have it.
+  it.each([
+    ['README', FORMS_README('tsx')],
+    ['CLAUDE.md', FORMS_CLAUDE_MD],
+  ])('bind their controls the way the %s says', async (_, text) => {
+    const source = await read('vite-ts', 'tsx');
+    expect(source).toContain("bind={form.field('name')}");
+    expect(text).toContain("bind={form.field('name')}");
+    // The controls of bestax-forms 1.x, which 2.0.0 dropped.
+    expect(text).not.toMatch(/Form\*|name="/);
+    expect(semver.minVersion(formsRange())?.major).toBeGreaterThanOrEqual(2);
   });
 });
 
