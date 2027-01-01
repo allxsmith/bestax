@@ -808,5 +808,509 @@
   "al": null,
   "ad": null,
   "role": "bg"
+ },
+ {
+  "k": "#1b2c3aff#1b2c3affbg",
+  "n": "component/patternsdashboard/default-graphic-background-68",
+  "l": "#1b2c3aff",
+  "d": "#1b2c3aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1b2b39ff#1b2b39ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-69",
+  "l": "#1b2b39ff",
+  "d": "#1b2b39ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1a2835ff#1a2835ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-70",
+  "l": "#1a2835ff",
+  "d": "#1a2835ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#192632ff#192632ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-71",
+  "l": "#192632ff",
+  "d": "#192632ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#19242fff#19242fffbg",
+  "n": "component/patternsdashboard/default-graphic-background-72",
+  "l": "#19242fff",
+  "d": "#19242fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#192530ff#192530ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-73",
+  "l": "#192530ff",
+  "d": "#192530ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#192631ff#192631ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-74",
+  "l": "#192631ff",
+  "d": "#192631ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1d3649ff#1d3649ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-75",
+  "l": "#1d3649ff",
+  "d": "#1d3649ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1d3548ff#1d3548ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-76",
+  "l": "#1d3548ff",
+  "d": "#1d3548ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1c3243ff#1c3243ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-77",
+  "l": "#1c3243ff",
+  "d": "#1c3243ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1c3040ff#1c3040ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-78",
+  "l": "#1c3040ff",
+  "d": "#1c3040ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1b2e3dff#1b2e3dffbg",
+  "n": "component/patternsdashboard/default-graphic-background-79",
+  "l": "#1b2e3dff",
+  "d": "#1b2e3dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1c2f3eff#1c2f3effbg",
+  "n": "component/patternsdashboard/default-graphic-background-80",
+  "l": "#1c2f3eff",
+  "d": "#1c2f3eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1c2f3fff#1c2f3fffbg",
+  "n": "component/patternsdashboard/default-graphic-background-81",
+  "l": "#1c2f3fff",
+  "d": "#1c2f3fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1f4058ff#1f4058ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-82",
+  "l": "#1f4058ff",
+  "d": "#1f4058ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1f3f57ff#1f3f57ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-83",
+  "l": "#1f3f57ff",
+  "d": "#1f3f57ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1e3c52ff#1e3c52ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-84",
+  "l": "#1e3c52ff",
+  "d": "#1e3c52ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1e3a4fff#1e3a4fffbg",
+  "n": "component/patternsdashboard/default-graphic-background-85",
+  "l": "#1e3a4fff",
+  "d": "#1e3a4fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1e384cff#1e384cffbg",
+  "n": "component/patternsdashboard/default-graphic-background-86",
+  "l": "#1e384cff",
+  "d": "#1e384cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1e394dff#1e394dffbg",
+  "n": "component/patternsdashboard/default-graphic-background-87",
+  "l": "#1e394dff",
+  "d": "#1e394dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1e3a4eff#1e3a4effbg",
+  "n": "component/patternsdashboard/default-graphic-background-88",
+  "l": "#1e3a4eff",
+  "d": "#1e3a4eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#204b67ff#204b67ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-89",
+  "l": "#204b67ff",
+  "d": "#204b67ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#204a66ff#204a66ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-90",
+  "l": "#204a66ff",
+  "d": "#204a66ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1f4762ff#1f4762ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-91",
+  "l": "#1f4762ff",
+  "d": "#1f4762ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1f455eff#1f455effbg",
+  "n": "component/patternsdashboard/default-graphic-background-92",
+  "l": "#1f455eff",
+  "d": "#1f455eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1f425bff#1f425bffbg",
+  "n": "component/patternsdashboard/default-graphic-background-93",
+  "l": "#1f425bff",
+  "d": "#1f425bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1f435cff#1f435cffbg",
+  "n": "component/patternsdashboard/default-graphic-background-94",
+  "l": "#1f435cff",
+  "d": "#1f435cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1f445dff#1f445dffbg",
+  "n": "component/patternsdashboard/default-graphic-background-95",
+  "l": "#1f445dff",
+  "d": "#1f445dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#c2d5e3ff#c2d5e3ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-96",
+  "l": "#c2d5e3ff",
+  "d": "#c2d5e3ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#c4d6e4ff#c4d6e4ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-97",
+  "l": "#c4d6e4ff",
+  "d": "#c4d6e4ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#cbdbe7ff#cbdbe7ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-98",
+  "l": "#cbdbe7ff",
+  "d": "#cbdbe7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d1dfeaff#d1dfeaffbg",
+  "n": "component/patternsdashboard/default-graphic-background-99",
+  "l": "#d1dfeaff",
+  "d": "#d1dfeaff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d6e3edff#d6e3edffbg",
+  "n": "component/patternsdashboard/default-graphic-background-100",
+  "l": "#d6e3edff",
+  "d": "#d6e3edff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d4e2ecff#d4e2ecffbg",
+  "n": "component/patternsdashboard/default-graphic-background-101",
+  "l": "#d4e2ecff",
+  "d": "#d4e2ecff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d3e1ebff#d3e1ebffbg",
+  "n": "component/patternsdashboard/default-graphic-background-102",
+  "l": "#d3e1ebff",
+  "d": "#d3e1ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#a8c3d7ff#a8c3d7ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-103",
+  "l": "#a8c3d7ff",
+  "d": "#a8c3d7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#aac5d8ff#aac5d8ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-104",
+  "l": "#aac5d8ff",
+  "d": "#aac5d8ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#b2cadbff#b2cadbffbg",
+  "n": "component/patternsdashboard/default-graphic-background-105",
+  "l": "#b2cadbff",
+  "d": "#b2cadbff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#b7cedeff#b7cedeffbg",
+  "n": "component/patternsdashboard/default-graphic-background-106",
+  "l": "#b7cedeff",
+  "d": "#b7cedeff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#bdd1e1ff#bdd1e1ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-107",
+  "l": "#bdd1e1ff",
+  "d": "#bdd1e1ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#bbd0e0ff#bbd0e0ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-108",
+  "l": "#bbd0e0ff",
+  "d": "#bbd0e0ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#b9cfdfff#b9cfdfffbg",
+  "n": "component/patternsdashboard/default-graphic-background-109",
+  "l": "#b9cfdfff",
+  "d": "#b9cfdfff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#8fb2cbff#8fb2cbffbg",
+  "n": "component/patternsdashboard/default-graphic-background-110",
+  "l": "#8fb2cbff",
+  "d": "#8fb2cbff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#91b3ccff#91b3ccffbg",
+  "n": "component/patternsdashboard/default-graphic-background-111",
+  "l": "#91b3ccff",
+  "d": "#91b3ccff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#98b8cfff#98b8cfffbg",
+  "n": "component/patternsdashboard/default-graphic-background-112",
+  "l": "#98b8cfff",
+  "d": "#98b8cfff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#9dbcd2ff#9dbcd2ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-113",
+  "l": "#9dbcd2ff",
+  "d": "#9dbcd2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#a3c0d4ff#a3c0d4ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-114",
+  "l": "#a3c0d4ff",
+  "d": "#a3c0d4ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#a1bed4ff#a1bed4ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-115",
+  "l": "#a1bed4ff",
+  "d": "#a1bed4ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#9fbdd3ff#9fbdd3ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-116",
+  "l": "#9fbdd3ff",
+  "d": "#9fbdd3ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#75a1bfff#75a1bfffbg",
+  "n": "component/patternsdashboard/default-graphic-background-117",
+  "l": "#75a1bfff",
+  "d": "#75a1bfff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#77a2c0ff#77a2c0ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-118",
+  "l": "#77a2c0ff",
+  "d": "#77a2c0ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#7fa7c3ff#7fa7c3ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-119",
+  "l": "#7fa7c3ff",
+  "d": "#7fa7c3ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#84aac6ff#84aac6ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-120",
+  "l": "#84aac6ff",
+  "d": "#84aac6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#89aec8ff#89aec8ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-121",
+  "l": "#89aec8ff",
+  "d": "#89aec8ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#88adc7ff#88adc7ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-122",
+  "l": "#88adc7ff",
+  "d": "#88adc7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#86acc7ff#86acc7ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-123",
+  "l": "#86acc7ff",
+  "d": "#86acc7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
  }
 ]

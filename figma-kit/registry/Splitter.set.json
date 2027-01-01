@@ -1,9 +1,19 @@
 {
  "component": "Splitter",
  "page": "Splitter",
- "docs": "35:125353",
+ "docs": "53:199628",
  "sets": {
   "Layout/Splitter/Open": "35:125168",
   "Layout/Splitter/Collapsed": "35:125350"
+ },
+ "frames": {
+  "redrawn": {
+   "Layout/Splitter/Open": [
+    "18 other v graphic"
+   ],
+   "Layout/Splitter/Collapsed": [
+    "18 other v graphic"
+   ]
+  }
  }
 }

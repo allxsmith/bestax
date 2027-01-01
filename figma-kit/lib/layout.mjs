@@ -39,8 +39,10 @@ export class Colors {
   /** index into the payload's variable table, or null for fully transparent */
   ref(c, node) {
     if (!c) return null; const l = full(c.l), d = full(c.d); if (l.endsWith('00') && d.endsWith('00')) return null;
-    const name = this.match(l, d, c, node); if (!this.used.has(name)) { this.used.set(name, this.list.length); this.list.push(name); } return this.used.get(name);
+    return this.named(this.match(l, d, c, node));
   }
+  /** The index of a variable in the payload's list. */
+  named(name) { if (!this.used.has(name)) { this.used.set(name, this.list.length); this.list.push(name); } return this.used.get(name); }
   match(l, d, c, node) {
     const hue = c.hue || this.ctx.hue || ''; const g = hue === 'text' ? 'text-color' : hue;
     const cand = c.one ? [...SEM].filter(([k]) => k.split(',')[c.one === 'l' ? 0 : 1] === l).flatMap(x => x[1]) : SEM.get(l + ',' + d) ?? []; // a part seen in one scheme only
@@ -85,7 +87,7 @@ function needs(n, axis) { // the size its content asks for
   const d = axis === 'H' ? 'H' : 'V'; const row = fl.length > 1 && near(fl[0].y + fl[0].h / 2, fl[1].y + fl[1].h / 2, Math.max(fl[0].h, fl[1].h) / 2);
   const pad = axis === 'H' ? n.pd[1] + n.pd[3] + (n.bw?.[1] ?? 0) + (n.bw?.[3] ?? 0) : n.pd[0] + n.pd[2] + (n.bw?.[0] ?? 0) + (n.bw?.[2] ?? 0);
   if ((axis === 'H') === row) return pad + Math.max(...fl.map(k => end(k, d))) - Math.min(...fl.map(k => st(k, d)));
-  return pad + Math.max(...fl.map(k => needs(k, axis)));
+  return pad + Math.max(...fl.map(k => axis === 'H' ? Math.min(needs(k, axis), k.w) : needs(k, axis))); // a button's icon reaches into its padding
 }
 
 /** How tall a frame is when it hugs: less than it is where a least height or a stretched row holds it open. */
@@ -106,32 +108,35 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     if (n.st2) { const c = col(n.st2.c, n); if (c !== null) o.st2 = { c, w: n.st2.w.map(r2) }; }
     if (n.r) o.r = n.r; if (n.o) o.o = n.o; if (n.cl) o.cl = 1;
     if (n.fx) { const f = n.fx.map(x => x.t === 'B' ? { t: 'B', b: r2(x.b) } : ({ t: x.t, x: r2(x.x), y: r2(x.y), b: r2(x.b), s: r2(x.s), c: col(x.c, n) })).filter(x => x.c !== null); if (f.length) { const sh = colors.list; const dflt = f.length === 2 && sh[f[0].c] === 'Semantic|shadow/ambient' && sh[f[1].c] === 'Semantic|shadow/edge' && f[0].y === 8 && f[0].b === 16; if (dflt) o.fxs = 'Shadow/default'; else o.fx = f; } }
-    if (n.ol) { const c = col(n.ol.c, n); if (c !== null) o.ol = { w: n.ol.w, o: n.ol.o, c }; }
+    if (n.ol) { const c = col(n.ol.c, n); if (c !== null) o.ol = { w: n.ol.w, o: n.ol.o, c };
+      // build.js draws this outline as a shadow under the gap's. A shadow is not hollow as an outline is, so a see-through gap needs the page's color under it
+      const at = o.ol && o.fx && (n.bg || n.gr) ? o.fx.findIndex((f, i) => f.t === 'D' && !f.b && f.s > 0 && f.s >= n.ol.o - 0.5 && !/ff$/.test(n.fx[i]?.c?.l ?? 'ff')) : -1; if (at >= 0) o.fx.splice(at + 1, 0, { t: 'D', x: 0, y: 0, b: 0, s: n.ol.o, c: colors.named('Semantic|surface/body') }); }
     if (n.over) o.over = n.over; if (n.img) { o.img = n.img; images.add(n.img); } if (n.fitimg) o.fit = n.fitimg;
   }
   function text(n, sh) {
-    if (sh === 'H' && (n.T.ln > 1 && !n.abs || screen && n.tw && n.w - n.tw > 1.5 && n.T.al !== 'L')) sh = 'F'; // wrapped text keeps its width, and so does a centered one in a wider box
+    if (sh === 'H' && (n.T.ln > 1 && (screen || !n.abs) || screen && n.tw && n.w - n.tw > 1.5 && n.T.al !== 'L')) sh = 'F'; // wrapped text keeps its width, and so does a centered one in a wider box
+    if (screen && n.T.bal && sh === 'F' && (n.tw ?? n.w) < n.w + 2) n = { ...n, w: (n.tw ?? n.w) + 2 }; // lines of even length: as wide as the longest
     const t = n.T; const g = t.g.map(([len, s]) => { const lh = t.lh; const sty = styleFor(s.f, s.w, s.s, lh); const c = col(s.c, n); return [len, { f: s.f, w: s.w, s: r2(s.s), c: c === null ? -1 : c, ...(sty ? { y: sty } : {}), ...(s.i ? { i: 1 } : {}), ...(s.d ? { d: s.d } : {}), ...(s.ls ? { ls: s.ls } : {}), ...(s.tc ? { tc: s.tc } : {}) }]; });
     const o = { k: 't', n: n.n, sh, sv: 'H', w: r2(n.w), h: r2(n.h), t: t.t, g, ...(t.in ? { in: t.in } : {}), lh: r2(screen && g.length > 1 && t.ln < 2 && n.h > t.lh + 1 ? n.h : t.lh), al: t.al, ...(t.tr ? { tr: t.ln } : {}) }; const fx = (t.fx ?? []).map(x => ({ t: 'D', x: r2(x.x), y: r2(x.y), b: r2(x.b), s: 0, c: col(x.c, n) })).filter(x => x.c !== null); if (fx.length) o.fx = fx; refs(n, o); return o;
   }
   const absPos = (n, P) => ({ x: r2(n.x - P.x), y: r2(n.y - P.y) });
   function constraint(n, P) { if (n.pin) return n.pin;
-    const ax = (a, b, s, z, lo, hi) => { const c = n[s] + n[z] / 2 - (P[s] + P[z] / 2); const l = n[s] - P[s], r = P[s] + P[z] - n[s] - n[z]; if (near(n[z], P[z], 2.2) || (a && b && a !== 'auto' && b !== 'auto' && n.au?.[lo] === 'auto')) return 'STRETCH'; if (Math.abs(c) < 1) return 'CENTER'; if (a && a !== 'auto' && (!b || b === 'auto')) return 'MIN'; if (b && b !== 'auto' && (!a || a === 'auto')) return 'MAX'; return r < l ? 'MAX' : 'MIN'; };
+    const ax = (a, b, s, z, lo, hi) => { const c = n[s] + n[z] / 2 - (P[s] + P[z] / 2); const l = n[s] - P[s], r = P[s] + P[z] - n[s] - n[z]; if (!screen && n.k === 'k' && s === 'x' && n.w > 40) { if (n.w > P.w + 2) return 'SCALE'; /* an event over several days */ if (l >= 0 && r >= 0 && l + r < P.w * 0.05) return 'STRETCH'; } if (near(n[z], P[z], 2.2) || (a && b && a !== 'auto' && b !== 'auto' && n.au?.[lo] === 'auto')) return 'STRETCH'; if (Math.abs(c) < 1) return 'CENTER'; if (a && a !== 'auto' && (!b || b === 'auto')) return 'MIN'; if (b && b !== 'auto' && (!a || a === 'auto')) return 'MAX'; return r < l ? 'MAX' : 'MIN'; };
     return [ax(n.au?.left, n.au?.right, 'x', 'w', 'width'), ax(n.au?.top, n.au?.bottom, 'y', 'h', 'height')];
   }
   /** Draws `n` with the sizing its parent gave it. */
   function draw(n, sh, sv) {
-    if (n.k === 't') return text(n, sh);
+    if (n.k === 't') return text(n, sh); if (!screen && n.k === 'f' && sv === 'H' && n.h > 1 && !n.cl && !/auto|scroll|hidden|clip/.test(n.css?.overflowY ?? '') && !/^table/.test(n.css?.display ?? '') && n.kids?.some(k => !k.abs && (k.k === 'f' || k.k === 'k') && (k.y + k.h > n.y + n.h + 0.6 || k.y < n.y - 0.6))) sv = 'F'; /* a part with a negative margin reaches out of it, such as a tab over the line below */
     const base = { ...(n.sc ? { sc: n.sc } : {}), k: n.k, n: n.n, sh, sv, w: r2(Math.max(n.w, 0.01)), h: r2(Math.max(n.h, 0.01)) }; refs(n, base); if (n.rot) base.rot = n.rot;
     if (n.k === 'i') { icons.add(n.i); return { ...base, i: n.i, c: col(n.c, n), sh: 'F', sv: 'F' }; }
     if (n.k === 'v') {
-      const o = { ...base, svg: n.svg, sh: 'F', sv: 'F' }; if (n.fit) o.fit = n.fit; if (n.o) o.o = n.o;
+      const o = { ...base, svg: n.svg, sh: 'F', sv: 'F' }; if (n.rnd) o.r = n.rnd; if (n.fit) o.fit = n.fit; if (n.o) o.o = n.o;
       if (n.ink) { const c = col(n.ink, n); if (c === null) return null; o.ink = c; } else if (n.inks?.length) { o.inks = n.inks.map(([h, role]) => [h, role, col({ l: h, d: n.dark?.[h] ?? h, role, hue: n.hue }, n)]); } return o;
     }
     if (n.k === 'k') {
       deps.add(n.set); for (const i of Object.values(n.sw)) icons.add(i);
-      const o = { ...base, set: n.set, v: n.v, tx: n.tx, vis: n.sh, sw: n.sw }; if (n.op) o.o = n.op; if (n.nb) o.nb = 1; if (n.nl) o.nl = 1; if (n.dp) o.dp = n.dp; if (n.fx) o.fx = n.fx.map(x => ({ t: x.t, x: r2(x.x), y: r2(x.y), b: r2(x.b), s: r2(x.s), c: col(x.c, n) })).filter(x => x.c !== null); if (n.se) o.se = n.se; if (n.sz && o.sv === 'H') o.sv = 'F'; if (n.rad) o.r = n.rad; if (n.no) o.no = n.no; if (n.ts && Object.keys(n.ts).length) o.ts = n.ts; colors.from = n.set; const oc = Object.entries(n.ovc ?? {}).map(([k, c]) => [k, col(c, n)]).filter(x => x[1] !== null && x[1] >= 0); if (oc.length) o.oc = oc; colors.from = null;
-      const sl = Object.entries(n.sl ?? {}); if (sl.length) o.sl = Object.fromEntries(sl.map(([k, w]) => [k, draw(w, w.shrink ? 'H' : 'L', screen && w.k === 'f' && Math.abs(tall(w) - w.h) > 1 ? 'F' : 'H')])); return o;
+      const o = { ...base, set: n.set, v: n.v, tx: n.tx, vis: n.sh, sw: n.sw }; if (n.op !== undefined) o.o = n.op; if (n.cl) o.cl = 1; if (n.bm) o.bm = n.bm; if (n.nb) o.nb = 1; if (n.nl) o.nl = 1; if (n.dp) o.dp = n.dp; if (n.fx) o.fx = n.fx.map(x => ({ t: x.t, x: r2(x.x), y: r2(x.y), b: r2(x.b), s: r2(x.s), c: col(x.c, n) })).filter(x => x.c !== null); if (n.se) o.se = n.se; if (n.sz && o.sv === 'H') o.sv = 'F'; if (n.rad) o.r = n.rad; if (n.no) o.no = n.no; if (n.ts && Object.keys(n.ts).length) o.ts = n.ts; colors.from = n.set; const oc = Object.entries(n.ovc ?? {}).map(([k, c]) => [k, col(c, n)]).filter(x => x[1] === null ? screen && /^@(bg|line)$/.test(x[0]) : x[1] >= 0); if (oc.length) o.oc = oc; colors.from = null;
+      const sl = Object.entries(n.sl ?? {}); if (sl.length) o.sl = Object.fromEntries(sl.map(([k, w]) => { const t = draw(w, w.shrink ? 'H' : 'L', screen && w.k === 'f' && Math.abs(tall(w) - w.h) > 1 ? 'F' : 'H'); if (w.end && t) t.end = 1; return [k, t]; })); return o;
     }
     if (n.k === 'g') { const o = { ...base, sh: sh === 'H' ? 'F' : sh, sv: 'F' }; deco(n, o); return o; }
     return frame(n, base);
@@ -174,9 +179,9 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     flow = flow.map(k => { if (!k.rot || k.k === 'k') return k; const a = k.rot * Math.PI / 180, W = Math.abs(k.w * Math.cos(a)) + Math.abs(k.h * Math.sin(a)), H = Math.abs(k.w * Math.sin(a)) + Math.abs(k.h * Math.cos(a)); const cx = k.x + k.w / 2, cy = k.y + k.h / 2; return { k: 'f', n: k.n + '-box', x: cx - W / 2, y: cy - H / 2, w: W, h: H, css: {}, au: {}, pd: [0, 0, 0, 0], kids: [{ ...k, abs: 1, au: {} }] }; });
     // kids painted over one another come out of the flow, but not a row of parts pulled together by a negative margin, such as avatars
     const pulled = k => /flex/.test(n.css?.display ?? '') && (/column/.test(n.css.flexDirection ?? '') ? k.mg?.[0] : k.mg?.[3]) < -0.5;
-    const keep = []; for (const k of flow) { const hit = !pulled(k) && keep.find(q => Math.min(q.x + q.w, k.x + k.w) - Math.max(q.x, k.x) > 0.5 * Math.min(q.w, k.w) && Math.min(q.y + q.h, k.y + k.h) - Math.max(q.y, k.y) > 0.5 * Math.min(q.h, k.h)); if (hit) { if (k.w * k.h > hit.w * hit.h) { keep[keep.indexOf(hit)] = k; abs.push({ ...hit, abs: 1 }); } else abs.push({ ...k, abs: 1 }); } else keep.push(k); } flow = keep;
+    const keep = []; for (const k of flow) { const hit = !pulled(k) && keep.find(q => Math.min(q.x + q.w, k.x + k.w) - Math.max(q.x, k.x) > 0.5 * Math.min(q.w, k.w) && Math.min(q.y + q.h, k.y + k.h) - Math.max(q.y, k.y) > 0.5 * Math.min(q.h, k.h)); if (hit) { if (k.w * k.h > hit.w * hit.h) { keep[keep.indexOf(hit)] = k; abs.push({ ...hit, abs: 1 }); if (screen && k.T?.in) for (const q of [...keep]) if (q !== k && over(q, k) > 0.5 * q.w * q.h) { keep.splice(keep.indexOf(q), 1); abs.push({ ...q, abs: 1 }); } /* all that stands before a text's first line */ } else abs.push({ ...k, abs: 1 }); } else keep.push(k); } flow = keep;
     // the only part starts beside its box and ends somewhere else, by a negative margin or a moved strip: it stays at its own place
-    if (screen && flow.length === 1) { const k = flow[0], L = n.x - k.x, R = k.x + k.w - n.x - n.w; if (L > 0.8 && !near(L, R, 1.6)) { abs.push({ ...k, abs: 1 }); flow = []; } }
+    if (screen && flow.length === 1) { const k = flow[0], L = n.x - k.x, R = k.x + k.w - n.x - n.w; if (L > 0.8 && !near(L, R, 1.6) || n.y - k.y > 0.8 && k.h > n.h + 1) { abs.push({ ...k, abs: 1 }); flow = []; } }
     if (!flow.length) { if (o.sh === 'H') o.sh = 'F'; if (o.sv === 'H') o.sv = 'F'; o.kids = kidsAbs(abs, n); return o; }
     // rows
     const ord = [...flow]; const rows = [];
@@ -208,14 +213,16 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
       gaps.forEach((v, i) => { if (autoBefore(i + 1) && !(screen && v < 2 * g + 1)) spacer.add(i + 1); /* a spacer costs a gap on both sides */ else if (v - g > 0.8) extra[i + 1] = v - g; });
     }
     if (screen && spacer.size && !hugM && lead > 0.8 && first.au?.[H ? 'margin-left' : 'margin-top'] === 'auto') { spacer.add(0); if (m === 'MIN') pad[0] -= lead; m = 'MIN'; }
+    const ends = screen && !hugM && !wrap && m === 'MIN' && trail > 0.8 && last.au?.[H ? 'margin-right' : 'margin-bottom'] === 'auto' && spacer.has(flow.length - 1);
     const twice = new Set(screen && spacer.size > 1 ? [...spacer].filter(i => i && flow[i].au?.[H ? 'margin-left' : 'margin-top'] === 'auto' && flow[i - 1].au?.[H ? 'margin-right' : 'margin-bottom'] === 'auto') : []); // two auto margins take two shares of the room
     // cross axis
     let o1 = flow.map(k => k[CS] - c0), o2 = flow.map(k => c1 - k[CS] - k[CZ]); let cpad = [...pC];
     if (hugC) { const a = Math.min(...o1), b = Math.min(...o2); cpad = even(pC[0] + a, pC[1] + b); o1 = o1.map(v => v - a); o2 = o2.map(v => v - b); }
     const was = flow.map((_, i) => near(o1[i], 0) && near(o2[i], 0)); let hang = 0; if (screen && !hugC && !wrap) { const a = Math.max(-pC[0], Math.min(0, ...o1)), b = Math.max(-pC[1], Math.min(0, ...o2)); if (a < -0.8 || b < -0.8) { hang = 1; cpad = [pC[0] + a, pC[1] + b]; o1 = o1.map(v => v - a); o2 = o2.map(v => v - b); } }
     const cls = flow.map((_, i) => near(o1[i], 0) && near(o2[i], 0) ? 'f' : near(o1[i], o2[i], 1.6) ? 'c' : near(o1[i], 0) ? 's' : near(o2[i], 0) ? 'e' : 'x');
+    if (screen && !H && !hugC && flow.length === 1 && cls[0] === 'e' && flow[0].k === 't' && flow[0].T.al === 'L' && !/flex|grid/.test(n.css.display ?? '')) cls[0] = 'x'; // an indent, not the right side
     // a block with side margins fills what they leave
-    const indent = new Set(H || hugC || wrap ? [] : flow.filter((k, i) => k.k === 'f' && k.au?.width === 'auto' && /^(block|flex|grid|list-item|flow-root)$/.test(k.css?.display ?? '') && k.mg && (k.mg[1] > 0.4 || k.mg[3] > 0.4) && near(o1[i], k.mg[3], 0.6) && near(o2[i], k.mg[1], 0.6))); if (hang && !H) flow.forEach((k, i) => { if (was[i]) indent.add(k); }); flow.forEach((k, i) => { if (indent.has(k)) cls[i] = 'x'; });
+    const indent = new Set(H || hugC || wrap ? [] : flow.filter((k, i) => (k.k === 'f' || !screen && k.k === 'k' && k.wide) && k.au?.width === 'auto' && /^(block|flex|grid|list-item|flow-root)$/.test(k.css?.display ?? '') && k.mg && (k.mg[1] > 0.4 || k.mg[3] > 0.4) && near(o1[i], k.mg[3], 0.6) && near(o2[i], k.mg[1], 0.6))); if (hang && !H) flow.forEach((k, i) => { if (was[i]) indent.add(k); }); flow.forEach((k, i) => { if (indent.has(k)) cls[i] = 'x'; });
     let c = 'MIN'; if (wrap) { c = /center/.test(n.css.alignItems ?? '') ? 'CENTER' : 'MIN'; if (!hugC) cpad = [pC[0] + Math.min(...o1), pC[1]]; } else if (H && /baseline/.test(n.css.alignItems ?? '') && cls.some(x => x !== 'c' && x !== 'f') && flow.every(k => k.k === 't' || k.kids)) c = 'BASELINE';
     else if (cls.every(x => x === 'f') && /flex/.test(n.css.display ?? '') && /column/.test(n.css.flexDirection ?? '') !== H && /center|end/.test(n.css.alignItems ?? '')) c = /center/.test(n.css.alignItems) ? 'CENTER' : 'MAX'; else if (cls.every(x => x === 'f' || x === 'c') && cls.includes('c')) c = 'CENTER'; else if (cls.every(x => x === 'f' || x === 'e') && cls.includes('e')) c = 'MAX';
     else if (!hugC && cls.every(x => x === 'x') && o1.every(v => near(v, o1[0])) && (!indent.size || indent.size === flow.length && o2.every(v => near(v, o2[0])))) { cpad[0] += o1[0]; if (indent.size) cpad[1] += o2[0]; o1 = o1.map(() => 0); cls.fill('s'); } else if (cls.every(x => 'fsx'.includes(x)) === false && cls.filter(x => x === 'c').length > flow.length / 2) c = 'CENTER';
@@ -227,24 +234,31 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     const cw = n.w - bw[1] - bw[3] - n.pd[1] - n.pd[3], ch = n.h - bw[0] - bw[2] - n.pd[0] - n.pd[2]; const hugW = o.sh === 'H', hugH = o.sv === 'H';
     const grows = k => parseFloat(k.css?.flexGrow) > 0 && /flex/.test(n.css.display), most = Math.max(...flow.filter(grows).map(k => k[Z])), roomy = screen && !wrap && m !== 'SPACE_BETWEEN' && !spacer.size && m1 - m0 - (last[S] + last[Z] - first[S]) > 1.5; // Figma gives growing parts equal shares of all there is
     let widest = null; if (hugW && !H) widest = [...flow].sort((a, b) => needs(b, 'H') - needs(a, 'H'))[0];
-    const size = k => {
+    // cells of a grid or a table, and equal flex parts, share what a wider box gives them; in a table of uneven columns the last one takes it
+    const disp = n.css.display ?? '', full = !screen && H && !hugW && !wrap && m === 'MIN' && !spacer.size && flow.length > 1 && /^(grid|table-row)$/.test(disp) && near(first[S], m0, 1.5) && near(last[S] + last[Z], m1, 1.5), equal = full && flow.every(k => near(k[Z], first[Z], 1));
+    const shares = k => full && (k.k === 'f' || k.k === 'k') && (equal || disp === 'table-row' && k === last);
+    const size = k => { const [a, b] = sized(k); return [shares(k) ? 'L' : a, b]; }, sized = k => {
       const aw = k.au?.width, ah = k.au?.height; const grow = grows(k) && !(screen && (roomy || most - k[Z] > 1.5)); let sh, sv;
       const fullW = near(k.w, cw, 1), fullH = near(k.h, ch, 1); const kit = k.k === 'k';
-      if (k.k === 't') { if (k.T.tr && k.T.ln === 1 && hugW) { k.T.tr = 0; return ['H', 'H']; } sh = k.T.ln > 1 || k.T.tr || k.fillw ? (hugW ? 'F' : 'L') : !H && !hugW ? 'L' : 'H'; if (k.T.ln > 1 && hugW) sh = 'F'; if (screen && k.T.ln === 1 && !k.T.tr && !k.T.cl && !hugW && k.w > cw + 0.8) sh = 'H'; /* a word longer than its line runs over */ if (k.T.cl && sh === 'L') k.T.tr = 1; /* it would be cut, not wrapped, if the words were longer */ return [sh, 'H']; }
+      if (k.k === 't') { if (k.T.tr && k.T.ln === 1 && hugW) { k.T.tr = 0; return ['H', 'H']; } sh = k.T.ln > 1 || k.T.tr || k.fillw ? (hugW ? 'F' : 'L') : !H && !hugW ? 'L' : 'H'; if (k.T.ln > 1 && hugW) sh = 'F'; if (screen && k.T.ln === 1 && !k.T.tr && !k.T.cl && !hugW && k.w > cw + 0.8) sh = 'H'; /* a word longer than its line runs over */ if (screen && !H && sh === 'L' && k.T.ln === 1 && k.T.al === 'L' && c !== 'MIN' && !k.T.tr && !k.T.cl && !k.fillw && k.w < cw - 1.5) sh = 'H'; /* its column centers it */ if (k.T.cl && sh === 'L') k.T.tr = 1; /* it would be cut, not wrapped, if the words were longer */ return [sh, 'H']; }
       if (!H) sh = indent.has(k) && !hugW ? 'L' : !hugW && fullW && !(kit && inline(k)) ? 'L' : hugW && fullW && k !== widest && !(needs(k, 'H') > k.w * 0.97 && k.kids?.length === 1 && k.kids[0].k === 't') ? 'L' : aw === 'auto' || aw === undefined && kit ? 'H' : /fit-content|max-content/.test(aw ?? '') ? 'H' : 'F';
       else sh = grow && !hugW ? 'L' : flow.length === 1 && fullW && !hugW && !inline(k) ? 'L' : (aw === 'auto' || /fit-content|max-content/.test(aw ?? '')) && !/table-cell/.test(k.css?.display ?? '') ? (near(needs(k, 'H'), k.w, 1.5) || kit ? 'H' : 'F') : k.synth ? 'H' : 'F';
       const stretch = H && !/start|end|center|baseline/.test(k.css?.alignSelf === 'auto' ? n.css.alignItems ?? '' : k.css?.alignSelf ?? '') && /flex|grid|table/.test(n.css.display);
       if (H) sv = (ah === 'auto' || ah === undefined) && stretch && fullH && (!hugH || needs(k, 'V') < k.h - 1) ? 'L' : ah === 'auto' || k.synth ? 'H' : 'F';
       else sv = grow && /column/.test(n.css.flexDirection ?? '') && !hugH ? 'L' : ah === 'auto' || ah === undefined && kit || k.synth ? 'H' : 'F';
+      if (screen && wrap && sh === 'H' && /grid/.test(n.css.display)) return ['F', sv]; // a cell of a grid is as wide as its column
       if (k.k === 'f' && !k.kids?.some(q => !q.abs)) { if (sh === 'H') sh = 'F'; if (sv === 'H') sv = 'F'; }
       if (screen && sv === 'H' && k.k === 'f' && (Math.abs(tall(k) - k.h) > 1 || rounds(k) > 0.9 || k.kids.some(q => q.k === 't' && q.T.ln > 1 && !/\s/.test(q.T.t.trim())))) sv = 'F';
-      if (kit) { if (sh === 'F' && (aw === undefined || aw === 'auto')) sh = 'H'; if (sv === 'F' && ah === 'auto') sv = 'H'; if (k.wide && sh === 'H') sh = 'F'; }
+      if (kit) { if (sh === 'F' && (aw === undefined || aw === 'auto')) sh = 'H'; if (sv === 'F' && ah === 'auto') sv = 'H'; if (k.wide && sh === 'H') sh = !screen && !H && !hugW && c === 'CENTER' && k.ts?.children?.al === 'C' ? 'L' : 'F'; /* a centered title may take the whole width, and wraps there */ }
       return [sh, sv];
     };
     o.kids = [];
+    // one line of text that may wrap: it fills what is left of a box with a set width, so that longer words wrap as in the browser
+    const wraps = (t, i) => !screen && H && !hugW && !wrap && !spacer.size && t.k === 't' && t.T.ln === 1 && t.T.al === 'L' && !t.T.tr && !t.T.cl && !t.T.nw && !t.T.pre && (m === 'MIN' ? i === flow.length - 1 : m === 'SPACE_BETWEEN' && i === 0 && flow.length === 2);
+    if (m === 'SPACE_BETWEEN' && wraps(collapse(flow[0]), 0)) { o.L.m = 'MIN'; o.L.g = r2(parseFloat(n.css.columnGap) || 0); }
     flow.forEach((k, i) => {
       for (let j = spacer.has(i) ? twice.has(i) ? 2 : 1 : 0; j > 0; j--) o.kids.push({ k: 'f', n: 'spacer', sh: H ? 'L' : 'F', sv: H ? 'F' : 'L', w: 1, h: 1, kids: [] });
-      const [sh, sv] = size(k); let d = draw(collapse(k), sh, sv); if (gone(d)) return;
+      let [sh, sv] = size(k); const q = collapse(k); if (wraps(q, i)) { sh = 'L'; sv = 'H'; } if (screen && q.T?.bal && sh === 'L') sh = 'F'; let d = draw(q, sh, sv); if (gone(d)) return;
       const off = c === 'MIN' && !wrap && (cls[i] === 'x' || cls[i] === 'c' || cls[i] === 'e') ? cls[i] : null;
       if (extra[i] || off) {
         const pd = [0, 0, 0, 0]; if (extra[i]) pd[H ? 3 : 0] = r2(extra[i]); if (off === 'x') pd[H ? 0 : 3] = r2(Math.max(0, o1[i])); if (indent.has(k)) pd[1] = r2(Math.max(0, o2[i]));
@@ -252,6 +266,8 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
       }
       o.kids.push(d);
     });
+    if (ends) o.kids.push({ k: 'f', n: 'spacer', sh: H ? 'L' : 'F', sv: H ? 'F' : 'L', w: 1, h: 1, kids: [] });
+    if (screen && o.sv === 'H' && !wrap && o.kids.length) { const all = o.kids.map(k => k.h), need = o.L.p[0] + o.L.p[2] + (o.st && !ns ? bw[0] + bw[2] : 0) + (H ? Math.max(...all) : all.reduce((a, b) => a + b, 0) + o.L.g * (all.length - 1)); if (need < n.h - 2) { o.sv = 'F'; if (process.env.KIT_LOW) console.log('LOW', o.n, n.h, need); } } // room that no child asks for
     o.kids.push(...kidsAbs(abs, n)); return o;
   }
   function kidsAbs(abs, n) { return abs.sort((a, b) => (a.z ?? 0) - (b.z ?? 0)).map(k => { const shrink = k.k === 'f' && k.kids?.some(q => !q.abs); const hW = shrink && k.au?.width === 'auto' && near(needs(k, 'H'), k.w, 1.5), hH = shrink && k.au?.height === 'auto'; const A = constraint(k, n); const d = draw(collapse(k), k.k === 't' ? 'H' : hW && A[0] !== 'STRETCH' ? 'H' : 'F', hH && A[1] !== 'STRETCH' ? 'H' : k.k === 't' ? 'H' : 'F'); if (!d) return null; return Object.assign(d, { A, ...absPos(k, n), ...((k.z ?? 0) < 0 || k.under ? { back: 1 } : {}) }); }).filter(Boolean); }

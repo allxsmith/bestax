@@ -1,0 +1,10 @@
+{
+ "component": "template-youth-hockey-league",
+ "page": "Frostmere Valley",
+ "sets": {},
+ "frames": {
+  "Home": "53:177436",
+  "Home / Dark": "53:178586",
+  "Home / Phone": "53:179142"
+ }
+}

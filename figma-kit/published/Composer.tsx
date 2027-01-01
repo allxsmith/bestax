@@ -9,6 +9,8 @@ const data = (f: File) => { const d = new DataTransfer(); d.items.add(f); return
 /** The buttons hold drawings of their own, which Button has no property for. */
 const raw = (h: Element) => h.querySelectorAll('.composer-attach, .composer-submit, .composer-input').forEach(e => { e.setAttribute('data-kit-raw', ''); if (e.matches('.composer-submit') && h.querySelector('.composer-toolbar')) (e as HTMLElement).style.marginInlineStart = '0'; }); // the toolbar already fills the row
 const act = async (h: HTMLElement, v: Record<string, string>) => {
+  // the room between the two buttons stays when the toolbar is turned off
+  const t = h.querySelector<HTMLElement>('.composer-toolbar')!, room = document.createElement('div'); room.style.cssText = 'flex:1 1 auto;min-width:0;display:flex'; room.dataset.kitName = 'room'; t.before(room); room.append(t);
   const root = h.querySelector('.composer')!;
   if (v.state === 'dragging') root.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: data(FILES[0]) }));
   if (v.state === 'rejected') root.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data(file('holiday-video.mov', 'video/quicktime', 6_200_000)) }));

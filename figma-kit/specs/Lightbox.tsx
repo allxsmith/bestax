@@ -43,7 +43,7 @@ export default kit({
       axes: { status: ['loaded', 'zoomed', 'loading', 'error'] },
       render: v => <Stage>{open({ panButtons: true, items: v.status === 'error' ? [{ ...ITEMS[0], src: '/img/gone.jpg' }, ...ITEMS.slice(1)] : ITEMS })}<Spare /></Stage>,
       act: (h, v) => lay(h, v.status), toVariant: (_p: any, el: Element) => ({ status: el.querySelector('.lightbox-error') ? 'error' : el.classList.contains('is-zoomed') ? 'zoomed' : el.querySelector('.lightbox-figure .loader') ? 'loading' : 'loaded' }),
-      text: { progress: '.lightbox-progress', caption: '.lightbox-caption', 'labels.loadError': '.lightbox-error p', alt: '.lightbox-error p + p' },
+      text: { progress: '.lightbox-progress', caption: '.lightbox-caption' },
       show: { 'progress counter': '.lightbox-progress', zoomable: '.lightbox-toolbar .buttons', hasCaption: '.lightbox-caption', 'previous arrow': '.lightbox-arrow.is-prev', 'next arrow': '.lightbox-arrow.is-next', panButtons: '.lightbox-pan' },
       slots: { picture: '[data-room]' } },
   ],

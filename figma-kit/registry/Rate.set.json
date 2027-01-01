@@ -8,5 +8,12 @@
   "Form/Rate/States": "35:73508",
   "Form/Rate/Spaced": "35:74342",
   "Form/Rate/Icon": "35:75386"
+ },
+ "frames": {
+  "redrawn": {
+   "Form/Rate/States": [
+    "7 tree f rate"
+   ]
+  }
  }
 }

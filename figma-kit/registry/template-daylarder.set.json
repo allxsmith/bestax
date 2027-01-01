@@ -1,0 +1,10 @@
+{
+ "component": "template-daylarder",
+ "page": "Building energy",
+ "sets": {},
+ "frames": {
+  "Overview": "57:4527",
+  "Overview / Dark": "57:6390",
+  "Overview / Phone": "57:8228"
+ }
+}

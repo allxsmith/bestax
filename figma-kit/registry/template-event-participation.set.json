@@ -1,0 +1,10 @@
+{
+ "component": "template-event-participation",
+ "page": "Event Participation",
+ "sets": {},
+ "frames": {
+  "Invitation": "53:180525",
+  "Invitation / Dark": "53:180829",
+  "Invitation / Phone": "53:181086"
+ }
+}

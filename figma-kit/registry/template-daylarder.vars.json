@@ -594,5 +594,135 @@
   "al": null,
   "ad": null,
   "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#eef2f1ff#0e141bffbg",
+  "n": "daylarder/page/overview-background",
+  "l": "#eef2f1ff",
+  "d": "#0e141bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d99400ff#c98a10ffborder",
+  "n": "daylarder/page/a-border-3",
+  "l": "#d99400ff",
+  "d": "#c98a10ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#1d2523ff#e8edf3fftext",
+  "n": "daylarder/page/segment-text-4",
+  "l": "#1d2523ff",
+  "d": "#e8edf3ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#1d2523ff#e8edf3fficon",
+  "n": "daylarder/page/solid-icon-3",
+  "l": "#1d2523ff",
+  "d": "#e8edf3ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#d99400ff#c98a10ffbg",
+  "n": "daylarder/page/graphic-background",
+  "l": "#d99400ff",
+  "d": "#c98a10ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#008f82ff#1fa596ffbg",
+  "n": "daylarder/page/graphic-background-2",
+  "l": "#008f82ff",
+  "d": "#1fa596ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5a4fa3ff#8b7fd6ffbg",
+  "n": "daylarder/page/graphic-background-3",
+  "l": "#5a4fa3ff",
+  "d": "#8b7fd6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a7d0c9ff#245658ffbg",
+  "n": "daylarder/page/graphic-background-4",
+  "l": "#a7d0c9ff",
+  "d": "#245658ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b5b3daff#464870ffbg",
+  "n": "daylarder/page/graphic-background-5",
+  "l": "#b5b3daff",
+  "d": "#464870ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#008f82ff#1fa596ffborder",
+  "n": "daylarder/page/text-border",
+  "l": "#008f82ff",
+  "d": "#1fa596ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#5a4fa3ff#8b7fd6ffborder",
+  "n": "daylarder/page/text-border-2",
+  "l": "#5a4fa3ff",
+  "d": "#8b7fd6ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#a7d0c9ff#245658ffborder",
+  "n": "daylarder/page/text-border-3",
+  "l": "#a7d0c9ff",
+  "d": "#245658ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#b5b3daff#464870ffborder",
+  "n": "daylarder/page/text-border-4",
+  "l": "#b5b3daff",
+  "d": "#464870ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
  }
 ]

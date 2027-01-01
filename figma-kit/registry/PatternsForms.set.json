@@ -1,0 +1,21 @@
+{
+ "component": "PatternsForms",
+ "page": "Forms and booking",
+ "sets": {},
+ "frames": {
+  "Contact form": "46:118359",
+  "Contact form / Dark": "46:118809",
+  "Inquiry form parts": "46:119252",
+  "Inquiry form parts / Dark": "46:119346",
+  "Booking form": "52:275090",
+  "Booking form / Dark": "52:276138",
+  "Reservation form": "52:277183",
+  "Reservation form / Dark": "52:278220",
+  "Donation form": "46:123302",
+  "Donation form / Dark": "46:124075",
+  "Step form": "46:124846",
+  "Step form / Dark": "46:124997",
+  "Test card field": "46:125148",
+  "Test card field / Dark": "46:125362"
+ }
+}

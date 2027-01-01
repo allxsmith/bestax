@@ -1,0 +1,10 @@
+{
+ "component": "template-app-landing",
+ "page": "App landing",
+ "sets": {},
+ "frames": {
+  "Home": "53:6911",
+  "Home / Dark": "53:8527",
+  "Home / Phone": "53:9278"
+ }
+}

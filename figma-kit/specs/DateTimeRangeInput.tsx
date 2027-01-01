@@ -27,7 +27,7 @@ const lift = (h: HTMLElement) => { const p = h.querySelector<HTMLElement>('.pick
 const clear = (h: Element) => h.querySelectorAll<HTMLElement>('.datetimeinput-time-overlay').forEach(o => { o.style.setProperty('backdrop-filter', 'none'); o.style.animation = 'none'; });
 const open = async (h: HTMLElement, row?: number) => { (h.querySelector('.datetimeinput-trigger') as HTMLElement | null)?.click(); await wait(60); if (row !== undefined) { h.querySelectorAll<HTMLElement>('.datetimeinput-footer-time')[row]?.click(); await wait(60); } (document.activeElement as HTMLElement | null)?.blur(); even(h); fade(h); clear(h); named(h); };
 const wheelsOf = (el: Element) => el.querySelectorAll('.timeinput-wheel').length;
-const TRIP: [Date, Date] = [d(21, 15), d(24, 11)];
+const TRIP: [Date, Date] = [d(21, 10, 30), d(24, 10, 30)];
 const WHEEL = ['none', 'start', 'end'];
 const which = (el: Element) => WHEEL[[...el.querySelectorAll('.datetimeinput-footer-time')].findIndex(b => b.getAttribute('aria-expanded') === 'true') + 1];
 export default kit({

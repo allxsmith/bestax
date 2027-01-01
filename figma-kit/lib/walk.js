@@ -154,7 +154,9 @@ function textRun(nodes, host, root, ctx) {
   const cut2 = clip && R > hb.right + 0.5;
   const al = { center: 'C', right: 'R', end: hs.direction === 'rtl' ? 'L' : 'R', '-webkit-center': 'C', '-webkit-right': 'R', justify: 'J' }[hs.textAlign] ?? 'L';
   const first = globalThis.__kitFits && lines > 1 && al === 'L' && !pre ? Math.min(...rs.filter(x => Math.abs((x.top + x.bottom) / 2 - mids[0]) < x.height * 0.45).map(x => x.left)) - L : 0; // an icon stands before the first line
-  return { k: 't', n: 'text', x: L, y, w: (cut2 ? hb.right : R) - L, h, T: { t: text, g: segs.map(s => [s.n, s.st]), lh: +(step).toFixed(3), fs, al, ln: lines, ...(cut2 ? { tr: 1 } : clip && lines === 1 && (hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap') ? { cl: 1 } : {}), ...(pre ? { pre: 1 } : {}), ...(first > 2 ? { in: +first.toFixed(1) } : {}), ...(globalThis.__kitFits && hs.textShadow && hs.textShadow !== 'none' ? { fx: shadows({ boxShadow: hs.textShadow }, '') ?? undefined } : {}), ...(hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap' ? { nw: 1 } : {}) } };
+  let bk = host; while (/^inline$/.test(cssOf(bk).display) && bk.parentElement) bk = bk.parentElement; const bs = cssOf(bk), bb = bk.getBoundingClientRect(), b0 = bb.left + px(bs.borderLeftWidth) + px(bs.paddingLeft), b1 = bb.right - px(bs.borderRightWidth) - px(bs.paddingRight);
+  const line1 = globalThis.__kitFits && lines > 1 && al === 'C' && !pre ? rs.filter(x => Math.abs((x.top + x.bottom) / 2 - mids[0]) < x.height * 0.45) : []; const gap = line1.length ? Math.min(...line1.map(x => x.left)) + Math.max(...line1.map(x => x.right)) - b0 - b1 : 0; if (gap > 4) { L = b0; R = b1; } // and before a centered one, which is as wide as its block
+  return { k: 't', n: 'text', x: L, y, w: (cut2 ? hb.right : R) - L, h, T: { t: text, g: segs.map(s => [s.n, s.st]), lh: +(step).toFixed(3), fs, al, ln: lines, ...(cut2 ? { tr: 1 } : clip && lines === 1 && (hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap') ? { cl: 1 } : {}), ...(pre ? { pre: 1 } : {}), ...(globalThis.__kitFits && lines > 1 && al === 'L' && /balance|pretty/.test(hs.textWrapStyle ?? '') ? { bal: 1 } : {}), ...(first > 2 || gap > 4 ? { in: +(first || gap).toFixed(1) } : {}), ...(globalThis.__kitFits && hs.textShadow && hs.textShadow !== 'none' ? { fx: shadows({ boxShadow: hs.textShadow }, '') ?? undefined } : {}), ...(hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap' ? { nw: 1 } : {}) } };
 }
 
 // --- boxes
@@ -202,8 +204,10 @@ function paint(node, s, el, root, ctx) {
   if (!clear(bg)) node.bg = `~${bg}|bg|${hue}`;
   if (s.backgroundImage !== 'none') {
     const layers = s.backgroundImage.split(/,(?=\s*(?:url|linear|radial|conic|repeating))/);
-    for (const l of layers) {
+    const sizes = s.backgroundSize.split(',');
+    for (const [i, l] of layers.entries()) {
       const svg = dataSvg(l); const g = gradient(l.trim(), hue);
+      if (g && globalThis.__kitFits && sizes[i % sizes.length].trim().split(' ').some((v, j) => /px$/.test(v) && parseFloat(v) < (j ? h : w) - 1.5)) { warn(`a pattern of gradients on .${node.n} not drawn`); continue; } // lines or dots that repeat
       if (svg) (node.over ??= []).push({ svg, size: s.backgroundSize, pos: s.backgroundPosition });
       else if (g) (node.gr ??= []).push(g);
       else if (/^url/.test(l.trim())) { const u = l.match(/url\("?([^")]+)"?\)/)?.[1]; if (u) node.img = u; }
@@ -304,7 +308,7 @@ function svgNode(el, root, ctx) {
     }
     if (s.stroke !== 'none') { t.setAttribute('stroke-width', px(s.strokeWidth)); if (s.strokeDasharray !== 'none') t.setAttribute('stroke-dasharray', s.strokeDasharray.replace(/px/g, '')); if (s.strokeLinecap !== 'butt') t.setAttribute('stroke-linecap', s.strokeLinecap); if (s.strokeLinejoin !== 'miter') t.setAttribute('stroke-linejoin', s.strokeLinejoin); }
     if (parseFloat(s.opacity) < 1) t.setAttribute('opacity', s.opacity);
-    if (e.tagName === 'text' || e.tagName === 'tspan') { t.setAttribute('font-family', family(s.fontFamily)); t.setAttribute('font-size', px(s.fontSize)); t.setAttribute('font-weight', s.fontWeight); if (s.textAnchor !== 'start') t.setAttribute('text-anchor', s.textAnchor); }
+    if (e.tagName === 'text' || e.tagName === 'tspan') { t.setAttribute('font-family', family(s.fontFamily)); t.setAttribute('font-size', px(s.fontSize)); t.setAttribute('font-weight', s.fontWeight); if (s.textAnchor !== 'start') t.setAttribute('text-anchor', s.textAnchor); if (/underline/.test(s.textDecorationLine)) t.setAttribute('text-decoration', 'underline'); if (globalThis.__kitFits && e.tagName === 'text' && /^stroke/.test(s.paintOrder) && s.stroke !== 'none') t.setAttribute('data-halo', '1'); }
     for (const at of ['class', 'style', 'tabindex', 'role', 'focusable']) t.removeAttribute(at);
   });
   // Figma reads neither pathLength nor a dash offset, so a circle drawn as one dash becomes an arc
@@ -312,6 +316,7 @@ function svgNode(el, root, ctx) {
     if (e.tagName !== 'circle' || d.length !== 2 || d[0] + d[1] < real - 0.5) return; if (d[0] >= real - 0.01) { t.removeAttribute('stroke-dasharray'); return; } if (d[0] < 0.01) { t.setAttribute('data-gone', '1'); return; }
     const cx = e.cx.baseVal.value, cy = e.cy.baseVal.value, R = px(s.r) || e.r.baseVal.value, a0 = -px(s.strokeDashoffset) * f / R, a1 = a0 + d[0] / R, at = q => `${(cx + R * Math.cos(q)).toFixed(3)} ${(cy + R * Math.sin(q)).toFixed(3)}`; const arc = document.createElementNS('http://www.w3.org/2000/svg', 'path'); for (const q of t.attributes) if (!/^(cx|cy|r|stroke-dasharray|stroke-dashoffset)$/.test(q.name)) arc.setAttribute(q.name, q.value); arc.setAttribute('d', `M${at(a0)}A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${at(a1)}`); t.replaceWith(arc); });
   c.querySelectorAll('[data-gone],title,desc,script').forEach(e => e.remove());
+  for (const t of c.querySelectorAll('[data-halo]')) { t.before(t.cloneNode(true)); for (const q of [t, ...t.querySelectorAll('tspan')]) for (const at of ['stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-opacity']) q.removeAttribute(at); } // its outline lies under the letters, and Figma draws it over them
   const r = el.getBoundingClientRect(); for (const at of ['class', 'style', 'role', 'tabindex', 'aria-hidden', 'focusable']) c.removeAttribute(at);
   if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
   const turn = rotation(cssOf(el)); if (turn) { const [vx, vy, vw, vh] = c.getAttribute('viewBox').split(/[ ,]+/).map(Number), k = Math.max(vw / (px(cssOf(el).width) || r.width), vh / (px(cssOf(el).height) || r.height)), mx = vx + vw / 2, my = vy + vh / 2; const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('transform', `rotate(${turn} ${mx} ${my})`); g.append(...c.childNodes); c.append(g); c.setAttribute('viewBox', `${mx - r.width * k / 2} ${my - r.height * k / 2} ${r.width * k} ${r.height * k}`); }
@@ -325,7 +330,7 @@ function svgNode(el, root, ctx) {
 }
 
 function inputText(el, s, root, ctx) {
-  const t = el.tagName === 'SELECT' ? el.selectedOptions[0]?.textContent ?? '' : el.value || el.placeholder || '';
+  const t = el.tagName === 'SELECT' ? el.selectedOptions[0]?.textContent ?? '' : el.value || el.placeholder || { submit: 'Submit', reset: 'Reset' }[el.type] || '';
   const ph = el.tagName !== 'SELECT' && !el.value; if (!t) return null;
   const st = ph ? cssOf(el, '::placeholder') : s; const seg = segStyle(s, 'text', hueOf(el, root, ctx));
   let col = hex(st.color); const op = ph ? parseFloat(st.opacity) : 1; if (op < 1) col = col.slice(0, 7) + Math.round(parseInt(col.slice(7), 16) * op).toString(16).padStart(2, '0');
@@ -371,7 +376,7 @@ export function walk(el, root, ctx, top = false) {
   if (s.display === 'contents') { return [...el.childNodes].flatMap(c => c.nodeType === 1 ? walk(c, root, ctx) ?? [] : []); }
   if (!top || ctx.nestTop) { const undo = globalThis.__kitUndo, at = undo?.at(); const kit = kitAt(el, ctx); const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
     if (kit && !open && !(top && kit.s.name === ctx.setName)) { const n = kitNode(el, kit, root, ctx, s); undo?.back(at); /* what a spec changed to measure would move the rest of the page */ if (n) return fin(n); } else undo?.back(at); }
-  if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(); return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } return fin(svgNode(el, root, ctx)); }
+  if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(); return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } const art = svgNode(el, root, ctx), rd = globalThis.__kitFits && art && !Array.isArray(art) ? radii(s, el.clientWidth, el.clientHeight) : 0; if (rd) art.rnd = rd; return fin(art); }
   const ic = el.tagName === 'I' || el.tagName === 'SPAN' ? iconName(el) : null;
   if (ic) { const r = el.getBoundingClientRect(); const fs = px(s.fontSize); const w = fs * 1.25, h = fs; const rot = rotation(s); return fin({ k: 'i', n: 'glyph', i: ic, x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h, ...(rot ? { rot } : {}), c: `~${hex(s.color)}|icon|${hueOf(el, root, ctx)}` }); }
   const turn = globalThis.__kitFits && el.children.length && s.transform.match(/^matrix\(([^)]+)\)/); // a turned or scaled box is read straight, then turned or scaled in one piece
@@ -451,7 +456,7 @@ function kitNode(el, { s, p }, root, ctx, cs) {
   for (const [name, d] of Object.entries(s.swap ?? {})) { const t = query(el, d?.sel ?? d); const g = t && (iconName(t) ? t : t.querySelector('i')); const i = g && iconName(g); if (i) { n.sw[name] = i; n.ovc[name] = `~${hex(cssOf(g).color)}|icon|${hueOf(g, root, ctx)}`; } }
   for (const [name, d] of Object.entries(s.slots ?? {})) {
     const t = query(el, d?.sel ?? d); if (!t) { (n.se ??= []).push(name); continue; } // no such part here: its slot goes, with the sample in it
-    const sub = { ...ctx, marks: new Map(), nestTop: false }; const w = walk(t, root, sub, true); if (w && !Array.isArray(w)) { n.sl[name] = w;
+    const sub = { ...ctx, marks: new Map(), nestTop: false }; const w = walk(t, root, sub, true); if (w && !Array.isArray(w)) { n.sl[name] = w; if (globalThis.__kitFits) for (let q = t; q && el.contains(q); q = q.parentElement) if (q.scrollTop > 1 && q.scrollTop + q.clientHeight > q.scrollHeight - 2) w.end = 1; /* scrolled to its end */
       // the edge a set leaves out (the padding of Bulma's columns) is not the slot's either
       if (w.pd && i.some(v => v > 0)) { const c = i.map((v, q) => Math.max(0, t === el ? v : Math.min(v, w.pd[q]))); w.x += c[3]; w.y += c[0]; w.w -= c[1] + c[3]; w.h -= c[0] + c[2]; w.pd = w.pd.map((v, q) => Math.max(0, v - c[q])); }
       // a slot that is only as wide as what is in it: its one child must not stretch
@@ -461,7 +466,7 @@ function kitNode(el, { s, p }, root, ctx, cs) {
   const shown = e => px(cssOf(e).borderTopWidth) && !clear(hex(cssOf(e).borderTopColor)) || !clear(hex(cssOf(e).backgroundColor)) || cssOf(e).backgroundImage !== 'none'; const box = shown(el) ? el : [...el.querySelectorAll('*')].find(shown); if (box && (box === el || box.matches('.input,select,.textarea'))) { // only when the field is the first box drawn: build.js puts it there
     const c = radii(cssOf(box), box.offsetWidth, box.offsetHeight); n.rad = Array.isArray(c) ? c : [c, c, c, c]; }
   if (!['Top', 'Right', 'Bottom', 'Left'].some(q => px(cs[`border${q}Width`]) && !clear(hex(cs[`border${q}Color`])))) n.nl = 1; // no line here, whatever the component has: the last row of a table
-  const rot = rotation(cs); if (rot) n.rot = rot; if (parseFloat(cs.opacity) < 1) n.op = parseFloat(cs.opacity);
+  const rot = rotation(cs); if (rot) n.rot = rot; if (parseFloat(cs.opacity) < 1) n.op = parseFloat(cs.opacity); if (globalThis.__kitFits) { if (cs.mixBlendMode !== 'normal') n.bm = cs.mixBlendMode.toUpperCase().replace('-', '_'); if (cs.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) n.cl = 1; }
   if (globalThis.__kitFits && !globalThis.__kitFits(el, n, s, { query, iconName, hex, cssOf, shadows, lineOn })) return null; // a template screen: what the copy cannot show is drawn as plain layers
   return n;
 }

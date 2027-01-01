@@ -1,10 +1,19 @@
 {
  "component": "Content",
  "page": "Content",
- "docs": "37:88376",
+ "docs": "53:195252",
  "sets": {
   "Elements/Content/Heading": "36:118166",
   "Elements/Content/Quote": "36:118189",
   "Elements/Content": "36:118537"
+ },
+ "frames": {
+  "redrawn": {
+   "Elements/Content": [
+    "5 instance with more k UnorderedList",
+    "5 instance with more k OrderedList",
+    "5 instance with more k Quote"
+   ]
+  }
  }
 }

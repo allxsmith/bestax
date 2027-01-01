@@ -19,6 +19,8 @@ const KINDS = [
 const sizeOf = (p: any) => p.size ?? 'normal';
 // The rows of a column get a box of their own, so they can be a slot.
 const box = (h: Element) => h.querySelectorAll('.cascader-column').forEach(c => { const w = document.createElement('div'); w.setAttribute('data-kit-name', 'items'); w.append(...c.children); c.append(w); });
+// The turned arrow takes more room than its box, which would push the label aside.
+const arrow = (h: Element) => h.querySelectorAll<HTMLElement>('.cascader-item-chevron').forEach(c => { const w = document.createElement('span'), r = getComputedStyle(c); w.setAttribute('data-kit-name', 'arrow'); w.style.cssText = `position:relative;flex:none;display:block;width:${r.width};height:${r.height}`; c.replaceWith(w); w.append(c); c.style.position = 'absolute'; c.style.left = '0'; c.style.top = '0'; });
 const ROW = [{ value: 'a', label: 'Item', icon: 'folder', children: [{ value: 'b', label: 'Inside' }] }], LEAF = [{ value: 'a', label: 'Item', icon: 'folder' }], LATE = (kind: string) => [{ value: 'a', label: 'Shared', hasChildren: true, isLoading: kind === 'loading', loadError: kind === 'error' ? 'Could not load.' : undefined, onRetry: () => {} }];
 export default kit({
   name: 'Cascader', group: 'Form',
@@ -26,7 +28,7 @@ export default kit({
     { name: 'Form/Cascader/Item', of: Cascader, at: '.cascader-item:not(.cascader-status)', description: 'One choice in a column. `hasChildren` shows the arrow of a choice that opens another column. open is on the way to where people are, and picked is the value of the field.',
       axes: { hasChildren: [false, true], size: sizes, state: ['default', 'hovered', 'focused', 'open', 'picked', 'disabled'] }, width: 176, solo: true, root: h => h.querySelector('.cascader-item'),
       render: v => <Cascader aria-label="Place" size={size(v.size)} data={(v.hasChildren === 'true' ? ROW : LEAF).map(r => ({ ...r, disabled: v.state === 'disabled' }))} />,
-      act: async (h, v) => { await open(h); const i = h.querySelector('.cascader-item')!; i.classList.toggle('is-active', v.state === 'open'); i.classList.toggle('is-checked', v.state === 'picked'); only(h, i); },
+      act: async (h, v) => { await open(h); const i = h.querySelector('.cascader-item')!; i.classList.toggle('is-active', v.state === 'open'); i.classList.toggle('is-checked', v.state === 'picked'); arrow(h); only(h, i); },
       force: v => v.state === 'hovered' ? { '.cascader-item': ['hover'] } : v.state === 'focused' ? { '.cascader-item': ['focus', 'focus-visible'] } : undefined,
       toVariant: (p, el) => ({ size: sizeOf(p), hasChildren: String(!!el.querySelector('.cascader-item-chevron')), state: el.matches('.is-disabled') ? 'disabled' : el.matches('.is-checked') ? 'picked' : el.matches('.is-active') ? 'open' : 'default' }),
       text: { label: '.cascader-label' }, show: { hasIcon: { sel: '.cascader-icon', def: false } }, swap: { icon: '.cascader-icon' } },
@@ -57,7 +59,7 @@ export default kit({
     { title: 'On the way', note: 'Nothing is picked yet. The gray rows are the way to the open column.', width: 700, render: () => <div style={{ height: 215, width: 300 }}><Cascader label="City" data={CITIES} placeholder="Pick a city" defaultExpanded={['sweden', 'skane']} /></div>, act: async h => { await open(h); box(h); } },
     { title: 'With icons', note: 'With `parentsSelectable` people can also stop at a parent, such as Hardware.', width: 700, render: () => <div style={{ height: 220, width: 300 }}><Cascader label="Expense type" parentsSelectable data={KINDS} defaultValue="hardware" clearable /></div>, act: async h => { await open(h); box(h); } },
     { title: 'Searching', note: 'With `searchable` the panel starts with a search box, and the results are whole paths.', width: 700, render: () => <div style={{ height: 215, width: 300 }}><Cascader label="City" data={CITIES} searchable /></div>, act: h => open(h, 'sk') },
-    { title: 'Columns that load', note: 'A column shows a loading row while its choices arrive.', width: 700, render: () => <div style={{ height: 150, width: 300 }}><Cascader label="Folder" placeholder="Pick a folder" defaultExpanded={['a']} data={LATE('loading')} /></div>, act: async h => { await open(h); box(h); } },
+    { title: 'Columns that load', note: 'A column shows a loading row while its choices arrive.', width: 700, render: () => <div style={{ height: 215, width: 300 }}><Cascader label="Folder" placeholder="Pick a folder" defaultExpanded={['a']} data={[...LATE('loading'), { value: 'team', label: 'Team' }, { value: 'private', label: 'Private' }]} /></div>, act: async h => { await open(h); box(h); } },
     { title: 'With an error', render: () => <Cascader label="City" data={CITIES} color="danger" messageColor="danger" placeholder="Pick a city" message="Pick the city you work in." /> },
   ],
   docs: {

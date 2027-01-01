@@ -1,8 +1,15 @@
 {
  "component": "Tags",
  "page": "Tags",
- "docs": "27:56135",
+ "docs": "53:194422",
  "sets": {
   "Elements/Tags": "27:56133"
+ },
+ "frames": {
+  "redrawn": {
+   "Elements/Tags": [
+    "15 instance with more k Tag"
+   ]
+  }
  }
 }

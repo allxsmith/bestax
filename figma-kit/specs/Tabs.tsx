@@ -19,7 +19,13 @@ export default kit({
     { name: 'Components/Tabs', of: Tabs, when: p => !p.vertical, width: 480, axes: { style: styles, size: sizes, align: ['left', 'centered', 'right', 'fullwidth'] },
       render: v => <Tabs size={size(v)} align={v.align === 'centered' || v.align === 'right' ? v.align : undefined} isFullwidth={v.align === 'fullwidth'} {...look(v)}>{three}</Tabs>, slots: { children: 'ul' },
       toVariant: p => ({ style: p.rounded && p.toggle ? 'rounded' : p.toggle ? 'toggle' : p.boxed ? 'boxed' : 'default', align: p.isFullwidth || p.expanded ? 'fullwidth' : p.align ?? 'left' }) },
-    { name: 'Components/Tabs/Vertical', of: Tabs, when: p => p.vertical, axes: { style: styles, side: ['left', 'right'] }, width: 200, render: v => <Tabs vertical side={v.side as 'left'} {...look(v)}>{three}</Tabs>, slots: { children: 'ul' }, description: 'Tabs in a column, `vertical`, beside the panel they switch.',
+    { name: 'Components/Tabs/VerticalTab', of: Tabs.Tab, width: 480, when: (_, el) => !!el.closest('.is-vertical') && styleOf(el) === 'default' && sizeOf(el) === 'normal', description: 'One tab of a vertical list. Add copies of it to the children slot of Tabs / Vertical.',
+      axes: { side: ['left', 'right'], state: ['default', 'hovered', 'focused', 'active', 'disabled'] },
+      render: v => <Tabs vertical side={v.side as 'left'} value={v.state === 'active' ? 0 : 1}><Tabs.List><Tabs.Tab index={0} icon="image" disabled={v.state === 'disabled'}>Pictures</Tabs.Tab></Tabs.List><Tabs.Content><Tabs.Content.Item index={0}>{null}</Tabs.Content.Item></Tabs.Content></Tabs>,
+      root: h => h.querySelector('li'), force: v => (v.state === 'hovered' ? { a: ['hover'] } : v.state === 'focused' ? { a: ['focus', 'focus-visible'] } : undefined),
+      text: { children: el => el.querySelector('a > span:not(.icon)') ?? el.querySelector('a') }, show: { hasIcon: { sel: '.icon', def: false } }, swap: { icon: '.icon' },
+      toVariant: (p, el) => ({ side: el.closest('.tabs-root')?.classList.contains('is-right') ? 'right' : 'left', state: el.classList.contains('is-active') ? 'active' : p.disabled ? 'disabled' : 'default' }) },
+    { name: 'Components/Tabs/Vertical', of: Tabs, when: p => p.vertical, axes: { style: styles, side: ['left', 'right'] }, width: 480, root: h => h.querySelector('.tabs'), render: v => <Tabs vertical side={v.side as 'left'} {...look(v)}>{three}<Tabs.Content><Tabs.Content.Item index={0}>{null}</Tabs.Content.Item></Tabs.Content></Tabs>, slots: { children: 'ul' }, description: 'Tabs in a column, `vertical`, beside the panel they switch.',
       toVariant: p => ({ style: p.rounded && p.toggle ? 'rounded' : p.toggle ? 'toggle' : p.boxed ? 'boxed' : 'default', side: p.side ?? 'left' }) },
   ],
   examples: [
@@ -28,7 +34,7 @@ export default kit({
   ],
   docs: {
     summary: 'Switches between views of the same thing, one at a time.',
-    anatomy: [['tab list', 'The `children` slot. It holds the tabs.'], ['tab', 'Components/Tabs/Tab, with a label and an optional icon.'], ['panel', 'The content the picked tab shows. It goes below, or beside a vertical list, and is not part of the component.']],
+    anatomy: [['tab list', 'The `children` slot. It holds the tabs.'], ['tab', 'Components/Tabs/Tab, with a label and an optional icon. In a vertical list it is Components/Tabs/VerticalTab.'], ['panel', 'The content the picked tab shows. It goes below, or beside a vertical list, and is not part of the component.']],
     usage: ['`style` stands for the `boxed`, `toggle` and `rounded` props. rounded needs `toggle` in code.', 'fullwidth under `align` is the `isFullwidth` prop.', 'Add, remove or reorder tabs in the slot.'],
     dos: ['Keep labels to one or two words.', 'Put the view people need most first.'],
     donts: ["Don't use tabs for steps that go in order. Use Steps.", "Don't use them to move between pages. Use Navbar, Menu or Sidebar."],

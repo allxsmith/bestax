@@ -1,8 +1,16 @@
 {
  "component": "Media",
  "page": "Media",
- "docs": "28:46823",
+ "docs": "53:198273",
  "sets": {
   "Layout/Media": "28:46821"
+ },
+ "frames": {
+  "redrawn": {
+   "Layout/Media": [
+    "4 instance k Content",
+    "4 instance with more k Delete"
+   ]
+  }
  }
 }

@@ -117,7 +117,9 @@ function tidy(n) {
   return { ...k, n: /^(div|span|li|a|p)$/.test(k.n) ? n.n : k.n, abs: n.abs, z: n.z, mg: n.mg, au: n.au, cl: k.cl || n.cl, css: { ...k.css, ...Object.fromEntries(SELF.map(p => [p, n.css?.[p]])) } };
 }
 /** Parts off the page, such as a live region's words, are left out. */
-function prune(n, w, h) { if (n.kids) n.kids = n.kids.filter(k => !(k.x + k.w <= 0.5 || k.x >= w - 0.5 && k.abs || k.y + k.h <= 0.5 || k.y >= h + 1)).map(k => prune(k, w, h)); return n; }
+/** How far right a part reaches, with what hangs out of it, such as a carousel's strip that has moved on. */
+const reach = k => k.cl || !k.kids?.length ? k.x + k.w : Math.max(k.x + k.w, ...k.kids.map(reach));
+function prune(n, w, h) { if (n.kids) n.kids = n.kids.filter(k => !(reach(k) <= 0.5 || k.x >= w - 0.5 && k.abs || k.y + k.h <= 0.5 || k.y >= h + 1)).map(k => prune(k, w, h)); return n; }
 const nearest = (has, w) => has.reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) || Math.abs(b - w) === Math.abs(a - w) && b > a ? b : a);
 /** What each published variant shows by itself: the words and icons no property sets, its box and its padding. */
 export function looks(K) {

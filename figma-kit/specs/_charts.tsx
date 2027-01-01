@@ -8,8 +8,11 @@ import type { KitSet } from 'kit';
 export const W = 400, H = 260;
 const TEXT = 'var(--bulma-chart-text-color, var(--bulma-text-weak))';
 const TICK: Record<string, [number, CSSProperties['textAlign']]> = { x: [60, 'center'], y: [57, 'right'], right: [57, 'left'] };
-/** One value or category on an axis. */
-export function AxisTick({ axis = 'x', children, style }: { axis?: string; children?: ReactNode; style?: CSSProperties }) { const [w, al] = TICK[axis]; return <span className="chart-axis-tick" data-kit-pin="SCALE SCALE" style={{ display: 'block', width: w, textAlign: al, fontSize: 12, lineHeight: '18px', whiteSpace: 'nowrap', color: TEXT, ...style }}>{children}</span>; }
+/** One value or category on an axis. Its text keeps to one line and to its side, however narrow the chart gets. */
+export function AxisTick({ axis = 'x', children, style }: { axis?: string; children?: ReactNode; style?: CSSProperties }) {
+  const [w, al] = TICK[axis], [pin, side] = { x: ['CENTER', { left: '50%', transform: 'translateX(-50%)' }], y: ['MAX', { right: 0 }], right: ['MIN', { left: 0 }] }[axis] as [string, CSSProperties];
+  return <span className="chart-axis-tick" data-kit-pin={{ x: 'SCALE SCALE', y: 'MIN SCALE', right: 'MAX SCALE' }[axis]} style={{ display: 'block', position: 'relative', width: w, height: 18, fontSize: 12, lineHeight: '18px', color: TEXT, ...style }}><span className="text" data-kit-pin={pin + ' CENTER'} style={{ position: 'absolute', top: 0, whiteSpace: 'nowrap', textAlign: al, ...side }}>{children}</span></span>;
+}
 
 /** The Bulma name in a chart's CSS color: 'var(--bulma-primary)' is primary. */
 export const colorName = (c?: string) => c?.match(/^var\(--bulma-([\w-]+)\)$/)?.[1] ?? 'none';
@@ -42,7 +45,7 @@ function bake(c: SVGSVGElement, w: number, h: number) {
   c.setAttribute('viewBox', `0 0 ${w} ${h}`);
 }
 /** Text drawn over its own outline becomes two layers: Figma draws an outline over the text. */
-function halos(c: Element) { for (const t of [...c.querySelectorAll<SVGTextElement>('text[paint-order="stroke"]')]) { const h = t.cloneNode(true) as SVGTextElement; h.id = 'halo'; h.setAttribute('fill', t.getAttribute('stroke')!); for (const e of [h, t]) e.removeAttribute('paint-order'); for (const a of ['stroke', 'stroke-width', 'stroke-linejoin']) t.removeAttribute(a); t.before(h); } }
+function halos(c: Element) { for (const t of [...c.querySelectorAll<SVGTextElement>('text[paint-order="stroke"]')]) { const h = t.cloneNode(true) as SVGTextElement; h.id = 'halo'; h.dataset.halo = ''; h.setAttribute('fill', t.getAttribute('stroke')!); for (const e of [h, t]) e.removeAttribute('paint-order'); for (const a of ['stroke', 'stroke-width', 'stroke-linejoin']) t.removeAttribute(a); t.before(h); } }
 /** A label centered on its point gets the same place from its baseline: Figma does not read dominant-baseline. */
 function baselines(c: Element) {
   for (const t of c.querySelectorAll<SVGTextElement>('text[dominant-baseline]')) { const y = t.getBBox().y; t.removeAttribute('dominant-baseline'); const by = y - t.getBBox().y; if (Math.abs(by) < 0.05) continue; const own = [...t.querySelectorAll('tspan[y]')]; for (const e of own.length ? own : [t]) e.setAttribute('y', String(Math.round((Number(e.getAttribute('y') ?? 0) + by) * 100) / 100)); }
@@ -79,14 +82,15 @@ export async function point(host: Element, sel: string, i = 0) { const e = host.
 export async function focus(host: Element, sel: string, i = 0, ...keys: string[]) { const e = host.querySelectorAll(sel)[i]; if (!e) throw new Error('nothing to focus: ' + sel); e.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); for (const key of keys) { await new Promise(f => setTimeout(f, 100)); e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); } await new Promise(f => setTimeout(f, 400)); }
 const LIFT = '.recharts-cartesian-axis-tick text, .recharts-cartesian-axis-tick-value';
 
+const ON = (v: string) => /^var\(--bulma-([\w-]+-invert|white|black)\)$/.test(v);
 /** Labels and rings on a colored shape go in a drawing of their own. The kit keeps one dark color for each light one in a drawing, and white is the page (dark in dark mode) as well as the text on primary (still white). */
 function onColor(c: SVGSVGElement) {
-  const of = (t: SVGElement) => [t.getAttribute('fill') || t.style.fill || t.querySelector('tspan')?.getAttribute('fill') || '', t.getAttribute('stroke') || t.style.stroke || ''], is = (v: string) => /^var\(--bulma-([\w-]+-invert|white|black)\)$/.test(v);
+  const of = (t: SVGElement) => [t.getAttribute('fill') || t.style.fill || t.querySelector('tspan')?.getAttribute('fill') || '', t.getAttribute('stroke') || t.style.stroke || ''], is = ON;
   const ts = [...c.querySelectorAll<SVGElement>('text, rect, path, circle')].filter(t => of(t).some(is)); if (!ts.length) return null;
   const white = ts.some(t => of(t).includes('var(--bulma-white)')); ts.forEach(t => t.setAttribute('data-on-color', '')); const l = c.cloneNode(true) as SVGSVGElement; ts.forEach(t => t.remove());
   for (const e of [...l.querySelectorAll('*')]) if (!e.closest('[data-on-color]') && !e.querySelector('[data-on-color]')) e.remove();
   for (const e of l.querySelectorAll('rect, path, circle')) e.id = 'focus-ring';
-  const box = document.createElement('div'); box.dataset.kitName = 'labels'; box.setAttribute('data-kit-pin', 'STRETCH STRETCH'); for (const p of ['position', 'left', 'top', 'width', 'height'] as const) box.style[p] = c.style[p]; l.style.left = l.style.top = '0'; if (!white) l.classList.add('is-primary'); c.after(box); box.append(l); return l;
+  const box = document.createElement('div'); box.dataset.kitName = 'labels'; box.setAttribute('data-kit-pin', c.dataset.kitPin!); for (const p of ['position', 'left', 'top', 'width', 'height'] as const) box.style[p] = c.style[p]; l.style.left = l.style.top = '0'; if (!white) l.classList.add('is-primary'); c.after(box); box.append(l); return l;
 }
 /** Names the layers and drops the groups that hold nothing of their own. */
 function tidy(c: SVGSVGElement) {
@@ -96,10 +100,30 @@ function tidy(c: SVGSVGElement) {
   for (const g of [...c.querySelectorAll('g')].reverse()) { if (!g.children.length) { g.remove(); continue; } if (g.id && g.children.length > 1 || ['transform', 'opacity', 'fill', 'stroke', 'mask', 'filter', 'font-size', 'text-anchor'].some(a => g.hasAttribute(a)) || /fill|stroke|opacity|transform/.test(g.getAttribute('style') ?? '')) continue; if (!g.id || g.children.length === 1 && g.firstElementChild!.tagName === 'g') { if (g.id && g.firstElementChild!.id !== g.id && !/^(line|area|bars)$/.test(g.id)) { /* the inner name says more */ } else if (g.id) g.firstElementChild!.id = g.id; g.replaceWith(...g.children); } }
   for (const name of new Set([...c.querySelectorAll('g[id]')].map(g => g.id))) { const gs = [...c.querySelectorAll('g')].filter(g => g.id === name); if (gs.length > 1) gs.forEach((g, i) => { g.id = `${name}-${i + 1}`; }); }
 }
+/** A box that moves with the plot when it gets wider or narrower, for what must keep its own shape. */
+function anchor(plot: Element, name: string, x: number, y: number, w: number, h: number, pin: string, child: HTMLElement | SVGSVGElement) { const a = document.createElement('div'); a.dataset.kitName = name; a.dataset.kitPin = 'SCALE SCALE'; const r = (v: number) => Math.round(v * 100) / 100; a.style.cssText = `position:absolute;left:${r(x)}px;top:${r(y)}px;width:${r(w)}px;height:${r(h)}px;margin:0`; child.setAttribute('data-kit-pin', pin); a.append(child); plot.append(a); return a; }
+/** Takes one shape or text out of a drawing, into a small drawing of its own in the same place. */
+function cutOut(c: SVGSVGElement, els: SVGElement[], q: DOMRect) {
+  const s = c.cloneNode(false) as SVGSVGElement, o = c.getBoundingClientRect(), v = (c.getAttribute('viewBox') ?? '').split(/[ ,]+/).map(Number), r = (n: number) => Math.round(n * 100) / 100; for (const e of els) { let k: Element = e.cloneNode(true) as Element; for (let p = e.parentElement as Element | null; p && p !== c; p = p.parentElement) { const g = p.cloneNode(false) as Element; g.append(k); k = g; } s.append(k); }
+  s.setAttribute('viewBox', [q.left - o.left + v[0], q.top - o.top + v[1], q.width, q.height].map(r).join(' ')); s.style.cssText = `display:block;position:absolute;left:0;top:0;width:${r(q.width)}px;height:${r(q.height)}px;margin:0;outline:none;overflow:visible`; els.forEach(e => e.remove()); return s;
+}
+/** Dots and points keep their shape: a wider chart moves them apart and no more. Names beside a shape stay beside it, and what stands by an axis stays by it. */
+function loose(c: SVGSVGElement, plot: HTMLElement, box: HTMLElement) {
+  const o = plot.getBoundingClientRect(), b = box.getBoundingClientRect(), own = (e: SVGElement, a: 'fill' | 'stroke') => e.style[a] || e.getAttribute(a) || 'none';
+  for (const e of [...c.querySelectorAll<SVGGraphicsElement>('circle, .recharts-symbols')]) { if (e.closest('defs')) continue; const s = getComputedStyle(e), q = e.getBoundingClientRect(), line = own(e, 'stroke') === 'none' ? 0 : parseFloat(s.strokeWidth) || 0, active = e.closest('.recharts-active-dot'); let child: HTMLElement | SVGSVGElement, d = q.width;
+    if (e.tagName === 'circle' || /^M[\d.]+,0A/.test(e.getAttribute('d') ?? '')) { d = (e.tagName === 'circle' ? 2 * Number(e.getAttribute('r')) : e.getBBox().width) + line; child = document.createElement('div'); child.dataset.kitName = 'circle'; child.style.cssText = `position:absolute;left:0;top:0;width:${d}px;height:${d}px;box-sizing:border-box;border-radius:9999px;background:${own(e, 'fill') === 'none' ? 'transparent' : own(e, 'fill')};${line ? `border:${line}px solid ${own(e, 'stroke')};` : ''}${parseFloat(s.opacity) < 1 ? `opacity:${s.opacity}` : ''}`; const x = q.left + q.width / 2, y = q.top + q.height / 2; e.remove(); anchor(plot, active ? 'active-dot' : 'dot', x - d / 2 - o.left, y - d / 2 - o.top, d, d, 'CENTER CENTER', child); }
+    else { child = cutOut(c, [e], q); anchor(plot, 'point', q.left - o.left, q.top - o.top, q.width, q.height, 'CENTER CENTER', child); } }
+  for (const t of [...c.querySelectorAll<SVGTextElement>('text')]) { if (t.dataset.halo !== undefined || t.hasAttribute('data-kit-center')) continue; const h = t.previousElementSibling as SVGElement | null, els = h?.dataset.halo !== undefined ? [h!, t] : [t]; const q = t.getBoundingClientRect(), an = getComputedStyle(t).textAnchor, mid = q.left + q.width / 2, name = (t.textContent ?? '').trim(), out = mid < o.left - 1 ? 'MIN' : mid > o.right + 1 ? 'MAX' : ''; if (!q.width || !out && (an === 'middle' || q.height > 24)) continue;
+    const on = [own(t, 'fill'), ...[...t.querySelectorAll<SVGElement>('tspan')].map(e => own(e, 'fill'))].filter(ON), s = cutOut(c, els, q); s.dataset.kitName = name; if (on.length && !on.includes('var(--bulma-white)')) s.classList.add('is-primary');
+    if (out) { s.dataset.kitPin = out + ' SCALE'; s.style.left = q.left - b.left + 'px'; s.style.top = q.top - b.top + 'px'; box.append(s); } else anchor(plot, 'label', q.left - o.left, q.top - o.top, q.width, q.height, an === 'end' ? 'MAX CENTER' : 'MIN CENTER', s); }
+  for (const g of [...c.querySelectorAll('g')].reverse()) if (!g.children.length) g.remove();
+}
+/** What is drawn around a center keeps its shape and stays in the middle. */
+const ROUND = '.recharts-sector, .recharts-radar';
 function redraw(svg: SVGSVGElement) {
   const box = svg.parentElement!, r = svg.getBoundingClientRect(), b = box.getBoundingClientRect(); const c = svg.cloneNode(true) as SVGSVGElement; const k = 'k' + n++;
   if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; if (!box.matches('.recharts-wrapper')) box.style.height = b.height + 'px';
-  svg.after(c); svg.style.setProperty('display', 'none', 'important'); c.style.cssText += `;display:block;position:absolute;left:${r.left - b.left}px;top:${r.top - b.top}px;width:${r.width}px;height:${r.height}px;margin:0;outline:none`; c.setAttribute('data-kit-pin', 'STRETCH STRETCH');
+  svg.after(c); svg.style.setProperty('display', 'none', 'important'); c.style.cssText += `;display:block;position:absolute;left:${r.left - b.left}px;top:${r.top - b.top}px;width:${r.width}px;height:${r.height}px;margin:0;outline:none`; const round = !!svg.querySelector(ROUND); if (round) box.dataset.round = ''; c.setAttribute('data-kit-pin', round ? 'CENTER CENTER' : 'STRETCH STRETCH'); const clip = round ? null : svg.querySelector('clipPath rect'), [ax, aw] = clip ? [Number(clip.getAttribute('x')), Number(clip.getAttribute('width'))] : [0, r.width];
   if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
   if (c.querySelector('path[vector-effect]')) bake(c, r.width, r.height); curved(c); baselines(c); halos(c); hatch(c); halves(c);
   c.querySelectorAll('[clip-path]').forEach(e => e.removeAttribute('clip-path')); c.querySelectorAll('clipPath').forEach(e => e.remove());
@@ -108,19 +132,25 @@ function redraw(svg: SVGSVGElement) {
   // a group's variable color goes to its shapes: Figma cannot read a svg with a CSS variable left in it
   for (const g of c.querySelectorAll('g')) for (const a of ['stroke', 'fill']) { const v = g.getAttribute(a); if (!v?.startsWith('var(')) continue; for (const e of g.children) if (!e.hasAttribute(a)) e.setAttribute(a, v); g.removeAttribute(a); if (g.closest('.recharts-bar') && g.children.length > 1) g.id = 'candle'; }
   unmix(c); for (const e of c.querySelectorAll<SVGElement>('line, polyline, path')) { const bb = (e as SVGGraphicsElement).getBBox?.(); if (e.tagName !== 'path' || e.matches('.recharts-tooltip-cursor') && (!bb?.width || !bb.height) || !e.getAttribute('fill') && !e.style.fill) e.style.fill = 'none'; } layers(c);
+  let plot = box; if (aw > 1 && aw < r.width - 1) { /* the part between the axes: it stretches, and the axes keep their room */ plot = document.createElement('div'); plot.dataset.kitName = 'plot'; plot.dataset.plot = ''; plot.dataset.kitPin = 'STRETCH STRETCH'; plot.style.cssText = `position:absolute;left:${r.left - b.left + ax}px;top:${r.top - b.top}px;width:${aw}px;height:${r.height}px;margin:0`; c.after(plot); plot.append(c); c.style.left = c.style.top = '0'; c.style.width = aw + 'px'; c.style.overflow = 'visible'; c.setAttribute('viewBox', `${ax} 0 ${aw} ${r.height}`); c.setAttribute('width', String(aw)); }
   if (c.querySelector('.recharts-pie')) for (const t of c.querySelectorAll('text.recharts-label')) if (!t.closest('.recharts-label-list, .recharts-pie-labels, .recharts-reference-line')) t.setAttribute('data-kit-center', '');
   // ticks become parts of their own
   const ticks: { axis: string; t: string; x: number; y: number }[] = [];
   for (const t of c.querySelectorAll<SVGTextElement>(LIFT)) { if (t.tagName !== 'text' || t.querySelectorAll('tspan').length > 1 || t.getAttribute('transform')) continue; const q = t.getBoundingClientRect(), an = getComputedStyle(t).textAnchor, axis = an === 'middle' ? 'x' : an === 'end' ? 'y' : 'right', w = TICK[axis][0]; if (!q.width || q.width > w + 0.5) continue; ticks.push({ axis, t: t.textContent ?? '', x: (axis === 'x' ? q.left + q.width / 2 - w / 2 : axis === 'y' ? q.right - w : q.left) - b.left, y: q.top + q.height / 2 - 9 - b.top }); t.remove(); }
-  const top = onColor(c); for (const q of top ? [c, top] : [c]) tidy(q);
-  if (ticks.length) { const layer = document.createElement('div'); layer.style.display = 'contents'; c.after(layer); flushSync(() => createRoot(layer).render(<>{ticks.map((t, i) => <AxisTick key={i} axis={t.axis} style={{ position: 'absolute', left: Math.round(t.x * 100) / 100, top: Math.round(t.y * 100) / 100 }}>{t.t}</AxisTick>)}</>)); }
+  if (!round) loose(c, plot, box);
+  const top = onColor(c); for (const q of top ? [c, top] : [c]) tidy(q); for (const q of plot.querySelectorAll<SVGSVGElement>('[data-kit-name=label] > svg, [data-kit-name=point] > svg')) tidy(q);
+  for (const [at, ts] of [[plot, ticks.filter(t => t.axis === 'x')], [box, ticks.filter(t => t.axis !== 'x')]] as const) { if (!ts.length) continue; const o = at.getBoundingClientRect(), layer = document.createElement('div'); layer.style.display = 'contents'; at.append(layer); flushSync(() => createRoot(layer).render(<>{ts.map((t, i) => <AxisTick key={i} axis={t.axis} style={{ position: 'absolute', left: Math.round((t.x + b.left - o.left) * 100) / 100, top: Math.round((t.y + b.top - o.top) * 100) / 100 }}>{t.t}</AxisTick>)}</>)); }
   return c;
 }
 /** A svg text as an HTML span in the same place, so it can be a text property. */
-export function liftText(c: SVGSVGElement, sel: string, name: string) { const t = c.querySelector<SVGTextElement>(sel); if (!t) return; const q = t.getBoundingClientRect(), b = c.parentElement!.getBoundingClientRect(), s = getComputedStyle(t); const e = document.createElement('span'); const lh = Math.round(parseFloat(s.fontSize) * 1.5), w = Math.ceil(Math.max(q.width, 0)) + 2; e.textContent = t.textContent; e.className = name; e.dataset.kitPin = 'SCALE SCALE'; e.style.cssText = `position:absolute;display:block;white-space:nowrap;text-align:center;left:${q.left + q.width / 2 - w / 2 - b.left}px;top:${q.top + q.height / 2 - lh / 2 - b.top}px;width:${w}px;font-size:${s.fontSize};font-weight:${s.fontWeight};line-height:${lh}px;color:${s.fill}`; t.remove(); c.after(e); }
+export function liftText(c: SVGSVGElement, sel: string, name: string) { const t = c.querySelector<SVGTextElement>(sel); if (!t) return; const q = t.getBoundingClientRect(), b = c.parentElement!.getBoundingClientRect(), s = getComputedStyle(t); const e = document.createElement('span'); const lh = Math.round(parseFloat(s.fontSize) * 1.5), w = Math.ceil(Math.max(q.width, 0)) + 2; e.textContent = t.textContent; e.className = name; e.dataset.kitPin = 'CENTER CENTER'; e.style.cssText = `position:absolute;display:block;white-space:nowrap;text-align:center;left:${q.left + q.width / 2 - w / 2 - b.left}px;top:${q.top + q.height / 2 - lh / 2 - b.top}px;width:${w}px;font-size:${s.fontSize};font-weight:${s.fontWeight};line-height:${lh}px;color:${s.fill}`; t.remove(); c.after(e); }
 
 /** Puts a tooltip's rows in a box of their own, each as wide as it is drawn. */
-export function tooltips(host: Element) { for (const t of host.querySelectorAll<HTMLElement>('.recharts-tooltip-wrapper')) { t.style.zIndex = '2'; t.parentElement!.append(t); } for (const t of host.querySelectorAll<HTMLElement>('.chart-tooltip')) { if (t.querySelector('.chart-tooltip-rows')) continue; const rows = [...t.querySelectorAll<HTMLElement>('.chart-tooltip-row')]; if (!rows.length) continue; const w = rows.map(r => r.getBoundingClientRect().width); const d = document.createElement('div'); d.className = 'chart-tooltip-rows'; rows[0].before(d); rows.forEach((r, i) => { r.style.width = Math.ceil(w[i] * 100) / 100 + 'px'; d.append(r); }); } }
+export function tooltips(host: Element) {
+  // the box leaves the wrapper recharts keeps moving, and hangs 10px from its point, as it does on a page
+  for (const q of host.querySelectorAll<HTMLElement>('.chart-plot .chart-tooltip')) { if (q.dataset.kitPin) continue; let t = q.parentElement!; while (!/absolute/.test(getComputedStyle(t).position)) { if (t.matches('.chart-plot')) throw new Error('a tooltip with no place of its own'); t = t.parentElement!; } const box = t.parentElement!, round = box.dataset.round !== undefined, plot = round ? box : box.querySelector<HTMLElement>(':scope > [data-plot]') ?? box, r = q.getBoundingClientRect(), o = plot.getBoundingClientRect(), x = r.left - o.left, y = r.top - o.top;
+    if (round) { q.dataset.kitPin = 'CENTER CENTER'; box.append(q); } else anchor(plot, 'tooltip', x - 10, y, r.width + 10, r.height, 'MIN MIN', q).style.zIndex = '2'; q.style.cssText += `;position:absolute;z-index:2;margin:0;width:${Math.ceil(r.width * 100) / 100}px;left:${round ? x : 10}px;top:${round ? y : 0}px`; t.style.display = 'none'; }
+  for (const t of host.querySelectorAll<HTMLElement>('.chart-tooltip')) { if (t.querySelector('.chart-tooltip-rows')) continue; const rows = [...t.querySelectorAll<HTMLElement>('.chart-tooltip-row')]; if (!rows.length) continue; const w = rows.map(r => r.getBoundingClientRect().width); const d = document.createElement('div'); d.className = 'chart-tooltip-rows'; rows[0].before(d); rows.forEach((r, i) => { r.style.width = Math.ceil(w[i] * 100) / 100 + 'px'; d.append(r); }); } }
 /** A color scale's strip, with its values as text layers. */
 export function scales(host: Element) {
   for (const s of host.querySelectorAll<HTMLElement>('.chart-scale')) {
@@ -133,6 +163,8 @@ export function scales(host: Element) {
 }
 /** Runs after a chart has settled: every chart spec's `act`. */
 export function prep(host: Element) {
+  // recharts sizes these by script; here they fill the chart, as they do on a page
+  for (const w of host.querySelectorAll<HTMLElement>('.recharts-responsive-container > div, .recharts-responsive-container .recharts-wrapper')) w.style.width = '100%';
   // a caption only screen readers get is a hidden part, styled as it would be if it were shown
   for (const l of host.querySelectorAll<HTMLElement>('.chart-label.is-sr-only')) { l.classList.remove('is-sr-only'); l.classList.add('has-text-weight-semibold'); l.style.display = 'none'; }
   // the gap under the caption belongs to it, so it goes when the caption does
