@@ -1,0 +1,32 @@
+[
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "book-club/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "book-club/page/icontext-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#164e6fff#164e6fffbg",
+  "n": "book-club/page/white-background",
+  "l": "#164e6fff",
+  "d": "#164e6fff",
+  "al": "primary/25",
+  "ad": "primary/25",
+  "role": "bg"
+ }
+]

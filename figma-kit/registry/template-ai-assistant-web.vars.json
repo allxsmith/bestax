@@ -1,0 +1,52 @@
+[
+ {
+  "c": "Templates",
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "ai-assistant-web/page/textarea-text",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "ai-assistant-web/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "ai-assistant-web/page/paragraph-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "ai-assistant-web/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#0d3044ff#0d3044ffbg",
+  "n": "ai-assistant-web/page/white-background",
+  "l": "#0d3044ff",
+  "d": "#0d3044ff",
+  "al": "primary/15",
+  "ad": "primary/15",
+  "role": "bg"
+ }
+]

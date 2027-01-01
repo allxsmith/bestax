@@ -1,0 +1,92 @@
+[
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "app-landing/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffff40#ffffff40border",
+  "n": "app-landing/page/dark-border",
+  "l": "#ffffff40",
+  "d": "#ffffff40",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#0d0f11ff#0d0f11ffbg",
+  "n": "app-landing/page/device-frame-background",
+  "l": "#0d0f11ff",
+  "d": "#0d0f11ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8b94a759#8b94a759shadow",
+  "n": "app-landing/page/device-frame-shadow",
+  "l": "#8b94a759",
+  "d": "#8b94a759",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c73#ffffff73shadow",
+  "n": "app-landing/page/device-frame-shadow-2",
+  "l": "#090a0c73",
+  "d": "#ffffff73",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "app-landing/page/paragraph-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#abb1bfff#abb1bffficon",
+  "n": "app-landing/page/glyph-icon",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#def5ffff#07364bffbg",
+  "n": "app-landing/page/info-background",
+  "l": "#def5ffff",
+  "d": "#07364bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "app-landing/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

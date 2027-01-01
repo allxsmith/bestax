@@ -1,0 +1,132 @@
+[
+ {
+  "c": "Templates",
+  "k": "#5a2babff#5a2babffgrad",
+  "n": "comettrail/page/avatar-gradient",
+  "l": "#5a2babff",
+  "d": "#5a2babff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#7e1b7bff#7e1b7bffgrad",
+  "n": "comettrail/page/avatar-gradient-2",
+  "l": "#7e1b7bff",
+  "d": "#7e1b7bff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#2bab6bff#2bab6bffgrad",
+  "n": "comettrail/page/avatar-gradient-3",
+  "l": "#2bab6bff",
+  "d": "#2bab6bff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#1b6e7eff#1b6e7effgrad",
+  "n": "comettrail/page/avatar-gradient-4",
+  "l": "#1b6e7eff",
+  "d": "#1b6e7eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#ab452bff#ab452bffgrad",
+  "n": "comettrail/page/avatar-gradient-5",
+  "l": "#ab452bff",
+  "d": "#ab452bff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#7e711bff#7e711bffgrad",
+  "n": "comettrail/page/avatar-gradient-6",
+  "l": "#7e711bff",
+  "d": "#7e711bff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#ab2babff#ab2babffgrad",
+  "n": "comettrail/page/avatar-gradient-7",
+  "l": "#ab2babff",
+  "d": "#ab2babff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#7e1b3cff#7e1b3cffgrad",
+  "n": "comettrail/page/avatar-gradient-8",
+  "l": "#7e1b3cff",
+  "d": "#7e1b3cff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "comettrail/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#2b81abff#2b81abffgrad",
+  "n": "comettrail/page/avatar-gradient-9",
+  "l": "#2b81abff",
+  "d": "#2b81abff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#1b1b7eff#1b1b7effgrad",
+  "n": "comettrail/page/avatar-gradient-10",
+  "l": "#1b1b7eff",
+  "d": "#1b1b7eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#2bababff#2bababffgrad",
+  "n": "comettrail/page/avatar-gradient-11",
+  "l": "#2bababff",
+  "d": "#2bababff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#1b3c7eff#1b3c7effgrad",
+  "n": "comettrail/page/avatar-gradient-12",
+  "l": "#1b3c7eff",
+  "d": "#1b3c7eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ }
+]
