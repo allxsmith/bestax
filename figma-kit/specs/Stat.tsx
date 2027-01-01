@@ -6,7 +6,9 @@ const change = (w: string) => (el: Element) => way(el) === w ? el.querySelector(
 export default kit({
   name: 'Stat', group: 'Elements',
   sets: [
-    { name: 'Elements/Stat', of: Stat, when: p => !p.loading, description: 'A figure with its name, and often a change and a note.', width: 200, axes: { changeColor: ['default', ...COLORS], size: ['default', 'small', 'medium', 'large'], change: ['up', 'down', 'flat'] },
+    { name: 'Elements/Stat',
+      code: (v, p) => ({ locale: undefined, change: p.on('hasChange') ? p.number('change ' + v.change) : undefined }),
+      of: Stat, when: p => !p.loading, description: 'A figure with its name, and often a change and a note.', width: 200, axes: { changeColor: ['default', ...COLORS], size: ['default', 'small', 'medium', 'large'], change: ['up', 'down', 'flat'] },
       render: v => <Stat label="Revenue" value="$8,456" change={changes[v.change]} changeColor={val(v.changeColor)} size={val(v.size)} description="since last month" locale="en-US" />,
       text: { label: '.stat-label', value: '.stat-value', 'change up': change('up'), 'change down': change('down'), 'change flat': change('flat'), description: '.stat-description' }, show: { hasLabel: '.stat-label', hasChange: '.stat-change', hasDescription: '.stat-description' },
       toVariant: (p, el) => ({ change: way(el) ?? 'up', size: p.size ?? 'default' }) },

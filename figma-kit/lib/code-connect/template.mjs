@@ -135,13 +135,13 @@ class Writer {
         return `${this.#help(n.inline ? 'parts' : 'slot')}(instance, ${quote(n.p)})`;
       case 'group':
         return `${this.#help('jsx')}('', {}, [${n.v.map(c => this.#node(c)).join(', ')}])`;
-      case 'data': {
-        const list = Array.isArray(n.v);
-        const items = Object.entries(n.v).map(([k, v]) =>
-          list ? this.#node(v) : `${key(k)}: ${this.#node(v)}`
+      case 'join':
+        return `[${n.v.map(c => this.#node(c)).join(', ')}].join('')`;
+      case 'data':
+        return this.#data(
+          Array.isArray(n.v),
+          Object.entries(n.v).map(([k, v]) => [k, v && this.#node(v)])
         );
-        return list ? `[${items.join(', ')}]` : `{ ${items.join(', ')} }`;
-      }
       case 'el':
         return this.#element(
           n.name,
@@ -152,6 +152,15 @@ class Writer {
       default:
         throw new Error(`no code for ${n.t}`);
     }
+  }
+
+  #data(list, entries) {
+    return list
+      ? `[${entries.map(([, v]) => v ?? 'undefined').join(', ')}]`
+      : `{ ${entries
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => `${key(k)}: ${v}`)
+          .join(', ')} }`;
   }
 
   #icon(p) {
@@ -191,9 +200,18 @@ class Writer {
         : this.#node(rows[0][1]);
     // the same element everywhere: go into it
     const shape = n =>
-      !n ? '' : n.t === 'el' ? `el ${n.name} ${n.glyph ?? ''}` : hash(n);
+      !n
+        ? ''
+        : n.t === 'el'
+          ? `el ${n.name} ${n.glyph ?? ''}`
+          : n.t === 'data'
+            ? `data ${Array.isArray(n.v)}`
+            : hash(n);
     const shapes = new Set(rows.map(r => shape(r[1])));
-    if (shapes.size === 1) return this.#inside(rows);
+    if (shapes.size === 1)
+      return rows[0][1].t === 'data'
+        ? this.#insideData(rows)
+        : this.#inside(rows);
     const by = decidedBy(
       this.keys,
       rows.map(([env, n]) => [env, shape(n)])
@@ -231,6 +249,15 @@ class Writer {
         ),
       ];
     return this.#element(nodes[0].name, nodes[0].glyph, props, children);
+  }
+
+  /** An array or object with values that differ. */
+  #insideData(rows) {
+    const keys = [...new Set(rows.flatMap(([, n]) => Object.keys(n.v)))];
+    return this.#data(
+      Array.isArray(rows[0][1].v),
+      keys.map(k => [k, this.write(rows.map(([env, n]) => [env, n.v[k]]))])
+    );
   }
 
   #choose(by, rows, shape) {

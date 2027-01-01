@@ -12,10 +12,14 @@ const base = { of: PasswordInput, at: '.control', root: (h: HTMLElement) => h.qu
 export default kit({
   name: 'PasswordInput', group: 'Form',
   sets: [
-    { ...base, name: 'Form/PasswordInput', description: 'A password with a button that shows what was typed.', axes: { color: C, size: ['normal', 'small', 'medium', 'large'], state: STATES },
+    { ...base, name: 'Form/PasswordInput',
+      code: (v, p) => { const typed = v.state === 'filled' || v.state === 'visible'; return { placeholder: typed ? undefined : p.text('placeholder'), defaultValue: v.state === 'visible' ? p.text('value') : undefined, value: v.state === 'filled' ? () => {} : undefined, onChange: v.state === 'filled' ? () => {} : undefined }; },
+      description: 'A password with a button that shows what was typed.', axes: { color: C, size: ['normal', 'small', 'medium', 'large'], state: STATES },
       render: v => <PasswordInput {...pick(v)} iconLeftName="lock" size={size(v.size)} controlSize={size(v.size)} />,
       show: { iconLeft: { sel: '.icon.is-left', def: false } }, swap: { 'icon left': '.icon.is-left' }, ownSvg: true, when: p => p.variant !== 'text' },
-    { ...base, name: 'Form/PasswordInput/Text', description: 'The text variant: the words Show and Hide in place of the eye.', axes: { color: C, state: STATES },
+    { ...base, name: 'Form/PasswordInput/Text',
+      code: (v, p) => { const typed = v.state === 'filled' || v.state === 'visible'; return { placeholder: typed ? undefined : p.text('placeholder'), defaultValue: v.state === 'visible' ? p.text('value') : undefined, value: v.state === 'filled' ? () => {} : undefined, onChange: v.state === 'filled' ? () => {} : undefined, labels: { show: p.text('show', 'Show'), hide: p.text('hide', 'Hide') } }; },
+      description: 'The text variant: the words Show and Hide in place of the eye.', axes: { color: C, state: STATES },
       render: v => <PasswordInput {...pick(v)} variant="text" />, text: { ...texts, show: word('Show'), hide: word('Hide') }, when: p => p.variant === 'text' && !p.size },
   ],
   examples: [

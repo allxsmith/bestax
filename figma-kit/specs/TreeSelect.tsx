@@ -24,7 +24,9 @@ const glyph = (h: Element, at: string) => h.querySelectorAll(at + ' .icon').forE
 export default kit({
   name: 'TreeSelect', group: 'Form',
   sets: [
-    { name: 'Form/TreeSelect', of: TreeSelect, at: '.control', when: (_, el) => !!el.querySelector('.tree-select-chevron'), description: 'The closed field. Its open panel is Form/TreeSelect/Panel.',
+    { name: 'Form/TreeSelect',
+      code: (v, p) => { const field = p.text('placeholder'); return v.state === 'filled' || v.state === 'open' ? { placeholder: undefined, defaultValue: undefined, value: () => {}, onChange: () => {}, defaultOpen: v.state === 'open' } : { placeholder: field, defaultValue: undefined }; },
+      of: TreeSelect, at: '.control', when: (_, el) => !!el.querySelector('.tree-select-chevron'), description: 'The closed field. Its open panel is Form/TreeSelect/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'open', 'disabled', 'filled'] }, width: 280,
       render: v => <TreeSelect aria-label="Save to" placeholder="Pick a folder" data={PLACES} color={val(v.color)} size={size(v.size)} disabled={v.state === 'disabled'} clearable defaultValue={v.state === 'filled' || v.state === 'open' ? 'invoices' : null} />, root: h => h.querySelector('.control'),
       act: async (h, v) => { if (v.state === 'open') { await open(h); h.querySelector<HTMLElement>('.picker-popover')!.style.display = 'none'; } glyph(h, '.tree-select-chevron'); },

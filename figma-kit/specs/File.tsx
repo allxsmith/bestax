@@ -1,5 +1,5 @@
 import { File, Icon } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, val, COLORS, type KitSet } from 'kit';
 const C = ['default', ...COLORS, 'black', 'dark', 'light', 'white'] as const, SIZES = ['normal', 'small', 'medium', 'large'] as const, BOOL = ['false', 'true'] as const;
 const size = (v: string) => (v === 'normal' ? undefined : val(v));
 const icons = { iconLeft: <Icon name="upload" />, iconRight: <Icon name="chevron-down" /> };
@@ -17,22 +17,33 @@ const base = {
 };
 const name = { text: { ...base.text, fileName: '.file-name' } };
 const full = (p: any) => !!(p.isFullwidth ?? p.isFullWidth);
+const coded: KitSet['code'] = (v, p) => ({ buttonLabel: p.text('buttonLabel', 'Choose a file…'), ...(!v.state && { fileName: v.hasName === 'false' ? (p.none('fileName'), undefined) : p.text('fileName') }) });
 export default kit({
   name: 'File', group: 'Form',
   sets: [
-    { ...base, ...name, name: 'Form/File', description: 'A button that opens the file picker, with the name of the chosen file beside it.', axes: { color: C, size: SIZES, hasName: BOOL },
+    { ...base, ...name, name: 'Form/File',
+      code: coded,
+      description: 'A button that opens the file picker, with the name of the chosen file beside it.', axes: { color: C, size: SIZES, hasName: BOOL },
       render: v => <File {...icons} color={val(v.color)} size={size(v.size)} hasName={v.hasName === 'true'} fileName="resume.pdf" />,
       when: (p, el) => !p.isBoxed && !full(p) && !(p.isRight && named(el)), toVariant: (_, el) => ({ hasName: String(named(el)) }) },
-    { ...base, ...name, name: 'Form/File/Boxed', description: 'The isBoxed prop: a taller button with the icon on top and the file name below.', axes: { color: C, size: SIZES, hasName: BOOL },
+    { ...base, ...name, name: 'Form/File/Boxed',
+      code: coded,
+      description: 'The isBoxed prop: a taller button with the icon on top and the file name below.', axes: { color: C, size: SIZES, hasName: BOOL },
       render: v => <File {...icons} isBoxed color={val(v.color)} size={size(v.size)} hasName={v.hasName === 'true'} fileName="resume.pdf" />,
       when: p => !!p.isBoxed && !full(p), toVariant: (_, el) => ({ hasName: String(named(el)) }) },
-    { ...base, ...name, name: 'Form/File/Right', description: 'The isRight prop with a file name: the button comes after the name.', axes: { color: C, size: SIZES },
+    { ...base, ...name, name: 'Form/File/Right',
+      code: coded,
+      description: 'The isRight prop with a file name: the button comes after the name.', axes: { color: C, size: SIZES },
       render: v => <File {...icons} isRight hasName color={val(v.color)} size={size(v.size)} fileName="resume.pdf" />,
       when: (p, el) => !!p.isRight && !p.isBoxed && !full(p) && named(el) },
-    { ...base, ...name, name: 'Form/File/Fullwidth', description: 'The isFullwidth prop: it fills its container, and the name takes the room that is left.', width: 360, axes: { color: C, isBoxed: BOOL, hasName: BOOL },
+    { ...base, ...name, name: 'Form/File/Fullwidth',
+      code: coded,
+      description: 'The isFullwidth prop: it fills its container, and the name takes the room that is left.', width: 360, axes: { color: C, isBoxed: BOOL, hasName: BOOL },
       render: v => <File {...icons} isFullwidth color={val(v.color)} isBoxed={v.isBoxed === 'true'} hasName={v.hasName === 'true'} fileName="resume.pdf" />,
       when: p => full(p) && !p.size && !(p.isRight), toVariant: (_, el) => ({ hasName: String(named(el)) }) },
-    { ...base, name: 'Form/File/States', description: 'Under the pointer, pressed, and with keyboard focus.', axes: { color: C, state: ['hovered', 'active', 'focused'] },
+    { ...base, name: 'Form/File/States',
+      code: coded,
+      description: 'Under the pointer, pressed, and with keyboard focus.', axes: { color: C, state: ['hovered', 'active', 'focused'] },
       render: v => <File {...icons} color={val(v.color)} />,
       force: v => (v.state === 'focused' ? { '.file-input': ['focus', 'focus-visible'] } : v.state === 'active' ? { '.file-label': ['hover', 'active'] } : { '.file-label': ['hover'] }),
       when: () => false },

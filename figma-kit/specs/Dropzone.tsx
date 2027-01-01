@@ -15,9 +15,13 @@ const icon = (el: Element) => el.querySelector('[data-kit-name="icon"], .file-ic
 export default kit({
   name: 'Dropzone', group: 'Form',
   sets: [
-    { name: 'Form/Dropzone/File', of: Dropzone, at: '.dropzone-item', root: h => h.querySelector('.dropzone-item'), width: 360, description: 'One chosen file, with its size and a button that removes it.',
+    { name: 'Form/Dropzone/File',
+      code: 'Dropzone draws a row for each item of `files`.',
+      of: Dropzone, at: '.dropzone-item', root: h => h.querySelector('.dropzone-item'), width: 360, description: 'One chosen file, with its size and a button that removes it.',
       render: () => <Dropzone aria-label="Files" files={ONE} />, text: { name: '.dropzone-name', size: '.dropzone-size' }, show: { remove: '.delete' } },
-    { name: 'Form/Dropzone', of: Dropzone, at: '.dropzone', root: h => h.querySelector('.dropzone'), width: 360, description: 'An area to drop files on. A click opens the file picker. Under it, the files that were chosen.',
+    { name: 'Form/Dropzone',
+      code: (_v, p) => { p.none('rejection', 'hasRejection', 'files'); return { buttonLabel: p.text('buttonLabel', 'Choose or drop files'), files: p.on('hasFiles') ? () => {} : undefined, onFilesChange: p.on('hasFiles') ? () => {} : undefined }; },
+      of: Dropzone, at: '.dropzone', root: h => h.querySelector('.dropzone'), width: 360, description: 'An area to drop files on. A click opens the file picker. Under it, the files that were chosen.',
       axes: { color: C, size: SIZES, state: ['default', 'hovered', 'focused', 'dragOver', 'reject', 'disabled'] },
       render: v => <Dropzone aria-label="Files" multiple icon={<Icon name="upload" />} hint="PDF, up to 5 MB each." color={val(v.color)} size={size(v.size)} disabled={v.state === 'disabled'} files={ONE} />,
       act: look, force: v => (v.state === 'hovered' ? { '.file > .file-label': ['hover'] } : v.state === 'focused' ? { '.file-input': ['focus', 'focus-visible'] } : undefined),

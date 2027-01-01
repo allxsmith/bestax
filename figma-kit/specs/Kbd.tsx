@@ -11,7 +11,9 @@ export default kit({
   name: 'Kbd', group: 'Elements',
   sets: [
     { name: 'Elements/Kbd', of: Kbd, when: asDrawn, description: 'One key on the keyboard.', gap: 32, axes: { textSize: ['default', '7', '6', '5', '4'] }, render: v => <Kbd textSize={val(v.textSize)}>Esc</Kbd>, text: { children: key }, toVariant: (p, el) => ({ textSize: PX[getComputedStyle(el).fontSize] }) },
-    { name: 'Elements/Kbd/Group', of: Kbd.Group, when: (p, el) => alone(el, true) && plain(el) && getComputedStyle(el).fontSize === '16px', description: 'Keys pressed together. The slot holds the keys and the signs between them.', render: () => <Keys keys={['Ctrl', 'K']} />, slots: { children: el => el.querySelector(':scope > [data-kit-slot]') ?? el } },
+    { name: 'Elements/Kbd/Group',
+      code: (_v, p) => <Kbd.Group>{p.slot('children')}</Kbd.Group>,
+      of: Kbd.Group, when: (p, el) => alone(el, true) && plain(el) && getComputedStyle(el).fontSize === '16px', description: 'Keys pressed together. The slot holds the keys and the signs between them.', render: () => <Keys keys={['Ctrl', 'K']} />, slots: { children: el => el.querySelector(':scope > [data-kit-slot]') ?? el } },
   ],
   examples: [
     { title: 'In a hint', render: () => <Paragraph>Press <Kbd>Esc</Kbd> to close.</Paragraph> },

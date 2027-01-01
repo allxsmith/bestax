@@ -2,7 +2,9 @@ import { Message, Button, Buttons, Link, Strong } from '@allxsmith/bestax-bulma'
 import { kit, val, COLORS } from 'kit';
 export default kit({
   name: 'Message', group: 'Components',
-  sets: [{ name: 'Components/Message', of: Message, description: 'A colored block with a title bar and room for a longer message. `hasTitle` off leaves the bar out.', width: 440, cols: 'size',
+  sets: [{ name: 'Components/Message',
+      code: (v, p) => ({ onClose: p.on('closeButton') && v.hasTitle === 'true' ? () => {} : undefined }),
+      of: Message, description: 'A colored block with a title bar and room for a longer message. `hasTitle` off leaves the bar out.', width: 440, cols: 'size',
     axes: { color: ['default', ...COLORS], hasTitle: ['true', 'false'], size: ['normal', 'small', 'medium', 'large'] },
     render: v => <Message color={val(v.color)} size={v.size === 'normal' ? undefined : val(v.size)} title={v.hasTitle === 'true' ? 'Scheduled maintenance' : undefined} onClose={v.hasTitle === 'true' ? () => {} : undefined}>We will be offline on Sunday from 2 to 4 in the morning.</Message>,
     text: { title: '.message-header > span' }, show: { closeButton: { sel: '.message-header > .delete', def: true } }, slots: { children: '.message-body' }, toVariant: p => ({ hasTitle: String(!!(p.title || p.onClose)) }) }],

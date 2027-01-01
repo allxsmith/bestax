@@ -7,7 +7,9 @@ const post = (name: string, when: string, text: string) => <><Media.Left as="div
 export default kit({
   name: 'Media', group: 'Layout',
   sets: [{
-    name: 'Layout/Media', of: Media, axes: { position: ['first', 'following', 'nested', 'nested-deep'] }, cols: 'position', width: 480, root: h => [...h.querySelectorAll('.media')].at(-1) as HTMLElement,
+    name: 'Layout/Media',
+      code: (_v, p) => <Media>{p.on('hasLeft') && <Media.Left>{p.slot('left')}</Media.Left>}<Media.Content>{p.slot('content')}</Media.Content>{p.on('hasRight') && <Media.Right>{p.slot('right')}</Media.Right>}</Media>,
+      of: Media, axes: { position: ['first', 'following', 'nested', 'nested-deep'] }, cols: 'position', width: 480, root: h => [...h.querySelectorAll('.media')].at(-1) as HTMLElement,
     description: 'A picture with text beside it: a comment, a message, a search result. Fill the three slots.',
     render: body, slots: { left: '.media-left', content: '.media-content', right: '.media-right' }, show: { hasLeft: '.media-left', hasRight: '.media-right' },
     when: (p, el) => !p.bgColor && !/(^| )p[trblxy]?-/.test(el.className) && !!el.querySelector(':scope > .media-content') && Math.round(parseFloat(getComputedStyle(el).paddingTop)) in level,

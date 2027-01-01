@@ -1,12 +1,12 @@
 import { Numberinput } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, val, COLORS, type CodeProps } from 'kit';
 const C = ['default', ...COLORS, 'light', 'dark'] as const, SIZES = ['normal', 'small', 'medium', 'large'] as const, BOOL = ['false', 'true'] as const;
 const size = (v: string) => (v === 'normal' ? undefined : val(v));
 const box = (h: HTMLElement) => h.querySelector('.numberinput');
 const field = (el: Element) => el.querySelector('input');
 /** What the element shows, whether the prop or a Fieldset around it says so. */
 const stateOf = (p: any, el: Element) => { const i = field(el); const [less, more] = p.variant === 'stepper' ? [...el.querySelectorAll('button')].reverse() : el.querySelectorAll('button'); return i?.disabled ? 'disabled' : p.isLoading ? 'loading' : p.readOnly ? 'readOnly' : less?.disabled ? 'atMin' : more?.disabled ? null : 'default'; };
-const base = { of: Numberinput, at: '.numberinput', root: box, width: (v: Record<string, string>) => (v.size === 'large' ? 320 : v.size === 'medium' ? 260 : 220), text: { value: field } };
+const base = { of: Numberinput, at: '.numberinput', root: box, width: (v: Record<string, string>) => (v.size === 'large' ? 320 : v.size === 'medium' ? 260 : 220), text: { value: field }, code: (_v: unknown, p: CodeProps) => ({ defaultValue: p.number('value') }) };
 const steps = (p: any) => p.variant === 'stepper';
 const row = (el: Element) => el.matches('.field');
 const plain = (p: any, el: Element) => row(el) && !steps(p) && !p.inputColor && stateOf(p, el) === 'default';

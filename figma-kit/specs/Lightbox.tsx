@@ -29,7 +29,9 @@ const button = '.lightbox-arrow, .lightbox-toolbar .button, .lightbox-pan .butto
 export default kit({
   name: 'Lightbox', group: 'Components',
   sets: [
-    { name: 'Components/Lightbox/Button', of: Lightbox, at: button, ownSvg: true, solo: true, width: 960, board: 'component/modal/default-modal-background-background', description: 'The round buttons of the viewer: the two arrows, zoom, and pan.',
+    { name: 'Components/Lightbox/Button',
+      code: 'Lightbox draws its buttons. `labels` names them.',
+      of: Lightbox, at: button, ownSvg: true, solo: true, width: 960, board: 'component/modal/default-modal-background-background', description: 'The round buttons of the viewer: the two arrows, zoom, and pan.',
       axes: { action: Object.keys(ACTIONS), state: ['default', 'hovered', 'focused', 'disabled'] },
       render: () => <Stage>{open({ panButtons: true })}<style>{'body{background:#090a0cdb!important}.lightbox .modal-background,.lightbox .modal-content{display:none!important}'}</style></Stage>,
       root: h => h.querySelector('[data-it]'),
@@ -39,7 +41,9 @@ export default kit({
     { name: 'Components/Lightbox/Trigger', of: Trigger, width: 240, description: 'A thumbnail that opens the viewer. Put the picture in the slot.',
       axes: { state: ['default', 'focused'] }, render: () => <View items={ITEMS}><Trigger index={0}><div data-slot="" data-kit-name="content"><Image as="div" src={ITEMS[0].src} alt="" size="3by2" /></div></Trigger></View>,
       force: v => v.state === 'focused' ? { '.lightbox-trigger': ['focus', 'focus-visible'] } : undefined, toVariant: () => ({ state: 'default' }), slots: { children: el => el.querySelector(':scope > [data-slot]') ?? el } },
-    { name: 'Components/Lightbox', of: Lightbox, at: '.modal.lightbox', solo: true, width: 960, root: h => h.querySelector('.modal.lightbox'), description: 'The viewer, over the whole screen. Resize it to the screen and change the fill of the picture.',
+    { name: 'Components/Lightbox',
+      code: (v, p) => { p.none('progress', 'progress counter', 'caption', 'hasCaption', 'previous arrow', 'next arrow', 'picture'); return <Lightbox defaultOpen items={(() => {}) as any} zoomable={p.on('zoomable')} panButtons={p.on('panButtons') && v.status === 'zoomed'} />; },
+      of: Lightbox, at: '.modal.lightbox', solo: true, width: 960, root: h => h.querySelector('.modal.lightbox'), description: 'The viewer, over the whole screen. Resize it to the screen and change the fill of the picture.',
       axes: { status: ['loaded', 'zoomed', 'loading', 'error'] },
       render: v => <Stage>{open({ panButtons: true, items: v.status === 'error' ? [{ ...ITEMS[0], src: '/img/gone.jpg' }, ...ITEMS.slice(1)] : ITEMS })}<Spare /></Stage>,
       act: (h, v) => lay(h, v.status), toVariant: (_p: any, el: Element) => ({ status: el.querySelector('.lightbox-error') ? 'error' : el.classList.contains('is-zoomed') ? 'zoomed' : el.querySelector('.lightbox-figure .loader') ? 'loading' : 'loaded' }),

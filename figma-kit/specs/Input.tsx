@@ -3,7 +3,9 @@ import { kit, val, COLORS } from 'kit';
 const field = (el: Element) => (el.matches('input') ? el : el.querySelector('input'));
 export default kit({
   name: 'Input', group: 'Form',
-  sets: [{ name: 'Form/Input', of: Input, axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'] }, width: 280,
+  sets: [{ name: 'Form/Input',
+      code: (v, p) => ({ ...(v.state === 'filled' ? { placeholder: undefined, defaultValue: p.text('placeholder') } : { placeholder: p.text('placeholder') }), iconRightName: v.state !== 'loading' && p.on('iconRight') ? p.icon('icon right') : undefined }),
+      of: Input, axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'] }, width: 280,
     render: v => <Input aria-label="Input" color={val(v.color)} size={v.size === 'normal' ? undefined : val(v.size)} controlSize={v.size === 'normal' ? undefined : val(v.size)} isHovered={v.state === 'hovered'} isFocused={v.state === 'focused'} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} iconLeftName="envelope" iconRightName={v.state === 'loading' ? undefined : 'check'} placeholder="Placeholder" defaultValue={v.state === 'filled' ? 'Text' : undefined} />,
     // an input whose icons come from a Control around it stays plain layers: its own text would sit under them
     at: '.control, .input', when: (_, el) => !el.matches('.is-loading > *, .has-icons-left > .input, .has-icons-right > .input'), root: h => h.querySelector('.control'),

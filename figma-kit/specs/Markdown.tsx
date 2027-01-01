@@ -38,9 +38,13 @@ const own = (r: Element) => r.matches('.content') ? r : r.querySelector('.conten
 export default kit({
   name: 'Markdown', group: 'AI kit',
   sets: [
-    { name: 'AI/Markdown/Block', description: 'Every block a reply can hold. Put these in the children slot of AI/Markdown.', axes: { block: Object.keys(BLOCKS) }, cols: 'none', gap: 40, width: 640, render: v => render(v.block), act,
+    { name: 'AI/Markdown/Block',
+      code: 'Markdown draws it from `content`.',
+      description: 'Every block a reply can hold. Put these in the children slot of AI/Markdown.', axes: { block: Object.keys(BLOCKS) }, cols: 'none', gap: 40, width: 640, render: v => render(v.block), act,
       text: { content: r => /^Start with/.test(r.textContent ?? '') ? r.querySelector('p') : null, heading: 'h1, h2, h3, h4, h5, h6' } },
-    { name: 'AI/Markdown', of: Markdown, at: '.content', description: 'A reply, rendered from markdown.', axes: { size: ['normal', 'small', 'medium', 'large'] }, cols: 'size', width: 640, render: v => <div className="markdown"><Markdown content={REPLY} size={v.size === 'normal' ? undefined : val(v.size)} /></div>, slots: { children: own } },
+    { name: 'AI/Markdown',
+      code: (_v, p) => ({ content: () => {}, ...p.none('children') }),
+      of: Markdown, at: '.content', description: 'A reply, rendered from markdown.', axes: { size: ['normal', 'small', 'medium', 'large'] }, cols: 'size', width: 640, render: v => <div className="markdown"><Markdown content={REPLY} size={v.size === 'normal' ? undefined : val(v.size)} /></div>, slots: { children: own } },
   ],
   examples: [
     { title: 'A reply with a table and a checklist', width: 900, act, render: () => <Markdown topHeadingAs="h3" content={'# Gear for the weekend\n\nSplit the shared things between you, so nobody carries more than **eight kilos**.\n\n| Item | Weight | Who |\n| :--- | ---: | :--- |\n| Tent | 1.9 kg | Mara |\n| Stove and gas | 0.7 kg | Theo |\n| First aid kit | 0.3 kg | Mara |\n\n- [x] Book the campsite\n- [ ] Buy gas'} /> },

@@ -14,7 +14,9 @@ const label = (el: Element) => [...el.querySelectorAll('span')].find(s => !s.mat
 export default kit({
   name: 'SegmentedControl', group: 'Components',
   sets: [
-    { name: 'Components/SegmentedControl/Segment', of: Seg, when: (_p, el) => !!el.parentElement?.matches('.has-addons'), description: 'One option in the row. `color` is the fill of the checked segment, and unchecked is every other one.',
+    { name: 'Components/SegmentedControl/Segment',
+      code: (_v, p) => ({ children: <>{p.on('icon') && <Icon name={p.icon('icon name')} />}{p.on('hasLabel') && (p.on('icon') ? <span>{p.text('children')}</span> : p.text('children'))}</> }),
+      of: Seg, when: (_p, el) => !!el.parentElement?.matches('.has-addons'), description: 'One option in the row. `color` is the fill of the checked segment, and unchecked is every other one.',
       axes: { color: ['unchecked', ...fills], position: ['first', 'middle', 'last'], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'disabled'] }, cols: 'state',
       render: one, root: h => h.querySelector('[data-seg]'),
       toVariant: (p, el) => { const r = el.parentElement!; const s = r.className.match(/are-(small|medium|large)/)?.[1]; const on = el.getAttribute('aria-checked') === 'true'; return { color: on ? fills.find(c => el.classList.contains('is-' + c)) ?? 'link' : 'unchecked', size: s ?? 'normal', position: !el.previousElementSibling ? 'first' : !el.nextElementSibling ? 'last' : 'middle', state: p.isDisabled || p.disabled ? 'disabled' : p.isFocused ? 'focused' : p.isHovered ? 'hovered' : 'default' }; },

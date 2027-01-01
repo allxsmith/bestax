@@ -22,9 +22,17 @@ const WIDTH = 80;
 const SNIPPET = 20;
 
 export const raw = (source: string): Raw => ({ raw: source });
-/** A text that is a number in code. */
-export const number = (text: string) =>
-  text.trim() !== '' && Number.isFinite(Number(text)) ? raw(text.trim()) : text;
+const TIMES: Record<string, number> = { '%': 0.01, K: 1e3, M: 1e6, B: 1e9 };
+/** A text that is a number in code, such as `5`, `$1,249.50`, `12%` and `1.3M`. Any other text stays one. */
+export function number(text: string) {
+  const [, digits, unit] =
+    /^[^\d.-]*(-?\d[\d,]*(?:\.\d+)?)\s*([%KMB])?/.exec(
+      text.replace('\u2212', '-')
+    ) ?? [];
+  if (!digits) return text;
+  const value = Number(digits.replace(/,/g, '')) * (TIMES[unit] ?? 1);
+  return raw(String(Number(value.toPrecision(12))));
+}
 
 /** The dates and times in a text, as code: one of them, or a list. */
 export function date(text: string, list = false): Raw {

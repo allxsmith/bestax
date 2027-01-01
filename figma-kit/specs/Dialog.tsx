@@ -6,7 +6,9 @@ const noop = () => {};
 const says = { title: 'Send the invoice?', message: 'Ana Ruiz gets it by email today.', confirmText: 'Send' };
 export default kit({
   name: 'Dialog', group: 'Components',
-  sets: [{ name: 'Components/Dialog', of: Dialog, solo: true, width: 720, root: h => h.querySelector('.modal'), description: 'A short question or warning over the page, with its buttons.', cols: 'showCancel', axes: { type: ['default', 'success', 'danger', 'warning', 'info'], showCancel: ['true', 'false'] },
+  sets: [{ name: 'Components/Dialog',
+      code: (v, p) => ({ isOpen: () => {}, confirmText: p.text('confirmText', 'OK'), cancelText: v.showCancel === 'true' ? p.text('cancelText', 'Cancel') : undefined }),
+      of: Dialog, solo: true, width: 720, root: h => h.querySelector('.modal'), description: 'A short question or warning over the page, with its buttons.', cols: 'showCancel', axes: { type: ['default', 'success', 'danger', 'warning', 'info'], showCancel: ['true', 'false'] },
     render: v => stage(<Dialog isOpen type={v.type as 'info'} showCancel={v.showCancel === 'true'} {...says} onConfirm={noop} onCancel={noop} />, 360),
     text: { title: '.dialog-title', message: '.dialog-body', confirmText: '.dialog-footer .button:last-child', cancelText: el => { const b = el.querySelectorAll('.dialog-footer .button'); return b.length > 1 ? b[0] : null; } }, show: { hasTitle: { sel: '.dialog-header', def: true } }, ownSvg: true, toVariant: p => ({ showCancel: String(p.showCancel !== false), type: p.type ?? 'default' }) }],
   examples: [

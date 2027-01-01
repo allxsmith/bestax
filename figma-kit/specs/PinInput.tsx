@@ -1,5 +1,5 @@
 import { PinInput } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, val, COLORS, type KitSet } from 'kit';
 const C = ['default', ...COLORS] as const, STATES = ['default', 'focused', 'typing', 'filled', 'masked', 'disabled'] as const;
 const size = (v: string) => (v === 'normal' ? undefined : val(v));
 const boxes = (el: Element) => [...el.querySelectorAll('.pin-input-box')];
@@ -13,14 +13,21 @@ const stateOf = (p: any, el: Element) => { const b = boxes(el), n = b.filter(x =
 const draw = (v: Record<string, string>, n: number, more: object = {}) => <PinInput aria-label="Code" length={n} color={val(v.color)} size={v.size ? size(v.size) : undefined} isMasked={v.state === 'masked'} disabled={v.state === 'disabled'} defaultValue={code(v.state, n)} {...more} />;
 const base = { of: PinInput, at: '.pin-input', root: (h: HTMLElement) => h.querySelector('.pin-input'), act: caret };
 const fits = (p: any, el: Element, n: number) => boxes(el).length === n && stateOf(p, el) !== 'typing';
+const pin = (n: number): KitSet['code'] => (v, p) => { const digit = Array.from({ length: n }, (_, i) => p.text(`digit ${i + 1}`)); return { defaultValue: digit.slice(0, code(v.state, n).length).join('') || undefined }; };
 export default kit({
   name: 'PinInput', group: 'Form',
   sets: [
-    { ...base, name: 'Form/PinInput', description: 'A six-character code, one character in each box.', axes: { color: C, size: ['normal', 'small', 'medium', 'large'], state: STATES }, text: digits(6),
+    { ...base, name: 'Form/PinInput',
+      code: pin(6),
+      description: 'A six-character code, one character in each box.', axes: { color: C, size: ['normal', 'small', 'medium', 'large'], state: STATES }, text: digits(6),
       render: v => draw(v, 6), when: (p, el) => !p.isRounded && fits(p, el, 6), toVariant: (p, el) => ({ state: stateOf(p, el) }) },
-    { ...base, name: 'Form/PinInput/Four', description: 'The same with length={4}.', axes: { color: C, state: STATES }, text: digits(4),
+    { ...base, name: 'Form/PinInput/Four',
+      code: pin(4),
+      description: 'The same with length={4}.', axes: { color: C, state: STATES }, text: digits(4),
       render: v => draw(v, 4), when: (p, el) => !p.isRounded && !p.size && fits(p, el, 4), toVariant: (p, el) => ({ state: stateOf(p, el) }) },
-    { ...base, name: 'Form/PinInput/Rounded', description: 'The isRounded prop: round boxes.', axes: { color: C, state: STATES }, text: digits(6),
+    { ...base, name: 'Form/PinInput/Rounded',
+      code: pin(6),
+      description: 'The isRounded prop: round boxes.', axes: { color: C, state: STATES }, text: digits(6),
       render: v => draw(v, 6, { isRounded: true }), when: (p, el) => !!p.isRounded && !p.size && fits(p, el, 6), toVariant: (p, el) => ({ state: stateOf(p, el) }) },
   ],
   examples: [

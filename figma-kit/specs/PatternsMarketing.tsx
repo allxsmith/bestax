@@ -35,7 +35,7 @@ export default kit({
     screen("FAQ", () => <Faq />),
     screen("Call to action", () => <CallToAction />),
     screen("App download", () => <AppDownload />),
-    screen("Device frame", () => <DeviceFrame />),
+    screen("Device frame", () => <DeviceFrame />, { css: '.screen{overflow:hidden}' }),
     screen("Newsletter sign-up", () => <Newsletter />),
     screen("Waitlist", () => <Waitlist />),
     screen("Countdown", () => <Countdown />),

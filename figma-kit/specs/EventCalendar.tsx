@@ -31,12 +31,16 @@ const alone = (h: HTMLElement, v: Record<string, string>) => {
 export default kit({
   name: 'EventCalendar', group: 'Components',
   sets: [
-    { name: 'Components/EventCalendar/Event', of: EventCalendar, at: '.event-calendar-event', gap: 24, width: 1120, expose: false, description: 'One event: a bar across days, a chip with a dot in the month, or a block in the week and the day. In a narrow block the time is below the title.',
+    { name: 'Components/EventCalendar/Event',
+      code: 'EventCalendar draws one for each item of `events`.',
+      of: EventCalendar, at: '.event-calendar-event', gap: 24, width: 1120, expose: false, description: 'One event: a bar across days, a chip with a dot in the month, or a block in the week and the day. In a narrow block the time is below the title.',
       axes: { layout: ['bar', 'chip', 'block', 'narrowBlock'], color: ['default', ...COLORS], state: ['default', 'hovered', 'focused'] }, cols: 'state', render: one, root: h => h.querySelector('.event-calendar-event'),
       act: alone, force: v => v.state === 'hovered' ? { '.event-calendar-event': ['hover'] } : v.state === 'focused' ? { '.event-calendar-event': ['focus-visible'] } : undefined,
       text: { title: '.event-calendar-event-title', time: '.event-calendar-event-time' }, show: { hasTime: '.event-calendar-event-time' },
       toVariant: (_, el) => ({ layout: el.classList.contains('is-event-block') ? narrow(el) ? 'narrowBlock' : 'block' : el.classList.contains('is-event-chip') ? 'chip' : 'bar', color: COLORS.find(c => el.classList.contains('is-' + c)) ?? 'default', state: 'default' }) },
-    { name: 'Components/EventCalendar', of: EventCalendar, width: 1000, gap: 64, expose: false, description: 'Events on a month, a week or a day, with a header that moves between them.', axes: { view: ['month', 'week', 'day'], loading: ['false', 'true'] }, cols: 'loading',
+    { name: 'Components/EventCalendar',
+      code: (_v, p) => ({ defaultDate: undefined, onEventClick: undefined, ...p.none('header') }),
+      of: EventCalendar, width: 1000, gap: 64, expose: false, description: 'Events on a month, a week or a day, with a header that moves between them.', axes: { view: ['month', 'week', 'day'], loading: ['false', 'true'] }, cols: 'loading',
       render: v => <EventCalendar aria-label="Team schedule" {...day} defaultView={v.view as any} events={events} loading={v.loading === 'true'} onEventClick={() => {}} />, act: rows, slots: { header: '.event-calendar-header' }, toVariant: p => ({ view: p.view ?? p.defaultView ?? 'month', loading: String(!!p.loading) }) },
   ],
   examples: [

@@ -1,5 +1,5 @@
 import { Field, Rate } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, val, COLORS, type CodeProps } from 'kit';
 const C = ['default', ...COLORS] as const;
 const WHOLE = ['3', '0', '1', '2', '4', '5'] as const;
 const box = (h: HTMLElement) => h.querySelector('.rate');
@@ -11,7 +11,8 @@ const extras = { showScore: true, showText: true, texts: ['Poor', 'Fair', 'Good'
 const text = { score: '.rate-score', text: '.rate-text', customText: '.rate-custom-text' };
 const show = { showScore: { sel: '.rate-score', def: false }, showText: { sel: '.rate-text', def: false }, hasCustomText: { sel: '.rate-custom-text', def: false } };
 const own = (p: any) => !p.iconName && !p.customIcon;
-const base = { of: Rate, at: '.rate', root: box, text, show };
+const code = (_v: unknown, p: CodeProps) => ({ showScore: p.on('showScore'), showText: p.on('showText'), texts: p.on('showText') ? extras.texts : undefined, customText: p.on('hasCustomText') ? p.text('customText') : undefined, ...p.none('score', 'text') });
+const base = { of: Rate, at: '.rate', root: box, text, show, code };
 export default kit({
   name: 'Rate', group: 'Form',
   sets: [
@@ -29,7 +30,9 @@ export default kit({
     { ...base, name: 'Form/Rate/Spaced', description: 'The spaced prop: more room between the stars.', axes: { color: C, value: WHOLE },
       render: v => <Rate {...extras} spaced color={val(v.color)} defaultValue={Number(v.value)} />,
       when: (p, el) => own(p) && five(el) && !p.disabled && !!p.spaced && !p.size && !part(el), toVariant: (_, el) => ({ value: String(valueOf(el)) }) },
-    { ...base, name: 'Form/Rate/Icon', description: 'A rating drawn with another icon, from iconName. Swap all five for one of your own.', axes: { color: C, value: WHOLE },
+    { ...base, name: 'Form/Rate/Icon',
+      code: (v, p) => ({ ...code(v, p), iconName: p.icon('icon 1'), ...p.none('icon 2', 'icon 3', 'icon 4', 'icon 5') }),
+      description: 'A rating drawn with another icon, from iconName. Swap all five for one of your own.', axes: { color: C, value: WHOLE },
       render: v => <Rate {...extras} iconName="heart" iconVariant="solid" color={val(v.color)} defaultValue={Number(v.value)} />,
       swap: Object.fromEntries([1, 2, 3, 4, 5].map(n => [`icon ${n}`, `.rate-item:nth-child(${n})`])),
       when: (p, el) => !!p.iconName && five(el) && !p.disabled && !p.spaced && !p.size && !part(el), toVariant: (_, el) => ({ value: String(valueOf(el)) }) },

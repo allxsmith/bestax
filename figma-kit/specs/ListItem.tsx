@@ -15,7 +15,9 @@ const asDrawn = (p: any, el: Element) => { const s = getComputedStyle(el); retur
 export default kit({
   name: 'ListItem', group: 'Elements',
   sets: [{
-    name: 'Elements/ListItem', of: ListItem, when: asDrawn, width: 320, gap: 40, cols: 'marker', description: 'One line of a list. The marker hangs in the space to the left of the text.',
+    name: 'Elements/ListItem',
+      code: (_v, p) => ({ children: p.text('children'), ...p.none('value') }),
+      of: ListItem, when: asDrawn, width: 320, gap: 40, cols: 'marker', description: 'One line of a list. The marker hangs in the space to the left of the text.',
     axes: { textSize: ['default', '7', '5', '4'], marker: ['none', 'disc', 'circle', 'square', 'number'] },
     render: v => <UnorderedList style={{ listStyle: /none|number/.test(v.marker) ? 'none' : `${v.marker} outside`, paddingInlineStart: 32 }}><ListItem textSize={val(v.textSize)} style={{ position: 'relative' }}>{v.marker === 'number' ? <span data-kit-name="number" data-number="" style={{ position: 'absolute', left: '-3em', width: '2.71875em', whiteSpace: 'nowrap', textAlign: 'right' }}>1.</span> : null}<span data-text="">List item</span></ListItem></UnorderedList>,
     root: h => h.querySelector('li'),

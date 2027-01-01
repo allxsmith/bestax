@@ -7,7 +7,9 @@ const Apart = ({ children }: { children: (name: string) => React.ReactNode }) =>
 export default kit({
   name: 'Radio', group: 'Form',
   sets: [{
-    name: 'Form/Radio', of: Radio, description: 'One choice out of a few. Use it in a group, never alone.',
+    name: 'Form/Radio',
+      code: (_v, p) => ({ name: undefined, children: p.on('hasLabel') && p.text('children') }),
+      of: Radio, description: 'One choice out of a few. Use it in a group, never alone.',
     axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'focused', 'disabled'], checked: ['false', 'true'] }, cols: 'color',
     render: v => <Radio name={Object.values(v).join('-')} color={val(v.color)} size={sz(v.size)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'}>Option</Radio>,
     force: v => (v.state === 'focused' ? { input: ['focus', 'focus-visible'] } : undefined),

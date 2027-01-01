@@ -9,7 +9,7 @@ import { PACKAGES, ROOT, readJson } from './specs.mjs';
 
 const DATA = join(ROOT, 'bestax-mcp/data/components');
 /** Props an element takes from HTML, which the index does not list. */
-const NATIVE = /^(aria-.+|href|id|alt|src|name|value|type|role|rows|title|tabIndex|onClick|onSubmit|placeholder|disabled|required|dateTime|defaultValue|defaultChecked|checked|readOnly)$/;
+const NATIVE = /^(aria-.+|href|id|alt|src|name|value|type|role|rows|title|tabIndex|onClick|onSubmit|placeholder|disabled|required|multiple|rel|target|dateTime|defaultValue|defaultChecked|checked|readOnly)$/;
 
 /** Every helper prop, from the list the ESLint plugin is generated with. */
 function helperProps() {

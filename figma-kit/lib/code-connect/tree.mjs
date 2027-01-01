@@ -15,6 +15,7 @@
  *   { t: 'code', v }                             an expression as it is written
  *   { t: 'ref', v, prop, of, sample? }           a name for a value too long to show
  *   { t: 'data', v }                             an array or object of these
+ *   { t: 'join', v }                             a string made of these
  *   { t: 'text' | 'number' | 'date' | 'icon' | 'slot', p, … }   a Figma property
  */
 const OPEN = '\u27e6';
@@ -257,6 +258,10 @@ export class Reader {
       return x.flatMap(y => (nothing(y) ? [null] : this.#children(y)));
     if (typeof x === 'string') return [this.#string(x)];
     if (typeof x === 'number') return [{ t: 'str', v: String(x) }];
+    if (typeof x === 'function') {
+      const name = x.name || 'children';
+      return [{ t: 'ref', v: name, prop: 'children' }];
+    }
     if (x.type === this.lib.Fragment) return this.#children(x.props.children);
     const el = this.#element(x);
     return Array.isArray(el) ? el : [el];
@@ -266,7 +271,13 @@ export class Reader {
     const m = TOKEN.exec(x);
     if (!m) return { t: 'str', v: x };
     if (m[0] !== x)
-      this.#problem(`a property inside a longer text: ${x.replace(TOKEN, '…')}`);
+      return {
+        t: 'join',
+        v: x
+          .split(new RegExp(`(${OPEN}.*?${CLOSE})`))
+          .filter(Boolean)
+          .map(part => this.#string(part)),
+      };
     const [t, p, more] = JSON.parse(m[1]);
     if (t === 'date') return { t, p, ...(more && { list: true }) };
     return { t, p, ...((more ?? null) !== null && { unless: more }) };
@@ -297,7 +308,7 @@ export class Reader {
       props[k] = this.#value(v, k, name);
     }
     const el = { t: 'el', name, props, children: this.#children(children) };
-    if (name === 'Icon' && props.name?.t === 'icon') {
+    if (/(^|\.)Icon$/.test(name) && props.name?.t === 'icon') {
       el.glyph = props.name.p;
       delete props.name;
       delete props.variant;
@@ -318,7 +329,10 @@ export class Reader {
   }
 
   #value(x, prop, of) {
-    if (typeof x === 'string' && !x.startsWith('data:')) return this.#string(x);
+    if (typeof x === 'string' && !x.startsWith('data:')) {
+      const text = this.#string(x);
+      return text.t === 'icon' ? this.#named(text, prop, of) : text;
+    }
     if (typeof x === 'function' || typeof x === 'string')
       return {
         t: 'ref',
@@ -342,10 +356,19 @@ export class Reader {
     return has ? data : { t: 'ref', v: prop, prop, of };
   }
 
+  /** An icon on a prop by its name, or as an element where the prop takes one and the icon is not a solid one. */
+  #named(icon, prop, of) {
+    const either = /ReactNode/.test(this.lib.prop(of, prop)?.type);
+    return { ...icon, ...(either && { either }) };
+  }
+
   #data(x, prop, of) {
     if (x && typeof x === 'object' && !x.$$typeof && !isDate(x)) {
-      if (Array.isArray(x))
-        return { t: 'data', v: x.map(y => this.#data(y, prop, of)) };
+      if (Array.isArray(x)) // one that is off leaves a hole, as with children
+        return {
+          t: 'data',
+          v: x.map(y => (y ?? false) === false ? undefined : this.#data(y, prop, of)),
+        };
       return {
         t: 'data',
         v: Object.fromEntries(
@@ -384,8 +407,7 @@ export class Reader {
         delete el.props.variant;
         off.set(want, () => delete root.props[key]);
       } else if (key && root.props[key].t === 'str') {
-        const either = /ReactNode/.test(this.lib.prop(root.name, key)?.type);
-        root.props[key] = { t: 'icon', p: swap, ...(either && { either }) };
+        root.props[key] = this.#named({ t: 'icon', p: swap }, key, root.name);
         off.set(want, () => delete root.props[key]);
       } else late.push(swap);
     }
@@ -509,8 +531,7 @@ function each(root, visit, only) {
       for (const k of Object.keys(n.props))
         go(n.props[k], x => (x ? (n.props[k] = x) : delete n.props[k]));
       n.children.forEach((c, i) => go(c, x => (n.children[i] = x)));
-    } else if (n.t === 'group') n.v.forEach((c, i) => go(c, x => (n.v[i] = x)));
-    else if (n.t === 'data')
+    } else if (['group', 'data', 'join'].includes(n.t))
       for (const k of Object.keys(n.v)) go(n.v[k], x => (n.v[k] = x));
   };
   if (only === undefined) go(root, () => {});

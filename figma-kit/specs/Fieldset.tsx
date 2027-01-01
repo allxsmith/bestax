@@ -16,7 +16,9 @@ const Look = ({ variant, legend, color }: { variant: string; legend: boolean; co
 export default kit({
   name: 'Fieldset', group: 'Form',
   sets: [{
-    name: 'Form/Fieldset', of: Fieldset, description: 'Groups a section of a form under a legend.',
+    name: 'Form/Fieldset',
+      code: (v, p) => <Fieldset variant={v.variant as 'filled'} legend={v.hasLegend === 'true' ? p.text('legend') : undefined} message={p.on('hasMessage') ? p.text('message') : undefined} messageColor={p.on('hasMessage') && v.messageColor !== 'default' ? (v.messageColor as 'danger') : undefined}>{p.slot('children')}</Fieldset>,
+      of: Fieldset, description: 'Groups a section of a form under a legend.',
     axes: { variant: ['default', 'filled', 'unstyled'], hasLegend: ['true', 'false'], messageColor: ['default', ...COLORS] }, width: 320,
     render: v => <Look variant={v.variant} legend={v.hasLegend === 'true'} color={v.messageColor} />,
     text: { legend: (e: Element) => e.querySelector(':scope > .fieldset-legend, :scope > [data-kit-name=legend] > [data-kit-name=legend-text]'), message: ':scope > .help' }, show: { hasMessage: ':scope > .help' }, slots: { children: held },

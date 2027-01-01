@@ -6,10 +6,14 @@ const words = ':scope > span:not(.icon)';
 export default kit({
   name: 'IconText', group: 'Elements',
   sets: [
-    { name: 'Elements/IconText', of: IconText, when: p => !p.items && !!p.iconProps && !!p.children, description: 'An icon with text beside it, aligned on one line.', axes: { color: ['default', ...COLORS], iconSize: ['normal', 'small', 'medium', 'large'] },
+    { name: 'Elements/IconText',
+      code: (v, p) => ({ iconProps: { name: p.icon('icon'), size: v.iconSize === 'normal' ? undefined : val(v.iconSize) } }),
+      of: IconText, when: p => !p.items && !!p.iconProps && !!p.children, description: 'An icon with text beside it, aligned on one line.', axes: { color: ['default', ...COLORS], iconSize: ['normal', 'small', 'medium', 'large'] },
       render: v => <IconText textColor={val(v.color)} iconProps={{ name: 'star', size: v.iconSize === 'normal' ? undefined : val(v.iconSize) }}>Icon text</IconText>,
       text: { children: words }, swap: { icon: '.icon' }, toVariant: p => ({ color: color(p), iconSize: p.iconProps?.size ?? 'normal' }) },
-    { name: 'Elements/IconText/Items', description: 'Several icon and text pairs on one line, the `items` prop. Each pair has its own text and icon.', axes: { color: ['default', ...COLORS] },
+    { name: 'Elements/IconText/Items',
+      code: (v, p) => <IconText color={val(v.color) as 'info'} items={[1, 2, 3].map(n => (n === 1 || p.on(`item ${n} text`) ? { iconProps: n === 1 || p.on(`item ${n} icon`) ? { name: p.icon(`icon ${n}`) } : undefined, text: p.text(`text ${n}`) } : undefined)) as any} />,
+      description: 'Several icon and text pairs on one line, the `items` prop. Each pair has its own text and icon.', axes: { color: ['default', ...COLORS] },
       render: v => <IconText textColor={val(v.color)} items={[{ iconProps: { name: 'train' }, text: 'Denver' }, { iconProps: { name: 'arrow-right' }, text: 'Chicago' }, { iconProps: { name: 'flag-checkered' }, text: 'New York' }]} />,
       text: { 'text 1': nth(words, 0), 'text 2': nth(words, 1), 'text 3': nth(words, 2) }, swap: { 'icon 1': nth('.icon', 0), 'icon 2': nth('.icon', 1), 'icon 3': nth('.icon', 2) },
       show: { 'item 2 icon': nth('.icon', 1), 'item 2 text': nth(words, 1), 'item 3 icon': nth('.icon', 2), 'item 3 text': nth(words, 2) } },
