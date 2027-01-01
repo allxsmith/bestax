@@ -274,8 +274,9 @@ function pseudo(el, which, root, ctx) {
   span.style.cssText = css + 'transition:none;animation:none;'; span.style.display = ps.display;
   if (txt) span.textContent = txt;
   const host = VOID.has(el.tagName) ? null : el; if (!host) return null;
-  host.setAttribute('data-kit-np', which); if (which === '::before') host.prepend(span); else host.append(span);
+  const hb = host.getBoundingClientRect(); host.setAttribute('data-kit-np', which); if (which === '::before') host.prepend(span); else host.append(span);
   const ss = cssOf(span), pos = ss.position, zi = ss.zIndex; // ps is live and goes blank once the real pseudo-element is hidden
+  const ha = host.getBoundingClientRect(); if ((ss.position === 'absolute' || ss.position === 'fixed') && Math.abs(ha.left - hb.left) > 1) warn(`${which} of ${el.className} moves its host while it is measured, look at its place`);
   const b = boxOf(span, ss); const hue = hueOf(el, root, ctx);
   const node = { k: 'f', n: which.slice(2), ...b, css: pick(ss), au: {}, kids: [], pd: pads(ss) };
   paint(node, ss, el, root, ctx);
@@ -384,7 +385,7 @@ export function walk(el, root, ctx, top = false) {
   const mk = marksFor(el, ctx); const abs = s.position === 'absolute' || s.position === 'fixed';
   const fin = n => { if (!n) return n; if (ghost) n.o = 0.0001; if (mk.length) n.mk = mk; n.css ??= pick(s); n.au ??= autos(el); n.mg = [s.marginTop, s.marginRight, s.marginBottom, s.marginLeft].map(v => parseFloat(v) || 0); if (abs) { n.abs = 1; } n.z = parseInt(s.zIndex) || 0; if (el.dataset?.kitMode) n.mode = el.dataset.kitMode; if (el.dataset?.kitPin) n.pin = el.dataset.kitPin.split(' '); return n; };
   if (s.display === 'contents') { return [...el.childNodes].flatMap(c => c.nodeType === 1 ? walk(c, root, ctx) ?? [] : []); }
-  if (!top || ctx.nestTop) { const undo = globalThis.__kitUndo, at = undo?.at(); const kit = kitAt(el, ctx); const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
+  if (!top || ctx.nestTop) { const undo = globalThis.__kitUndo, at = undo?.at(); const kit = marksFor(el, ctx).some(m => m.kind === 'text') ? null : kitAt(el, ctx); /* Figma links no property to a layer inside an instance */ const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
     if (kit && !open && !(top && kit.s.name === ctx.setName)) { const n = kitNode(el, kit, root, ctx, s); undo?.back(at); /* what a spec changed to measure would move the rest of the page */ if (n) return fin(n); } else undo?.back(at); }
   if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(), pd = pads(s); if (pd.some(v => v > 0.5)) { const f = { k: 'f', n: nameOf(el, ctx), ...boxOf(el, s), css: pick(s), au: autos(el), pd, kids: [] }; paint(f, s, el, root, ctx); const [t, a, q, l] = pd.map((v, i) => v + (f.bw?.[i] ?? 0)); f.kids = [{ k: 'g', n: 'picture', x: f.x + l, y: f.y + t, w: f.w - l - a, h: f.h - t - q, img: pic, fitimg: 'cover', css: {}, au: {}, mg: [0, 0, 0, 0] }]; return fin(f); } /* a drawing in a frame of its own */ return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } const art = svgNode(el, root, ctx), rd = globalThis.__kitFits && art && !Array.isArray(art) ? radii(s, el.clientWidth, el.clientHeight) : 0; if (rd) art.rnd = rd; return fin(art); }
   const ic = el.tagName === 'I' || el.tagName === 'SPAN' ? iconName(el) : null;
