@@ -1,0 +1,8 @@
+{
+ "component": "RadioCard",
+ "page": "RadioCard",
+ "docs": "35:78429",
+ "sets": {
+  "Form/RadioCard": "35:78427"
+ }
+}

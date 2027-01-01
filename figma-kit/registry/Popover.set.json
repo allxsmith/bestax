@@ -1,0 +1,11 @@
+{
+ "component": "Popover",
+ "page": "Popover",
+ "docs": "35:123215",
+ "sets": {
+  "Components/Popover/Header": "35:122951",
+  "Components/Popover/Body": "35:122953",
+  "Components/Popover/Footer": "35:122956",
+  "Components/Popover": "35:123210"
+ }
+}

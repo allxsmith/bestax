@@ -1,0 +1,10 @@
+{
+ "component": "PinInput",
+ "page": "PinInput",
+ "docs": "37:55901",
+ "sets": {
+  "Form/PinInput": "37:55118",
+  "Form/PinInput/Four": "37:55441",
+  "Form/PinInput/Rounded": "37:55897"
+ }
+}

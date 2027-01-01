@@ -1,0 +1,89 @@
+[
+ {
+  "k": "#ffffffcc#14161accbg",
+  "n": "component/carousel/default-background",
+  "l": "#ffffffcc",
+  "d": "#14161acc",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-carousel-arrow-background"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/carousel/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#fffffff2#14161af2bg",
+  "n": "component/carousel/default-hovered-background",
+  "l": "#fffffff2",
+  "d": "#14161af2",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-carousel-arrow-background-hover"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/carousel/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#090a0c4d#090a0c4dbg",
+  "n": "component/carousel/default-button-background",
+  "l": "#090a0c4d",
+  "d": "#090a0c4d",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-carousel-overlay-arrow-background"
+ },
+ {
+  "k": "#090a0c80#090a0c80bg",
+  "n": "component/carousel/default-hovered-button-background",
+  "l": "#090a0c80",
+  "d": "#090a0c80",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-carousel-overlay-arrow-background-hover"
+ },
+ {
+  "k": "#ffffff80#ffffff80bg",
+  "n": "component/carousel/default-button-background-2",
+  "l": "#ffffff80",
+  "d": "#ffffff80",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-carousel-overlay-indicator-background"
+ },
+ {
+  "k": "#ffffffcc#ffffffccbg",
+  "n": "component/carousel/default-hovered-button-background-2",
+  "l": "#ffffffcc",
+  "d": "#ffffffcc",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-carousel-overlay-indicator-background-hover"
+ },
+ {
+  "k": "#090a0c4d#090a0c4dgrad",
+  "n": "component/carousel/default-gradient",
+  "l": "#090a0c4d",
+  "d": "#090a0c4d",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ }
+]

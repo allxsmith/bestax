@@ -1,0 +1,202 @@
+[
+ {
+  "c": "Templates",
+  "k": "#1a0a05ff#1a0a05ffbg",
+  "n": "restaurant/page/dark-background",
+  "l": "#1a0a05ff",
+  "d": "#1a0a05ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#efbfaeff#efbfaefftext",
+  "n": "restaurant/page/dark-text",
+  "l": "#efbfaeff",
+  "d": "#efbfaeff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#544940ff#bfb4abfftext",
+  "n": "restaurant/page/dark-text-2",
+  "l": "#544940ff",
+  "d": "#bfb4abff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "restaurant/page/p-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#3d352eff#f0edebfftext",
+  "n": "restaurant/page/select-text",
+  "l": "#3d352eff",
+  "d": "#f0edebff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "restaurant/page/icontext-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#3d352eff#f0edebfficon",
+  "n": "restaurant/page/solid-icon",
+  "l": "#3d352eff",
+  "d": "#f0edebff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#544940ff#bfb4abfficon",
+  "n": "restaurant/page/icon-icon",
+  "l": "#544940ff",
+  "d": "#bfb4abff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "restaurant/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c1a#090a0c1ashadow",
+  "n": "restaurant/page/box-shadow",
+  "l": "#090a0c1a",
+  "d": "#090a0c1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c05#090a0c05shadow",
+  "n": "restaurant/page/box-shadow-2",
+  "l": "#090a0c05",
+  "d": "#090a0c05",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#3d352eff#3d352efftext",
+  "n": "restaurant/page/value-text",
+  "l": "#3d352eff",
+  "d": "#3d352eff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#404654ff#404654fftext",
+  "n": "restaurant/page/icontext-text",
+  "l": "#404654ff",
+  "d": "#404654ff",
+  "al": "text/30",
+  "ad": "text/30",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#544940ff#544940fficon",
+  "n": "restaurant/page/icon-icon-2",
+  "l": "#544940ff",
+  "d": "#544940ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#544940ff#544940fftext",
+  "n": "restaurant/page/span-text",
+  "l": "#544940ff",
+  "d": "#544940ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d8f3e7ff#d8f3e7ffbg",
+  "n": "restaurant/page/tag-background",
+  "l": "#d8f3e7ff",
+  "d": "#d8f3e7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#1c5a3eff#1c5a3efficon",
+  "n": "restaurant/page/icon-icon-3",
+  "l": "#1c5a3eff",
+  "d": "#1c5a3eff",
+  "al": "success/25",
+  "ad": "success/25",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#1c5a3eff#1c5a3efftext",
+  "n": "restaurant/page/span-text-2",
+  "l": "#1c5a3eff",
+  "d": "#1c5a3eff",
+  "al": "success/25",
+  "ad": "success/25",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#3d352eff#3d352efficon",
+  "n": "restaurant/page/solid-icon-2",
+  "l": "#3d352eff",
+  "d": "#3d352eff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#fcf2eeff#fcf2eeffbg",
+  "n": "restaurant/page/light-background",
+  "l": "#fcf2eeff",
+  "d": "#fcf2eeff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

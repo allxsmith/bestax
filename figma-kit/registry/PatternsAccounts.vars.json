@@ -1,0 +1,209 @@
+[
+ {
+  "k": "#060a1eff#060a1effbg",
+  "n": "component/patternsaccounts/primary-background",
+  "l": "#060a1eff",
+  "d": "#060a1eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#97a1d3ff#97a1d3fftext",
+  "n": "component/patternsaccounts/primary-text",
+  "l": "#97a1d3ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#000000ff#000000ffbg",
+  "n": "component/patternsaccounts/primary-graphic-background",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "k": "#ffcf6eff#ffcf6effbg",
+  "n": "component/patternsaccounts/primary-graphic-background-2",
+  "l": "#ffcf6eff",
+  "d": "#ffcf6eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#f2f5ffff#f2f5ffffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-3",
+  "l": "#f2f5ffff",
+  "d": "#f2f5ffff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6ee7d8ff#6ee7d8ffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-4",
+  "l": "#6ee7d8ff",
+  "d": "#6ee7d8ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#090d24ff#090d24ffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-5",
+  "l": "#090d24ff",
+  "d": "#090d24ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6ee7d8ff#6ee7d8ffborder",
+  "n": "component/patternsaccounts/primary-border",
+  "l": "#6ee7d8ff",
+  "d": "#6ee7d8ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#f2f5ffff#f2f5ffffborder",
+  "n": "component/patternsaccounts/primary-graphic-border",
+  "l": "#f2f5ffff",
+  "d": "#f2f5ffff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ff9a81ff#ff9a81ffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-6",
+  "l": "#ff9a81ff",
+  "d": "#ff9a81ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#090d24ff#090d24ffborder",
+  "n": "component/patternsaccounts/primary-graphic-border-2",
+  "l": "#090d24ff",
+  "d": "#090d24ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#4374cfff#4374cfffborder",
+  "n": "component/patternsaccounts/primary-graphic-border-3",
+  "l": "#4374cfff",
+  "d": "#4374cfff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#806837ff#806837ffborder",
+  "n": "component/patternsaccounts/primary-graphic-border-4",
+  "l": "#806837ff",
+  "d": "#806837ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ffd98bff#ffd98bffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-7",
+  "l": "#ffd98bff",
+  "d": "#ffd98bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#4374cfff#4374cfffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-8",
+  "l": "#4374cfff",
+  "d": "#4374cfff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d6d9e0ff#d6d9e0fftext",
+  "n": "component/patternsaccounts/primary-paragraph-text",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "text"
+ },
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/patternsaccounts/default-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#d6d9e080#353a4680border",
+  "n": "component/patternsaccounts/default-border",
+  "l": "#d6d9e080",
+  "d": "#353a4680",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "k": "#151a32ff#151a32ffbg",
+  "n": "component/patternsaccounts/primary-tag-background",
+  "l": "#151a32ff",
+  "d": "#151a32ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#97a1d3ff#97a1d3fficon",
+  "n": "component/patternsaccounts/primary-icon",
+  "l": "#97a1d3ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#090a0c1a#090a0c1ashadow",
+  "n": "component/patternsaccounts/default-card-header-shadow",
+  "l": "#090a0c1a",
+  "d": "#090a0c1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

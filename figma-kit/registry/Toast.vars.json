@@ -1,0 +1,49 @@
+[
+ {
+  "k": "#363636ff#363636ffbg",
+  "n": "component/toast/default-background",
+  "l": "#363636ff",
+  "d": "#363636ff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-toast-background"
+ },
+ {
+  "k": "#00000033#00000033shadow",
+  "n": "component/toast/default-shadow",
+  "l": "#00000033",
+  "d": "#00000033",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#f5f5f5ff#f5f5f5fftext",
+  "n": "component/toast/default-text",
+  "l": "#f5f5f5ff",
+  "d": "#f5f5f5ff",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "css": "--bulma-toast-color"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/toast/default-button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#00000080#00000080bg",
+  "n": "component/toast/default-delete-background",
+  "l": "#00000080",
+  "d": "#00000080",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

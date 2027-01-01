@@ -1,0 +1,12 @@
+import { kit } from 'kit';
+import A from '../../templates/_blocks/live-data/preview/App';
+import B from '../../templates/_blocks/scripted-team/preview/App';
+import C from '../../templates/_blocks/market-data/preview/App';
+import D from '../../templates/_blocks/league-kit/preview/App';
+import E from '../../templates/_blocks/marketing-kit/preview/App';
+import F from '../../templates/_blocks/store-kit/preview/App';
+import G from '../../templates/_blocks/page-viewer/preview/App';
+import H from '../../templates/_blocks/file-save/preview/App';
+import I from '../../templates/_blocks/lost-focus/preview/App';
+import J from '../../templates/_blocks/scroll-memory/preview/App';
+export default kit({ name: 'PatternsTry', group: 'Patterns', page: 'Try', sets: [], screens: [A, B, C, D, E, F, G, H, I, J].map((X, i) => ({ name: 'T' + i, width: 1280, dark: false, render: () => <X /> })) });

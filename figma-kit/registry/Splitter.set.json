@@ -1,0 +1,9 @@
+{
+ "component": "Splitter",
+ "page": "Splitter",
+ "docs": "35:125353",
+ "sets": {
+  "Layout/Splitter/Open": "35:125168",
+  "Layout/Splitter/Collapsed": "35:125350"
+ }
+}

@@ -1,0 +1,57 @@
+[
+ {
+  "k": "#66738c14#73809914bg",
+  "n": "component/command/default-background",
+  "l": "#66738c14",
+  "d": "#73809914",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6a738c59#75819859border",
+  "n": "component/command/default-border",
+  "l": "#6a738c59",
+  "d": "#75819859",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#f0f2f4ff#1f2229ffbg",
+  "n": "component/command/default-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "bg",
+  "css": "--bulma-command-item-hover-background"
+ },
+ {
+  "k": "#f2f2ff14#f2f2ff14bg",
+  "n": "component/command/default-active-background",
+  "l": "#f2f2ff14",
+  "d": "#f2f2ff14",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#f6f6ff59#f6f6ff59border",
+  "n": "component/command/default-active-border",
+  "l": "#f6f6ff59",
+  "d": "#f6f6ff59",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#090a0cdb#090a0cdbbg",
+  "n": "component/command/default-modal-background-background",
+  "l": "#090a0cdb",
+  "d": "#090a0cdb",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

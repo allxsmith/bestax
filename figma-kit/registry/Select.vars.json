@@ -1,0 +1,164 @@
+[
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/select/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#081b26ffbg",
+  "n": "component/select/primary-background",
+  "l": "#ffffffff",
+  "d": "#081b26ff",
+  "al": "primary/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#123f59ff#e1f0f9fftext",
+  "n": "component/select/primary-text",
+  "l": "#123f59ff",
+  "d": "#e1f0f9ff",
+  "al": "primary/20",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#1e6c9940#1e6c9940shadow",
+  "n": "component/select/primary-focused-shadow",
+  "l": "#1e6c9940",
+  "d": "#1e6c9940",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#00052effbg",
+  "n": "component/select/link-background",
+  "l": "#ffffffff",
+  "d": "#00052eff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#000c6bff#dbdffffftext",
+  "n": "component/select/link-text",
+  "l": "#000c6bff",
+  "d": "#dbdfffff",
+  "al": null,
+  "ad": "link/95",
+  "role": "text"
+ },
+ {
+  "k": "#ffffffff#00202effbg",
+  "n": "component/select/info-background",
+  "l": "#ffffffff",
+  "d": "#00202eff",
+  "al": "info/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#004b6bff#dbf4fffftext",
+  "n": "component/select/info-text",
+  "l": "#004b6bff",
+  "d": "#dbf4ffff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#66d1ff40#66d1ff40shadow",
+  "n": "component/select/info-focused-shadow",
+  "l": "#66d1ff40",
+  "d": "#66d1ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#0b2318ffbg",
+  "n": "component/select/success-background",
+  "l": "#ffffffff",
+  "d": "#0b2318ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#195238ff#e4f7eefftext",
+  "n": "component/select/success-text",
+  "l": "#195238ff",
+  "d": "#e4f7eeff",
+  "al": null,
+  "ad": "success/95",
+  "role": "text"
+ },
+ {
+  "k": "#48c78e40#48c78e40shadow",
+  "n": "component/select/success-focused-shadow",
+  "l": "#48c78e40",
+  "d": "#48c78e40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#2e2000ffbg",
+  "n": "component/select/warning-background",
+  "l": "#ffffffff",
+  "d": "#2e2000ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6b4b00ff#fff4dbfftext",
+  "n": "component/select/warning-text",
+  "l": "#6b4b00ff",
+  "d": "#fff4dbff",
+  "al": null,
+  "ad": "warning/95",
+  "role": "text"
+ },
+ {
+  "k": "#ffb70f40#ffb70f40shadow",
+  "n": "component/select/warning-focused-shadow",
+  "l": "#ffb70f40",
+  "d": "#ffb70f40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#2e0009ffbg",
+  "n": "component/select/danger-background",
+  "l": "#ffffffff",
+  "d": "#2e0009ff",
+  "al": "danger/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6b0015ff#ffdbe2fftext",
+  "n": "component/select/danger-text",
+  "l": "#6b0015ff",
+  "d": "#ffdbe2ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ff668540#ff668540shadow",
+  "n": "component/select/danger-focused-shadow",
+  "l": "#ff668540",
+  "d": "#ff668540",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

@@ -1,0 +1,8 @@
+{
+ "component": "Icon",
+ "page": "Icon",
+ "docs": "9:90",
+ "sets": {
+  "Elements/Icon": "9:88"
+ }
+}

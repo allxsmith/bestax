@@ -1,0 +1,47 @@
+[
+ {
+  "k": "#08519cff#08519cffbg",
+  "n": "component/thinkingmark/default-background",
+  "l": "#08519cff",
+  "d": "#08519cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#bdd7e7ff#bdd7e7ffbg",
+  "n": "component/thinkingmark/default-graphic-background",
+  "l": "#bdd7e7ff",
+  "d": "#bdd7e7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6baed6ff#6baed6ffbg",
+  "n": "component/thinkingmark/default-graphic-background-2",
+  "l": "#6baed6ff",
+  "d": "#6baed6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#3182bdff#3182bdffbg",
+  "n": "component/thinkingmark/default-graphic-background-3",
+  "l": "#3182bdff",
+  "d": "#3182bdff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ }
+]

@@ -1,0 +1,20 @@
+[
+ {
+  "k": "#40405914#a6b3bf14bg",
+  "n": "component/kbd/default-background",
+  "l": "#40405914",
+  "d": "#a6b3bf14",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#3f455359#acb2c059border",
+  "n": "component/kbd/default-border",
+  "l": "#3f455359",
+  "d": "#acb2c059",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ }
+]

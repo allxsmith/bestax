@@ -1,0 +1,551 @@
+[
+ {
+  "k": "#f0f2f4ff#1f2229ffbg",
+  "n": "component/navbar/default-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "bg"
+ },
+ {
+  "k": "#e2e4e9ff#2a2e37ffbg",
+  "n": "component/navbar/default-pressed-background",
+  "l": "#e2e4e9ff",
+  "d": "#2a2e37ff",
+  "al": null,
+  "ad": "text/20",
+  "role": "bg"
+ },
+ {
+  "k": "#1a5d84ff#237bafffbg",
+  "n": "component/navbar/primary-hovered-background",
+  "l": "#1a5d84ff",
+  "d": "#237bafff",
+  "al": "primary/30",
+  "ad": "primary/40",
+  "role": "bg"
+ },
+ {
+  "k": "#164e6fff#278ac4ffbg",
+  "n": "component/navbar/primary-pressed-background",
+  "l": "#164e6fff",
+  "d": "#278ac4ff",
+  "al": "primary/25",
+  "ad": "primary/45",
+  "role": "bg"
+ },
+ {
+  "k": "#2942ffff#5c6fffffbg",
+  "n": "component/navbar/link-hovered-background",
+  "l": "#2942ffff",
+  "d": "#5c6fffff",
+  "al": "link/60",
+  "ad": "link/70",
+  "role": "bg"
+ },
+ {
+  "k": "#0f2bffff#7585ffffbg",
+  "n": "component/navbar/link-pressed-background",
+  "l": "#0f2bffff",
+  "d": "#7585ffff",
+  "al": "link/55",
+  "ad": "link/75",
+  "role": "bg"
+ },
+ {
+  "k": "#4dc9ffff#80d9ffffbg",
+  "n": "component/navbar/info-hovered-background",
+  "l": "#4dc9ffff",
+  "d": "#80d9ffff",
+  "al": "info/65",
+  "ad": "info/75",
+  "role": "bg"
+ },
+ {
+  "k": "#33c2ffff#99e0ffffbg",
+  "n": "component/navbar/info-pressed-background",
+  "l": "#33c2ffff",
+  "d": "#99e0ffff",
+  "al": "info/60",
+  "ad": "info/80",
+  "role": "bg"
+ },
+ {
+  "k": "#3abb81ff#5bcd9affbg",
+  "n": "component/navbar/success-hovered-background",
+  "l": "#3abb81ff",
+  "d": "#5bcd9aff",
+  "al": "success/50",
+  "ad": "success/60",
+  "role": "bg"
+ },
+ {
+  "k": "#34a873ff#6fd3a6ffbg",
+  "n": "component/navbar/success-pressed-background",
+  "l": "#34a873ff",
+  "d": "#6fd3a6ff",
+  "al": "success/45",
+  "ad": "success/65",
+  "role": "bg"
+ },
+ {
+  "k": "#f5ab00ff#ffbf29ffbg",
+  "n": "component/navbar/warning-hovered-background",
+  "l": "#f5ab00ff",
+  "d": "#ffbf29ff",
+  "al": "warning/50",
+  "ad": "warning/60",
+  "role": "bg"
+ },
+ {
+  "k": "#db9a00ff#ffc642ffbg",
+  "n": "component/navbar/warning-pressed-background",
+  "l": "#db9a00ff",
+  "d": "#ffc642ff",
+  "al": "warning/45",
+  "ad": "warning/65",
+  "role": "bg"
+ },
+ {
+  "k": "#ff4d70ff#ff8099ffbg",
+  "n": "component/navbar/danger-hovered-background",
+  "l": "#ff4d70ff",
+  "d": "#ff8099ff",
+  "al": "danger/65",
+  "ad": "danger/75",
+  "role": "bg"
+ },
+ {
+  "k": "#ff335cff#ff99adffbg",
+  "n": "component/navbar/danger-pressed-background",
+  "l": "#ff335cff",
+  "d": "#ff99adff",
+  "al": "danger/60",
+  "ad": "danger/80",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#14161affbg",
+  "n": "component/navbar/black-hovered-background",
+  "l": "#000000ff",
+  "d": "#14161aff",
+  "al": "text/00",
+  "ad": "grey/black-bis",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#1f2229ffbg",
+  "n": "component/navbar/black-pressed-background",
+  "l": "#000000ff",
+  "d": "#1f2229ff",
+  "al": "text/00",
+  "ad": "grey/black-ter",
+  "role": "bg"
+ },
+ {
+  "k": "#23272fff#393f4cffbg",
+  "n": "component/navbar/dark-hovered-background",
+  "l": "#23272fff",
+  "d": "#393f4cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#181b20ff#444b5affbg",
+  "n": "component/navbar/dark-pressed-background",
+  "l": "#181b20ff",
+  "d": "#444b5aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#e5e7ebff#ffffffffbg",
+  "n": "component/navbar/light-hovered-background",
+  "l": "#e5e7ebff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#d6d9e0ff#ffffffffbg",
+  "n": "component/navbar/light-pressed-background",
+  "l": "#d6d9e0ff",
+  "d": "#ffffffff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#f0f2f4ff#ffffffffbg",
+  "n": "component/navbar/white-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#e2e4e9ff#ffffffffbg",
+  "n": "component/navbar/white-pressed-background",
+  "l": "#e2e4e9ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#ffffffff#081b26ffbg",
+  "n": "component/navbar/primary-background",
+  "l": "#ffffffff",
+  "d": "#081b26ff",
+  "al": "primary/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#18577bff#84c2e7fftext",
+  "n": "component/navbar/primary-text",
+  "l": "#18577bff",
+  "d": "#84c2e7ff",
+  "al": null,
+  "ad": "primary/70",
+  "role": "text"
+ },
+ {
+  "k": "#eaf5fbff#0c2a3cffbg",
+  "n": "component/navbar/primary-hovered-navbar-item-background",
+  "l": "#eaf5fbff",
+  "d": "#0c2a3cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d4eaf7ff#103951ffbg",
+  "n": "component/navbar/primary-pressed-navbar-item-background",
+  "l": "#d4eaf7ff",
+  "d": "#103951ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffffffff#00052effbg",
+  "n": "component/navbar/link-background",
+  "l": "#ffffffff",
+  "d": "#00052eff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#001194ff#6b7cfffftext",
+  "n": "component/navbar/link-text",
+  "l": "#001194ff",
+  "d": "#6b7cffff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#e6e8ffff#000847ffbg",
+  "n": "component/navbar/link-hovered-navbar-item-background",
+  "l": "#e6e8ffff",
+  "d": "#000847ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ccd2ffff#000b61ffbg",
+  "n": "component/navbar/link-pressed-navbar-item-background",
+  "l": "#ccd2ffff",
+  "d": "#000b61ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffffffff#00202effbg",
+  "n": "component/navbar/info-background",
+  "l": "#ffffffff",
+  "d": "#00202eff",
+  "al": "info/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#006894ff#6bd3fffftext",
+  "n": "component/navbar/info-text",
+  "l": "#006894ff",
+  "d": "#6bd3ffff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#e6f7ffff#003247ffbg",
+  "n": "component/navbar/info-hovered-navbar-item-background",
+  "l": "#e6f7ffff",
+  "d": "#003247ff",
+  "al": "info/95",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ccf0ffff#004461ffbg",
+  "n": "component/navbar/info-pressed-navbar-item-background",
+  "l": "#ccf0ffff",
+  "d": "#004461ff",
+  "al": "info/90",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffffffff#0b2318ffbg",
+  "n": "component/navbar/success-background",
+  "l": "#ffffffff",
+  "d": "#0b2318ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#23714eff#8edcb9fftext",
+  "n": "component/navbar/success-text",
+  "l": "#23714eff",
+  "d": "#8edcb9ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ebf9f3ff#113726ffbg",
+  "n": "component/navbar/success-hovered-navbar-item-background",
+  "l": "#ebf9f3ff",
+  "d": "#113726ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d8f3e7ff#174a33ffbg",
+  "n": "component/navbar/success-pressed-navbar-item-background",
+  "l": "#d8f3e7ff",
+  "d": "#174a33ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffffffff#2e2000ffbg",
+  "n": "component/navbar/warning-background",
+  "l": "#ffffffff",
+  "d": "#2e2000ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#946800ff#ffd36bfftext",
+  "n": "component/navbar/warning-text",
+  "l": "#946800ff",
+  "d": "#ffd36bff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#fff7e6ff#473200ffbg",
+  "n": "component/navbar/warning-hovered-navbar-item-background",
+  "l": "#fff7e6ff",
+  "d": "#473200ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fff0ccff#614400ffbg",
+  "n": "component/navbar/warning-pressed-navbar-item-background",
+  "l": "#fff0ccff",
+  "d": "#614400ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffffffff#2e0009ffbg",
+  "n": "component/navbar/danger-background",
+  "l": "#ffffffff",
+  "d": "#2e0009ff",
+  "al": "danger/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#94001eff#ff6b89fftext",
+  "n": "component/navbar/danger-text",
+  "l": "#94001eff",
+  "d": "#ff6b89ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ffe6ebff#47000effbg",
+  "n": "component/navbar/danger-hovered-navbar-item-background",
+  "l": "#ffe6ebff",
+  "d": "#47000eff",
+  "al": "danger/95",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffccd6ff#610013ffbg",
+  "n": "component/navbar/danger-pressed-navbar-item-background",
+  "l": "#ffccd6ff",
+  "d": "#610013ff",
+  "al": "danger/90",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#090a0c1a#090a0c1ashadow",
+  "n": "component/navbar/default-shadow",
+  "l": "#090a0c1a",
+  "d": "#090a0c1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#c3e2f3ff#144866ffborder",
+  "n": "component/navbar/primary-border",
+  "l": "#c3e2f3ff",
+  "d": "#144866ff",
+  "al": "primary/85",
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#eef7fcff#0c2a3cffbg",
+  "n": "component/navbar/primary-navbar-divider-background",
+  "l": "#eef7fcff",
+  "d": "#0c2a3cff",
+  "al": "primary/95",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#b8c0ffff#000e7affborder",
+  "n": "component/navbar/link-border",
+  "l": "#b8c0ffff",
+  "d": "#000e7aff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ebedffff#000847ffbg",
+  "n": "component/navbar/link-navbar-divider-background",
+  "l": "#ebedffff",
+  "d": "#000847ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#b8eaffff#00567affborder",
+  "n": "component/navbar/info-border",
+  "l": "#b8eaffff",
+  "d": "#00567aff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ebf9ffff#003247ffbg",
+  "n": "component/navbar/info-navbar-divider-background",
+  "l": "#ebf9ffff",
+  "d": "#003247ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#c8eeddff#1d5e40ffborder",
+  "n": "component/navbar/success-border",
+  "l": "#c8eeddff",
+  "d": "#1d5e40ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#effaf5ff#113726ffbg",
+  "n": "component/navbar/success-navbar-divider-background",
+  "l": "#effaf5ff",
+  "d": "#113726ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffeab8ff#7a5600ffborder",
+  "n": "component/navbar/warning-border",
+  "l": "#ffeab8ff",
+  "d": "#7a5600ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#fff9ebff#473200ffbg",
+  "n": "component/navbar/warning-navbar-divider-background",
+  "l": "#fff9ebff",
+  "d": "#473200ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffb8c6ff#7a0018ffborder",
+  "n": "component/navbar/danger-border",
+  "l": "#ffb8c6ff",
+  "d": "#7a0018ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ffebefff#47000effbg",
+  "n": "component/navbar/danger-navbar-divider-background",
+  "l": "#ffebefff",
+  "d": "#47000eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#4258ff1a#4258ff1abg",
+  "n": "component/navbar/default-hovered-navbar-burger-background",
+  "l": "#4258ff1a",
+  "d": "#4258ff1a",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#4258ff33#4258ff33bg",
+  "n": "component/navbar/default-pressed-navbar-burger-background",
+  "l": "#4258ff33",
+  "d": "#4258ff33",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

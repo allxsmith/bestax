@@ -1,0 +1,137 @@
+[
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "component/patternsfinance/success-text",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#000000ff#000000ffbg",
+  "n": "component/patternsfinance/default-background",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "k": "#80001aff#ffd1dafftext",
+  "n": "component/patternsfinance/danger-text",
+  "l": "#80001aff",
+  "d": "#ffd1daff",
+  "al": "danger/25",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ff66852e#ff66852egrad",
+  "n": "component/patternsfinance/default-gradient",
+  "l": "#ff66852e",
+  "d": "#ff66852e",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/patternsfinance/default-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#abb1bfff#abb1bfffbg",
+  "n": "component/patternsfinance/primary-background",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "bg"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/patternsfinance/default-button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#743fcfff#743fcfffbg",
+  "n": "component/patternsfinance/default-checkbox-card-check-background",
+  "l": "#743fcfff",
+  "d": "#743fcfff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#743fcfff#743fcfffborder",
+  "n": "component/patternsfinance/default-border",
+  "l": "#743fcfff",
+  "d": "#743fcfff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#8b94a7ff#dfe2e7fficon",
+  "n": "component/patternsfinance/default-icon",
+  "l": "#8b94a7ff",
+  "d": "#dfe2e7ff",
+  "al": null,
+  "ad": "text/90",
+  "role": "icon"
+ },
+ {
+  "k": "#743fcfff#743fcffficon",
+  "n": "component/patternsfinance/primary-icon",
+  "l": "#743fcfff",
+  "d": "#743fcfff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#00000080#00000080bg",
+  "n": "component/patternsfinance/default-delete-background",
+  "l": "#00000080",
+  "d": "#00000080",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#090a0cdb#090a0cdbbg",
+  "n": "component/patternsfinance/default-modal-background-background",
+  "l": "#090a0cdb",
+  "d": "#090a0cdb",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#48c78e2e#48c78e2egrad",
+  "n": "component/patternsfinance/default-tr-gradient",
+  "l": "#48c78e2e",
+  "d": "#48c78e2e",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ }
+]

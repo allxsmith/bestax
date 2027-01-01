@@ -1,0 +1,53 @@
+// For specs made of screens. A copy of a kit component goes on a screen only where it can show what the page shows;
+// the rest is drawn as plain layers. The check is the one the template screens use, lib/page.tsx.
+import type { ReactNode } from 'react';
+import type { KitSpec } from 'kit';
+import { start } from '../lib/page';
+import plain from '../cache/ai-blocks/plain';
+import looks from '../cache/ai-blocks/looks.json';
+const w = globalThis as any; let on = 0; w.__kitDebug = /kitdebug/.test(location.search);
+function check() {
+  if (on++) return; const harness = w.__kit; start([]); const page = w.__kit, fits = w.__kitFits; page.know((looks as any).known, (looks as any).icons); w.__kit = harness; delete w.__kitFamily; delete w.__kitPicture; w.__names = page.names;
+  for (const s of plain) s.when = () => false; // layout is plain auto layout: a slot inside a slot inside a slot is hard to edit
+  w.__kitFits = (el: HTMLElement, n: any, s: any, W: any) => {
+    const look = (looks as any).known[n.set]?.[Object.entries(n.v).map(([a, b]) => `${a}=${b}`).sort().join()];
+    if (n.set === 'Form/Select' && el.closest('.is-fullwidth, .is-expanded') || n.set === 'Form/Select' && el.querySelector('.is-fullwidth')) { if (w.__kitDebug) console.log('MISFIT Select fullwidth'); return false; } // its box hugs the text
+    const parts = [...Object.values(s.slots ?? {}), ''].map((d: any) => d && W.query(el, d?.sel ?? d)).filter(Boolean) as Element[]; const no = (why: string) => { if (w.__kitDebug) console.log(`MISFIT ${n.set}: ${why} ${el.outerHTML.slice(0, 200)}`); return false; };
+    if (/^Elements\/Tag/.test(n.set) && el.querySelector('.delete')) return no('a delete button');
+    for (const [q, d] of Object.entries(s.text ?? {}) as [string, any][]) {
+      const a = n.tx[q] && W.query(el, d?.sel ?? d) as HTMLElement | null; if (!a || a.matches('input,select,textarea')) continue;
+      // one text property can't hold two texts side by side, or capitals
+      const row = [a, ...a.querySelectorAll<HTMLElement>('*')].find(e => /flex|grid/.test(getComputedStyle(e).display) && [...e.children].filter(c => c.textContent?.trim() && !parts.some(p => p.contains(c)) && c.getBoundingClientRect().width > 2).length > 1); if (row && !Object.values(s.text).some((o: any) => o !== d && row.contains(W.query(el, o?.sel ?? o)))) return no('two texts side by side');
+      const css = (e: Element) => { const c = getComputedStyle(e); return [c.color, c.fontWeight, c.fontSize, c.fontStyle].join(); }, line = (e: Element) => getComputedStyle(e).textDecorationLine;
+      const inner = [...a.querySelectorAll<HTMLElement>('*')].filter(e => [...e.childNodes].some(t => t.nodeType === 3 && t.nodeValue!.trim()) && !parts.some(p => p.contains(e)) && e.getBoundingClientRect().width > 2), own = [...a.childNodes].some(t => t.nodeType === 3 && t.nodeValue!.trim()), looks = [...(own ? [a] : []), ...inner];
+      if (looks.some(e => css(e) !== css(looks[0])) || inner.some(e => !/, 0\)$|^transparent/.test(getComputedStyle(e).backgroundColor))) return no('a text in two styles');
+      if (!/Link|Breadcrumb|Markdown/.test(n.set) && looks.some(e => /underline|line-through/.test(line(e)))) return no('a line under or through the text');
+      if (!n.ts?.[q]?.tc && getComputedStyle(a).textTransform === 'uppercase' && !/menu-label|heading/.test(a.className)) return no('capitals');
+    }
+    if (!fits(el, n, s, W)) return false;
+    // one line of text needs a little more room than the browser gives it
+    const up = el.parentElement!; if (look?.wrap && n.h < look.h + 2 && el.getBoundingClientRect().width < up.clientWidth - 3 && /flex/.test(getComputedStyle(up).display)) n.w = Math.ceil(n.w * 1.004) + 1;
+    return true;
+  };
+}
+/** Plain code brings its own padding, because the code slot of a CodeBlock has none. */
+const tidy = (h: HTMLElement) => { for (const c of h.querySelectorAll<HTMLElement>('.code-block-code')) { if (c.querySelector('.code-block-line')) continue; const b = document.createElement('span'); b.style.cssText = `display:block;padding-inline:${getComputedStyle(c).paddingLeft}`; b.dataset.kitName = 'code'; b.append(...c.childNodes); c.append(b); c.style.paddingInline = '0'; }
+  // a start that is centered between the brand and the end: three auto margins share the room, and Figma would share it in two
+  for (const c of h.querySelectorAll<HTMLElement>('.navbar-start')) { const at = c.getBoundingClientRect().left - c.parentElement!.getBoundingClientRect().left; if (at < 1 || getComputedStyle(c.parentElement!).display !== 'flex') continue; const b = document.createElement('div'); b.style.cssText = `flex:none;width:${at}px;height:1px`; b.dataset.kitName = 'space'; c.before(b); c.style.setProperty('margin-left', '0', 'important'); }
+  // a row of columns reaches out over its own padding with negative margins, which Figma does not have: the padding gives way instead
+  for (const c of h.querySelectorAll<HTMLElement>('.columns')) {
+    const s = getComputedStyle(c), up = parseFloat(s.marginTop), down = parseFloat(s.marginBottom), cols = [...c.children].filter(e => e.getBoundingClientRect().width > 0) as HTMLElement[]; if (s.display !== 'flex' || !cols.length) continue;
+    const r = cols.map(e => e.getBoundingClientRect()), pad = cols.map(e => [parseFloat(getComputedStyle(e).paddingTop), parseFloat(getComputedStyle(e).paddingBottom)]), plain = cols.every(e => /, 0\)$/.test(getComputedStyle(e).backgroundColor)), top = Math.min(...r.map(q => q.top)), end = Math.max(...r.map(q => q.bottom)), set = (e: HTMLElement, k: string, v: number) => e.style.setProperty(k, `${v}px`, 'important');
+    const first = cols.map((_, i) => i).filter(i => r[i].top - top < 1), last = cols.map((_, i) => i).filter(i => end - r[i].bottom < 1);
+    if (up < 0 && plain && first.every(i => pad[i][0] >= -up - .1)) { set(c, 'margin-top', 0); first.forEach(i => set(cols[i], 'padding-top', pad[i][0] + up)); }
+    if (down < 0 && plain && last.every(i => pad[i][1] >= -down - .1)) { set(c, 'margin-bottom', 0); last.forEach(i => set(cols[i], 'padding-bottom', pad[i][1] + down)); }
+  }
+  // parts that grow by different amounts: in Figma all that fill share the room evenly, so only the widest fills
+  for (const c of h.querySelectorAll<HTMLElement>('*')) {
+    const s = getComputedStyle(c); if (!/flex/.test(s.display) || !/^row/.test(s.flexDirection) || c.closest('svg')) continue; const kids = [...c.children].filter(e => e instanceof HTMLElement && parseFloat(getComputedStyle(e).flexGrow) > 0 && e.getBoundingClientRect().width > 1) as HTMLElement[]; if (kids.length < 2) continue;
+    const w = kids.map(e => e.getBoundingClientRect()), most = Math.max(...w.map(q => q.width)); if (w.some(q => Math.abs(q.top - w[0].top) > w[0].height) || w.every(q => most - q.width < 2)) continue; const keep = w.findIndex(q => q.width === most);
+    kids.forEach((e, i) => { if (i === keep || most - w[i].width < 2) return; e.style.setProperty('flex', `0 0 ${w[i].width}px`, 'important'); e.style.setProperty('width', `${w[i].width}px`, 'important'); });
+  }
+};
+type Screen = NonNullable<KitSpec['screens']>[number];
+export const screen = (name: string, render: () => ReactNode, more: Partial<Screen> = {}): Screen => ({ name, width: 1280, render, ...more, act: async (h, v) => { check(); await more.act?.(h, v); tidy(h); w.__names(); } });

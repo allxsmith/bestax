@@ -1,0 +1,29 @@
+[
+ {
+  "k": "#0000001a#0000001ashadow",
+  "n": "component/slider/default-shadow",
+  "l": "#0000001a",
+  "d": "#0000001a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#2a96d54d#2a96d54dshadow",
+  "n": "component/slider/default-focused-shadow",
+  "l": "#2a96d54d",
+  "d": "#2a96d54d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#abb1bfff#abb1bfffbg",
+  "n": "component/slider/default-background",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "bg"
+ }
+]

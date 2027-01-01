@@ -1,0 +1,11 @@
+{
+ "component": "Menu",
+ "page": "Menu",
+ "docs": "21:37556",
+ "sets": {
+  "Components/Menu/Item": "21:37455",
+  "Components/Menu/Label": "21:37456",
+  "Components/Menu/SectionToggle": "21:37500",
+  "Components/Menu": "21:37501"
+ }
+}

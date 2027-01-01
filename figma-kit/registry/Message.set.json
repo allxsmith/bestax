@@ -1,0 +1,8 @@
+{
+ "component": "Message",
+ "page": "Message",
+ "docs": "28:77401",
+ "sets": {
+  "Components/Message": "28:77399"
+ }
+}

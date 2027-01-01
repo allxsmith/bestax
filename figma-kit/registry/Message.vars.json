@@ -1,0 +1,119 @@
+[
+ {
+  "k": "#00000080#00000080bg",
+  "n": "component/message/default-background",
+  "l": "#00000080",
+  "d": "#00000080",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#eef7fcff#0c2a3cffbg",
+  "n": "component/message/primary-background",
+  "l": "#eef7fcff",
+  "d": "#0c2a3cff",
+  "al": "primary/95",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#0d3044ff#0d3044ffborder",
+  "n": "component/message/primary-border",
+  "l": "#0d3044ff",
+  "d": "#0d3044ff",
+  "al": "primary/15",
+  "ad": "primary/15",
+  "role": "border"
+ },
+ {
+  "k": "#ebedffff#000847ffbg",
+  "n": "component/message/link-background",
+  "l": "#ebedffff",
+  "d": "#000847ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#001adbff#001adbffborder",
+  "n": "component/message/link-border",
+  "l": "#001adbff",
+  "d": "#001adbff",
+  "al": "link/45",
+  "ad": "link/45",
+  "role": "border"
+ },
+ {
+  "k": "#ebf9ffff#003247ffbg",
+  "n": "component/message/info-background",
+  "l": "#ebf9ffff",
+  "d": "#003247ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#00b2ffff#00b2ffffborder",
+  "n": "component/message/info-border",
+  "l": "#00b2ffff",
+  "d": "#00b2ffff",
+  "al": "info/50",
+  "ad": "info/50",
+  "role": "border"
+ },
+ {
+  "k": "#effaf5ff#113726ffbg",
+  "n": "component/message/success-background",
+  "l": "#effaf5ff",
+  "d": "#113726ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#288159ff#288159ffborder",
+  "n": "component/message/success-border",
+  "l": "#288159ff",
+  "d": "#288159ff",
+  "al": "success/35",
+  "ad": "success/35",
+  "role": "border"
+ },
+ {
+  "k": "#fff9ebff#473200ffbg",
+  "n": "component/message/warning-background",
+  "l": "#fff9ebff",
+  "d": "#473200ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#a87600ff#a87600ffborder",
+  "n": "component/message/warning-border",
+  "l": "#a87600ff",
+  "d": "#a87600ff",
+  "al": "warning/35",
+  "ad": "warning/35",
+  "role": "border"
+ },
+ {
+  "k": "#ffebefff#47000effbg",
+  "n": "component/message/danger-background",
+  "l": "#ffebefff",
+  "d": "#47000eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ff0033ff#ff0033ffborder",
+  "n": "component/message/danger-border",
+  "l": "#ff0033ff",
+  "d": "#ff0033ff",
+  "al": "danger/50",
+  "ad": "danger/50",
+  "role": "border"
+ }
+]

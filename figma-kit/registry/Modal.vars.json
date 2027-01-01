@@ -1,0 +1,39 @@
+[
+ {
+  "k": "#00000066#00000066bg",
+  "n": "component/modal/default-background",
+  "l": "#00000066",
+  "d": "#00000066",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/modal/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#090a0cdb#090a0cdbbg",
+  "n": "component/modal/default-modal-background-background",
+  "l": "#090a0cdb",
+  "d": "#090a0cdb",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-modal-background-background-color"
+ },
+ {
+  "k": "#00000080#00000080bg",
+  "n": "component/modal/default-delete-background",
+  "l": "#00000080",
+  "d": "#00000080",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

@@ -1,0 +1,20 @@
+[
+ {
+  "k": "#000000ff#000000ffbg",
+  "n": "component/qrcode/default-background",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/qrcode/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

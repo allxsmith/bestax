@@ -1,0 +1,137 @@
+[
+ {
+  "k": "#00000080#00000080bg",
+  "n": "component/notification/default-background",
+  "l": "#00000080",
+  "d": "#00000080",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d4eaf7ff#d4eaf7ffbg",
+  "n": "component/notification/primary-background",
+  "l": "#d4eaf7ff",
+  "d": "#d4eaf7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ccd2ffff#ccd2ffffbg",
+  "n": "component/notification/link-background",
+  "l": "#ccd2ffff",
+  "d": "#ccd2ffff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d8f3e7ff#d8f3e7ffbg",
+  "n": "component/notification/success-background",
+  "l": "#d8f3e7ff",
+  "d": "#d8f3e7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fff0ccff#fff0ccffbg",
+  "n": "component/notification/warning-background",
+  "l": "#fff0ccff",
+  "d": "#fff0ccff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#e2e4e9ff#e2e4e9ffbg",
+  "n": "component/notification/white-background",
+  "l": "#e2e4e9ff",
+  "d": "#e2e4e9ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#f3f4f6ff#2c303affbg",
+  "n": "component/notification/light-background",
+  "l": "#f3f4f6ff",
+  "d": "#2c303aff",
+  "al": "grey/white-ter",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#2e333dff#e2e4e9fftext",
+  "n": "component/notification/light-text",
+  "l": "#2e333dff",
+  "d": "#e2e4e9ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#123f59ff#d4eaf7fftext",
+  "n": "component/notification/primary-text",
+  "l": "#123f59ff",
+  "d": "#d4eaf7ff",
+  "al": "primary/20",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#0014a8ff#ccd2fffftext",
+  "n": "component/notification/link-text",
+  "l": "#0014a8ff",
+  "d": "#ccd2ffff",
+  "al": "link/35",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#00364dff#ccf0fffftext",
+  "n": "component/notification/info-text",
+  "l": "#00364dff",
+  "d": "#ccf0ffff",
+  "al": "info/15",
+  "ad": "info/90",
+  "role": "text"
+ },
+ {
+  "k": "#103323ff#d8f3e7fftext",
+  "n": "component/notification/success-text",
+  "l": "#103323ff",
+  "d": "#d8f3e7ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#422e00ff#fff0ccfftext",
+  "n": "component/notification/warning-text",
+  "l": "#422e00ff",
+  "d": "#fff0ccff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#80001aff#ffccd6fftext",
+  "n": "component/notification/danger-text",
+  "l": "#80001aff",
+  "d": "#ffccd6ff",
+  "al": "danger/25",
+  "ad": "danger/90",
+  "role": "text"
+ },
+ {
+  "k": "#2e333dff#2c303affbg",
+  "n": "component/notification/light-notification-background",
+  "l": "#2e333dff",
+  "d": "#2c303aff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "bg"
+ }
+]

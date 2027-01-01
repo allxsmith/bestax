@@ -1,0 +1,12 @@
+{
+ "component": "Slider",
+ "page": "Slider",
+ "docs": "36:30788",
+ "sets": {
+  "Form/Slider": "27:69945",
+  "Form/Slider/States": "27:72025",
+  "Form/Slider/Range": "28:33859",
+  "Form/Slider/Ticks": "28:34910",
+  "Form/Slider/Vertical": "28:35576"
+ }
+}

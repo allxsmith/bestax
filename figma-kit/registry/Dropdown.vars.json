@@ -1,0 +1,20 @@
+[
+ {
+  "k": "#f0f2f4ff#1f2229ffbg",
+  "n": "component/dropdown/default-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "bg"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/dropdown/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

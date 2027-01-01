@@ -1,0 +1,59 @@
+[
+ {
+  "k": "#abb1bfff#abb1bfffbg",
+  "n": "component/steps/default-upcoming-background",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "bg"
+ },
+ {
+  "k": "#abb1bfff#abb1bfffborder",
+  "n": "component/steps/default-upcoming-border",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "border"
+ },
+ {
+  "k": "#abb1bfff#abb1bffftext",
+  "n": "component/steps/default-upcoming-text",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "css": "--bulma-steps-default-color"
+ },
+ {
+  "k": "#abb1bfff#abb1bffficon",
+  "n": "component/steps/default-upcoming-icon",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "icon",
+  "css": "--bulma-steps-default-color"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/steps/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#abb1bfff#abb1bfffshared",
+  "n": "text-color/grey-grey-light",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "css": "--bulma-steps-default-color"
+ }
+]

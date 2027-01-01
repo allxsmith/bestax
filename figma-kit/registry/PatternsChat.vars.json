@@ -1,0 +1,335 @@
+[
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/patternschat/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "component/patternschat/default-text",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/patternschat/default-input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#d9e6e614#d9e6e614bg",
+  "n": "component/patternschat/default-background",
+  "l": "#d9e6e614",
+  "d": "#d9e6e614",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#dfe2e859#dfe2e859border",
+  "n": "component/patternschat/default-border",
+  "l": "#dfe2e859",
+  "d": "#dfe2e859",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ffb70f26#ffb70f26bg",
+  "n": "component/patternschat/default-block-background",
+  "l": "#ffb70f26",
+  "d": "#ffb70f26",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#e9dcc3ff#e9dcc3ffbg",
+  "n": "component/patternschat/default-graphic-background",
+  "l": "#e9dcc3ff",
+  "d": "#e9dcc3ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#c9a87eff#c9a87effbg",
+  "n": "component/patternschat/default-graphic-background-2",
+  "l": "#c9a87eff",
+  "d": "#c9a87eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#000000ffbg",
+  "n": "component/patternschat/default-graphic-background-3",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "k": "#c0614aff#c0614affborder",
+  "n": "component/patternschat/default-graphic-border",
+  "l": "#c0614aff",
+  "d": "#c0614aff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#38464dff#38464dffborder",
+  "n": "component/patternschat/default-graphic-border-2",
+  "l": "#38464dff",
+  "d": "#38464dff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#b7c0bfff#b7c0bfffborder",
+  "n": "component/patternschat/default-graphic-border-3",
+  "l": "#b7c0bfff",
+  "d": "#b7c0bfff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#38464dff#38464dffbg",
+  "n": "component/patternschat/default-graphic-background-4",
+  "l": "#38464dff",
+  "d": "#38464dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#8f9a9cff#8f9a9cffborder",
+  "n": "component/patternschat/default-graphic-border-4",
+  "l": "#8f9a9cff",
+  "d": "#8f9a9cff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#1e6c9926#1e6c9926bg",
+  "n": "component/patternschat/default-message-feed-mention-background",
+  "l": "#1e6c9926",
+  "d": "#1e6c9926",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fff9ebff#473200ffbg",
+  "n": "component/patternschat/warning-background",
+  "l": "#fff9ebff",
+  "d": "#473200ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#a87600ff#a87600ffborder",
+  "n": "component/patternschat/warning-border",
+  "l": "#a87600ff",
+  "d": "#a87600ff",
+  "al": "warning/35",
+  "ad": "warning/35",
+  "role": "border"
+ },
+ {
+  "k": "#e4d9c4ff#e4d9c4ffbg",
+  "n": "component/patternschat/default-graphic-background-5",
+  "l": "#e4d9c4ff",
+  "d": "#e4d9c4ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fffdf6ff#fffdf6ffbg",
+  "n": "component/patternschat/default-graphic-background-6",
+  "l": "#fffdf6ff",
+  "d": "#fffdf6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1c7f78ff#1c7f78ffbg",
+  "n": "component/patternschat/default-graphic-background-7",
+  "l": "#1c7f78ff",
+  "d": "#1c7f78ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fffdf6ff#fffdf6fftext",
+  "n": "component/patternschat/default-graphic-text",
+  "l": "#fffdf6ff",
+  "d": "#fffdf6ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#1d2b2eff#1d2b2efftext",
+  "n": "component/patternschat/default-graphic-text-2",
+  "l": "#1d2b2eff",
+  "d": "#1d2b2eff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#b9c1bfff#b9c1bfffborder",
+  "n": "component/patternschat/default-graphic-border-5",
+  "l": "#b9c1bfff",
+  "d": "#b9c1bfff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#37a297ff#37a297ffborder",
+  "n": "component/patternschat/default-graphic-border-6",
+  "l": "#37a297ff",
+  "d": "#37a297ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#0f6a65ff#0f6a65ffborder",
+  "n": "component/patternschat/default-graphic-border-7",
+  "l": "#0f6a65ff",
+  "d": "#0f6a65ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#0f6a65ff#0f6a65ffbg",
+  "n": "component/patternschat/default-graphic-background-8",
+  "l": "#0f6a65ff",
+  "d": "#0f6a65ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#a5ded4ff#a5ded4ffborder",
+  "n": "component/patternschat/default-graphic-border-8",
+  "l": "#a5ded4ff",
+  "d": "#a5ded4ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#fbf8f2ff#fbf8f2ffborder",
+  "n": "component/patternschat/default-graphic-border-9",
+  "l": "#fbf8f2ff",
+  "d": "#fbf8f2ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#d9f2ecff#d9f2ecffborder",
+  "n": "component/patternschat/default-graphic-border-10",
+  "l": "#d9f2ecff",
+  "d": "#d9f2ecff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#6fcfc3ff#6fcfc3ffborder",
+  "n": "component/patternschat/default-graphic-border-11",
+  "l": "#6fcfc3ff",
+  "d": "#6fcfc3ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ebecf0ff#ebecf0fftext",
+  "n": "component/patternschat/default-title-text",
+  "l": "#ebecf0ff",
+  "d": "#ebecf0ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#eef7fcff#eef7fcffbg",
+  "n": "component/patternschat/primary-background",
+  "l": "#eef7fcff",
+  "d": "#eef7fcff",
+  "al": "primary/95",
+  "ad": "primary/95",
+  "role": "bg"
+ },
+ {
+  "k": "#ffdbe2ff#38000bffbg",
+  "n": "component/patternschat/default-code-block-line-background",
+  "l": "#ffdbe2ff",
+  "d": "#38000bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#e4f7eeff#0d2b1effbg",
+  "n": "component/patternschat/default-code-block-line-background-2",
+  "l": "#e4f7eeff",
+  "d": "#0d2b1eff",
+  "al": "success/95",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fff9ebff#fff9ebffbg",
+  "n": "component/patternschat/warning-tag-background",
+  "l": "#fff9ebff",
+  "d": "#fff9ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

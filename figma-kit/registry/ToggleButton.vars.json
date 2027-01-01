@@ -1,0 +1,506 @@
+[
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/button/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#f0f2f4ff#1f2229ffbg",
+  "n": "component/button/default-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "bg"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/button/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#e2e4e9ff#2a2e37ffbg",
+  "n": "component/button/default-active-background",
+  "l": "#e2e4e9ff",
+  "d": "#2a2e37ff",
+  "al": null,
+  "ad": "text/20",
+  "role": "bg"
+ },
+ {
+  "k": "#1a5d84ff#237bafffbg",
+  "n": "component/button/primary-hovered-background",
+  "l": "#1a5d84ff",
+  "d": "#237bafff",
+  "al": "primary/30",
+  "ad": "primary/40",
+  "role": "bg"
+ },
+ {
+  "k": "#164e6fff#278ac4ffbg",
+  "n": "component/button/primary-active-background",
+  "l": "#164e6fff",
+  "d": "#278ac4ff",
+  "al": "primary/25",
+  "ad": "primary/45",
+  "role": "bg"
+ },
+ {
+  "k": "#2942ffff#5c6fffffbg",
+  "n": "component/button/link-hovered-background",
+  "l": "#2942ffff",
+  "d": "#5c6fffff",
+  "al": "link/60",
+  "ad": "link/70",
+  "role": "bg"
+ },
+ {
+  "k": "#0f2bffff#7585ffffbg",
+  "n": "component/button/link-active-background",
+  "l": "#0f2bffff",
+  "d": "#7585ffff",
+  "al": "link/55",
+  "ad": "link/75",
+  "role": "bg"
+ },
+ {
+  "k": "#4dc9ffff#80d9ffffbg",
+  "n": "component/button/info-hovered-background",
+  "l": "#4dc9ffff",
+  "d": "#80d9ffff",
+  "al": "info/65",
+  "ad": "info/75",
+  "role": "bg"
+ },
+ {
+  "k": "#33c2ffff#99e0ffffbg",
+  "n": "component/button/info-active-background",
+  "l": "#33c2ffff",
+  "d": "#99e0ffff",
+  "al": "info/60",
+  "ad": "info/80",
+  "role": "bg"
+ },
+ {
+  "k": "#3abb81ff#5bcd9affbg",
+  "n": "component/button/success-hovered-background",
+  "l": "#3abb81ff",
+  "d": "#5bcd9aff",
+  "al": "success/50",
+  "ad": "success/60",
+  "role": "bg"
+ },
+ {
+  "k": "#34a873ff#6fd3a6ffbg",
+  "n": "component/button/success-active-background",
+  "l": "#34a873ff",
+  "d": "#6fd3a6ff",
+  "al": "success/45",
+  "ad": "success/65",
+  "role": "bg"
+ },
+ {
+  "k": "#f5ab00ff#ffbf29ffbg",
+  "n": "component/button/warning-hovered-background",
+  "l": "#f5ab00ff",
+  "d": "#ffbf29ff",
+  "al": "warning/50",
+  "ad": "warning/60",
+  "role": "bg"
+ },
+ {
+  "k": "#db9a00ff#ffc642ffbg",
+  "n": "component/button/warning-active-background",
+  "l": "#db9a00ff",
+  "d": "#ffc642ff",
+  "al": "warning/45",
+  "ad": "warning/65",
+  "role": "bg"
+ },
+ {
+  "k": "#ff4d70ff#ff8099ffbg",
+  "n": "component/button/danger-hovered-background",
+  "l": "#ff4d70ff",
+  "d": "#ff8099ff",
+  "al": "danger/65",
+  "ad": "danger/75",
+  "role": "bg"
+ },
+ {
+  "k": "#ff335cff#ff99adffbg",
+  "n": "component/button/danger-active-background",
+  "l": "#ff335cff",
+  "d": "#ff99adff",
+  "al": "danger/60",
+  "ad": "danger/80",
+  "role": "bg"
+ },
+ {
+  "k": "#f0f2f4ff#ffffffffbg",
+  "n": "component/button/white-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#e2e4e9ff#ffffffffbg",
+  "n": "component/button/white-active-background",
+  "l": "#e2e4e9ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#e5e7ebff#ffffffffbg",
+  "n": "component/button/light-hovered-background",
+  "l": "#e5e7ebff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#d6d9e0ff#ffffffffbg",
+  "n": "component/button/light-active-background",
+  "l": "#d6d9e0ff",
+  "d": "#ffffffff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#23272fff#393f4cffbg",
+  "n": "component/button/dark-hovered-background",
+  "l": "#23272fff",
+  "d": "#393f4cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#181b20ff#444b5affbg",
+  "n": "component/button/dark-active-background",
+  "l": "#181b20ff",
+  "d": "#444b5aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#14161affbg",
+  "n": "component/button/black-hovered-background",
+  "l": "#000000ff",
+  "d": "#14161aff",
+  "al": "text/00",
+  "ad": "grey/black-bis",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#1f2229ffbg",
+  "n": "component/button/black-active-background",
+  "l": "#000000ff",
+  "d": "#1f2229ff",
+  "al": "text/00",
+  "ad": "grey/black-ter",
+  "role": "bg"
+ },
+ {
+  "k": "#eef7fcff#eef7fcffbg",
+  "n": "component/button/primary-background",
+  "l": "#eef7fcff",
+  "d": "#eef7fcff",
+  "al": "primary/95",
+  "ad": "primary/95",
+  "role": "bg"
+ },
+ {
+  "k": "#d9ecf7ff#ffffffffbg",
+  "n": "component/button/primary-hovered-button-background",
+  "l": "#d9ecf7ff",
+  "d": "#ffffffff",
+  "al": "primary/90",
+  "ad": "primary/100",
+  "role": "bg"
+ },
+ {
+  "k": "#c3e2f3ff#ffffffffbg",
+  "n": "component/button/primary-active-button-background",
+  "l": "#c3e2f3ff",
+  "d": "#ffffffff",
+  "al": "primary/85",
+  "ad": "primary/100",
+  "role": "bg"
+ },
+ {
+  "k": "#ebedffff#ebedffffbg",
+  "n": "component/button/link-background",
+  "l": "#ebedffff",
+  "d": "#ebedffff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d1d6ffff#ffffffffbg",
+  "n": "component/button/link-hovered-button-background",
+  "l": "#d1d6ffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#b8c0ffff#ffffffffbg",
+  "n": "component/button/link-active-button-background",
+  "l": "#b8c0ffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#ebf9ffff#ebf9ffffbg",
+  "n": "component/button/info-background",
+  "l": "#ebf9ffff",
+  "d": "#ebf9ffff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d1f1ffff#ffffffffbg",
+  "n": "component/button/info-hovered-button-background",
+  "l": "#d1f1ffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "info/100",
+  "role": "bg"
+ },
+ {
+  "k": "#b8eaffff#ffffffffbg",
+  "n": "component/button/info-active-button-background",
+  "l": "#b8eaffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "info/100",
+  "role": "bg"
+ },
+ {
+  "k": "#effaf5ff#effaf5ffbg",
+  "n": "component/button/success-background",
+  "l": "#effaf5ff",
+  "d": "#effaf5ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#dcf4e9ff#ffffffffbg",
+  "n": "component/button/success-hovered-button-background",
+  "l": "#dcf4e9ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#c8eeddff#ffffffffbg",
+  "n": "component/button/success-active-button-background",
+  "l": "#c8eeddff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#fff9ebff#fff9ebffbg",
+  "n": "component/button/warning-background",
+  "l": "#fff9ebff",
+  "d": "#fff9ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fff1d1ff#ffffffffbg",
+  "n": "component/button/warning-hovered-button-background",
+  "l": "#fff1d1ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#ffeab8ff#ffffffffbg",
+  "n": "component/button/warning-active-button-background",
+  "l": "#ffeab8ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#ffebefff#ffebefffbg",
+  "n": "component/button/danger-background",
+  "l": "#ffebefff",
+  "d": "#ffebefff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffd1daff#ffffffffbg",
+  "n": "component/button/danger-hovered-button-background",
+  "l": "#ffd1daff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "danger/100",
+  "role": "bg"
+ },
+ {
+  "k": "#ffb8c6ff#ffffffffbg",
+  "n": "component/button/danger-active-button-background",
+  "l": "#ffb8c6ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "danger/100",
+  "role": "bg"
+ },
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "k": "#4258ffff#7585ffffshared",
+  "n": "link/text-color",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "text"
+ },
+ {
+  "k": "#eaf5fbff#ffffffffbg",
+  "n": "component/button/primary-hovered-button-background-2",
+  "l": "#eaf5fbff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "primary/100",
+  "role": "bg"
+ },
+ {
+  "k": "#d4eaf7ff#ffffffffbg",
+  "n": "component/button/primary-active-button-background-2",
+  "l": "#d4eaf7ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "primary/100",
+  "role": "bg"
+ },
+ {
+  "k": "#dbdfffff#ffffffffbg",
+  "n": "component/button/link-hovered-button-background-2",
+  "l": "#dbdfffff",
+  "d": "#ffffffff",
+  "al": "link/95",
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#c2c9ffff#ffffffffbg",
+  "n": "component/button/link-active-button-background-2",
+  "l": "#c2c9ffff",
+  "d": "#ffffffff",
+  "al": "link/90",
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#00121aff#00364dffbg",
+  "n": "component/button/info-hovered-button-background-2",
+  "l": "#00121aff",
+  "d": "#00364dff",
+  "al": "info/05",
+  "ad": "info/15",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#004766ffbg",
+  "n": "component/button/info-active-button-background-2",
+  "l": "#000000ff",
+  "d": "#004766ff",
+  "al": "info/00",
+  "ad": "info/20",
+  "role": "bg"
+ },
+ {
+  "k": "#040c08ff#103323ffbg",
+  "n": "component/button/success-hovered-button-background-2",
+  "l": "#040c08ff",
+  "d": "#103323ff",
+  "al": "success/05",
+  "ad": "success/15",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#164630ffbg",
+  "n": "component/button/success-active-button-background-2",
+  "l": "#000000ff",
+  "d": "#164630ff",
+  "al": "success/00",
+  "ad": "success/20",
+  "role": "bg"
+ },
+ {
+  "k": "#0f0b00ff#422e00ffbg",
+  "n": "component/button/warning-hovered-button-background-2",
+  "l": "#0f0b00ff",
+  "d": "#422e00ff",
+  "al": "warning/05",
+  "ad": "warning/15",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#5c4000ffbg",
+  "n": "component/button/warning-active-button-background-2",
+  "l": "#000000ff",
+  "d": "#5c4000ff",
+  "al": "warning/00",
+  "ad": "warning/20",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#33000affbg",
+  "n": "component/button/danger-hovered-button-background-2",
+  "l": "#000000ff",
+  "d": "#33000aff",
+  "al": "danger/00",
+  "ad": "danger/10",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#4d000fffbg",
+  "n": "component/button/danger-active-button-background-2",
+  "l": "#000000ff",
+  "d": "#4d000fff",
+  "al": "danger/00",
+  "ad": "danger/15",
+  "role": "bg"
+ }
+]

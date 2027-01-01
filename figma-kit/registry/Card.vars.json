@@ -1,0 +1,29 @@
+[
+ {
+  "k": "#090a0c1a#090a0c1ashadow",
+  "n": "component/card/default-shadow",
+  "l": "#090a0c1a",
+  "d": "#090a0c1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#effaf5ff#184e36ffbg",
+  "n": "component/card/success-background",
+  "l": "#effaf5ff",
+  "d": "#184e36ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#103323ff#d8f3e7fftext",
+  "n": "component/card/success-text",
+  "l": "#103323ff",
+  "d": "#d8f3e7ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ }
+]

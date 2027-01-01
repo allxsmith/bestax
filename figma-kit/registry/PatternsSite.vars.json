@@ -1,0 +1,65 @@
+[
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/patternssite/default-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "component/patternssite/default-text",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/patternssite/default-button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#33334014#e6f2f214bg",
+  "n": "component/patternssite/default-background",
+  "l": "#33334014",
+  "d": "#e6f2f214",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#2e343c59#ebebf159border",
+  "n": "component/patternssite/default-border",
+  "l": "#2e343c59",
+  "d": "#ebebf159",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ }
+]

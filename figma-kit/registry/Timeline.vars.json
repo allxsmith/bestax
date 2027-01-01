@@ -1,0 +1,56 @@
+[
+ {
+  "k": "#e3e6ffff#1b203cffbg",
+  "n": "component/timeline/default-background",
+  "l": "#e3e6ffff",
+  "d": "#1b203cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#dde9f0ff#15232dffbg",
+  "n": "component/timeline/primary-background",
+  "l": "#dde9f0ff",
+  "d": "#15232dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#e8f8ffff#20323cffbg",
+  "n": "component/timeline/info-background",
+  "l": "#e8f8ffff",
+  "d": "#20323cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#e3f7eeff#1c302bffbg",
+  "n": "component/timeline/success-background",
+  "l": "#e3f7eeff",
+  "d": "#1c302bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fff4dbff#372e19ffbg",
+  "n": "component/timeline/warning-background",
+  "l": "#fff4dbff",
+  "d": "#372e19ff",
+  "al": "warning/95",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffe8edff#37222affbg",
+  "n": "component/timeline/danger-background",
+  "l": "#ffe8edff",
+  "d": "#37222aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

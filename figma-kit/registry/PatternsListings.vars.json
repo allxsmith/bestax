@@ -1,0 +1,380 @@
+[
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "component/patternslistings/success-text",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/patternslistings/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#000000ff#000000ffbg",
+  "n": "component/patternslistings/default-background",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "k": "#fffcf7ff#fffcf7ffbg",
+  "n": "component/patternslistings/default-graphic-background",
+  "l": "#fffcf7ff",
+  "d": "#fffcf7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fde7cbff#fde7cbffbg",
+  "n": "component/patternslistings/default-graphic-background-2",
+  "l": "#fde7cbff",
+  "d": "#fde7cbff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fdead1ff#fdead1ffbg",
+  "n": "component/patternslistings/default-graphic-background-3",
+  "l": "#fdead1ff",
+  "d": "#fdead1ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fce1c0ff#fce1c0ffbg",
+  "n": "component/patternslistings/default-graphic-background-4",
+  "l": "#fce1c0ff",
+  "d": "#fce1c0ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fdeedcff#fdeedcffbg",
+  "n": "component/patternslistings/default-graphic-background-5",
+  "l": "#fdeedcff",
+  "d": "#fdeedcff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#7bbae4ff#7bbae4ffborder",
+  "n": "component/patternslistings/default-border",
+  "l": "#7bbae4ff",
+  "d": "#7bbae4ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#a4d5a7ff#a4d5a7ffbg",
+  "n": "component/patternslistings/default-graphic-background-6",
+  "l": "#a4d5a7ff",
+  "d": "#a4d5a7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#8dca95ff#8dca95ffbg",
+  "n": "component/patternslistings/default-graphic-background-7",
+  "l": "#8dca95ff",
+  "d": "#8dca95ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#71bd7aff#71bd7affbg",
+  "n": "component/patternslistings/default-graphic-background-8",
+  "l": "#71bd7aff",
+  "d": "#71bd7aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fbdcb5ff#fbdcb5ffborder",
+  "n": "component/patternslistings/default-graphic-border",
+  "l": "#fbdcb5ff",
+  "d": "#fbdcb5ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#a6753dff#a6753dffbg",
+  "n": "component/patternslistings/default-graphic-background-9",
+  "l": "#a6753dff",
+  "d": "#a6753dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#16213fff#16213fffborder",
+  "n": "component/patternslistings/default-graphic-border-2",
+  "l": "#16213fff",
+  "d": "#16213fff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#e8e9ecff#e8e9ecffbg",
+  "n": "component/patternslistings/default-graphic-background-10",
+  "l": "#e8e9ecff",
+  "d": "#e8e9ecff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#bd823dff#bd823dffborder",
+  "n": "component/patternslistings/default-graphic-border-3",
+  "l": "#bd823dff",
+  "d": "#bd823dff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#f9c98eff#f9c98effborder",
+  "n": "component/patternslistings/default-graphic-border-4",
+  "l": "#f9c98eff",
+  "d": "#f9c98eff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#abb1bfff#abb1bfffbg",
+  "n": "component/patternslistings/primary-background",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "bg"
+ },
+ {
+  "k": "#f3f4f6ff#14161affbg",
+  "n": "component/patternslistings/primary-before-background",
+  "l": "#f3f4f6ff",
+  "d": "#14161aff",
+  "al": "grey/white-ter",
+  "ad": "grey/black-bis",
+  "role": "bg"
+ },
+ {
+  "k": "#0a0a0a1a#0a0a0a1ashadow",
+  "n": "component/patternslistings/primary-shadow",
+  "l": "#0a0a0a1a",
+  "d": "#0a0a0a1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#361e55ff#361e55ffbg",
+  "n": "component/patternslistings/default-graphic-background-11",
+  "l": "#361e55ff",
+  "d": "#361e55ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#21143dff#21143dffbg",
+  "n": "component/patternslistings/default-graphic-background-12",
+  "l": "#21143dff",
+  "d": "#21143dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1f133aff#1f133affbg",
+  "n": "component/patternslistings/default-graphic-background-13",
+  "l": "#1f133aff",
+  "d": "#1f133aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#2c1f46ff#2c1f46ffbg",
+  "n": "component/patternslistings/default-graphic-background-14",
+  "l": "#2c1f46ff",
+  "d": "#2c1f46ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#372745ff#372745ffbg",
+  "n": "component/patternslistings/default-graphic-background-15",
+  "l": "#372745ff",
+  "d": "#372745ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#406c98ff#406c98ffborder",
+  "n": "component/patternslistings/default-graphic-border-5",
+  "l": "#406c98ff",
+  "d": "#406c98ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#495547ff#495547ffbg",
+  "n": "component/patternslistings/default-graphic-background-16",
+  "l": "#495547ff",
+  "d": "#495547ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffb3a0ff#ffb3a0ffborder",
+  "n": "component/patternslistings/default-graphic-border-6",
+  "l": "#ffb3a0ff",
+  "d": "#ffb3a0ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#5e4974ff#5e4974ffborder",
+  "n": "component/patternslistings/default-graphic-border-7",
+  "l": "#5e4974ff",
+  "d": "#5e4974ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#808e74ff#808e74ffbg",
+  "n": "component/patternslistings/default-graphic-background-17",
+  "l": "#808e74ff",
+  "d": "#808e74ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#607556ff#607556ffbg",
+  "n": "component/patternslistings/default-graphic-background-18",
+  "l": "#607556ff",
+  "d": "#607556ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffd38aff#ffd38affbg",
+  "n": "component/patternslistings/default-graphic-background-19",
+  "l": "#ffd38aff",
+  "d": "#ffd38aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#5a3f5fff#5a3f5fffborder",
+  "n": "component/patternslistings/default-graphic-border-8",
+  "l": "#5a3f5fff",
+  "d": "#5a3f5fff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#6b516dff#6b516dffbg",
+  "n": "component/patternslistings/default-graphic-background-20",
+  "l": "#6b516dff",
+  "d": "#6b516dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#c4b4beff#c4b4beffbg",
+  "n": "component/patternslistings/default-graphic-background-21",
+  "l": "#c4b4beff",
+  "d": "#c4b4beff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fff4eeff#fff4eeffborder",
+  "n": "component/patternslistings/default-graphic-border-9",
+  "l": "#fff4eeff",
+  "d": "#fff4eeff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#907e9aff#907e9affbg",
+  "n": "component/patternslistings/default-graphic-background-22",
+  "l": "#907e9aff",
+  "d": "#907e9aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffd38aff#ffd38affborder",
+  "n": "component/patternslistings/default-graphic-border-10",
+  "l": "#ffd38aff",
+  "d": "#ffd38aff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#cea67bff#cea67bffborder",
+  "n": "component/patternslistings/default-graphic-border-11",
+  "l": "#cea67bff",
+  "d": "#cea67bff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ }
+]

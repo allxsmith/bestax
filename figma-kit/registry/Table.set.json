@@ -1,0 +1,10 @@
+{
+ "component": "Table",
+ "page": "Table",
+ "docs": "41:18125",
+ "sets": {
+  "Elements/Table": "13:1388",
+  "Elements/Table/Cell": "21:58016",
+  "Elements/Table/Cell/Color": "21:58133"
+ }
+}

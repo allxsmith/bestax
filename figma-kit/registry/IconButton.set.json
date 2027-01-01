@@ -1,0 +1,13 @@
+{
+ "component": "IconButton",
+ "page": "IconButton",
+ "docs": "28:95388",
+ "sets": {
+  "Elements/IconButton/Solid": "28:7543",
+  "Elements/IconButton/Rounded": "28:8644",
+  "Elements/IconButton/Light": "28:9845",
+  "Elements/IconButton/Outlined": "28:11094",
+  "Elements/IconButton/Inverted": "28:12295",
+  "Elements/IconButton/Text": "28:95386"
+ }
+}

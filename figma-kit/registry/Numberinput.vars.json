@@ -1,0 +1,191 @@
+[
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/numberinput/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/numberinput/default-input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#081b26ffbg",
+  "n": "component/numberinput/primary-background",
+  "l": "#ffffffff",
+  "d": "#081b26ff",
+  "al": "primary/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#123f59ff#e1f0f9fftext",
+  "n": "component/numberinput/primary-text",
+  "l": "#123f59ff",
+  "d": "#e1f0f9ff",
+  "al": "primary/20",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ffffffff#00052effbg",
+  "n": "component/numberinput/link-background",
+  "l": "#ffffffff",
+  "d": "#00052eff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#000c6bff#dbdffffftext",
+  "n": "component/numberinput/link-text",
+  "l": "#000c6bff",
+  "d": "#dbdfffff",
+  "al": null,
+  "ad": "link/95",
+  "role": "text"
+ },
+ {
+  "k": "#ffffffff#00202effbg",
+  "n": "component/numberinput/info-background",
+  "l": "#ffffffff",
+  "d": "#00202eff",
+  "al": "info/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#004b6bff#dbf4fffftext",
+  "n": "component/numberinput/info-text",
+  "l": "#004b6bff",
+  "d": "#dbf4ffff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ffffffff#0b2318ffbg",
+  "n": "component/numberinput/success-background",
+  "l": "#ffffffff",
+  "d": "#0b2318ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#195238ff#e4f7eefftext",
+  "n": "component/numberinput/success-text",
+  "l": "#195238ff",
+  "d": "#e4f7eeff",
+  "al": null,
+  "ad": "success/95",
+  "role": "text"
+ },
+ {
+  "k": "#ffffffff#2e2000ffbg",
+  "n": "component/numberinput/warning-background",
+  "l": "#ffffffff",
+  "d": "#2e2000ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6b4b00ff#fff4dbfftext",
+  "n": "component/numberinput/warning-text",
+  "l": "#6b4b00ff",
+  "d": "#fff4dbff",
+  "al": null,
+  "ad": "warning/95",
+  "role": "text"
+ },
+ {
+  "k": "#ffffffff#2e0009ffbg",
+  "n": "component/numberinput/danger-background",
+  "l": "#ffffffff",
+  "d": "#2e0009ff",
+  "al": "danger/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6b0015ff#ffdbe2fftext",
+  "n": "component/numberinput/danger-text",
+  "l": "#6b0015ff",
+  "d": "#ffdbe2ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#f0f2f4ff#1f2229ffbg",
+  "n": "component/numberinput/default-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "bg"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/numberinput/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#1e6c9940#1e6c9940shadow",
+  "n": "component/numberinput/primary-focused-shadow",
+  "l": "#1e6c9940",
+  "d": "#1e6c9940",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#66d1ff40#66d1ff40shadow",
+  "n": "component/numberinput/info-focused-shadow",
+  "l": "#66d1ff40",
+  "d": "#66d1ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#48c78e40#48c78e40shadow",
+  "n": "component/numberinput/success-focused-shadow",
+  "l": "#48c78e40",
+  "d": "#48c78e40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffb70f40#ffb70f40shadow",
+  "n": "component/numberinput/warning-focused-shadow",
+  "l": "#ffb70f40",
+  "d": "#ffb70f40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ff668540#ff668540shadow",
+  "n": "component/numberinput/danger-focused-shadow",
+  "l": "#ff668540",
+  "d": "#ff668540",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

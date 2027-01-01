@@ -1,0 +1,22 @@
+[
+ {
+  "k": "#abb1bfff#abb1bfffshared",
+  "n": "text-color/grey-grey-light",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "css": "--bulma-loading-icon-spin-color"
+ },
+ {
+  "k": "#abb1bfff#abb1bffficon",
+  "n": "component/loading/light-icon",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "icon",
+  "css": "--bulma-loading-icon-spin-color"
+ }
+]

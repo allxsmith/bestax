@@ -1,0 +1,9 @@
+{
+ "component": "Figure",
+ "page": "Figure",
+ "docs": "36:120311",
+ "sets": {
+  "Elements/Figure/Caption": "36:120259",
+  "Elements/Figure": "36:120285"
+ }
+}

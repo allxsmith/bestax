@@ -1,0 +1,29 @@
+[
+ {
+  "k": "#00000033#00000033shadow",
+  "n": "component/dialog/default-shadow",
+  "l": "#00000033",
+  "d": "#00000033",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/dialog/default-button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#090a0cdb#090a0cdbbg",
+  "n": "component/dialog/default-background",
+  "l": "#090a0cdb",
+  "d": "#090a0cdb",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

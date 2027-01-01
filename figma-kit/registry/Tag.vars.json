@@ -1,0 +1,470 @@
+[
+ {
+  "k": "#eef7fcff#eef7fcffbg",
+  "n": "component/tag/primary-background",
+  "l": "#eef7fcff",
+  "d": "#eef7fcff",
+  "al": "primary/95",
+  "ad": "primary/95",
+  "role": "bg"
+ },
+ {
+  "k": "#ebedffff#ebedffffbg",
+  "n": "component/tag/link-background",
+  "l": "#ebedffff",
+  "d": "#ebedffff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ebf9ffff#ebf9ffffbg",
+  "n": "component/tag/info-background",
+  "l": "#ebf9ffff",
+  "d": "#ebf9ffff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#effaf5ff#effaf5ffbg",
+  "n": "component/tag/success-background",
+  "l": "#effaf5ff",
+  "d": "#effaf5ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#fff9ebff#fff9ebffbg",
+  "n": "component/tag/warning-background",
+  "l": "#fff9ebff",
+  "d": "#fff9ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffebefff#ffebefffbg",
+  "n": "component/tag/danger-background",
+  "l": "#ffebefff",
+  "d": "#ffebefff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#f3f4f6ff#2c303affbg",
+  "n": "component/tag/light-background",
+  "l": "#f3f4f6ff",
+  "d": "#2c303aff",
+  "al": "grey/white-ter",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#2e333dff#e2e4e9fftext",
+  "n": "component/tag/light-text",
+  "l": "#2e333dff",
+  "d": "#e2e4e9ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#eef7fcff#113c55ffbg",
+  "n": "component/tag/primary-tag-background",
+  "l": "#eef7fcff",
+  "d": "#113c55ff",
+  "al": "primary/95",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#123f59ff#d4eaf7fftext",
+  "n": "component/tag/primary-text",
+  "l": "#123f59ff",
+  "d": "#d4eaf7ff",
+  "al": "primary/20",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ebedffff#000c66ffbg",
+  "n": "component/tag/link-tag-background",
+  "l": "#ebedffff",
+  "d": "#000c66ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#0014a8ff#ccd2fffftext",
+  "n": "component/tag/link-text",
+  "l": "#0014a8ff",
+  "d": "#ccd2ffff",
+  "al": "link/35",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ebf9ffff#004766ffbg",
+  "n": "component/tag/info-tag-background",
+  "l": "#ebf9ffff",
+  "d": "#004766ff",
+  "al": null,
+  "ad": "info/20",
+  "role": "bg"
+ },
+ {
+  "k": "#00364dff#ccf0fffftext",
+  "n": "component/tag/info-text",
+  "l": "#00364dff",
+  "d": "#ccf0ffff",
+  "al": "info/15",
+  "ad": "info/90",
+  "role": "text"
+ },
+ {
+  "k": "#effaf5ff#184e36ffbg",
+  "n": "component/tag/success-tag-background",
+  "l": "#effaf5ff",
+  "d": "#184e36ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#103323ff#d8f3e7fftext",
+  "n": "component/tag/success-text",
+  "l": "#103323ff",
+  "d": "#d8f3e7ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#fff9ebff#664700ffbg",
+  "n": "component/tag/warning-tag-background",
+  "l": "#fff9ebff",
+  "d": "#664700ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#422e00ff#fff0ccfftext",
+  "n": "component/tag/warning-text",
+  "l": "#422e00ff",
+  "d": "#fff0ccff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ffebefff#660014ffbg",
+  "n": "component/tag/danger-tag-background",
+  "l": "#ffebefff",
+  "d": "#660014ff",
+  "al": null,
+  "ad": "danger/20",
+  "role": "bg"
+ },
+ {
+  "k": "#80001aff#ffccd6fftext",
+  "n": "component/tag/danger-text",
+  "l": "#80001aff",
+  "d": "#ffccd6ff",
+  "al": "danger/25",
+  "ad": "danger/90",
+  "role": "text"
+ },
+ {
+  "k": "#1a5d84ff#237bafffbg",
+  "n": "component/tag/primary-hovered-background",
+  "l": "#1a5d84ff",
+  "d": "#237bafff",
+  "al": "primary/30",
+  "ad": "primary/40",
+  "role": "bg"
+ },
+ {
+  "k": "#164e6fff#278ac4ffbg",
+  "n": "component/tag/primary-active-background",
+  "l": "#164e6fff",
+  "d": "#278ac4ff",
+  "al": "primary/25",
+  "ad": "primary/45",
+  "role": "bg"
+ },
+ {
+  "k": "#2942ffff#5c6fffffbg",
+  "n": "component/tag/link-hovered-background",
+  "l": "#2942ffff",
+  "d": "#5c6fffff",
+  "al": "link/60",
+  "ad": "link/70",
+  "role": "bg"
+ },
+ {
+  "k": "#0f2bffff#7585ffffbg",
+  "n": "component/tag/link-active-background",
+  "l": "#0f2bffff",
+  "d": "#7585ffff",
+  "al": "link/55",
+  "ad": "link/75",
+  "role": "bg"
+ },
+ {
+  "k": "#4dc9ffff#80d9ffffbg",
+  "n": "component/tag/info-hovered-background",
+  "l": "#4dc9ffff",
+  "d": "#80d9ffff",
+  "al": "info/65",
+  "ad": "info/75",
+  "role": "bg"
+ },
+ {
+  "k": "#33c2ffff#99e0ffffbg",
+  "n": "component/tag/info-active-background",
+  "l": "#33c2ffff",
+  "d": "#99e0ffff",
+  "al": "info/60",
+  "ad": "info/80",
+  "role": "bg"
+ },
+ {
+  "k": "#3abb81ff#5bcd9affbg",
+  "n": "component/tag/success-hovered-background",
+  "l": "#3abb81ff",
+  "d": "#5bcd9aff",
+  "al": "success/50",
+  "ad": "success/60",
+  "role": "bg"
+ },
+ {
+  "k": "#34a873ff#6fd3a6ffbg",
+  "n": "component/tag/success-active-background",
+  "l": "#34a873ff",
+  "d": "#6fd3a6ff",
+  "al": "success/45",
+  "ad": "success/65",
+  "role": "bg"
+ },
+ {
+  "k": "#f5ab00ff#ffbf29ffbg",
+  "n": "component/tag/warning-hovered-background",
+  "l": "#f5ab00ff",
+  "d": "#ffbf29ff",
+  "al": "warning/50",
+  "ad": "warning/60",
+  "role": "bg"
+ },
+ {
+  "k": "#db9a00ff#ffc642ffbg",
+  "n": "component/tag/warning-active-background",
+  "l": "#db9a00ff",
+  "d": "#ffc642ff",
+  "al": "warning/45",
+  "ad": "warning/65",
+  "role": "bg"
+ },
+ {
+  "k": "#ff4d70ff#ff8099ffbg",
+  "n": "component/tag/danger-hovered-background",
+  "l": "#ff4d70ff",
+  "d": "#ff8099ff",
+  "al": "danger/65",
+  "ad": "danger/75",
+  "role": "bg"
+ },
+ {
+  "k": "#ff335cff#ff99adffbg",
+  "n": "component/tag/danger-active-background",
+  "l": "#ff335cff",
+  "d": "#ff99adff",
+  "al": "danger/60",
+  "ad": "danger/80",
+  "role": "bg"
+ },
+ {
+  "k": "#f0f2f4ff#ffffffffbg",
+  "n": "component/tag/white-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#e2e4e9ff#ffffffffbg",
+  "n": "component/tag/white-active-background",
+  "l": "#e2e4e9ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#e5e7ebff#ffffffffbg",
+  "n": "component/tag/light-hovered-background",
+  "l": "#e5e7ebff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#d6d9e0ff#ffffffffbg",
+  "n": "component/tag/light-active-background",
+  "l": "#d6d9e0ff",
+  "d": "#ffffffff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#23272fff#393f4cffbg",
+  "n": "component/tag/dark-hovered-background",
+  "l": "#23272fff",
+  "d": "#393f4cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#181b20ff#444b5affbg",
+  "n": "component/tag/dark-active-background",
+  "l": "#181b20ff",
+  "d": "#444b5aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#14161affbg",
+  "n": "component/tag/black-hovered-background",
+  "l": "#000000ff",
+  "d": "#14161aff",
+  "al": "text/00",
+  "ad": "grey/black-bis",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#1f2229ffbg",
+  "n": "component/tag/black-active-background",
+  "l": "#000000ff",
+  "d": "#1f2229ff",
+  "al": "text/00",
+  "ad": "grey/black-ter",
+  "role": "bg"
+ },
+ {
+  "k": "#d9ecf7ff#ffffffffbg",
+  "n": "component/tag/primary-hovered-tag-background",
+  "l": "#d9ecf7ff",
+  "d": "#ffffffff",
+  "al": "primary/90",
+  "ad": "primary/100",
+  "role": "bg"
+ },
+ {
+  "k": "#c3e2f3ff#ffffffffbg",
+  "n": "component/tag/primary-active-tag-background",
+  "l": "#c3e2f3ff",
+  "d": "#ffffffff",
+  "al": "primary/85",
+  "ad": "primary/100",
+  "role": "bg"
+ },
+ {
+  "k": "#d1d6ffff#ffffffffbg",
+  "n": "component/tag/link-hovered-tag-background",
+  "l": "#d1d6ffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#b8c0ffff#ffffffffbg",
+  "n": "component/tag/link-active-tag-background",
+  "l": "#b8c0ffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#d1f1ffff#ffffffffbg",
+  "n": "component/tag/info-hovered-tag-background",
+  "l": "#d1f1ffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "info/100",
+  "role": "bg"
+ },
+ {
+  "k": "#b8eaffff#ffffffffbg",
+  "n": "component/tag/info-active-tag-background",
+  "l": "#b8eaffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "info/100",
+  "role": "bg"
+ },
+ {
+  "k": "#dcf4e9ff#ffffffffbg",
+  "n": "component/tag/success-hovered-tag-background",
+  "l": "#dcf4e9ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#c8eeddff#ffffffffbg",
+  "n": "component/tag/success-active-tag-background",
+  "l": "#c8eeddff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#fff1d1ff#ffffffffbg",
+  "n": "component/tag/warning-hovered-tag-background",
+  "l": "#fff1d1ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#ffeab8ff#ffffffffbg",
+  "n": "component/tag/warning-active-tag-background",
+  "l": "#ffeab8ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#ffd1daff#ffffffffbg",
+  "n": "component/tag/danger-hovered-tag-background",
+  "l": "#ffd1daff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "danger/100",
+  "role": "bg"
+ },
+ {
+  "k": "#ffb8c6ff#ffffffffbg",
+  "n": "component/tag/danger-active-tag-background",
+  "l": "#ffb8c6ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "danger/100",
+  "role": "bg"
+ }
+]

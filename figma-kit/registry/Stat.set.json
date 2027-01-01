@@ -1,0 +1,9 @@
+{
+ "component": "Stat",
+ "page": "Stat",
+ "docs": "27:55592",
+ "sets": {
+  "Elements/Stat": "27:55568",
+  "Elements/Stat/Loading": "27:55589"
+ }
+}

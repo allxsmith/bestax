@@ -1,0 +1,38 @@
+[
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/patternsarticles/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "k": "#dbf4ffff#002738ffbg",
+  "n": "component/patternsarticles/default-background",
+  "l": "#dbf4ffff",
+  "d": "#002738ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

@@ -1,0 +1,126 @@
+// Shared by the chart specs; not a spec itself. Specs and their published copies import it as '../specs/_charts'.
+// A chart's svg is redrawn as a clean, named clone that stretches with its frame, its axis ticks are lifted out
+// as AxisTick parts, and its tooltip and color scale get the boxes the parts need.
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import type { CSSProperties, ReactNode } from 'react';
+import type { KitSet } from 'kit';
+export const W = 400, H = 260;
+const TEXT = 'var(--bulma-chart-text-color, var(--bulma-text-weak))';
+const TICK: Record<string, [number, CSSProperties['textAlign']]> = { x: [60, 'center'], y: [57, 'right'], right: [57, 'left'] };
+/** One value or category on an axis. */
+export function AxisTick({ axis = 'x', children, style }: { axis?: string; children?: ReactNode; style?: CSSProperties }) { const [w, al] = TICK[axis]; return <span className="chart-axis-tick" data-kit-pin="SCALE SCALE" style={{ display: 'block', width: w, textAlign: al, fontSize: 12, lineHeight: '18px', whiteSpace: 'nowrap', color: TEXT, ...style }}>{children}</span>; }
+
+/** The Bulma name in a chart's CSS color: 'var(--bulma-primary)' is primary. */
+export const colorName = (c?: string) => c?.match(/^var\(--bulma-([\w-]+)\)$/)?.[1] ?? 'none';
+const NAMES: [string, string][] = [
+  ['.recharts-cartesian-grid-horizontal', 'horizontal-lines'], ['.recharts-cartesian-grid-vertical', 'vertical-lines'], ['.recharts-cartesian-grid', 'grid'], ['.recharts-polar-grid', 'grid'],
+  ['.recharts-xAxis', 'x-axis'], ['.recharts-yAxis', 'y-axis'], ['.recharts-polar-angle-axis', 'angle-axis'], ['.recharts-polar-radius-axis', 'radius-axis'],
+  ['.recharts-line-dots, .recharts-area-dots, .recharts-radar-dots', 'dots'], ['.recharts-active-dot', 'active-dot'], ['.recharts-label-list', 'labels'], ['.recharts-reference-line', 'reference-line'],
+  ['.recharts-line', 'line'], ['.recharts-area', 'area'], ['.recharts-bar', 'bars'], ['.recharts-pie', 'pie'], ['.recharts-radar', 'series'], ['.recharts-radial-bar', 'rings'], ['.recharts-funnel', 'funnel'], ['.recharts-scatter', 'points'],
+  ['.recharts-sankey-links', 'links'], ['.recharts-sankey-nodes', 'nodes'], ['.recharts-tooltip-cursor', 'cursor'],
+];
+const SHAPES: [string, string][] = [['.recharts-line-curve', 'curve'], ['.recharts-area-area', 'fill'], ['.recharts-area-curve', 'edge'], ['.recharts-rectangle', 'bar'], ['.recharts-dot', 'dot'], ['.recharts-sector', 'sector'], ['.recharts-trapezoid', 'stage'], ['.recharts-symbols', 'point'], ['.chart-cell', 'cell'], ['rect[data-recharts-item-index]', 'tile'], ['.recharts-tooltip-cursor', 'cursor']];
+let n = 0;
+/** color-mix() over the page's background becomes the same color at an opacity, so it stays bound to its variable. */
+const MIX = /^color-mix\(in oklab, (.+) ([\d.]+)%, var\(--bulma-scheme-main\)\)$/;
+const probe = (c: string) => { const e = document.createElement('i'); e.style.cssText = `display:none;color:${c}`; document.body.append(e); const cv = document.createElement('canvas').getContext('2d')!; cv.fillStyle = getComputedStyle(e).color; cv.fillRect(0, 0, 1, 1); e.remove(); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+const fits = new Map<string, number>();
+function opacityOf(mix: string, color: string) { let o = fits.get(mix); if (o === undefined) { const m = probe(mix), c = probe(color), s = probe('var(--bulma-scheme-main)'); let a = 0, b = 0; for (let i = 0; i < 3; i++) { a += (m[i] - s[i]) * (c[i] - s[i]); b += (c[i] - s[i]) ** 2; } o = b ? Math.round(a / b * 1000) / 1000 : 1; fits.set(mix, o); } return o; }
+function unmix(root: Element) { for (const e of root.querySelectorAll<SVGElement>('*')) { const f = e.style.fill || e.getAttribute('fill') || ''; const m = f.match(MIX); if (!m) continue; const o = opacityOf(f, m[1]); e.style.fill = m[1]; e.style.fillOpacity = String(o); } }
+/** A translucent fill or stroke becomes a translucent layer: Figma keeps a layer's opacity next to a bound color. A shape with both is split in two. */
+function layers(c: Element) {
+  for (const e of [...c.querySelectorAll<SVGElement>('path, rect, circle, ellipse, polygon, line, polyline')]) { if (e.closest('defs')) continue; const s = getComputedStyle(e), fo = parseFloat(s.fillOpacity), so = parseFloat(s.strokeOpacity), o = parseFloat(s.opacity), fill = s.fill !== 'none', line = s.stroke !== 'none' && parseFloat(s.strokeWidth) > 0;
+    for (const [is, at] of [[fill, 'fill-opacity'], [line, 'stroke-opacity']] as const) if (!is) e.removeAttribute(at);
+    const set = (x: SVGElement, v: number) => { for (const at of ['fill-opacity', 'stroke-opacity']) x.removeAttribute(at); x.style.fillOpacity = '1'; x.style.strokeOpacity = '1'; if (v < 1) x.style.opacity = String(Math.round(v * 1000) / 1000); };
+    if (!(fill && fo < 1) && !(line && so < 1)) continue; if (fill && line && fo !== so) { const f = e.cloneNode(true) as SVGElement; f.id = e.id ? e.id + '-fill' : 'fill'; f.style.stroke = 'none'; e.before(f); e.style.fill = 'none'; set(f, o * fo); set(e, o * so); } else set(e, o * (fill ? fo : so)); }
+}
+/** A map's shapes are drawn to the size of the picture, so their borders keep their width, and points closer than half a pixel become one. */
+function bake(c: SVGSVGElement, w: number, h: number) {
+  const [x, y, vw, vh] = (c.getAttribute('viewBox') ?? '').split(/[ ,]+/).map(Number), k = Math.min(w / vw, h / vh), dx = (w - vw * k) / 2 - x * k, dy = (h - vh * k) / 2 - y * k, r = (v: number) => Math.round(v * 10) / 10;
+  for (const p of c.querySelectorAll('path[vector-effect]')) { p.removeAttribute('vector-effect'); const d = p.getAttribute('d') ?? ''; if (/[^MLZ\d.,e\s-]/.test(d)) throw new Error('a map path the kit cannot bake'); p.setAttribute('d', d.split('Z').filter(Boolean).map(ring => { const pts: string[] = []; let px = -9, py = -9; for (const q of ring.split(/[ML]/).filter(Boolean)) { const [a, b] = q.split(',').map(Number), u = a * k + dx, v = b * k + dy; if (Math.hypot(u - px, v - py) < 0.5) continue; px = u; py = v; pts.push(`${r(u)},${r(v)}`); } return pts.length > 2 ? 'M' + pts.join('L') + 'Z' : ''; }).join('')); if (!p.getAttribute('d')) p.remove(); }
+  c.setAttribute('viewBox', `0 0 ${w} ${h}`);
+}
+/** Text drawn over its own outline becomes two layers: Figma draws an outline over the text. */
+function halos(c: Element) { for (const t of [...c.querySelectorAll<SVGTextElement>('text[paint-order="stroke"]')]) { const h = t.cloneNode(true) as SVGTextElement; h.id = 'halo'; h.setAttribute('fill', t.getAttribute('stroke')!); for (const e of [h, t]) e.removeAttribute('paint-order'); for (const a of ['stroke', 'stroke-width', 'stroke-linejoin']) t.removeAttribute(a); t.before(h); } }
+/** A label centered on its point gets the same place from its baseline: Figma does not read dominant-baseline. */
+function baselines(c: Element) {
+  for (const t of c.querySelectorAll<SVGTextElement>('text[dominant-baseline]')) { const y = t.getBBox().y; t.removeAttribute('dominant-baseline'); const by = y - t.getBBox().y; if (Math.abs(by) < 0.05) continue; const own = [...t.querySelectorAll('tspan[y]')]; for (const e of own.length ? own : [t]) e.setAttribute('y', String(Math.round((Number(e.getAttribute('y') ?? 0) + by) * 100) / 100)); }
+}
+/** Text along a curve becomes one straight text, turned to follow it: Figma does not read text on a path. */
+function curved(c: Element) {
+  for (const q of [...c.querySelectorAll<SVGTextPathElement>('textPath')]) { const t = q.closest('text')!, id = (q.getAttribute('href') ?? q.getAttribute('xlink:href') ?? '').slice(1), p = [...c.querySelectorAll<SVGPathElement>('path[id]')].find(e => e.id === id); if (!p) throw new Error('no path for the text ' + q.textContent);
+    const w = t.getComputedTextLength(), [a, m, z] = [0, w / 2, w].map(v => p.getPointAtLength(v)), size = parseFloat(getComputedStyle(t).fontSize), r = (v: number) => Math.round(v * 100) / 100; const at = [(m.x + (a.x + z.x) / 2) / 2, (m.y + (a.y + z.y) / 2) / 2], turn = Math.atan2(z.y - a.y, z.x - a.x) * 180 / Math.PI;
+    const txt = q.textContent, fill = q.getAttribute('fill'); t.replaceChildren(txt ?? ''); if (fill) t.setAttribute('fill', fill); for (const k of ['dominant-baseline', 'offset', 'dx', 'dy']) t.removeAttribute(k); t.setAttribute('x', '0'); t.setAttribute('y', String(r(size * 0.355))); t.setAttribute('text-anchor', 'middle'); t.setAttribute('transform', `translate(${r(at[0])},${r(at[1])}) rotate(${r(turn)})`); }
+}
+/** Cells with no value: the hatching as lines, since Figma has no svg patterns. */
+function hatch(c: Element) {
+  for (const e of [...c.querySelectorAll<SVGRectElement>('rect')]) { const u = e.getAttribute('fill')?.match(/^url\(#(.+)\)$/), pat = u && c.querySelector(`pattern[id="${u[1]}"]`); if (!pat) continue; const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(a => Number(e.getAttribute(a))); let d = '';
+    for (let i = Math.floor((x + y) / 8.485); ; i++) { const m = (6 * i + 0.5) * Math.SQRT2; if (m > x + w + y + h) break; if (m < x + y) continue; const x1 = Math.max(x, m - y - h), x2 = Math.min(x + w, m - y); if (x2 > x1) d += `M${x1.toFixed(1)},${(m - x1).toFixed(1)}L${x2.toFixed(1)},${(m - x2).toFixed(1)}`; }
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', pat.querySelector('line')!.getAttribute('stroke')!); p.setAttribute('stroke-width', '1'); p.id = 'no-data'; e.before(p); e.setAttribute('fill', 'none'); }
+  c.querySelectorAll('pattern').forEach(e => { const d = e.closest('defs'); e.remove(); if (d && !d.children.length) d.remove(); });
+}
+/** Points at a part of a chart, or gives its drawing the keyboard, and waits for the chart to answer. */
+export async function point(host: Element, sel: string, i = 0) { const e = host.querySelectorAll(sel)[i]; if (!e) throw new Error('nothing to point at: ' + sel + ' in ' + host.innerHTML.slice(0, 1500)); const r = e.getBoundingClientRect(), at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; for (const t of ['mouseover', 'mousemove']) e.dispatchEvent(new MouseEvent(t, at)); await new Promise(f => setTimeout(f, 400)); }
+export async function focus(host: Element, sel: string, i = 0, ...keys: string[]) { const e = host.querySelectorAll(sel)[i]; if (!e) throw new Error('nothing to focus: ' + sel); e.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); for (const key of keys) { await new Promise(f => setTimeout(f, 100)); e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); } await new Promise(f => setTimeout(f, 400)); }
+const LIFT = '.recharts-cartesian-axis-tick text, .recharts-cartesian-axis-tick-value';
+
+function redraw(svg: SVGSVGElement) {
+  const box = svg.parentElement!, r = svg.getBoundingClientRect(), b = box.getBoundingClientRect(); const c = svg.cloneNode(true) as SVGSVGElement; const k = 'k' + n++;
+  if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; if (!box.matches('.recharts-wrapper')) box.style.height = b.height + 'px';
+  svg.after(c); svg.style.setProperty('display', 'none', 'important'); c.style.cssText += `;display:block;position:absolute;left:${r.left - b.left}px;top:${r.top - b.top}px;width:${r.width}px;height:${r.height}px;margin:0;outline:none`; c.setAttribute('data-kit-pin', 'STRETCH STRETCH');
+  if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+  if (c.querySelector('path[vector-effect]')) bake(c, r.width, r.height); curved(c); baselines(c); halos(c); hatch(c);
+  c.querySelectorAll('[clip-path]').forEach(e => e.removeAttribute('clip-path')); c.querySelectorAll('clipPath').forEach(e => e.remove());
+  const defs = new Map<string, string>(); c.querySelectorAll('defs [id]').forEach(e => { defs.set(e.id, `${k}-${defs.size}`); e.id = defs.get(e.id)!; });
+  for (const e of c.querySelectorAll<SVGElement>('*')) { for (const a of ['fill', 'stroke', 'mask']) { const u = e.getAttribute(a)?.match(/^url\(["']?#(.+?)["']?\)$/); if (u && defs.has(u[1])) e.setAttribute(a, `url(#${defs.get(u[1])})`); } if (!e.closest('defs')) e.removeAttribute('id'); }
+  // a group's variable color goes to its shapes: Figma cannot read a svg with a CSS variable left in it
+  for (const g of c.querySelectorAll('g')) for (const a of ['stroke', 'fill']) { const v = g.getAttribute(a); if (!v?.startsWith('var(')) continue; for (const e of g.children) if (!e.hasAttribute(a)) e.setAttribute(a, v); g.removeAttribute(a); if (g.closest('.recharts-bar') && g.children.length > 1) g.id = 'candle'; }
+  unmix(c); for (const e of c.querySelectorAll<SVGElement>('line, polyline, path')) { const bb = (e as SVGGraphicsElement).getBBox?.(); if (e.tagName !== 'path' || e.matches('.recharts-tooltip-cursor') && (!bb?.width || !bb.height) || !e.getAttribute('fill') && !e.style.fill) e.style.fill = 'none'; } layers(c);
+  if (c.querySelector('.recharts-pie')) for (const t of c.querySelectorAll('text.recharts-label')) if (!t.closest('.recharts-label-list, .recharts-pie-labels, .recharts-reference-line')) t.setAttribute('data-kit-center', '');
+  // ticks become parts of their own
+  const ticks: { axis: string; t: string; x: number; y: number }[] = [];
+  for (const t of c.querySelectorAll<SVGTextElement>(LIFT)) { if (t.tagName !== 'text' || t.querySelectorAll('tspan').length > 1 || t.getAttribute('transform')) continue; const q = t.getBoundingClientRect(), an = getComputedStyle(t).textAnchor, axis = an === 'middle' ? 'x' : an === 'end' ? 'y' : 'right', w = TICK[axis][0]; if (!q.width || q.width > w + 0.5) continue; ticks.push({ axis, t: t.textContent ?? '', x: (axis === 'x' ? q.left + q.width / 2 - w / 2 : axis === 'y' ? q.right - w : q.left) - b.left, y: q.top + q.height / 2 - 9 - b.top }); t.remove(); }
+  c.querySelectorAll('.chart-region').forEach(e => { e.id = (e.getAttribute('aria-label') ?? 'region').split(':')[0].replace(/[^\w]+/g, '-'); });
+  for (const [s, name] of NAMES) c.querySelectorAll(s).forEach(e => { if (e.tagName === 'g' && !e.id) e.id = name; }); for (const [s, name] of SHAPES) c.querySelectorAll(s).forEach(e => { if (e.tagName !== 'g' && !e.id) e.id = name; });
+  for (const g of [...c.querySelectorAll('g')].reverse()) { if (!g.children.length) { g.remove(); continue; } if (g.id && g.children.length > 1 || ['transform', 'opacity', 'fill', 'stroke', 'mask', 'filter', 'font-size', 'text-anchor'].some(a => g.hasAttribute(a)) || /fill|stroke|opacity|transform/.test(g.getAttribute('style') ?? '')) continue; if (!g.id || g.children.length === 1 && g.firstElementChild!.tagName === 'g') { if (g.id && g.firstElementChild!.id !== g.id && !/^(line|area|bars)$/.test(g.id)) { /* the inner name says more */ } else if (g.id) g.firstElementChild!.id = g.id; g.replaceWith(...g.children); } }
+  for (const name of new Set([...c.querySelectorAll('g[id]')].map(g => g.id))) { const gs = [...c.querySelectorAll('g')].filter(g => g.id === name); if (gs.length > 1) gs.forEach((g, i) => { g.id = `${name}-${i + 1}`; }); }
+  if (ticks.length) { const layer = document.createElement('div'); layer.style.display = 'contents'; c.after(layer); flushSync(() => createRoot(layer).render(<>{ticks.map((t, i) => <AxisTick key={i} axis={t.axis} style={{ position: 'absolute', left: Math.round(t.x * 100) / 100, top: Math.round(t.y * 100) / 100 }}>{t.t}</AxisTick>)}</>)); }
+  return c;
+}
+/** A svg text as an HTML span in the same place, so it can be a text property. */
+export function liftText(c: SVGSVGElement, sel: string, name: string) { const t = c.querySelector<SVGTextElement>(sel); if (!t) return; const q = t.getBoundingClientRect(), b = c.parentElement!.getBoundingClientRect(), s = getComputedStyle(t); const e = document.createElement('span'); const lh = Math.round(parseFloat(s.fontSize) * 1.5), w = Math.ceil(Math.max(q.width, 0)) + 2; e.textContent = t.textContent; e.className = name; e.dataset.kitPin = 'SCALE SCALE'; e.style.cssText = `position:absolute;display:block;white-space:nowrap;text-align:center;left:${q.left + q.width / 2 - w / 2 - b.left}px;top:${q.top + q.height / 2 - lh / 2 - b.top}px;width:${w}px;font-size:${s.fontSize};font-weight:${s.fontWeight};line-height:${lh}px;color:${s.fill}`; t.remove(); c.after(e); }
+
+/** Puts a tooltip's rows in a box of their own, each as wide as it is drawn. */
+export function tooltips(host: Element) { for (const t of host.querySelectorAll<HTMLElement>('.recharts-tooltip-wrapper')) { t.style.zIndex = '2'; t.parentElement!.append(t); } for (const t of host.querySelectorAll<HTMLElement>('.chart-tooltip')) { if (t.querySelector('.chart-tooltip-rows')) continue; const rows = [...t.querySelectorAll<HTMLElement>('.chart-tooltip-row')]; if (!rows.length) continue; const w = rows.map(r => r.getBoundingClientRect().width); const d = document.createElement('div'); d.className = 'chart-tooltip-rows'; rows[0].before(d); rows.forEach((r, i) => { r.style.width = Math.ceil(w[i] * 100) / 100 + 'px'; d.append(r); }); } }
+/** A color scale's strip, with its values as text layers. */
+export function scales(host: Element) {
+  for (const s of host.querySelectorAll<HTMLElement>('.chart-scale')) {
+    const svg = [...s.children].find(e => e.tagName === 'svg') as SVGSVGElement | undefined; if (!svg || s.querySelector('.chart-scale-strip')) continue; const c = svg.cloneNode(true) as SVGSVGElement; const box = document.createElement('div'); box.className = 'chart-scale-strip'; box.style.cssText = 'position:relative;width:200px;height:30px;flex:none'; svg.after(box); svg.style.display = 'none'; box.append(c); c.style.cssText += ';position:absolute;left:0;top:0'; unmix(c); layers(c); s.querySelectorAll<SVGElement>('.chart-scale > span svg path').forEach(e => { e.style.fill = 'none'; });
+    for (const r of c.querySelectorAll('rect')) { r.setAttribute('width', '5'); r.id = 'step'; } const ts = [...c.querySelectorAll('text')]; c.setAttribute('height', '12'); c.setAttribute('viewBox', '0 0 200 12');
+    ts.forEach((t, i) => { const e = document.createElement('span'), at = t.getAttribute('text-anchor') ?? 'start'; e.className = at === 'start' ? 'min' : at === 'middle' ? 'mid' : 'max'; e.textContent = t.textContent; e.style.cssText = `position:absolute;top:13px;${at === 'start' ? 'left:0' : at === 'middle' ? 'left:70px' : 'right:0'};width:60px;text-align:${at === 'start' ? 'left' : at === 'middle' ? 'center' : 'right'};font-size:12px;line-height:18px;white-space:nowrap;color:${TEXT}`; box.append(e); t.remove(); void i; });
+    for (const e of s.querySelectorAll<HTMLElement>(':scope > span')) if (e.querySelector('svg')) e.classList.add('chart-scale-empty'); else e.classList.add('chart-scale-title');
+    if (s.parentElement?.matches('.chart') && !s.parentElement.matches('.chart-legend-box')) { const w = document.createElement('div'); w.className = 'chart-legend-box'; s.before(w); w.append(s); w.style.cssText = `padding:${s.classList.contains('mb-2') ? '0 0 8px' : '8px 0 0'}`; s.style.setProperty('margin', '0', 'important'); }
+  }
+}
+/** Runs after a chart has settled: every chart spec's `act`. */
+export function prep(host: Element) {
+  // a caption only screen readers get is a hidden part, styled as it would be if it were shown
+  for (const l of host.querySelectorAll<HTMLElement>('.chart-label.is-sr-only')) { l.classList.remove('is-sr-only'); l.classList.add('has-text-weight-semibold'); l.style.display = 'none'; }
+  // the gap under the caption belongs to it, so it goes when the caption does
+  for (const l of host.querySelectorAll<HTMLElement>('.chart-label.mb-2')) { l.style.setProperty('margin-bottom', '0', 'important'); l.style.paddingBottom = '8px'; } for (const t of host.querySelectorAll('.chart-table')) (t.closest('.table-container') ?? t).setAttribute('data-kit-raw', '');
+  for (const p of host.querySelectorAll('.chart-plot')) { if (p.querySelector('[data-kit-pin]')) continue; for (const s of p.querySelectorAll<SVGSVGElement>('svg')) if (!s.closest('.chart-tooltip') && !s.parentElement?.closest('svg')) { const c = redraw(s); liftText(c, '[data-kit-center]', 'center-label'); } }
+  tooltips(host); scales(host);
+}
+/** What every chart's own sets share. */
+export const chart: Pick<KitSet, 'width' | 'settle' | 'act' | 'text' | 'show' | 'slots' | 'expose'> = {
+  expose: false, width: W, settle: 1500, act: prep, text: { label: '.chart-label' }, show: { showLabel: { sel: '.chart-label', def: false }, hasLegend: '.chart-legend' }, slots: { legend: '.chart-legend' },
+};
+/** A chart whose legend is a color scale, and one with no legend. */
+export const scaled = { ...chart, show: { ...chart.show, hasLegend: '.chart-legend-box' }, slots: { legend: '.chart-legend-box' } };
+export const bare = { ...chart, show: { showLabel: chart.show!.showLabel }, slots: undefined };
+/** An instance stands for a chart only when it draws the same data. */
+export const same = (...ds: unknown[]) => { const k = ds.map(d => JSON.stringify(d)); return (p: any) => k.includes(JSON.stringify(p.data)); };
+/** Props that open the tooltip on one category. */
+export const open = (on: boolean, i = 2) => on ? { tooltipProps: { defaultIndex: i, active: true } } : {};
+export const hovered = (p: any) => ({ state: p.tooltipProps?.active ? 'hovered' : 'default' });

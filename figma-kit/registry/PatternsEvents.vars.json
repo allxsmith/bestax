@@ -1,0 +1,74 @@
+[
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#00364dff#d1f1fffftext",
+  "n": "component/patternsevents/info-text",
+  "l": "#00364dff",
+  "d": "#d1f1ffff",
+  "al": "info/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "component/patternsevents/success-text",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#422e00ff#fff1d1fftext",
+  "n": "component/patternsevents/warning-text",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#2e333dff#e5e7ebfftext",
+  "n": "component/patternsevents/light-text",
+  "l": "#2e333dff",
+  "d": "#e5e7ebff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/patternsevents/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#69748cff#69748cffbg",
+  "n": "component/patternsevents/default-background",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "bg"
+ },
+ {
+  "k": "#123f59ff#d9ecf7fftext",
+  "n": "component/patternsevents/primary-text",
+  "l": "#123f59ff",
+  "d": "#d9ecf7ff",
+  "al": "primary/20",
+  "ad": "primary/90",
+  "role": "text"
+ }
+]

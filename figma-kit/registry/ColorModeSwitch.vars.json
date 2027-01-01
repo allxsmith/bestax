@@ -1,0 +1,83 @@
+[
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/colormodeswitch/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#f0f2f4ff#1f2229ffbg",
+  "n": "component/colormodeswitch/default-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "bg"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/colormodeswitch/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#2942ffff#5c6fffffbg",
+  "n": "component/colormodeswitch/link-hovered-background",
+  "l": "#2942ffff",
+  "d": "#5c6fffff",
+  "al": "link/60",
+  "ad": "link/70",
+  "role": "bg"
+ },
+ {
+  "k": "#1a5d84ff#237bafffbg",
+  "n": "component/colormodeswitch/primary-hovered-background",
+  "l": "#1a5d84ff",
+  "d": "#237bafff",
+  "al": "primary/30",
+  "ad": "primary/40",
+  "role": "bg"
+ },
+ {
+  "k": "#4dc9ffff#80d9ffffbg",
+  "n": "component/colormodeswitch/info-hovered-background",
+  "l": "#4dc9ffff",
+  "d": "#80d9ffff",
+  "al": "info/65",
+  "ad": "info/75",
+  "role": "bg"
+ },
+ {
+  "k": "#3abb81ff#5bcd9affbg",
+  "n": "component/colormodeswitch/success-hovered-background",
+  "l": "#3abb81ff",
+  "d": "#5bcd9aff",
+  "al": "success/50",
+  "ad": "success/60",
+  "role": "bg"
+ },
+ {
+  "k": "#f5ab00ff#ffbf29ffbg",
+  "n": "component/colormodeswitch/warning-hovered-background",
+  "l": "#f5ab00ff",
+  "d": "#ffbf29ff",
+  "al": "warning/50",
+  "ad": "warning/60",
+  "role": "bg"
+ },
+ {
+  "k": "#ff4d70ff#ff8099ffbg",
+  "n": "component/colormodeswitch/danger-hovered-background",
+  "l": "#ff4d70ff",
+  "d": "#ff8099ff",
+  "al": "danger/65",
+  "ad": "danger/75",
+  "role": "bg"
+ }
+]

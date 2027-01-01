@@ -1,0 +1,12 @@
+{
+ "component": "Sidebar",
+ "page": "Sidebar",
+ "docs": "35:15848",
+ "sets": {
+  "Components/Sidebar/Item": "35:14465",
+  "Components/Sidebar/Label": "35:14466",
+  "Components/Sidebar/Close": "35:14474",
+  "Components/Sidebar/Panel": "35:15003",
+  "Components/Sidebar": "35:15842"
+ }
+}

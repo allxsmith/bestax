@@ -1,0 +1,56 @@
+[
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#ffffffb3#14161ab3shadow",
+  "n": "component/patternssports/info-shadow",
+  "l": "#ffffffb3",
+  "d": "#14161ab3",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#1a5d8499#2e98d699border",
+  "n": "component/patternssports/default-border",
+  "l": "#1a5d8499",
+  "d": "#2e98d699",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#422e00ff#fff1d1fftext",
+  "n": "component/patternssports/warning-text",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#123f59ff#d9ecf7fftext",
+  "n": "component/patternssports/primary-text",
+  "l": "#123f59ff",
+  "d": "#d9ecf7ff",
+  "al": "primary/20",
+  "ad": "primary/90",
+  "role": "text"
+ },
+ {
+  "k": "#69748cff#69748cfftext",
+  "n": "component/patternssports/info-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ }
+]

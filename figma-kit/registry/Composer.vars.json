@@ -1,0 +1,57 @@
+[
+ {
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "component/composer/default-text",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/composer/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/composer/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffe6#14161ae6bg",
+  "n": "component/composer/default-dragging-background",
+  "l": "#ffffffe6",
+  "d": "#14161ae6",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-composer-drop-background"
+ },
+ {
+  "k": "#f3f4f6ff#14161affbg",
+  "n": "component/composer/default-background",
+  "l": "#f3f4f6ff",
+  "d": "#14161aff",
+  "al": "grey/white-ter",
+  "ad": "grey/black-bis",
+  "role": "bg"
+ },
+ {
+  "k": "#0a0a0a1a#0a0a0a1ashadow",
+  "n": "component/composer/default-before-shadow",
+  "l": "#0a0a0a1a",
+  "d": "#0a0a0a1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

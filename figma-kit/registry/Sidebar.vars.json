@@ -1,0 +1,29 @@
+[
+ {
+  "k": "#e2e4e9ff#2a2e37ffbg",
+  "n": "component/sidebar/default-pressed-background",
+  "l": "#e2e4e9ff",
+  "d": "#2a2e37ff",
+  "al": null,
+  "ad": "text/20",
+  "role": "bg"
+ },
+ {
+  "k": "#00000026#00000026shadow",
+  "n": "component/sidebar/default-shadow",
+  "l": "#00000026",
+  "d": "#00000026",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#0a0a0adb#0a0a0adbbg",
+  "n": "component/sidebar/default-background",
+  "l": "#0a0a0adb",
+  "d": "#0a0a0adb",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

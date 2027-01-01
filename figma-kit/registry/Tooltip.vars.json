@@ -1,0 +1,30 @@
+[
+ {
+  "k": "#363636ff#363636ffbg",
+  "n": "component/tooltip/default-background",
+  "l": "#363636ff",
+  "d": "#363636ff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-tooltip-background"
+ },
+ {
+  "k": "#363636ff#363636ffborder",
+  "n": "component/tooltip/default-border",
+  "l": "#363636ff",
+  "d": "#363636ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#999999ff#999999ffborder",
+  "n": "component/tooltip/default-tooltip-border",
+  "l": "#999999ff",
+  "d": "#999999ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ }
+]

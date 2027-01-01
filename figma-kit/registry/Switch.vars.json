@@ -1,0 +1,120 @@
+[
+ {
+  "k": "#abb1bfff#abb1bfffbg",
+  "n": "component/switch/default-background",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "bg",
+  "css": "--bulma-switch-background"
+ },
+ {
+  "k": "#f3f4f6ff#14161affbg",
+  "n": "component/switch/default-before-background",
+  "l": "#f3f4f6ff",
+  "d": "#14161aff",
+  "al": "grey/white-ter",
+  "ad": "grey/black-bis",
+  "role": "bg"
+ },
+ {
+  "k": "#0a0a0a1a#0a0a0a1ashadow",
+  "n": "component/switch/default-shadow",
+  "l": "#0a0a0a1a",
+  "d": "#0a0a0a1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#0000001a#0000001ashadow",
+  "n": "component/switch/default-focused-shadow",
+  "l": "#0000001a",
+  "d": "#0000001a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#abb1bfff#abb1bfffborder",
+  "n": "component/switch/default-border",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "border"
+ },
+ {
+  "k": "#abb1bf80#abb1bf80bg",
+  "n": "component/switch/default-check-background",
+  "l": "#abb1bf80",
+  "d": "#abb1bf80",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#0000004d#0000004dshadow",
+  "n": "component/switch/default-before-shadow",
+  "l": "#0000004d",
+  "d": "#0000004d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#1e6c9980#1e6c9980bg",
+  "n": "component/switch/default-check-background-2",
+  "l": "#1e6c9980",
+  "d": "#1e6c9980",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#4258ff80#4258ff80bg",
+  "n": "component/switch/link-background",
+  "l": "#4258ff80",
+  "d": "#4258ff80",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#66d1ff80#66d1ff80bg",
+  "n": "component/switch/info-background",
+  "l": "#66d1ff80",
+  "d": "#66d1ff80",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#48c78d80#48c78d80bg",
+  "n": "component/switch/success-background",
+  "l": "#48c78d80",
+  "d": "#48c78d80",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffb71080#ffb71080bg",
+  "n": "component/switch/warning-background",
+  "l": "#ffb71080",
+  "d": "#ffb71080",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ff668580#ff668580bg",
+  "n": "component/switch/danger-background",
+  "l": "#ff668580",
+  "d": "#ff668580",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

@@ -1,0 +1,56 @@
+[
+ {
+  "k": "#69748cff#69748cffbg",
+  "n": "component/charts/grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "bg"
+ },
+ {
+  "k": "#69748cff#69748cffborder",
+  "n": "component/charts/grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "border"
+ },
+ {
+  "k": "#69748cff#69748cfftext",
+  "n": "component/charts/hidden-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#353a46ff#b9bfcafftext",
+  "n": "component/charts/legend-hovered-text",
+  "l": "#353a46ff",
+  "d": "#b9bfcaff",
+  "al": "text/25",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#d6d9e0ff#d6d9e0ffbg",
+  "n": "component/charts/grey-lighter",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "bg"
+ },
+ {
+  "k": "#d6d9e0ff#d6d9e0ffborder",
+  "n": "component/charts/grey-lighter",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "border"
+ }
+]

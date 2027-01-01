@@ -1,0 +1,211 @@
+[
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/input/default-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "component/input/default-text",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "css": "--bulma-input-placeholder-color"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/input/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#69748c4d#7681984dtext",
+  "n": "component/input/default-disabled-text",
+  "l": "#69748c4d",
+  "d": "#7681984d",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "css": "--bulma-input-disabled-placeholder-color"
+ },
+ {
+  "k": "#ffffffff#081b26ffbg",
+  "n": "component/input/primary-background",
+  "l": "#ffffffff",
+  "d": "#081b26ff",
+  "al": "primary/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#164e6fff#278ac4ffborder",
+  "n": "component/input/primary-hovered-border",
+  "l": "#164e6fff",
+  "d": "#278ac4ff",
+  "al": "primary/25",
+  "ad": "primary/45",
+  "role": "border"
+ },
+ {
+  "k": "#1e6c9940#1e6c9940shadow",
+  "n": "component/input/primary-focused-shadow",
+  "l": "#1e6c9940",
+  "d": "#1e6c9940",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "k": "#ffffffff#00052effbg",
+  "n": "component/input/link-background",
+  "l": "#ffffffff",
+  "d": "#00052eff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#0f2bffff#7585ffffborder",
+  "n": "component/input/link-hovered-border",
+  "l": "#0f2bffff",
+  "d": "#7585ffff",
+  "al": "link/55",
+  "ad": "link/75",
+  "role": "border"
+ },
+ {
+  "k": "#4258ffff#7585ffffshared",
+  "n": "link/text-color",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "text"
+ },
+ {
+  "k": "#ffffffff#00202effbg",
+  "n": "component/input/info-background",
+  "l": "#ffffffff",
+  "d": "#00202eff",
+  "al": "info/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#33c2ffff#99e0ffffborder",
+  "n": "component/input/info-hovered-border",
+  "l": "#33c2ffff",
+  "d": "#99e0ffff",
+  "al": "info/60",
+  "ad": "info/80",
+  "role": "border"
+ },
+ {
+  "k": "#66d1ff40#66d1ff40shadow",
+  "n": "component/input/info-focused-shadow",
+  "l": "#66d1ff40",
+  "d": "#66d1ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#0b2318ffbg",
+  "n": "component/input/success-background",
+  "l": "#ffffffff",
+  "d": "#0b2318ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#34a873ff#6fd3a6ffborder",
+  "n": "component/input/success-hovered-border",
+  "l": "#34a873ff",
+  "d": "#6fd3a6ff",
+  "al": "success/45",
+  "ad": "success/65",
+  "role": "border"
+ },
+ {
+  "k": "#48c78e40#48c78e40shadow",
+  "n": "component/input/success-focused-shadow",
+  "l": "#48c78e40",
+  "d": "#48c78e40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#2e2000ffbg",
+  "n": "component/input/warning-background",
+  "l": "#ffffffff",
+  "d": "#2e2000ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#db9a00ff#ffc642ffborder",
+  "n": "component/input/warning-hovered-border",
+  "l": "#db9a00ff",
+  "d": "#ffc642ff",
+  "al": "warning/45",
+  "ad": "warning/65",
+  "role": "border"
+ },
+ {
+  "k": "#ffb70f40#ffb70f40shadow",
+  "n": "component/input/warning-focused-shadow",
+  "l": "#ffb70f40",
+  "d": "#ffb70f40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#2e0009ffbg",
+  "n": "component/input/danger-background",
+  "l": "#ffffffff",
+  "d": "#2e0009ff",
+  "al": "danger/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ff335cff#ff99adffborder",
+  "n": "component/input/danger-hovered-border",
+  "l": "#ff335cff",
+  "d": "#ff99adff",
+  "al": "danger/60",
+  "ad": "danger/80",
+  "role": "border"
+ },
+ {
+  "k": "#ff668540#ff668540shadow",
+  "n": "component/input/danger-focused-shadow",
+  "l": "#ff668540",
+  "d": "#ff668540",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

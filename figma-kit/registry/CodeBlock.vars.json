@@ -1,0 +1,41 @@
+[
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/codeblock/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#dbf4ffff#002738ffbg",
+  "n": "component/codeblock/default-background",
+  "l": "#dbf4ffff",
+  "d": "#002738ff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-code-block-highlight-background"
+ },
+ {
+  "k": "#e4f7eeff#0d2b1effbg",
+  "n": "component/codeblock/default-code-block-line-background",
+  "l": "#e4f7eeff",
+  "d": "#0d2b1eff",
+  "al": "success/95",
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-code-block-added-background"
+ },
+ {
+  "k": "#ffdbe2ff#38000bffbg",
+  "n": "component/codeblock/default-code-block-line-background-2",
+  "l": "#ffdbe2ff",
+  "d": "#38000bff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-code-block-removed-background"
+ }
+]

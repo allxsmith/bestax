@@ -1,0 +1,362 @@
+[
+ {
+  "k": "#e5e7ebff#121317ffbg",
+  "n": "component/dropzone/default-hovered-background",
+  "l": "#e5e7ebff",
+  "d": "#121317ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#b9bfcaff#1f2229ffborder",
+  "n": "component/dropzone/default-hovered-border",
+  "l": "#b9bfcaff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "border"
+ },
+ {
+  "k": "#23272fff#dcdfe5fficon",
+  "n": "component/dropzone/default-hovered-icon",
+  "l": "#23272fff",
+  "d": "#dcdfe5ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#23272fff#dcdfe5fftext",
+  "n": "component/dropzone/default-hovered-text",
+  "l": "#23272fff",
+  "d": "#dcdfe5ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#1a5d84ff#1a5d84ffbg",
+  "n": "component/dropzone/primary-hovered-background",
+  "l": "#1a5d84ff",
+  "d": "#1a5d84ff",
+  "al": "primary/30",
+  "ad": "primary/30",
+  "role": "bg"
+ },
+ {
+  "k": "#164e6fff#164e6fffborder",
+  "n": "component/dropzone/primary-hovered-border",
+  "l": "#164e6fff",
+  "d": "#164e6fff",
+  "al": "primary/25",
+  "ad": "primary/25",
+  "role": "border"
+ },
+ {
+  "k": "#eaf5fbff#eaf5fbfficon",
+  "n": "component/dropzone/primary-hovered-icon",
+  "l": "#eaf5fbff",
+  "d": "#eaf5fbff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#eaf5fbff#eaf5fbfftext",
+  "n": "component/dropzone/primary-hovered-text",
+  "l": "#eaf5fbff",
+  "d": "#eaf5fbff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#2942ffff#2942ffffbg",
+  "n": "component/dropzone/link-hovered-background",
+  "l": "#2942ffff",
+  "d": "#2942ffff",
+  "al": "link/60",
+  "ad": "link/60",
+  "role": "bg"
+ },
+ {
+  "k": "#0f2bffff#0f2bffffborder",
+  "n": "component/dropzone/link-hovered-border",
+  "l": "#0f2bffff",
+  "d": "#0f2bffff",
+  "al": "link/55",
+  "ad": "link/55",
+  "role": "border"
+ },
+ {
+  "k": "#dbdfffff#dbdffffficon",
+  "n": "component/dropzone/link-hovered-icon",
+  "l": "#dbdfffff",
+  "d": "#dbdfffff",
+  "al": "link/95",
+  "ad": "link/95",
+  "role": "icon"
+ },
+ {
+  "k": "#dbdfffff#dbdffffftext",
+  "n": "component/dropzone/link-hovered-text",
+  "l": "#dbdfffff",
+  "d": "#dbdfffff",
+  "al": "link/95",
+  "ad": "link/95",
+  "role": "text"
+ },
+ {
+  "k": "#4dc9ffff#4dc9ffffbg",
+  "n": "component/dropzone/info-hovered-background",
+  "l": "#4dc9ffff",
+  "d": "#4dc9ffff",
+  "al": "info/65",
+  "ad": "info/65",
+  "role": "bg"
+ },
+ {
+  "k": "#00121aff#00121afficon",
+  "n": "component/dropzone/info-hovered-icon",
+  "l": "#00121aff",
+  "d": "#00121aff",
+  "al": "info/05",
+  "ad": "info/05",
+  "role": "icon"
+ },
+ {
+  "k": "#00121aff#00121afftext",
+  "n": "component/dropzone/info-hovered-text",
+  "l": "#00121aff",
+  "d": "#00121aff",
+  "al": "info/05",
+  "ad": "info/05",
+  "role": "text"
+ },
+ {
+  "k": "#3abb81ff#3abb81ffbg",
+  "n": "component/dropzone/success-hovered-background",
+  "l": "#3abb81ff",
+  "d": "#3abb81ff",
+  "al": "success/50",
+  "ad": "success/50",
+  "role": "bg"
+ },
+ {
+  "k": "#34a873ff#34a873ffborder",
+  "n": "component/dropzone/success-hovered-border",
+  "l": "#34a873ff",
+  "d": "#34a873ff",
+  "al": "success/45",
+  "ad": "success/45",
+  "role": "border"
+ },
+ {
+  "k": "#040c08ff#040c08fficon",
+  "n": "component/dropzone/success-hovered-icon",
+  "l": "#040c08ff",
+  "d": "#040c08ff",
+  "al": "success/05",
+  "ad": "success/05",
+  "role": "icon"
+ },
+ {
+  "k": "#040c08ff#040c08fftext",
+  "n": "component/dropzone/success-hovered-text",
+  "l": "#040c08ff",
+  "d": "#040c08ff",
+  "al": "success/05",
+  "ad": "success/05",
+  "role": "text"
+ },
+ {
+  "k": "#db9a00ff#db9a00ffborder",
+  "n": "component/dropzone/warning-hovered-border",
+  "l": "#db9a00ff",
+  "d": "#db9a00ff",
+  "al": "warning/45",
+  "ad": "warning/45",
+  "role": "border"
+ },
+ {
+  "k": "#0f0b00ff#0f0b00fficon",
+  "n": "component/dropzone/warning-hovered-icon",
+  "l": "#0f0b00ff",
+  "d": "#0f0b00ff",
+  "al": "warning/05",
+  "ad": "warning/05",
+  "role": "icon"
+ },
+ {
+  "k": "#0f0b00ff#0f0b00fftext",
+  "n": "component/dropzone/warning-hovered-text",
+  "l": "#0f0b00ff",
+  "d": "#0f0b00ff",
+  "al": "warning/05",
+  "ad": "warning/05",
+  "role": "text"
+ },
+ {
+  "k": "#ff4d70ff#ff4d70ffbg",
+  "n": "component/dropzone/danger-hovered-background",
+  "l": "#ff4d70ff",
+  "d": "#ff4d70ff",
+  "al": "danger/65",
+  "ad": "danger/65",
+  "role": "bg"
+ },
+ {
+  "k": "#ff335cff#ff335cffborder",
+  "n": "component/dropzone/danger-hovered-border",
+  "l": "#ff335cff",
+  "d": "#ff335cff",
+  "al": "danger/60",
+  "ad": "danger/60",
+  "role": "border"
+ },
+ {
+  "k": "#000000ff#000000fficon",
+  "n": "component/dropzone/danger-hovered-icon",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "danger/00",
+  "ad": "danger/00",
+  "role": "icon"
+ },
+ {
+  "k": "#000000ff#000000fftext",
+  "n": "component/dropzone/danger-hovered-text",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "danger/00",
+  "ad": "danger/00",
+  "role": "text"
+ },
+ {
+  "k": "#000000ff#000000ffbg",
+  "n": "component/dropzone/black-hovered-background",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#000000ffborder",
+  "n": "component/dropzone/black-hovered-border",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "border"
+ },
+ {
+  "k": "#f0f2f4ff#f0f2f4fficon",
+  "n": "component/dropzone/black-hovered-icon",
+  "l": "#f0f2f4ff",
+  "d": "#f0f2f4ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#f0f2f4ff#f0f2f4fftext",
+  "n": "component/dropzone/black-hovered-text",
+  "l": "#f0f2f4ff",
+  "d": "#f0f2f4ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#23272fff#23272fffbg",
+  "n": "component/dropzone/dark-hovered-background",
+  "l": "#23272fff",
+  "d": "#23272fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#181b20ff#181b20ffborder",
+  "n": "component/dropzone/dark-hovered-border",
+  "l": "#181b20ff",
+  "d": "#181b20ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#e5e7ebff#e5e7ebfficon",
+  "n": "component/dropzone/dark-hovered-icon",
+  "l": "#e5e7ebff",
+  "d": "#e5e7ebff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#e5e7ebff#e5e7ebfftext",
+  "n": "component/dropzone/dark-hovered-text",
+  "l": "#e5e7ebff",
+  "d": "#e5e7ebff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#e5e7ebff#e5e7ebffbg",
+  "n": "component/dropzone/light-hovered-background",
+  "l": "#e5e7ebff",
+  "d": "#e5e7ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d6d9e0ff#d6d9e0ffborder",
+  "n": "component/dropzone/light-hovered-border",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "border"
+ },
+ {
+  "k": "#23272fff#23272ffficon",
+  "n": "component/dropzone/light-hovered-icon",
+  "l": "#23272fff",
+  "d": "#23272fff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#23272fff#23272ffftext",
+  "n": "component/dropzone/light-hovered-text",
+  "l": "#23272fff",
+  "d": "#23272fff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#f0f2f4ff#f0f2f4ffbg",
+  "n": "component/dropzone/white-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#f0f2f4ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#e2e4e9ff#e2e4e9ffborder",
+  "n": "component/dropzone/white-hovered-border",
+  "l": "#e2e4e9ff",
+  "d": "#e2e4e9ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ }
+]

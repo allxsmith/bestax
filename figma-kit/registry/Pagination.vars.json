@@ -1,0 +1,38 @@
+[
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/pagination/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#090a0c33#090a0c33shadow",
+  "n": "component/pagination/default-pressed-shadow",
+  "l": "#090a0c33",
+  "d": "#090a0c33",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#2942ffff#5c6fffffbg",
+  "n": "component/pagination/default-hovered-background",
+  "l": "#2942ffff",
+  "d": "#5c6fffff",
+  "al": "link/60",
+  "ad": "link/70",
+  "role": "bg"
+ },
+ {
+  "k": "#0f2bffff#7585ffffborder",
+  "n": "component/pagination/default-hovered-border",
+  "l": "#0f2bffff",
+  "d": "#7585ffff",
+  "al": "link/55",
+  "ad": "link/75",
+  "role": "border"
+ }
+]

@@ -1,0 +1,8 @@
+{
+ "component": "CheckboxCard",
+ "page": "CheckboxCard",
+ "docs": "35:77175",
+ "sets": {
+  "Form/CheckboxCard": "35:77173"
+ }
+}

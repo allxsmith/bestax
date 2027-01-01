@@ -1,0 +1,74 @@
+[
+ {
+  "k": "#69748cff#69748cffbg",
+  "n": "component/charts/grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "bg"
+ },
+ {
+  "k": "#69748cff#69748cffborder",
+  "n": "component/charts/grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "border"
+ },
+ {
+  "k": "#69748cff#69748cfftext",
+  "n": "component/charts/hidden-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#353a46ff#b9bfcafftext",
+  "n": "component/charts/legend-hovered-text",
+  "l": "#353a46ff",
+  "d": "#b9bfcaff",
+  "al": "text/25",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#3376a1ff#1f668fffbg",
+  "n": "component/heatmap/hovered-cell",
+  "l": "#3376a1ff",
+  "d": "#1f668fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#3376a1ff#1f668fffborder",
+  "n": "component/heatmap/hovered-cell",
+  "l": "#3376a1ff",
+  "d": "#1f668fff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#7da6c2ff#204863ffbg",
+  "n": "component/heatmap/focused-cell",
+  "l": "#7da6c2ff",
+  "d": "#204863ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#7da6c2ff#204863ffborder",
+  "n": "component/heatmap/focused-cell",
+  "l": "#7da6c2ff",
+  "d": "#204863ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ }
+]

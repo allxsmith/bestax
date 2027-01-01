@@ -1,0 +1,173 @@
+[
+ {
+  "k": "#000000ff#000000ffgrad",
+  "n": "component/colorpicker/default-gradient",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "grad"
+ },
+ {
+  "k": "#00000001#00000001grad",
+  "n": "component/colorpicker/default-color-area-gradient",
+  "l": "#00000001",
+  "d": "#00000001",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#00a2ffff#00a2ffffgrad",
+  "n": "component/colorpicker/default-color-area-gradient-2",
+  "l": "#00a2ffff",
+  "d": "#00a2ffff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#40465433#abb1bf33shadow",
+  "n": "component/colorpicker/default-shadow",
+  "l": "#40465433",
+  "d": "#abb1bf33",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#00000073#00000073border",
+  "n": "component/colorpicker/default-border",
+  "l": "#00000073",
+  "d": "#00000073",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ff0000ff#ff0000ffgrad",
+  "n": "component/colorpicker/default-color-slider-track-gradient",
+  "l": "#ff0000ff",
+  "d": "#ff0000ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#ffff00ff#ffff00ffgrad",
+  "n": "component/colorpicker/default-color-slider-track-gradient-2",
+  "l": "#ffff00ff",
+  "d": "#ffff00ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#00ff00ff#00ff00ffgrad",
+  "n": "component/colorpicker/default-color-slider-track-gradient-3",
+  "l": "#00ff00ff",
+  "d": "#00ff00ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#00ffffff#00ffffffgrad",
+  "n": "component/colorpicker/default-color-slider-track-gradient-4",
+  "l": "#00ffffff",
+  "d": "#00ffffff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#0000ffff#0000ffffgrad",
+  "n": "component/colorpicker/default-color-slider-track-gradient-5",
+  "l": "#0000ffff",
+  "d": "#0000ffff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#ff00ffff#ff00ffffgrad",
+  "n": "component/colorpicker/default-color-slider-track-gradient-6",
+  "l": "#ff00ffff",
+  "d": "#ff00ffff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#1e6c9901#1e6c9901grad",
+  "n": "component/colorpicker/default-color-gradient",
+  "l": "#1e6c9901",
+  "d": "#1e6c9901",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#000000ff#000000ffborder",
+  "n": "component/colorpicker/primary-checked-border",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "border"
+ },
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/colorpicker/default-input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/colorpicker/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#ffffffff#2e0009ffbg",
+  "n": "component/colorpicker/danger-invalid-background",
+  "l": "#ffffffff",
+  "d": "#2e0009ff",
+  "al": "danger/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6b0015ff#ffdbe2fftext",
+  "n": "component/colorpicker/danger-invalid-text",
+  "l": "#6b0015ff",
+  "d": "#ffdbe2ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/colorpicker/default-button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#1e6c9999#1e6c9999bg",
+  "n": "component/colorpicker/default-background",
+  "l": "#1e6c9999",
+  "d": "#1e6c9999",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

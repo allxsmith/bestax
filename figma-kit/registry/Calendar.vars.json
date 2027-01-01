@@ -1,0 +1,182 @@
+[
+ {
+  "k": "#545d70ff#9199acfftext",
+  "n": "component/calendar/primary-text",
+  "l": "#545d70ff",
+  "d": "#9199acff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#80808021#80808021bg",
+  "n": "component/calendar/primary-hovered-background",
+  "l": "#80808021",
+  "d": "#80808021",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1c699b2e#1c699b2ebg",
+  "n": "component/calendar/primary-in-range-background",
+  "l": "#1c699b2e",
+  "d": "#1c699b2e",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#216f9b17#216f9b17bg",
+  "n": "component/calendar/primary-preview-end-background",
+  "l": "#216f9b17",
+  "d": "#216f9b17",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#4359ff2e#4359ff2ebg",
+  "n": "component/calendar/link-in-range-background",
+  "l": "#4359ff2e",
+  "d": "#4359ff2e",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#4359ff17#4359ff17bg",
+  "n": "component/calendar/link-preview-end-background",
+  "l": "#4359ff17",
+  "d": "#4359ff17",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#64d3ff2e#64d3ff2ebg",
+  "n": "component/calendar/info-in-range-background",
+  "l": "#64d3ff2e",
+  "d": "#64d3ff2e",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#64d3ff17#64d3ff17bg",
+  "n": "component/calendar/info-preview-end-background",
+  "l": "#64d3ff17",
+  "d": "#64d3ff17",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#48c8902e#48c8902ebg",
+  "n": "component/calendar/success-in-range-background",
+  "l": "#48c8902e",
+  "d": "#48c8902e",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#43c89017#43c89017bg",
+  "n": "component/calendar/success-preview-end-background",
+  "l": "#43c89017",
+  "d": "#43c89017",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffb7112e#ffb7112ebg",
+  "n": "component/calendar/warning-in-range-background",
+  "l": "#ffb7112e",
+  "d": "#ffb7112e",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffbc0b17#ffbc0b17bg",
+  "n": "component/calendar/warning-preview-end-background",
+  "l": "#ffbc0b17",
+  "d": "#ffbc0b17",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ff64852e#ff64852ebg",
+  "n": "component/calendar/danger-in-range-background",
+  "l": "#ff64852e",
+  "d": "#ff64852e",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ff648517#ff648517bg",
+  "n": "component/calendar/danger-preview-end-background",
+  "l": "#ff648517",
+  "d": "#ff648517",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#1e5475ff#54a9dbfftext",
+  "n": "component/calendar/primary-day-text",
+  "l": "#1e5475ff",
+  "d": "#54a9dbff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#2a3fd8ff#8d9afcfftext",
+  "n": "component/calendar/link-text",
+  "l": "#2a3fd8ff",
+  "d": "#8d9afcff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#095272ff#81d7fcfftext",
+  "n": "component/calendar/info-text",
+  "l": "#095272ff",
+  "d": "#81d7fcff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#1f523eff#68cea1fftext",
+  "n": "component/calendar/success-text",
+  "l": "#1f523eff",
+  "d": "#68cea1ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#674c0cff#fbc23cfftext",
+  "n": "component/calendar/warning-text",
+  "l": "#674c0cff",
+  "d": "#fbc23cff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ac0a2dff#fb819afftext",
+  "n": "component/calendar/danger-text",
+  "l": "#ac0a2dff",
+  "d": "#fb819aff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ }
+]

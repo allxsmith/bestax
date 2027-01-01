@@ -1,0 +1,212 @@
+[
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "business-kpis/page/solid-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "business-kpis/page/solid-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#4258ffff#7585fffficon",
+  "n": "business-kpis/page/link-icon",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "business-kpis/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#422e00ff#fff1d1fftext",
+  "n": "business-kpis/page/warning-text",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "business-kpis/page/success-text",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#66738c14#66738c14bg",
+  "n": "business-kpis/page/kbd-background",
+  "l": "#66738c14",
+  "d": "#66738c14",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6a738c59#6a738c59border",
+  "n": "business-kpis/page/kbd-border",
+  "l": "#6a738c59",
+  "d": "#6a738c59",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#fff9ebff#664700ffbg",
+  "n": "business-kpis/page/warning-background",
+  "l": "#fff9ebff",
+  "d": "#664700ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#422e00ff#fff1d1fficon",
+  "n": "business-kpis/page/warning-icon",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#effaf5ff#184e36ffbg",
+  "n": "business-kpis/page/success-background",
+  "l": "#effaf5ff",
+  "d": "#184e36ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ebedffff#000c66ffbg",
+  "n": "business-kpis/page/link-background",
+  "l": "#ebedffff",
+  "d": "#000c66ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#0014a8ff#d1d6fffftext",
+  "n": "business-kpis/page/link-text",
+  "l": "#0014a8ff",
+  "d": "#d1d6ffff",
+  "al": "link/35",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#404654ff#404654fftext",
+  "n": "business-kpis/page/strong-text",
+  "l": "#404654ff",
+  "d": "#404654ff",
+  "al": "text/30",
+  "ad": "text/30",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0ffborder",
+  "n": "business-kpis/page/button-border",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#404654ff#404654fficon",
+  "n": "business-kpis/page/text-icon",
+  "l": "#404654ff",
+  "d": "#404654ff",
+  "al": "text/30",
+  "ad": "text/30",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#f9fafbff#f9fafbffbg",
+  "n": "business-kpis/page/sectionbusinesskpis-background",
+  "l": "#f9fafbff",
+  "d": "#f9fafbff",
+  "al": "grey/white-bis",
+  "ad": "grey/white-bis",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c1a#090a0c1ashadow",
+  "n": "business-kpis/page/box-shadow",
+  "l": "#090a0c1a",
+  "d": "#090a0c1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c05#090a0c05shadow",
+  "n": "business-kpis/page/box-shadow-2",
+  "l": "#090a0c05",
+  "d": "#090a0c05",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#fff9ebff#fff9ebffbg",
+  "n": "business-kpis/page/warning-background-2",
+  "l": "#fff9ebff",
+  "d": "#fff9ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ebecf0ff#ebecf0ffbg",
+  "n": "business-kpis/page/progress-background",
+  "l": "#ebecf0ff",
+  "d": "#ebecf0ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

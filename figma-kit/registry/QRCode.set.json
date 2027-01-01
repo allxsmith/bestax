@@ -1,0 +1,8 @@
+{
+ "component": "QRCode",
+ "page": "QRCode",
+ "docs": "27:58272",
+ "sets": {
+  "Elements/QRCode": "27:58270"
+ }
+}

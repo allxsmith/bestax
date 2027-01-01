@@ -1,0 +1,20 @@
+[
+ {
+  "k": "#00000080#00000080bg",
+  "n": "component/delete/default-background",
+  "l": "#00000080",
+  "d": "#00000080",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#00000066#00000066bg",
+  "n": "component/delete/default-hovered-background",
+  "l": "#00000066",
+  "d": "#00000066",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

@@ -1,0 +1,21 @@
+[
+ {
+  "k": "#090a0cdb#090a0cdbbg",
+  "n": "component/appframe/default-background",
+  "l": "#090a0cdb",
+  "d": "#090a0cdb",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-app-frame-backdrop-background"
+ },
+ {
+  "k": "#00000080#00000080bg",
+  "n": "component/appframe/default-delete-background",
+  "l": "#00000080",
+  "d": "#00000080",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]
