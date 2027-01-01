@@ -34,7 +34,7 @@
   ],
   "scenes": ["drafting-compass"],
   "dependencies": {
-    "@allxsmith/bestax-bulma": "^5.100.0",
+    "@allxsmith/bestax-bulma": "^5.103.0",
     "@allxsmith/bestax-charts": "^1.10.0",
     "@allxsmith/bestax-forms": "^2.0.0",
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
