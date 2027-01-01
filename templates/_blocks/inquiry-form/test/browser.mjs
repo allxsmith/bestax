@@ -13,9 +13,20 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, requestAnimationFrame */
 
 export const SCENARIOS = ['summary', 'fixed', 'sent', 'fits'];
+
+// The summary takes focus a frame after it shows.
+const takesFocus = alert =>
+  alert.evaluate(
+    node =>
+      new Promise(done =>
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => done(node === document.activeElement))
+        )
+      )
+  );
 
 export async function run({
   playwright,
@@ -54,10 +65,7 @@ export async function run({
       await send(page).click();
       const alert = page.getByRole('alert');
       await alert.waitFor();
-      record(
-        'the summary takes focus',
-        await alert.evaluate(node => node === document.activeElement)
-      );
+      record('the summary takes focus', await takesFocus(alert));
       const text = await alert.innerText();
       record('it counts what is wrong', /Two things need a look/.test(text));
       await alert
@@ -96,9 +104,7 @@ export async function run({
       await send(page).click();
       record(
         'a send that fails again takes focus back to the summary',
-        await page
-          .getByRole('alert')
-          .evaluate(node => node === document.activeElement)
+        await takesFocus(page.getByRole('alert'))
       );
       await page.close();
     }
