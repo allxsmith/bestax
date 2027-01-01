@@ -7,6 +7,7 @@ import {
   type UseFormProps,
   type UseFormReturn,
 } from 'react-hook-form';
+import { bindField, type FieldBinder } from './bindField';
 
 // Local declaration because the package's tsconfig has no Node types. The
 // reference stays a bare `process.env.NODE_ENV` so a bundler can replace it.
@@ -94,26 +95,62 @@ export type UseFormOptions<
 };
 
 /**
- * React Hook Form's `useForm` with one more option, `schema`.
+ * What `useForm` returns: React Hook Form's `UseFormReturn`, with `field`.
+ */
+export type BestaxForm<
+  TFieldValues extends FieldValues = FieldValues,
+  TContext = unknown,
+  TTransformedValues = TFieldValues,
+> = UseFormReturn<TFieldValues, TContext, TTransformedValues> & {
+  /**
+   * Binds a control to one of the form's fields:
+   * `<Input label="Email" bind={form.field('email')} />`. The control then
+   * shows the field's value and its error, reports each change and blur, and
+   * takes focus when a submit finds it invalid first.
+   *
+   * The name is checked against the form's values, and so is the control: a
+   * number field doesn't fit an `Input`. The second argument takes React Hook
+   * Form's options for the field, such as `rules` for a form with no
+   * `schema`.
+   */
+  field: FieldBinder<TFieldValues, TTransformedValues>;
+};
+
+/** Gives React Hook Form's object its `field`, once: it's the same object each render. */
+function withField(form: UseFormReturn): BestaxForm {
+  const own = form as BestaxForm;
+  own.field ??= ((name: string, options?: object) =>
+    bindField(name, {
+      ...options,
+      control: form.control,
+    })) as BestaxForm['field'];
+  return own;
+}
+
+/**
+ * React Hook Form's `useForm` with one more option, `schema`, and one more method, `field`.
  *
  * With a `schema`, any Standard Schema v1 validator such as a zod schema,
  * the form validates with it and takes its types from it: the fields hold
  * the schema's input type and `onSubmit` gets its output type. Without one
  * it's React Hook Form's hook as it is, so a `resolver` of your own or
- * per-field `rules` work as they do there. Either way it returns what React
- * Hook Form returns, unchanged.
+ * per-field `rules` work as they do there. Either way it returns React Hook
+ * Form's own object, the same one each render, with `field` added, which
+ * ties a bestax control to one of the form's fields through its `bind`.
  *
  * @function
  * @param options - React Hook Form's `useForm` options, plus `schema`.
- * @returns React Hook Form's `UseFormReturn`.
+ * @returns React Hook Form's `UseFormReturn`, with `field`.
  *
  * @example
  * const schema = z.object({ email: z.email() });
  * const form = useForm({ schema, defaultValues: { email: '' } });
+ *
+ * <Input label="Email" type="email" bind={form.field('email')} />
  */
 export function useForm<TSchema extends FormSchema, TContext = unknown>(
   options: UseFormSchemaOptions<TSchema, TContext>
-): UseFormReturn<FormSchemaInput<TSchema>, TContext, FormSchemaOutput<TSchema>>;
+): BestaxForm<FormSchemaInput<TSchema>, TContext, FormSchemaOutput<TSchema>>;
 // eslint-disable-next-line no-redeclare -- an overload, not a second function
 export function useForm<
   TFieldValues extends FieldValues = FieldValues,
@@ -121,7 +158,7 @@ export function useForm<
   TTransformedValues = TFieldValues,
 >(
   options?: UseFormOptions<TFieldValues, TContext, TTransformedValues>
-): UseFormReturn<TFieldValues, TContext, TTransformedValues>;
+): BestaxForm<TFieldValues, TContext, TTransformedValues>;
 // eslint-disable-next-line no-redeclare -- the overloads' implementation
 export function useForm(
   options: Omit<UseFormProps, 'resolver'> & {
@@ -130,7 +167,7 @@ export function useForm(
   } = {}
   // The overloads above are the contract. The body sees the widest form.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): UseFormReturn<any, any, any> {
+): BestaxForm<any, any, any> {
   const { schema, ...rest } = options;
   const schemaResolver = useMemo(
     () => (schema ? standardSchemaResolver(schema) : undefined),
@@ -145,7 +182,8 @@ export function useForm(
       );
     }
   }, [hasBoth]);
-  return useHookForm(
+  const form = useHookForm(
     schemaResolver ? { ...rest, resolver: schemaResolver } : rest
   );
+  return withField(form as UseFormReturn);
 }

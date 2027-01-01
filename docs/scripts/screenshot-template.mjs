@@ -69,7 +69,11 @@
  * page a signed-out visitor stays on, such as its sign-in page, signed out, and
  * a page that sends them to the kit's sign-in page, signed in as the kit's
  * first demo account, through the demo endpoints its mock API serves
- * (openSignedIn). A capture fails on an uncaught error in the page, on a
+ * (openSignedIn). Each page is waited for in real time until its app has drawn
+ * more than a loading state (untilDrawn), since the frozen clock says nothing
+ * about a slow computation. A capture fails on a page that hasn't drawn by
+ * then, on a picture that is all but blank (blankProblem), so neither reaches
+ * the gallery, on an uncaught error in the page, on a
  * request to the build that does not succeed, and on the page viewer warning
  * that it can't list one of the template's routes (consoleProblem). These are
  * our captures of each template, never an upstream's preview images.
@@ -119,6 +123,7 @@ import {
   checkShotIndex,
   emptyIndex,
   CaptureError,
+  blankProblem,
   cardPage,
   consoleProblem,
   emptyOutsideFrames,
@@ -126,6 +131,8 @@ import {
   openSignedIn,
   signsIn,
   mergeShotIndex,
+  paintedShare,
+  quietNetwork,
   OUTSIDE_FRAME_STYLE,
   schemesOf,
   shotFile,
@@ -134,6 +141,8 @@ import {
   staleTemplates,
   templateEntry,
   touchedTemplates,
+  untilDrawn,
+  watchRequests,
 } from '../../scripts/lib/template-shots.mjs';
 import {
   PAGE_VIEWER,
@@ -161,6 +170,7 @@ import {
   demoSlugProblem,
   indexAction,
   mergeDemoIndex,
+  withDemoLinks,
 } from '../../scripts/lib/template-demos.mjs';
 import {
   Failure,
@@ -381,31 +391,26 @@ async function encode(page, png, { width, height }, type = 'image/webp') {
   return Buffer.from(out, 'base64');
 }
 
-/** How long the network stays quiet before a capture, and the most to wait. */
-const QUIET_MS = 500;
-const QUIET_MAX_MS = 15_000;
-
-/**
- * Waits until no request has started or finished for QUIET_MS, with none
- * open, so what the settle's timers started has loaded, or fails after
- * QUIET_MAX_MS. `network` is `{ open, last }`: the open requests, and when
- * one last started or finished.
- */
-async function quiet(network) {
-  const deadline = Date.now() + QUIET_MAX_MS;
-  while (network.open.size || Date.now() - network.last < QUIET_MS) {
-    if (Date.now() > deadline) {
-      const open = [...network.open].map(request => request.url());
-      throw new Failure(`requests never finished: ${open.join(', ')}`);
-    }
-    await new Promise(resolve => setTimeout(resolve, 50));
-  }
+/** Fails when `png` is all but blank (blankProblem). `page` is the encoder. */
+async function checkPainted(page, png) {
+  const share = await page.evaluate(async png => {
+    const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0));
+    const bitmap = await createImageBitmap(new Blob([bytes]));
+    const { width, height } = bitmap;
+    const context = new OffscreenCanvas(width, height).getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    return globalThis.paintedShare(new Uint32Array(data.buffer));
+  }, base64(png));
+  const problem = blankProblem(share);
+  if (problem) throw new Failure(problem);
 }
 
 /**
- * Opens `url` in a fresh page of `context` and waits for it to settle,
- * failing on an uncaught error in the page, a request to `origin` that
- * does not succeed, or a console message consoleProblem takes for one.
+ * Opens `url` in a fresh page of `context` and waits for it to draw and
+ * settle (untilDrawn), failing on a page that doesn't, an uncaught error in
+ * it, a request to `origin` that does not succeed, or a console message
+ * consoleProblem takes for one.
  */
 async function openPage(context, url, origin, { viewer = false } = {}) {
   const page = await context.newPage();
@@ -468,22 +473,20 @@ async function openPage(context, url, origin, { viewer = false } = {}) {
   // until runFor moves it.
   await page.clock.install({ time: new Date(CLOCK.getTime() - 1000) });
   await page.clock.pauseAt(CLOCK);
-  const network = { open: new Set(), last: Date.now() };
-  page.on('request', request => {
-    network.open.add(request);
-    network.last = Date.now();
-  });
-  for (const done of ['requestfinished', 'requestfailed']) {
-    page.on(done, request => {
-      network.open.delete(request);
-      network.last = Date.now();
-    });
-  }
+  const network = await watchRequests(await context.newCDPSession(page));
   await emptyOutsideFrames(page, origin);
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.addStyleTag({ content: OUTSIDE_FRAME_STYLE });
-  await page.clock.runFor(SETTLE_MS);
-  await quiet(network);
+  try {
+    await untilDrawn(page, {
+      quiet: () => quietNetwork(network),
+      settle: () => page.clock.runFor(SETTLE_MS),
+    });
+  } catch (err) {
+    // What the page did wrong is likelier why it never drew.
+    check();
+    throw err;
+  }
   await page.evaluate(async () => {
     await Promise.all(
       [...document.images].map(image => image.decode().catch(() => {}))
@@ -587,13 +590,26 @@ async function capture(
   }
 }
 
+/** Runs `take`, and says which capture it was when it fails. */
+async function naming({ path, viewport, scheme }, take) {
+  try {
+    return await take();
+  } catch (err) {
+    const where = `${path} ${viewport} ${scheme}: `;
+    // main prints the one or the other, by the kind of error.
+    err.message = where + err.message;
+    err.stack = where + err.stack;
+    throw err;
+  }
+}
+
 /**
  * Captures one template's pages into `out`, and returns its index entry as
  * `shots`, whose source is the hash of the files the build was made from.
- * With `demos`, a folder, its build is that template's demo too: `demo` is
- * its entry in the demo index, and the build is copied to `demos`/<slug>
- * unless `deployed`, the demo index's entry, already has the same files and
- * `refreshDemos` isn't set.
+ * With `demos`, a folder, its build is that template's demo too, with
+ * withDemoLinks' links in its HTML: `demo` is its entry in the demo index,
+ * and the build is copied to `demos`/<slug> unless `deployed`, the demo
+ * index's entry, already has the same files and `refreshDemos` isn't set.
  */
 async function shootTemplate(
   browser,
@@ -615,14 +631,18 @@ async function shootTemplate(
     const shots = [];
     for (const step of capturePlan(record)) {
       const url = pageUrl(server.url, step.path);
-      const { png, size } = await capture(
-        browser,
-        url,
-        origin,
-        step,
-        signIn,
-        opening
-      );
+      const { png, size } = await naming(step, async () => {
+        const taken = await capture(
+          browser,
+          url,
+          origin,
+          step,
+          signIn,
+          opening
+        );
+        await checkPainted(encoder, taken.png);
+        return taken;
+      });
       const image = {};
       for (const [name, dims] of [
         ['full', size],
@@ -641,24 +661,33 @@ async function shootTemplate(
     }
     // A part has no card of its own on the Templates page.
     if (cardJpg && !record.target) {
+      const step = {
+        path: cardPage(record),
+        viewport: 'card JPG',
+        scheme: schemesOf(record)[0],
+      };
       const context = await browser.newContext({
         viewport: CARD_JPG,
         deviceScaleFactor: 1,
-        colorScheme: schemesOf(record)[0],
+        colorScheme: step.scheme,
         reducedMotion: 'reduce',
       });
       try {
-        const { page, check } = await openSignedIn(
-          address => openPage(context, address, origin, opening),
-          pageUrl(server.url, cardPage(record)),
-          signIn
-        );
-        const png = await page.screenshot({
-          type: 'png',
-          animations: 'disabled',
-          caret: 'hide',
+        const png = await naming(step, async () => {
+          const { page, check } = await openSignedIn(
+            address => openPage(context, address, origin, opening),
+            pageUrl(server.url, step.path),
+            signIn
+          );
+          const taken = await page.screenshot({
+            type: 'png',
+            animations: 'disabled',
+            caret: 'hide',
+          });
+          check();
+          await checkPainted(encoder, taken);
+          return taken;
         });
-        check();
         const jpg = await encode(encoder, png, CARD_JPG, 'image/jpeg');
         writeAtomic(join(CARDS, `${record.slug}.jpg`), jpg);
       } finally {
@@ -669,6 +698,10 @@ async function shootTemplate(
     let demo;
     if (demos) {
       const dist = join(work, 'dist');
+      // The demo alone says what it is before a script runs: the screenshots
+      // are of the build as a visitor's copy has it.
+      const index = join(dist, 'index.html');
+      writeFileSync(index, withDemoLinks(readFileSync(index, 'utf8'), record));
       const build = filesHash(treeFiles(dist));
       const change = demoChange(deployed, { source, build }, refreshDemos);
       if (change.copy) {
@@ -958,6 +991,9 @@ async function main() {
     }
     try {
       const encoder = await browser.newPage();
+      await encoder.addScriptTag({
+        content: `globalThis.paintedShare = ${paintedShare};`,
+      });
       for (const slug of wanted) {
         try {
           const record = bySlug.get(slug);

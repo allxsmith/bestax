@@ -289,21 +289,117 @@ function DayAndTime() {
 
 ### With bestax-forms
 
-[`FormTimeGrid`](../../forms/formtimegrid.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../../forms/useform.md#bind-a-control): the form holds the picked time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+
+The form holds a `Date`, since JavaScript has no type for a time of day. Submit this one with
+nothing picked, then pick a slot.
 
 ```tsx live
 import { z } from 'zod';
 
 function VisitForm() {
+  const schema = z.object({ at: z.date('Pick a time') });
+  const form = useForm({ schema });
+  const [saved, setSaved] = useState('');
+
+  return (
+    <Form
+      form={form}
+      aria-label="Visit"
+      onSubmit={values => setSaved(values.at.toLocaleTimeString())}
+    >
+      <TimeGrid bind={form.field('at')} label="Time" min="09:00" max="12:00" />
+      <FormSubmit>Book</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Booked for ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### The Date Beside the Time
+
+Only the time of day is the user's answer. The date is the one the value had, or today's in a field
+that started empty. Compare hours and minutes in the schema rather than whole dates, and join the
+time to a date from another field if you have one.
+
+```tsx live
+import { z } from 'zod';
+
+function PickupForm() {
   const schema = z.object({
+    day: z.date('Pick a day'),
     at: z.date('Pick a time'),
   });
   const form = useForm({ schema });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Visit" onSubmit={() => {}}>
-      <FormTimeGrid name="at" label="Time" min="09:00" max="11:00" />
-      <FormSubmit>Book</FormSubmit>
+    <Form
+      form={form}
+      aria-label="Pickup"
+      onSubmit={({ day, at }) => {
+        const when = new Date(day);
+        when.setHours(at.getHours(), at.getMinutes(), 0, 0);
+        setSaved(when.toLocaleString());
+      }}
+    >
+      <DateInput bind={form.field('day')} label="Day" openOnFocus={false} />
+      <TimeGrid
+        bind={form.field('at')}
+        label="Pickup time"
+        data={['10:00', '10:30', '14:00', '14:30']}
+      />
+      <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Pickup on ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Slots That Change
+
+The form keeps the time it holds when the slots change under it. A time with no slot shows nothing
+picked, and one whose slot is disabled now still shows as picked. Either way it's submitted if the
+schema takes it. So when another field changes the slots, clear this one with
+`form.setValue(name, null)`, or check the time against the free slots in the schema.
+
+#### Clearing the Pick
+
+With `allowDeselect`, picking the checked slot again clears it and the form holds `null`, so an
+optional time is `z.date().nullable()`.
+
+```tsx live
+import { z } from 'zod';
+
+function CallbackForm() {
+  const schema = z.object({ at: z.date().nullable() });
+  const form = useForm({ schema, defaultValues: { at: null } });
+  const [saved, setSaved] = useState('');
+
+  return (
+    <Form
+      form={form}
+      aria-label="Callback"
+      onSubmit={({ at }) =>
+        setSaved(at ? `at ${at.toLocaleTimeString()}` : 'at any time')
+      }
+    >
+      <TimeGrid
+        bind={form.field('at')}
+        label="Best time to call"
+        message="Leave it empty for any time"
+        min="13:00"
+        max="15:00"
+        allowDeselect
+      />
+      <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `We'll call ${saved}.`}
+      </Paragraph>
     </Form>
   );
 }
@@ -391,6 +487,7 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
 | `columnsWidescreen` | `number`                                                                        | —           | The count from Bulma's widescreen breakpoint up, until `columnsFullhd` takes over. Falls back to `columnsDesktop`, and on down to `columns`.                                                                                                                                                                                                                                                                                                                                                                                    |
 | `columnsFullhd`     | `number`                                                                        | —           | The count from Bulma's fullhd breakpoint up. Falls back to `columnsWidescreen`, and on down to `columns`.                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `className`         | `string`                                                                        | —           | Additional CSS classes, on the grid.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `bind`              | `FieldBinding<Date \| null \| undefined>`                                       | —           | Ties the grid to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `Date`, or `null` for none, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                           |
 | `labelSize`         | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                              | —           | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `horizontal`        | `boolean`                                                                       | `false`     | Horizontal field layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `message`           | `React.ReactNode`                                                               | —           | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color="danger"`, or `messageColor="danger"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins.                                                       |
@@ -404,6 +501,19 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
 
 **Types:**
 
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 - `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`

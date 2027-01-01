@@ -1,3 +1,4 @@
+import { useHref } from 'react-router';
 import { useState } from 'react';
 import {
   Box,
@@ -294,6 +295,7 @@ function Everyone() {
 }
 
 export function Members() {
+  const joinAddress = new URL(useHref('/join'), window.location.href).href;
   return (
     <>
       <PageHead
@@ -304,7 +306,7 @@ export function Members() {
           <Flex alignItems="center" gap="2">
             <Span textSize="7">Invite a friend:</Span>
             <CopyButton
-              value={`${window.location.origin}/join`}
+              value={joinAddress}
               labels={{ copy: 'Copy the link to join', copied: 'Link copied' }}
               showLabel
             />

@@ -7,6 +7,7 @@ import {
   type RouterLike,
   type ViewerPage,
 } from './pages.ts';
+import { browserPath } from './folder.ts';
 import { template } from './template.ts';
 
 const onHashChange = (listener: () => void) => {
@@ -88,7 +89,7 @@ export function useSite(
   const open = useCallback(
     (path: string) => {
       if (router) void router.navigate(path);
-      else window.location.assign(path);
+      else window.location.assign(browserPath(path));
     },
     [router]
   );

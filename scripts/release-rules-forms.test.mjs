@@ -72,14 +72,14 @@ test('the history a first release reads releases no bestax-forms', async () => {
   assert.equal(await release(...history), null);
   // Its own commit still releases among them.
   assert.equal(
-    await release(...history, 'feat(bestax-forms): add FormInput'),
+    await release(...history, 'feat(bestax-forms): add bindField'),
     'minor'
   );
 });
 
 test("bestax-forms's own commits keep their bumps", async () => {
   const cases = {
-    'feat(bestax-forms): add FormInput': 'minor',
+    'feat(bestax-forms): add bindField': 'minor',
     'fix(bestax-forms): show an error': 'patch',
     'perf(bestax-forms): render less': 'patch',
     'refactor(bestax-forms): split a module': 'patch',

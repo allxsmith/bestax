@@ -758,6 +758,22 @@ The launcher gives way to a loading spinner at the same right edge, whether the 
 
 ---
 
+### Clear Button
+
+`clearable` shows a clear button beside the launcher while the field holds a value. It empties the picker, calls `onChange` with `null`, closes the popover and puts focus on the field, without opening the popover again under `openOnFocus`.
+
+```tsx live
+<TimeInput
+  label="Alarm"
+  clearable
+  defaultValue={new Date(2026, 5, 12, 7, 30)}
+/>
+```
+
+The button isn't shown while the picker is `disabled` or `readOnly`, while it's loading, or `inline`. A phone's native input gets none either, since its own picker has a control that clears it: Reset on iOS, Clear in Chrome on Android. With `required` it still shows, and the emptied field stops the form's submit as any empty one does. With both `editable={false}` and `popover={false}` nothing can fill it again, so there it doesn't. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.
+
+---
+
 ### Sizes
 
 ```tsx live
@@ -919,25 +935,75 @@ Inside a `Control` with no `Field` around it, `TimeInput` renders no `Field` of 
 
 ### With bestax-forms
 
-[`FormTimeInput`](../../forms/formtimeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../../forms/useform.md#bind-a-control): the form holds the time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+
+The form holds a `Date`, since JavaScript has no type for a time of day. Submit this one empty, then
+pick or type a time.
 
 ```tsx live
 import { z } from 'zod';
 
 function TableForm() {
-  const schema = z.object({
-    at: z.date('Pick a time'),
-  });
+  const schema = z.object({ at: z.date('Pick a time') });
   const form = useForm({ schema });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Table" onSubmit={() => {}}>
-      <FormTimeInput name="at" label="Time" />
+    <Form
+      form={form}
+      aria-label="Table"
+      onSubmit={values => setSaved(values.at.toLocaleTimeString())}
+    >
+      <TimeInput bind={form.field('at')} label="Time" openOnFocus={false} />
       <FormSubmit>Book</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Booked for ${saved}.`}
+      </Paragraph>
     </Form>
   );
 }
 ```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
+
+#### The Date Beside the Time
+
+Only the time of day is the user's answer. The date is the one the value had, or today's in a field
+that started empty, after the popover's Now button, and from a phone's native input. So don't read
+the date back, even if the field started with one. Compare hours and minutes in the schema rather than whole dates, and
+join the time to a date from another field if you have one.
+
+```tsx live
+import { z } from 'zod';
+
+function PickupForm() {
+  const schema = z.object({
+    at: z
+      .date('Pick a time')
+      .refine(at => at.getHours() < 18, 'The desk closes at 18:00'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Pickup" onSubmit={() => {}}>
+      <TimeInput
+        bind={form.field('at')}
+        label="Pickup time"
+        message="Before 18:00"
+      />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### Emptying It Again
+
+A field the form holds as `undefined` or `null` shows as empty. The text field has no way to go back
+to that once a time is in it ([#2927](https://github.com/allxsmith/bestax/issues/2927)), so give an
+optional one a button that sets the field to `null`, and make the schema `z.date().nullable()`.
 
 ---
 
@@ -1030,6 +1096,7 @@ function TimeInputFormDemo() {
 - A `disabled` inline picker puts `aria-disabled="true"` on each spinbutton and takes them out of the tab order.
 - In forced colors (Windows' contrast themes), the band behind the picked values is replaced, so bestax's styles draw it in the system's highlight color there, and the focus ring inside it in the color made to read on it. The values keep the system's text color, so each reads on the band and off it as the wheel turns. When the picker is disabled, the band and the values take the system's color for a disabled control, at full opacity, as a value the picker blocks does.
 - Honors `prefers-reduced-motion`.
+- With `clearable`, the clear button is a `button` named "Clear" (`labels.clear`), a tab stop between the field and the launcher. Pressing it puts focus on the field, so focus isn't lost as the button goes away.
 - On a right-to-left page the launcher sits at the end of the line and the clock icon at the start. The wheels keep `dir="ltr"`, so hours stay to the left of minutes.
 - In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.
 - In forced colors (Windows' contrast themes), a disabled launcher draws in the system's color for a disabled control, at full strength rather than faded.
@@ -1088,6 +1155,7 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
 | `messageColor`      | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Color modifier for the help message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `fieldClassName`    | `string`                                                                         | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `controlClassName`  | `string`                                                                         | —                | Additional CSS classes for the Control wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `bind`              | `FieldBinding<Date \| null \| undefined>`                                        | —                | Ties the time to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `Date`, or `null` for none, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `value`             | `Date` \| `null`                                                                 | —                | Controlled selected time (date portion is preserved). A typed change you turn down, by leaving `value` as it was, stays on show while the user is in the field, and the field shows `value` again once they leave it. That happens after `onBlur` has run, so in a blur handler `event.target.value` is still the typed text. Go by the `value` you hold there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `defaultValue`      | `Date` \| `null`                                                                 | —                | Initial value for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `onChange`          | `(d: Date \| null) => void`                                                      | —                | Fired when the value changes. Typing with a token `format` commits on each key, and in an empty field it starts from noon today: hours typed and left are a whole value, on the hour.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -1119,6 +1187,7 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
 | `incrementSeconds`  | `number`                                                                         | `1`              | Second step. Default `1`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `unselectableTimes` | `(d: Date) => boolean`                                                           | —                | Predicate returning `true` for times that should be skipped. Blocked times are also rejected during manual typing. The wheels ask it about each time on the value's date, or on today's with no value.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `iconLeftName`      | `string`                                                                         | `'clock'`        | Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `clearable`         | `boolean`                                                                        | `false`          | Show a clear button in the field while it holds a value. A press empties the picker, calls `onChange` with `null`, closes the popover and puts focus on the field. It isn't shown while the picker is disabled or read-only, while a `Control` it sits in is loading, or with `inline`, and a native mobile input gets none. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `triggerIconName`   | `string`                                                                         | `'chevron-down'` | Glyph for the right launcher button.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `labels`            | `PickerLabels`                                                                   | —                | Optional translatable string overrides. In a 12-hour picker, `ampm` names the AM/PM column, `'AM/PM'` by default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `audioTick`         | `boolean`                                                                        | `false`          | Play a short audible click on each wheel-item crossing. Substitute for haptic feedback on iOS Safari (which has no web haptic API as of May 2026); on Android, `navigator.vibrate(5)` fires automatically regardless.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -1135,6 +1204,19 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
 
 **Types:**
 
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 - `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`

@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Box, Field, Notification, Title } from '@allxsmith/bestax-bulma';
 import {
-  Form,
-  FormInput,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+  Box,
+  Field,
+  Input,
+  Notification,
+  TextArea,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { z } from 'zod';
 
 // The schema holds the rules: it checks the form on submit.
@@ -38,14 +39,14 @@ function ContactForm() {
           form.reset();
         }}
       >
-        <FormInput name="name" label="Name" autoComplete="name" />
-        <FormInput
-          name="email"
+        <Input bind={form.field('name')} label="Name" autoComplete="name" />
+        <Input
+          bind={form.field('email')}
           label="Email"
           type="email"
           autoComplete="email"
         />
-        <FormTextArea name="message" label="Message" rows={3} />
+        <TextArea bind={form.field('message')} label="Message" rows={3} />
         <Field>
           <FormSubmit color="primary">Send</FormSubmit>
         </Field>

@@ -3,4 +3,4 @@
  * served from, a phone that scans it opens the same page.
  */
 export const downloadAddress = () =>
-  new URL('/download', window.location.href).href;
+  new URL(`${import.meta.env.BASE_URL}download`, window.location.href).href;

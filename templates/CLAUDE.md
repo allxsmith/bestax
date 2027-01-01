@@ -148,6 +148,31 @@ and the fix.
   what it loaded in a transition that the words can overtake.
 - A project's `CLAUDE.md` says the same to an agent working on it, from `_base/CLAUDE.project.md`.
 
+## Served from a folder
+
+A template runs from a folder of a host, `example.com/crm/`, as it does from the root. The live demos
+share one address, a folder each, and a reader's own site may put an app in one. Vite's
+`base` says which folder, and the template's code takes it from `import.meta.env.BASE_URL`, which
+is `/` unless someone sets it. The lint of the templates refuses what would open the host's root
+instead, and `scripts/template-folder.test.mjs` holds each of its rules to the fault it's for.
+
+- **The router gets the folder:** `createBrowserRouter(routes, { basename: import.meta.env.BASE_URL })`,
+  with the routes in a list of their own above it. It adds the folder to every path it's given, so
+  a `Link`, a `redirect`, a `navigate` and a `Form`'s action are written without it.
+- **An address the browser opens by itself has the folder in it:** `useHref('/saved')` for an
+  `href`, and for one a block draws as a plain link, such as `ProductCard`'s and `SavedCount`'s.
+- **A file in `public/`** is `` `${import.meta.env.BASE_URL}receipt.svg` ``. `index.html` needs
+  nothing, since Vite rewrites it.
+- **An address to copy, scan or send** is `new URL(useHref(path), window.location.href).href`,
+  never the origin with a path after it. In the auth kit's mock it is `wholeAddress(path)`.
+- **`useNavigation().location` holds the folder too,** though `useLocation()` doesn't, so compare
+  its `pathname` with `useHref(path)`.
+- **What a template keeps in the browser** goes by the names its code gives it. The demos' build
+  adds each demo's own name to those (`scripts/lib/demo-storage.mjs`), so a template never does,
+  and none of that is in the project a visitor gets.
+
+`browser-test block:auth-kit folder` builds the kit into two folders of one host and checks both.
+
 ## Naming demo people
 
 The people a template shows are invented, and so are their names. Two rules hold for them:
@@ -212,6 +237,11 @@ so whatever builds, screenshots or publishes one starts from that.
   through the demo endpoints its mock API serves (`openSignedIn` in
   `scripts/lib/template-shots.mjs`), and one that still sends them there once signed in fails the
   capture.
+- **A page has to draw to be captured.** The capture waits, in real time, for text, an image or a
+  control outside a loading state (a progress indicator with no value, or a part marked
+  `aria-busy`), and fails, naming the page, on one that never gets there or whose picture is all
+  but blank (`untilDrawn` and `blankProblem` in `scripts/lib/template-shots.mjs`). So a loading
+  state says what it is with one of those, as bestax's `Loader` does.
 - **`flagship` and `skips`** feed the coverage check (**The checks**). A template marked
   `flagship` is held to the share of the library flagships aim for, and `skips` names each
   component the template leaves out on purpose, by its API page's title, with the reason, which

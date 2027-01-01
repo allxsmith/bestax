@@ -1,0 +1,616 @@
+/**
+ * One visit to the team: the clock everything runs on, what visitors have
+ * done, and the line to this browser's other windows. Every window works out
+ * the page from those three, so windows that agree on them show the same page.
+ */
+import { type VisitorPost } from './answers';
+import { callAt } from './call';
+import { after, browserClock, type TeamClock } from './clock';
+import {
+  laterMark,
+  laterVisit,
+  openLink,
+  type Held,
+  type Link,
+  type Note,
+  type Visit,
+} from './link';
+import type { CallNow, TeamScript, TeamView } from './types';
+import { timelineOf, viewAt, type VisitorMark } from './view';
+
+/** How often the page looks at the clock, in milliseconds. */
+const LOOK = 250;
+/**
+ * The longest gap between two looks that counts. The browser's time runs on
+ * while a laptop sleeps, and the visit goes on from where it was instead.
+ */
+const LONGEST_GAP = 5000;
+/**
+ * How long a window has to answer, in milliseconds, and how old a note may be
+ * when it's heard. A browser freezes a tab left in the background, and the
+ * notes it hears as it wakes are about a visit that has moved on.
+ */
+const ANSWER_WITHIN = 2000;
+/** How long after the last key someone still counts as typing. */
+const TYPING_LASTS = 4000;
+
+/** A visit as an app keeps it, to go on with after a reload. It's plain data. */
+export interface SavedVisit {
+  /** How far it had got, in milliseconds. */
+  at: number;
+  posts: VisitorPost[];
+  marks: VisitorMark[];
+}
+
+export interface TeamOptions {
+  script: TeamScript;
+  /** The id of the person whose window this is. */
+  me: string;
+  /** The clock to run on. Left out, it's the browser's. */
+  clock?: TeamClock;
+  /** Names this window to the others. Left out, it's made up. */
+  windowId?: string;
+  /**
+   * The visit to go on with, from `onSave`. Left out, it starts at the
+   * script's `start`. If another window is open, its visit stands instead.
+   */
+  saved?: SavedVisit | (() => SavedVisit | undefined);
+  /**
+   * Hands over the visit to keep: at once when this window's visitor posts,
+   * edits, reacts or starts again, and as they leave the page. Keep it there
+   * and then, since the page may be about to close.
+   */
+  onSave?: (visit: SavedVisit) => void;
+}
+
+export interface Team {
+  script: TeamScript;
+  me: string;
+  /** Starts the clock and joins this browser's other windows. Returns what stops both. */
+  start: () => () => void;
+  subscribe: (listener: () => void) => () => void;
+  /** The messages, the people and who is typing. The same object until one of them changes. */
+  getView: () => TeamView;
+  /** The call now. With `isStill`, a line comes whole, at one loudness. */
+  getCall: (isStill?: boolean) => CallNow;
+  /** The time in the visit, to the second, in milliseconds since the epoch. */
+  getTime: () => number;
+  /** Posts a message, and returns its id. Blank text posts nothing. */
+  post: (
+    channel: string,
+    text: string,
+    options?: { thread?: string }
+  ) => string | undefined;
+  /** Tells the other windows this visitor is typing. Call it at each key. */
+  setTyping: (channel: string, isTyping: boolean) => void;
+  /** Raises or lowers this visitor's hand in the call. */
+  setHand: (isUp: boolean) => void;
+  /** Adds this visitor's reaction to a message, or takes it back. */
+  react: (message: string, emoji: string) => void;
+  /**
+   * Changes the words of this visitor's own message. The team has answered
+   * what it first said. Blank text, or someone else's message, changes nothing.
+   */
+  edit: (message: string, text: string) => void;
+  /** Goes back to the start, with what visitors did gone, in every window. */
+  restart: () => void;
+  /** How many times it has gone back to the start, from here or elsewhere. */
+  getRestarts: () => number;
+  pause: () => void;
+  play: () => void;
+}
+
+const pauseKey = (script: TeamScript) => `scripted-team:${script.id}`;
+
+function wasPaused(script: TeamScript): boolean {
+  try {
+    return localStorage.getItem(pauseKey(script)) === 'paused';
+  } catch {
+    // Storage is blocked, so each visit starts with the team at work.
+    return false;
+  }
+}
+
+function savePaused(script: TeamScript, isPaused: boolean) {
+  try {
+    if (isPaused) localStorage.setItem(pauseKey(script), 'paused');
+    else localStorage.removeItem(pauseKey(script));
+  } catch {
+    // Storage is blocked or full, so the choice lasts as long as the visit.
+  }
+}
+
+export function createTeam({
+  script,
+  me,
+  clock = browserClock,
+  windowId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+  saved,
+  onSave,
+}: TeamOptions): Team {
+  const isGuest = script.people.some(({ id, isGuest }) => id === me && isGuest);
+  const first = typeof saved === 'function' ? saved() : saved;
+  const posts = new Map(first?.posts.map(post => [post.id, post]));
+  const marks = new Map(first?.marks.map(mark => [mark.key, mark]));
+  /** The other windows. */
+  const others = new Map<
+    string,
+    {
+      who: string;
+      isVisible: boolean;
+      typing: string | null;
+      isSilent: boolean;
+    }
+  >();
+  const listeners = new Set<() => void>();
+  // Held until the page starts it, so a visit begins as it's first shown.
+  let visit: Visit = {
+    id: windowId,
+    born: 0,
+    rev: 0,
+    by: windowId,
+    at: first?.at ?? 0,
+    since: 0,
+    // Read now, so the first render has it and nothing says it as a change.
+    isPaused: wasPaused(script),
+    isHeld: true,
+  };
+  let isOpen = false;
+  let hasLeft = false;
+  let restarts = 0;
+  /** When this window last said hello. */
+  let joined = 0;
+  /** What its visitor did since, which goes along into the visit it joins. */
+  let early: { posts: VisitorPost[]; marks: VisitorMark[] } = {
+    posts: [],
+    marks: [],
+  };
+  let isVisible = false;
+  let link: Link | null = null;
+  let typing: string | null = null;
+  let stopTyping: (() => void) | undefined;
+  let stopLooking: (() => void) | undefined;
+  let stopAsking: (() => void) | undefined;
+  let lastLook = 0;
+  let made = 0;
+  /** How far the visit has got, in milliseconds, as the page shows it. */
+  let at = visit.at;
+
+  let timeline = timelineOf(script, [...posts.values()]);
+  const draw = () =>
+    viewAt(script, timeline, at, {
+      isPaused: visit.isPaused,
+      isShared: link !== null,
+      marks: [...marks.values()],
+      typing: [...others.values()].flatMap(other =>
+        other.typing && other.who !== me
+          ? [{ who: other.who, channel: other.typing }]
+          : []
+      ),
+      guests: guests(),
+    });
+  const guests = () =>
+    script.people
+      .filter(
+        person =>
+          person.isGuest &&
+          ((isGuest && person.id === me) ||
+            [...others.values()].some(({ who }) => who === person.id))
+      )
+      .map(({ id }) => id);
+  let view = draw();
+  let viewedAt = at;
+  const calls = new Map<boolean, { key: string; call: CallNow }>();
+
+  const isRunning = () => !visit.isPaused && !visit.isHeld;
+  const reached = () =>
+    isRunning() ? visit.at + Math.max(0, clock.now() - visit.since) : visit.at;
+
+  const send = (
+    note:
+      | { kind: 'hello'; held: Held }
+      | { kind: 'welcome'; to: string; held: Held }
+      | { kind: 'post'; visitId: string; post: VisitorPost }
+      | { kind: 'mark'; visitId: string; mark: VisitorMark }
+      | { kind: 'typing'; channel: string | null }
+      | { kind: 'visit'; visit: Visit }
+      | { kind: 'ask' }
+      | { kind: 'here'; to: string }
+      | { kind: 'bye' }
+  ) =>
+    link?.send({
+      from: windowId,
+      who: me,
+      isVisible,
+      sent: clock.now(),
+      ...note,
+    });
+
+  const held = (): Held => ({
+    visit,
+    posts: [...posts.values()],
+    marks: [...marks.values()],
+    typing,
+  });
+
+  const save = () =>
+    onSave?.({ at, posts: [...posts.values()], marks: [...marks.values()] });
+
+  /** Tells the page. `hasChanged` is for a change the clock didn't make. */
+  const tell = (hasChanged: boolean) => {
+    const from = Math.min(viewedAt, at);
+    const to = Math.max(viewedAt, at);
+    if (
+      hasChanged ||
+      timeline.changes.some(change => from < change && change <= to)
+    ) {
+      view = draw();
+      viewedAt = at;
+    }
+    if (hasChanged) calls.clear();
+    listeners.forEach(listener => listener());
+  };
+
+  /** Changes the clock, here and in the other windows. */
+  const changeVisit = (
+    change: Partial<Pick<Visit, 'isPaused' | 'isHeld'>>,
+    from = reached()
+  ) => {
+    visit = {
+      ...visit,
+      ...change,
+      at: from,
+      since: clock.now(),
+      rev: visit.rev + 1,
+      by: windowId,
+    };
+    send({ kind: 'visit', visit });
+  };
+
+  /** Brings `at` up to the clock. */
+  const look = () => {
+    const now = clock.now();
+    const gap = now - lastLook;
+    // With another window in view the visit may have gone on there, so this
+    // one catches up and never takes the other back.
+    const isAlone = ![...others.values()].some(other => other.isVisible);
+    if (stopLooking && isAlone && (gap < 0 || gap > LONGEST_GAP))
+      changeVisit({}, at);
+    lastLook = now;
+    at = reached();
+  };
+
+  /**
+   * After the clock or the windows change: the visit waits while no window
+   * shows it, and this window looks at the clock only while there's something
+   * to see.
+   */
+  const settle = () => {
+    const isSeen =
+      isVisible || [...others.values()].some(other => other.isVisible);
+    if (isVisible && visit.isHeld) changeVisit({ isHeld: false });
+    else if (!isSeen && !visit.isHeld) changeVisit({ isHeld: true });
+    at = reached();
+    if (isVisible && isRunning()) {
+      if (!stopLooking) {
+        lastLook = clock.now();
+        stopLooking = clock.every(LOOK, () => {
+          look();
+          tell(false);
+        });
+      }
+    } else {
+      stopLooking?.();
+      stopLooking = undefined;
+    }
+  };
+
+  const keepPosts = (given: readonly VisitorPost[]) => {
+    for (const post of given) posts.set(post.id, post);
+    timeline = timelineOf(script, [...posts.values()]);
+  };
+  const keepMark = (mark: VisitorMark) => {
+    const known = marks.get(mark.key);
+    marks.set(mark.key, known ? laterMark(known, mark) : mark);
+  };
+
+  /**
+   * Says hello to the windows already open, which answer with all they hold.
+   * Its visit counts as new from now, so theirs is the one that stands.
+   */
+  const join = () => {
+    joined = clock.now();
+    early = { posts: [], marks: [] };
+    visit = { ...visit, born: joined };
+    send({ kind: 'hello', held: held() });
+  };
+
+  /** Takes in what another window holds, or leaves it for the other to do. */
+  const merge = (theirs: Held) => {
+    if (theirs.visit.id !== visit.id) {
+      if (laterVisit(visit, theirs.visit) === visit) return;
+      // What was posted in a visit goes with it.
+      posts.clear();
+      marks.clear();
+    }
+    visit = laterVisit(visit, theirs.visit);
+    keepPosts(theirs.posts);
+    theirs.marks.forEach(keepMark);
+  };
+
+  /** Does again, in the visit joined, what its visitor did while joining. */
+  const bringAlong = () => {
+    at = reached();
+    for (const post of early.posts) {
+      const again = { ...post, at };
+      keepPosts([again]);
+      send({ kind: 'post', visitId: visit.id, post: again });
+    }
+    for (const mark of early.marks) {
+      const rev = (marks.get(mark.key)?.rev ?? 0) + 1;
+      const again = { ...mark, at, rev };
+      keepMark(again);
+      send({ kind: 'mark', visitId: visit.id, mark: again });
+    }
+    if (early.posts.length || early.marks.length) save();
+    early = { posts: [], marks: [] };
+  };
+
+  /**
+   * Lets go of each other window that says nothing in the next while. One that
+   * crashed said no goodbye, and this one may have slept through a goodbye.
+   */
+  const callRoll = () => {
+    for (const other of others.values()) other.isSilent = true;
+    stopAsking?.();
+    stopAsking = after(clock, ANSWER_WITHIN, () => {
+      for (const [id, { isSilent }] of others) if (isSilent) others.delete(id);
+      settle();
+      tell(true);
+    });
+  };
+
+  const hear = (note: Note) => {
+    if ('to' in note && note.to !== windowId) return;
+    // Sent before this window said hello, so the answer to that covers it.
+    if (note.sent < joined) return;
+    if (clock.now() - note.sent > ANSWER_WITHIN) {
+      callRoll();
+      join();
+      return;
+    }
+    if (stopLooking) look();
+    if (note.kind === 'bye') others.delete(note.from);
+    else {
+      const { from, who, isVisible } = note;
+      const typing =
+        note.kind === 'typing'
+          ? note.channel
+          : note.kind === 'hello' || note.kind === 'welcome'
+            ? note.held.typing
+            : (others.get(from)?.typing ?? null);
+      others.set(from, { who, isVisible, typing, isSilent: false });
+    }
+    if (note.kind === 'ask') send({ kind: 'here', to: note.from });
+    // One sent before its window heard of a restart goes with the old visit.
+    if (note.kind === 'post' && note.visitId === visit.id)
+      keepPosts([note.post]);
+    if (note.kind === 'mark' && note.visitId === visit.id) keepMark(note.mark);
+    if (note.kind === 'visit' && note.visit.id === visit.id)
+      visit = laterVisit(visit, note.visit);
+    if (note.kind === 'hello' || note.kind === 'welcome') {
+      const own = visit.id;
+      merge(note.held);
+      // An open window gives up its visit only for one that starts it again.
+      if (visit.id !== own && note.kind === 'hello') restarts += 1;
+      else if (visit.id !== own) bringAlong();
+    }
+    if (note.kind === 'hello')
+      send({ kind: 'welcome', to: note.from, held: held() });
+    settle();
+    tell(true);
+  };
+
+  const setMark = (
+    key: string,
+    isOn: boolean,
+    what: Pick<VisitorMark, 'reaction' | 'edit'> = {}
+  ) => {
+    look();
+    const rev = (marks.get(key)?.rev ?? 0) + 1;
+    const mark = { key, who: me, isOn, ...what, at, rev, by: windowId };
+    marks.set(key, mark);
+    early.marks.push(mark);
+    send({ kind: 'mark', visitId: visit.id, mark });
+    save();
+    tell(true);
+  };
+
+  const setTypingIn = (channel: string | null) => {
+    stopTyping?.();
+    stopTyping =
+      channel === null
+        ? undefined
+        : after(clock, TYPING_LASTS, () => setTypingIn(null));
+    if (typing === channel) return;
+    typing = channel;
+    send({ kind: 'typing', channel });
+  };
+
+  const setPaused = (isPaused: boolean) => {
+    if (visit.isPaused === isPaused) return;
+    look();
+    changeVisit({ isPaused }, at);
+    savePaused(script, isPaused);
+    settle();
+    tell(true);
+  };
+
+  /**
+   * A page the browser kept while it was away comes back with what it held
+   * then. Other windows may have gone on, or started again, and closed since,
+   * and this one saved all it had as it left, so what is kept now stands.
+   */
+  const catchUp = () => {
+    if (!hasLeft || typeof saved !== 'function') return;
+    const kept = saved();
+    if (!kept && (posts.size || marks.size)) restarts += 1;
+    // Nothing was ever kept, so the visit goes on as it was.
+    if (!kept && !posts.size && !marks.size) return;
+    posts.clear();
+    marks.clear();
+    keepPosts(kept?.posts ?? []);
+    kept?.marks.forEach(keepMark);
+    at = kept?.at ?? 0;
+    // A visit of its own, so an open window's stands with its clock.
+    visit = {
+      ...visit,
+      id: `${windowId}-${++made}`,
+      at,
+      since: clock.now(),
+    };
+  };
+
+  /** Shows the visit in this window, and joins the others. */
+  const open = () => {
+    if (isOpen) return;
+    isOpen = true;
+    catchUp();
+    isVisible = document.visibilityState === 'visible';
+    link = openLink(`${pauseKey(script)}:1`, hear);
+    join();
+    settle();
+    tell(true);
+  };
+
+  /** Leaves it, for as long as the page is away. */
+  const leave = () => {
+    if (!isOpen) return;
+    isOpen = false;
+    hasLeft = true;
+    if (stopLooking) look();
+    // One out of sight may have missed what the others did since.
+    if (isVisible) save();
+    setTypingIn(null);
+    stopAsking?.();
+    isVisible = false;
+    settle();
+    send({ kind: 'bye' });
+    link?.close();
+    link = null;
+    others.clear();
+    tell(true);
+  };
+
+  const onVisibility = () => {
+    if (!isOpen) return;
+    if (stopLooking) look();
+    if (isVisible) save();
+    isVisible = document.visibilityState === 'visible';
+    callRoll();
+    send({ kind: 'ask' });
+    settle();
+    tell(true);
+  };
+
+  return {
+    script,
+    me,
+    start: () => {
+      open();
+      document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('pagehide', leave);
+      window.addEventListener('pageshow', open);
+      return () => {
+        document.removeEventListener('visibilitychange', onVisibility);
+        window.removeEventListener('pagehide', leave);
+        window.removeEventListener('pageshow', open);
+        leave();
+      };
+    },
+    subscribe: listener => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    getView: () => view,
+    getCall: (isStill = false) => {
+      const { call, start } = script;
+      const seconds = (start + at - call.openedAt) / 1000;
+      const key = seconds >= call.ends ? 'over' : String(Math.floor(at / LOOK));
+      const known = calls.get(isStill);
+      if (known?.key === key) return known.call;
+      const now = callAt(call, seconds, {
+        isStill,
+        guests: guests(),
+        hands: [...marks.values()]
+          .filter(mark => mark.isOn && !mark.reaction && !mark.edit)
+          .map(mark => ({ who: mark.who, at: start + mark.at })),
+      });
+      calls.set(isStill, { key, call: now });
+      return now;
+    },
+    getTime: () => script.start + Math.floor(at / 1000) * 1000,
+    post: (channel, text, { thread } = {}) => {
+      if (!text.trim()) return undefined;
+      look();
+      setTypingIn(null);
+      const post: VisitorPost = {
+        id: `${windowId}-${++made}`,
+        who: me,
+        channel,
+        text: text.trim(),
+        thread,
+        at,
+        sent: clock.now(),
+      };
+      keepPosts([post]);
+      early.posts.push(post);
+      send({ kind: 'post', visitId: visit.id, post });
+      save();
+      tell(true);
+      return post.id;
+    },
+    setTyping: (channel, isTyping) => setTypingIn(isTyping ? channel : null),
+    setHand: isUp => setMark(`hand:${me}`, isUp),
+    react: (message, emoji) => {
+      const isOn = view.messages
+        .find(({ id }) => id === message)
+        ?.reactions.find(reaction => reaction.emoji === emoji)
+        ?.who.includes(me);
+      setMark(JSON.stringify(['reaction', me, message, emoji]), !isOn, {
+        reaction: { message, emoji },
+      });
+    },
+    edit: (message, text) => {
+      const mine = view.messages.find(({ id }) => id === message);
+      if (mine?.who !== me || !text.trim() || mine.text === text.trim()) return;
+      setMark(JSON.stringify(['edit', me, message]), true, {
+        edit: { message, text: text.trim() },
+      });
+    },
+    restart: () => {
+      posts.clear();
+      marks.clear();
+      early = { posts: [], marks: [] };
+      restarts += 1;
+      keepPosts([]);
+      visit = {
+        ...visit,
+        id: `${windowId}-${++made}`,
+        // Of two visits the older stands, so the new one counts as begun just
+        // before the one it takes the place of, and every window takes it up.
+        born: visit.born - 1,
+        at: 0,
+        since: clock.now(),
+      };
+      at = 0;
+      // Kept first, so a window that hears of it finds it there.
+      save();
+      send({ kind: 'hello', held: held() });
+      tell(true);
+    },
+    getRestarts: () => restarts,
+    pause: () => setPaused(true),
+    play: () => setPaused(false),
+  };
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Channel list",
+  "description": "A team chat's column of channels, people and helpers, with what is live and what is unread, that drags wider or narrower and folds to a rail of icons.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.103.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}

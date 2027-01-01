@@ -323,6 +323,10 @@ the current code for the account signing in or setting up (or `?email=`), and
 two-factor on, with one of its recovery codes in the list. `api/demo.ts` reads a missing endpoint
 as "nothing to show", so a real backend needs none of them.
 
+**Serving it from a folder.** Vite's `base` says which, `/portal/` say, and the router, the mock's
+worker and the addresses in emails follow it. Write a path without the folder wherever the router
+reads it, and use `withFolder` from `address.ts` where only the browser does.
+
 A template's own data API goes beside the kit's handlers:
 `startApp(createAppRouter, { mockHandlers: () => import('./mocks.ts').then(m => m.handlers) })`.
 
@@ -337,7 +341,9 @@ A template's own data API goes beside the kit's handlers:
   every other.
 - After each sign-in the app tells the browser which passkeys the account still has, and when the
   API refuses a passkey it no longer knows (after a reset, say), the app tells the browser to stop
-  offering it. These are WebAuthn signals; a browser without them skips them.
+  offering it. These are WebAuthn signals; a browser without them skips them. An app served from a
+  folder doesn't send the second, since passkeys belong to the host and the one it doesn't know may
+  be another app's there. It names itself on each passkey for the same reason.
 - Autofill starts again after every failed try, so the list is there for the next one.
 - A passkey prompt closes when the visitor leaves its page or signs in another way: the action
   hands `signInWithPasskey` or `signUpWithPasskey` its `request.signal`. Autofill waits in the

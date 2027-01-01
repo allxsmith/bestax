@@ -292,6 +292,22 @@ At `granularity="month"` they're two `<input type="month">`s, and at `"week"` tw
 
 ---
 
+### Clear Button
+
+`clearable` shows a clear button beside the launcher while the field holds a value, one end of the range included. It empties both ends, calls `onChange` with `[null, null]`, closes the popover and puts focus on the start input, without opening the popover again under `openOnFocus`.
+
+```tsx live
+<DateRangeInput
+  label="Stay"
+  clearable
+  defaultValue={[new Date(2026, 5, 12), new Date(2026, 5, 15)]}
+/>
+```
+
+The button isn't shown while the picker is `disabled` or `readOnly`, while it's loading, or `inline`. A phone's native input gets none either, since its own picker has a control that clears it: Reset on iOS, Clear in Chrome on Android. With `required` it still shows, and the emptied field stops the form's submit as any empty one does. With both `editable={false}` and `popover={false}` nothing can fill it again, so there it doesn't. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.
+
+---
+
 ### Sizes and Colors
 
 `size` and `color` style the field, and `color` also fills the range's ends in the calendar and tints the band between them.
@@ -324,7 +340,9 @@ Inside a `Control`, `DateRangeInput` renders no `Control` of its own, so the pro
 
 ### With bestax-forms
 
-[`FormDateRangeInput`](../../forms/formdaterangeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the two dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../../forms/useform.md#bind-a-control): the form holds the two dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+The form holds `[start, end]`. Submit this one empty, then pick two days.
 
 ```tsx live
 import { z } from 'zod';
@@ -337,15 +355,114 @@ function StayForm() {
     ),
   });
   const form = useForm({ schema });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Booking" onSubmit={() => {}}>
-      <FormDateRangeInput name="stay" label="Stay" />
+    <Form
+      form={form}
+      aria-label="Booking"
+      onSubmit={values =>
+        setSaved(values.stay.map(day => day.toLocaleDateString()).join(' to '))
+      }
+    >
+      <DateRangeInput
+        bind={form.field('stay')}
+        label="Stay"
+        openOnFocus={false}
+      />
+      <FormSubmit>Book</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Booked ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
+
+The tuple takes three messages, and each has its moment. The last one is for a field with no pair at
+all, which is how this form starts. The first two are for a pair with one date missing, which a
+user can leave by typing only one. The error of either date shows on the control as a whole.
+
+#### Checking the Range
+
+The dates arrive in order, so a schema has only the rules of your own to check, such as a shortest
+stay.
+
+```tsx live
+import { z } from 'zod';
+
+function LongStayForm() {
+  const day = 24 * 60 * 60 * 1000;
+  const schema = z.object({
+    stay: z
+      .tuple(
+        [z.date('Pick the first night'), z.date('Pick the last night')],
+        'Pick your nights'
+      )
+      .refine(
+        ([start, end]) =>
+          Math.round((end.getTime() - start.getTime()) / day) >= 3,
+        'Stay at least three nights'
+      ),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Long stay" onSubmit={() => {}}>
+      <DateRangeInput
+        bind={form.field('stay')}
+        label="Stay"
+        message="Three nights or more"
+      />
       <FormSubmit>Book</FormSubmit>
     </Form>
   );
 }
 ```
+
+A pick in the calendar reaches the form once both dates are picked, and typing reaches it one date at
+a time.
+
+#### Required With No Schema
+
+`required` asks only that the field holds something, and `[null, null]` is something. In a form with
+no schema, check both dates with `validate`.
+
+```tsx live
+function PlainStayForm() {
+  const form = useForm<{ stay: [Date | null, Date | null] }>({
+    defaultValues: { stay: [null, null] },
+  });
+
+  return (
+    <Form form={form} aria-label="Plain booking" onSubmit={() => {}}>
+      <DateRangeInput
+        bind={form.field('stay', {
+          rules: {
+            validate: stay => (stay[0] && stay[1] ? true : 'Pick both dates'),
+          },
+        })}
+        label="Stay"
+        openOnFocus={false}
+      />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### An Empty Range
+
+An empty range is `[null, null]`, and a field the form holds as `undefined` or `null` shows as one.
+For an optional range make both dates nullable,
+`z.tuple([z.date().nullable(), z.date().nullable()])`, and start it at `[null, null]`. The text
+fields have no way to go back to empty once a date is in them
+([#2927](https://github.com/allxsmith/bestax/issues/2927)), so give the form a button that sets the
+field to `[null, null]`.
 
 ---
 
@@ -432,6 +549,7 @@ function RangeFormDemo() {
 - The start and end days are described as "Start date" and "End date", so moving onto either says which it is. At a coarser `granularity` the cells for the first and last period are, and `labels.rangeStart` and `labels.rangeEnd` change the words. While the end is still being picked, the day the range would end on is described as "Choose as end date" (`labels.rangePreviewEnd`).
 - A polite live region in the calendar states the range in words, such as "Start date: June 10, 2024, End date: June 13, 2024", and announces each pick. It names a month, a quarter or a year as the grid does ("June 2026", "Q3 2026"), and a week by its number and first day. The grid points at it too, so moving into the grid reads the current range.
 - Everything else is the calendar `DateInput` uses: a roving `tabindex`, weekday column headers named in full (or by your `dayNames`), `aria-disabled` on disabled days, `aria-current="date"` on today, and focus back on the grid as the year list closes.
+- With `clearable`, the clear button is a `button` named "Clear" (`labels.clear`), a tab stop between the end input and the launcher. Pressing it puts focus on the start input, so focus isn't lost as the button goes away.
 - On a right-to-left page the launcher sits at the end of the line and the calendar icon at the start, and the previous-month chevron points right.
 - A panel that would run past the left or right edge of the screen, as on a phone with the
   field mid-row, keeps its corner and moves sideways just far enough to fit, or, wider than
@@ -482,6 +600,7 @@ function RangeFormDemo() {
 | `messageColor`         | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Color modifier for the help message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `fieldClassName`       | `string`                                                                         | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `controlClassName`     | `string`                                                                         | —                | Additional CSS classes for the Control wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `bind`                 | `FieldBinding<DateRangeValue \| null \| undefined>`                              | —                | Ties the range to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `value`                | `DateRangeValue`                                                                 | —                | Controlled range, start first. Either end may be `null`, and `[null, null]` is empty. With `granularity`, an end anywhere in a week, month, quarter or year reads as that period. A typed change you turn down, by leaving `value` as it was, stays on show while the user is in that input, and the input shows its end of `value` again once they leave it. Moving to the other input counts as leaving it, though that isn't a blur of the range. When focus leaves the range from an input, the text is put right after `onBlur` has run, so the input still holds the typed text in a blur handler. Go by the `value` you hold there. The calendar turns to an end of the range you set later, or once the user has left the calendar if they're in it then.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `defaultValue`         | `DateRangeValue`                                                                 | —                | Initial range for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `onChange`             | `(range: DateRangeValue) => void`                                                | —                | Fired when the range changes, with the start first. Typing commits one end at a time, so a range half typed arrives as `[start, null]`. The calendar commits only a finished range: its first pick marks the start inside the calendar and its second commits both ends in one call. The range stays ordered, so the end is never before the start. With `granularity`, each end is the first day of its period, the end's too.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -518,6 +637,7 @@ function RangeFormDemo() {
 | `weekNumbers`          | `boolean`                                                                        | `false`          | Add a column of week numbers before the days. A week that starts on Monday is numbered as ISO 8601 numbers it, where week 1 is the one holding 4 January, so the first days of January can fall in week 52 or 53. With any other `firstDayOfWeek`, week 1 is the one holding 1 January. The numbers aren't buttons.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `monthsToShow`         | `number`                                                                         | `1`              | How many months the calendar shows side by side, in the popover and `inline`, so a range that crosses a month's end shows both its ends. They wrap to a column where the width runs out, one previous and next pair moves them all by this many, and the arrow keys cross from one month into the next. They start with the range's start as the first month, or an end with no start as the last, and a start typed into the field that isn't on show brings in months with it as the first, an end with it as the last. The month, quarter and year grids show one panel whatever it is. `min` and `max` win: the months stay inside them where they leave room for all of them. The popover takes the months' width rather than the field's, up to the window's width less 2rem, so from a field far from the window's left edge it can reach past the right one: set `position="auto"`, which lines the popover up with the field's right edge when it doesn't fit to the right.                                                                                                                                                                                                                                                                                                                                 |
 | `iconLeftName`         | `string`                                                                         | `'calendar'`     | Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `clearable`            | `boolean`                                                                        | `false`          | Show a clear button in the field while it holds a value. A press empties the picker, calls `onChange` with `[null, null]`, closes the popover and puts focus on the start input. It isn't shown while the picker is disabled or read-only, while a `Control` it sits in is loading, or with `inline`, and a native mobile input gets none. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `triggerIconName`      | `string`                                                                         | `'chevron-down'` | Glyph for the right launcher button.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `labels`               | `PickerLabels`                                                                   | —                | Optional translatable string overrides. `rangeStart` and `rangeEnd` name the two inputs and the range's ends in the calendar, `rangePreviewEnd` describes the day a pending range would end on, `rangeSeparator` sits between the inputs, and `chooseDateRange` names the launcher and the popover.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `name`                 | `string`                                                                         | —                | Form field name. Two hidden inputs submit the range as `YYYY-MM-DD`, named `name[start]` and `name[end]`, in every mode. At `granularity="month"` they submit `YYYY-MM` and at `"year"` `YYYY`, as an inline `DateInput` does, and a week or a quarter submits its first day. The visible inputs carry no name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -535,6 +655,19 @@ function RangeFormDemo() {
 **Types:**
 
 - `DateRangeValue`: `[Date | null, Date | null]` — A range of days, start first. Either end may be `null` while the range is half filled, and `[null, null]` is empty. A picker whose `granularity` is a week, month, quarter or year gives each end as the first day of its period, the end's too, so the range runs on to the end of that last period.
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 - `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`

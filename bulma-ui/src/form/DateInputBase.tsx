@@ -44,6 +44,7 @@ import {
   PickerPresets,
   type PickerPreset,
 } from './_pickerInternals/PickerPresets';
+import { PickerClear } from './_pickerInternals/PickerClear';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useFollowValue } from './_pickerInternals/useFollowValue';
@@ -364,6 +365,17 @@ export interface DateInputBaseProps
   /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. */
   iconLeftName?: string;
   /**
+   * Show a clear button in the field while it holds a value. A press empties
+   * the picker, calls `onChange` with `null`, closes the popover and
+   * puts focus on the field. It isn't shown while the picker is disabled
+   * or read-only, while a `Control` it sits in is loading, or with
+   * `inline`, and a native mobile input gets none. `labels.clear` names it.
+   * The button takes its room from the text, since the field grows no wider,
+   * so a long value is cut off sooner in a narrow one.
+   * @defaultValue false
+   */
+  clearable?: boolean;
+  /**
    * Show a clickable launcher button on the right that toggles the popover.
    * Hidden by default while a `Control` it sits in shows its `isLoading`
    * spinner, which shares that right edge.
@@ -431,6 +443,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       onKeyDown,
       onBlur,
       iconLeftName: _iconLeftName,
+      clearable = false,
       triggerIcon: triggerIconProp,
       triggerIconName = 'chevron-down',
       labels,
@@ -710,8 +723,13 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         : startOfPeriod(d, granularity, firstDayOfWeek);
     }, [isDayGranularity, granularity, firstDayOfWeek]);
 
-    const inputReadOnlyAttr = !!readOnly || !editable;
     const canOpen = !!popover && !disabled && !readOnly;
+    // A browser leaves a read-only input out of constraint validation, so a
+    // required non-editable field drops native readOnly while staying
+    // non-typeable with aria-readonly and inputMode="none" (#3349). Only when
+    // the picker can open, so popover={false} never blocks a form for good.
+    const takesFocusAsText = !editable && !!required && canOpen;
+    const inputReadOnlyAttr = !takesFocusAsText && (!!readOnly || !editable);
 
     // Blocking predicate for manual entry, matching the calendar's
     // disabled-cell logic (shouldDisableDate + unselectableDates by day, or
@@ -765,7 +783,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       ]
     );
 
-    const { inputHandlers, leave, dropTyped } = useSegmentedEntry({
+    const { inputHandlers, leave, dropTyped, clearWith } = useSegmentedEntry({
       format: resolvedFormat,
       skipKinds: SKIPPED_SEGMENTS[granularity],
       quarter: quarterLetter,
@@ -795,6 +813,8 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     });
 
     const handlePopoverClose = useCallback(() => setOpen(false), [setOpen]);
+
+    const handleClear = () => clearWith(() => commitValue(null));
 
     const combinedRef = useMergedRef(inputRef, ref);
 
@@ -982,11 +1002,22 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
           placeholder={placeholder}
           disabled={disabled}
           readOnly={inputReadOnlyAttr}
+          inputMode={takesFocusAsText ? 'none' : undefined}
+          aria-readonly={takesFocusAsText || undefined}
           name={name}
           form={form}
           required={required}
           id={id}
           {...inputHandlers}
+        />
+        <PickerClear
+          clearable={clearable}
+          hasValue={!!value}
+          disabled={disabled}
+          readOnly={readOnly}
+          label={t.clear}
+          size={size}
+          onClear={handleClear}
         />
         {popover && triggerIcon && (
           <button

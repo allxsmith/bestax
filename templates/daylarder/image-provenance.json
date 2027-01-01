@@ -1,0 +1,15 @@
+{
+  "template": "daylarder",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "9c7abf32691bf7a71fd282d15e9032ae07456697a74ae903362994513314997b",
+      "origin": "original",
+      "made": "2026-12-31",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, half a disc and two lines, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Daylarder's mark: half a sun over two shelves.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

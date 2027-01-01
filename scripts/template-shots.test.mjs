@@ -7,25 +7,31 @@
  * run by hand and in CI, not here.
  */
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { describe, it } from 'vitest';
 import {
   CAPTURE_CODE,
   CaptureError,
   INDEX_VERSION,
+  PAINTED_MIN,
   PAGE_VIEWER_UNLISTED,
   SIGN_IN_PART,
   SOURCE_CODE,
   VIEWPORTS,
+  blankProblem,
   capturePlan,
   cardPage,
   cardSize,
   checkShotIndex,
   consoleProblem,
+  drawnProblem,
   emptyIndex,
   emptyOutsideFrames,
   SIGN_IN_PAGE,
   mergeShotIndex,
   openSignedIn,
+  paintedShare,
+  quietNetwork,
   sentToSignIn,
   schemesOf,
   sha256,
@@ -38,6 +44,8 @@ import {
   templateEntry,
   touchedParts,
   touchedTemplates,
+  untilDrawn,
+  watchRequests,
 } from './lib/template-shots.mjs';
 
 const SOURCE = '0123456789abcdef';
@@ -872,5 +880,220 @@ describe('emptyOutsideFrames', () => {
   it("leaves the build's own pages and data addresses alone", async () => {
     assert.equal(await answer(`${ORIGIN}/demo`, inner, true), 'untouched');
     assert.equal(await answer('data:text/html,hi', inner, true), 'untouched');
+  });
+});
+
+/**
+ * A page as drawnProblem reads one: elements by tag, a loading state by the
+ * attribute that says so, and text. `size` is a box's width and height.
+ */
+const el = (tag, children = [], { loading, size = 100, hidden } = {}) => ({
+  nodeType: 1,
+  childNodes: children.map(child =>
+    typeof child === 'string' ? { nodeType: 3, data: child } : child
+  ),
+  matches: selector =>
+    selector
+      .split(', ')
+      .some(one => one === tag || (loading && one === loading)),
+  getBoundingClientRect: () => ({ width: size, height: size }),
+  checkVisibility: () => !hidden,
+});
+const SPINNER = '[role="progressbar"]:not([aria-valuenow])';
+const spinner = () => el('span', [], { loading: SPINNER });
+const showing = (...children) => ({ body: el('body', children) });
+
+describe('drawnProblem', () => {
+  const nothing = /shows nothing/;
+  const loading = /only its loading state/;
+
+  it('takes a page with text, an image or a control as drawn', () => {
+    assert.equal(drawnProblem(showing(el('div', [el('p', ['Hi'])]))), null);
+    assert.equal(drawnProblem(showing(el('div', [el('img')]))), null);
+    assert.equal(drawnProblem(showing(el('button'))), null);
+  });
+
+  it('refuses a page that is only a loading state, however it says so', () => {
+    for (const mark of [
+      SPINNER,
+      'progress:not([value])',
+      '[aria-busy="true"]',
+    ]) {
+      const part = el('div', [el('p', ['Loading'])], { loading: mark });
+      assert.match(drawnProblem(showing(el('div', [part]))), loading);
+    }
+  });
+
+  it('takes a page that draws around a loading state as drawn', () => {
+    assert.equal(drawnProblem(showing(spinner(), el('p', ['Hi']))), null);
+  });
+
+  it('refuses an empty page, and one with nothing a visitor sees', () => {
+    assert.match(drawnProblem(showing(el('div', ['\n  ']))), nothing);
+    assert.match(drawnProblem(showing(el('script', ['go()']))), nothing);
+    assert.match(
+      drawnProblem(showing(el('p', ['For a reader'], { size: 1 }))),
+      nothing
+    );
+    assert.match(
+      drawnProblem(showing(el('p', ['Later'], { hidden: true }))),
+      nothing
+    );
+  });
+});
+
+describe('waiting for a page', () => {
+  /** A DevTools session, whose events the test sends. */
+  const session = () => {
+    const client = new EventEmitter();
+    client.sent = [];
+    client.send = async method => client.sent.push(method);
+    client.start = (requestId, url) =>
+      client.emit('Network.requestWillBeSent', { requestId, request: { url } });
+    return client;
+  };
+
+  it('is held by a request until it ends, one way or the other', async () => {
+    for (const end of ['Network.loadingFinished', 'Network.loadingFailed']) {
+      const client = session();
+      const network = await watchRequests(client);
+      assert.deepEqual(client.sent, ['Network.enable']);
+      client.start('1', '/api/demo/accounts');
+      let ended = false;
+      setTimeout(() => {
+        ended = true;
+        client.emit(end, { requestId: '1' });
+      }, 120);
+      await quietNetwork(network, { quiet: 10, most: 5000 });
+      assert.ok(ended);
+    }
+  });
+
+  it('fails on a request that never ends, naming it', async () => {
+    const client = session();
+    const network = await watchRequests(client);
+    client.start('1', '/api/demo/accounts');
+    await assert.rejects(
+      quietNetwork(network, { quiet: 10, most: 60 }),
+      err =>
+        err instanceof CaptureError &&
+        /never finished: \/api\/demo\/accounts/.test(err.message)
+    );
+  });
+
+  it('fails on a page that never stops asking', async () => {
+    const network = await watchRequests(session());
+    await assert.rejects(
+      quietNetwork(network, { quiet: 60_000, most: 10 }),
+      /never stopped making requests/
+    );
+  });
+
+  /**
+   * A page that goes from its spinner to its content by `drawsAfter`, in
+   * real time with no request open, as a slow computation does, or once the
+   * clock is moved on.
+   */
+  const slowPage = ({ drawsAfter = Infinity, onSettle = false } = {}) => {
+    const steps = [];
+    const opened = Date.now();
+    let settled = false;
+    const isDrawn = () =>
+      Date.now() - opened >= drawsAfter || (onSettle && settled);
+    return {
+      steps,
+      page: {
+        evaluate: async look =>
+          look(showing(isDrawn() ? el('h1', ['Sign in']) : spinner())),
+      },
+      quiet: async () => steps.push('quiet'),
+      settle: async () => {
+        settled = true;
+        steps.push(isDrawn() ? 'settle, drawn' : 'settle, loading');
+      },
+    };
+  };
+
+  it('waits out a slow computation, then moves the clock on once', async () => {
+    const { page, steps, ...waits } = slowPage({ drawsAfter: 120 });
+    await untilDrawn(page, { ...waits, most: 5000 });
+    // The network again once it has drawn, for what drawing asked for.
+    assert.deepEqual(steps, ['quiet', 'quiet', 'settle, drawn', 'quiet']);
+  });
+
+  it('gives an app that draws from a timer its timer', async () => {
+    const { page, steps, ...waits } = slowPage({ onSettle: true });
+    await untilDrawn(page, { ...waits, most: 20 });
+    // Once to draw, then all of it again for the page that drew.
+    const turn = ['quiet', 'quiet', 'settle, drawn', 'quiet'];
+    assert.deepEqual(steps, [...turn, ...turn]);
+  });
+
+  it('takes a page that draws only as the clock moves on again', async () => {
+    let turns = 0;
+    await untilDrawn(
+      {
+        evaluate: async look =>
+          look(showing(turns === 2 ? el('h1', ['Sign in']) : spinner())),
+      },
+      {
+        quiet: async () => {},
+        settle: async () => (turns += 1),
+        most: 20,
+      }
+    );
+    assert.equal(turns, 2);
+  });
+
+  it('fails on a page a timer sends back to its loading state', async () => {
+    let isDrawn = true;
+    await assert.rejects(
+      untilDrawn(
+        {
+          evaluate: async look =>
+            look(showing(isDrawn ? el('h1', ['Sign in']) : spinner())),
+        },
+        {
+          quiet: async () => {},
+          settle: async () => (isDrawn = false),
+          most: 20,
+        }
+      ),
+      /loading state/
+    );
+  });
+
+  it('fails on a page that never leaves its loading state', async () => {
+    const { page, ...waits } = slowPage();
+    await assert.rejects(
+      untilDrawn(page, { ...waits, most: 20 }),
+      err => err instanceof CaptureError && /loading state/.test(err.message)
+    );
+  });
+});
+
+describe('a blank picture', () => {
+  const WHITE = 0xffffffff;
+  const picture = (painted, color) => {
+    const pixels = new Uint32Array(100_000).fill(WHITE);
+    pixels.fill(color, 500, 500 + painted);
+    return pixels;
+  };
+
+  it('is one with next to nothing painted on its commonest color', () => {
+    // A spinner alone, as the gallery once published.
+    const spinnerAlone = paintedShare(picture(14, 0xffdbdbdb));
+    assert.equal(spinnerAlone, 14 / 100_000);
+    assert.match(blankProblem(spinnerAlone), /all but blank: 0\.014%/);
+    assert.match(blankProblem(paintedShare(picture(0, 0))), /all but blank/);
+  });
+
+  it('is not a sparse page', () => {
+    assert.equal(blankProblem(paintedShare(picture(660, 0xff000000))), null);
+    assert.equal(blankProblem(PAINTED_MIN), null);
+  });
+
+  it('takes no notice of a shade a visitor would not see', () => {
+    assert.equal(paintedShare(picture(5000, 0xfff8f8f8)), 0);
   });
 });

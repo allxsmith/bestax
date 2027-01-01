@@ -12,7 +12,7 @@
  * the caller to fall back to free-form text entry.
  */
 
-import { addYears, makeDate } from './dateUtils';
+import { addYears, isSameDay, makeDate } from './dateUtils';
 
 export type SegmentKind =
   | 'year'
@@ -217,17 +217,29 @@ export function incrementSegmentValue(
       return next;
     }
     case 'hours': {
-      if (segment.hourFormat === '12') {
-        const h = next.getHours();
-        const displayed = h % 12 === 0 ? 12 : h % 12; // 1..12
-        // Move within 1..12 and preserve the current AM/PM.
-        const nextDisplayed = wrap(displayed - 1 + delta, 12) + 1;
-        const next24 = isPm ? (nextDisplayed % 12) + 12 : nextDisplayed % 12;
-        next.setHours(next24);
-      } else {
-        next.setHours(wrap(next.getHours() + delta, 24));
+      const count = segment.hourFormat === '12' ? 12 : 24;
+      const offset = count === 12 && isPm ? 12 : 0;
+      const start = currentDate.getHours() % count;
+      // Date.setHours normalizes a spring-forward gap towards the next
+      // valid time, even when the user is stepping backwards. Try the
+      // hours in the requested direction instead, keeping the date and
+      // minutes (also for partial-hour gaps) and, in 12h mode, meridiem.
+      for (let i = 1; i <= count; i++) {
+        const hour = offset + wrap(start + delta * i, count);
+        // A rejected candidate may have changed other fields; every attempt
+        // starts from the original value so that segment wrapping stays in place.
+        next.setTime(currentDate.getTime());
+        next.setHours(hour);
+        if (
+          next.getHours() === hour &&
+          next.getMinutes() === currentDate.getMinutes() &&
+          next.getSeconds() === currentDate.getSeconds() &&
+          isSameDay(next, currentDate)
+        ) {
+          return next;
+        }
       }
-      return next;
+      return new Date(currentDate);
     }
     case 'minutes':
       next.setMinutes(wrap(next.getMinutes() + delta, 60));

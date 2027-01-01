@@ -282,24 +282,86 @@ Inside a `Control` with no `Field` around it, `TextArea` renders no `Field` of i
 
 ### With bestax-forms
 
-[`FormTextArea`](../forms/formtextarea.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the text, validates it with a schema, and shows the field's error as the text area's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the text, validates it with a schema, and shows the field's error as the text area's `color` and `message`.
+
+Send this one with only a word or two in it.
 
 ```tsx live
 import { z } from 'zod';
 
 function Feedback() {
   const schema = z.object({
-    feedback: z.string().min(10, 'Tell us a little more'),
+    feedback: z
+      .string()
+      .min(10, 'Tell us a little more')
+      .max(280, 'Keep it under 280 characters'),
   });
   const form = useForm({ schema, defaultValues: { feedback: '' } });
+  const [sent, setSent] = useState(false);
 
   return (
-    <Form form={form} aria-label="Feedback" onSubmit={() => {}}>
-      <FormTextArea name="feedback" label="Feedback" rows={3} />
+    <Form form={form} aria-label="Feedback" onSubmit={() => setSent(true)}>
+      <TextArea
+        bind={form.field('feedback')}
+        label="Feedback"
+        message="Up to 280 characters"
+        rows={4}
+      />
       <FormSubmit>Send</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {sent && 'Thanks, we got it.'}
+      </Paragraph>
     </Form>
   );
 }
+```
+
+#### A Count as Help Text
+
+The form holds the text, so `form.watch` can read it for a count. Your `message` shows while
+there's no error, and the error takes its place.
+
+```tsx live
+import { z } from 'zod';
+
+function Bio() {
+  const schema = z.object({
+    bio: z.string().max(80, 'Keep it to 80 characters'),
+  });
+  const form = useForm({
+    schema,
+    defaultValues: { bio: '' },
+    mode: 'onChange',
+  });
+  const length = form.watch('bio').length;
+
+  return (
+    <Form form={form} aria-label="Profile" onSubmit={() => {}}>
+      <TextArea
+        bind={form.field('bio')}
+        label="Bio"
+        message={`${length} of 80`}
+        hasAutoSize
+      />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### Trimming and Empty Text
+
+The form holds the text as typed. Trimming it, or reading an empty box as "no value", is the
+schema's job, so the rule lives in one place:
+
+```tsx
+const schema = z.object({
+  // Trimmed, and `undefined` when nothing is left.
+  note: z
+    .string()
+    .trim()
+    .transform(text => text || undefined),
+});
 ```
 
 ---
@@ -347,6 +409,7 @@ function Feedback() {
 | `messageColor`     | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`                                                    | —                                                 | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `fieldClassName`   | `string`                                                                                                                           | —                                                 | Additional CSS classes for the Field.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `controlClassName` | `string`                                                                                                                           | —                                                 | Additional CSS classes for the Control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `bind`             | `FieldBinding<string \| null \| undefined>`                                                                                        | —                                                 | Ties the text area to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the text, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `color`            | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` \| `'black'` \| `'dark'` \| `'light'` \| `'white'` | —                                                 | Bulma color modifier for the textarea.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `size`             | `'small'` \| `'medium'` \| `'large'`                                                                                               | —                                                 | Size modifier for the textarea.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `isRounded`        | `boolean`                                                                                                                          | `false`                                           | Adds the `is-rounded` class to the `<textarea>`. Bulma styles it on `.input` only, so the textarea's corners don't change.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -364,6 +427,22 @@ function Feedback() {
 | `rows`             | `number`                                                                                                                           | —                                                 | Number of visible text lines. With `hasAutoSize`, the fewest lines when `minRows` isn't set.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `ref`              | `React.Ref<HTMLTextAreaElement>`                                                                                                   | —                                                 | Forwarded to the underlying element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `...`              | All standard `<textarea>` attributes and Bulma helper props                                                                        | —                                                 | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+
+**Types:**
+
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 
 <!-- /bestax:generated props -->
 

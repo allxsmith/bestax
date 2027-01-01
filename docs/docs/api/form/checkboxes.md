@@ -178,7 +178,10 @@ Inside a `Control` with no `Field` around it, `Checkboxes` renders no `Field` of
 
 ### With bestax-forms
 
-[`FormCheckboxes`](../forms/formcheckboxes.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the array of checked values, validates it with a schema, and shows the field's error as the group's `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the array of checked values, validates it with a schema, and shows the field's error as the group's `message`.
+
+The field holds an array of the checked boxes' values, in the order they were checked. Give each
+box a `value`, and no `name`. Submit this one with nothing checked.
 
 ```tsx live
 import { z } from 'zod';
@@ -188,14 +191,60 @@ function Topics() {
     topics: z.array(z.string()).min(1, 'Pick at least one topic'),
   });
   const form = useForm({ schema, defaultValues: { topics: [] } });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Topics" onSubmit={() => {}}>
-      <FormCheckboxes name="topics" label="Topics">
+    <Form
+      form={form}
+      aria-label="Topics"
+      onSubmit={values => setSaved(values.topics.join(', '))}
+    >
+      <Checkboxes
+        bind={form.field('topics')}
+        label="Topics"
+        message="You can change these"
+      >
         <Checkbox value="releases">Releases</Checkbox>
         <Checkbox value="guides">Guides</Checkbox>
-      </FormCheckboxes>
+        <Checkbox value="events">Events</Checkbox>
+      </Checkboxes>
       <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Following ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Cards
+
+[`CheckboxCard`](./checkboxcard.md)s go in it the same way.
+
+```tsx live
+import { z } from 'zod';
+
+function Extras() {
+  const schema = z.object({
+    extras: z.array(z.string()).max(1, 'This plan includes one add-on'),
+  });
+  const form = useForm({ schema, defaultValues: { extras: ['backups'] } });
+
+  return (
+    <Form form={form} aria-label="Extras" onSubmit={() => {}}>
+      <Checkboxes bind={form.field('extras')} label="Add-ons">
+        <CheckboxCard
+          value="backups"
+          title="Daily backups"
+          description="Kept for 30 days."
+        />
+        <CheckboxCard
+          value="domain"
+          title="Custom domain"
+          description="Bring your own."
+        />
+      </Checkboxes>
+      <FormSubmit>Order</FormSubmit>
     </Form>
   );
 }
@@ -390,6 +439,7 @@ function CheckboxesFormDemo() {
 | `onBlur`         | `React.FocusEventHandler<HTMLDivElement \| HTMLFieldSetElement>`                | —       | Fires when focus leaves the group as a whole, once, and not as it moves from one box to the next. The event's `target` is the box that lost focus. While this or `onFocus` is set, the group cancels the mouse press on a box's label, which would otherwise take focus off the group before the click puts it on that box, so a click from one box to the next fires neither. A drag can't start a text selection on a label then.                                                                                                                                                                                          |
 | `children`       | `React.ReactNode`                                                               | —       | Checkbox elements to render in the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `as`             | `'div'` \| `'fieldset'`                                                         | `'div'` | The element the group renders as. With `fieldset` it's a native `<fieldset>`. Where the group renders a `Field` of its own, that `Field` is the `<fieldset>` and the `label` is its `<legend>`, in the label column when `horizontal`, so the legend names the group with no ids to wire. Your other attributes then go on the `<fieldset>`, while `className` and the helper props stay on the box that lays out the checkboxes. Inside an outer `Field` there's no legend: the group element itself is the `<fieldset>`, named by that `Field`'s label as before. `div`, the default, renders the group as it always has.  |
+| `bind`           | `FieldBinding<string[] \| null \| undefined>`                                   | —       | Ties the group to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds an array of the checked boxes' values, in the order they were checked, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                          |
 | `labelSize`      | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                              | —       | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `horizontal`     | `boolean`                                                                       | `false` | Horizontal field layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `message`        | `React.ReactNode`                                                               | —       | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color="danger"`, or `messageColor="danger"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins.                                                                                                                                                    |
@@ -397,6 +447,22 @@ function CheckboxesFormDemo() {
 | `fieldClassName` | `string`                                                                        | —       | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `ref`            | `React.Ref<HTMLDivElement \| HTMLFieldSetElement>`                              | —       | Ref forwarded to the group element: the `<div>`, or the `<fieldset>` with `as="fieldset"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `...`            | Bulma helper props                                                              | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+
+**Types:**
+
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 
 **Subcomponents:**
 

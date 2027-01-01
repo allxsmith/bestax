@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Form, useNavigation, useSubmit } from 'react-router';
 import { Button, Progress } from '@allxsmith/bestax-bulma';
+import { withFolder, withoutFolder } from '../address.ts';
 import { authApi, type IdleLeft } from '../api/auth.ts';
 import { signedOutUrl, useSession, type EndedBy } from '../session.ts';
 import { AccountDialog, DialogActions } from './AccountDialog.tsx';
@@ -95,7 +96,7 @@ export function SessionTimeout() {
       clearTimeout(timer);
       clearTimeout(telling);
       quiet();
-      const next = location.pathname + location.search;
+      const next = withoutFolder(location.pathname) + location.search;
       void submit(
         { reason: why ?? 'ended', next },
         { method: 'post', action: '/sign-out' }
@@ -104,7 +105,7 @@ export function SessionTimeout() {
       // the page away: the browser loads the sign-in page itself. Signing
       // out ends this effect, which stops it first.
       leaving = setTimeout(
-        () => location.assign(signedOutUrl(next, why)),
+        () => location.assign(withFolder(signedOutUrl(next, why))),
         SIGN_OUT_WITHIN_MS
       );
     };

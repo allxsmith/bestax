@@ -46,6 +46,11 @@ const meta: Meta<typeof Notification> = {
       control: 'boolean',
       description: 'Use the light color variant.',
     },
+    isSoft: {
+      control: 'boolean',
+      description:
+        'Use a light variant that turns to a dark tint on a dark page.',
+    },
     hasDelete: {
       control: 'boolean',
       description: 'Shows a close (delete) button in the notification.',
@@ -164,6 +169,43 @@ export const LinkLight: Story = {
     color: 'link',
     isLight: true,
     children: 'This is a light link notification.',
+  },
+};
+
+export const Soft: Story = {
+  render: () => (
+    <>
+      <Notification isSoft hasDelete>
+        No color: see <a href="#soft">the order</a>, <strong>ready</strong> now.
+      </Notification>
+      {(
+        [
+          'primary',
+          'link',
+          'info',
+          'success',
+          'warning',
+          'danger',
+          'white',
+          'black',
+          'light',
+          'dark',
+        ] as const
+      ).map(color => (
+        <Notification key={color} color={color} isSoft hasDelete>
+          {color}: see <a href="#soft">the order</a>, <strong>ready</strong>{' '}
+          now.
+        </Notification>
+      ))}
+    </>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The isSoft prop looks as isLight does on a light page, and turns to a dark tint of the same color on a dark one.',
+      },
+    },
   },
 };
 

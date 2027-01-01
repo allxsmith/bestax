@@ -1,7 +1,7 @@
 /**
  * The templates' live demos, as lib/template-demos.mjs works them out
- * (#2705): which slugs a demo branch takes, where a demo is served, and the
- * demo index's shape and merge. The deploy needs Cloudflare, so the workflow
+ * (#2705): which slugs a demo branch takes, where a demo is served, what its
+ * HTML says before a script runs, and the demo index's shape and merge. The deploy needs Cloudflare, so the workflow
  * runs it, not this suite; the first test holds every template in the
  * checkout to a slug its demo can take.
  */
@@ -24,6 +24,7 @@ import {
   emptyDemoIndex,
   indexAction,
   mergeDemoIndex,
+  withDemoLinks,
 } from './lib/template-demos.mjs';
 import { templatePaths, trackedTemplates } from './lib/templates.mjs';
 
@@ -290,5 +291,74 @@ describe('indexAction', () => {
   it('writes a first index for the demos a run hands on, and none without', () => {
     assert.equal(indexAction(null, index({ cv: entry(1) }), 1), 'write');
     assert.equal(indexAction(null, index({}), 0), 'none');
+  });
+});
+
+const PAGE =
+  '<html><head>\n  </head><body><div id="root"></div>' +
+  '<script type="module" src="/assets/index.js"></script></body></html>';
+const RECORD = { slug: 'crm', title: 'CRM', description: 'Deals.' };
+
+describe('what a demo says before a script runs', () => {
+  it('links the page, its text, the source and the library', () => {
+    const html = withDemoLinks(PAGE, RECORD);
+    assert.deepEqual(
+      [...html.matchAll(/<a href="([^"]+)"/g)].map(found => found[1]),
+      [
+        'https://bestax.io/templates/crm',
+        'https://bestax.io/templates/crm.md',
+        'https://github.com/allxsmith/bestax/tree/main/templates/crm',
+        'https://bestax.io',
+        'https://github.com/allxsmith/bestax',
+      ]
+    );
+    assert.match(
+      html,
+      /<link rel="alternate" type="text\/markdown" href="https:\/\/bestax\.io\/templates\/crm\.md" \/>\n {2}<\/head>/
+    );
+  });
+
+  it('puts them where React draws, hidden until a page is slow', () => {
+    const html = withDemoLinks(PAGE, RECORD);
+    const root = html.indexOf('<div id="root"><div class="demo-about">');
+    assert.ok(root > 0);
+    assert.ok(html.indexOf('</ul>') > root);
+    assert.ok(html.indexOf('</ul>') < html.indexOf('<script'));
+    assert.match(html, /\.demo-about \{[^}]*visibility: hidden/);
+  });
+
+  it("writes a manifest's words as text", () => {
+    const html = withDemoLinks(PAGE, {
+      slug: 'shop',
+      title: 'Salt & <Co>',
+      description: 'From "$&" up.',
+    });
+    assert.match(html, /<h1>Salt &amp; &lt;Co&gt;, a React template/);
+    assert.match(html, /<p>From &quot;\$&amp;&quot; up\.<\/p>/);
+  });
+
+  it('refuses a page with nowhere to put them', () => {
+    for (const page of [
+      PAGE.replace('<div id="root"></div>', '<div id="app"></div>'),
+      PAGE.replace('</head>', ''),
+    ]) {
+      assert.throws(() => withDemoLinks(page, RECORD), /crm's index\.html/);
+    }
+  });
+
+  it('fits every template, whose own page has none of it', () => {
+    const { slugs } = templatePaths(trackedTemplates(REPO));
+    assert.ok(slugs.length > 0);
+    for (const slug of slugs) {
+      const read = file =>
+        readFileSync(join(REPO, 'templates', slug, file), 'utf8');
+      const html = read('index.html');
+      assert.ok(!html.includes('demo-about'), slug);
+      const { title, description } = JSON.parse(read('template.json'));
+      assert.match(
+        withDemoLinks(html, { slug, title, description }),
+        new RegExp(`href="https://bestax\\.io/templates/${slug}\\.md"`)
+      );
+    }
   });
 });
