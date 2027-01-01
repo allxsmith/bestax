@@ -1,0 +1,10 @@
+{
+ "component": "template-online-course",
+ "page": "Online course",
+ "sets": {},
+ "frames": {
+  "Home": "52:266703",
+  "Home / Dark": "52:268381",
+  "Home / Phone": "52:269083"
+ }
+}

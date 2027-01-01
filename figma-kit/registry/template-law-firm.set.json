@@ -1,0 +1,10 @@
+{
+ "component": "template-law-firm",
+ "page": "Law Firm",
+ "sets": {},
+ "frames": {
+  "Home": "52:304603",
+  "Home / Dark": "52:305406",
+  "Home / Phone": "52:305866"
+ }
+}

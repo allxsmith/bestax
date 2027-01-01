@@ -1,0 +1,10 @@
+{
+ "component": "template-comettrail",
+ "page": "Comettrail",
+ "sets": {},
+ "frames": {
+  "Home": "52:65358",
+  "Home / Dark": "52:66464",
+  "Home / Phone": "52:66922"
+ }
+}

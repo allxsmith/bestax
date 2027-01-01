@@ -19,7 +19,7 @@ export default kit({
   ],
   docs: {
     summary: 'The trail from the home page to the page you are on, so people can go back up.',
-    anatomy: [['item', 'One step: a link, with an optional icon. It is a component of its own, Breadcrumb / Item.'], ['separator', 'Drawn before every step but the first.'], ['current page', 'The last step, in the strong text color.']],
+    anatomy: [['item', 'One step: a link, with an optional icon. It is a component of its own, Breadcrumb / Item.'], ['separator', 'Drawn before every step but the first.'], ['current page', 'The last step, in the active link color.']],
     usage: ['Edit the `children` slot and add, remove or duplicate Breadcrumb / Item to build the trail.', 'Set `separator` to none on the first item, and to the same value as the breadcrumb on the others.', 'In code an item is a plain list item, and active is the `is-active` class on it.', 'The trail wraps onto a second line when it runs out of room.'],
     dos: ['End with the page people are on.', 'Use the same words as the titles of the pages.'],
     donts: ["Don't use a breadcrumb on a site with one level of pages.", "Don't use it for the steps of a task. Use Steps."],

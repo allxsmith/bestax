@@ -28,7 +28,7 @@ export default kit({
   docs: {
     summary: 'A small picture, set of initials or icon that stands for a person, a team or a company.',
     anatomy: [['avatar', 'The clipped box. Its corner radius comes from `shape`.'], ['content', 'One of three: a picture, up to two initials, or an icon.']],
-    usage: ['Use Image when there is a photo, Initials when there is a name, and Icon when there is neither. In code the component falls back in that order on its own.', 'In code, an avatar with a `name` and no `color` picks one of the six theme colors from the name, and always the same one. Pick any of them here.', 'The Icon set is drawn in the default grey. For another `color`, bind its fill and its icon to that color.', 'A number for `size` gives any other size. The text is the size divided by 2.5.'],
+    usage: ['Use Image when there is a photo, Initials when there is a name, and Icon when there is neither. In code the component falls back in that order on its own.', 'In code, an avatar with a `name` and no `color` picks one of the six theme colors from the name, and always the same one. Pick any of them here.', 'The Icon set is drawn in the default gray. For another `color`, bind its fill and its icon to that color.', 'A number for `size` gives any other size. The text is the size divided by 2.5.'],
     dos: ['Keep one shape for one kind of thing: circles for people, rounded for teams.', 'Show the name in text near the avatar when people need to know who it is.'],
     donts: ["Don't use the color of an avatar to carry meaning.", "Don't put more than two letters in it."],
     states: ['focused is the ring an avatar with an `href` gets from the keyboard. One without a link has no states.', 'A linked Initials avatar gets the same ring.'],

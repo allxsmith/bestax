@@ -1,0 +1,10 @@
+{
+ "component": "template-ai-chat-app",
+ "page": "AI chat app",
+ "sets": {},
+ "frames": {
+  "New chat": "52:285682",
+  "New chat / Dark": "52:286326",
+  "New chat / Phone": "52:286577"
+ }
+}

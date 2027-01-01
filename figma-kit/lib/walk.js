@@ -95,7 +95,7 @@ function isPlainInline(el, ctx) {
   if (px(s.paddingLeft) || px(s.paddingRight) || px(s.marginLeft) || px(s.marginRight)) return false;
   if (hasPseudo(el)) return false;
   if (ctx.marks?.has(el) && ctx.marks.get(el).some(m => m.kind !== 'text')) return false;
-  if (kitAt(el, ctx)) return false;
+  const undo = globalThis.__kitUndo, was = undo?.at(), kit = kitAt(el, ctx); undo?.back(was); if (kit) return false; // asked only, so what it changed to measure goes back
   return [...el.childNodes].every(c => c.nodeType !== 1 || isPlainInline(c, ctx));
 }
 function hiddenBox(el, s, ctx) {
@@ -369,8 +369,8 @@ export function walk(el, root, ctx, top = false) {
   const mk = marksFor(el, ctx); const abs = s.position === 'absolute' || s.position === 'fixed';
   const fin = n => { if (!n) return n; if (ghost) n.o = 0.0001; if (mk.length) n.mk = mk; n.css ??= pick(s); n.au ??= autos(el); n.mg = [s.marginTop, s.marginRight, s.marginBottom, s.marginLeft].map(v => parseFloat(v) || 0); if (abs) { n.abs = 1; } n.z = parseInt(s.zIndex) || 0; if (el.dataset?.kitMode) n.mode = el.dataset.kitMode; if (el.dataset?.kitPin) n.pin = el.dataset.kitPin.split(' '); return n; };
   if (s.display === 'contents') { return [...el.childNodes].flatMap(c => c.nodeType === 1 ? walk(c, root, ctx) ?? [] : []); }
-  if (!top || ctx.nestTop) { const kit = kitAt(el, ctx); const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
-    if (kit && !open && !(top && kit.s.name === ctx.setName)) { const undo = globalThis.__kitUndo, at = undo?.at(); const n = kitNode(el, kit, root, ctx, s); undo?.back(at); /* what a spec changed to measure would move the rest of the page */ if (n) return fin(n); } }
+  if (!top || ctx.nestTop) { const undo = globalThis.__kitUndo, at = undo?.at(); const kit = kitAt(el, ctx); const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
+    if (kit && !open && !(top && kit.s.name === ctx.setName)) { const n = kitNode(el, kit, root, ctx, s); undo?.back(at); /* what a spec changed to measure would move the rest of the page */ if (n) return fin(n); } else undo?.back(at); }
   if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(); return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } return fin(svgNode(el, root, ctx)); }
   const ic = el.tagName === 'I' || el.tagName === 'SPAN' ? iconName(el) : null;
   if (ic) { const r = el.getBoundingClientRect(); const fs = px(s.fontSize); const w = fs * 1.25, h = fs; const rot = rotation(s); return fin({ k: 'i', n: 'glyph', i: ic, x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h, ...(rot ? { rot } : {}), c: `~${hex(s.color)}|icon|${hueOf(el, root, ctx)}` }); }

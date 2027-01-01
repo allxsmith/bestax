@@ -1,0 +1,10 @@
+{
+ "component": "template-rolestead",
+ "page": "Rolestead",
+ "sets": {},
+ "frames": {
+  "Home": "52:286763",
+  "Home / Dark": "52:287865",
+  "Home / Phone": "52:288385"
+ }
+}

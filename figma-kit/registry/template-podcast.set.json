@@ -1,0 +1,10 @@
+{
+ "component": "template-podcast",
+ "page": "Podcast",
+ "sets": {},
+ "frames": {
+  "Home": "52:261953",
+  "Home / Dark": "52:262529",
+  "Home / Phone": "52:262809"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "component": "template-help-center",
+ "page": "Help center",
+ "sets": {},
+ "frames": {
+  "Home": "52:264619",
+  "Home / Dark": "52:265499",
+  "Home / Phone": "52:265832"
+ }
+}

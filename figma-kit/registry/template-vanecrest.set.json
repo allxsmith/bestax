@@ -1,0 +1,10 @@
+{
+ "component": "template-vanecrest",
+ "page": "Vanecrest",
+ "sets": {},
+ "frames": {
+  "Markets": "52:67597",
+  "Markets / Dark": "52:69430",
+  "Markets / Phone": "52:70161"
+ }
+}
