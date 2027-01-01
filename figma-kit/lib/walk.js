@@ -153,7 +153,8 @@ function textRun(nodes, host, root, ctx) {
   const hb = host.getBoundingClientRect();
   const cut2 = clip && R > hb.right + 0.5;
   const al = { center: 'C', right: 'R', end: hs.direction === 'rtl' ? 'L' : 'R', '-webkit-center': 'C', '-webkit-right': 'R', justify: 'J' }[hs.textAlign] ?? 'L';
-  return { k: 't', n: 'text', x: L, y, w: (cut2 ? hb.right : R) - L, h, T: { t: text, g: segs.map(s => [s.n, s.st]), lh: +(step).toFixed(3), fs, al, ln: lines, ...(cut2 ? { tr: 1 } : clip && lines === 1 && (hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap') ? { cl: 1 } : {}), ...(pre ? { pre: 1 } : {}), ...(hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap' ? { nw: 1 } : {}) } };
+  const first = globalThis.__kitFits && lines > 1 && al === 'L' && !pre ? Math.min(...rs.filter(x => Math.abs((x.top + x.bottom) / 2 - mids[0]) < x.height * 0.45).map(x => x.left)) - L : 0; // an icon stands before the first line
+  return { k: 't', n: 'text', x: L, y, w: (cut2 ? hb.right : R) - L, h, T: { t: text, g: segs.map(s => [s.n, s.st]), lh: +(step).toFixed(3), fs, al, ln: lines, ...(cut2 ? { tr: 1 } : clip && lines === 1 && (hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap') ? { cl: 1 } : {}), ...(pre ? { pre: 1 } : {}), ...(first > 2 ? { in: +first.toFixed(1) } : {}), ...(hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap' ? { nw: 1 } : {}) } };
 }
 
 // --- boxes
@@ -234,6 +235,7 @@ function paint(node, s, el, root, ctx) {
   }
   const r = radii(s, w, h); if (Array.isArray(r) ? r.some(Boolean) : r) node.r = r;
   const fx = shadows(s, hue); if (fx) node.fx = fx;
+  const glass = globalThis.__kitFits && node.bg && (s.backdropFilter ?? '').match(/blur\(([\d.]+)px\)/); if (glass && !/^~#.{6}ff/.test(node.bg)) (node.fx ??= []).push({ t: 'B', b: 2 * glass[1] }); // what is behind it is blurred
   // Figma gives the shadow of a see-through box to what is inside it, so the box takes the color of the surface it sits on
   if (fx && !node.bg && !node.gr && fx.some(f => f.t === 'D' && f.b > 0)) for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { const c = hex(cssOf(e).backgroundColor); if (c.endsWith('ff') || c.length === 7) { node.bg = `~${c}|bg|`; break; } }
   if (s.outlineStyle !== 'none' && px(s.outlineWidth) && !clear(hex(s.outlineColor)) && s.outlineStyle !== 'auto') node.ol = { w: px(s.outlineWidth), o: px(s.outlineOffset), c: `~${hex(s.outlineColor)}|border|${hue}` };
@@ -368,10 +370,20 @@ export function walk(el, root, ctx, top = false) {
   const fin = n => { if (!n) return n; if (ghost) n.o = 0.0001; if (mk.length) n.mk = mk; n.css ??= pick(s); n.au ??= autos(el); n.mg = [s.marginTop, s.marginRight, s.marginBottom, s.marginLeft].map(v => parseFloat(v) || 0); if (abs) { n.abs = 1; } n.z = parseInt(s.zIndex) || 0; if (el.dataset?.kitMode) n.mode = el.dataset.kitMode; if (el.dataset?.kitPin) n.pin = el.dataset.kitPin.split(' '); return n; };
   if (s.display === 'contents') { return [...el.childNodes].flatMap(c => c.nodeType === 1 ? walk(c, root, ctx) ?? [] : []); }
   if (!top || ctx.nestTop) { const kit = kitAt(el, ctx); const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
-    if (kit && !open && !(top && kit.s.name === ctx.setName)) { const n = kitNode(el, kit, root, ctx, s); if (n) return fin(n); } }
+    if (kit && !open && !(top && kit.s.name === ctx.setName)) { const undo = globalThis.__kitUndo, at = undo?.at(); const n = kitNode(el, kit, root, ctx, s); if (n) return fin(n); undo?.back(at); } }
   if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(); return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } return fin(svgNode(el, root, ctx)); }
   const ic = el.tagName === 'I' || el.tagName === 'SPAN' ? iconName(el) : null;
   if (ic) { const r = el.getBoundingClientRect(); const fs = px(s.fontSize); const w = fs * 1.25, h = fs; const rot = rotation(s); return fin({ k: 'i', n: 'glyph', i: ic, x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h, ...(rot ? { rot } : {}), c: `~${hex(s.color)}|icon|${hueOf(el, root, ctx)}` }); }
+  const turn = globalThis.__kitFits && el.children.length && s.transform.match(/^matrix\(([^)]+)\)/); // a turned or scaled box is read straight, then turned or scaled in one piece
+  if (turn) {
+    const [a, b, c, d] = turn[1].split(',').map(Number), sc = Math.hypot(a, b), rot = +(Math.atan2(b, a) * 180 / Math.PI).toFixed(2);
+    if (a * d - b * c > 0 && (Math.abs(sc - 1) > 0.005 || Math.abs(rot) > 0.3)) {
+      const r = el.getBoundingClientRect(), old = el.style.transform; el.style.setProperty('transform', 'none', 'important'); const n = walk(el, root, ctx, top); el.style.transform = old; if (!n || Array.isArray(n)) return n;
+      const X = r.left + r.width / 2, Y = r.top + r.height / 2, move = (q, x, y) => { q.x += x; q.y += y; for (const k of [...(q.kids ?? []), ...Object.values(q.sl ?? {})]) move(k, x, y); };
+      if (Math.abs(sc - 1) < 0.005) { move(n, X - n.x - n.w / 2, Y - n.y - n.h / 2); n.rot = rot; return n; }
+      const w = n.w * sc, h = n.h * sc, o = { k: 'f', n: n.n, x: X - w / 2, y: Y - h / 2, w, h, css: n.css, au: { ...n.au, width: w + 'px', height: h + 'px' }, mg: n.mg, pd: [0, 0, 0, 0], bw: [0, 0, 0, 0], z: n.z, ...(n.abs ? { abs: 1 } : {}), ...(n.mk ? { mk: n.mk } : {}), ...(rot ? { rot } : {}) }; move(n, o.x - n.x, o.y - n.y); delete n.mk; return { ...o, kids: [{ ...n, abs: 1, z: 0, au: {}, sc: +sc.toFixed(4), pin: ['MIN', 'MIN'] }] };
+    }
+  }
   const b = boxOf(el, s); const node = { k: 'f', n: nameOf(el, ctx), ...b, css: pick(s), au: autos(el), pd: pads(s), kids: [] };
   if (el.tagName === 'IMG') { node.k = 'g'; node.img = el.currentSrc || el.src; node.fitimg = s.objectFit; paint(node, s, el, root, ctx); delete node.kids; return fin(node); }
   if (el.tagName === 'INPUT' && /^(checkbox|radio)$/.test(el.type) && s.appearance !== 'none') return fin(nativeCheck(el, s, el.getBoundingClientRect()));
@@ -450,7 +462,7 @@ function kitNode(el, { s, p }, root, ctx, cs) {
     const c = radii(cssOf(box), box.offsetWidth, box.offsetHeight); n.rad = Array.isArray(c) ? c : [c, c, c, c]; }
   if (!['Top', 'Right', 'Bottom', 'Left'].some(q => px(cs[`border${q}Width`]) && !clear(hex(cs[`border${q}Color`])))) n.nl = 1; // no line here, whatever the component has: the last row of a table
   const rot = rotation(cs); if (rot) n.rot = rot; if (parseFloat(cs.opacity) < 1) n.op = parseFloat(cs.opacity);
-  if (globalThis.__kitFits && !globalThis.__kitFits(el, n, s, { query, iconName, hex, cssOf, shadows })) return null; // a template screen: what the copy cannot show is drawn as plain layers
+  if (globalThis.__kitFits && !globalThis.__kitFits(el, n, s, { query, iconName, hex, cssOf, shadows, lineOn })) return null; // a template screen: what the copy cannot show is drawn as plain layers
   return n;
 }
 /** Text that is a direct child of an element with other children, such as a button's label beside an icon. */

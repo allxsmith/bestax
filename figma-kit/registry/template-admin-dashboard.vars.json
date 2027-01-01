@@ -148,5 +148,15 @@
   "al": null,
   "ad": null,
   "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#effaf5ff#184e36ffbg",
+  "n": "admin-dashboard/page/success-background",
+  "l": "#effaf5ff",
+  "d": "#184e36ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
  }
 ]

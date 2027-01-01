@@ -7,16 +7,18 @@ const colors = ['default', ...COLORS, 'black', 'dark', 'light', 'white'] as cons
 const PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#ebecf0"/></svg>')}`;
 // the color an avatar took from its name is only in its class
 const look = (p: any, el: Element): Partial<V> => ({ color: colors.find(c => el.classList.contains('is-' + c)) ?? 'default', size: p.size === undefined ? '48x48' : String(p.size) });
-const ring = { ':root': ['focus', 'focus-visible'] };
+const ring = { '.avatar': ['focus', 'focus-visible'] };
+/** The focus ring sits outside the box, and in Figma a box that clips its content hides it. So the picture carries the corners here, not the box. */
+const Open = () => <style>{'.kit-open { overflow: visible !important } .kit-open img { border-radius: inherit }'}</style>;
 export default kit({
   name: 'Avatar', group: 'Components',
   sets: [
     { name: 'Components/Avatar/Initials', of: Avatar, when: (p, el) => !!el.querySelector('.avatar-initials'), description: 'An avatar with one or two letters, from `name` or `initials`.', axes: { color: colors, shape: SHAPES, size: SIZES }, gap: 16,
       render: v => <Avatar initials="AR" alt="Ana Ruiz" color={val(v.color)} shape={v.shape as 'circle'} size={v.size as '48x48'} />, text: { initials: '.avatar-initials' }, toVariant: look },
     { name: 'Components/Avatar/Image', of: Avatar, when: (p, el) => !!el.querySelector('img'), description: 'An avatar with a picture. Select the image layer and change its fill to use a photo.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
-      render: v => <Avatar src={PHOTO} alt="Ana Ruiz" shape={v.shape as 'circle'} size={v.size as '48x48'} href="#" />, force: v => v.state === 'focused' ? ring : undefined, names: { img: 'image' }, toVariant: (p, el) => ({ size: look(p, el).size }) },
+      root: h => h.querySelector('.avatar'), render: v => <><Open /><Avatar className="kit-open" src={PHOTO} alt="Ana Ruiz" shape={v.shape as 'circle'} size={v.size as '48x48'} href="#" /></>, force: v => v.state === 'focused' ? ring : undefined, names: { img: 'image' }, toVariant: (p, el) => ({ size: look(p, el).size }) },
     { name: 'Components/Avatar/Icon', of: Avatar, when: (p, el) => !el.querySelector('.avatar-initials, img') && !colors.some(c => el.classList.contains('is-' + c)), description: 'An avatar with an icon, for when there is no picture and no name.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
-      render: v => <Avatar icon={<i className="fas fa-user" />} alt="Guest" shape={v.shape as 'circle'} size={v.size as '48x48'} href="#" />, force: v => v.state === 'focused' ? ring : undefined, swap: { icon: 'i' }, toVariant: (p, el) => ({ size: look(p, el).size }) },
+      root: h => h.querySelector('.avatar'), render: v => <><Open /><Avatar className="kit-open" icon={<i className="fas fa-user" />} alt="Guest" shape={v.shape as 'circle'} size={v.size as '48x48'} href="#" /></>, force: v => v.state === 'focused' ? ring : undefined, swap: { icon: 'i' }, toVariant: (p, el) => ({ size: look(p, el).size }) },
   ],
   examples: [
     { title: 'Beside a name', note: 'The name is already there in text, so the avatar is decorative.', render: () => <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}><Avatar name="Ana Ruiz" alt="" /><div><p style={{ fontWeight: 600 }}>Ana Ruiz</p><p style={{ color: 'var(--bulma-text-weak)' }}>Design lead</p></div></div> },

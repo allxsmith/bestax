@@ -25,7 +25,7 @@ export default kit({
   examples: [
     { title: 'In a page header', note: 'At the end of the bar, quiet beside the main action.', width: 820, render: () => <Box p="4"><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}><Title size="5" mb="0" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>Tidewater</Title><Buttons mb="0"><Button color="text">Docs</Button><Button color="text">Pricing</Button><Toggle color="ghost" /><Button color="primary">Sign in</Button></Buttons></div></Box> },
     { title: 'In an editor toolbar', note: 'The same size and color as the icon buttons beside it.', render: () => <Buttons><IconButton icon="magnifying-glass" aria-label="Search" /><IconButton icon="download" aria-label="Download" /><Toggle /></Buttons> },
-    { title: 'With a tooltip', note: 'The glyph has no words, so a Tooltip can spell out what a press does.', render: () => <div style={{ paddingTop: 48, paddingInline: 48 }}><Tooltip label="Read in the dark" active><Toggle color="primary" /></Tooltip></div> },
+    { title: 'With a tooltip', note: 'The glyph has no words, so a Tooltip can spell out what a press does.', render: () => <div style={{ paddingTop: 48, paddingInline: 48 }}><Tooltip label="Light or dark page" active><Toggle color="primary" /></Tooltip></div> },
   ],
   docs: {
     summary: 'One icon button that turns the page light or dark, and remembers the choice.',

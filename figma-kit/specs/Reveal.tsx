@@ -8,7 +8,7 @@ const hold = (e: HTMLElement, on: boolean, kind: string) => {
   const [x, y] = MOVE[kind] ?? [0, 0]; if (kind === 'zoom') e.style.padding = '0 4%'; else if (x || y) { e.style.height = e.offsetHeight + 'px'; e.style.position = 'relative'; Object.assign(slot.style, { position: 'absolute', width: '100%', left: x + 'px', top: y + 'px' }); }
 };
 const card = <Box m="0"><Title as="h3" size="5">Open every day</Title><Paragraph>From nine to six, and until eight on Thursdays.</Paragraph></Box>;
-const PLANS = [['Basic', 'One project and up to three people.'], ['Team', 'Any number of projects, and shared reports.'], ['Company', 'Single sign-on, and a person to call.']];
+const PLANS = [['Basic', 'One project and up to three people.'], ['Team', 'Any number of projects, and shared reports.'], ['Company', 'Single sign-on and phone support.']];
 export default kit({
   name: 'Reveal', group: 'Components',
   sets: [
@@ -20,7 +20,7 @@ export default kit({
   examples: [
     { title: 'A section on a landing page', note: 'Seen, and at rest. This is what people read, so it is what you design.', width: 900, render: () => <Reveal><Box m="0" p="6" textAlign="centered"><Title as="h3" size="4">Your first report in ten minutes</Title><Paragraph mb="5">Connect a spreadsheet, pick the columns, and share the link.</Paragraph><Button color="primary">Start a trial</Button></Box></Reveal> },
     { title: 'One after the other', note: 'With `cascade`, each child starts 80 ms after the one before it. The first card is in place, the second is on its way, and the third has not started.', width: 900,
-      act: h => h.querySelectorAll<HTMLElement>('.column').forEach((e, i) => { const card = e.firstElementChild as HTMLElement; if (!i) return; card.style.opacity = i === 1 ? '.6' : '.2'; Object.assign(card.style, { position: 'relative', top: (i === 1 ? 10 : 24) + 'px' }); }),
+      act: h => h.querySelectorAll<HTMLElement>('.column').forEach((e, i) => { const card = e.firstElementChild as HTMLElement; if (!i) return; card.style.opacity = i === 1 ? '.6' : '.2'; card.style.marginTop = (i === 1 ? 10 : 24) + 'px'; }),
       render: () => <Columns>{PLANS.map(([t, p]) => <Column key={t}><Card><Title as="h3" size="5">{t}</Title><Paragraph>{p}</Paragraph></Card></Column>)}</Columns> },
   ],
   docs: {

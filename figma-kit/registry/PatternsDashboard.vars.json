@@ -799,5 +799,14 @@
   "al": "grey/grey",
   "ad": "grey/grey",
   "role": "text"
+ },
+ {
+  "k": "#effaf5ff#184e36ffbg",
+  "n": "component/patternsdashboard/success-background",
+  "l": "#effaf5ff",
+  "d": "#184e36ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
  }
 ]

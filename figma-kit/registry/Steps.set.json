@@ -1,0 +1,11 @@
+{
+ "component": "Steps",
+ "page": "Steps",
+ "docs": "49:82112",
+ "sets": {
+  "Components/Steps/Step": "46:113333",
+  "Components/Steps/Step/Side label": "46:114132",
+  "Components/Steps/Step/Vertical": "46:117409",
+  "Components/Steps": "49:82110"
+ }
+}

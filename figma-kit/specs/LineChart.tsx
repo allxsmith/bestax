@@ -15,7 +15,7 @@ const row = (p: any, el: Element) => p.rows[[...(el.parentElement?.querySelector
 const legendOf = (i: any, v: Record<string, string>) => <ChartLegend items={[{ name: 'a', label: 'Series', color: '', ...i }]} hidden={v.isHidden === 'true' ? ['a'] : []} onToggle={() => {}} />;
 const pressed = (el: Element) => ({ isHidden: String(el.getAttribute('aria-pressed') === 'false'), state: 'default' });
 const scale = (type: 'sequential' | 'diverging', high: string) => colorScale({ type, values: type === 'sequential' ? [0, 100] : [-40, 40], highColor: high });
-const empties: Record<string, any> = { Heatmap: { label: 'No data' }, ChoroplethChart: { label: 'No data', fill: 'var(--bulma-background)' } };
+const empties: Record<string, any> = { Heatmap: { label: 'No data' }, ChoroplethChart: { label: 'No data', fill: 'var(--bulma-chart-grid-color, var(--bulma-border))' } };
 
 const visitors = [['Jan', 1860, 1120], ['Feb', 2350, 1400], ['Mar', 2210, 1630], ['Apr', 2740, 1900], ['May', 2600, 2180], ['Jun', 3120, 2450]].map(([month, desktop, mobile]) => ({ month, desktop, mobile }));
 const base = { label: 'Visitors by month', showLabel: true, data: visitors, dataKey: 'month', series: [{ name: 'desktop', label: 'Desktop' }, { name: 'mobile', label: 'Mobile' }], hasLegend: true, height: H };

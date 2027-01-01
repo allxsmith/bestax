@@ -185,5 +185,75 @@
   "al": "text/00",
   "ad": "text/00",
   "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffd1#ffffffd1text",
+  "n": "event-participation/page/block-text-2",
+  "l": "#ffffffd1",
+  "d": "#ffffffd1",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#c9a84c40#c9a84c40border",
+  "n": "event-participation/page/panel-border-2",
+  "l": "#c9a84c40",
+  "d": "#c9a84c40",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffff14#ffffff14border",
+  "n": "event-participation/page/td-border-2",
+  "l": "#ffffff14",
+  "d": "#ffffff14",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#a58a3eff#a58a3effgrad",
+  "n": "event-participation/page/button-gradient-3",
+  "l": "#a58a3eff",
+  "d": "#a58a3eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#c9a84c4d#c9a84c4dshadow",
+  "n": "event-participation/page/button-shadow-3",
+  "l": "#c9a84c4d",
+  "d": "#c9a84c4d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#00000066#00000066shadow",
+  "n": "event-participation/page/button-shadow-4",
+  "l": "#00000066",
+  "d": "#00000066",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#fff8eba6#ffffff0dbg",
+  "n": "event-participation/page/panel-background",
+  "l": "#fff8eba6",
+  "d": "#ffffff0d",
+  "al": null,
+  "ad": null,
+  "role": "bg"
  }
 ]

@@ -1,0 +1,10 @@
+{
+ "component": "template-gableway",
+ "page": "Gableway",
+ "sets": {},
+ "frames": {
+  "Home": "46:40716",
+  "Home / Dark": "46:42143",
+  "Home / Phone": "46:42818"
+ }
+}

@@ -1,9 +1,12 @@
 import { DateTimeInput } from '@allxsmith/bestax-bulma';
+import { PickerPopover } from '../../bulma-ui/src/form/_pickerInternals/PickerPopover';
 import { kit, val, COLORS } from 'kit';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
 const STATES = ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'];
+// Font Awesome's newer name for calendar-alt, the same drawing. The kit's icons go by the new names.
+const named = (h: Element) => h.querySelectorAll('.fa-calendar-alt').forEach(i => i.classList.replace('fa-calendar-alt', 'fa-calendar-days'));
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const only = (host: HTMLElement, el: Element | null) => { host.style.visibility = 'hidden'; (el as HTMLElement | null)?.style.setProperty('visibility', 'visible'); };
 const d = (day: number, h = 0, m = 0, month = 11, year = 2026) => new Date(year, month, day, h, m);
@@ -23,17 +26,18 @@ const fade = (h: Element) => h.querySelectorAll<HTMLElement>('.timeinput-wheel')
 const lift = (h: HTMLElement) => { const p = h.querySelector<HTMLElement>('.picker-popover'), w = h.querySelector<HTMLElement>('[data-open]'); if (!p || !w) return; const a = p.getBoundingClientRect(), b = w.getBoundingClientRect(); w.style.position = 'relative'; w.append(p); Object.assign(p.style, { position: 'absolute', left: a.left - b.left + 'px', top: a.top - b.top + 'px', right: 'auto', bottom: 'auto', margin: '0', width: a.width + 'px' }); };
 // The open time card lies on a scrim that also blurs the calendar. Figma draws the scrim without the blur.
 const clear = (h: Element) => h.querySelectorAll<HTMLElement>('.datetimeinput-time-overlay').forEach(o => { o.style.setProperty('backdrop-filter', 'none'); o.style.animation = 'none'; });
-const open = async (h: HTMLElement, row?: number) => { (h.querySelector('.datetimeinput-trigger') as HTMLElement | null)?.click(); await wait(60); if (row !== undefined) { h.querySelectorAll<HTMLElement>('.datetimeinput-footer-time')[row]?.click(); await wait(60); } (document.activeElement as HTMLElement | null)?.blur(); even(h); fade(h); clear(h); };
+const open = async (h: HTMLElement, row?: number) => { (h.querySelector('.datetimeinput-trigger') as HTMLElement | null)?.click(); await wait(60); if (row !== undefined) { h.querySelectorAll<HTMLElement>('.datetimeinput-footer-time')[row]?.click(); await wait(60); } (document.activeElement as HTMLElement | null)?.blur(); even(h); fade(h); clear(h); named(h); };
 const wheelsOf = (el: Element) => el.querySelectorAll('.timeinput-wheel').length;
 const WHEN = d(18, 10, 30);
 const PRESETS = [{ label: 'Tomorrow at 9', value: d(16, 9) }, { label: 'Friday at 17', value: d(18, 17) }, { label: 'Monday at 9', value: d(21, 9) }];
 export default kit({
   name: 'DateTimeInput', group: 'Form',
   sets: [
-    { name: 'Form/DateTimeInput/Time card', of: DateTimeInput, at: '.datetimeinput-time-card', description: 'The time wheels that open over the calendar. DateTimeRangeInput uses the same card for each end.',
+    { name: 'Form/DateTimeInput/Time card', of: PickerPopover, at: '.datetimeinput-time-card', description: 'The time wheels that open over the calendar. DateTimeRangeInput uses the same card for each end.',
       axes: { color: COLORS, hourFormat: ['24', '12'], enableSeconds: [false, true], size: sizes }, cols: 'size', solo: true,
       render: v => <DateTimeInput aria-label="Date and time" color={v.color as 'link'} size={size(v.size)} hourFormat={v.hourFormat as '12'} enableSeconds={v.enableSeconds === 'true'} defaultValue={WHEN} />, root: h => h.querySelector('.datetimeinput-time-card'),
-      toVariant: p => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', hourFormat: p.hourFormat ?? '24', enableSeconds: String(!!p.enableSeconds) }),
+      // both date and time pickers open this card, so the variant is read from the page
+      toVariant: (_, el) => { const w = el.querySelector('.timeinput')!, is = (c: string) => w.classList.contains('is-' + c), ampm = [...el.querySelectorAll('.timeinput-wheel-item')].some(i => /^[AP]M$/.test(i.textContent!.trim())); return { color: COLORS.find(is) ?? 'primary', size: sizes.find(is) ?? 'normal', hourFormat: ampm ? '12' : '24', enableSeconds: String(wheelsOf(el) - (ampm ? 1 : 0) === 3) }; },
       act: async h => { await open(h, 0); only(h, h.querySelector('.datetimeinput-time-card')); } },
     { name: 'Form/DateTimeInput/Footer', of: DateTimeInput, at: '.datetimeinput-footer', description: 'The time row, the Reset button and the round button that closes the panel. `timeOpen` fills the time while the wheels are open.',
       axes: { timeOpen: [false, true], size: sizes }, cols: 'size', width: 300, solo: true, root: h => h.querySelector('.datetimeinput-footer'),
@@ -41,7 +45,7 @@ export default kit({
       toVariant: (p, el) => ({ size: p.size ?? 'normal', timeOpen: String(el.querySelector('.datetimeinput-footer-time')?.getAttribute('aria-expanded') === 'true') }),
       act: async (h, v) => { await open(h, v.timeOpen === 'true' ? 0 : undefined); only(h, h.querySelector('.datetimeinput-footer')); },
       text: { timeLabel: '.datetimeinput-footer-time > :first-child', time: '.datetimeinput-footer-time-pill', resetLabel: '.datetimeinput-footer-reset' } },
-    { name: 'Form/DateTimeInput', of: DateTimeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeInput/Panel.',
+    { name: 'Form/DateTimeInput', of: DateTimeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeInput/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 300,
       render: v => <DateTimeInput aria-label="Date and time" placeholder="Pick a date and time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? WHEN : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
@@ -58,8 +62,8 @@ export default kit({
     { title: 'Setting the time', note: 'A click on the time opens the wheels over the calendar.', render: () => <div data-open style={{ height: 510 }}><DateTimeInput label="Meeting starts" defaultValue={WHEN} /></div>, act: async h => { await open(h, 0); lift(h); } },
     { title: 'Ready-made times', note: 'The times people pick most, as buttons beside the month.', width: 700, render: () => <div data-open style={{ height: 510, width: 420 }}><DateTimeInput label="Send" presets={PRESETS} defaultValue={WHEN} /></div>, act: async h => { await open(h); lift(h); } },
     { title: '12-hour clock', note: 'Set `hourFormat` to 12 and a `format` that shows AM or PM.', render: () => <div data-open style={{ height: 510 }}><DateTimeInput label="Doors open" hourFormat="12" format="YYYY-MM-DD hh:mm A" defaultValue={d(18, 19, 30)} /></div>, act: async h => { await open(h, 0); lift(h); } },
-    { title: 'With an error', render: () => <DateTimeInput label="Publish at" color="danger" messageColor="danger" defaultValue={d(14, 9)} message="Pick a time that hasn't passed." /> },
-    { title: 'With help', render: () => <DateTimeInput label="Maintenance starts" placeholder="YYYY-MM-DD HH:mm" message="Times are in your own time zone." clearable /> },
+    { title: 'With an error', render: () => <DateTimeInput label="Publish at" color="danger" messageColor="danger" defaultValue={d(14, 9)} message="Pick a time that hasn't passed." />, act: named },
+    { title: 'With help', render: () => <DateTimeInput label="Maintenance starts" placeholder="YYYY-MM-DD HH:mm" message="Times are in your own time zone." clearable />, act: named },
   ],
   docs: {
     summary: 'A form field for a date and a time together. People type both, or pick them in one panel.',

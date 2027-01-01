@@ -1,0 +1,10 @@
+{
+ "component": "template-link-page",
+ "page": "Link page",
+ "sets": {},
+ "frames": {
+  "The links": "46:146931",
+  "The links / Dark": "46:147195",
+  "The links / Phone": "46:147326"
+ }
+}

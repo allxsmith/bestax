@@ -5,7 +5,7 @@ const MI = Menu.Item as any;
 const dress = (a: HTMLElement, v: V) => {
   const vp = a.querySelector<HTMLElement>(':scope > .scroll-area-viewport')!; Object.assign(a.style, { display: 'flex', flexDirection: 'column', position: 'relative' }); Object.assign(vp.style, { flex: '1 1 0', minHeight: '0', overflow: 'hidden', maskImage: 'none' });
   const add = (name: string, css: string) => { const d = document.createElement('div'); d.setAttribute('data-kit-name', name); d.style.cssText = 'position:absolute;' + css; a.append(d); };
-  const down = v.orientation !== 'horizontal', across = v.orientation !== 'vertical', clear = 'rgb(from var(--bulma-scheme-main) r g b / .004)', page = 'var(--bulma-scheme-main)';
+  const down = v.orientation !== 'horizontal', across = v.orientation !== 'vertical', clear = 'rgb(from var(--bulma-scheme-main) r g b / .05)', page = 'var(--bulma-scheme-main)';
   if (v.hasFade === 'true') { if (down) add('fade', `left:0;right:0;bottom:0;height:32px;background:linear-gradient(to bottom, ${clear}, ${page})`); if (across) add('fade', `top:0;bottom:0;right:0;width:32px;background:linear-gradient(to right, ${clear}, ${page})`); }
   const lit = v.state === 'hovered' || v.showScrollbars === 'hover'; if (v.showScrollbars === 'hover' && !['hovered', 'focused'].includes(v.state)) return;
   const bar = `border-radius:3px;background:var(--bulma-scroll-area-thumb-${lit ? 'hover-' : ''}color);`;

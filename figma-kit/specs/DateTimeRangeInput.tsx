@@ -4,6 +4,8 @@ import { kit, val, COLORS } from 'kit';
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
 const STATES = ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'];
+// Font Awesome's newer name for calendar-alt, the same drawing. The kit's icons go by the new names.
+const named = (h: Element) => h.querySelectorAll('.fa-calendar-alt').forEach(i => i.classList.replace('fa-calendar-alt', 'fa-calendar-days'));
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const only = (host: HTMLElement, el: Element | null) => { host.style.visibility = 'hidden'; (el as HTMLElement | null)?.style.setProperty('visibility', 'visible'); };
 const d = (day: number, h = 0, m = 0, month = 11, year = 2026) => new Date(year, month, day, h, m);
@@ -23,7 +25,7 @@ const fade = (h: Element) => h.querySelectorAll<HTMLElement>('.timeinput-wheel')
 const lift = (h: HTMLElement) => { const p = h.querySelector<HTMLElement>('.picker-popover'), w = h.querySelector<HTMLElement>('[data-open]'); if (!p || !w) return; const a = p.getBoundingClientRect(), b = w.getBoundingClientRect(); w.style.position = 'relative'; w.append(p); Object.assign(p.style, { position: 'absolute', left: a.left - b.left + 'px', top: a.top - b.top + 'px', right: 'auto', bottom: 'auto', margin: '0', width: a.width + 'px' }); };
 // The open time card lies on a scrim that also blurs the calendar. Figma draws the scrim without the blur.
 const clear = (h: Element) => h.querySelectorAll<HTMLElement>('.datetimeinput-time-overlay').forEach(o => { o.style.setProperty('backdrop-filter', 'none'); o.style.animation = 'none'; });
-const open = async (h: HTMLElement, row?: number) => { (h.querySelector('.datetimeinput-trigger') as HTMLElement | null)?.click(); await wait(60); if (row !== undefined) { h.querySelectorAll<HTMLElement>('.datetimeinput-footer-time')[row]?.click(); await wait(60); } (document.activeElement as HTMLElement | null)?.blur(); even(h); fade(h); clear(h); };
+const open = async (h: HTMLElement, row?: number) => { (h.querySelector('.datetimeinput-trigger') as HTMLElement | null)?.click(); await wait(60); if (row !== undefined) { h.querySelectorAll<HTMLElement>('.datetimeinput-footer-time')[row]?.click(); await wait(60); } (document.activeElement as HTMLElement | null)?.blur(); even(h); fade(h); clear(h); named(h); };
 const wheelsOf = (el: Element) => el.querySelectorAll('.timeinput-wheel').length;
 const TRIP: [Date, Date] = [d(21, 15), d(24, 11)];
 const WHEEL = ['none', 'start', 'end'];
@@ -37,7 +39,7 @@ export default kit({
       toVariant: (p, el) => ({ size: p.size ?? 'normal', timeOpen: which(el) }),
       act: async (h, v) => { await open(h, v.timeOpen === 'none' ? undefined : WHEEL.indexOf(v.timeOpen) - 1); only(h, h.querySelector('.datetimeinput-footer')); },
       text: { startLabel: el => el.querySelectorAll('.datetimeinput-footer-time > :first-child')[0], startTime: el => el.querySelectorAll('.datetimeinput-footer-time-pill')[0], endLabel: el => el.querySelectorAll('.datetimeinput-footer-time > :first-child')[1], endTime: el => el.querySelectorAll('.datetimeinput-footer-time-pill')[1], resetLabel: '.datetimeinput-footer-reset' } },
-    { name: 'Form/DateTimeRangeInput', of: DateTimeRangeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeRangeInput/Panel.',
+    { name: 'Form/DateTimeRangeInput', of: DateTimeRangeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeRangeInput/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 440,
       render: v => <DateTimeRangeInput aria-label="Dates and times" placeholder="Pick a date and time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? TRIP : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { '.daterangeinput-field': ['hover'] } : v.state === 'focused' ? { '.daterangeinput-field': ['focus-within'] } : undefined,
@@ -52,8 +54,8 @@ export default kit({
   examples: [
     { title: 'Picking the days', note: 'The first click sets the start, the second the end. The panel stays open, so people can set the times too.', width: 700, render: () => <div data-open style={{ height: 560, width: 460 }}><DateTimeRangeInput label="Room booking" defaultValue={TRIP} /></div>, act: async h => { await open(h); lift(h); } },
     { title: 'Setting the end time', note: 'A click on a time opens its wheels over the calendar.', width: 700, render: () => <div data-open style={{ height: 560, width: 460 }}><DateTimeRangeInput label="Room booking" defaultValue={TRIP} /></div>, act: async h => { await open(h, 1); lift(h); } },
-    { title: 'With an error', width: 560, render: () => <DateTimeRangeInput label="Car rental" color="danger" messageColor="danger" defaultValue={[d(18, 9), d(18, 10)]} message="Rent for at least 4 hours." /> },
-    { title: 'With help', width: 560, render: () => <DateTimeRangeInput label="Planned outage" placeholder="YYYY-MM-DD HH:mm" message="We tell customers about it a day ahead." clearable /> },
+    { title: 'With an error', width: 560, render: () => <DateTimeRangeInput label="Car rental" color="danger" messageColor="danger" defaultValue={[d(18, 9), d(18, 10)]} message="Rent for at least 4 hours." />, act: named },
+    { title: 'With help', width: 560, render: () => <DateTimeRangeInput label="Planned outage" placeholder="YYYY-MM-DD HH:mm" message="We tell customers about it a day ahead." clearable />, act: named },
   ],
   docs: {
     summary: 'A form field for a range from one date and time to another. People type both ends, or pick them in one panel.',
