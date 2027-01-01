@@ -1,3 +1,9 @@
+## [1.10.3](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-charts%401.10.2...%40allxsmith%2Fbestax-charts%401.10.3) (2027-01-01)
+
+### Bug Fixes
+
+* **bestax-charts:** write a range value as "low – high" ([3cb8db1](https://github.com/allxsmith/bestax/commit/3cb8db1fccc78c1ee80f826977c79d89ce68be28))
+
 ## [1.10.2](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.10.1...@allxsmith/bestax-charts@1.10.2) (2026-12-22)
 
 
