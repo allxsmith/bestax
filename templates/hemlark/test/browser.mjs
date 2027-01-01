@@ -507,6 +507,8 @@ const SCENARIOS = {
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: /^Add to bag/ }).dblclick();
     await page.waitForURL(/\/bag/);
+    // The address changes before the bag is drawn.
+    await page.getByText('By email,').first().waitFor();
     const held = (await kept('hemlark-bag')).lines.length;
     expect('pressing it twice adds one gift card', held === 1, { held });
     const said = await page.locator('main').innerText();

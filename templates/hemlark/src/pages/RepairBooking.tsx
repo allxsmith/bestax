@@ -164,8 +164,10 @@ export function RepairBooking() {
               <Box>
                 <CheckoutSection n={1} title="Which piece?">
                   <Radios
-                    // A piece of theirs needs no batch number.
-                    bind={form.field('piece', { rules: { deps: ['batch'] } })}
+                    bind={form.field('piece')}
+                    // A pick clears the batch number's problem, so its box
+                    // opens with nothing wrong yet.
+                    onChange={() => form.clearErrors('batch')}
                     label="Which piece?"
                     labelProps={{ className: 'is-sr-only' }}
                   >
