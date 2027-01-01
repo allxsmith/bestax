@@ -6,13 +6,17 @@ import { Panel } from './Panel.tsx';
 
 /** Waiting this many minutes is worth a color. */
 const LONG_WAIT = 20;
-/** Where a wait's bar is full, in minutes. */
+/** Where a wait's bar is full, in minutes, unless someone has waited longer. */
 const FULL_WAIT = 45;
 
 /** Who sits in the waiting room, the longest there first. */
 export function WaitingNow({ day }: { day: Day }) {
   const waiting = [...inStage(day, 'waiting')].sort(
     (one, two) => one.arrives - two.arrives
+  );
+  const full = Math.max(
+    FULL_WAIT,
+    ...waiting.map(({ arrives }) => NOW - arrives)
   );
   return (
     <Panel
@@ -38,8 +42,8 @@ export function WaitingNow({ day }: { day: Day }) {
               <Progress
                 color="warning"
                 size="small"
-                value={Math.min(minutes, FULL_WAIT)}
-                max={FULL_WAIT}
+                value={minutes}
+                max={full}
                 aria-hidden="true"
               />
             </li>

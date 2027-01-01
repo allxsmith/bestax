@@ -1,4 +1,5 @@
 import { BarChart, ComposedChart, LineChart } from '@allxsmith/bestax-charts';
+import { axisTo } from '../data/axis.ts';
 import { NOW, OPENS } from '../data/day.ts';
 import {
   HALF_HOURS,
@@ -55,7 +56,18 @@ export function WaitChart() {
             .filter((_, index) => !isPhone || index % 2 === 0),
           interval: 0,
         }}
-        yAxisProps={{ domain: [0, 20], ticks: [0, 5, 10, 15, 20], width: 28 }}
+        yAxisProps={{
+          ...axisTo(
+            HALF_HOURS.flatMap(({ low, usual, high, today }) => [
+              low,
+              usual,
+              high,
+              today ?? 0,
+            ]),
+            5
+          ),
+          width: 28,
+        }}
         chartProps={{ margin: { top: 8, right: 20, bottom: 0, left: 0 } }}
       />
     </Panel>
@@ -102,7 +114,13 @@ export function StaffChart() {
           tickFormatter: (value: string) =>
             isPhone ? String(parseInt(value, 10)) : value,
         }}
-        yAxisProps={{ domain: [0, 16], ticks: [0, 4, 8, 12, 16], width: 28 }}
+        yAxisProps={{
+          ...axisTo(
+            HOURS.flatMap(({ booked, able }) => [booked, able]),
+            4
+          ),
+          width: 28,
+        }}
         chartProps={{ margin: { top: 8, right: 8, bottom: 0, left: 0 } }}
       />
     </Panel>

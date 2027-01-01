@@ -190,6 +190,22 @@ const SCENARIOS = {
       (await focused(page)) === '107 visits',
       { focus: await focused(page) }
     );
+    await page
+      .getByLabel('Hour booked')
+      .selectOption({ label: '14:00 to 14:59' });
+    const booked = await page
+      .locator('.visits tbody tr')
+      .evaluateAll(rows =>
+        rows.map(row => row.querySelector('td')?.textContent?.slice(0, 5))
+      );
+    expect(
+      'an hour keeps the visits booked in all of it, and no others',
+      (await found(page)) === `${booked.length} visits` &&
+        booked.length === 15 &&
+        booked.every(at => at >= '14:00' && at <= '14:59') &&
+        booked.some(at => at > '14:00'),
+      { found: await found(page), booked }
+    );
     await page.goto(`${app}/visits?status=to-come`);
     await page.locator('#found').waitFor();
     await page.waitForTimeout(300);

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { ComposedChart } from '@allxsmith/bestax-charts';
+import { buildingAxis } from '../data/axis.ts';
 import { ROOMS } from '../data/clinicians.ts';
 import { momentsOf, NOW, type Day } from '../data/day.ts';
 import { count, time } from '../data/format.ts';
@@ -83,7 +84,7 @@ export function BuildingChart({ day }: { day: Day }) {
             .map(({ time: at }) => at),
           interval: 0,
         }}
-        yAxisProps={{ domain: [-10, 8], ticks: [-8, -4, 0, 4, 8], width: 28 }}
+        yAxisProps={{ ...buildingAxis(day), width: 28 }}
         chartProps={{ margin: { top: 24, right: 8, bottom: 0, left: 0 } }}
       >
         <Veil from={time(NOW)} position="middle" />

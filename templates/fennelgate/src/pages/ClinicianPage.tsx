@@ -28,6 +28,7 @@ import {
   VisitTable,
   type VisitRow,
 } from '../composites/VisitTable.tsx';
+import { visitsAxis } from '../data/axis.ts';
 import { CLINICIANS, SLOT } from '../data/clinicians.ts';
 import { NOW, stageOf, turnOf, waitOf, type Turn } from '../data/day.ts';
 import { time } from '../data/format.ts';
@@ -70,8 +71,7 @@ function VisitsChart({ turn: { clinician, visits } }: { turn: Turn }) {
         }}
         xAxisProps={{ interval: isPhone ? 5 : 1 }}
         yAxisProps={{
-          domain: [0, 100],
-          ticks: [0, 25, 50, 75, 100],
+          ...visitsAxis(visits),
           width: 34,
         }}
         chartProps={{ margin: { top: 8, right: 4, bottom: 0, left: 0 } }}

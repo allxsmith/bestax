@@ -6,6 +6,11 @@
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
+import {
+  axisTo,
+  buildingAxis,
+  visitsAxis,
+} from '../templates/fennelgate/src/data/axis.ts';
 import { ROOMS } from '../templates/fennelgate/src/data/clinicians.ts';
 import {
   AS_BOOKED,
@@ -109,5 +114,47 @@ describe("Fennelgate's last weeks", () => {
         total
       );
     }
+  });
+});
+
+describe("Fennelgate's axes", () => {
+  it('are what this day needs, moved or not', () => {
+    for (const day of [AS_BOOKED, SUGGESTED.day])
+      assert.deepEqual(buildingAxis(day), {
+        domain: [-10, 8],
+        ticks: [-8, -4, 0, 4, 8],
+      });
+    for (const { visits } of AS_BOOKED.turns)
+      assert.deepEqual(visitsAxis(visits).ticks, [0, 25, 50, 75, 100]);
+  });
+
+  it('hold a busier day, with a number near its most', () => {
+    // Twice the people, each of them in the building for an hour longer.
+    const visits = AS_BOOKED.visits.flatMap(visit => {
+      const busier = { ...visit, arrives: visit.arrives - 60 };
+      return [busier, busier];
+    });
+    const busy = { ...AS_BOOKED, visits };
+    const { domain, ticks } = buildingAxis(busy);
+    const moments = momentsOf(busy);
+    const waiting = Math.max(...moments.map(one => one.waiting));
+    const inRooms = Math.max(...moments.map(one => one.seen + one.ready));
+    assert.ok(waiting > 10 && inRooms > ROOMS);
+    assert.ok(-domain[0] >= waiting && domain[1] >= inRooms);
+    const step = ticks[1] - ticks[0];
+    assert.ok(ticks[0] - domain[0] < step && domain[1] - ticks.at(-1) < step);
+
+    const own = visitsAxis(visits);
+    const longest = Math.max(
+      ...visits.map(({ arrives, ends }) => ends - arrives)
+    );
+    assert.ok(longest > 100 && own.domain[1] >= longest);
+    assert.equal(own.ticks.at(-1), own.domain[1]);
+  });
+
+  it('widen their steps rather than crowd them', () => {
+    assert.deepEqual(axisTo([16], 5).ticks, [0, 5, 10, 15, 20]);
+    assert.deepEqual(axisTo([47], 5).ticks, [0, 10, 20, 30, 40, 50]);
+    assert.deepEqual(axisTo([], 5).ticks, [0, 5]);
   });
 });

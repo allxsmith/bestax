@@ -42,9 +42,10 @@ const WHO_OPTIONS: Option[] = CLINICIANS.map(({ id, short }) => ({
   id,
   label: short,
 }));
+/** Each keeps the visits booked in its hour, and is named for all of it. */
 const HOUR_OPTIONS: Option[] = HOURS.map(hour => ({
   id: hour.time,
-  label: `From ${hour.time}`,
+  label: `${hour.time} to ${hour.time.slice(0, 2)}:59`,
 }));
 const AHEAD_OPTIONS: Option[] = AHEAD.map(ahead => ({
   id: ahead,
