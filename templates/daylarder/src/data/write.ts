@@ -1,5 +1,8 @@
 /** How the pages write a figure. */
 
+/** Without the hair a computer adds to a sum, which would turn a tie down. */
+const clean = (value: number) => Math.round(value * 1e6) / 1e6;
+
 const fixed = (digits: number) => {
   const format = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: digits,
@@ -7,7 +10,7 @@ const fixed = (digits: number) => {
   });
   // A sum of tenths can land a hair under zero, which isn't a negative figure.
   return (value: number) =>
-    format.format(value + 0).replace(/^-(?=[0.]*$)/, '');
+    format.format(clean(value)).replace(/^-(?=[0.]*$)/, '');
 };
 
 /** `350` */
@@ -28,4 +31,4 @@ export const perKwh = (price: number) => `${Math.round(price * 100)}¢`;
 
 /** `68%` */
 export const percent = (part: number, total: number) =>
-  `${total ? Math.round((part / total) * 100) : 0}%`;
+  `${total ? Math.round(clean((part / total) * 100)) : 0}%`;

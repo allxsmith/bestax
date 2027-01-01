@@ -84,26 +84,40 @@ export function tally(slots: HalfHour[], ids: readonly CircuitId[]): Tally {
   };
 }
 
-/** What a circuit usually draws in a half hour, to a tenth: its mean on the same weekday in the weeks before. */
-export function usualAt(day: number, half: number, id: CircuitId) {
+/**
+ * The mean of a circuit's same half hour on that weekday in the weeks before,
+ * in tenths and not rounded yet. It adds up whole tenths, so a tie stays one.
+ */
+function usualTenths(day: number, half: number, id: CircuitId) {
   const days = [1, 2, 3, 4]
     .map(weeks => day - weeks * 7)
     .filter(before => before >= -PAST_DAYS);
   return days.length
-    ? tenth(add(days, before => slotAt(before, half).load[id]) / days.length)
+    ? add(days, before => Math.round(slotAt(before, half).load[id] * 10)) /
+        days.length
     : null;
 }
 
-/** What circuits usually draw over some half hours, or null with no weeks before. */
+/** What a circuit usually draws in a half hour, or null with no weeks before. */
+export function usualAt(day: number, half: number, id: CircuitId) {
+  const usual = usualTenths(day, half, id);
+  return usual === null ? null : Math.round(usual) / 10;
+}
+
+/**
+ * What circuits usually draw over some half hours, or null with no weeks
+ * before. It rounds the sum once: a tie rounded up in each half hour would put
+ * a whole day's usual too high.
+ */
 export function usualOver(slots: HalfHour[], ids: readonly CircuitId[]) {
   let total = 0;
   for (const slot of slots)
     for (const id of ids) {
-      const usual = usualAt(slot.day, slot.half, id);
+      const usual = usualTenths(slot.day, slot.half, id);
       if (usual === null) return null;
       total += usual;
     }
-  return tenth(total);
+  return Math.round(total) / 10;
 }
 
 /** Where each circuit group's power came from in one half hour or one day. */
@@ -153,6 +167,7 @@ export function hoursOf(id: CircuitId): HourRow[] {
       const isWhole = slots.length === 2;
       const [low, high] = ranges[hour]!;
       const { use, sun, battery, grid, paid } = tally(slots, [id]);
+      const over = tenth(use - high);
       rows.push({
         day,
         hour,
@@ -164,7 +179,7 @@ export function hoursOf(id: CircuitId): HourRow[] {
         low,
         high,
         // Clearly over: by a quarter, and by enough to matter.
-        isAbove: isWhole && use > high * 1.25 && use > high + 0.8,
+        isAbove: isWhole && over * 4 > high && over > 0.8,
         isWhole,
       });
     }

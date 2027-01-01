@@ -85,8 +85,9 @@ export function DayHours({
         />
         {rows.some(row => !row.isWhole) ? (
           <Paragraph className="is-quiet" textSize="7" mt="2">
-            The hour still going is in the table so far, and joins the charts
-            once it’s over.
+            {onlyAbove
+              ? 'The hour still going joins the charts once it’s over.'
+              : 'The hour still going is in the table so far, and joins the charts once it’s over.'}
           </Paragraph>
         ) : null}
       </div>

@@ -273,6 +273,40 @@ const SCENARIOS = {
       `${drew} ${used}`
     );
 
+    // Cold store drew 1.4, 1.5, 1.7 and 1.6 in the four weeks before: 1.55.
+    await go('/?day=2026-06-18&at=03:00');
+    const cold = (await rowsOf(page, /^What drew power/)).find(
+      cells => cells[0] === 'Cold store'
+    );
+    expect(
+      'a usual halfway between two tenths rounds up',
+      cold.at(-1) === '1.6',
+      cold.at(-1)
+    );
+    // And the day's comparison is with the mean of those days, rounded once.
+    const usedBy = [];
+    for (const date of ['05-21', '05-28', '06-04', '06-11']) {
+      await go(`/?day=2026-${date}`);
+      usedBy.push(
+        (await rowsOf(page, /^Power in each half hour/))
+          .slice(0, 33)
+          .reduce(
+            (total, row) =>
+              total + number(row[1]) + number(row[2]) + number(row[3]),
+            0
+          )
+      );
+    }
+    await go('/');
+    const mean = usedBy.reduce((total, used) => total + used, 0) / 4;
+    const more = Math.round((await ledger(page, 'Used')) - mean);
+    const says = await page.locator('.ledger').innerText();
+    expect(
+      'today is compared with the mean of four Thursdays',
+      says.includes(`${more} more than usual`),
+      `${more} ${mean}`
+    );
+
     // A circuit's hours against the overview's row for it, today included.
     for (const [id, name] of [
       ['cafe', 'Café'],
@@ -547,6 +581,23 @@ const SCENARIOS = {
       /Hours above usual\s+(\d+)/
     )[1];
     expect('the page counts them all', all === '9', all);
+    await day(page).selectOption({ label: 'Today' });
+    await heading(page, 'Thursday, June 18').waitFor();
+    expect(
+      'with the filter on, today doesn’t say its last hour is in the table',
+      (await shows(page.getByText(/^The hour still going joins the charts/))) &&
+        !(await page.getByText(/is in the table so far/).count())
+    );
+    await page.getByRole('radio', { name: 'All hours' }).click();
+    expect(
+      'and without it, it says so',
+      await shows(page.getByText(/is in the table so far/))
+    );
+    expect(
+      'and the hour is there',
+      (await rowsOf(page, /^Power by hour/)).at(-1)[0] === '16:00 to 16:30'
+    );
+    await page.getByRole('radio', { name: 'Above usual' }).click();
     await day(page).selectOption({ label: 'Mon, Jun 8' });
     await heading(page, 'No hour was above usual').waitFor();
     await page.getByRole('button', { name: 'Show all hours' }).click();
@@ -609,7 +660,8 @@ const SCENARIOS = {
     await page.getByRole('link', { name: 'Back to the overview' }).click();
     expect(
       'the way back from a wrong address keeps the ovens',
-      await until(() => page.url().includes('ovens=')),
+      (await shows(heading(page, 'Today, half hour by half hour'))) &&
+        new URL(page.url()).searchParams.get('ovens') === '04:00',
       page.url()
     );
     await page.context().close();
