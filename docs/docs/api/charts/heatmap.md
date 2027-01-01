@@ -502,6 +502,7 @@ variables the charts draw with.
 - In the gallery, Logistics: [Volume by Lane](../../guides/library/charts/gallery/logistics.md#volume-by-lane)
 - In the gallery, Manufacturing and Quality: [Where Defects Land](../../guides/library/charts/gallery/manufacturing.md#where-defects-land)
 - In the gallery, Customer Support: [First Reply by Day and Hour](../../guides/library/charts/gallery/customer-support.md#first-reply-by-day-and-hour)
+- In the gallery, Machine Learning: [Confusion Matrix](../../guides/library/charts/gallery/machine-learning.md#confusion-matrix)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: Heatmap Stories](https://bestax.io/storybook/?path=/docs/charts-heatmap--docs)
 

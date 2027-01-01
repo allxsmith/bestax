@@ -675,6 +675,7 @@ stylesheet of its own.
 - In the gallery, Logistics: [Early, On Time and Late](../../guides/library/charts/gallery/logistics.md#early-on-time-and-late), [Where the Time Goes in a Delivery](../../guides/library/charts/gallery/logistics.md#where-the-time-goes-in-a-delivery)
 - In the gallery, Manufacturing and Quality: [A Day's Orders](../../guides/library/charts/gallery/manufacturing.md#a-days-orders), [Where a Line Loses Time](../../guides/library/charts/gallery/manufacturing.md#where-a-line-loses-time)
 - In the gallery, Customer Support: [Backlog by Age](../../guides/library/charts/gallery/customer-support.md#backlog-by-age)
+- In the gallery, Machine Learning: [What Moved One Prediction](../../guides/library/charts/gallery/machine-learning.md#what-moved-one-prediction)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
 
