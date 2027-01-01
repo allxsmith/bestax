@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useHref } from 'react-router';
 import {
   Box,
   Button,
@@ -49,6 +49,7 @@ const nextFor = ({ often, toward, newsletter }: Donation) => [
 
 /** A gift was given: its receipt, what happens to it, and a way to come and plant. */
 export function Thanks() {
+  const givingAddress = new URL(useHref('/donate'), window.location.href).href;
   const gift = giftGiven();
   const donation = gift ?? exampleGift();
   const { firstName, email, total, often, tribute } = donation;
@@ -150,7 +151,7 @@ export function Thanks() {
                 <Column isNarrow>
                   <Buttons>
                     <CopyButton
-                      value={`${window.location.origin}/donate`}
+                      value={givingAddress}
                       showLabel
                       labels={{ copy: 'Copy a link to share' }}
                     />

@@ -214,7 +214,10 @@ the numbers it says are written in that locale; `labels` translates the words.
 
 ### With bestax-forms
 
-[`FormColorPicker`](../forms/formcolorpicker.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the color, validates it with a schema, and shows the field's error as the picker's `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the color, validates it with a schema, and shows the field's error as the picker's `message`.
+
+The form holds the color as a string. A pick is written in the control's `format`, and a default
+value stays as you wrote it, so write it in that format too. Submit this one as it is.
 
 ```tsx live
 import { z } from 'zod';
@@ -226,15 +229,76 @@ function ThemeForm() {
     }),
   });
   const form = useForm({ schema, defaultValues: { accent: '#ffffff' } });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Theme" onSubmit={() => {}}>
-      <FormColorPicker name="accent" label="Accent color" format="hex" />
+    <Form
+      form={form}
+      aria-label="Theme"
+      onSubmit={values => setSaved(values.accent)}
+    >
+      <ColorPicker
+        bind={form.field('accent')}
+        label="Accent color"
+        format="hex"
+      />
+      <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Saved ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Give It a Default Value
+
+A picker always shows a color, so it has no empty value and there's no way to take a pick back. A
+required color needs a default value. Without one, or with `""`, the form holds no color and the
+picker shows black, so the submit fails on a field that looks answered.
+
+```tsx
+// Shows black, and fails until a color is picked.
+const form = useForm({
+  schema: z.object({ accent: z.string().min(1) }),
+  defaultValues: { accent: '' },
+});
+
+// Shows black, and submits black.
+const form = useForm({
+  schema: z.object({ accent: z.string().min(1) }),
+  defaultValues: { accent: '#000000' },
+});
+```
+
+If "no color" has to be possible, bind a [`ColorInput`](./colorinput.md#with-bestax-forms), which can be
+empty.
+
+#### Swatches
+
+Every `ColorPicker` prop passes through: `swatches`, `alpha`, `eyeDropper`, `children` and the
+rest.
+
+```tsx live
+function LabelForm() {
+  const form = useForm({ defaultValues: { color: '#3273dc' } });
+
+  return (
+    <Form form={form} aria-label="Label" onSubmit={() => {}}>
+      <ColorPicker
+        bind={form.field('color')}
+        label="Label color"
+        format="hex"
+        swatches={['#3273dc', '#48c774', '#ffdd57', '#f14668']}
+      />
       <FormSubmit>Save</FormSubmit>
     </Form>
   );
 }
 ```
+
+The form's value changes on every step of a drag. To save when a drag is done, use
+`onChangeEnd`, which is still `ColorPicker`'s own.
 
 ### Compound (dot-notation) usage
 
@@ -337,6 +401,7 @@ text some other way.
 | `form`           | `string`                                                                        | —       | The id of the form the hidden input belongs to.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `labels`         | `ColorPickerLabels`                                                             | —       | The strings it says, each with an English default.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `children`       | `React.ReactNode`                                                               | —       | Parts for a layout of your own: `ColorPicker.Area`, `ColorPicker.HueSlider`, `ColorPicker.AlphaSlider`, `ColorPicker.Swatches` and `ColorPicker.Input`, with anything else between them. Without children, the picker shows the square, the hue slider, the alpha slider with `alpha`, the value, and the swatches when there are some.                                                                                                                                                                                                                                                                                                                                          |
+| `bind`           | `FieldBinding<string \| null \| undefined>`                                     | —       | Ties the picker to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the picked color, as a string in `format`, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`. A picker always shows a color, so a field holding none shows black and stays empty until one is picked. Give it a default, or bind a `ColorInput`, which can be empty.                                                                                                                                                  |
 | `labelSize`      | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                              | —       | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `horizontal`     | `boolean`                                                                       | `false` | Horizontal field layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `message`        | `React.ReactNode`                                                               | —       | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color="danger"`, or `messageColor="danger"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins.                                                                                                                                                                                                        |
@@ -363,6 +428,19 @@ text some other way.
   - `eyeDropper`: `string` — Names the eye dropper button. Default `'Pick a color from the screen'`.
   - `chooseColor`: `string` — Names `ColorInput`'s launcher and the panel it opens. Default `'Choose color'`.
 - `ColorPickerSwatch`: `string` | `{ color: string; label?: string }` — A preset color for a picker's swatches: a CSS color, or a CSS color with a name. The name labels the swatch for a screen reader and shows as its tooltip; without one, the color as written does.
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 
 **Subcomponents:**
 

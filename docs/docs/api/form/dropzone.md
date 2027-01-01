@@ -348,25 +348,113 @@ written in its locale, and the list follows its direction.
 
 ### With bestax-forms
 
-[`FormDropzone`](../forms/formdropzone.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the chosen files, validates them with a schema, and shows the field's error as the zone's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the chosen files, validates them with a schema, and shows the field's error as the zone's `color` and `message`.
+
+The form holds the list as a `File[]`, and removing a file takes it out of the form. Submit this
+one with fewer than two photos.
 
 ```tsx live
 import { z } from 'zod';
 
 function ListingForm() {
   const schema = z.object({
-    photos: z.array(z.file()).min(1, 'Add a photo'),
+    photos: z.array(z.file()).min(2, 'Add at least two photos'),
   });
   const form = useForm({ schema, defaultValues: { photos: [] } });
+  const [count, setCount] = useState(0);
 
   return (
-    <Form form={form} aria-label="Listing" onSubmit={() => {}}>
-      <FormDropzone name="photos" label="Photos" accept="image/*" multiple />
+    <Form
+      form={form}
+      aria-label="Listing"
+      onSubmit={values => setCount(values.photos.length)}
+    >
+      <Dropzone
+        bind={form.field('photos')}
+        label="Photos"
+        accept="image/*"
+        multiple
+        maxFiles={8}
+        hint="Up to eight images"
+      />
       <FormSubmit mt="4">Publish</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {count > 0 && `Published with ${count} photos.`}
+      </Paragraph>
     </Form>
   );
 }
 ```
+
+Without `multiple` it takes one file, and the form still holds an array, so the schema reads the
+same and the file is `values.photos[0]`.
+
+#### Refused Files and the Schema
+
+`Dropzone` checks `accept`, `maxSize` and `maxFiles` as files arrive. A file it refuses never
+reaches the form, and it says why under the zone. The schema checks what's left, on submit. So
+keep the rules about one file on the control, where the answer is immediate, and the rules about
+the answer, such as "at least one", in the schema.
+
+```tsx live
+import { z } from 'zod';
+
+function ReportForm() {
+  const schema = z.object({
+    report: z.array(z.file()).min(1, 'Attach the report'),
+  });
+  const form = useForm({ schema, defaultValues: { report: [] } });
+
+  return (
+    <Form form={form} aria-label="Report" onSubmit={() => {}}>
+      <Dropzone
+        bind={form.field('report')}
+        label="Report"
+        accept=".pdf"
+        maxSize={5_000_000}
+        hint="One PDF up to 5 MB"
+      />
+      <FormSubmit mt="4">Send</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### Setting and Resetting the Files
+
+The list shows what the form holds, so `form.reset()` and `form.setValue` change it. A line about a
+refused file stays through a `form.reset()`, since the form never knew of that file. It goes away
+at the next pick or drop, or with a reset button.
+
+```tsx live
+import { z } from 'zod';
+
+function AttachForm() {
+  const schema = z.object({ files: z.array(z.file()) });
+  const form = useForm({ schema, defaultValues: { files: [] } });
+  const note = () => new window.File(['Call Ada back'], 'note.txt');
+
+  return (
+    <Form form={form} aria-label="Attachments" onSubmit={() => {}}>
+      <Dropzone bind={form.field('files')} label="Attachments" multiple />
+      <Buttons mt="4">
+        <Button type="button" onClick={() => form.setValue('files', [note()])}>
+          Attach a note
+        </Button>
+        <Button type="button" onClick={() => form.reset()}>
+          Start over
+        </Button>
+      </Buttons>
+    </Form>
+  );
+}
+```
+
+A `<button type="reset">` puts the form's default files back too, through the
+[`Form`](../forms/form.md#resetting).
+
+It's bound through `onFilesChange`, so one of yours runs before the form's. `onChange` stays the
+input's own `change` event.
 
 ---
 
@@ -454,6 +542,7 @@ function ListingForm() {
 | `removedMessage`      | `(file: File) => string`                                                                                                           | —       | What's announced when a file is removed, for localization. Default: `` `${file.name} removed` ``.                                                                                                                                                                                                                                                                                                                                                                            |
 | `message`             | `React.ReactNode`                                                                                                                  | —       | Help or validation message under the Dropzone. It describes the input through `aria-describedby`, after the hint and any refusals. With `color="danger"`, or `messageColor="danger"` and no `color`, it's an error, so the input is also marked `aria-invalid`. Pass `aria-invalid={false}` for a red field that isn't invalid.                                                                                                                                              |
 | `className`           | `string`                                                                                                                           | —       | Additional CSS classes for the root.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `bind`                | `FieldBinding<File[] \| null \| undefined>`                                                                                        | —       | Ties the zone to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the chosen files, as an array, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name` and `files`.                                                                                                                                       |
 | `labelSize`           | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                                                                                 | —       | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `horizontal`          | `boolean`                                                                                                                          | `false` | Horizontal field layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `messageColor`        | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`                                                    | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -472,6 +561,19 @@ function ListingForm() {
 - `DropzoneRejection`: A file a Dropzone refused, and why. Its fields:
   - `file`: `File` — **Required.** The file.
   - `code`: `'file-invalid-type'` | `'file-too-large'` | `'too-many-files'` — **Required.** Why it was refused: `file-invalid-type` when `accept` doesn't take it, or it's a folder; `file-too-large` when it's over `maxSize`; `too-many-files` when the list is full.
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 
 <!-- /bestax:generated props -->
 

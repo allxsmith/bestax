@@ -7,16 +7,12 @@ import {
   Field,
   Paragraph,
   Radio,
+  Input,
+  Radios,
+  Numberinput,
+  Checkbox,
 } from '@allxsmith/bestax-bulma';
-import {
-  Form,
-  FormCheckbox,
-  FormInput,
-  FormNumberinput,
-  FormRadios,
-  FormSubmit,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { z } from 'zod';
 import ShadowPreview from '@site/src/components/ShadowPreview';
 
@@ -59,25 +55,30 @@ export default function SignupDemo() {
               )
             }
           >
-            <FormInput
-              name="email"
+            <Input
+              bind={form.field('email')}
               label="Work email"
               type="email"
               autoComplete="email"
             />
             <Columns>
               <Column>
-                <FormRadios name="plan" label="Plan">
+                <Radios bind={form.field('plan')} label="Plan">
                   <Radio value="starter">Starter</Radio>
                   <Radio value="team">Team</Radio>
-                </FormRadios>
+                </Radios>
               </Column>
               <Column>
-                <FormNumberinput name="seats" label="Seats" min={1} max={50} />
+                <Numberinput
+                  bind={form.field('seats')}
+                  label="Seats"
+                  min={1}
+                  max={50}
+                />
               </Column>
             </Columns>
             <Field>
-              <FormCheckbox name="terms">I accept the terms</FormCheckbox>
+              <Checkbox bind={form.field('terms')}>I accept the terms</Checkbox>
             </Field>
             <FormSubmit color="primary">Create workspace</FormSubmit>
             <Paragraph mt="3" role="status">

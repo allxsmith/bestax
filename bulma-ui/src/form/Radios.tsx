@@ -30,6 +30,8 @@ import { Radio } from './Radio';
 import { GroupFieldset } from './groupFieldset';
 import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import { useChoiceGroupFocus } from './useChoiceGroupFocus';
+import { bindable } from './bindable';
+import type { FieldBinding } from './fieldBinding';
 
 /**
  * Props for the Radios component.
@@ -126,6 +128,15 @@ export interface RadiosProps
    * @defaultValue 'div'
    */
   as?: 'div' | 'fieldset' | undefined;
+  /**
+   * Ties the group to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the picked radio's `value`, a change and a
+   * blur reach it, and the field's error shows as its `message`. It takes the
+   * place of `name`, `value` and `defaultValue`. One radio holds no field, so
+   * bind the group.
+   */
+  bind?: FieldBinding<string | null | undefined> | undefined;
 }
 
 /**
@@ -394,6 +405,13 @@ const RadiosComponent = forwardRef<
   }
 );
 
-export const Radios = withSubComponents(RadiosComponent, { Radio }, 'Radios');
+export const Radios = withSubComponents(
+  bindable(RadiosComponent, {
+    empty: '',
+    hasNoColor: true,
+  }),
+  { Radio },
+  'Radios'
+);
 
 export default Radios;

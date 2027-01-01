@@ -57,6 +57,25 @@ describe('Notification Component', () => {
     expect(notification).toHaveClass('notification is-info is-light');
   });
 
+  test('isSoft adds is-soft to the light variant, with or without isLight', () => {
+    const { container } = render(
+      <>
+        <Notification color="info" isSoft />
+        <Notification color="info" isSoft isLight />
+        <Notification isSoft />
+        <Notification color="info" isLight isSoft={false} />
+      </>
+    );
+    expect(Array.from(container.children, el => el.className)).toEqual([
+      'notification is-info is-light is-soft',
+      'notification is-info is-light is-soft',
+      'notification is-light is-soft',
+      'notification is-info is-light',
+    ]);
+    for (const el of container.children)
+      expect(el.getAttributeNames()).toEqual(['class']);
+  });
+
   // The light color's class is the same key as isLight's (#1464).
   test('applies is-light for color="light"', () => {
     render(<Notification {...defaultProps} color="light" />);
@@ -251,6 +270,23 @@ describe('Notification Programmatic API', () => {
         notification.show({ message: 'Hello', duration: 0 });
       });
       expect(screen.getByText('Hello')).toBeInTheDocument();
+    });
+
+    it('passes isSoft on', () => {
+      render(<NotificationContainer />);
+      act(() => {
+        notification.show({
+          message: 'Soft',
+          color: 'success',
+          isSoft: true,
+          duration: 0,
+        });
+      });
+      expect(screen.getByText('Soft').closest('.notification')).toHaveClass(
+        'is-success',
+        'is-light',
+        'is-soft'
+      );
     });
 
     // It renders a Notification with the color, so the light color's class

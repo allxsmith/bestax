@@ -222,7 +222,10 @@ function example() {
 
 ### With bestax-forms
 
-[`FormPinInput`](../forms/formpininput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the code, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the code, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+The form holds the code as a string, so it keeps its leading zeros. Submit this one with a few
+digits missing.
 
 ```tsx live
 import { z } from 'zod';
@@ -232,11 +235,86 @@ function Verify() {
     code: z.string().length(6, 'Enter all six digits'),
   });
   const form = useForm({ schema, defaultValues: { code: '' } });
+  const [sent, setSent] = useState('');
 
   return (
-    <Form form={form} aria-label="Verify" onSubmit={() => {}}>
-      <FormPinInput name="code" label="Verification code" />
+    <Form
+      form={form}
+      aria-label="Verify"
+      onSubmit={values => setSent(values.code)}
+    >
+      <PinInput
+        bind={form.field('code')}
+        label="Verification code"
+        message="We sent it to your phone"
+      />
       <FormSubmit>Verify</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {sent && `Checking ${sent}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+A partial code is in the form as it's typed, so the schema is where its length is checked.
+`PinInput`'s own `pattern` does that for a native form, and a `Form` turns native validation off.
+
+#### Submitting When the Code Is Complete
+
+`onComplete` is `PinInput`'s own, and still fires when the last box fills. Hand it the form's
+submit to send the code without a button press.
+
+```tsx live
+import { z } from 'zod';
+
+function AutoSubmit() {
+  const schema = z.object({ code: z.string().length(4) });
+  const form = useForm({ schema, defaultValues: { code: '' } });
+  const [sent, setSent] = useState('');
+  const send = form.handleSubmit(values => setSent(values.code));
+
+  return (
+    <Form form={form} aria-label="Unlock" onSubmit={() => {}}>
+      <PinInput
+        bind={form.field('code')}
+        label="PIN"
+        length={4}
+        isMasked
+        onComplete={() => send()}
+      />
+      <Paragraph mt="3" role="status">
+        {sent && 'Unlocked.'}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Letters and Digits
+
+Every `PinInput` prop passes through: `length`, `type`, `isMasked`, `size`, `isRounded` and the
+rest.
+
+```tsx live
+import { z } from 'zod';
+
+function Invite() {
+  const schema = z.object({
+    invite: z.string().length(5, 'An invite code has five characters'),
+  });
+  const form = useForm({ schema, defaultValues: { invite: '' } });
+
+  return (
+    <Form form={form} aria-label="Invite" onSubmit={() => {}}>
+      <PinInput
+        bind={form.field('invite')}
+        label="Invite code"
+        length={5}
+        type="alphanumeric"
+        isRounded
+      />
+      <FormSubmit>Join</FormSubmit>
     </Form>
   );
 }
@@ -303,6 +381,7 @@ function Verify() {
 | `disabled`       | `boolean`                                                                                                                          | `false`           | Whether the input is disabled.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `onChange`       | `(value: string) => void`                                                                                                          | —                 | Called with the code each time it changes. A paste replaces the whole code with what was pasted, kept to what `type` takes and cut to `length`, and a paste with nothing the code takes changes nothing.                                                                                                                                                                                                                                                                  |
 | `onComplete`     | `(value: string) => void`                                                                                                          | —                 | Called with the code when a change makes it `length` characters long, such as typing the last character, a paste or autofill. It fires once for each change that fills the last box with a new code, and never on a render. A `value` you set yourself doesn't call it.                                                                                                                                                                                                   |
+| `bind`           | `FieldBinding<string \| null \| undefined>`                                                                                        | —                 | Ties the code to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds what's typed of the code, as a string, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                            |
 | `labelSize`      | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                                                                                 | —                 | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `horizontal`     | `boolean`                                                                                                                          | `false`           | Horizontal field layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `message`        | `React.ReactNode`                                                                                                                  | —                 | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color="danger"`, or `messageColor="danger"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins. |
@@ -315,6 +394,22 @@ function Verify() {
 | `className`      | `string`                                                                                                                           | —                 | Additional CSS classes for the row of boxes.                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `ref`            | `React.Ref<HTMLInputElement>`                                                                                                      | —                 | Ref forwarded to the input that holds the code.                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `...`            | All standard `<input>` attributes and Bulma helper props                                                                           | —                 | Helper props go on the `.pin-input` `<div>`, the row of boxes, with `className`. The other attributes go on the `<input>` that holds the code. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                          |
+
+**Types:**
+
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 
 <!-- /bestax:generated props -->
 

@@ -1,4 +1,9 @@
-import { createBrowserRouter, Outlet, redirect } from 'react-router';
+import {
+  createBrowserRouter,
+  Outlet,
+  redirect,
+  type RouteObject,
+} from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
 import { LiveProvider } from './blocks/live-data';
@@ -43,7 +48,7 @@ function Root() {
 // app under /app, which holds each account's own pages from the kit too.
 // main.tsx hands this to the kit's startApp.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         // The home page is the admin itself, which sends a visitor who isn't
@@ -107,5 +112,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }

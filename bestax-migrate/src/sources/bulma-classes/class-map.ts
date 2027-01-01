@@ -1812,6 +1812,7 @@ export const ROOTS: Readonly<Record<string, RootEntry>> = {
       'color',
       'textColor',
       'isLight',
+      'isSoft',
       'hasDelete',
       'onDelete',
       'ariaCloseLabel',
@@ -1918,6 +1919,7 @@ export const ROOTS: Readonly<Record<string, RootEntry>> = {
       'color',
       'size',
       'isLight',
+      'isSoft',
       'isRounded',
       'isDelete',
       'isHoverable',
@@ -2049,6 +2051,7 @@ export const ROOTS: Readonly<Record<string, RootEntry>> = {
     },
     buildsFile: true,
     ownProps: [
+      'bind',
       'label',
       'labelSize',
       'labelProps',

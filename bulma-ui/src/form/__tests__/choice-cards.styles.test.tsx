@@ -2,8 +2,12 @@
 // outline and indicator, so these compile each, with no prefix and under one,
 // and read its rules as text, the way RingProgress's are read. The two
 // partials are the same apart from their names and the indicator's shape.
+import { render, screen } from '@testing-library/react';
 import * as sass from 'sass';
 import path from 'path';
+import { CheckboxCard } from '../CheckboxCard';
+import { ConfigProvider } from '../../helpers/Config';
+import { bulmaCss, cascade, compilePartial } from '../../__tests__/css-cascade';
 
 const SCSS = path.resolve(__dirname, '../../scss');
 const NODE_MODULES = path.resolve(__dirname, '../../../../node_modules');
@@ -289,7 +293,7 @@ describe.each([
     expect(PREFIXED.map(r => r.selector)).toEqual(
       PLAIN.map(r =>
         r.selector.replace(
-          /\.(checkbox-card|radio-card|card|is-|checkboxes|radios|grid)/g,
+          /\.(checkbox-card|radio-card|card|is-|checkboxes|radios|grid|help)/g,
           '.bestax-$1'
         )
       )
@@ -327,5 +331,43 @@ describe('checkboxcard styles, the mixed state', () => {
     expect(
       find(PLAIN, `${input}:indeterminate + ${check}::before`, FORCED)
     ).toEqual({ 'background-color': 'CanvasText' });
+  });
+});
+
+// Bulma's `.card:not(:last-child)` puts a block's space under the card, which
+// left the help text far from it. An app can link its Bulma on either side of
+// the extras, so both orders are read.
+describe.each([
+  ['', 'bulma.css'],
+  ['bulma-', 'versions/bulma-prefixed.css'],
+])('CheckboxCard help text spacing, with the prefix "%s"', (prefix, file) => {
+  const spaceBelow = (css: string) =>
+    cascade(
+      screen.getByRole('checkbox').closest('label')!,
+      css,
+      ['margin', 'margin-bottom'],
+      (style, name) => style.getPropertyValue(name).trim() || undefined
+    );
+  const orders = () => {
+    const partial = compilePartial('form/checkboxcard', prefix);
+    return [bulmaCss(file) + partial, partial + bulmaCss(file)];
+  };
+  const renderCard = (message?: string) =>
+    render(
+      <ConfigProvider classPrefix={prefix}>
+        <CheckboxCard title="Gift wrap" message={message} />
+        <span />
+      </ConfigProvider>
+    );
+
+  it('leaves no space between the card and its help text', () => {
+    renderCard('Not available today');
+    expect(orders().map(spaceBelow)).toEqual(['0px', '0px']);
+  });
+
+  it('keeps the space Bulma puts under a card with none', () => {
+    renderCard();
+    const space = 'var(--bulma-block-spacing)';
+    expect(orders().map(spaceBelow)).toEqual([space, space]);
   });
 });

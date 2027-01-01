@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useSearchParams, useHref } from 'react-router';
 import {
   Box,
   Button,
@@ -107,6 +107,8 @@ export function Saved() {
   const count = list.length === 1 ? '1 piece' : `${String(list.length)} pieces`;
   useFocusAfterRemoval(list.length, 'saved-title');
   const missing = list.filter(piece => !saved.has(piece.id));
+  const listHref = useHref(`/saved?list=${saved.ids.join(',')}`);
+  const listAddress = new URL(listHref, window.location.href).href;
   return (
     <Section>
       <Container>
@@ -136,7 +138,7 @@ export function Saved() {
           {shared === null
             ? list.length > 0 && (
                 <CopyButton
-                  value={`${window.location.origin}/saved?list=${saved.ids.join(',')}`}
+                  value={listAddress}
                   labels={{
                     copy: 'Copy a link to this list',
                     copied: 'Link copied',

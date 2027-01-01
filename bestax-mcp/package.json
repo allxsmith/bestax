@@ -1,6 +1,6 @@
 {
   "name": "bestax-mcp",
-  "version": "1.21.25",
+  "version": "1.21.40",
   "mcpName": "io.github.allxsmith/bestax-mcp",
   "description": "MCP server for @allxsmith/bestax-bulma — component props, examples, CSS variables and agent skills, served offline from a version-pinned index",
   "type": "module",
@@ -56,7 +56,7 @@
   },
   "dependencies": {
     "@allxsmith/bestax-bulma": "workspace:^",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -1,10 +1,11 @@
 /**
- * What every bound control does, as one suite a bound control's test file
- * runs with `describeBoundControl`. It's a test helper, not an export.
+ * What every bestax control does with a field in its `bind`, as one suite a
+ * control's test file runs with `describeBoundControl`. It's a test helper,
+ * not an export.
  *
- * A bound control's own test file calls it with the control, a value to
- * start from and the way a user changes it, and then tests what only that
- * control does. The lines here are the ones #2911 asks of each bound
+ * A control's own test file calls it with the control, a value to start
+ * from and the way a user changes it, and then tests what only that control
+ * does. The lines here are the ones #2911 asks of each bound
  * control: the form's value shows, a change and a blur reach the form, the
  * error shows on the control and takes focus on a failed submit, `disabled`
  * and `reset` work, and the caller's own handlers and ref still do.
@@ -14,6 +15,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfigProvider } from '@allxsmith/bestax-bulma';
 import type { UseFormReturn } from 'react-hook-form';
+import { bindField, type FieldOptions } from '../bindField';
 import { Form } from '../Form';
 import { useForm } from '../useForm';
 
@@ -22,12 +24,12 @@ type Values = { first: unknown; field: unknown };
 type Props = Record<string, unknown>;
 
 export interface BoundControlCase {
-  /** The bound control's export name. */
+  /** The control's name. */
   title: string;
   /**
-   * Renders the bound control. `props` carries `name`, `label` and what a
-   * test adds (`control`, `rules`, `disabled`, handlers, a ref), and the
-   * case adds what the control can't render without, such as `data`.
+   * Renders the control. `props` carries `bind`, `label` and what a test adds
+   * (`disabled`, handlers, a ref), and the case adds what the control can't
+   * render without, such as `data`.
    */
   render: (props: Props) => React.ReactElement;
   /** The control's own empty value, shown for an `undefined` or `null` field. */
@@ -82,9 +84,11 @@ export interface BoundControlCase {
   /**
    * The element that carries `aria-invalid`. By default, the control. A
    * group whose message is tied to the group and whose inputs are the ones
-   * marked invalid gives one of those inputs.
+   * marked invalid gives one of those inputs. `null` is for a group that
+   * nothing marks, since ARIA doesn't support it there: its error is its
+   * message alone.
    */
-  invalid?: (control: HTMLElement) => Element;
+  invalid?: ((control: HTMLElement) => Element) | null;
   /**
    * The element the caller's ref gets. By default, the control. A control
    * whose ref is another element than the one its label names gives it.
@@ -145,8 +149,22 @@ export function describeBoundControl(c: BoundControlCase) {
   const leave = () =>
     act(() => screen.getByRole('button', { name: 'Save' }).focus());
 
-  const one = (props: Props = {}) =>
-    c.render({ name: 'field', label: 'Field', ...props });
+  // The field's own options go to `bindField`, and the rest to the control.
+  const one = ({
+    name = 'field',
+    control,
+    rules,
+    defaultValue,
+    ...props
+  }: Props = {}) =>
+    c.render({
+      label: 'Field',
+      bind: bindField(
+        name as string,
+        { control, rules, defaultValue } as FieldOptions
+      ),
+      ...props,
+    });
   const required = {
     validate: (value: unknown) =>
       JSON.stringify(value ?? c.empty) === JSON.stringify(c.empty)
@@ -154,7 +172,7 @@ export function describeBoundControl(c: BoundControlCase) {
         : true,
   };
 
-  describe(`${c.title}, as every bound control`, () => {
+  describe(`${c.title}, bound as every control is`, () => {
     beforeEach(() => submitted.mockClear());
 
     it("shows the field's value", () => {
@@ -204,7 +222,11 @@ export function describeBoundControl(c: BoundControlCase) {
 
       await user.click(screen.getByRole('button', { name: 'Save' }));
       expect(submitted).not.toHaveBeenCalled();
-      expect(invalid(find('Field'))).toHaveAttribute('aria-invalid', 'true');
+      if (c.invalid === null) {
+        expect(find('Field')).not.toHaveAttribute('aria-invalid');
+      } else {
+        expect(invalid(find('Field'))).toHaveAttribute('aria-invalid', 'true');
+      }
       expect(find('Field')).toHaveAccessibleDescription('Fill this in');
       expect(styled(find('Field'))).toHaveClass('is-danger');
       expect(screen.getByText('Fill this in')).toHaveClass('is-danger');
@@ -239,7 +261,7 @@ export function describeBoundControl(c: BoundControlCase) {
           {() => (
             <>
               {one({ rules: required })}
-              {c.render({ name: 'first', label: 'Later', rules: required })}
+              {one({ name: 'first', label: 'Later', rules: required })}
             </>
           )}
         </Host>

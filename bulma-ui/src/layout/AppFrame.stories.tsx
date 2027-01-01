@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { AppFrame, useAppFrame } from './AppFrame';
@@ -291,13 +291,75 @@ export const IconRail: Story = {
     await expect(canvasElement.querySelector('.app-frame-nav')).toHaveClass(
       'is-rail'
     );
-    await userEvent.click(canvas.getByRole('button', { name: 'Reports' }));
+    // Every item and the section's button is the same square.
+    const reports = canvas.getByRole('button', { name: 'Reports' });
+    for (const item of [dashboard, reports]) {
+      const { width, height } = item.getBoundingClientRect();
+      await expect(width).toBeCloseTo(40);
+      await expect(height).toBeCloseTo(40);
+      await expect(getComputedStyle(item).borderRadius).toBe('8px');
+    }
+    await userEvent.click(reports);
     await expect(canvasElement.querySelector('.app-frame-nav')).not.toHaveClass(
       'is-rail'
     );
     await expect(
       canvas.getByRole('button', { name: 'Reports' })
     ).toHaveAttribute('aria-expanded', 'true');
+  },
+};
+
+/**
+ * The rail's square takes its side and its corners from two CSS variables. A
+ * small icon in a menu with padding around it sits in the same square.
+ */
+export const IconRailSquare: Story = {
+  render: function IconRailSquareExample() {
+    const [collapsed, setCollapsed] = useState(true);
+    return (
+      <AppFrame
+        navCollapsed={collapsed}
+        onNavCollapsedChange={setCollapsed}
+        style={
+          {
+            '--bulma-app-frame-nav-rail-item-size': '3rem',
+            '--bulma-app-frame-nav-rail-item-radius':
+              'var(--bulma-radius-rounded)',
+          } as CSSProperties
+        }
+      >
+        {header()}
+        <AppFrame.Nav rail>
+          <Menu p="2">
+            <Menu.List>
+              <Menu.Item
+                href="#"
+                icon={<Icon name="house" size="small" />}
+                active
+              >
+                Dashboard
+              </Menu.Item>
+              <Menu.Item href="#" icon={<Icon name="box" />}>
+                Orders
+              </Menu.Item>
+            </Menu.List>
+          </Menu>
+        </AppFrame.Nav>
+        <AppFrame.Main>{page('Orders')}</AppFrame.Main>
+      </AppFrame>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nav = canvasElement.querySelector('.app-frame-nav')!;
+    const rail = nav.getBoundingClientRect();
+    for (const name of ['Dashboard', 'Orders']) {
+      const item = canvas.getByRole('link', { name }).getBoundingClientRect();
+      await expect(item.width).toBeCloseTo(48);
+      await expect(item.height).toBeCloseTo(48);
+      await expect(item.left).toBeGreaterThanOrEqual(rail.left);
+      await expect(item.right).toBeLessThanOrEqual(rail.right);
+    }
   },
 };
 
