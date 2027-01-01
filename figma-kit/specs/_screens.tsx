@@ -5,7 +5,7 @@ import type { KitSpec } from 'kit';
 import { start } from '../lib/page';
 import plain from '../cache/ai-blocks/plain';
 import looks from '../cache/ai-blocks/looks.json';
-const w = globalThis as any; let on = 0; w.__kitDebug = /kitdebug/.test(location.search);
+const w = globalThis as any; let on = 0; w.__kitDebug ??= false;
 function check() {
   if (on++) return; const harness = w.__kit; start([]); const page = w.__kit, fits = w.__kitFits; page.know((looks as any).known, (looks as any).icons); w.__kit = harness; /* Gelasio has Georgia's widths */ w.__kitFamily = (f: string) => /^\W*georgia/i.test(f) ? 'Gelasio' : /mono|inconsolata/i.test(f.split(',')[0]) ? 'Inconsolata' : 'Inter'; delete w.__kitPicture; w.__names = page.names;
   for (const s of plain) s.when = () => false; // layout is plain auto layout: a slot inside a slot inside a slot is hard to edit
@@ -68,6 +68,10 @@ const tidy = (h: HTMLElement) => { for (const q of h.querySelectorAll('q')) { q.
   for (const v of h.querySelectorAll<HTMLElement>('.message-feed-voice')) v.style.lineHeight = '26px'; // 26.1 in the browser, which Figma rounds up to 27 for each entry
   // two lines drawn by ::before and ::after that share a row: as elements they get half of it each
   for (const c of h.querySelectorAll<HTMLElement>('.league-standings-cut')) { const line = () => { const b = document.createElement('span'); b.dataset.kitName = 'line'; b.style.cssText = 'flex:1 1 0;height:2px;border-top:2px dashed hsla(var(--bulma-primary-h),var(--bulma-primary-s),var(--bulma-primary-on-scheme-l),.6)'; return b; }; c.prepend(line()); c.append(line()); const s = document.createElement('style'); s.textContent = '.league-standings-cut::before,.league-standings-cut::after{content:none!important}'; document.head.append(s); }
+  // the slides of a carousel that are out of view paint over the one in view once their pictures are not cut off
+  for (const c of h.querySelectorAll<HTMLElement>('.carousel-item')) if (c.querySelector('svg')) c.style.overflow = 'hidden';
+  // radios in a grid of their own get a box around them when the kit's Radios is tried: it takes the whole width of that grid
+  for (const c of h.querySelectorAll<HTMLElement>('.radios,.checkboxes')) if (/grid/.test(getComputedStyle(c).display)) c.dataset.grid = ''; if (h.querySelector('[data-grid]')) { const s = document.createElement('style'); s.textContent = '[data-grid]>[data-kit-name=children]{grid-column:1/-1}'; document.head.append(s); }
   numbered(h); unpattern(h); dropCap(h); for (const c of h.querySelectorAll<HTMLElement>('.code-block-code')) { if (c.querySelector('.code-block-line')) continue; const b = document.createElement('span'); b.style.cssText = `display:block;padding-inline:${getComputedStyle(c).paddingLeft}`; b.dataset.kitName = 'code'; b.append(...c.childNodes); c.append(b); c.style.paddingInline = '0'; }
   // Figma has no color behind a few words of a text, so a box of that color goes under them
   for (const c of h.querySelectorAll<HTMLElement>('mark')) { const up = c.parentElement!; if (up.matches('[data-kit-name=marked]')) continue; let box: HTMLElement = up; while (getComputedStyle(box).display === 'inline') box = box.parentElement!; const r = c.getBoundingClientRect(), q = box.getBoundingClientRect(); const b = document.createElement('mark'); b.dataset.kitName = 'highlight'; if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.style.isolation = 'isolate';

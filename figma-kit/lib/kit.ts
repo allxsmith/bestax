@@ -2,6 +2,21 @@
 import type { ElementType, ReactNode } from 'react';
 export type V = Record<string, string>;
 type Sel = string | ((root: Element) => Element | null);
+/** What a set's `code` gets to work with: its Figma properties, each put where the code has it. */
+export interface CodeProps {
+  /** A TEXT property. `unless` is the prop's default: while the text still says that, the prop is left out. */
+  text: (name: string, unless?: string) => string;
+  /** A TEXT property that is a number in code. */
+  number: (name: string, unless?: number) => number;
+  /** An INSTANCE_SWAP property, as the name of its icon. */
+  icon: (name: string) => string;
+  /** A SLOT property. */
+  slot: (name: string) => ReactNode;
+  /** Whether a BOOLEAN property is on. */
+  on: (name: string) => boolean;
+  /** Names properties that no code stands for. */
+  none: (...names: string[]) => void;
+}
 export interface KitSet {
   /** Figma name, e.g. 'Elements/Button/Solid'. Never rename one that is published. */
   name: string;
@@ -49,6 +64,12 @@ export interface KitSet {
   /** The component draws an svg of its own, so an svg in it does not mean someone passed a custom icon. */
   ownSvg?: boolean;
   description?: string;
+  /**
+   * The code Dev Mode shows for this set (code-connect.mjs). Leave it out when the element `render` draws says it all.
+   * A string: nobody writes this part in code, and why. A function: the element a developer writes, or only the props
+   * that differ from the rendered element's (`undefined` takes one out).
+   */
+  code?: string | ((v: V, p: CodeProps) => ReactNode | Record<string, unknown>);
   /** false keeps the parts inside out of the property panel, for a set made of many copies such as a calendar's days. */
   expose?: boolean;
   gap?: number;

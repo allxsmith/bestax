@@ -529,5 +529,50 @@
   "al": "success/15",
   "ad": null,
   "role": "icon"
+ },
+ {
+  "k": "#0a0a0adb#0a0a0adbbg",
+  "n": "component/patternsstore/default-sidebar-background-background",
+  "l": "#0a0a0adb",
+  "d": "#0a0a0adb",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#00000026#00000026shadow",
+  "n": "component/patternsstore/default-aside-shadow",
+  "l": "#00000026",
+  "d": "#00000026",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#c9a24bff#c9a24bffbg",
+  "n": "component/patternsstore/default-graphic-background-28",
+  "l": "#c9a24bff",
+  "d": "#c9a24bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#8a6a25ff#8a6a25ffborder",
+  "n": "component/patternsstore/default-graphic-border-4",
+  "l": "#8a6a25ff",
+  "d": "#8a6a25ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#b08a35ff#b08a35ffbg",
+  "n": "component/patternsstore/default-graphic-background-29",
+  "l": "#b08a35ff",
+  "d": "#b08a35ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
  }
 ]
