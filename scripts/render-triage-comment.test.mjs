@@ -30,7 +30,7 @@ import { join } from 'node:path';
 import { test, vi } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   DUPLICATE_RE,
   MARKER,
@@ -1855,8 +1855,8 @@ const shownAs = text =>
     }
   );
 
-test('property: a sanitized field is one bounded line with nothing live in it', () => {
-  fc.assert(
+test('property: a sanitized field is one bounded line with nothing live in it', async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(hostileText(), hostileText({ unit: 'binary-ascii' })),
       fc.integer({ min: 1, max: 512 }),
@@ -1897,12 +1897,12 @@ const candidate = fc.record({
   reason: hostileText(),
 });
 
-test('property: no generated payload makes a render trip its own backstop', () => {
+test('property: no generated payload makes a render trip its own backstop', async () => {
   // assertRenderedInvariants throws rather than publish, so a field that
   // trips it is a run that posts nothing: the denial of service several of
   // the cases above were filed for. The only throw a payload may cause is
   // the one for a list with no usable entry.
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom(...Object.keys(COMMANDS)),
       fc.array(candidate, { minLength: 1, maxLength: 4 }),
@@ -1963,7 +1963,7 @@ test('property: no generated payload makes a render trip its own backstop', () =
   );
 });
 
-test('property: only the final line carries a payload, whatever the transcript echoes', () => {
+test('property: only the final line carries a payload, whatever the transcript echoes', async () => {
   // Issue text quoted back by the session lands in the transcript, so a
   // forged sentinel line anywhere above the real one must void the run.
   const payload = JSON.stringify({ items: [{ number: 7, title: 'real' }] });
@@ -1979,7 +1979,7 @@ test('property: only the final line carries a payload, whatever the transcript e
     .map(([before, line, after]) =>
       line === null ? before : `${before}\n${line}\n${after}`
     );
-  fc.assert(
+  await fc.assert(
     fc.property(echoed, text => {
       const found = parseSentinels(
         JSON.stringify([

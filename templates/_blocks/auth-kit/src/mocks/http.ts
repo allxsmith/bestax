@@ -9,7 +9,7 @@ import {
   type TokenRecord,
   type UserRecord,
 } from './db.ts';
-import { rpID } from './rp.ts';
+import { passkeyUser, rpID } from './rp.ts';
 
 // What every handler shares: errors, cookies, sessions, the outbox and the
 // activity log. msw keeps a mocked Set-Cookie in its own store and hands it
@@ -203,7 +203,7 @@ export async function passkeyState(user: UserRecord, rpID: string) {
     rpID,
     userID: user.webauthnUserId,
     credentialIDs: credentials.map(credential => credential.id),
-    name: user.email,
+    name: passkeyUser(user.email),
     displayName: user.name,
   };
 }

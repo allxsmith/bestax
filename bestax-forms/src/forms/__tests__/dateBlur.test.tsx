@@ -1,27 +1,31 @@
+import {
+  DateInput,
+  DateRangeInput,
+  DateTimeInput,
+  MultiDateInput,
+  TimeInput,
+  TimeRangeInput,
+} from '@allxsmith/bestax-bulma';
+import type { FieldBinding } from '@allxsmith/bestax-bulma';
 import type React from 'react';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { z } from 'zod';
+import { bindField } from '../bindField';
 import { Form } from '../Form';
-import { FormDateInput } from '../FormDateInput';
-import { FormDateRangeInput } from '../FormDateRangeInput';
-import { FormDateTimeInput } from '../FormDateTimeInput';
-import { FormMultiDateInput } from '../FormMultiDateInput';
-import { FormTimeInput } from '../FormTimeInput';
-import { FormTimeRangeInput } from '../FormTimeRangeInput';
 import { useForm } from '../useForm';
 
-type Props = { name: string; label: string; inline?: boolean };
+type Props = { bind: FieldBinding<unknown>; label: string; inline?: boolean };
 
 // The pickers call `onBlur` once, as focus leaves the whole control, so a
 // form that validates on blur waits until the user is done with one.
 describe.each([
-  ['FormDateInput', FormDateInput],
-  ['FormTimeInput', FormTimeInput],
-  ['FormDateTimeInput', FormDateTimeInput],
-  ['FormDateRangeInput', FormDateRangeInput],
-  ['FormTimeRangeInput', FormTimeRangeInput],
-  ['FormMultiDateInput', FormMultiDateInput],
+  ['DateInput', DateInput],
+  ['TimeInput', TimeInput],
+  ['DateTimeInput', DateTimeInput],
+  ['DateRangeInput', DateRangeInput],
+  ['TimeRangeInput', TimeRangeInput],
+  ['MultiDateInput', MultiDateInput],
 ] as [string, React.ComponentType<Props>][])(
   '%s in a form that validates on blur',
   (title, Control) => {
@@ -36,7 +40,7 @@ describe.each([
       const form = useForm({ schema, mode: 'onBlur' });
       return (
         <Form form={form} onSubmit={() => {}}>
-          <Control name="when" label="When" inline={inline} />
+          <Control bind={bindField('when')} label="When" inline={inline} />
           <button type="button">After</button>
           <output>{form.formState.touchedFields.when ? 'touched' : ''}</output>
         </Form>

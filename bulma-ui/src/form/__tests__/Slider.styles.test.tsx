@@ -1081,7 +1081,7 @@ describe.each([
     const band =
       'var(--slider-size-track-height, var(--bulma-slider-track-height))';
     expect(block(across)).toContain(
-      `background: linear-gradient(Canvas, Canvas) center/50% ${band} no-repeat, currentColor;`
+      `background: linear-gradient(Canvas, Canvas) center / 50% ${band} no-repeat, currentColor;`
     );
     expect(block(vertical)).toContain(`background-size: ${band} 50%;`);
     // No slider is left out of it, the range one included.

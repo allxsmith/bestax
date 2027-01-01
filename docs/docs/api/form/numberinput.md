@@ -388,7 +388,10 @@ function example() {
 
 ### With bestax-forms
 
-[`FormNumberinput`](../forms/formnumberinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the number, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the number, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+The form holds a number, so the schema is `z.number()` and there's nothing to coerce. Submit this
+one as it is.
 
 ```tsx live
 import { z } from 'zod';
@@ -398,11 +401,108 @@ function Booking() {
     guests: z.number().min(2, 'Tables start at two'),
   });
   const form = useForm({ schema, defaultValues: { guests: 1 } });
+  const [booked, setBooked] = useState(0);
 
   return (
-    <Form form={form} aria-label="Book a table" onSubmit={() => {}}>
-      <FormNumberinput name="guests" label="Guests" min={0} />
+    <Form
+      form={form}
+      aria-label="Book a table"
+      onSubmit={values => setBooked(values.guests)}
+    >
+      <Numberinput
+        bind={form.field('guests')}
+        label="Guests"
+        min={0}
+        max={12}
+        message="Up to twelve at one table"
+      />
       <FormSubmit>Book</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {booked > 0 && `Booked for ${booked}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+`min` and `max` are `Numberinput`'s own: a number typed outside them is pulled back in when the
+input is left, so it never reaches the form. A limit you'd rather explain goes in the schema.
+
+#### Starting Empty
+
+A field the form holds as `undefined` or `null` shows as an empty input. With no default value, a
+required number fails until one is typed or stepped to, and the message for that is the schema's
+own.
+
+```tsx live
+import { z } from 'zod';
+
+function Print() {
+  const schema = z.object({
+    copies: z.number('Say how many copies'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Print" onSubmit={() => {}}>
+      <Numberinput bind={form.field('copies')} label="Copies" min={1} />
+      <FormSubmit>Print</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### An Optional Number
+
+An input the user clears stays empty, and the form holds `null` for it. So a number that may be
+left out is `z.number().nullable()`: `.optional()` alone turns down the `null` a cleared input
+leaves. A required number that's cleared fails with the schema's message, as in the example above.
+A step from an empty input starts at 0.
+
+```tsx live
+import { z } from 'zod';
+
+function Budget() {
+  const schema = z.object({ budget: z.number().nullable() });
+  const form = useForm({ schema, defaultValues: { budget: null } });
+
+  return (
+    <Form form={form} aria-label="Budget" onSubmit={() => {}}>
+      <Numberinput
+        bind={form.field('budget')}
+        label="Budget"
+        message="Leave it empty for no limit"
+        min={0}
+        step={50}
+      />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+To empty it from code, use `form.setValue('budget', null)` rather than `undefined`: React Hook Form
+shows a field set to `undefined` as its default value.
+
+#### Stepper
+
+Every `Numberinput` prop passes through: `variant`, `controlsPosition`, `step`, `size` and the
+rest. While the field has an error its input turns red in either variant, in place of an
+`inputColor` of yours.
+
+```tsx live
+import { z } from 'zod';
+
+function Dose() {
+  const schema = z.object({
+    drops: z.number().max(10, 'No more than ten drops'),
+  });
+  const form = useForm({ schema, defaultValues: { drops: 12 } });
+
+  return (
+    <Form form={form} aria-label="Dose" onSubmit={() => {}}>
+      <Numberinput bind={form.field('drops')} label="Drops" variant="stepper" />
+      <FormSubmit>Save</FormSubmit>
     </Form>
   );
 }
@@ -506,6 +606,7 @@ Set `editable={false}` when you want users to step the value with the buttons or
 | `isLoading`        | `boolean`                                                                                                | `false`       | Shows a loading spinner on the input's control. Under `prefers-reduced-motion: reduce` the spinner stops and stays drawn (with bestax's CSS loaded). Use this rather than `isLoading` on a `Control` around the Numberinput: that spinner sits at the `Control`'s right edge, on top of whichever button is there, while this one stays inside the input. The spinner is only drawn, so a screen reader hears nothing of it. Say that the field is loading in its `message` as well, where it renders one, or in text you tie to the input with `aria-describedby`, which a screen reader reads when the input takes focus. A load that starts while the user is in the field, such as a search as they type, isn't reliably heard without a live region, such as a `role="status"` element. |
 | `exponential`      | `boolean`                                                                                                | `false`       | Enables exponential step increments when holding buttons.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `onChange`         | `(value: number) => void` \| `(value: number \| null) => void`                                           | —             | Called with the new value, within `min` and `max`. While the field is edited it isn't called for a number typed outside them, such as the `2` of `25` when `min` is 10: Enter or leaving the field clamps that number and calls it, and a step toward `min` and `max` calls it with the nearer one, while a step away from them does nothing. It isn't called either while the field is empty or holds text that isn't a number yet, such as a lone `-`: Enter or leaving the field puts the last value back, and a step starts from the last value. With `allowEmpty` that changes for an empty field: it stays empty, and this is called with `null`.                                                                                                                                      |
+| `bind`             | `FieldBinding<number \| null \| undefined>`                                                              | —             | Ties the input to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a number, or `null` for an empty field, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`. The field can always be emptied, as with `allowEmpty`, so `onChange` can get `null`. An error turns the input red as well as the buttons.                                                                                                                                                                                                                                                                                   |
 | `labelSize`        | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                                                       | —             | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `horizontal`       | `boolean`                                                                                                | `false`       | Horizontal field layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `message`          | `React.ReactNode`                                                                                        | —             | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color="danger"`, or `messageColor="danger"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins.                                                                                                                                                                                                                                                                                                                    |
@@ -514,6 +615,22 @@ Set `editable={false}` when you want users to step the value with the buttons or
 | `className`        | `string`                                                                                                 | —             | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `ref`              | `React.Ref<HTMLElement>`                                                                                 | —             | Ref forwarded to the input element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `...`              | All standard `<input>` attributes and Bulma helper props                                                 | —             | Helper props go on the outer `.numberinput` `<div>`, with `className`. The other attributes go on the `<input>`. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+**Types:**
+
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 
 <!-- /bestax:generated props -->
 

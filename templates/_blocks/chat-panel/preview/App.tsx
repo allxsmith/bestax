@@ -114,7 +114,7 @@ export default function App() {
       <AppFrame.Header>
         <Navbar aria-label="App">
           <Navbar.Brand>
-            <Navbar.Item href="/">
+            <Navbar.Item href={import.meta.env.BASE_URL}>
               <Strong>Chat panel</Strong>
             </Navbar.Item>
           </Navbar.Brand>

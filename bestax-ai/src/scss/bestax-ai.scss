@@ -12,7 +12,7 @@
 //   @use '@allxsmith/bestax-ai/scss';
 //
 // The comment at the top is kept in the compressed build, so the built file
-// is never empty: rollup-plugin-scss writes no file for empty CSS, and the
-// package's exports point at it.
+// is never empty, which would fail the build: the package's exports point at
+// it.
 
 @use 'ai/index' as ai;

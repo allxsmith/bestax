@@ -262,7 +262,7 @@ import { Dashboard } from './Dashboard.tsx';
 import { Home } from './Home.tsx';
 
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes = [
     authRoot([
       { index: true, Component: Home, ...page('Home', 'Public') },
       ...authRoutes,
@@ -277,7 +277,10 @@ export function createAppRouter() {
       },
       ...errorRoutes,
     ]),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }`,
   },
 ];

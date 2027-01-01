@@ -5,6 +5,7 @@ import {
   useRouteLoaderData,
   type MiddlewareFunction,
 } from 'react-router';
+import { withoutFolder } from './address.ts';
 import { authApi, type Role, type SessionInfo } from './api/auth.ts';
 import { authConfig } from './config.ts';
 
@@ -66,7 +67,10 @@ export function signedOutUrl(next: string, why?: EndedBy) {
 // to `url` afterwards.
 const toSignIn = (url: URL, removed: boolean) =>
   redirect(
-    signedOutUrl(url.pathname + url.search, removed ? 'removed' : undefined)
+    signedOutUrl(
+      withoutFolder(url.pathname) + url.search,
+      removed ? 'removed' : undefined
+    )
   );
 
 // Guards the signed-in routes. Middleware runs before any loader below it,

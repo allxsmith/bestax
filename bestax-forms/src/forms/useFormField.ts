@@ -14,6 +14,7 @@ import {
   type FieldPathByValue,
   type FieldValues,
   type UseControllerProps,
+  type UseControllerReturn,
   type UseFormStateReturn,
 } from 'react-hook-form';
 
@@ -161,8 +162,43 @@ function useFocusingRef(formRef: (instance: unknown) => void) {
 }
 
 /**
- * Binds one field of a form to a bestax form control. It's the hook
- * `FormField` and every bound control is written with.
+ * React Hook Form's `useController` for a field a bestax control shows, which
+ * `useFormField` and `form.field` are both written with. It finds the form or
+ * says there isn't one, tells the form when a disabled `Fieldset` disables the
+ * control, and gives the form a ref it can focus whatever the control hands
+ * its own. Internal.
+ */
+export function useFieldController<
+  TFieldValues extends FieldValues = FieldValues,
+  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
+  TTransformedValues = TFieldValues,
+>(
+  options: UseFormFieldOptions<TFieldValues, TName, TTransformedValues>
+): UseControllerReturn<TFieldValues, TName> {
+  const context = useFormContext();
+  if (!options.control && !context) {
+    throw new Error(
+      `bestax-forms: the field "${options.name}" has no form. Render it ` +
+        "inside a <Form>, or pass it the form's `control`."
+    );
+  }
+  // A control in a disabled `Fieldset` disables itself, and the form has to
+  // hear of it too, or a required field nobody can edit blocks the submit.
+  // The Fieldset wins over the field's own `disabled={false}`, as a native
+  // `<fieldset disabled>` does over its controls.
+  const inFieldset = useFieldsetDisabled(undefined) || undefined;
+  const { field, fieldState, formState } = useController({
+    ...options,
+    disabled: inFieldset || options.disabled,
+  });
+  const ref = useFocusingRef(field.ref);
+  return { field: { ...field, ref }, fieldState, formState };
+}
+
+/**
+ * Binds one field of a form to a control of your own. It's the hook
+ * `FormField` is written with. A bestax control takes a field through its
+ * `bind` prop instead, as `form.field(name)`.
  *
  * It's React Hook Form's `useController` with the field's error added to
  * the props it returns, as `color="danger"`, `aria-invalid` and the error's
@@ -197,25 +233,9 @@ export function useFormField<
   options: UseFormFieldOptions<TFieldValues, TName, TTransformedValues>,
   props?: TProps
 ): UseFormFieldReturn<TFieldValues, TName, TProps> {
-  const context = useFormContext();
-  if (!options.control && !context) {
-    throw new Error(
-      `bestax-forms: the field "${options.name}" has no form. Render it ` +
-        "inside a <Form>, or pass it the form's `control`."
-    );
-  }
-  // A control in a disabled `Fieldset` disables itself, and the form has to
-  // hear of it too, or a required field nobody can edit blocks the submit.
-  // The Fieldset wins over the field's own `disabled={false}`, as a native
-  // `<fieldset disabled>` does over its controls.
-  const inFieldset = useFieldsetDisabled(undefined) || undefined;
-  const { field, fieldState, formState } = useController({
-    ...options,
-    disabled: inFieldset || options.disabled,
-  });
+  const { field, fieldState, formState } = useFieldController(options);
   const { onChange, onBlur, ref, ...rest } = props ?? ({} as TProps);
-  // Only the form's ref is wrapped: the caller's gets the element.
-  const mergedRef = useMergedRef<unknown>(useFocusingRef(field.ref), ref);
+  const mergedRef = useMergedRef<unknown>(field.ref, ref);
 
   const error: Partial<FormFieldErrorProps> = {};
   if (fieldState.invalid) {

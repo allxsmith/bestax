@@ -7,7 +7,7 @@
   "examples": [
     {
       "title": "Basic Usage",
-      "code": "function Rename() {\n  const form = useForm({ defaultValues: { title: 'Quarterly report' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Rename\"\n      onSubmit={async values => {\n        await new Promise(resolve => setTimeout(resolve, 1000));\n        setSaved(`Saved as ${values.title}`);\n      }}\n    >\n      <FormField\n        name=\"title\"\n        render={({ field }) => <Input label=\"Title\" {...field} />}\n      />\n      <FormSubmit color=\"primary\">Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved}\n      </Paragraph>\n    </Form>\n  );\n}"
+      "code": "function Rename() {\n  const form = useForm({ defaultValues: { title: 'Quarterly report' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Rename\"\n      onSubmit={async values => {\n        await new Promise(resolve => setTimeout(resolve, 1000));\n        setSaved(`Saved as ${values.title}`);\n      }}\n    >\n      <Input label=\"Title\" bind={form.field('title')} />\n      <FormSubmit color=\"primary\">Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved}\n      </Paragraph>\n    </Form>\n  );\n}"
     },
     {
       "title": "Button Props",
@@ -15,7 +15,7 @@
     },
     {
       "title": "Outside the Form",
-      "code": "function Detached() {\n  const form = useForm({ defaultValues: { note: '' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Box>\n      <Form\n        form={form}\n        id=\"note-form\"\n        aria-label=\"Note\"\n        onSubmit={values => setSaved(`Saved: ${values.note}`)}\n      >\n        <FormField\n          name=\"note\"\n          render={({ field }) => <Input label=\"Note\" {...field} />}\n        />\n      </Form>\n      <FormSubmit control={form.control} form=\"note-form\" color=\"primary\">\n        Save note\n      </FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved}\n      </Paragraph>\n    </Box>\n  );\n}"
+      "code": "function Detached() {\n  const form = useForm({ defaultValues: { note: '' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Box>\n      <Form\n        form={form}\n        id=\"note-form\"\n        aria-label=\"Note\"\n        onSubmit={values => setSaved(`Saved: ${values.note}`)}\n      >\n        <Input label=\"Note\" bind={form.field('note')} />\n      </Form>\n      <FormSubmit control={form.control} form=\"note-form\" color=\"primary\">\n        Save note\n      </FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved}\n      </Paragraph>\n    </Box>\n  );\n}"
     },
     {
       "title": "A Wait of Your Own",

@@ -87,11 +87,13 @@ export interface FormFieldComponentProps<
 }
 
 /**
- * The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them.
+ * The `FormField` component binds one field of a form to a control of your own: its `render` gets props to spread on the control, with the field's error among them.
  *
- * It's React Hook Form's `Controller` for bestax controls. The control's
- * `onChange` can pass an event, as `Input` does, or the new value, as
- * `Numberinput` does. Inside a `Form` it finds the form itself, and outside
+ * A bestax control takes a field through its `bind` prop instead, as
+ * `form.field(name)`. This is for a control of your own or another
+ * library's: React Hook Form's `Controller`, with the error added in the
+ * props a bestax control takes it by. The control's `onChange` can pass an
+ * event or the new value. Inside a `Form` it finds the form itself, and outside
  * one it takes the form's `control`.
  *
  * @function
@@ -101,7 +103,7 @@ export interface FormFieldComponentProps<
  * @example
  * <FormField
  *   name="email"
- *   render={({ field }) => <Input label="Email" type="email" {...field} />}
+ *   render={({ field }) => <MyInput label="Email" {...field} />}
  * />
  */
 export const FormField = <

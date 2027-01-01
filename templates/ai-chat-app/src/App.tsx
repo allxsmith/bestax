@@ -1,4 +1,9 @@
-import { createBrowserRouter, Outlet, redirect } from 'react-router';
+import {
+  createBrowserRouter,
+  Outlet,
+  redirect,
+  type RouteObject,
+} from 'react-router';
 import { ConfigProvider, Theme } from '@allxsmith/bestax-bulma';
 import {
   PageTitle,
@@ -46,7 +51,7 @@ const SEEDED = seedChats().map(chat => ({ id: chat.id, title: chat.title }));
 // Slatewing is its routes: the auth kit's account pages, and the signed-in
 // app under /app. main.tsx hands this to the kit's startApp.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         // The home page is the app itself, which sends a visitor who isn't
@@ -81,5 +86,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }

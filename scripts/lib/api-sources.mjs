@@ -64,13 +64,15 @@ export const MANAGED_CATEGORIES = new Set([
  * and holds the AI category's place in the sidebar, which Docusaurus draws
  * only around a page. The AI kit's hooks, `useChat` and `useConvos`, have
  * no props to generate, so their pages are written the way the helper hooks'
- * are, and so are the forms package's, `useForm` and `useFormField`.
+ * are, and so are the forms package's, `bindField`, `useForm` and
+ * `useFormField`.
  */
 export const GENERATED_EXEMPT = new Set([
   'helpers',
   'ai/overview.md',
   'ai/usechat.md',
   'ai/useconvos.md',
+  'forms/bindfield.md',
   'forms/useform.md',
   'forms/useformfield.md',
 ]);
@@ -274,37 +276,8 @@ export const SCSS_SOURCES = {
   ],
   Footer: [{ pkg: 'bulma', path: 'sass/layout/footer.scss' }],
   Form: [],
-  FormAutocomplete: [],
-  FormCascader: [],
-  FormCheckbox: [],
-  FormCheckboxCard: [],
-  FormCheckboxes: [],
-  FormColorInput: [],
-  FormColorPicker: [],
-  FormCombobox: [],
-  FormDateInput: [],
-  FormDateRangeInput: [],
-  FormDateTimeInput: [],
-  FormDropzone: [],
   FormField: [],
-  FormFile: [],
-  FormInput: [],
-  FormMultiDateInput: [],
-  FormNumberinput: [],
-  FormPasswordInput: [],
-  FormPinInput: [],
-  FormRadios: [],
-  FormRate: [],
-  FormSelect: [],
-  FormSlider: [],
   FormSubmit: [],
-  FormSwitch: [],
-  FormTaginput: [],
-  FormTextArea: [],
-  FormTimeGrid: [],
-  FormTimeInput: [],
-  FormTimeRangeInput: [],
-  FormTreeSelect: [],
   FunnelChart: [],
   Grid: [{ pkg: 'bulma', path: 'sass/grid/grid.scss' }],
   Group: [{ pkg: 'repo', path: 'bulma-ui/src/scss/layout/_stack.scss' }],
@@ -387,6 +360,7 @@ export const SCSS_SOURCES = {
   Progress: [{ pkg: 'bulma', path: 'sass/elements/progress.scss' }],
   RadarChart: [],
   RadialBarChart: [],
+  QRCode: [],
   Radio: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radio.scss' }],
   RadioCard: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_radiocard.scss' }],
   Radios: [],

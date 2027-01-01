@@ -215,6 +215,8 @@ const PROPS: Record<string, Record<string, unknown>> = {
     bgColor: 'light',
     textWeight: 'semibold',
   },
+  // No class of its own either, and nothing to draw without a value.
+  QRCode: { value: 'https://bestax.io', label: 'Code', m: '4' },
   // Vertical, with a collapsed pane, so every class it emits is swept.
   Splitter: {
     orientation: 'vertical',
