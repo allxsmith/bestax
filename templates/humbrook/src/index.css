@@ -316,6 +316,67 @@
   background: currentColor;
 }
 
+/* A form's dialog, on the page's own paper, with room in its corners. */
+.form-dialog {
+  --bulma-modal-card-head-background-color: var(--bulma-scheme-main);
+  --bulma-modal-card-foot-background-color: var(--bulma-scheme-main);
+  --bulma-modal-card-head-padding: 1.25rem 1.25rem 0.25rem;
+  --bulma-modal-card-body-padding: 0 1.25rem 1.25rem;
+  --bulma-modal-card-title-size: var(--bulma-size-5);
+  --bulma-modal-content-width: 32.5rem;
+}
+
+.form-dialog .modal-card-head {
+  box-shadow: none;
+}
+
+.form-dialog .modal-card-foot {
+  padding-block: 0.875rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+/* Flat cards, as the rest of the form is. */
+.form-dialog .radio-card {
+  --bulma-card-content-padding: 0.75rem 1rem;
+  --bulma-card-shadow: none;
+}
+
+/* Each icon is a square to press. */
+.icon-choice .radio-card {
+  --bulma-card-content-padding: 0.5rem;
+}
+
+.icon-choice .radios > .radio-card.card {
+  flex: none;
+  min-width: 0;
+}
+
+/* The names open upward, since the dialog's body would cut them off below. */
+.people-picker .dropdown-menu {
+  inset-block: auto 100%;
+  padding-block: 0 4px;
+}
+
+.people-picker-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.people-picker-face {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.invite-done {
+  margin-block: 0.75rem 1rem;
+}
+
+.invite-done:focus {
+  outline: none;
+}
+
 /* The app's other pages. */
 .page-frame {
   display: flex;
@@ -394,6 +455,19 @@
 }
 
 @media screen and (max-width: 768px) {
+  .form-dialog {
+    --bulma-modal-card-head-radius: 0;
+    --bulma-modal-card-foot-radius: 0;
+  }
+
+  .form-dialog .modal-card {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+
   .page-frame-room {
     padding: 1rem;
   }

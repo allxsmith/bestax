@@ -30,6 +30,18 @@
   --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
 }
 
+/* A heading's own margins, moved out to the row its button shares. */
+.channel-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 1em 0.5em;
+}
+
+.channel-list-heading > .menu-label {
+  margin-block: 0;
+}
+
 /* A button centers what it holds, and a search starts from its start. */
 .channel-list-find {
   justify-content: flex-start;

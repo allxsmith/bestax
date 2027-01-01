@@ -1,0 +1,51 @@
+// What a visitor's own channel is made of.
+import type { TeamChannel } from '../blocks/scripted-team';
+
+/** The icons a channel can have, and what each one shows. */
+export const CHANNEL_ICONS = {
+  tent: 'Tent',
+  bicycle: 'Bicycle',
+  store: 'Shop front',
+  box: 'Box',
+  camera: 'Camera',
+  wrench: 'Wrench',
+  leaf: 'Leaf',
+  flag: 'Flag',
+} as const;
+
+export type ChannelIcon = keyof typeof CHANNEL_ICONS;
+
+const same = (a: string, b: string) =>
+  a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+/** Whether a channel goes by that name already. */
+export const isNameTaken = (name: string, channels: readonly TeamChannel[]) =>
+  channels.some(channel => same(channel.name, name));
+
+/**
+ * An address for a channel, from its name: "Autumn show" is `autumn-show`.
+ * It's never one that's taken, nor one that reads as a direct message's.
+ */
+export function channelIdFor(name: string, channels: readonly TeamChannel[]) {
+  const words = name
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const base = !words || words.startsWith('dm-') ? `channel-${words}` : words;
+  const wanted = base.replace(/-$/, '');
+  const taken = new Set(channels.map(({ id }) => id));
+  let id = wanted;
+  for (let next = 2; taken.has(id); next += 1) id = `${wanted}-${next}`;
+  return id;
+}
+
+/** The addresses in what was typed, each once, whatever stands between them. */
+export const addressesIn = (typed: string) => [
+  ...new Set(
+    typed
+      .toLowerCase()
+      .split(/[\s,;]+/)
+      .filter(Boolean)
+  ),
+];

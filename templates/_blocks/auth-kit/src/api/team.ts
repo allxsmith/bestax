@@ -42,9 +42,13 @@ export const teamApi = {
     post<{ member: User }>('/api/team/remove', { id }),
 
   // Invites an address that has no account yet. The link it's sent works
-  // once, for 7 days.
-  invite: (email: string, role: Role) =>
-    post<{ invitation: Invitation }>('/api/team/invitations', { email, role }),
+  // once, for 7 days. A note goes in the email, ahead of the link.
+  invite: (email: string, role: Role, note?: string) =>
+    post<{ invitation: Invitation }>('/api/team/invitations', {
+      email,
+      role,
+      note,
+    }),
 
   // A new link, for another 7 days; the old one stops working.
   resendInvitation: (id: string) =>

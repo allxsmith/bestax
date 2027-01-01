@@ -1,5 +1,5 @@
 // What a visitor's browser keeps of their visit: what they posted, edited and
-// reacted to, how far the day had got, and what they had read. It's written
+// reacted to, the channels they made, how far the day had got, and what they had read. It's written
 // at once, since the page may be about to close. A real app would keep all of
 // this on its server.
 import type { SavedVisit } from '../blocks/scripted-team';
@@ -89,7 +89,7 @@ export function openKeep(userId: string) {
     saveReads,
     saveVisit: (next: SavedVisit) => {
       try {
-        if (next.posts.length || next.marks.length) {
+        if (next.posts.length || next.marks.length || next.channels?.length) {
           localStorage.setItem(visitKey, JSON.stringify(next));
         } else {
           localStorage.removeItem(visitKey);

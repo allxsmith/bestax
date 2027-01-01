@@ -44,9 +44,10 @@ export function CommandMenu({
   const submit = useSubmit();
   const { pathname, search: params } = useLocation();
   const width = useWidth();
-  const { script, pause, play } = useTeam();
-  const { isPaused, messages, people } = useTeamView();
-  const { person, picture, setIsPickingDay } = useHumbrook();
+  const { pause, play } = useTeam();
+  const { isPaused, channels, messages, people } = useTeamView();
+  const { person, picture, setIsPickingDay, openForm, canInvite } =
+    useHumbrook();
   const { scheme } = useColorMode();
   const about = useAbout();
   const timeZone = useMyTimeZone();
@@ -59,7 +60,7 @@ export function CommandMenu({
   const nextScheme = scheme === 'dark' ? 'light' : 'dark';
 
   const actions: CommandAction[] = [
-    ...script.channels
+    ...channels
       .filter(({ id }) => !directWith(id))
       .map(({ id, name, icon, about }) => ({
         id: addressOf(id),
@@ -75,6 +76,27 @@ export function CommandMenu({
       group: 'People',
       icon: <span className="command-face">{picture(id)}</span>,
     })),
+    {
+      id: 'make-channel',
+      label: 'Make a channel',
+      keywords: ['new', 'add', 'create'],
+      group: 'Do',
+      icon: <Icon name="hashtag" size="small" />,
+      // The menu hands the focus back as it closes, then the form takes it.
+      onSelect: () => setTimeout(() => openForm('channel')),
+    },
+    ...(canInvite
+      ? [
+          {
+            id: 'invite',
+            label: 'Invite people',
+            keywords: ['new', 'add', 'member', 'email'],
+            group: 'Do',
+            icon: <Icon name="user-plus" size="small" />,
+            onSelect: () => setTimeout(() => openForm('invite')),
+          },
+        ]
+      : []),
     {
       id: 'pause',
       label: isPaused ? 'Play the team' : 'Pause the team',
@@ -137,7 +159,7 @@ export function CommandMenu({
         const other = directWith(channel);
         const place = other
           ? `your messages with ${person(other)?.first ?? 'someone'}`
-          : script.channels.find(one => one.id === channel)?.name;
+          : channels.find(one => one.id === channel)?.name;
         return {
           id: `${addressOf(channel)}${thread ? `/${thread}` : ''}?message=${encodeURIComponent(id)}`,
           label: around(text, query),

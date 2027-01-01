@@ -17,11 +17,11 @@ import { useUnread } from './useConversations';
 /** The team's list: Find, the channels, the people, and the two clocks. */
 export function ListColumn({ hasPlaces = true }: { hasPlaces?: boolean }) {
   const { script, me } = useTeam();
-  const { people } = useTeamView();
+  const { channels, people } = useTeamView();
   const call = useCall();
   const time = useTeamTime();
   const unread = useUnread();
-  const { find, picture } = useHumbrook();
+  const { find, openForm, canInvite, picture } = useHumbrook();
   const channel = useMatch('/app/c/:id/*')?.params.id;
   const person = useMatch('/app/d/:id/*')?.params.id;
   const isYou = Boolean(useMatch('/app/you'));
@@ -45,7 +45,7 @@ export function ListColumn({ hasPlaces = true }: { hasPlaces?: boolean }) {
           ? [{ id: 'you', name: 'You', icon: 'user', to: '/app/you' }]
           : []
       }
-      channels={script.channels
+      channels={channels
         .filter(({ id }) => !directWith(id))
         .map(({ id, name, icon }) => {
           const isQuiet = QUIET.includes(id);
@@ -78,6 +78,8 @@ export function ListColumn({ hasPlaces = true }: { hasPlaces?: boolean }) {
       activeId={channel ?? person ?? (isYou ? 'you' : null)}
       clocks={hasPlaces ? clocks : []}
       onFind={find}
+      onAddChannel={() => openForm('channel')}
+      onAddPerson={canInvite ? () => openForm('invite') : undefined}
     />
   );
 }

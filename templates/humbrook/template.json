@@ -32,8 +32,11 @@
   ],
   "scenes": ["team-face", "team-room"],
   "dependencies": {
+    "@allxsmith/bestax-forms": "^2.0.0",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
-    "@fontsource-variable/newsreader": "^5.3.1"
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "react-hook-form": "^7.93.0",
+    "zod": "^4.6.7"
   },
   "tags": [
     "chat",

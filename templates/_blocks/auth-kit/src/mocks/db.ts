@@ -119,6 +119,8 @@ export interface InvitationRecord {
   // Who sent it, and their name as it was, for an inviter since deleted.
   invitedBy: string;
   invitedByName: string;
+  // What they wrote to go with it.
+  note?: string;
   createdAt: number;
   sentAt: number;
   expiresAt: number;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Link,
+  Navigate,
   useLocation,
   useNavigate,
   useParams,
@@ -18,7 +19,7 @@ import {
   Splitter,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { useSession } from '../blocks/auth-kit';
+import { NotFound, useSession } from '../blocks/auth-kit';
 import { PersonPicture } from '../blocks/channel-list';
 import { focusIfLost } from '../blocks/lost-focus';
 import {
@@ -132,7 +133,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     isPickingDay,
     setIsPickingDay,
   } = useHumbrook();
-  const channel = script.channels.find(one => one.id === id)!;
+  const channel = view.channels.find(one => one.id === id)!;
   const other = directWith(id);
   const base = addressOf(id);
   const hasCall = id === script.call.channel;
@@ -439,6 +440,12 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
 
 export function ChannelPage() {
   const { channel = '', thread } = useParams();
+  const isHere = useTeamView().channels.some(({ id }) => id === channel);
+  // One a visitor made goes as the day starts again, in this window or another.
+  const [wasHere, setWasHere] = useState('');
+  if (isHere && wasHere !== channel) setWasHere(channel);
+  if (!isHere)
+    return wasHere === channel ? <Navigate to="/app" replace /> : <NotFound />;
   // Each conversation is a page of its own, with its own place in the feed.
   return <Conversation key={channel} id={channel} thread={thread} />;
 }

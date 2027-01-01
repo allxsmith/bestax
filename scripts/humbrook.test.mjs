@@ -1,10 +1,16 @@
 /**
  * What Humbrook keeps in the browser (templates/humbrook/src/data/keep.ts,
- * #3386) when storage turns a visit away and another window goes on.
+ * #3386) when storage turns a visit away and another window goes on, and what
+ * its forms make of what is typed (data/channels.ts).
  * test/browser.mjs in the template drives the rest in real windows.
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, vi } from 'vitest';
+import {
+  addressesIn,
+  channelIdFor,
+  isNameTaken,
+} from '../templates/humbrook/src/data/channels.ts';
 import { openKeep } from '../templates/humbrook/src/data/keep.ts';
 
 const visitOf = text => ({
@@ -60,5 +66,50 @@ describe('what was read', () => {
       orders: 9,
       frames: 2,
     });
+  });
+});
+
+describe('a visit with nothing but a channel made', () => {
+  it('is kept', () => {
+    const keep = openKeep('u1');
+    keep.saveVisit({ ...EMPTY, channels: [{ id: 'show' }] });
+    assert.deepEqual(openKeep('u1').loadVisit().channels, [{ id: 'show' }]);
+    keep.saveVisit(EMPTY);
+    assert.equal(openKeep('u1').loadVisit(), undefined);
+  });
+});
+
+describe('a made channel’s address', () => {
+  const CHANNELS = [{ id: 'orders', name: 'Orders' }, { id: 'dm-greer' }].map(
+    one => ({ name: '', ...one })
+  );
+  it('comes from its name, and is never one that is taken', () => {
+    for (const [name, id] of [
+      ['Autumn show', 'autumn-show'],
+      ['Café & tent!', 'cafe-tent'],
+      ['Orders', 'orders-2'],
+      ['秋の展示', 'channel'],
+    ])
+      assert.equal(channelIdFor(name, CHANNELS), id);
+  });
+
+  it('never reads as a direct message', () => {
+    assert.equal(channelIdFor('DM Greer', CHANNELS), 'channel-dm-greer');
+    assert.equal(channelIdFor('dm', CHANNELS), 'dm');
+  });
+
+  it('knows a name in any case', () => {
+    assert.equal(isNameTaken(' orders ', CHANNELS), true);
+    assert.equal(isNameTaken('Order', CHANNELS), false);
+  });
+});
+
+describe('the emails someone types', () => {
+  it('are each there once, whatever stands between them', () => {
+    assert.deepEqual(
+      addressesIn(' Nell@example.com, tomas@example.com;\nnell@example.com '),
+      ['nell@example.com', 'tomas@example.com']
+    );
+    assert.deepEqual(addressesIn('  '), []);
   });
 });

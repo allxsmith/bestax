@@ -9,7 +9,9 @@ import {
 import { useSession, type User } from './blocks/auth-kit';
 import { ChannelNav } from './blocks/channel-list';
 import { TeamProvider, createTeam, useTeam } from './blocks/scripted-team';
+import { ChannelForm } from './composites/ChannelForm';
 import { CommandMenu } from './composites/CommandMenu';
+import { InviteForm } from './composites/InviteForm';
 import { ListColumn } from './composites/ListColumn';
 import { faceOf } from './composites/drawings';
 import { HumbrookContext, type Humbrook } from './composites/humbrook';
@@ -37,15 +39,17 @@ function FoldButton() {
 
 function Frame({
   keep,
-  userId,
+  user,
 }: {
   keep: ReturnType<typeof openKeep>;
-  userId: string;
+  user: User;
 }) {
   const team = useTeam();
   const width = useWidth();
   const about = useAbout();
   const [isFinding, setIsFinding] = useState(false);
+  const [form, setForm] = useState<'channel' | 'invite'>();
+  const closeForm = () => setForm(undefined);
   // The visit to a page the calendar is open on, so leaving the page shuts it.
   const { key: page } = useLocation();
   const [pickingDayOn, setPickingDayOn] = useState<string>();
@@ -116,6 +120,8 @@ function Frame({
     drafts,
     setDraft: (place, text) => setDrafts(now => ({ ...now, [place]: text })),
     find: () => setIsFinding(true),
+    openForm: setForm,
+    canInvite: user.role !== 'member',
     isPickingDay: pickingDayOn === page,
     setIsPickingDay: isOpen => setPickingDayOn(isOpen ? page : undefined),
     startAgain: () => {
@@ -135,7 +141,7 @@ function Frame({
         {width !== 'phone' && (
           <ChannelNav
             aria-label="Channels and people"
-            storageKey={`humbrook:list:${userId}`}
+            storageKey={`humbrook:list:${user.id}`}
           >
             <FoldButton />
             <ListColumn />
@@ -146,6 +152,8 @@ function Frame({
         </AppFrame.Main>
       </AppFrame>
       <CommandMenu isOpen={isFinding} onOpenChange={setIsFinding} />
+      {form === 'channel' && <ChannelForm onClose={closeForm} />}
+      {form === 'invite' && <InviteForm onClose={closeForm} />}
     </HumbrookContext>
   );
 }
@@ -163,7 +171,7 @@ function Day({ user }: { user: User }) {
   );
   return (
     <TeamProvider team={team}>
-      <Frame keep={keep} userId={user.id} />
+      <Frame keep={keep} user={user} />
     </TeamProvider>
   );
 }

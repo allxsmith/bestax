@@ -4,7 +4,7 @@
  * humbrook`), signed in as the demo's first account: what a visitor writes
  * and how wide they drag the columns outlast a reload, the ways round the app
  * go where they say and take the focus along, and no page runs past the
- * window. All run in Chromium.
+ * window. All run in Chromium, and the forms in WebKit too.
  *
  * The runner hands in Playwright and the build.
  */
@@ -58,6 +58,9 @@ async function comes(test, seconds = 6) {
   }
   return false;
 }
+
+/** What runs in WebKit as well. */
+const IN_WEBKIT = ['makes-a-channel', 'invites-people'];
 
 const SCENARIOS = {
   /** A message, a change to it and a reaction are there after a reload. */
@@ -463,6 +466,146 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /**
+   * A channel made with the keyboard opens with its box ready, whoever is in
+   * it answers, it's kept, and it goes as the day starts again.
+   */
+  async 'makes-a-channel'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}${HAYWAIN}`);
+    const opener = page.getByRole('button', { name: 'Make a channel' });
+    await opener.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Make a channel' });
+    const name = dialog.getByRole('textbox', { name: 'Name' });
+    const isReady = field =>
+      comes(() => field.evaluate(held => held === document.activeElement));
+    expect('the name has the focus', await isReady(name));
+    await page.keyboard.press('Escape');
+    expect('Escape gives the focus back', await isReady(opener));
+    await opener.press('Enter');
+    await name.fill('orders');
+    await page.keyboard.press('Enter');
+    await dialog.getByText('There’s a channel by that name already').waitFor();
+    expect('a name that is taken is turned down', await isReady(name));
+    await name.fill('Autumn show');
+    const flag = dialog.getByRole('radio', { name: 'Flag' });
+    await flag.locator('..').click();
+    expect('an icon can be picked', await flag.isChecked());
+    const people = dialog.getByRole('combobox', { name: 'People' });
+    await people.click();
+    await page.keyboard.type('mab');
+    const option = dialog.getByRole('option', { name: 'Mabry Lowell' });
+    await option.waitFor();
+    const [names, body] = await Promise.all(
+      [option, dialog.locator('.modal-card-body')].map(part =>
+        part.boundingBox()
+      )
+    );
+    expect(
+      'the names show whole in the dialog',
+      names.y >= body.y && names.y + names.height <= body.y + body.height,
+      { names, body }
+    );
+    await dialog.getByRole('button', { name: 'Make the channel' }).click();
+    await dialog.getByText('Pick “mab” from the list, or clear it').waitFor();
+    expect('a name half typed is asked about', await isReady(people));
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type('b');
+    await option.waitFor();
+    await page.keyboard.press('Enter');
+    await dialog.getByRole('button', { name: 'Make the channel' }).click();
+    await page.waitForURL(`${app}/app/c/autumn-show`);
+    expect(
+      'the box has the focus',
+      await comes(async () => (await focused(page)) === 'Write to Autumn show'),
+      { focus: await focused(page) }
+    );
+    await page.keyboard.type('Where does the tent go?');
+    await page.keyboard.press('Enter');
+    const answer = page
+      .locator('.message-feed-entry')
+      .filter({ hasText: 'Mabry Lowell' });
+    expect(
+      'whoever is in it answers',
+      await comes(async () => (await answer.count()) > 0, 20)
+    );
+    const second = await page.context().newPage();
+    await second.goto(`${app}/app/c/autumn-show`);
+    await said(second, 'Where does the tent go?').waitFor();
+    expect('another window has it', true);
+    await second.close();
+    await page.reload();
+    await said(page, 'Where does the tent go?').waitFor();
+    const row = page
+      .getByRole('navigation', { name: 'Channels' })
+      .getByRole('link', { name: /^Autumn show/ });
+    expect('it is kept', (await row.count()) === 1);
+    await page.goto(`${app}/app/you`);
+    await page.getByRole('button', { name: 'Start the day again' }).click();
+    expect(
+      'it goes as the day starts again',
+      await comes(async () => (await row.count()) === 0)
+    );
+    await page.goto(`${app}/app/c/autumn-show`);
+    expect(
+      'and its address is not found',
+      await comes(
+        async () =>
+          (await page
+            .getByRole('heading', { name: /not|find|found/i })
+            .count()) > 0
+      )
+    );
+    await page.close();
+  },
+
+  /** Invitations go out together, and what can't be sent stays to be fixed. */
+  async 'invites-people'({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await page.goto(`${app}${width < 769 ? '/app' : HAYWAIN}`);
+      await page.getByRole('button', { name: 'Invite people' }).click();
+      const dialog = page.getByRole('dialog');
+      const emails = dialog.getByRole('textbox', { name: 'Emails' });
+      await emails.waitFor();
+      if (width < 769) {
+        const { height } = await dialog.locator('.modal-card').boundingBox();
+        expect('it covers a phone', height === 844, { height });
+      }
+      await emails.fill('nell@example.com, tomas');
+      await page.keyboard.press('Enter');
+      await dialog.getByText('tomas isn’t an email we can send to').waitFor();
+      expect(
+        'a slip is named',
+        (await dialog.getByText('Demo inbox').count()) === 0
+      );
+      await emails.fill('nell@example.com mateo.ferreira@example.com');
+      await dialog.getByRole('textbox', { name: 'A note' }).fill('Tea at ten');
+      await dialog.getByRole('button', { name: 'Send 2 invitations' }).click();
+      await dialog.getByText('1 invitation sent.').waitFor();
+      expect(
+        `only the one not sent is left at ${width}px`,
+        (await emails.inputValue()) === 'mateo.ferreira@example.com',
+        { left: await emails.inputValue() }
+      );
+      await emails.fill('tomas@example.com');
+      await dialog.getByRole('button', { name: 'Send 1 invitation' }).click();
+      await dialog.getByText('Demo inbox').waitFor();
+      expect(
+        `the emails show, with the note, at ${width}px`,
+        (await dialog.getByText('“Tea at ten”').count()) === 2
+      );
+      expect(
+        `what was sent has the focus at ${width}px`,
+        await comes(async () =>
+          (await focused(page))?.startsWith('2 invitations on the way')
+        ),
+        { focus: await focused(page) }
+      );
+      await page.close();
+    }
+  },
+
   /** The time shows only for someone in the other workshop. */
   async 'says-the-time-there'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
@@ -514,26 +657,34 @@ export async function run({
   log = console.log,
 }) {
   const results = [];
-  const browser = await playwright.chromium.launch();
   const app = url.replace(/\/$/, '');
-  try {
-    for (const [scenario, steps] of Object.entries(SCENARIOS)) {
-      if (scenarios.length && !scenarios.includes(scenario)) continue;
-      const expect = (step, ok, found) => {
-        const detail = ok || !found ? '' : JSON.stringify(found);
-        results.push({ scenario, step, ok, detail });
-        log(
-          `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
-        );
-      };
-      try {
-        await steps({ browser, app, expect });
-      } catch (error) {
-        expect('a step threw', false, { error: String(error) });
+  for (const engine of ['chromium', 'webkit']) {
+    const chosen = Object.keys(SCENARIOS).filter(
+      name =>
+        (!scenarios.length || scenarios.includes(name)) &&
+        (engine === 'chromium' || IN_WEBKIT.includes(name))
+    );
+    if (!chosen.length) continue;
+    const browser = await playwright[engine].launch();
+    try {
+      for (const name of chosen) {
+        const scenario = `${name} in ${engine}`;
+        const expect = (step, ok, found) => {
+          const detail = ok || !found ? '' : JSON.stringify(found);
+          results.push({ scenario, step, ok, detail });
+          log(
+            `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
+          );
+        };
+        try {
+          await SCENARIOS[name]({ browser, app, expect });
+        } catch (error) {
+          expect('a step threw', false, { error: String(error) });
+        }
       }
+    } finally {
+      await browser.close();
     }
-  } finally {
-    await browser.close();
   }
   return results;
 }

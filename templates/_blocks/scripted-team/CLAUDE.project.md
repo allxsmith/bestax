@@ -25,10 +25,12 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   them does. Its messages are every channel's, thread replies included, so filter by `channel` and
   `thread`. A guest leaves `people` when their window closes, so look a writer's name up in
   `useTeam().script.people`.
+- **Channels** come from `useTeamView().channels`, which holds the ones visitors made after the
+  script's own. Whoever is in a made one answers there as the script's `anywhere` says.
 - **`typing`** is for the channel's typing line, so nobody answering in a thread is in it.
 - **`useTeam()`** gives what a visitor can do: `post`, `edit` a message of their own, `setTyping` at
-  each key, `setHand`, `react`, `pause`, `play`, and `restart`, which takes the visit back to its
-  start in every window.
+  each key, `setHand`, `react`, `addChannel`, `pause`, `play`, and `restart`, which takes the visit
+  back to its start in every window.
 - **`useCall()`** gives the call as it stands: the lines so far, who speaks and how loudly, the
   shared screen, the hands up, and who is down to sound only. Its `counts` are counted from its
   `people`. It renders several times a second, so read it only in the parts that show the call, and
@@ -55,7 +57,7 @@ sees the same visit twice. Pass `clock: handClock()` to `createTeam` and move it
 ### Two windows
 
 Windows of one browser that run the same script share a visit: its clock and its pause, messages,
-typing, reactions and raised hands. The second joins the first where it is. Each sends only what its
+typing, reactions, raised hands and the channels they make. The second joins the first where it is. Each sends only what its
 own visitor did, and works out the team's answers for itself. A window that comes back, after Back or
 a route change, joins whichever visit is open. Where a browser blocks this,
 `useTeamView().isShared` is false and the window has the team to itself.

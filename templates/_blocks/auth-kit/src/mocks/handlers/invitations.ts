@@ -40,6 +40,9 @@ import { mintToken } from '../tokens.ts';
 
 export const INVITATION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
 
+// The longest note an email carries.
+const NOTE_MAX = 500;
+
 const ROLES: Role[] = ['owner', 'admin', 'member'];
 
 // The roles an account may invite someone as: an owner any, an admin
@@ -122,7 +125,7 @@ async function sendInvitation(invitation: InvitationRecord, token: string) {
     channel: 'email',
     to: invitation.email,
     subject: `${invitation.invitedByName} invited you to ${teamName()} on ${authConfig.appName}`,
-    text: `Join ${teamName()} on ${authConfig.appName} as ${A_ROLE[invitation.role]}. The link works once, for 7 days: ${wholeAddress(link)} If you weren't expecting this, ignore it: nothing happens unless you accept.`,
+    text: `Join ${teamName()} on ${authConfig.appName} as ${A_ROLE[invitation.role]}.${invitation.note ? ` ${invitation.invitedByName} says: “${invitation.note}”` : ''} The link works once, for 7 days: ${wholeAddress(link)} If you weren't expecting this, ignore it: nothing happens unless you accept.`,
     link,
   });
 }
@@ -168,6 +171,7 @@ export const invitationHandlers = [
     const input = await body(request);
     const email = text(input.email).toLowerCase();
     const role = text(input.role) as Role;
+    const note = text(input.note).trim().slice(0, NOTE_MAX);
     if (!isEmail(email))
       return fail(400, 'email', 'Enter a valid email address.');
     if (!ROLES.includes(role))
@@ -202,6 +206,7 @@ export const invitationHandlers = [
         role,
         invitedBy: actor.id,
         invitedByName: actor.name,
+        ...(note && { note }),
         createdAt: now,
         sentAt: now,
         expiresAt: now + INVITATION_TTL_MS,

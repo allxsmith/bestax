@@ -245,8 +245,8 @@ a team page, renders one `PageResult` instead, with its action data as `answer`:
 wherever the page is scrolled, and a live region that says it to screen readers.
 
 **Invitations.** Owners and admins invite people by email, as a member, an admin or, from an owner
-only, an owner (`teamApi.invite`). An invitation is for a new person: an address that has an
-account is on the team already and is refused, so an invitation never changes anyone's role, and
+only, an owner (`teamApi.invite`). It takes a note too, which goes in the email. An invitation is
+for a new person: an address that has an account is on the team already and is refused, so an invitation never changes anyone's role, and
 an address has one invitation at a time. An invitation stands only while whoever sent it could
 still send it: once they are demoted below its role or their account is gone, its link stops
 working. If its address gets an account another way, the link makes nothing and the team page

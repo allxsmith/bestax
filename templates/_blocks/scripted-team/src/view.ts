@@ -6,6 +6,7 @@
 import { answersTo, type VisitorPost } from './answers';
 import { callPeople } from './call';
 import type {
+  MadeChannel,
   PresenceState,
   TeamMessage,
   TeamPresence,
@@ -45,7 +46,8 @@ export interface Timeline {
 
 export function timelineOf(
   script: TeamScript,
-  posts: readonly VisitorPost[]
+  posts: readonly VisitorPost[],
+  made: readonly MadeChannel[] = []
 ): Timeline {
   const { start, call } = script;
   const timeline: Timeline = {
@@ -89,7 +91,7 @@ export function timelineOf(
   }
   for (const { id, channel, who, at, text, thread } of posts)
     messages.push({ id, channel, who, at: start + at, text, thread });
-  for (const answer of answersTo(script, posts)) {
+  for (const answer of answersTo(script, posts, made)) {
     const { id, channel, who, at, text, thread, react, typingFrom } = answer;
     messages.push({ id, channel, who, at: start + at, text, thread });
     // The typing line is the channel's, and an answer in a thread isn't there.
@@ -127,6 +129,8 @@ export function timelineOf(
 export interface Around {
   isPaused: boolean;
   isShared: boolean;
+  /** The channels visitors made, in the order they came. */
+  made: readonly MadeChannel[];
   marks: readonly VisitorMark[];
   /** Other windows' visitors who are typing. */
   typing: { who: string; channel: string }[];
@@ -193,7 +197,7 @@ export function viewAt(
   script: TeamScript,
   timeline: Timeline,
   at: number,
-  { isPaused, isShared, marks, typing, guests }: Around
+  { isPaused, isShared, made, marks, typing, guests }: Around
 ): TeamView {
   const chosen = new Map<string, Map<string, Set<string>>>();
   const reactionsTo = (message: string, emoji: string) => {
@@ -231,6 +235,16 @@ export function viewAt(
   return {
     isPaused,
     isShared,
+    channels: [
+      ...script.channels,
+      ...made.map(({ id, name, icon, about, members }) => ({
+        id,
+        name,
+        icon,
+        about,
+        members,
+      })),
+    ],
     messages: timeline.messages
       .filter(message => message.at <= script.start + at)
       .map(message => ({

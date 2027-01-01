@@ -66,8 +66,9 @@ export function You() {
         </Title>
         <Paragraph mb="4">
           Everyone but you is scripted, and nobody else can read what you write.
-          Your messages, your changes to them and your reactions stay in this
-          browser, and the day goes on from where you left it.
+          Your messages, your changes to them, your reactions and the channels
+          you make stay in this browser, and the day goes on from where you left
+          it.
         </Paragraph>
         <PausedNotice mb="3" />
         <Buttons mb="0">
