@@ -332,10 +332,10 @@ themes in `llms.txt`, both through `plugins/theme-gallery.mjs`.
   and the fonts to each other.
 - **The shape of a stylesheet** is the one `theme-css.mjs` reads: a `:root` block, a
   `[data-theme='dark']` block, and the same dark values again under `prefers-color-scheme: dark` for
-  `:root:not([data-theme])`. Rules on a component come after, for what no variable on `:root`
-  reaches. A theme is CSS and not a `Theme`, because a `Theme` can't hold the scheme's own
+  `:root:where(:not([data-theme]))`, whose `:where` lets a root `Theme` change a color on top of it.
+  Rules on a component come after, for what no variable on `:root` reaches. A theme is CSS and not a `Theme`, because a `Theme` can't hold the scheme's own
   lightnesses for light and dark at once.
-- **Contrast:** the test measures each theme's text, button labels and checkbox ticks on what they sit on,
+- **Contrast:** the test measures each theme's text, button labels, checkbox ticks and slider values on what they sit on,
   4.5:1 at least, and 7:1 for High Contrast, whose edges, fills and focus ring are held to 7:1 too.
 - **The previews** run the real components (`ThemePreview.js`) in a shadow root that stands for a
   page's `<html>` (`ThemeFrame.js`). `pageToHost` in `ShadowPreview/hostStyles.mjs` keeps what each

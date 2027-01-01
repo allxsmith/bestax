@@ -87,7 +87,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
+  :root:where(:not([data-theme])) {
     --bulma-primary-s: 48%;
     --bulma-primary-l: 50%;
     --bulma-primary-invert-l: 8%;
@@ -130,15 +130,19 @@
   --bulma-card-radius: var(--bulma-radius-large);
 }
 
-/* A ticked checkbox draws its tick in the label color of its fill. */
+/* A checkbox's tick and a slider's value take the label color of their fill. */
 .styled-checkbox,
-.checkbox-card {
+.checkbox-card,
+.slider {
   --bulma-checkbox-check-color: var(--bulma-primary-invert);
   --bulma-checkbox-card-check-color: var(--bulma-primary-invert);
+  --bulma-slider-output-color: var(--bulma-primary-invert);
 }
 
 .styled-checkbox.is-warning,
-.checkbox-card.is-warning {
+.checkbox-card.is-warning,
+.slider.is-warning {
   --bulma-checkbox-check-color: var(--bulma-warning-invert);
   --bulma-checkbox-card-check-color: var(--bulma-warning-invert);
+  --bulma-slider-output-color: var(--bulma-warning-invert);
 }

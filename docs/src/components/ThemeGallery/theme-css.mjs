@@ -13,7 +13,7 @@ const BLOCKS = {
   light: /^:root \{([^}]*)\}/m,
   dark: /^\[data-theme='dark'\] \{([^}]*)\}/m,
   systemDark:
-    /^@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme\]\) \{([^}]*)\}\s*\}/m,
+    /^@media \(prefers-color-scheme: dark\) \{\s*:root:where\(:not\(\[data-theme\]\)\) \{([^}]*)\}\s*\}/m,
 };
 
 /** The declarations of a rule's body, as a `{ name: value }` map. */

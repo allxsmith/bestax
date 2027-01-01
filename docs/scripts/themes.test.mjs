@@ -124,15 +124,17 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
     );
   });
 
-  it("draws a checkbox's tick in its fill's label color", () => {
-    const ticks = [
+  it("draws a checkbox's tick and a slider's value in the fill's label color", () => {
+    const rules = [
       ...css.matchAll(
-        /^\.styled-checkbox(?:\.is-(\w+))?,\n\.checkbox-card(?:\.is-(\w+))? \{\n {2}--bulma-checkbox-check-color: var\(--bulma-(\w+)-invert\);\n {2}--bulma-checkbox-card-check-color: var\(--bulma-(\w+)-invert\);\n\}/gm
+        /^\.styled-checkbox(?:\.is-(\w+))?,\n\.checkbox-card(?:\.is-(\w+))?,\n\.slider(?:\.is-(\w+))? \{\n {2}--bulma-checkbox-check-color: var\(--bulma-(\w+)-invert\);\n {2}--bulma-checkbox-card-check-color: var\(--bulma-(\w+)-invert\);\n {2}--bulma-slider-output-color: var\(--bulma-(\w+)-invert\);\n\}/gm
       ),
     ];
-    assert.equal(ticks[0]?.[3], 'primary');
-    for (const [, box = 'primary', card = 'primary', a, b] of ticks) {
-      assert.deepEqual([card, a, b], [box, box, box]);
+    assert.equal(rules[0]?.[4], 'primary');
+    for (const [, box = 'primary', card, slider, ...labels] of rules) {
+      for (const color of [card ?? 'primary', slider ?? 'primary', ...labels]) {
+        assert.equal(color, box);
+      }
     }
   });
 
@@ -169,12 +171,25 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
     for (const [color, { solid, label }] of Object.entries(colors)) {
       reads(`the label of a ${color} button`, label, solid);
     }
-    // The tick's color is the label of the color named on the rule that
-    // wins: the one for the checkbox's own color, or else primary's.
+    // A tick's color, and a slider value's, is the label of the color named on
+    // the rule that wins: the one for its own color, or else primary's.
     for (const [color, { solid }] of Object.entries(colors)) {
       const own = css.includes(`\n.styled-checkbox.is-${color},`);
       const { label } = colors[own ? color : 'primary'];
-      reads(`the tick of a ${color} checkbox`, label, solid);
+      reads(`the tick or value on a ${color} fill`, label, solid);
+    }
+  });
+});
+
+describe('a root Theme on top', () => {
+  it('wins over each block, since none weighs more than its `:root`', () => {
+    for (const { id } of THEMES) {
+      const roots = cssOf(id).match(/^ *(?::root|\[data-theme).*(?= \{$)/gm);
+      assert.deepEqual(
+        roots.map(selector => selector.trim()),
+        [':root', "[data-theme='dark']", ':root:where(:not([data-theme]))'],
+        id
+      );
     }
   });
 });
@@ -247,7 +262,7 @@ describe('pageToHost', () => {
     const query = '@media (min-width: 40rem) { .a { color: red } }';
     assert.equal(
       pageToHost(
-        '@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --a: 2 } }' +
+        '@media (prefers-color-scheme: dark) { :root:where(:not([data-theme])) { --a: 2 } }' +
           '@media (prefers-color-scheme:light){:root{--a:1}}' +
           query
       ),

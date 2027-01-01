@@ -65,7 +65,7 @@ export function preprocessBulmaStyles(rawStyles) {
 export function pageToHost(rawStyles) {
   return rawStyles
     .replace(
-      /@media\s*\(prefers-color-scheme:\s*(?:dark|light)\)\s*\{\s*:root(?::not\(\[data-theme\]\))?\s*\{[^{}]*\}\s*\}/g,
+      /@media\s*\(prefers-color-scheme:\s*(?:dark|light)\)\s*\{\s*:root(?::where\(:not\(\[data-theme\]\)\))?\s*\{[^{}]*\}\s*\}/g,
       ''
     )
     .replace(

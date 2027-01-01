@@ -95,7 +95,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
+  :root:where(:not([data-theme])) {
     --bulma-primary-h: 74deg;
     --bulma-primary-s: 92%;
     --bulma-primary-l: 60%;
@@ -145,33 +145,43 @@
   --bulma-card-radius: var(--bulma-radius-large);
 }
 
-/* A ticked checkbox draws its tick in the label color of its fill. */
+/* A checkbox's tick and a slider's value take the label color of their fill. */
 .styled-checkbox,
-.checkbox-card {
+.checkbox-card,
+.slider {
   --bulma-checkbox-check-color: var(--bulma-primary-invert);
   --bulma-checkbox-card-check-color: var(--bulma-primary-invert);
+  --bulma-slider-output-color: var(--bulma-primary-invert);
 }
 
 .styled-checkbox.is-link,
-.checkbox-card.is-link {
+.checkbox-card.is-link,
+.slider.is-link {
   --bulma-checkbox-check-color: var(--bulma-link-invert);
   --bulma-checkbox-card-check-color: var(--bulma-link-invert);
+  --bulma-slider-output-color: var(--bulma-link-invert);
 }
 
 .styled-checkbox.is-info,
-.checkbox-card.is-info {
+.checkbox-card.is-info,
+.slider.is-info {
   --bulma-checkbox-check-color: var(--bulma-info-invert);
   --bulma-checkbox-card-check-color: var(--bulma-info-invert);
+  --bulma-slider-output-color: var(--bulma-info-invert);
 }
 
 .styled-checkbox.is-success,
-.checkbox-card.is-success {
+.checkbox-card.is-success,
+.slider.is-success {
   --bulma-checkbox-check-color: var(--bulma-success-invert);
   --bulma-checkbox-card-check-color: var(--bulma-success-invert);
+  --bulma-slider-output-color: var(--bulma-success-invert);
 }
 
 .styled-checkbox.is-danger,
-.checkbox-card.is-danger {
+.checkbox-card.is-danger,
+.slider.is-danger {
   --bulma-checkbox-check-color: var(--bulma-danger-invert);
   --bulma-checkbox-card-check-color: var(--bulma-danger-invert);
+  --bulma-slider-output-color: var(--bulma-danger-invert);
 }

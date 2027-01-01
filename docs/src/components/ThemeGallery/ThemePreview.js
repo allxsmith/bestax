@@ -120,7 +120,7 @@ function Opening() {
       <Tag color="primary" isSoft mb="3">
         Winter term
       </Tag>
-      <Title as="h3" size="2" mb="3">
+      <Title as="h3" textSize="2" mb="3">
         Wheel nights are filling up
       </Title>
       <Paragraph mb="4">
@@ -142,7 +142,7 @@ function Bookings() {
   return (
     <Box>
       <div className="kiln-row">
-        <Title as="h4" size="5" mb="0">
+        <Title as="h4" textSize="5" mb="0">
           Bookings
         </Title>
         <SegmentedControl
@@ -221,7 +221,7 @@ function Booking() {
   const [people, setPeople] = useState(3);
   return (
     <Box>
-      <Title as="h4" size="5">
+      <Title as="h4" textSize="5">
         Hold a seat
       </Title>
       <Input
@@ -300,7 +300,7 @@ function SamplePage() {
         <Bookings />
         <div className="kiln-pair is-wide">
           <Box>
-            <Title as="h4" size="5" mb="3">
+            <Title as="h4" textSize="5" mb="3">
               Seats by class
             </Title>
             <PieChart
@@ -312,7 +312,7 @@ function SamplePage() {
             />
           </Box>
           <Box>
-            <Title as="h4" size="5" mb="3">
+            <Title as="h4" textSize="5" mb="3">
               Kilns
             </Title>
             {KILNS.map(([name, color, heat]) => (
@@ -338,7 +338,7 @@ function SamplePage() {
         <Schedule />
         <Booking />
         <Box>
-          <Title as="h4" size="5">
+          <Title as="h4" textSize="5">
             Pick a night
           </Title>
           <Calendar
@@ -399,7 +399,7 @@ function SampleCard() {
   return (
     <div className="kiln-body">
       <div>
-        <Title as="h3" size="4" mb="2">
+        <Title as="p" size="4" mb="2">
           Wheel nights
         </Title>
         <Paragraph mb="0">Six weeks and one very hot kiln.</Paragraph>
