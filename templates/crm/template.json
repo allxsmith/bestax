@@ -65,7 +65,7 @@
     "section-box"
   ],
   "dependencies": {
-    "@allxsmith/bestax-bulma": "^5.100.0",
+    "@allxsmith/bestax-bulma": "^5.103.0",
     "@allxsmith/bestax-forms": "^2.0.0",
     "@fontsource/inter": "^5.3.1",
     "react-hook-form": "^7.93.0",
