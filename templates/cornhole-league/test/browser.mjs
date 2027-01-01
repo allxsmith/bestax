@@ -289,16 +289,20 @@ const SCENARIOS = {
           .evaluate(input => input === document.activeElement))
     );
     await page.getByLabel('Team name').fill('Bag Dads');
-    expect(
-      'a team already in the league is refused',
-      await page.getByText('Bag Dads is already a team').isVisible()
-    );
+    // The form checks a field just after it changes, so each wait is for that.
+    const taken = page.getByText('Bag Dads is already a team');
+    await taken.waitFor({ timeout: 5000 }).catch(() => {});
+    expect('a team already in the league is refused', await taken.isVisible());
     await page.getByLabel('Team name').fill('Bean Counters');
     await page.getByLabel("Captain's name").fill('Rosa Alvarez');
     await page.getByLabel("Captain's email").fill('rosa@example.com');
     await page.getByLabel("Partner's name").fill('Jesse Morrow');
     await page.getByLabel("Partner's email").fill('jesse@example.com');
     await page.getByLabel("Captain's phone").fill('(555) 014-2290');
+    await alert
+      .getByText('One thing to fix')
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
     expect(
       'only the rules are left to fix',
       (await alert.getByRole('listitem').count()) === 1 &&
