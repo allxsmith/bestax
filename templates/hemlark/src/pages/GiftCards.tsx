@@ -76,14 +76,18 @@ const schema = z
         return z.NEVER;
       }),
   })
-  .superRefine((values, context) => {
-    if (worth(values) !== null) return;
-    context.addIssue({
-      code: 'custom',
-      path: ['other'],
-      message: `Enter whole dollars, from $${String(LEAST)} to $${String(MOST)}.`,
-    });
-  });
+  .superRefine(
+    (values, context) => {
+      if (worth(values) !== null) return;
+      context.addIssue({
+        code: 'custom',
+        path: ['other'],
+        message: `Enter whole dollars, from $${String(LEAST)} to $${String(MOST)}.`,
+      });
+    },
+    // With a bad day too, which would otherwise leave this check out.
+    { when: () => true }
+  );
 
 type Gift = z.output<typeof schema>;
 

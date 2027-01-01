@@ -488,6 +488,26 @@ const SCENARIOS = {
     const page = await laptop(browser);
     const kept = key =>
       page.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
+    // On a phone, whose own date field can be cleared.
+    const phone = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    await open(phone, app, '/gift-cards');
+    await phone.getByText('Other', { exact: true }).click();
+    await phone.locator('#gift-other').fill('3');
+    await phone.getByLabel('Send it on', { exact: true }).fill('');
+    await phone.getByRole('button', { name: /^Add to bag/ }).click();
+    await phone.locator('#gift-other[aria-invalid="true"]').waitFor();
+    expect(
+      'a bad amount and a day left out are both said, the amount first',
+      (await phone.getByText('Pick today or a day after it.').isVisible()) &&
+        (await phone.evaluate(() => document.activeElement?.id)) ===
+          'gift-other',
+      {}
+    );
+    await phone.close();
     await open(page, app, '/gift-cards');
     await page.getByRole('button', { name: /^Add to bag/ }).click();
     await page.getByText('Say who it is for.').first().waitFor();
