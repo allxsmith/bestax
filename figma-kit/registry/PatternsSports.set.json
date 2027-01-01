@@ -3,17 +3,17 @@
  "page": "Sports",
  "sets": {},
  "frames": {
-  "Bracket": "64:79135",
-  "Bracket / Dark": "64:115721",
-  "Fixtures": "64:116365",
-  "Fixtures / Dark": "64:116852",
-  "Scoreboard": "64:117339",
-  "Scoreboard / Dark": "64:117990",
-  "Standings": "70:30006",
-  "Standings / Dark": "70:31037",
-  "Team header": "70:32068",
-  "Team header / Dark": "70:32333",
-  "League kit": "70:32573",
-  "League kit / Dark": "70:32925"
+  "Bracket": "93:95757",
+  "Bracket / Dark": "93:96401",
+  "Fixtures": "93:97045",
+  "Fixtures / Dark": "93:97564",
+  "Scoreboard": "93:98068",
+  "Scoreboard / Dark": "93:98719",
+  "Standings": "93:148134",
+  "Standings / Dark": "93:149182",
+  "Team header": "93:150230",
+  "Team header / Dark": "93:150478",
+  "League kit": "93:150718",
+  "League kit / Dark": "94:108298"
  }
 }
