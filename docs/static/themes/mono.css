@@ -130,3 +130,16 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+/* A ticked checkbox draws its tick in the label color of its fill. */
+.styled-checkbox,
+.checkbox-card {
+  --bulma-checkbox-check-color: var(--bulma-primary-invert);
+  --bulma-checkbox-card-check-color: var(--bulma-primary-invert);
+}
+
+.styled-checkbox.is-warning,
+.checkbox-card.is-warning {
+  --bulma-checkbox-check-color: var(--bulma-warning-invert);
+  --bulma-checkbox-card-check-color: var(--bulma-warning-invert);
+}

@@ -144,3 +144,34 @@
 .card {
   --bulma-card-radius: var(--bulma-radius-large);
 }
+
+/* A ticked checkbox draws its tick in the label color of its fill. */
+.styled-checkbox,
+.checkbox-card {
+  --bulma-checkbox-check-color: var(--bulma-primary-invert);
+  --bulma-checkbox-card-check-color: var(--bulma-primary-invert);
+}
+
+.styled-checkbox.is-link,
+.checkbox-card.is-link {
+  --bulma-checkbox-check-color: var(--bulma-link-invert);
+  --bulma-checkbox-card-check-color: var(--bulma-link-invert);
+}
+
+.styled-checkbox.is-info,
+.checkbox-card.is-info {
+  --bulma-checkbox-check-color: var(--bulma-info-invert);
+  --bulma-checkbox-card-check-color: var(--bulma-info-invert);
+}
+
+.styled-checkbox.is-success,
+.checkbox-card.is-success {
+  --bulma-checkbox-check-color: var(--bulma-success-invert);
+  --bulma-checkbox-card-check-color: var(--bulma-success-invert);
+}
+
+.styled-checkbox.is-danger,
+.checkbox-card.is-danger {
+  --bulma-checkbox-check-color: var(--bulma-danger-invert);
+  --bulma-checkbox-card-check-color: var(--bulma-danger-invert);
+}

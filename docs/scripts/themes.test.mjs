@@ -124,6 +124,18 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
     );
   });
 
+  it("draws a checkbox's tick in its fill's label color", () => {
+    const ticks = [
+      ...css.matchAll(
+        /^\.styled-checkbox(?:\.is-(\w+))?,\n\.checkbox-card(?:\.is-(\w+))? \{\n  --bulma-checkbox-check-color: var\(--bulma-(\w+)-invert\);\n  --bulma-checkbox-card-check-color: var\(--bulma-(\w+)-invert\);\n\}/gm
+      ),
+    ];
+    assert.equal(ticks[0]?.[3], 'primary');
+    for (const [, box = 'primary', card = 'primary', a, b] of ticks) {
+      assert.deepEqual([card, a, b], [box, box, box]);
+    }
+  });
+
   it('names fonts that its packages hold', () => {
     const families = packages.flatMap(pkg => {
       const require = createRequire(join(DOCS, 'package.json'));
@@ -156,6 +168,13 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
     }
     for (const [color, { solid, label }] of Object.entries(colors)) {
       reads(`the label of a ${color} button`, label, solid);
+    }
+    // The tick's color is the label of the color named on the rule that
+    // wins: the one for the checkbox's own color, or else primary's.
+    for (const [color, { solid }] of Object.entries(colors)) {
+      const own = css.includes(`\n.styled-checkbox.is-${color},`);
+      const { label } = colors[own ? color : 'primary'];
+      reads(`the tick of a ${color} checkbox`, label, solid);
     }
   });
 });

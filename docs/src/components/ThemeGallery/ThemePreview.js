@@ -48,6 +48,7 @@ import './fonts';
 const LAYOUT = `
   .theme-page { container-type: inline-size; }
   .kiln-nav { align-items: center; display: flex; flex: 1; gap: 0.75rem; justify-content: flex-end; padding-inline: 1rem; }
+  .navbar { padding-block: 0.375rem; }
   .navbar-brand { width: 100%; }
   .kiln-body { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); padding: 1.5rem 1rem; }
   .kiln-body > *, .kiln-pair > * { margin-block: 0 !important; }
