@@ -17,8 +17,9 @@ npm install @allxsmith/bestax-forms react-hook-form zod
 ```
 
 ```tsx
+import { Input } from '@allxsmith/bestax-bulma';
 import { z } from 'zod';
-import { Form, FormInput, FormSubmit, useForm } from '@allxsmith/bestax-forms';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 
 const schema = z.object({
   name: z.string().min(1, 'Enter your name'),
@@ -30,63 +31,36 @@ function Signup() {
 
   return (
     <Form form={form} onSubmit={values => save(values)}>
-      <FormInput name="name" label="Name" autoComplete="name" />
-      <FormInput name="email" label="Email" type="email" autoComplete="email" />
+      <Input bind={form.field('name')} label="Name" autoComplete="name" />
+      <Input
+        bind={form.field('email')}
+        label="Email"
+        type="email"
+        autoComplete="email"
+      />
       <FormSubmit color="primary">Sign up</FormSubmit>
     </Form>
   );
 }
 ```
 
-- **[`useForm`](https://bestax.io/docs/api/forms/useform)** is React Hook Form's `useForm` with one
-  more option, `schema`, which validates the form and types its values. It returns what React Hook
-  Form returns, unchanged.
+- **[`useForm`](https://bestax.io/docs/api/forms/useform)** is React Hook Form's `useForm` with a
+  `schema` option, which validates the form and types its values, and a `field` method, which binds
+  a control. The rest of what it returns is React Hook Form's own.
+- **[`form.field(name)`](https://bestax.io/docs/api/forms/useform#bind-a-control)** goes in the
+  `bind` prop of any bestax-bulma form control, from `Input` to `Dropzone`. The control then holds
+  the field's value and shows its error. There's no second set of controls to import. Inside a
+  component with no `form` in reach, [`bindField(name)`](https://bestax.io/docs/api/forms/bindfield)
+  does the same.
 - **[`Form`](https://bestax.io/docs/api/forms/form)** renders the `<form>`, provides the form to
   everything inside, and calls `onSubmit` with the valid values.
-- **A bound control** is a bestax-bulma form control with `Form` in front of its name:
-  [`FormInput`](https://bestax.io/docs/api/forms/forminput) is `Input`. It takes the control's own
-  props and the `name` of its field, and shows the field's error. They're
-  [listed below](#bound-controls).
 - **[`FormSubmit`](https://bestax.io/docs/api/forms/formsubmit)** is a submit `Button` that loads
   while the form submits.
-- **[`FormField`](https://bestax.io/docs/api/forms/formfield)** binds one field to a
-  control that has no bound component, such as one of your own. Its `render` gets props to spread
-  on a bestax control, with the field's error among them as `color="danger"`, `aria-invalid` and
-  `message`.
+- **[`FormField`](https://bestax.io/docs/api/forms/formfield)** binds a control that has no `bind`
+  prop, such as one of your own or another library's. Its `render` gets the value, the handlers and
+  the field's error.
 - **[`useFormField`](https://bestax.io/docs/api/forms/useformfield)** is the hook `FormField` is
-  written with, for a bound control of your own.
-
-## Bound controls
-
-- **Text:** [`FormInput`](https://bestax.io/docs/api/forms/forminput),
-  [`FormTextArea`](https://bestax.io/docs/api/forms/formtextarea),
-  [`FormPasswordInput`](https://bestax.io/docs/api/forms/formpasswordinput),
-  [`FormPinInput`](https://bestax.io/docs/api/forms/formpininput),
-  [`FormAutocomplete`](https://bestax.io/docs/api/forms/formautocomplete)
-- **Choices:** [`FormCheckbox`](https://bestax.io/docs/api/forms/formcheckbox),
-  [`FormCheckboxes`](https://bestax.io/docs/api/forms/formcheckboxes),
-  [`FormCheckboxCard`](https://bestax.io/docs/api/forms/formcheckboxcard),
-  [`FormSwitch`](https://bestax.io/docs/api/forms/formswitch),
-  [`FormRadios`](https://bestax.io/docs/api/forms/formradios),
-  [`FormSelect`](https://bestax.io/docs/api/forms/formselect),
-  [`FormCombobox`](https://bestax.io/docs/api/forms/formcombobox),
-  [`FormTreeSelect`](https://bestax.io/docs/api/forms/formtreeselect),
-  [`FormCascader`](https://bestax.io/docs/api/forms/formcascader)
-- **Numbers:** [`FormNumberinput`](https://bestax.io/docs/api/forms/formnumberinput),
-  [`FormSlider`](https://bestax.io/docs/api/forms/formslider),
-  [`FormRate`](https://bestax.io/docs/api/forms/formrate)
-- **Dates and times:** [`FormDateInput`](https://bestax.io/docs/api/forms/formdateinput),
-  [`FormDateRangeInput`](https://bestax.io/docs/api/forms/formdaterangeinput),
-  [`FormMultiDateInput`](https://bestax.io/docs/api/forms/formmultidateinput),
-  [`FormTimeInput`](https://bestax.io/docs/api/forms/formtimeinput),
-  [`FormTimeRangeInput`](https://bestax.io/docs/api/forms/formtimerangeinput),
-  [`FormDateTimeInput`](https://bestax.io/docs/api/forms/formdatetimeinput),
-  [`FormTimeGrid`](https://bestax.io/docs/api/forms/formtimegrid)
-- **Colors, tags and files:** [`FormColorInput`](https://bestax.io/docs/api/forms/formcolorinput),
-  [`FormColorPicker`](https://bestax.io/docs/api/forms/formcolorpicker),
-  [`FormTaginput`](https://bestax.io/docs/api/forms/formtaginput),
-  [`FormFile`](https://bestax.io/docs/api/forms/formfile),
-  [`FormDropzone`](https://bestax.io/docs/api/forms/formdropzone)
+  written with.
 
 ## Design
 
@@ -95,8 +69,11 @@ function Signup() {
   has.
 - **Your validator.** `schema` takes anything that implements Standard Schema, which zod, valibot
   and ArkType do. None of them is a dependency.
-- **bestax-bulma stays free of a form library.** The binding is this package. A form held in
+- **bestax-bulma stays free of a form library.** Its `bind` prop takes a small object that any
+  form library could make, and this package makes it from React Hook Form. A form held in
   `useState`, or bound with another library, works with the controls as it always has.
+- **A keystroke renders one control.** Each bound control listens to its own field, so typing in
+  one doesn't render the component that holds the form.
 - **Errors where a screen reader finds them.** A field's error is its control's description, the
   control is marked invalid, and a failed submit moves focus to the first field with an error.
 - **Client components.** Each module is marked `'use client'`, so it imports into a Next.js App

@@ -181,9 +181,9 @@ export function JobPage() {
               </Link>
             </li>
             <li className="is-active">
-              <a href={`/jobs/${job.id}`} aria-current="page">
+              <Link to={`/jobs/${job.id}`} aria-current="page">
                 {job.title}
-              </a>
+              </Link>
             </li>
           </Breadcrumb>
           <Box mb="0">

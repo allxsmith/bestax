@@ -1,0 +1,15 @@
+{
+  "template": "humbrook",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "c9644268c073a788926404bead7d8327552f843e28ac2f1d643553445febcbe8",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: two round-ended strokes on a rounded tile. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Humbrook's mark: a small letter h whose arch runs on into a ripple, on a rounded tile.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

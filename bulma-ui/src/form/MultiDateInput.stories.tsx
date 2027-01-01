@@ -312,6 +312,22 @@ export const LongList: Story = {
   },
 };
 
+export const Clearable: Story = {
+  args: {
+    label: 'Days off',
+    clearable: true,
+    defaultValue: [new Date(2026, 5, 12), new Date(2026, 5, 19)],
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`clearable` shows a clear button while the field holds a value. It calls `onChange` with `[]` and leaves focus on the field.',
+      },
+    },
+  },
+};
+
 export const Composed: Story = {
   render: () => (
     <Field label="Days off">

@@ -192,8 +192,8 @@ const focusVisibly = (el: HTMLElement) => {
   expect(el.matches(':focus-visible')).toBe(true);
 };
 
-// Bulma's CSS can land on either side of the extras: `bestax-no-dark-mode`
-// emits them first, and an app can link `extras.css` before its own Bulma.
+// Bulma's CSS can land on either side of the extras: an app can link
+// `extras.css` before its own Bulma.
 const ORDERS: [string, string, string, boolean][] = [
   ['the partial after Bulma', '', 'bulma.css', true],
   ['the partial before Bulma', '', 'bulma.css', false],

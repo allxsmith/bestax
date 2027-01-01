@@ -58,7 +58,7 @@ const aloneOrOne = (
 // under /app, whose layout loads the mail once for every page in it. main.tsx
 // hands this to the kit's startApp.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         { index: true, loader: () => redirect('/app/inbox') },
@@ -135,5 +135,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }

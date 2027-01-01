@@ -54,6 +54,38 @@ describe('Tag Component', () => {
     expect(tag).toHaveClass('tag is-primary is-light');
   });
 
+  test('isSoft adds is-soft to the light variant, with or without isLight', () => {
+    const { container } = render(
+      <>
+        <Tag color="success" isSoft />
+        <Tag color="success" isSoft isLight />
+        <Tag isSoft />
+        <Tag color="success" isLight isSoft={false} />
+      </>
+    );
+    expect(Array.from(container.children, el => el.className)).toEqual([
+      'tag is-success is-light is-soft',
+      'tag is-success is-light is-soft',
+      'tag is-light is-soft',
+      'tag is-success is-light',
+    ]);
+    for (const el of container.children)
+      expect(el.getAttributeNames()).toEqual(['class']);
+  });
+
+  test('isSoft reaches a link, a button and a delete tag, under a class prefix too', () => {
+    const { container } = render(
+      <ConfigProvider classPrefix="bestax-">
+        <Tag as="a" isSoft />
+        <Tag as="button" isSoft />
+        <Tag isDelete isSoft />
+      </ConfigProvider>
+    );
+    expect(container.children).toHaveLength(3);
+    for (const el of container.children)
+      expect(el).toHaveClass('bestax-is-light', 'bestax-is-soft');
+  });
+
   // The light color's class is the same key as isLight's (#1464).
   test('applies is-light for color="light"', () => {
     render(<Tag {...defaultProps} color="light" />);

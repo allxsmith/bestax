@@ -1,4 +1,9 @@
-import { Outlet, createBrowserRouter, redirect } from 'react-router';
+import {
+  Outlet,
+  createBrowserRouter,
+  redirect,
+  type RouteObject,
+} from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
 import { page } from './blocks/page-viewer';
@@ -15,7 +20,7 @@ function Root() {
   );
 }
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     Component: Root,
     children: [
@@ -28,4 +33,8 @@ export const router = createBrowserRouter([
       { path: '*', loader: () => redirect('/') },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes, {
+  basename: import.meta.env.BASE_URL,
+});

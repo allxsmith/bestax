@@ -19,11 +19,11 @@
 // own color, is a system color, which forced colors leaves alone.
 //
 // These rules override stock Bulma, and Bulma's CSS can land on either side
-// of this partial: `versions/bestax-no-dark-mode.scss` emits the extras first,
-// an app can link `extras.css` ahead of its own Bulma, and a component can
-// re-spin a ring with a more specific selector (`.autocomplete .loader`).
-// `!important` is what wins in every one of those cases, whatever the order
-// or specificity, so the override does not depend on where this file lands.
+// of this partial: an app can link `extras.css` ahead of its own Bulma, and
+// a component can re-spin a ring with a more specific selector
+// (`.autocomplete .loader`). `!important` is what wins in every one of those
+// cases, whatever the order or specificity, so the override does not depend
+// on where this file lands.
 //
 // Bulma's rings come from its `%loader` placeholder, but a module can't add
 // to what another module's `@extend` reaches, and `extras.css` is built

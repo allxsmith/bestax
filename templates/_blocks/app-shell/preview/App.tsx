@@ -4,6 +4,7 @@ import {
   createBrowserRouter,
   useLocation,
   useNavigate,
+  type RouteObject,
 } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import {
@@ -313,11 +314,15 @@ function RowsShell() {
   );
 }
 
-const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: '/fill', Component: FillShell },
   { path: '/rows', Component: RowsShell },
   { path: '*', Component: Shell },
-]);
+];
+
+const router = createBrowserRouter(routes, {
+  basename: import.meta.env.BASE_URL,
+});
 
 export default function App() {
   return <RouterProvider router={router} />;

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "People kit",
+  "description": "What the scenes with people share: eight drawn people with plain faces, each known by their hair, hat and clothes, who breathe, lean in, nod and raise a hand.",
+  "scenes": ["scene-kit"],
+  "internal": true
+}

@@ -166,6 +166,18 @@ describe('BarChart', () => {
       expect(cells[1]).toHaveTextContent('n/a');
       expect(screen.getAllByRole('rowheader')[1]).toHaveTextContent('');
     });
+
+    it('writes a range pair as "low – high" with formatter and unit', () => {
+      renderChart({
+        data: [{ week: '1', systolic: [118, 134] }],
+        dataKey: 'week',
+        unit: ' mmHg',
+        series: [{ name: 'systolic' }],
+      });
+      expect(screen.getAllByRole('cell')[0]).toHaveTextContent(
+        '118 mmHg – 134 mmHg'
+      );
+    });
   });
 
   describe('series and colors', () => {

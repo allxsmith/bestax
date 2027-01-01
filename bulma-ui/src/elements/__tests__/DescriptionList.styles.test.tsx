@@ -138,7 +138,7 @@ describe('DescriptionList styles', () => {
   it('spans each item over the list on subgrid, with one column of its own before it', () => {
     expect(find(PLAIN, '.description-list-item')).toMatchObject({
       display: 'grid',
-      'grid-column': '1/-1',
+      'grid-column': '1 / -1',
       'grid-template-columns': 'subgrid',
       'grid-auto-flow': 'row dense',
       'align-items': 'baseline',
@@ -152,13 +152,13 @@ describe('DescriptionList styles', () => {
 
   it('puts labels in the first column and values in the last, through the root', () => {
     expect(find(PLAIN, `${root} .description-list-label`)).toEqual({
-      'grid-column': '1/2',
+      'grid-column': '1 / 2',
       margin: '0',
       color: 'var(--bulma-description-list-label-color)',
       'font-weight': 'var(--bulma-description-list-label-weight)',
     });
     expect(find(PLAIN, `${root} .description-list-value`)).toEqual({
-      'grid-column': '-2/-1',
+      'grid-column': '-2 / -1',
       margin: '0',
       'overflow-wrap': 'anywhere',
     });

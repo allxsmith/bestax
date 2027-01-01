@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigation } from 'react-router';
+import { Link, useNavigation, useHref } from 'react-router';
 import {
   Avatar,
   Block,
@@ -244,9 +244,11 @@ export function Contacts() {
       .querySelector<HTMLInputElement>('#contacts input[type="search"]')
       ?.focus();
   };
+  // Where a navigation goes is the whole address, its folder included.
+  const contactsHref = useHref('/app/contacts');
   const loading =
     navigation.state === 'loading' &&
-    navigation.location.pathname === '/app/contacts' &&
+    navigation.location.pathname === contactsHref &&
     contacts.length === 0;
   return (
     <>

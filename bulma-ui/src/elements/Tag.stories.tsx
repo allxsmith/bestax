@@ -4,6 +4,7 @@ import { within, userEvent } from 'storybook/test';
 import { Tag, TagProps } from './Tag';
 import { Tags } from './Tags';
 import { Delete } from './Delete';
+import { Box } from './Box';
 
 // Wrapper component for a dismissible tag: a tag, and the delete tag that
 // removes it, named after it. The story's args style both.
@@ -77,6 +78,11 @@ const meta: Meta<typeof Tag> = {
       control: 'boolean',
       description: 'Use the light color variant.',
     },
+    isSoft: {
+      control: 'boolean',
+      description:
+        'Use a light variant that turns to a dark tint on a dark page.',
+    },
     isRounded: { control: 'boolean' },
     isDelete: { control: 'boolean' },
     isHoverable: { control: 'boolean' },
@@ -123,6 +129,63 @@ export const Light: Story = {
       description: {
         story:
           'The isLight prop renders the light variant of the chosen color.',
+      },
+    },
+  },
+};
+
+const softColors = [
+  'primary',
+  'link',
+  'info',
+  'success',
+  'warning',
+  'danger',
+  'white',
+  'black',
+  'light',
+  'dark',
+] as const;
+
+export const Soft: Story = {
+  render: () => (
+    <Tags>
+      <Tag isSoft>No color</Tag>
+      {softColors.map(color => (
+        <Tag key={color} color={color} isSoft>
+          {color}
+        </Tag>
+      ))}
+    </Tags>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The isSoft prop looks as isLight does on a light page, and turns to a dark tint of the same color on a dark one.',
+      },
+    },
+  },
+};
+
+export const SoftOnADarkSurface: Story = {
+  render: () => (
+    <Box data-theme="dark">
+      <Tags>
+        <Tag color="success" isSoft>
+          isSoft
+        </Tag>
+        <Tag color="success" isLight>
+          isLight
+        </Tag>
+      </Tags>
+    </Box>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'In an element set to the dark scheme, a soft tag turns dark whatever the page around it is, and a light one stays pale.',
       },
     },
   },

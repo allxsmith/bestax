@@ -1,0 +1,432 @@
+/* Humbrook's colors, in Bulma's own variables: warm paper by day, deep ink by
+   night, a teal for what you can press, and amber only for what is live. */
+:root {
+  --bulma-family-primary: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --humbrook-voice: 'Newsreader Variable', Georgia, serif;
+
+  --bulma-primary-h: 177deg;
+  --bulma-primary-s: 75%;
+  --bulma-primary-l: 24%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-link-h: 177deg;
+  --bulma-link-s: 75%;
+  --bulma-link-l: 24%;
+  --bulma-link-on-scheme-l: 24%;
+  --bulma-primary-on-scheme-l: 24%;
+  --bulma-info-h: 177deg;
+  --bulma-info-s: 45%;
+  --bulma-warning-h: 38deg;
+  --bulma-warning-s: 85%;
+  --bulma-warning-l: 54%;
+
+  --bulma-scheme-h: 41deg;
+  --bulma-scheme-s: 45%;
+  --bulma-scheme-main-l: 97%;
+  --bulma-scheme-main-bis-l: 92%;
+  --bulma-scheme-main-ter-l: 89%;
+  --bulma-background-l: 93%;
+  --bulma-border-l: 82%;
+  --bulma-border-weak-l: 87%;
+  --bulma-text-h: 191deg;
+  --bulma-text-s: 23%;
+  --bulma-text-l: 20%;
+  --bulma-text-strong-l: 14%;
+  --bulma-text-weak-l: 36%;
+
+  /* The app has no bar across its top, so the list starts at the top too. */
+  --bulma-app-frame-header-height: 0px;
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-l: 29%;
+  --bulma-link-l: 29%;
+  --bulma-link-on-scheme-l: 62%;
+  --bulma-primary-on-scheme-l: 62%;
+  --bulma-scheme-h: 202deg;
+  --bulma-scheme-s: 35%;
+  --bulma-scheme-main-l: 10%;
+  --bulma-scheme-main-bis-l: 7%;
+  --bulma-scheme-main-ter-l: 14%;
+  --bulma-background-l: 14%;
+  --bulma-border-l: 22%;
+  --bulma-border-weak-l: 18%;
+  --bulma-text-h: 120deg;
+  --bulma-text-s: 8%;
+  --bulma-text-l: 86%;
+  --bulma-text-strong-l: 95%;
+  --bulma-text-weak-l: 68%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-l: 29%;
+    --bulma-link-l: 29%;
+    --bulma-link-on-scheme-l: 62%;
+    --bulma-primary-on-scheme-l: 62%;
+    --bulma-scheme-h: 202deg;
+    --bulma-scheme-s: 35%;
+    --bulma-scheme-main-l: 10%;
+    --bulma-scheme-main-bis-l: 7%;
+    --bulma-scheme-main-ter-l: 14%;
+    --bulma-background-l: 14%;
+    --bulma-border-l: 22%;
+    --bulma-border-weak-l: 18%;
+    --bulma-text-h: 120deg;
+    --bulma-text-s: 8%;
+    --bulma-text-l: 86%;
+    --bulma-text-strong-l: 95%;
+    --bulma-text-weak-l: 68%;
+  }
+}
+
+/* What was said is set in another face from what was typed. */
+.message-feed .message-feed-voice {
+  font-family: var(--humbrook-voice);
+}
+
+.app-frame {
+  --bulma-app-frame-nav-background: var(--bulma-scheme-main-bis);
+}
+
+/* The open channel's tint, softer than the color itself makes it. */
+.app-frame .channel-list .menu-list {
+  --bulma-menu-item-selected-s: 32%;
+}
+
+.app-frame-nav .menu,
+.talk .menu {
+  --bulma-menu-item-background-l: var(--bulma-scheme-main-bis-l);
+}
+/* A quieter line, in either scheme. */
+.is-quiet {
+  color: var(--bulma-text-weak);
+}
+
+.message-feed-writing .textarea,
+.command-search .input {
+  --bulma-input-placeholder-color: var(--bulma-text-weak);
+}
+
+/* The team in the evening, beside the sign-in: six rooms, and three of them in
+   the band a phone has. */
+.team-at-work {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  /* Wider than the column the panel gives its art. */
+  margin-inline: -16%;
+}
+
+.team-at-work > div {
+  overflow: hidden;
+  border-radius: var(--bulma-radius-large);
+}
+
+.team-at-work svg {
+  width: 100%;
+  height: auto;
+}
+
+@media screen and (max-width: 768px) {
+  .team-at-work {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    /* The band gives its art half the width, inside a wide margin. */
+    margin-inline: calc(-50% - 1.25rem);
+  }
+
+  .team-at-work > :nth-child(n + 4) {
+    display: none;
+  }
+}
+
+/* The panel behind it, in the ink the app's own dark pages use. */
+.hero.is-primary:has(.team-at-work) {
+  background-color: hsl(202deg 35% 7%);
+}
+
+.hero.is-primary:has(.team-at-work) .tag {
+  background-color: hsl(202deg 35% 14%);
+  color: hsl(120deg 8% 86%);
+}
+
+/* The space is the mark's own, so the ring round the link stays clear of it. */
+.conversation-head .breadcrumb li + li::before {
+  margin-inline: 0.625em;
+  color: var(--bulma-text-weak);
+  content: '\203a';
+  font-size: 1.25em;
+  line-height: 1;
+}
+
+.conversation-head .breadcrumb li > a {
+  padding-inline: 0;
+}
+
+/* Everyone's picture is round, wherever it's shown. */
+.face {
+  border-radius: 50%;
+}
+
+/* The button that folds the list sits by the team's name, and under the rail's
+   mark once it's folded. */
+.fold-list {
+  position: absolute;
+  inset-block-start: 0.875rem;
+  inset-inline-end: 0.75rem;
+  z-index: 1;
+}
+
+.fold-list.is-folded {
+  position: static;
+  display: flex;
+  margin: 0 auto 0.5rem;
+}
+
+/* A conversation fills the window: its head, a feed that scrolls, and the box. */
+.panes,
+.panes > .splitter-pane {
+  height: 100dvh;
+}
+
+.panes > .splitter-pane {
+  overflow: hidden;
+}
+
+.conversation {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+}
+
+/* A phone's replies and people, over the conversation they were opened from. */
+.conversation-over {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--bulma-scheme-main);
+}
+
+.sidebar .conversation {
+  height: 100%;
+}
+
+.conversation-head {
+  flex: none;
+  min-height: 3.75rem;
+  padding: 0.5rem 1rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.conversation-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.conversation-name > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-name > .title:focus {
+  outline: none;
+}
+
+.conversation-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--bulma-radius-large);
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.15
+  );
+  color: var(--bulma-primary-on-scheme);
+}
+
+.conversation-day {
+  flex: none;
+  padding: 0.375rem 1.25rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.conversation-feed {
+  flex: 1 1 0;
+  min-height: 0;
+  padding-inline: 0.75rem;
+}
+
+.conversation-write {
+  flex: none;
+  padding: 0 1.25rem 1rem;
+}
+
+.conversation-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-block: 1.5rem 1rem;
+}
+
+.you-face,
+.command-face {
+  display: block;
+  width: 4rem;
+  height: 4rem;
+}
+
+.command-face {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.people-row > * {
+  display: block;
+  line-height: 1.35;
+}
+
+.people-column {
+  flex: 1 1 0;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+/* The calendar's dot sits on a line of its own under the number. */
+.day-picker-dot {
+  display: block;
+  width: 0.25rem;
+  height: 0.25rem;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* The app's other pages. */
+.page-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.page-frame-room {
+  flex: 1 1 0;
+  overflow-y: auto;
+  padding: 3rem;
+}
+
+.you {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+/* A phone: the list and the two tabs, and nothing under a thumb's size. */
+.talk,
+.new-message {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--bulma-scheme-main-bis);
+}
+
+.talk-list {
+  flex: 1 1 0;
+  overflow-y: auto;
+  padding: 1rem 1rem 5rem;
+}
+
+/* Clear of the tabs, which take four rem along the bottom. */
+.talk .talk-new {
+  --bulma-affix-offset-vertical: 5rem;
+  --bulma-affix-offset-horizontal: 1rem;
+}
+
+.talk .menu-list a {
+  padding-block: 0.625rem;
+}
+
+.new-message {
+  background: var(--bulma-scheme-main);
+}
+
+.new-message > .command {
+  --bulma-command-list-max-height: calc(100dvh - 8.5rem);
+
+  flex: 1 1 0;
+  min-height: 0;
+  border: 0;
+}
+
+.phone-tabs {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  border-block-start: 1px solid var(--bulma-border);
+  background: var(--bulma-scheme-main-bis);
+  padding-block-end: env(safe-area-inset-bottom);
+}
+
+.phone-tabs > a {
+  display: grid;
+  justify-items: center;
+  padding: 0.5rem;
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-small);
+}
+
+.phone-tabs > a[aria-current='page'] {
+  color: var(--bulma-primary-on-scheme);
+  font-weight: var(--bulma-weight-semibold);
+}
+
+@media screen and (max-width: 768px) {
+  .page-frame-room {
+    padding: 1rem;
+  }
+
+  .conversation-head {
+    padding-inline: 0.5rem;
+  }
+
+  /* The name needs the room more than its icon does. */
+  .conversation-head > .conversation-icon {
+    display: none;
+  }
+
+  .conversation-pause > .icon {
+    margin-inline: 0;
+  }
+
+  .conversation-feed,
+  .conversation-write {
+    padding-inline: 0.625rem;
+  }
+
+  .conversation-write {
+    padding-block-end: 0.625rem;
+  }
+
+  /* The switch is its icon here, and its words are still its name. */
+  .conversation-pause > span:not(.icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -187,6 +187,50 @@ describe('incrementSegmentValue', () => {
     expect(next2.getHours()).toBe(0);
   });
 
+  it.each([
+    ['America/New_York', 2026, 2, 8, 3, 1, 'HH:mm'],
+    ['America/New_York', 2026, 2, 8, 3, 1, 'hh:mm A'],
+    ['America/Santiago', 2026, 8, 6, 1, 23, 'HH:mm'],
+    ['America/Santiago', 2026, 8, 6, 1, 11, 'hh:mm A'],
+  ] as const)(
+    'skips a nonexistent hour in %s (%i-%i-%i, %i ↔ %i, %s)',
+    (zone, year, month, day, from, to, format) => {
+      const previousZone = process.env.TZ;
+      try {
+        process.env.TZ = zone;
+        const hours = buildSegmentMap(format)!.segments[0];
+        const start = new Date(year, month, day, from, 30, 15, 123);
+        const expected = new Date(year, month, day, to, 30, 15, 123);
+        expect(incrementSegmentValue(hours, start, -1, from >= 12)).toEqual(
+          expected
+        );
+        expect(incrementSegmentValue(hours, expected, 1, to >= 12)).toEqual(
+          start
+        );
+        // Editing a segment never changes the supplied Date.
+        expect(start).toEqual(new Date(year, month, day, from, 30, 15, 123));
+      } finally {
+        if (previousZone === undefined) delete process.env.TZ;
+        else process.env.TZ = previousZone;
+      }
+    }
+  );
+
+  it('does not change the minute when the gap is only half an hour', () => {
+    const previousZone = process.env.TZ;
+    try {
+      process.env.TZ = 'Australia/Lord_Howe';
+      const hours = buildSegmentMap('HH:mm')!.segments[0];
+      const start = new Date(2026, 9, 4, 3, 15);
+      const expected = new Date(2026, 9, 4, 1, 15);
+      expect(incrementSegmentValue(hours, start, -1, false)).toEqual(expected);
+      expect(incrementSegmentValue(hours, expected, 1, false)).toEqual(start);
+    } finally {
+      if (previousZone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousZone;
+    }
+  });
+
   it('wraps minutes 59 → 0', () => {
     const map = buildSegmentMap('HH:mm')!;
     const next = incrementSegmentValue(map.segments[2], at(10, 59), 1, false);

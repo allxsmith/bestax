@@ -1,28 +1,14 @@
 import { pageSources, type ViewerPage } from './pages.ts';
 
-// Every component file of the project but its entry and the viewer, each
-// loaded only when asked for. Vite writes the list when it builds, and a
-// module the app already loaded costs nothing; a route split into a chunk
-// of its own loads it, but only once the panel asks.
-const modules = import.meta.glob<Record<string, unknown>>([
-  '/src/**/*.tsx',
-  '!/src/main.tsx',
-  '!/src/blocks/page-viewer/**',
-]);
-
 let loaded: Promise<Record<string, Record<string, unknown>>> | undefined;
 
+// The project's component files, loaded once, only when asked for. If one
+// throws as it loads, no page's file is known.
 function loadAll() {
-  loaded ??= Promise.all(
-    Object.entries(modules).map(async ([path, load]) => {
-      try {
-        return [path, await load()] as const;
-      } catch {
-        // A module that throws as it loads names no page.
-        return [path, {}] as const;
-      }
-    })
-  ).then(Object.fromEntries);
+  loaded ??= import('./modules.ts').then(
+    ({ modules }) => modules,
+    () => ({})
+  );
   return loaded;
 }
 
