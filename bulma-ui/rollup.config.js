@@ -13,19 +13,12 @@ import typescript from '@rollup/plugin-typescript';
 import commonjs from '@rollup/plugin-commonjs';
 import resolve from '@rollup/plugin-node-resolve';
 import { visualizer } from 'rollup-plugin-visualizer';
-import scss from 'rollup-plugin-scss';
+import * as sass from 'sass';
 
+/** Where the build's Sass loads from, and what `rollup --watch` watches. */
 const scssBase = {
-  outputStyle: 'compressed',
-  includePaths: ['src/scss', '../node_modules'],
-  sourceMap: true,
-  // Bulma's own `if()` calls. Our sources raise no deprecation, which
-  // src/__tests__/scss-deprecations.test.ts holds them to, so nothing else is
-  // silenced here and a new one prints during the build.
-  silenceDeprecations: ['if-function'],
-  // The plugin doesn't track @use'd partials, so without this `rollup --watch`
-  // never rebuilds the CSS bundles when a partial changes.
-  watch: 'src/scss',
+  loadPaths: ['src/scss', '../node_modules'],
+  watch: ['src/scss'],
 };
 
 const aiBanner =
@@ -875,31 +868,70 @@ const constantsCjsTypes = () => ({
 });
 
 /**
+ * Compiles a build's Sass entry point and writes the stylesheet, with its
+ * source map, beside the bundle. A Sass error fails the build, and so does an
+ * entry point that compiles to nothing, since the exports map would then name
+ * a stylesheet the package doesn't have.
+ *
+ * @param {string} fileName The stylesheet's name in the output folder.
+ * @param {object} options
+ * @param {string[]} options.loadPaths Where Sass looks for what it loads.
+ * @param {string[]} options.watch Folders whose changes rebuild it in a watch.
+ * @param {import('sass').FileImporter<'sync'>[]} [options.importers]
+ */
+const scss = (fileName, { loadPaths, watch, importers = [] }) => {
+  let entry;
+  return {
+    name: 'scss',
+    // The bundle holds no JS, so Rollup gets an empty module in place of Sass.
+    load(id) {
+      if (!id.endsWith('.scss')) return null;
+      entry = id;
+      // Rollup follows no `@use`, so without these a watch never rebuilds the
+      // stylesheet when a partial changes.
+      for (const path of watch) this.addWatchFile(resolvePath(path));
+      return { code: '', moduleSideEffects: true };
+    },
+    generateBundle() {
+      const { css, sourceMap } = sass.compile(entry, {
+        style: 'compressed',
+        loadPaths,
+        importers,
+        sourceMap: true,
+        // Bulma's own `if()` calls. Our sources raise no deprecation, which
+        // src/__tests__/scss-deprecations.test.ts holds them to, so nothing
+        // else is silenced here and a new one prints during the build.
+        silenceDeprecations: ['if-function'],
+      });
+      if (!css) this.error(`${entry} compiles to an empty stylesheet.`);
+      this.emitFile({
+        type: 'asset',
+        fileName,
+        source: `${css}\n\n/*# sourceMappingURL=${fileName}.map */`,
+      });
+      this.emitFile({
+        type: 'asset',
+        fileName: `${fileName}.map`,
+        source: JSON.stringify({ ...sourceMap, file: fileName }),
+      });
+    },
+  };
+};
+
+/**
  * The build of one stylesheet from its Sass entry point. Rollup hangs the CSS
  * on a JS bundle, so each writes an empty `.js` beside its `.css` as well.
  * bestax-ai builds its stylesheets with this too, passing in `options` where
  * its Sass loads from.
  *
- * A Sass error fails the build. rollup-plugin-scss otherwise prints it, writes
- * no stylesheet, and lets the build pass.
- *
  * @param {string} input The Sass entry point.
  * @param {string} file The stylesheet it builds.
- * @param {object} [options] rollup-plugin-scss options, over `scssBase`.
+ * @param {object} [options] Options for `scss` above, over `scssBase`.
  */
 export const stylesheetBuild = (input, file, options = {}) => ({
   input,
   output: { file: file.replace(/\.css$/, '.js'), format: 'es' },
-  plugins: [
-    scss({
-      ...scssBase,
-      failOnError: true,
-      ...options,
-      // A copy for each build, since the plugin adds to the list it's given.
-      includePaths: [...(options.includePaths ?? scssBase.includePaths)],
-      fileName: basename(file),
-    }),
-  ],
+  plugins: [scss(basename(file), { ...scssBase, ...options })],
   onwarn(warning, warn) {
     // The bundle is empty by design: the stylesheet is what it builds.
     if (warning.code === 'EMPTY_BUNDLE') return;

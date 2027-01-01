@@ -216,6 +216,22 @@ With `mobileNative` (`'auto'` by default) a touch device with a small screen get
 
 ---
 
+### Clear Button
+
+`clearable` shows a clear button beside the launcher while the field holds a value, one end of the range included. It empties both ends, calls `onChange` with `[null, null]`, closes the popover and puts focus on the start input, without opening the popover again under `openOnFocus`.
+
+```tsx live
+<TimeRangeInput
+  label="Opening hours"
+  clearable
+  defaultValue={[new Date(2026, 5, 12, 9, 0), new Date(2026, 5, 12, 17, 0)]}
+/>
+```
+
+The button isn't shown while the picker is `disabled` or `readOnly`, while it's loading, or `inline`. A phone's native input gets none either, since its own picker has a control that clears it: Reset on iOS, Clear in Chrome on Android. With `required` it still shows, and the emptied field stops the form's submit as any empty one does. With both `editable={false}` and `popover={false}` nothing can fill it again, so there it doesn't. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.
+
+---
+
 ### Sizes and Colors
 
 `size` and `color` style the field, and `color` also fills the wheels' selection band.
@@ -248,7 +264,10 @@ Inside a `Control`, `TimeRangeInput` renders no `Control` of its own, so the pro
 
 ### With bestax-forms
 
-[`FormTimeRangeInput`](../../forms/formtimerangeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the two times, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../../forms/useform.md#bind-a-control): the form holds the two times, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+The form holds `[start, end]`, each a `Date`, since JavaScript has no type for a time of day. Submit
+this one empty, then enter two times.
 
 ```tsx live
 import { z } from 'zod';
@@ -261,15 +280,116 @@ function HoursForm() {
     ),
   });
   const form = useForm({ schema });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Shop" onSubmit={() => {}}>
-      <FormTimeRangeInput name="hours" label="Opening hours" />
+    <Form
+      form={form}
+      aria-label="Shop"
+      onSubmit={values =>
+        setSaved(
+          values.hours.map(time => time.toLocaleTimeString()).join(' to ')
+        )
+      }
+    >
+      <TimeRangeInput
+        bind={form.field('hours')}
+        label="Opening hours"
+        openOnFocus={false}
+      />
+      <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Open ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
+
+The tuple takes three messages, and each has its moment. The last one is for a field with no pair at
+all, which is how this form starts. The first two are for a pair with one time missing, since each
+time reaches the form as it changes. The error of either time shows on the control as a whole.
+
+#### Checking the Range
+
+Compare times of day, not the `Date`s themselves. Their date parts aren't the user's answer, and the
+two can be on different dates. The control holds a user to an end at or after the start, so a
+schema has only the rules of your own to check, such as a shortest range.
+
+```tsx live
+import { z } from 'zod';
+
+function MeetingForm() {
+  const minutes = (time: Date) => time.getHours() * 60 + time.getMinutes();
+  const schema = z.object({
+    slot: z
+      .tuple([z.date('Pick a start'), z.date('Pick an end')], 'Pick a slot')
+      .refine(
+        ([start, end]) => minutes(end) - minutes(start) >= 30,
+        'Book at least half an hour'
+      ),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Meeting" onSubmit={() => {}}>
+      <TimeRangeInput
+        bind={form.field('slot')}
+        label="Meeting"
+        message="Half an hour or more"
+        incrementMinutes={15}
+        openOnFocus={false}
+      />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+With `allowOvernight` the end can come before the start, and reads as the next day's. Neither `Date`
+moves to that day, so a check on the length adds the day itself.
+
+#### Required With No Schema
+
+`required` asks only that the field holds something, and `[null, null]` is something. In a form with
+no schema, check both times with `validate`.
+
+```tsx live
+function PlainHoursForm() {
+  const form = useForm<{ hours: [Date | null, Date | null] }>({
+    defaultValues: { hours: [null, null] },
+  });
+
+  return (
+    <Form form={form} aria-label="Plain hours" onSubmit={() => {}}>
+      <TimeRangeInput
+        bind={form.field('hours', {
+          rules: {
+            validate: hours =>
+              hours[0] && hours[1] ? true : 'Pick both times',
+          },
+        })}
+        label="Opening hours"
+        openOnFocus={false}
+      />
       <FormSubmit>Save</FormSubmit>
     </Form>
   );
 }
 ```
+
+#### An Empty Range
+
+An empty range is `[null, null]`, and a field the form holds as `undefined` or `null` shows as one.
+For an optional range make both times nullable,
+`z.tuple([z.date().nullable(), z.date().nullable()])`, and start it at `[null, null]`. The text
+fields have no way to go back to empty once a time is in them
+([#2927](https://github.com/allxsmith/bestax/issues/2927)), so give the form a button that sets the
+field to `[null, null]`.
 
 ---
 
@@ -341,6 +461,7 @@ function RangeFormDemo() {
 - An empty end's wheels rest on the start's time, and an empty start's on midnight, and that end stays empty until one of its wheels turns: Enter, OK and Done keep the range as it is. To end the range at the start's time, turn a wheel away and back, or type the time.
 - In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.
 - In forced colors (Windows' contrast themes), the wheels draw their selection band and focus ring in the system's highlight colors, as `TimeInput`'s do, and while an input that can't be typed in, with `readOnly` or `editable={false}`, is focused, the field around the two inputs draws an outline in Bulma's focus style and width, painted in a system color.
+- With `clearable`, the clear button is a `button` named "Clear" (`labels.clear`), a tab stop between the end input and the launcher. Pressing it puts focus on the start input, so focus isn't lost as the button goes away.
 - On a right-to-left page the launcher sits at the end of the line and the clock icon at the start, and the start's wheels come first in the reading direction. Each set of wheels keeps `dir="ltr"`, so hours stay to the left of minutes.
 - Where the two sets of wheels don't fit side by side, as on a phone, they wrap to a column, start above end, so each keeps its width.
 - Honors `prefers-reduced-motion`, as `TimeInput` does.
@@ -388,6 +509,7 @@ function RangeFormDemo() {
 | `messageColor`      | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Color modifier for the help message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `fieldClassName`    | `string`                                                                         | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `controlClassName`  | `string`                                                                         | —                | Additional CSS classes for the Control wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `bind`              | `FieldBinding<TimeRangeValue \| null \| undefined>`                              | —                | Ties the range to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                               |
 | `value`             | `TimeRangeValue`                                                                 | —                | Controlled range, start first. Either end may be `null`, and `[null, null]` is empty. Each end is a `Date` whose time of day is the time, as `TimeInput`'s value is. The date part of each is kept and never compared: the two ends are ordered by time of day alone, so they needn't be on the same day. A typed change you turn down, by leaving `value` as it was, stays on show while the user is in that input, and the input shows its end of `value` again once they leave it. Moving to the other input counts as leaving it, though that isn't a blur of the range. When focus leaves the range from an input, the text is put right after `onBlur` has run, so the input still holds the typed text in a blur handler. Go by the `value` you hold there.     |
 | `defaultValue`      | `TimeRangeValue`                                                                 | —                | Initial range for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `onChange`          | `(range: TimeRangeValue) => void`                                                | —                | Fired when the range changes, with the start first. Typing and the wheels commit one end at a time, so a range half entered arrives as `[start, null]`. An end entered into an empty field takes the start's date, or today's with no start. The end never comes before the start in the day unless `allowOvernight` is set, so a start moved past the end clears the end. A wheel or a typed time passes through values on its way, so that can report `[start, null]` and then the end again: the end comes back when the start returns to before it, until the popover closes or focus leaves the start's input or wheels.                                                                                                                                          |
@@ -419,6 +541,7 @@ function RangeFormDemo() {
 | `unselectableTimes` | `(d: Date) => boolean`                                                           | —                | Predicate returning `true` for times neither end can be. The wheels skip them and typing rejects them. The range may still run over one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `allowOvernight`    | `boolean`                                                                        | `false`          | Let the end come before the start in the day, for a range that runs over midnight, such as a 22:00 to 06:00 shift. Off, an end before the start is refused: the end wheels skip those times, typing rejects them, and a start moved past the end clears it. A typed hour is read in the half of the day the end is in, an empty end's in the start's, so in a 12-hour picker the P comes before an afternoon hour that would fall before the start in the morning. On, the two ends are free of each other, and an end at or before the start reads as the next day's. The component adds no day to it: both ends keep the dates they have.                                                                                                                            |
 | `iconLeftName`      | `string`                                                                         | `'clock'`        | Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `clearable`         | `boolean`                                                                        | `false`          | Show a clear button in the field while it holds a value. A press empties the picker, calls `onChange` with `[null, null]`, closes the popover and puts focus on the start input. It isn't shown while the picker is disabled or read-only, while a `Control` it sits in is loading, or with `inline`, and a native mobile input gets none. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.                                                                                                                                                                                                                                                                        |
 | `triggerIconName`   | `string`                                                                         | `'chevron-down'` | Glyph for the right launcher button.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `labels`            | `PickerLabels`                                                                   | —                | Optional translatable string overrides. `timeRangeStart` and `timeRangeEnd` name the two inputs and the two sets of wheels, `rangeSeparator` sits between the inputs, and `chooseTimeRange` names the launcher and the popover.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `audioTick`         | `boolean`                                                                        | `false`          | Play a short audible click on each wheel-item crossing, as in `TimeInput`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -437,6 +560,19 @@ function RangeFormDemo() {
 
 **Types:**
 
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 - `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`

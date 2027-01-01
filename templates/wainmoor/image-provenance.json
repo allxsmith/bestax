@@ -1,0 +1,15 @@
+{
+  "template": "wainmoor",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "03a903415593c5628306387449bfd03f22407a13ae6570dcc2242236a5507c16",
+      "origin": "original",
+      "made": "2026-12-31",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: a ring, four strokes and a hub on a rounded tile. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Wainmoor's mark: a wagon wheel with eight spokes, on a rounded tile.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

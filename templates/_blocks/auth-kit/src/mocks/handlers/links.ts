@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
+import { wholeAddress } from '../../address.ts';
 import { authConfig } from '../../config.ts';
 import { db, type UserRecord } from '../db.ts';
 import { body, fail, isEmail, logEvent, maySend, send, text } from '../http.ts';
@@ -30,9 +31,6 @@ const expired = () =>
     'expired',
     'This link has expired or has been used. Ask for a new one.'
   );
-
-// The app's own address for a path, for the email's text.
-const address = (path: string) => `${location.origin}${path}`;
 
 // An account single sign-on made, with no password of its own: it signs in
 // only through its organization.
@@ -88,7 +86,7 @@ export const linkHandlers = [
       channel: 'email',
       to: email,
       subject: `Sign in to ${authConfig.appName}`,
-      text: `Open this link to sign in. It works once, for 15 minutes: ${address(link)}`,
+      text: `Open this link to sign in. It works once, for 15 minutes: ${wholeAddress(link)}`,
       link,
     });
     return HttpResponse.json({ email });
@@ -162,7 +160,7 @@ export const linkHandlers = [
       channel: 'email',
       to: email,
       subject: `Reset your ${authConfig.appName} password`,
-      text: `Open this link to choose a new password. It works once, for 30 minutes: ${address(link)}. If you didn't ask, ignore this email and your password stays as it is.`,
+      text: `Open this link to choose a new password. It works once, for 30 minutes: ${wholeAddress(link)}. If you didn't ask, ignore this email and your password stays as it is.`,
       link,
     });
     return HttpResponse.json({ email });

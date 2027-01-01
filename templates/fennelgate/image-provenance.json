@@ -1,0 +1,15 @@
+{
+  "template": "fennelgate",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "37d7e899cf1ff1fa80a1102ae6cd3e735e8ac95a2b02fd729a1f5a4f38603dac",
+      "origin": "original",
+      "made": "2026-12-31",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: a rounded block, an arch and a two-curve leaf. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Fennelgate's mark: an arched gate in a violet block, with an amber leaf growing over it.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

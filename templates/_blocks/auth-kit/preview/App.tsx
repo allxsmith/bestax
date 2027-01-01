@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import {
   PageTitle,
   accountRoutes,
@@ -30,7 +30,7 @@ function Root() {
 // The app is its routes. main.tsx hands this to the kit's startApp, which
 // calls it once the mock API answers.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         { index: true, Component: Home, ...page('Home', 'Public') },
@@ -63,5 +63,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }

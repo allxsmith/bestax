@@ -11,7 +11,7 @@
  * hide it behind a zero-width character, or rebuild it from parts that only
  * meet after an earlier rule has run.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 /**
  * Pieces of the vectors the sanitizers name, and the characters that sit

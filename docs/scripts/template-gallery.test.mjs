@@ -910,7 +910,7 @@ describe('the screenshots and demos', () => {
     };
     assert.deepEqual(checkDemoIndex(demos), []);
     const demo = demoOf('tropico', demos);
-    assert.match(demo, /^https:\/\/tropico\./);
+    assert.equal(demo, 'https://templates.bestax.io/tropico/');
     assert.equal(demoOf('cv', demos), null);
     assert.equal(demoOf('tropico', null), null);
     const taxonomy = JSON.parse(
@@ -1017,7 +1017,10 @@ describe('the screenshots and demos', () => {
     );
     const { routes } = await loadGallery(REPO, { docs });
     const login = routes.find(route => route.path === `${GALLERY}/login`);
-    assert.match(login.props.template.demo, /^https:\/\/login\./);
+    assert.equal(
+      login.props.template.demo,
+      'https://templates.bestax.io/login/'
+    );
     const cv = routes.find(route => route.path === `${GALLERY}/cv`);
     assert.equal(cv.props.template.demo, null);
   });

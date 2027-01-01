@@ -1,0 +1,57 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Team chat",
+  "description": "A team's chat as a web app: channels, direct messages, replies and a call you can read as it's said, with a scripted team that answers, behind a sign-in.",
+  "kind": "app-screens/inbox",
+  "industries": ["technology/saas"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "The first channel" },
+    { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/sign-up", "title": "Sign up" },
+    { "path": "/app/c/paint", "title": "A channel" },
+    { "path": "/app/c/haywain/wiring", "title": "Replies" },
+    { "path": "/app/d/mabry", "title": "A direct message" },
+    { "path": "/app/new", "title": "New message" },
+    { "path": "/app/you", "title": "You" },
+    { "path": "/app/account/security", "title": "Security" }
+  ],
+  "card": "/app/c/haywain/wiring",
+  "blocks": [
+    "auth-kit",
+    "channel-list",
+    "color-scheme",
+    "humbrook-mark",
+    "lost-focus",
+    "message-feed",
+    "scripted-team",
+    "scroll-memory"
+  ],
+  "scenes": ["team-face", "team-room"],
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1"
+  },
+  "tags": [
+    "chat",
+    "messages",
+    "team",
+    "channels",
+    "threads",
+    "calls",
+    "command-menu",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-28"
+}

@@ -199,9 +199,9 @@ export function Apply() {
             <Link to={`/jobs/${job.id}`}>{job.title}</Link>
           </li>
           <li className="is-active">
-            <a href={`/jobs/${job.id}/apply`} aria-current="page">
+            <Link to={`/jobs/${job.id}/apply`} aria-current="page">
               Apply
-            </a>
+            </Link>
           </li>
         </Breadcrumb>
         <Title as="h1" textSize="3">

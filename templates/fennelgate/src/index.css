@@ -1,0 +1,572 @@
+/* Fennelgate's colors, in Bulma's own variables: a lilac page, a deep violet
+   for people being seen, and amber only for people kept waiting. */
+:root {
+  --bulma-family-primary: 'Figtree Variable', system-ui, sans-serif;
+
+  --bulma-primary-h: 264deg;
+  --bulma-primary-s: 41%;
+  --bulma-primary-l: 43%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 43%;
+  --bulma-link-h: 264deg;
+  --bulma-link-s: 41%;
+  --bulma-link-l: 43%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 43%;
+  --bulma-warning-h: 37deg;
+  --bulma-warning-s: 90%;
+  --bulma-warning-l: 41%;
+  --bulma-warning-on-scheme-l: 27%;
+
+  --bulma-scheme-h: 263deg;
+  --bulma-scheme-s: 30%;
+  --bulma-scheme-main-bis-l: 96%;
+  --bulma-border-l: 89%;
+  --bulma-border-weak-l: 91%;
+  --bulma-text-h: 265deg;
+  --bulma-text-s: 14%;
+  --bulma-text-l: 20%;
+  --bulma-text-strong-l: 14%;
+  --bulma-text-weak-l: 39%;
+
+  --strong: var(--bulma-text-strong);
+  --quiet: var(--bulma-text-weak);
+  /* In a room but not seen yet, and what else a room's day goes on. */
+  --ready: hsl(264deg 46% 66%);
+  --cleaning: hsl(207deg 15% 66%);
+  --empty: hsl(265deg 25% 91%);
+  --pill: hsl(264deg 30% 92%);
+  --pill-on: var(--bulma-scheme-main);
+  --taken: hsl(266deg 60% 94%);
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 261deg;
+  --bulma-primary-s: 58%;
+  --bulma-primary-l: 71%;
+  --bulma-primary-invert-l: 10%;
+  --bulma-primary-on-scheme-l: 76%;
+  --bulma-link-h: 261deg;
+  --bulma-link-s: 58%;
+  --bulma-link-l: 71%;
+  --bulma-link-invert-l: 10%;
+  --bulma-link-on-scheme-l: 76%;
+  --bulma-warning-s: 72%;
+  --bulma-warning-l: 47%;
+  --bulma-warning-on-scheme-l: 66%;
+  --bulma-scheme-s: 28%;
+  --bulma-scheme-main-l: 13%;
+  --bulma-scheme-main-bis-l: 9%;
+  --bulma-border-l: 22%;
+  --bulma-border-weak-l: 20%;
+  --bulma-text-s: 20%;
+  --bulma-text-l: 88%;
+  --bulma-text-strong-l: 95%;
+  --bulma-text-weak-l: 68%;
+  --ready: hsl(259deg 36% 53%);
+  --cleaning: hsl(207deg 12% 46%);
+  --empty: hsl(263deg 22% 21%);
+  --pill: hsl(263deg 26% 15%);
+  --pill-on: hsl(263deg 24% 26%);
+  --taken: hsl(262deg 28% 22%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 261deg;
+    --bulma-primary-s: 58%;
+    --bulma-primary-l: 71%;
+    --bulma-primary-invert-l: 10%;
+    --bulma-primary-on-scheme-l: 76%;
+    --bulma-link-h: 261deg;
+    --bulma-link-s: 58%;
+    --bulma-link-l: 71%;
+    --bulma-link-invert-l: 10%;
+    --bulma-link-on-scheme-l: 76%;
+    --bulma-warning-s: 72%;
+    --bulma-warning-l: 47%;
+    --bulma-warning-on-scheme-l: 66%;
+    --bulma-scheme-s: 28%;
+    --bulma-scheme-main-l: 13%;
+    --bulma-scheme-main-bis-l: 9%;
+    --bulma-border-l: 22%;
+    --bulma-border-weak-l: 20%;
+    --bulma-text-s: 20%;
+    --bulma-text-l: 88%;
+    --bulma-text-strong-l: 95%;
+    --bulma-text-weak-l: 68%;
+    --ready: hsl(259deg 36% 53%);
+    --cleaning: hsl(207deg 12% 46%);
+    --empty: hsl(263deg 22% 21%);
+    --pill: hsl(263deg 26% 15%);
+    --pill-on: hsl(263deg 24% 26%);
+    --taken: hsl(262deg 28% 22%);
+  }
+}
+
+html {
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+/* ---- Type ---- */
+
+.title {
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.is-quiet {
+  color: var(--bulma-text-weak);
+}
+
+.is-late {
+  color: var(--bulma-warning-on-scheme);
+}
+
+.lead {
+  max-width: 62ch;
+  font-size: 1.0625rem;
+}
+
+.facts,
+.turns,
+.visits,
+.waiting,
+.rooms,
+.top-time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The bar ---- */
+
+.navbar.top {
+  --bulma-navbar-background-color: transparent;
+  --bulma-navbar-height: 5rem;
+
+  padding-inline: 1rem;
+}
+
+.top .navbar-brand {
+  flex-grow: 1;
+  align-items: center;
+  margin-inline: 0;
+}
+
+.top .navbar-item {
+  background: none;
+  color: var(--bulma-text-weak);
+}
+
+/* The two pages, in one pill that the page on show stands out from. */
+.top a.navbar-item:not(.wordmark) {
+  padding: 0.25rem;
+  background: var(--pill);
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.top .page-name {
+  padding: 0.375rem 1rem;
+  border-radius: 9999px;
+}
+
+.top a.navbar-item.is-active .page-name {
+  background: var(--pill-on);
+  box-shadow: 0 1px 3px hsl(264deg 30% 15% / 18%);
+  color: var(--bulma-text-strong);
+}
+
+.top a.navbar-item:not(.wordmark):hover {
+  color: var(--bulma-text-strong);
+}
+
+.top a.navbar-item.is-first {
+  border-start-start-radius: 9999px;
+  border-end-start-radius: 9999px;
+}
+
+.top a.navbar-item.is-last {
+  border-start-end-radius: 9999px;
+  border-end-end-radius: 9999px;
+}
+
+.top .wordmark {
+  gap: 0.625rem;
+  padding-inline: 0;
+  margin-inline-end: 2rem;
+  color: var(--bulma-text-strong);
+  font-size: 1.3125rem;
+  font-weight: var(--bulma-weight-bold);
+  letter-spacing: -0.01em;
+}
+
+.top .top-time {
+  gap: 0.75rem;
+  margin-inline-start: auto;
+}
+
+.top .button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.mark {
+  width: 2rem;
+  height: 2rem;
+}
+
+.mark-wall {
+  fill: var(--bulma-primary);
+}
+
+.mark-gate {
+  fill: var(--bulma-scheme-main-bis);
+}
+
+.mark-leaf {
+  fill: var(--bulma-warning);
+}
+
+/* ---- Pages ---- */
+
+.page {
+  --bulma-section-padding: 1rem 1rem 4rem;
+  --bulma-section-padding-desktop: 1rem 1rem 4rem;
+
+  min-height: calc(100dvh - 5rem);
+}
+
+.page main:focus {
+  outline: none;
+}
+
+.sheet {
+  --bulma-box-radius: 1rem;
+  --bulma-box-shadow: 0 1px 2px hsl(264deg 30% 15% / 7%);
+  --bulma-box-padding: 1.5rem;
+
+  height: 100%;
+  margin-block-end: 1.25rem;
+}
+
+.page .columns {
+  --bulma-column-gap: 0.625rem;
+
+  margin-block-end: 0;
+}
+
+.page .column > .sheet,
+.building .sheet {
+  margin-block-end: 0;
+}
+
+.page .pair {
+  margin-block-end: 0.625rem;
+}
+
+.page .page-head {
+  margin-block-end: 1.25rem;
+}
+
+.page .page-head {
+  align-items: end;
+  padding-block: 1rem 0.5rem;
+}
+
+.later {
+  --bulma-notification-radius: 1rem;
+  --bulma-notification-padding: 1.125rem 1.25rem;
+}
+
+.later-place {
+  max-width: 40rem;
+  margin-block-end: 1.25rem;
+}
+
+/* ---- Every clinician's day, in a line ---- */
+
+.turns {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  margin-block-end: 1.25rem;
+  border-radius: 1rem;
+  background: var(--bulma-border);
+}
+
+.turn {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 0.875rem 1rem;
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text);
+  font-size: 0.9375rem;
+}
+
+.turn:hover .turn-name {
+  text-decoration: underline;
+}
+
+.turn:focus-visible {
+  outline: 2px solid var(--bulma-primary);
+  outline-offset: -4px;
+  border-radius: 1rem;
+}
+
+.turn-who,
+.turn-how {
+  display: flex;
+  flex-direction: column;
+}
+
+.turn-how {
+  text-align: end;
+}
+
+.turn-name {
+  display: flex;
+  justify-content: space-between;
+  color: var(--bulma-text-strong);
+  font-weight: var(--bulma-weight-bold);
+}
+
+.turn-how strong {
+  font-size: 1.375rem;
+}
+
+.turn-how strong.is-late {
+  color: var(--bulma-warning-on-scheme);
+}
+
+/* ---- The building, with the waiting room and the rooms beside it ---- */
+
+.building {
+  display: grid;
+  gap: 1.25rem;
+  margin-block-end: 1.25rem;
+}
+
+.building > *,
+.building-side > * {
+  min-width: 0;
+}
+
+.building-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.building-side > .sheet {
+  height: auto;
+}
+
+.building-side > .sheet:last-child {
+  flex-grow: 1;
+}
+
+.waiting {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.waiting strong.is-late {
+  color: var(--bulma-warning-on-scheme);
+}
+
+.waiting .progress {
+  --bulma-progress-bar-background-color: var(--pill);
+  --bulma-size-small: 0.5rem;
+}
+
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.room {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.room.is-taken {
+  border-color: transparent;
+  background: var(--taken);
+}
+
+/* ---- Charts ---- */
+
+.veil {
+  fill: var(--bulma-scheme-main);
+  opacity: 0.6;
+}
+
+.list-bar {
+  cursor: pointer;
+}
+
+.chart-tick {
+  fill: var(--bulma-text-weak);
+  font-size: 0.8125rem;
+}
+
+.list-tick {
+  fill: var(--bulma-text);
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-decoration-color: var(--bulma-border);
+  text-underline-offset: 0.25em;
+}
+
+a:hover > .list-tick {
+  text-decoration-color: currentColor;
+}
+
+/* ---- A clinician's facts ---- */
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--bulma-border);
+}
+
+.facts > * {
+  grid-column: auto;
+  padding: 1rem 1.25rem;
+  background: var(--bulma-scheme-main);
+}
+
+.facts dt {
+  font-size: 0.9375rem;
+}
+
+.facts dd {
+  color: var(--bulma-text-strong);
+  font-size: 1.375rem;
+  font-weight: var(--bulma-weight-bold);
+}
+
+.facts dd.is-late {
+  color: var(--bulma-warning-on-scheme);
+}
+
+/* ---- Lists of visits ---- */
+
+.visits .table {
+  --bulma-table-cell-padding: 0.625rem 0.75rem 0.625rem 0;
+
+  margin-block-end: 0;
+}
+
+.visits .pagination {
+  margin-block-start: 1.25rem;
+}
+
+.visits thead th {
+  color: var(--bulma-text-weak);
+  font-size: 0.9375rem;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.under {
+  display: block;
+  margin-block-start: 0.125rem;
+}
+
+@media screen and (min-width: 769px) {
+  .turns {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .turn {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 1rem 1.25rem;
+  }
+
+  .turn-how {
+    text-align: start;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .building {
+    grid-template-columns: minmax(0, 1fr) 22.5rem;
+  }
+
+  .facts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .sheet {
+    --bulma-box-padding: 1rem;
+  }
+
+  .turn-name .icon {
+    display: none;
+  }
+
+  .top .wordmark {
+    margin-inline-end: 0.75rem;
+  }
+
+  .top .page-name {
+    padding-inline: 0.75rem;
+  }
+
+  .top .top-time {
+    display: none;
+  }
+
+  .top-toggle {
+    margin-inline-start: auto;
+  }
+
+  .filters > * {
+    flex: 1 1 9rem;
+  }
+
+  .filters .select,
+  .filters select {
+    width: 100%;
+  }
+}
+
+/* The narrowest phones, and a page zoomed in as far. */
+@media screen and (max-width: 23rem) {
+  .top .mark {
+    display: none;
+  }
+
+  .top .wordmark {
+    font-size: 1.0625rem;
+  }
+
+  .top .page-name {
+    padding-inline: 0.5rem;
+  }
+}

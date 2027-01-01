@@ -62,8 +62,24 @@ export interface NotificationProps
    * and the light color's text from bestax's stylesheets. With Bulma's CSS
    * alone, their text inherits the color around it, which on a dark page is
    * hard to read.
+   *
+   * The notification stays pale on a dark page. `isSoft` follows the color
+   * scheme.
    */
   isLight?: boolean;
+  /**
+   * Use the light color variant with a tint that follows the color scheme.
+   * On a light page it looks as `isLight` does, and on a dark one it's a dark
+   * tint of the same color with light text, where `isLight` stays pale. It
+   * follows the scheme of the OS, of the page (`Theme`'s `colorMode`), or of
+   * an element around the notification with Bulma's `theme-light` or
+   * `theme-dark` class (with the class prefix in a prefixed build). It works
+   * with every `color`, and with none, and doesn't need `isLight`.
+   *
+   * The dark tint comes from bestax's stylesheets. With Bulma's CSS alone,
+   * or a build with no dark mode, it looks as `isLight` does.
+   */
+  isSoft?: boolean;
   /**
    * Shows a close (delete) button in the notification. It renders
    * `type="button"`, so it does not submit a form around it.
@@ -99,6 +115,7 @@ export const Notification: React.FC<NotificationProps> = ({
   color,
   textColor,
   isLight,
+  isSoft,
   hasDelete,
   onDelete,
   ariaCloseLabel,
@@ -119,7 +136,10 @@ export const Notification: React.FC<NotificationProps> = ({
     [`is-${color}`]: color && validColors.includes(color),
     // The light color's own class is this key too, and this one comes later,
     // so it has to set the class for `light` as well or it erases it.
-    'is-light': isLight || color === 'light',
+    // A soft notification is the light variant plus the class that lets it
+    // turn dark.
+    'is-light': isLight || isSoft || color === 'light',
+    'is-soft': isSoft,
     'has-delete': hasDelete,
   });
 
@@ -196,8 +216,24 @@ export interface NotificationOptions {
    * and the light color's text from bestax's stylesheets. With Bulma's CSS
    * alone, their text inherits the color around it, which on a dark page is
    * hard to read.
+   *
+   * The notification stays pale on a dark page. `isSoft` follows the color
+   * scheme.
    */
   isLight?: boolean;
+  /**
+   * Use the light color variant with a tint that follows the color scheme.
+   * On a light page it looks as `isLight` does, and on a dark one it's a dark
+   * tint of the same color with light text, where `isLight` stays pale. It
+   * follows the scheme where the notification lands, which is the page's
+   * unless `ConfigProvider`'s `portalContainer` puts it inside an element
+   * with a scheme of its own. It works with every `color`, and with none, and
+   * doesn't need `isLight`.
+   *
+   * The dark tint comes from bestax's stylesheets. With Bulma's CSS alone,
+   * or a build with no dark mode, it looks as `isLight` does.
+   */
+  isSoft?: boolean;
   /**
    * Duration in ms before auto-close. Default 3000.
    *
@@ -428,6 +464,7 @@ const NotificationItem: React.FC<{
     message,
     color,
     isLight,
+    isSoft,
     duration = 3000,
     hasDelete = true,
     ariaCloseLabel,
@@ -485,6 +522,7 @@ const NotificationItem: React.FC<{
     <Notification
       color={color}
       isLight={isLight}
+      isSoft={isSoft}
       hasDelete={hasDelete}
       ariaCloseLabel={ariaCloseLabel}
       onDelete={handleClose}

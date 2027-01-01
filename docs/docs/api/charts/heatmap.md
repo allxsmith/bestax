@@ -495,6 +495,11 @@ variables the charts draw with.
 - In the gallery, Survey Data: [Answers by Group](../../guides/library/charts/gallery/survey-data.md#answers-by-group)
 - In the gallery, Blockchain: [Gas Fees by Hour](../../guides/library/charts/gallery/blockchain.md#gas-fees-by-hour)
 - In the gallery, Product Analytics: [Retention Cohorts](../../guides/library/charts/gallery/product-analytics.md#retention-cohorts)
+- In the gallery, Sports: [Every Result](../../guides/library/charts/gallery/sports.md#every-result)
+- In the gallery, Education: [Attendance Through the Year](../../guides/library/charts/gallery/education.md#attendance-through-the-year)
+- In the gallery, Energy and Climate: [Temperature Against the Average](../../guides/library/charts/gallery/energy-climate.md#temperature-against-the-average)
+- In the gallery, Marketing: [When People Respond](../../guides/library/charts/gallery/marketing.md#when-people-respond)
+- In the gallery, Logistics: [Volume by Lane](../../guides/library/charts/gallery/logistics.md#volume-by-lane)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: Heatmap Stories](https://bestax.io/storybook/?path=/docs/charts-heatmap--docs)
 

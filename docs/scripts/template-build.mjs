@@ -20,9 +20,11 @@ import {
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
+import { withDemoStorage } from '../../scripts/lib/demo-storage.mjs';
 import { materializeTemplate } from '../../scripts/lib/templates.mjs';
 
 /** A failure the message explains, so it prints without a stack. */
@@ -141,6 +143,20 @@ export async function buildProject(dir) {
 }
 
 /**
+ * Builds the installed project in `dir` again, into the folder `out`, to be
+ * served from the folder `/<slug>/` of a host, as Vite's `base` has a reader
+ * do. With `shared`, the host holds other demos too, so what this one keeps
+ * in the browser goes by its slug (withDemoStorage).
+ */
+export async function buildInFolder(dir, slug, out, { shared = false } = {}) {
+  const args = [`--base=/${slug}/`, `--outDir=${out}`, '--emptyOutDir'];
+  await run('npx', ['--no-install', 'vite', 'build', ...args], dir);
+  if (!shared) return;
+  const page = join(out, 'index.html');
+  writeFileSync(page, withDemoStorage(readFileSync(page, 'utf8'), slug));
+}
+
+/**
  * Every file under `dir`, as filesHash in scripts/lib/template-shots.mjs
  * reads files: `{ path, mode, content }`, with `mode` 0o755 for a file its
  * owner may run and 0o644 for the rest, as materializeTemplate writes them.
@@ -218,7 +234,6 @@ function fileAt(root, rel) {
  * redirect, `{ status }` for nothing.
  */
 function answer(root, base, pathname) {
-  if (!pathname.startsWith(base)) return { status: 404 };
   let rel;
   try {
     rel = decodeURIComponent(pathname.slice(base.length));
@@ -249,14 +264,25 @@ function answer(root, base, pathname) {
  * 500 for a file it can't read. Resolves to `{ url, requests, close }`: the base's address, every request
  * it answered as `{ path, status }`, and a function that stops it.
  */
-export function serveBuild(root, base = '/') {
-  const dir = resolve(root);
+export const serveBuild = (root, base = '/') => serveBuilds({ [base]: root });
+
+/**
+ * Serves several builds on one host, as serveBuild serves one: `builds` is
+ * each one's folder by the base it's served at, none inside another's. The
+ * `url` it resolves to is the first one's.
+ */
+export function serveBuilds(builds) {
+  const served = Object.entries(builds).map(([base, root]) => ({
+    base,
+    dir: resolve(root),
+  }));
   const requests = [];
   const server = createServer((req, res) => {
     const { pathname } = new URL(req.url, 'http://127.0.0.1');
+    const build = served.find(({ base }) => pathname.startsWith(base));
     let reply =
-      req.method === 'GET' || req.method === 'HEAD'
-        ? answer(dir, base, pathname)
+      build && (req.method === 'GET' || req.method === 'HEAD')
+        ? answer(build.dir, build.base, pathname)
         : { status: 404 };
     let body;
     if (reply.file) {
@@ -289,7 +315,7 @@ export function serveBuild(root, base = '/') {
     server.listen(0, '127.0.0.1', () => {
       const { port } = server.address();
       done({
-        url: `http://127.0.0.1:${port}${base}`,
+        url: `http://127.0.0.1:${port}${served[0].base}`,
         requests,
         close: () => new Promise(closed => server.close(closed)),
       });

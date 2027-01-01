@@ -1,0 +1,14 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Team room",
+  "description": "A person in goggles and an apron at a workbench, with a wheel, a bike frame and hand tools on the pegboard behind them.",
+  "scenes": ["scene-kit", "people-kit"],
+  "kinds": {
+    "workbench": "A person in goggles and an apron at a workbench, with a wheel, a bike frame and hand tools on the pegboard behind them.",
+    "kitchen": "A person with curly hair and a cardigan at a kitchen table, with a window, a kettle and shelves of jars and mugs behind them.",
+    "train": "A person in headphones and a scarf in a train seat, with hills outside the wide window behind them.",
+    "shed": "A person in a knitted hat in a garden shed, with a string of lights, a small window, potted plants and hand tools behind them.",
+    "studio": "A person with chin-length hair at a studio desk, with a pinboard of sketches, a desk lamp and paint jars behind them.",
+    "meeting": "A person in a headscarf and a blazer at a meeting table, with a chart on a whiteboard, a clock and a tall plant behind them."
+  }
+}

@@ -1,0 +1,38 @@
+import { createContext, useContext, type ReactNode } from 'react';
+import type { FeedPerson } from '../blocks/message-feed';
+import type { TeamPerson } from '../blocks/scripted-team';
+import type { Reads } from '../data/keep';
+
+/** What the app's layout holds for every page in it. */
+export interface Humbrook {
+  /** Everyone, with their picture, as the feed and the writing box take them. */
+  people: FeedPerson[];
+  person: (id: string) => TeamPerson | undefined;
+  picture: (id: string) => ReactNode;
+  /** How far each channel is read. */
+  reads: Reads;
+  markRead: (channel: string, at: number) => void;
+  /** What was typed in each channel's box and not sent. */
+  drafts: Record<string, string>;
+  setDraft: (place: string, text: string) => void;
+  /** Opens the command menu. */
+  find: () => void;
+  /** Whether the calendar over the conversation is open. */
+  isPickingDay: boolean;
+  setIsPickingDay: (isOpen: boolean) => void;
+  startAgain: () => void;
+}
+
+export const HumbrookContext = createContext<Humbrook | null>(null);
+
+export function useHumbrook(): Humbrook {
+  const humbrook = useContext(HumbrookContext);
+  if (!humbrook) throw new Error('useHumbrook needs the AppLayout around it');
+  return humbrook;
+}
+
+/** The address of a channel, or of the messages with one person. */
+export const addressOf = (channel: string) =>
+  channel.startsWith('dm-')
+    ? `/app/d/${channel.slice(3)}`
+    : `/app/c/${channel}`;
