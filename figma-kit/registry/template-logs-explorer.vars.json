@@ -138,5 +138,85 @@
   "al": null,
   "ad": null,
   "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#4258ffff#7585fffficon",
+  "n": "logs-explorer/page/link-icon",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#0014a8ff#d1d6fffftext",
+  "n": "logs-explorer/page/link-text-2",
+  "l": "#0014a8ff",
+  "d": "#d1d6ffff",
+  "al": "link/35",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "logs-explorer/page/success-text-2",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#80001aff#ffd1dafftext",
+  "n": "logs-explorer/page/danger-text-2",
+  "l": "#80001aff",
+  "d": "#ffd1daff",
+  "al": "danger/25",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#422e00ff#fff1d1fftext",
+  "n": "logs-explorer/page/warning-text-2",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffebefff#660014ffbg",
+  "n": "logs-explorer/page/danger-background-2",
+  "l": "#ffebefff",
+  "d": "#660014ff",
+  "al": null,
+  "ad": "danger/20",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#80001aff#ffd1dafficon",
+  "n": "logs-explorer/page/danger-icon-2",
+  "l": "#80001aff",
+  "d": "#ffd1daff",
+  "al": "danger/25",
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffccd773#66001473bg",
+  "n": "logs-explorer/page/block-background-3",
+  "l": "#ffccd773",
+  "d": "#66001473",
+  "al": null,
+  "ad": null,
+  "role": "bg"
  }
 ]

@@ -27,7 +27,7 @@ export default kit({
       text: { placeholder: 'input.input' }, show: { clearable: { sel: '.is-clickable', def: false } } },
     { name: 'Form/Autocomplete/Menu', of: Autocomplete, at: '.dropdown-content', description: 'The list under the field. Put Form/Autocomplete/Item in the `children` slot.',
       axes: { empty: [false, true], size: sizes }, width: 280, solo: true,
-      render: v => <Autocomplete aria-label="City" size={size(v.size)} data={CITIES} header="Cities" footer="4 of 218 cities" empty="No cities match" />, root: h => h.querySelector('.dropdown-content'),
+      render: v => <Autocomplete aria-label="City" size={size(v.size)} data={v.size === 'large' ? CITIES.slice(1) : CITIES} header="Cities" footer="4 of 218 cities" empty="No cities match" />, root: h => h.querySelector('.dropdown-content'),
       act: async (h, v) => { await type(h, v.empty === 'true' ? 'Lz' : 'L'); only(h, h.querySelector('.dropdown-content')); },
       toVariant: (p, el) => ({ size: p.size ?? 'normal', empty: String(!el.querySelector('[role=listbox]')) }),
       text: { header: '.dropdown-header', footer: '.dropdown-footer' }, show: { hasHeader: { sel: '.dropdown-header', def: false }, hasFooter: { sel: '.dropdown-footer', def: false } }, slots: { children: el => el.querySelector('[role=listbox]') ?? null } },

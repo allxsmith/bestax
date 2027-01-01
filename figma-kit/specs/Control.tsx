@@ -28,6 +28,6 @@ export default kit({
     donts: ["Don't show the right icon and the spinner together. They take the same place.", "Don't put more than one control in it. Use Field with `grouped` or `hasAddons`."],
     states: ['loading is the `isLoading` prop.', 'hovered, focused and disabled belong to the control inside. The icons darken with it.'],
     a11y: ['It is layout only. The label comes from Field.', 'The icons are decoration. If one carries meaning, say it in the help text too.'],
-    props: ['as'],
+    props: ['hasIconsLeft', 'hasIconsRight', 'iconLeftName', 'iconRightName', 'isLoading', 'isExpanded', 'size', 'as'],
   },
 });

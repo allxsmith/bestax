@@ -20,7 +20,9 @@ const draw = (host: Element, v: Record<string, string>) => {
     return el('thumb-place', `position:relative;flex:none;width:${px}px;height:${px}px`, [up ? room(`left:${px + 8}px;top:0;height:${px}px;align-items:center`) : room(`bottom:${b.top - r.top + b.height / 2 + px / 2 + 6}px;${low ? 'left:0' : high ? 'right:0' : `left:${px / 2 - 60}px`};width:120px;justify-content:${low ? 'flex-start' : high ? 'flex-end' : 'center'}`)]);
   };
   const gap = (n: number) => Array.from({ length: n / 25 }, () => el('space', 'flex:1 1 0;align-self:stretch'));
-  const row = (make: (i: number) => Element) => { const o = range ? [...gap(at[0]), make(0), ...gap(at[1] - at[0]), make(1), ...gap(100 - at[1])] : [...gap(at[0]), make(0), ...gap(100 - at[0])]; return up ? o.reverse() : o; };
+  const one = (make: (i: number) => Element, i: number) => { const o = [...gap(at[i]), make(i), ...gap(100 - at[i])]; return up ? o.reverse() : o; };
+  // each thumb of a range travels the whole track by itself, so each has its own row
+  const row = (make: (i: number) => Element) => range ? at.map((_, i) => { const d = el(i ? 'high' : 'low', `position:absolute;inset:0;display:flex;flex-direction:${up ? 'column' : 'row'};align-items:center`, one(make, i)); d.dataset.kitPin = 'STRETCH STRETCH'; return d; }) : one(make, 0);
   const bg = range ? `linear-gradient(${dir},${track} 0%,${track} ${at[0]}%,${fill} ${at[0]}%,${fill} ${at[1]}%,${track} ${at[1]}%,${track} 100%)` : `linear-gradient(${dir},${fill} 0%,${fill} ${at[0]}%,${track} ${at[0]}%,${track} 100%)`;
   const layer = (name: string, css: string, kids: Element[]) => { const d = el(name, `position:absolute;left:${b.left - r.left}px;top:${b.top - r.top}px;width:${b.width}px;height:${b.height}px;display:flex;flex-direction:${up ? 'column' : 'row'};align-items:center;justify-content:center;${css}`, kids); d.dataset.kitPin = up ? 'CENTER STRETCH' : 'STRETCH MIN'; return d; };
   const box = layer('track', `border-radius:${radius};background:${bg};opacity:${opacity}`, row(thumb)), bubbles = outs.length ? [layer('outputs', '', row(bubble))] : [];

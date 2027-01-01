@@ -1,7 +1,7 @@
 {
  "component": "Numberinput",
  "page": "Numberinput",
- "docs": "41:106763",
+ "docs": "45:125158",
  "sets": {
   "Form/Numberinput": "36:85499",
   "Form/Numberinput/Compact": "36:86364",

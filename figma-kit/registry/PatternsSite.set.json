@@ -1,0 +1,19 @@
+{
+ "component": "PatternsSite",
+ "page": "Site navigation",
+ "sets": {},
+ "frames": {
+  "Site navbar": "45:31749",
+  "Site navbar / Dark": "45:31801",
+  "Site footer": "45:31851",
+  "Site footer / Dark": "45:31956",
+  "Site search": "45:32055",
+  "Site search / Dark": "45:32101",
+  "Docs sidebar": "45:32147",
+  "Docs sidebar / Dark": "45:32478",
+  "Color scheme": "45:32793",
+  "Color scheme / Dark": "45:32853",
+  "Error page": "45:32913",
+  "Error page / Dark": "45:33079"
+ }
+}

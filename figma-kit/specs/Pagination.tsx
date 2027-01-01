@@ -1,8 +1,8 @@
 import { Pagination as Bare } from '@allxsmith/bestax-bulma';
 import { kit, val, type V } from 'kit';
 import { Phone, Desk } from './Navbar';
-/** A shadow needs a filled box in Figma, so links that are see-through in code get the color of the page here. */
-const Fill = () => <style>{'.pagination :is(.pagination-link, .pagination-previous, .pagination-next):not(.is-current, .is-disabled) { background-color: var(--bulma-scheme-main) !important }'}</style>;
+/** A shadow needs a filled box in Figma, so links that are see-through in code get the color of the page here. The margins are gaps here too, so a row starts where the component does. */
+const Fill = () => <style>{'.pagination :is(.pagination-link, .pagination-previous, .pagination-next):not(.is-current, .is-disabled) { background-color: var(--bulma-scheme-main) !important } .pagination { margin-inline: 0; column-gap: 8px } .pagination-list { column-gap: 8px } .pagination :is(.pagination-link, .pagination-previous, .pagination-next, .pagination-ellipsis) { margin-inline: 0 }'}</style>;
 const Pagination = (p: any) => <><Fill /><Bare {...p} /></>;
 const P = Bare as any;
 /** The margins around the parts become gaps, so a part can grow with its text and the row starts where the component does. */
@@ -36,7 +36,7 @@ export default kit({
   examples: [
     { title: 'Under a list of orders', note: 'The current page, one on each side of it, and both ends.', width: 900, render: () => <Desk><Pagination align="right" size="small"><P.Previous>Previous</P.Previous><P.Next>Next</P.Next><P.List>{pages}</P.List></Pagination></Desk> },
     { title: 'The first page', note: 'Previous is disabled.', width: 900, render: () => <Desk><Pagination align="centered"><P.Previous disabled>Previous</P.Previous><P.Next>Next</P.Next><P.List><P.Link active>1</P.Link><P.Link>2</P.Link><P.Link>3</P.Link><P.Link>4</P.Link></P.List></Pagination></Desk> },
-    { title: 'On a phone', render: () => <Phone width={343}><Pagination size="small"><P.Previous>Previous</P.Previous><P.Next>Next</P.Next><P.List>{[pages[0], pages[1], pages[3], pages[5], pages[6]]}</P.List></Pagination></Phone> },
+    { title: 'On a phone', render: () => <Phone><Pagination size="small"><P.Previous>Previous</P.Previous><P.Next>Next</P.Next><P.List>{[pages[0], pages[1], pages[3], pages[5], pages[6]]}</P.List></Pagination></Phone> },
   ],
   docs: {
     summary: 'Moves between the pages of a long list.',

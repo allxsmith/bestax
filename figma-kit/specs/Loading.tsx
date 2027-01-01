@@ -17,7 +17,7 @@ export default kit({
       render: v => <Under h={220}><L style={{ height: 220 }} color={val(v.color)} size={v.size === 'normal' ? undefined : v.size} overlay={val(v.overlay)} canCancel cancelText="Cancel">Loading your orders</L></Under>, text: { children: '.loading-text' }, show: { hasText: { sel: '.loading-text', def: false }, canCancel: { sel: '.loading-cancel', def: false } } },
   ],
   examples: [
-    { title: 'Over a card', note: 'What is under it stays faintly visible.', render: () => <div style={{ position: 'relative' }}><Box><strong>Orders this week</strong><p>128 orders, 12 more than last week.</p><p>Average order of 42 euros.</p><p>Most orders come in on Friday.</p><p>Nine orders are still open.</p></Box><L color="primary" size="small" /></div> },
+    { title: 'Over a card', note: 'What is under it stays faintly visible.', render: () => <div style={{ position: 'relative' }}><Box mb="0"><strong>Orders this week</strong><p>128 orders, 12 more than last week.</p><p>Average order of 42 euros.</p><p>Most orders come in on Friday.</p><p>Nine orders are still open.</p></Box><L color="primary" size="small" /></div> },
     { title: 'A wait people can stop', render: () => <Under h={240}><L color="link" overlay="opaque" canCancel cancelText="Cancel">Making your report</L></Under> },
   ],
   docs: {

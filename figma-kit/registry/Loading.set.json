@@ -1,0 +1,9 @@
+{
+ "component": "Loading",
+ "page": "Loading",
+ "docs": "46:81995",
+ "sets": {
+  "Components/Loading/Cancel": "46:80983",
+  "Components/Loading": "46:81992"
+ }
+}

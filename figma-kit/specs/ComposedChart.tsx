@@ -28,7 +28,7 @@ export default kit({
     usage: ['Use bars for the main values and a line for what they are compared with, such as a target.', 'Use the right axis when the two series have different units.', 'If every series is drawn the same way, use the chart of that kind.'],
     dos: ['Keep to two or three series.', 'Give each axis its unit when there are two.'],
     donts: ["Don't suggest a link between two series just by drawing them together.", "Don't put a third unit on the chart."],
-    states: ['hovered shows the tooltip, a band behind the category and a larger dot on each line. The arrow keys show the same.', 'A hidden series has `isHidden` on its legend item, and it is gone from the plot.'],
+    states: ['hovered shows the tooltip, the cursor line and a larger dot on each line. The arrow keys show the same.', 'A hidden series has `isHidden` on its legend item, and it is gone from the plot.'],
     a11y: ['The chart is a figure named by its label, and `description` is read with the name.', 'Every chart carries a data table for screen readers. `showTable` shows it on screen too.', 'The drawing is one tab stop. The left and right arrow keys move through the categories.', 'Different types are told apart by shape as well as color. Two series of the same type differ only by color, so dash one or write its values.'],
     props: ['series', 'curveType', 'hasDots', 'strokeWidth', 'fillOpacity', 'showLabels', 'connectNulls'],
   },

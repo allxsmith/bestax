@@ -1,7 +1,7 @@
 {
  "component": "TextArea",
  "page": "TextArea",
- "docs": "41:110524",
+ "docs": "45:133205",
  "sets": {
   "Form/TextArea": "23:40128"
  }

@@ -128,7 +128,7 @@ function textRun(nodes, host, root, ctx) {
     const st = segStyle(cssOf(el), 'text', hueOf(el, root, ctx));
     // an inline link or emphasis inherits its decoration from the nearest element that draws one.
     // A line does not reach into an inline-block, a float or a positioned box from outside.
-    for (let e = el; e && !st.d; e = e.parentElement) { const d = cssOf(e); if (/underline/.test(d.textDecorationLine)) st.d = 'U'; else if (/line-through/.test(d.textDecorationLine)) st.d = 'S'; if (/^inline-./.test(d.display) || d.float !== 'none' || /absolute|fixed/.test(d.position) || e === root) break; }
+    st.d ??= lineOn(el, root); if (!st.d) delete st.d;
     const last = segs[segs.length - 1]; const key = JSON.stringify(st);
     if (last && last.key === key) last.n += str.length; else segs.push({ key, st, n: str.length });
     text += str;
@@ -169,6 +169,7 @@ function radii(s, w, h) {
   let r = [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius].map(one).map(v => +Math.min(v, 9999).toFixed(2));
   return r.every(v => v === r[0]) ? r[0] : r;
 }
+function lineOn(el, root) { for (let e = el; e; e = e.parentElement) { const d = cssOf(e); if (/underline/.test(d.textDecorationLine)) return 'U'; if (/line-through/.test(d.textDecorationLine)) return 'S'; if (/^inline-./.test(d.display) || d.float !== 'none' || /absolute|fixed/.test(d.position) || e === root) return undefined; } }
 function shadows(s, hue) {
   if (!s.boxShadow || s.boxShadow === 'none') return null;
   const out = [];
@@ -433,7 +434,7 @@ function kitNode(el, { s, p }, root, ctx, cs) {
   if (!s.ownSvg && Object.keys(s.swap ?? {}).length) { const areas = Object.values(s.slots ?? {}).map(d => query(el, d?.sel ?? d)).filter(Boolean); if ([...el.querySelectorAll('svg')].some(v => !areas.some(a => a.contains(v)))) return null; } // its own drawing for an icon, so plain layers
   const b = el.getBoundingClientRect(), i = s.inset?.(el) ?? [0, 0, 0, 0]; const r = { left: b.left + i[3], top: b.top + i[0], width: b.width - i[1] - i[3], height: b.height - i[0] - i[2] };
   const n = { k: 'k', n: s.name.split('/').pop(), set: s.name, v, x: r.left, y: r.top, w: r.width, h: r.height, ...(s.width && !/^inline/.test(cs.display) ? { wide: 1 } : {}), tx: {}, sh: {}, sw: {}, sl: {}, ovc: {} };
-  for (const [name, sel] of Object.entries(s.text ?? {})) { const t = query(el, sel?.sel ?? sel); if (t) { const str = ownText(t, ctx) ?? textOf(t); if (str) { const by = speaker(t), ts = cssOf(by); n.tx[name] = str; (n.ts ??= {})[name] = { f: family(ts.fontFamily), w: +ts.fontWeight || 400, s: px(ts.fontSize), ...(ts.fontStyle === 'italic' ? { i: 1 } : {}), ...(CASE[ts.textTransform] ? { tc: CASE[ts.textTransform] } : {}), al: ALIGN[ts.textAlign] ?? (ts.textAlign === 'end' && ts.direction !== 'rtl' ? 'R' : 'L'), lh: px(cssOf(t).lineHeight) || 0 }; n.ovc[name] = `~${inkOf(by)}|text|${hueOf(by, root, ctx)}`; } } if (!n.tx[name]) (n.no ??= []).push(name); }
+  for (const [name, sel] of Object.entries(s.text ?? {})) { const t = query(el, sel?.sel ?? sel); if (t) { const str = ownText(t, ctx) ?? textOf(t); if (str) { const by = speaker(t), ts = cssOf(by); n.tx[name] = str; (n.ts ??= {})[name] = { f: family(ts.fontFamily), w: +ts.fontWeight || 400, s: px(ts.fontSize), ...(ts.fontStyle === 'italic' ? { i: 1 } : {}), ...(lineOn(by, root) ? { d: lineOn(by, root) } : {}), ...(CASE[ts.textTransform] ? { tc: CASE[ts.textTransform] } : {}), al: ALIGN[ts.textAlign] ?? (ts.textAlign === 'end' && ts.direction !== 'rtl' ? 'R' : 'L'), lh: px(cssOf(t).lineHeight) || 0 }; n.ovc[name] = `~${inkOf(by)}|text|${hueOf(by, root, ctx)}`; } } if (!n.tx[name]) (n.no ??= []).push(name); }
   for (const [name, d] of Object.entries(s.show ?? {})) { const t = query(el, d?.sel ?? d); n.sh[name] = !!t && cssOf(t).display !== 'none'; }
   for (const [name, d] of Object.entries(s.swap ?? {})) { const t = query(el, d?.sel ?? d); const g = t && (iconName(t) ? t : t.querySelector('i')); const i = g && iconName(g); if (i) { n.sw[name] = i; n.ovc[name] = `~${hex(cssOf(g).color)}|icon|${hueOf(g, root, ctx)}`; } }
   for (const [name, d] of Object.entries(s.slots ?? {})) {
@@ -449,7 +450,7 @@ function kitNode(el, { s, p }, root, ctx, cs) {
     const c = radii(cssOf(box), box.offsetWidth, box.offsetHeight); n.rad = Array.isArray(c) ? c : [c, c, c, c]; }
   if (!['Top', 'Right', 'Bottom', 'Left'].some(q => px(cs[`border${q}Width`]) && !clear(hex(cs[`border${q}Color`])))) n.nl = 1; // no line here, whatever the component has: the last row of a table
   const rot = rotation(cs); if (rot) n.rot = rot; if (parseFloat(cs.opacity) < 1) n.op = parseFloat(cs.opacity);
-  if (globalThis.__kitFits && !globalThis.__kitFits(el, n, s, { query, iconName, hex, cssOf })) return null; // a template screen: what the copy cannot show is drawn as plain layers
+  if (globalThis.__kitFits && !globalThis.__kitFits(el, n, s, { query, iconName, hex, cssOf, shadows })) return null; // a template screen: what the copy cannot show is drawn as plain layers
   return n;
 }
 /** Text that is a direct child of an element with other children, such as a button's label beside an icon. */

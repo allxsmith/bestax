@@ -7,5 +7,14 @@
   "al": null,
   "ad": null,
   "role": "grad"
+ },
+ {
+  "k": "#ffffff0d#1414140dgrad",
+  "n": "component/scrollarea/default-fade-gradient",
+  "l": "#ffffff0d",
+  "d": "#1414140d",
+  "al": null,
+  "ad": null,
+  "role": "grad"
  }
 ]

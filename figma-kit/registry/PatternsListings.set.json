@@ -1,0 +1,17 @@
+{
+ "component": "PatternsListings",
+ "page": "Search and listings",
+ "sets": {},
+ "frames": {
+  "Search bar": "45:34244",
+  "Search bar / Dark": "45:34506",
+  "Filter panel": "45:34755",
+  "Filter panel / Dark": "45:35610",
+  "Results bar": "45:36426",
+  "Results bar / Dark": "45:36594",
+  "Listing map": "45:36758",
+  "Listing map / Dark": "45:37384",
+  "Saved items": "45:38101",
+  "Saved items / Dark": "45:38256"
+ }
+}

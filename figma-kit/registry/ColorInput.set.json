@@ -1,7 +1,7 @@
 {
  "component": "ColorInput",
  "page": "ColorInput",
- "docs": "42:90984",
+ "docs": "45:128773",
  "sets": {
   "Form/ColorInput": "42:90452",
   "Form/ColorInput/Rounded": "42:90761",

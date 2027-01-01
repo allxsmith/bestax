@@ -180,6 +180,20 @@
  },
  {
   "c": "Templates",
+  "n": "humbrook/surface/arrow",
+  "of": "surface/arrow",
+  "l": "#0f6b67ff",
+  "d": "#12817cff",
+  "role": null,
+  "css": "--bulma-arrow-color",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
   "n": "humbrook/primary/base",
   "of": "primary/base",
   "l": "#0f6b67ff",
@@ -657,5 +671,15 @@
   "al": null,
   "ad": null,
   "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "humbrook/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
  }
 ]

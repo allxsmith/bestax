@@ -1,7 +1,7 @@
 {
  "component": "FunnelChart",
  "page": "FunnelChart",
- "docs": "36:79715",
+ "docs": "45:120834",
  "sets": {
   "Charts/FunnelChart": "36:79644",
   "Charts/FunnelChart/Features": "36:79712"

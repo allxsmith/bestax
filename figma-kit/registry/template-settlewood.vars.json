@@ -208,5 +208,65 @@
   "al": "grey/grey-light",
   "ad": "grey/grey-light",
   "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#40465433#abb1bf33shadow",
+  "n": "settlewood/page/color-swatch-shadow-3",
+  "l": "#40465433",
+  "d": "#abb1bf33",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "settlewood/page/placeholder-text-3",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#00364dff#d1f1fffftext",
+  "n": "settlewood/page/info-text-2",
+  "l": "#00364dff",
+  "d": "#d1f1ffff",
+  "al": "info/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#effaf5ff#184e36ffbg",
+  "n": "settlewood/page/success-background-2",
+  "l": "#effaf5ff",
+  "d": "#184e36ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fficon",
+  "n": "settlewood/page/success-icon-2",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "settlewood/page/success-text-2",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
  }
 ]

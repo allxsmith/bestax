@@ -19,7 +19,7 @@ const json = (p, d) => existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : d;
 const [, , cmd, name, ...rest] = process.argv; const out = n => { const d = join(KIT, 'out', n); mkdirSync(d, { recursive: true }); return d; };
 const FA = join(ROOT, 'bulma-ui/node_modules/@fortawesome/fontawesome-free');
 /** A component's entry in the MCP index. Where the props are a union (Collapses, Calendar, Slider) the index calls every one inherited, so there they all count as the component's own. */
-const catalog = n => { const r = json(join(ROOT, 'bestax-mcp/data/components', n + '.json'), null) ?? {}; for (const p of r.parts ?? []) if (p.props?.length && p.props.every(x => x.inherited)) for (const x of p.props) x.inherited = false; for (const x of (r.parts ?? []).flatMap(p => p.props ?? [])) x.values = readable(x.type, r.package === '@allxsmith/bestax-bulma' ? 'bulma-ui' : r.package?.split('/')[1]); return r; };
+const catalog = n => { const r = json(join(ROOT, 'bestax-mcp/data/components', n + '.json'), null) ?? {}; for (const p of r.parts ?? []) if (p.props?.length && p.props.every(x => x.inherited || /^(as|ref)$/.test(x.name))) for (const x of p.props) x.inherited = false; for (const x of (r.parts ?? []).flatMap(p => p.props ?? [])) x.values = readable(x.type, r.package === '@allxsmith/bestax-bulma' ? 'bulma-ui' : r.package?.split('/')[1]); return r; };
 const regs = () => readdirSync(join(KIT, 'registry')).filter(f => f.endsWith('.set.json')).map(f => json(join(KIT, 'registry', f)));
 
 async function bundle(spec) {
