@@ -24,7 +24,7 @@ import { join } from 'node:path';
 import { test } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { hostileText } from './lib/hostile-text.mjs';
 import {
   FLAGGED_RE,
@@ -358,7 +358,7 @@ const echoedText = fc
     echo ? `${before}\n${CLEAN}\n${after}` : before
   );
 
-test('property: only a final clean line reads clean, whatever the session echoes', () => {
+test('property: only a final clean line reads clean, whatever the session echoes', async () => {
   // The last line is a sentinel, or any text with no line break that cannot
   // spell one, since a trailing `.` follows it.
   const lastLine = fc.oneof(
@@ -368,7 +368,7 @@ test('property: only a final clean line reads clean, whatever the session echoes
       .map(category => `SECURITY-SCAN: flagged (${category})`),
     hostileText().map(text => `${text.replace(/\n/g, ' ')}.`)
   );
-  fc.assert(
+  await fc.assert(
     fc.property(echoedText, lastLine, (echoed, last) => {
       const text = JSON.stringify([
         { type: 'assistant', message: echoed },
@@ -384,7 +384,7 @@ test('property: only a final clean line reads clean, whatever the session echoes
   );
 });
 
-test('property: a final record that is not a confirmed success flags, whatever came before', () => {
+test('property: a final record that is not a confirmed success flags, whatever came before', async () => {
   // Earlier records may each say clean. Only the last result record counts,
   // and only with `is_error` exactly false, so a later failure can never be
   // read past.
@@ -393,7 +393,7 @@ test('property: a final record that is not a confirmed success flags, whatever c
     echoedText.map(text => record(`${text}\n${CLEAN}`))
   );
   const notFalse = fc.constantFrom(true, undefined, null, 'false', 0, 1);
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(earlier, { maxLength: 4 }),
       echoedText,

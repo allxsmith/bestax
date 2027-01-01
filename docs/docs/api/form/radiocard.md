@@ -267,7 +267,7 @@ Here the padding is tighter and the cards wrap sooner:
 
 ### With bestax-forms
 
-One card is one option, not a field, so there's no bound `RadioCard`. Put the cards in a [`FormRadios`](../forms/formradios.md), from `@allxsmith/bestax-forms`, which binds the group to a field of a form: the form holds the picked card's value, validates it with a schema, and shows the field's error as the group's `message`.
+One card is one option, not a field, so `RadioCard` takes no `bind`. Bind the [`Radios`](./radios.md#with-bestax-forms) around the cards to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the picked card's value, validates it with a schema, and shows the field's error as the group's `message`.
 
 ```tsx live
 import { z } from 'zod';
@@ -278,10 +278,10 @@ function Plans() {
 
   return (
     <Form form={form} aria-label="Plans" onSubmit={() => {}}>
-      <FormRadios name="plan" label="Plan">
+      <Radios bind={form.field('plan')} label="Plan">
         <RadioCard value="free" title="Free" description="One project." />
         <RadioCard value="team" title="Team" description="Shared projects." />
-      </FormRadios>
+      </Radios>
       <FormSubmit>Continue</FormSubmit>
     </Form>
   );

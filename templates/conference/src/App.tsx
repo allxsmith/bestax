@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import { page } from './blocks/page-viewer';
 import { Layout } from './Layout';
 import { Checkout } from './pages/Checkout';
@@ -16,7 +16,7 @@ import { Venue } from './pages/Venue';
 
 // Each page's handle, from page(), names it for the browser tab and the
 // page viewer.
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     path: '/',
     Component: Layout,
@@ -63,4 +63,8 @@ export const router = createBrowserRouter([
       { path: '*', Component: NotFound, ...page('Page not found', 'Errors') },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes, {
+  basename: import.meta.env.BASE_URL,
+});

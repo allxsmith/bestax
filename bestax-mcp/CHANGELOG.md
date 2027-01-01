@@ -1,3 +1,123 @@
+## [1.21.40](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.39...bestax-mcp%401.21.40) (2027-01-01)
+
+### Bug Fixes
+
+* **bulma-ui:** start a cleared DateTimeRangeInput on today's month ([87a4fe9](https://github.com/allxsmith/bestax/commit/87a4fe9144b9c434d39aae227dc95d5c193cc35f))
+
+## [1.21.39](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.38...bestax-mcp%401.21.39) (2027-01-01)
+
+### Bug Fixes
+
+* **bestax-charts:** keep FunnelChart's side labels clear of the stages ([321ddd1](https://github.com/allxsmith/bestax/commit/321ddd1887d5d63b442e14a1fec1095390f97a00))
+
+## [1.21.38](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.37...bestax-mcp%401.21.38) (2027-01-01)
+
+### Bug Fixes
+
+* **bestax-charts:** write a range value as "low – high" ([3cb8db1](https://github.com/allxsmith/bestax/commit/3cb8db1fccc78c1ee80f826977c79d89ce68be28))
+
+## [1.21.37](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.36...bestax-mcp%401.21.37) (2027-01-01)
+
+### Bug Fixes
+
+* **bestax-mcp:** index the forms package without its removed controls ([1a183cd](https://github.com/allxsmith/bestax/commit/1a183cd1806d44e7f48af08580a37a1f4719fd51)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
+## [1.21.36](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.35...bestax-mcp%401.21.36) (2027-01-01)
+
+### Bug Fixes
+
+* **bulma-ui:** center the rail's square in a menu sized by its content ([18a8d59](https://github.com/allxsmith/bestax/commit/18a8d59cb6051dbb40ce2724d8234a6e0ae000a2))
+* **bulma-ui:** give the AppFrame rail's square 8px corners ([cfeb3c8](https://github.com/allxsmith/bestax/commit/cfeb3c878c7f5d1d3e2a5d883ed419828458340b))
+* **bulma-ui:** keep an app's menu radius in the AppFrame rail ([855e96c](https://github.com/allxsmith/bestax/commit/855e96c5f77d90af04f6c06e56b90d0b4e406f0a))
+* **bulma-ui:** keep the rail's square when the column has no divider ([a1f0991](https://github.com/allxsmith/bestax/commit/a1f09911a898f0328a720d8f7f095b374bfbeaf7))
+* **bulma-ui:** make an AppFrame rail's item a square with rounder corners ([ac6f855](https://github.com/allxsmith/bestax/commit/ac6f8554a7377f45fe10de1fb7edf24659338c86))
+
+## [1.21.35](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.34...bestax-mcp%401.21.35) (2026-12-28)
+
+### Bug Fixes
+
+* **bulma-ui:** keep a cleared picker empty when its owner moves focus from an effect ([d13935d](https://github.com/allxsmith/bestax/commit/d13935df8945b4c7f28a2afa3b80003b29107754))
+
+### Features
+
+* **bulma-ui:** add a clear button to the date and time pickers ([11fdecc](https://github.com/allxsmith/bestax/commit/11fdecc88c7e209a79643a3fab1c9a9b301af776)), closes [#2927](https://github.com/allxsmith/bestax/issues/2927)
+
+## [1.21.34](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.33...bestax-mcp%401.21.34) (2026-12-28)
+
+### Bug Fixes
+
+* **bulma-ui:** size the date and time pickers' icons with the field ([218df31](https://github.com/allxsmith/bestax/commit/218df3134e67eee15c8232ae376d1ca8c47aaf04)), closes [#3329](https://github.com/allxsmith/bestax/issues/3329)
+
+## [1.21.33](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.32...bestax-mcp@1.21.33) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** skip missing DST hours when stepping time fields ([#3422](https://github.com/allxsmith/bestax/issues/3422)) ([0fdde83](https://github.com/allxsmith/bestax/commit/0fdde831ae4d6c67d0b20c13e6653a1e398404dc))
+
+## [1.21.32](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.31...bestax-mcp@1.21.32) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep AppFrame skip link visible during mouse activation in WebKit ([#3421](https://github.com/allxsmith/bestax/issues/3421)) ([21f2503](https://github.com/allxsmith/bestax/commit/21f25039ac1899b0136fe9125735eaf3c3395b7e))
+
+## [1.21.31](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.30...bestax-mcp@1.21.31) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep required non-editable pickers in form validation ([#3351](https://github.com/allxsmith/bestax/issues/3351)) ([b6d5e34](https://github.com/allxsmith/bestax/commit/b6d5e34c5d760492fea77da5ae7c34700b808ab8))
+
+## [1.21.30](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.29...bestax-mcp@1.21.30) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** skip missing DST hour when stepping hour wheel ([#3347](https://github.com/allxsmith/bestax/issues/3347)) ([d32c7b5](https://github.com/allxsmith/bestax/commit/d32c7b50be0b68bf398910b800e74457c0e54a71))
+
+## [1.21.29](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.28...bestax-mcp@1.21.29) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** leave aria-invalid off an inline picker's group ([49e17b5](https://github.com/allxsmith/bestax/commit/49e17b5abff3e41b4a2e4a1a4148f65187519fb9))
+* **bulma-ui:** leave aria-invalid off the group of a bound control ([4ef4788](https://github.com/allxsmith/bestax/commit/4ef478896f9e23a449e58effbf1a55154b181def)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+* **bulma-ui:** set a CheckboxCard's help text close under the card ([8952d94](https://github.com/allxsmith/bestax/commit/8952d94fbc99acdc700f9dce34d1547e44c39605)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
+
+### Features
+
+* **bulma-ui:** bind a form control to a field of a form ([646f537](https://github.com/allxsmith/bestax/commit/646f537c733e77bdbdf30d69a1ac615aa93a5f6f)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
+## [1.21.28](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.27...bestax-mcp@1.21.28) (2026-12-28)
+
+
+### Bug Fixes
+
+* **bulma-ui:** give an infinite QRCode size the default ([b959310](https://github.com/allxsmith/bestax/commit/b9593104f25a06990565875b1791017e40ab77e3))
+* **bulma-ui:** keep a stroke off QRCode's modules ([51d08ad](https://github.com/allxsmith/bestax/commit/51d08adc17607d34c718c3c99e8432719261cce9))
+
+
+### Features
+
+* **bulma-ui:** add QRCode, with an encoder of its own ([e6c6ea4](https://github.com/allxsmith/bestax/commit/e6c6ea44a645f382b2a8830b5765ed95bdf18e33)), closes [#3378](https://github.com/allxsmith/bestax/issues/3378)
+
+## [1.21.27](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.26...bestax-mcp@1.21.27) (2026-12-28)
+
+
+### Features
+
+* **bulma-ui:** add isSoft, a pale Tag and Notification that turn dark on a dark page ([b0c96fb](https://github.com/allxsmith/bestax/commit/b0c96fb32ecb157c9f66ac28babcf7891bc152ce)), closes [#3379](https://github.com/allxsmith/bestax/issues/3379)
+
+## [1.21.26](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.25...bestax-mcp@1.21.26) (2026-12-28)
+
+
+### Features
+
+* **bulma-ui:** add SkipLink, a skip link for a page without AppFrame ([c32f5c6](https://github.com/allxsmith/bestax/commit/c32f5c6e7f56cc86b94524dccfc47355a7152c1f)), closes [#main-content](https://github.com/allxsmith/bestax/issues/main-content) [#3377](https://github.com/allxsmith/bestax/issues/3377)
+* **bulma-ui:** let a theme set SkipLink's offset and padding ([b86f6bf](https://github.com/allxsmith/bestax/commit/b86f6bf68d8c2523dc5cc71848020223e2e02a45))
+
 ## [1.21.25](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.24...bestax-mcp@1.21.25) (2026-12-27)
 
 

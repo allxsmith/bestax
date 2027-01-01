@@ -1,0 +1,45 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Delivery vans",
+  "description": "How late each of a depot's vans runs through the day, which stops may miss their promised hour, and a move that saves some, with an undo.",
+  "kind": "dashboard/analytics",
+  "industries": ["business"],
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Board" },
+    { "path": "/vans/w07", "title": "A van" },
+    { "path": "/stops", "title": "Stops" }
+  ],
+  "blocks": ["color-scheme", "pale-tones", "scroll-memory"],
+  "dependencies": {
+    "@allxsmith/bestax-charts": "^1.10.0",
+    "@fontsource/barlow": "^5.2.8",
+    "@fontsource/barlow-condensed": "^5.2.8",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3"
+  },
+  "tags": [
+    "delivery",
+    "logistics",
+    "fleet",
+    "vans",
+    "dispatch",
+    "heatmap",
+    "drill-down",
+    "undo"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-31"
+}

@@ -6,6 +6,7 @@ import {
   useRevalidator,
   useSearchParams,
   type LoaderFunctionArgs,
+  useHref,
 } from 'react-router';
 import {
   Avatar,
@@ -189,9 +190,11 @@ export function Customers() {
     table.setSearch('');
     table.setPage(1);
   };
+  // Where a navigation goes is the whole address, its folder included.
+  const customersHref = useHref('/app/customers');
   const loading =
     navigation.state === 'loading' &&
-    navigation.location.pathname === '/app/customers';
+    navigation.location.pathname === customersHref;
 
   return (
     <>

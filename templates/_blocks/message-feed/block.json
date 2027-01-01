@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Message feed",
+  "description": "A team chat's messages by day and person, with reactions, replies, files and what was said in a call, and a writing box with people and emoji pickers.",
+  "dependencies": {
+    "@allxsmith/bestax-ai": "^1.7.0",
+    "@allxsmith/bestax-bulma": "^5.103.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

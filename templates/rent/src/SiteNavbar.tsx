@@ -13,7 +13,7 @@ function SiteNavbar() {
           {/* The site's name in type. The original shows Bulma's logo, a
               trademark, which the port draws no copy of. */}
           <Navbar.Item
-            href="/"
+            href={import.meta.env.BASE_URL}
             textSize="5"
             textWeight="bold"
             className="rent-wordmark"

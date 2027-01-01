@@ -173,8 +173,7 @@ describe("bestax-ai's stylesheets", () => {
       assert.ok(
         existsSync(file) && statSync(file).size > 0,
         `${NAME}/${subpath} resolves to ${target}, which the build did not ` +
-          'write, or wrote empty. rollup-plugin-scss writes no file for empty ' +
-          'CSS, which is what the comment at the top of bestax-ai.scss is for.'
+          'write, or wrote empty.'
       );
     }
   });
@@ -370,12 +369,13 @@ describe("the build's loader for bestax-bulma's Sass", () => {
   );
 
   it('maps a partial to the path its exports map gives it', () => {
-    assert.deepEqual(libraryScss('@allxsmith/bestax-bulma/scss/mixins-only'), {
-      file: join(LIBRARY_SCSS, 'mixins-only'),
-    });
+    assert.deepEqual(
+      libraryScss('@allxsmith/bestax-bulma/scss/mixins-only'),
+      pathToFileURL(join(LIBRARY_SCSS, 'mixins-only'))
+    );
     assert.deepEqual(
       libraryScss('@allxsmith/bestax-bulma/scss/components/collapse'),
-      { file: join(LIBRARY_SCSS, 'components', 'collapse') }
+      pathToFileURL(join(LIBRARY_SCSS, 'components', 'collapse'))
     );
     // Where Sass finds the partial from that path, so a map that moves its
     // Sass can't leave the loader pointing at an old folder.
@@ -383,7 +383,9 @@ describe("the build's loader for bestax-bulma's Sass", () => {
       ['mixins-only', '_mixins-only.scss'],
       ['components/collapse', 'components/_collapse.scss'],
     ]) {
-      const { file } = libraryScss(`@allxsmith/bestax-bulma/scss/${url}`);
+      const file = fileURLToPath(
+        libraryScss(`@allxsmith/bestax-bulma/scss/${url}`)
+      );
       assert.ok(
         existsSync(join(dirname(file), partial.split('/').at(-1))),
         `${url} maps to ${file}, with no ${partial} beside it`
@@ -392,12 +394,14 @@ describe("the build's loader for bestax-bulma's Sass", () => {
   });
 
   it('resolves a path the exports map names outright through it', () => {
-    assert.deepEqual(libraryScss('@allxsmith/bestax-bulma/scss'), {
-      file: join(LIBRARY_SCSS, 'extras.scss'),
-    });
-    assert.deepEqual(libraryScss('@allxsmith/bestax-bulma/scss/bestax'), {
-      file: join(LIBRARY_SCSS, 'bestax.scss'),
-    });
+    assert.deepEqual(
+      libraryScss('@allxsmith/bestax-bulma/scss'),
+      pathToFileURL(join(LIBRARY_SCSS, 'extras.scss'))
+    );
+    assert.deepEqual(
+      libraryScss('@allxsmith/bestax-bulma/scss/bestax'),
+      pathToFileURL(join(LIBRARY_SCSS, 'bestax.scss'))
+    );
   });
 
   it('leaves anything else to Sass', () => {

@@ -1,0 +1,193 @@
+/* What no helper prop gives: a row whose second line sits under its name, the
+   marks that ride on an icon, and the bars that stand for a live call. */
+
+.channel-list {
+  min-height: 100%;
+}
+
+.channel-list .menu-list a,
+.channel-list .menu-list .menu-item {
+  display: flex;
+  align-items: flex-start;
+  padding-block: 0.3125rem;
+}
+
+.channel-list .menu-item-icon {
+  flex: none;
+}
+
+.channel-list .menu-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The open row on a soft tint of the primary, in place of Menu's filled
+   link color, so a live call's mark still shows on it. */
+.channel-list .menu {
+  --bulma-menu-item-selected-h: var(--bulma-primary-h);
+  --bulma-menu-item-selected-s: var(--bulma-primary-s);
+  --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+}
+
+/* A button centers what it holds, and a search starts from its start. */
+.channel-list-find {
+  justify-content: flex-start;
+}
+
+.channel-list-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.channel-list-row {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-width: 0;
+  line-height: 1.5rem;
+}
+
+.tooltip-content .channel-list-row {
+  display: inline;
+}
+
+.tooltip-content .channel-list-detail {
+  justify-content: center;
+  color: inherit;
+}
+
+.channel-list-detail {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  color: var(--bulma-warning-on-scheme);
+  font-size: var(--bulma-size-small);
+  line-height: 1.25;
+}
+
+.menu-list .is-active .channel-list-detail {
+  color: inherit;
+}
+
+.channel-list-about {
+  font-size: var(--bulma-size-small);
+  opacity: 0.8;
+}
+
+/* Rail: each icon in a square, with its mark on the corner. */
+.channel-list.is-rail {
+  align-items: center;
+}
+
+.channel-list.is-rail .menu-list a,
+.channel-list.is-rail .menu-list .menu-item {
+  justify-content: center;
+  padding: 0.4375rem;
+}
+
+.channel-list-mark {
+  position: absolute;
+  top: -0.375rem;
+  inset-inline-end: -0.625rem;
+  display: inline-flex;
+}
+
+/* A dot sits closer in than a count, which is as wide as its number. */
+.channel-list-mark > .badge {
+  position: relative;
+  top: 0.3125rem;
+  inset-inline-end: 0.375rem;
+}
+
+.channel-list-mark .tag {
+  height: 1.125rem;
+  padding-inline: 0.3125rem;
+  font-size: 0.6875rem;
+}
+
+/* A person's picture, with a mark a shape tells apart as well as a color:
+   a disc for here, a square for in the call, a dash for slow, a ring for away. */
+.channel-list-picture {
+  position: relative;
+  display: inline-block;
+}
+
+.channel-list-state {
+  position: absolute;
+  inset-inline-end: -0.1875rem;
+  bottom: -0.1875rem;
+  box-sizing: content-box;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid
+    var(--bulma-app-frame-nav-background, var(--bulma-scheme-main));
+  border-radius: 50%;
+  background: var(--bulma-success);
+}
+
+.channel-list-state.is-call {
+  border-radius: 0.125rem;
+  background: var(--bulma-warning);
+}
+
+.channel-list-state.is-quiet {
+  height: 0.1875rem;
+  border-radius: 0.125rem;
+  background: var(--bulma-text-weak);
+}
+
+.channel-list-state.is-away {
+  background: var(--bulma-scheme-main);
+  box-shadow: inset 0 0 0 2px var(--bulma-text-weak);
+}
+
+.channel-list-bars {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.125rem;
+  height: 0.75rem;
+}
+
+.channel-list-bars > span {
+  width: 0.125rem;
+  height: 45%;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.channel-list-bars > span:nth-child(2) {
+  height: 100%;
+}
+
+.channel-list-bars > span:nth-child(3) {
+  height: 65%;
+}
+
+.channel-list-mark > .channel-list-bars {
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--bulma-warning);
+  color: var(--bulma-warning-invert);
+}
+
+.channel-list-clocks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  font-size: var(--bulma-size-small);
+}

@@ -1,0 +1,63 @@
+// Marrowby Cycles as one visitor sees it: the block's script, with the week
+// before the visit, a direct message with each teammate, and whoever signed
+// in sitting where Casey does.
+import {
+  marrowby,
+  type TeamChannel,
+  type TeamScript,
+} from '../blocks/scripted-team';
+import { DIRECT, DIRECT_REPLIES, directId } from './direct';
+import { EARLIER, corrow } from './earlier';
+
+/** The seat the visitor takes. */
+export const ME = 'casey';
+export const SEAT = 'Casey Miller';
+
+/** When the visitor last looked at anything: 12:05 PM on the day. */
+export const LAST_LOOK = corrow(12, 12, 5);
+
+/** The channel the app opens on. */
+export const FIRST = marrowby.call.channel;
+
+/** Channels the visitor asked not to call for them. */
+export const QUIET = ['dealers'];
+
+/** The team, without the guest who's only in the call by invitation. */
+export const TEAMMATES = marrowby.people.filter(
+  ({ id, isGuest }) => id !== ME && !isGuest
+);
+
+const DIRECT_CHANNELS: TeamChannel[] = TEAMMATES.map(person => ({
+  id: directId(person.id),
+  name: person.name,
+  icon: 'user',
+  about: person.role,
+  members: [ME, person.id],
+}));
+
+/** Whether there's a channel by that id, a direct message's included. */
+export const isChannel = (id: string) =>
+  [...marrowby.channels, ...DIRECT_CHANNELS].some(channel => channel.id === id);
+
+export function scriptFor(user: { id: string; name: string }): TeamScript {
+  const name = user.name.trim() || SEAT;
+  const [first] = name.split(/\s+/);
+  const naming = <T extends { text: string }>(message: T): T => ({
+    ...message,
+    text: message.text.replace(/Casey Miller|Casey/g, found =>
+      found === SEAT ? name : first
+    ),
+  });
+  const channels = [...marrowby.channels, ...DIRECT_CHANNELS];
+  return {
+    ...marrowby,
+    // Windows signed in to one account share a visit.
+    id: `humbrook-${user.id}`,
+    people: marrowby.people.map(person =>
+      person.id === ME ? { ...person, name, first } : person
+    ),
+    channels,
+    earlier: [...EARLIER, ...marrowby.earlier, ...DIRECT].map(naming),
+    replies: { ...marrowby.replies, ...DIRECT_REPLIES },
+  };
+}

@@ -1,3 +1,4 @@
+import { useHref } from 'react-router';
 import { Tag } from '@allxsmith/bestax-bulma';
 import { PaleTag } from '../blocks/pale-tones';
 import { ProductCard, salePercent } from '../blocks/product-card';
@@ -62,6 +63,7 @@ export function PieceCard({
   const inStock = useInStock();
   const runningLow = useRunningLow();
   const { quickAdd } = useShopping();
+  const href = useHref(pieceHref(piece, color));
   const available = inStock(piece);
   return (
     <ProductCard
@@ -69,7 +71,7 @@ export function PieceCard({
       product={{
         id: piece.id,
         name: piece.name,
-        href: pieceHref(piece, color),
+        href,
         price: piece.price,
         was: piece.was,
         colors: piece.colors,

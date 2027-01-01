@@ -6,7 +6,8 @@
  * or a host is here, where the root scripts suite tests it.
  *
  * A demo is the template's static build, the same build its screenshots are
- * taken from, served at the root of an origin of its own: a branch of one
+ * taken from with a few links added to its HTML (withDemoLinks), served at
+ * the root of an origin of its own: a branch of one
  * Cloudflare Pages project, named by the slug, which the Worker in
  * demos-worker/ answers for at that name under DEMO_DOMAIN (#3178). Its own
  * origin keeps a template's storage, and the cookies and passkeys it scopes
@@ -36,6 +37,7 @@
  * It imports node: builtins and local modules only, as the reader does.
  */
 import { mergeEntries } from './template-shots.mjs';
+import { GALLERY_PAGE, sourceUrl } from './templates.mjs';
 
 /** The index's shape; a change a reader would misread raises it. */
 export const DEMO_INDEX_VERSION = 1;
@@ -106,6 +108,68 @@ export function demoUrl(index, slug) {
   return index && Object.hasOwn(index.templates, slug)
     ? demoAddress(slug)
     : null;
+}
+
+/** The empty element each template's index.html gives React to draw into. */
+const ROOT = '<div id="root"></div>';
+
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const escape = text => text.replace(/[&<>"]/g, char => ENTITIES[char]);
+
+/** How long a page may take to draw itself before the text shows. */
+const SHOWS_AFTER = '5s';
+
+/**
+ * `html`, the index.html of a demo's build, saying before any script runs
+ * what `record`, a template as the reader gives it, is, with plain links to
+ * its page on bestax.io, that page as text, its code on GitHub, and the
+ * library's own two homes. A demo draws everything in the browser, so to a
+ * reader that runs no scripts, as many of the crawlers that AI models learn
+ * from don't, its HTML was a title over an empty page.
+ *
+ * Only the build a demo is published from gets it: a template's own project
+ * never holds it, so a downloaded copy has none. It sits inside the element
+ * React draws into, so React's first draw takes it away and nobody meets it
+ * twice. Until then it is `visibility: hidden`, which keeps it off the
+ * screen and away from screen readers, and it shows after a few seconds,
+ * for a visitor whose browser runs no scripts.
+ *
+ * It throws on a page without the one empty root, or with no head, where
+ * the links would go missing.
+ */
+export function withDemoLinks(html, { slug, title, description }) {
+  if (html.split(ROOT).length !== 2 || html.split('</head>').length !== 2) {
+    throw new Error(
+      `${slug}'s index.html needs one ${ROOT} and one </head>, where its ` +
+        "demo's links go"
+    );
+  }
+  const page = `${GALLERY_PAGE}/${slug}`;
+  const name = escape(title);
+  const about = `<div class="demo-about">
+      <style>
+        .demo-about { padding: 1.5rem; visibility: hidden; animation: demo-about 0s ${SHOWS_AFTER} forwards; }
+        @keyframes demo-about { to { visibility: visible; } }
+      </style>
+      <h1>${name}, a React template built with bestax</h1>
+      <p>${escape(description)}</p>
+      <p>This is the live demo of a free, open source template. It is built with bestax-bulma, a library of React components for the Bulma CSS framework.</p>
+      <ul>
+        <li><a href="${page}">${name} on bestax.io</a>, with its screenshots and code</li>
+        <li><a href="${page}.md">${name} as text</a>, with its main code, for AI assistants</li>
+        <li><a href="${sourceUrl(slug)}">${name}'s source code on GitHub</a></li>
+        <li><a href="https://bestax.io">The bestax documentation</a></li>
+        <li><a href="https://github.com/allxsmith/bestax">bestax on GitHub</a></li>
+      </ul>
+    </div>`;
+  // Replaced by a function, so a `$` in the text stays as it is.
+  return html
+    .replace(
+      '</head>',
+      () =>
+        `  <link rel="alternate" type="text/markdown" href="${page}.md" />\n  </head>`
+    )
+    .replace(ROOT, () => `<div id="root">${about}</div>`);
 }
 
 /** An index with no demos, for `project`. */

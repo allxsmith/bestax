@@ -43,6 +43,9 @@ colors, `_modal.scss` keeps a modal card's edge there). The `_index.scss` files 
   to keep it inside the viewport, and the corner edges that add it, which Popover, HoverCard,
   Combobox's menu and the pickers' popover share; the component sets the property, so it has a
   fixed name and isn't registered with the theming variables
+- `_soft-tone.scss` — `extras-soft-background-l` and `extras-soft-color-l`, the two lightnesses
+  `isSoft` draws with, which Tag and Notification share: the light variant's own on a light page,
+  and Bulma's soft pair on a dark one, picked in CSS from the page's lightness
 - `_pulse.scss` — the pulse keyframes and the `extras-pulse` mixin that runs them, which Badge's
   halo and Tour's beacons share; a module of its own, so a build with both emits the keyframes once
 - `versions/` — the flavor builds: `bestax-prefixed`, `bestax-no-helpers`, `bestax-no-dark-mode`,

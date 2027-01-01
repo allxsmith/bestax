@@ -24,6 +24,7 @@ import {
   unlistedRoutes,
   unlistedWarning,
 } from '../templates/_blocks/page-viewer/src/pages.ts';
+import { hostedDemoUrl } from './lib/demo-host.mjs';
 import { demoUrl, emptyDemoIndex } from './lib/template-demos.mjs';
 import { PAGE_VIEWER_UNLISTED, consoleProblem } from './lib/template-shots.mjs';
 
@@ -315,9 +316,12 @@ describe('a route the viewer cannot list', () => {
 describe('"Built with bestax" on the page', () => {
   it('shows on a live demo, wherever the gallery links to one', () => {
     const index = { ...emptyDemoIndex(), templates: { one: {} } };
+    assert.ok(onLiveDemo(new URL(hostedDemoUrl(index, 'one')).hostname));
+    // The one address they share, each in a folder of it (#3178).
+    assert.ok(onLiveDemo('templates.bestax.io'));
+    // The two they had before, a subdomain each, which links shared then
+    // still open.
     assert.ok(onLiveDemo(new URL(demoUrl(index, 'one')).hostname));
-    // The demos' address under bestax.io (#3178), and the one they had before,
-    // which links shared since still open.
     assert.ok(onLiveDemo('one.templates.bestax.io'));
     assert.ok(onLiveDemo('one.bestax-demos.pages.dev'));
   });

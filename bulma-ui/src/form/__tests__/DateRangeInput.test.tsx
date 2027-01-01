@@ -680,6 +680,34 @@ describe('DateRangeInput', () => {
       expect(startInput()).toHaveAttribute('readonly');
       expect(endInput()).toHaveAttribute('readonly');
     });
+
+    it('keeps required non-editable inputs in constraint validation (#3349)', () => {
+      const { rerender } = render(<DateRangeInput required editable={false} />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).not.toHaveAttribute('readonly');
+        expect(input).toHaveAttribute('aria-readonly', 'true');
+        expect(input).toHaveAttribute('inputmode', 'none');
+        expect(input.checkValidity()).toBe(false);
+      }
+      fireEvent.change(startInput(), { target: { value: '2024-06-07' } });
+      expect(startInput()).toHaveValue('');
+
+      rerender(<DateRangeInput required editable={false} readOnly />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
+
+      rerender(<DateRangeInput required editable={false} popover={false} />);
+      for (const input of [startInput(), endInput()]) {
+        expect(input).toHaveAttribute('readonly');
+        expect(input).not.toHaveAttribute('aria-readonly');
+        expect(input).not.toHaveAttribute('inputmode');
+        expect(input.checkValidity()).toBe(true);
+      }
+    });
   });
 
   describe('presses on the field around the inputs', () => {

@@ -123,14 +123,13 @@ import {
   useState,
 } from 'react';
 import type { FieldErrors } from 'react-hook-form';
-import { Notification, Paragraph } from '@allxsmith/bestax-bulma';
 import {
-  Form,
-  FormInput,
-  FormSubmit,
-  FormTextArea,
-  useForm,
-} from '@allxsmith/bestax-forms';
+  Notification,
+  Paragraph,
+  Input,
+  TextArea,
+} from '@allxsmith/bestax-bulma';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { updateProfile } from './actions';
 import { profileSchema, type ProfileState, type ProfileValues } from './schema';
 
@@ -177,15 +176,19 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
           {state.message}
         </Notification>
       )}
-      <FormInput name="name" label="Name" autoComplete="name" />
-      <FormInput
-        name="handle"
+      <Input bind={form.field('name')} label="Name" autoComplete="name" />
+      <Input
+        bind={form.field('handle')}
         label="Handle"
         autoComplete="username"
         autoCapitalize="none"
         message="Lowercase letters, numbers and dashes"
       />
-      <FormTextArea name="bio" label="Bio" message="Up to 160 characters" />
+      <TextArea
+        bind={form.field('bio')}
+        label="Bio"
+        message="Up to 160 characters"
+      />
       <FormSubmit color="primary" isLoading={isSaving}>
         Save profile
       </FormSubmit>

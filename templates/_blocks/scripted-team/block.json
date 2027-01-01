@@ -1,0 +1,14 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Scripted team",
+  "description": "Teammates who type, post, react and hold a call from a script on one clock, with answers to a visitor, a pause switch and no server.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  },
+  "preview": {
+    "dependencies": {
+      "@allxsmith/bestax-ai": "^1.6.0"
+    }
+  }
+}

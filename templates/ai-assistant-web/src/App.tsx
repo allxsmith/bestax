@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
 import { ConfigProvider, Theme } from '@allxsmith/bestax-bulma';
 import {
   PageTitle,
@@ -155,7 +155,7 @@ const rolePage = (title: string, role: Role[]) => {
 // choosing and paying for a plan, a shared chat's page, and the signed-in
 // app under /app. main.tsx hands this to the kit's startApp.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         {
@@ -284,5 +284,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }

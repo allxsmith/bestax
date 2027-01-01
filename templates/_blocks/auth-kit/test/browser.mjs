@@ -33,14 +33,18 @@
  * the inbox showing the code the mock sent, and the reset.
  * `viewer-without-accounts` runs it on a demo with an inbox and no accounts.
  *
+ * `folder` runs two copies of the kit in folders of one host, as the live
+ * demos are to be (folder.mjs).
+ *
  * The runner hands in Playwright and the build, so this file imports only
- * Node's own modules, and takes the QR decoder from the build's own
+ * Node's own modules and its neighbours, and takes the QR decoder from the build's own
  * packages.
  */
 /* global document, indexedDB, location, window */
 import { existsSync, statSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { folder } from './folder.mjs';
 
 const APP_NAME = 'Larkspur';
 // The preview's appId, which names the mock API's database.
@@ -97,6 +101,7 @@ export const SCENARIOS = [
   'removal',
   'page-viewer',
   'viewer-without-accounts',
+  'folder',
 ];
 
 /**
@@ -109,6 +114,7 @@ export async function run({
   playwright,
   url,
   dist,
+  serveInFolders,
   scenarios = SCENARIOS,
   log = console.log,
 }) {
@@ -149,6 +155,17 @@ export async function run({
     ['removal', removalFlows],
     ['page-viewer', pageViewer],
     ['viewer-without-accounts', viewerWithoutAccounts],
+    [
+      'folder',
+      (scenario, { browser, record }) =>
+        folder(scenario, {
+          browser,
+          record,
+          serveInFolders,
+          addAuthenticator,
+          appName: APP_NAME,
+        }),
+    ],
   ]) {
     if (!scenarios.includes(name)) continue;
     const browser = await playwright.chromium.launch();

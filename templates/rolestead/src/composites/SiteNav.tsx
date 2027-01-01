@@ -1,4 +1,4 @@
-import { Form, Link, useNavigate } from 'react-router';
+import { Form, Link, useNavigate, useHref } from 'react-router';
 import { Avatar, Button, Flex, Icon, Span } from '@allxsmith/bestax-bulma';
 import { useSession } from '../blocks/auth-kit';
 import { SchemeToggle } from '../blocks/color-scheme';
@@ -22,6 +22,7 @@ export function SiteNav({ overHero }: { overHero?: boolean }) {
   const user = useSession()?.user;
   const saved = useSaved(savedJobs);
   const navigate = useNavigate();
+  const savedHref = useHref('/saved');
   const links = user
     ? [
         ...LINKS.slice(0, 2),
@@ -33,10 +34,10 @@ export function SiteNav({ overHero }: { overHero?: boolean }) {
     <SavedCount
       count={saved.count}
       label="Saved jobs"
-      href="/saved"
+      href={savedHref}
       icon="bookmark"
       isInverted={overHero}
-      onNavigate={href => void navigate(href)}
+      onNavigate={() => void navigate('/saved')}
     />
   );
   return (
