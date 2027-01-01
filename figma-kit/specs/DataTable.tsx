@@ -12,11 +12,16 @@ const columns: any[] = [
 ];
 // The sort arrow is a pseudo-element with its own opacity. Here it becomes a layer.
 const act = (host: HTMLElement) => { for (const b of host.querySelectorAll<HTMLElement>('.data-table-sort')) { const p = getComputedStyle(b, '::after'); const o = document.createElement('span'), i = document.createElement('span'); o.className = 'sort-indicator'; i.className = 'arrow'; o.style.cssText = `display:flex;flex-shrink:0;width:${p.width};height:${p.height};opacity:${b.dataset.hover ? 1 : p.opacity}`; i.style.cssText = `display:block;width:${p.width};height:${p.height};background-color:${'currentColor'};-webkit-mask:${p.webkitMaskImage} center/contain no-repeat;mask:${p.maskImage} center/contain no-repeat`; o.append(i); b.setAttribute('data-kit-np', ''); b.append(o); } };
-// Rows keep their height and draw the line below them, so every cell can fill its row. A checkbox in a selected row has colors of its own, so it is drawn as it is.
+// A browser gives each column the width its text asks for. Figma can only share a row's width evenly, so here the columns are equal, next to a narrow one for
+// the checkboxes, and every row grows with its text. A row draws the line below it. A checkbox in a selected row has colors of its own, so it is drawn as it is.
 const table = (host: HTMLElement) => {
   act(host);
-  for (const t of host.querySelectorAll<HTMLElement>('.data-table tr')) t.style.height = `${t.getBoundingClientRect().height}px`;
   for (const t of host.querySelectorAll<HTMLElement>('.data-table tbody tr')) { const c = getComputedStyle(t.lastElementChild!); const w = c.borderBottomWidth, line = c.borderBottomColor; for (const d of t.children) (d as HTMLElement).style.borderBottomWidth = '0'; if (parseFloat(w)) t.style.borderBottom = `${w} solid ${line}`; }
+  for (const t of host.querySelectorAll<HTMLElement>('.data-table table')) {
+    const box = t.querySelector('thead input[type=checkbox]')?.closest('th')?.getBoundingClientRect().width;
+    for (const e of [t, ...t.querySelectorAll<HTMLElement>('caption, thead, tbody')]) { e.style.display = 'block'; e.style.width = '100%'; }
+    for (const r of t.querySelectorAll<HTMLElement>('tr')) { r.style.display = 'flex'; [...r.children].forEach((c, i) => { (c as HTMLElement).style.cssText += i === 0 && box && r.children.length > 1 ? `;flex:none;width:${box}px` : ';flex:1 1 0;min-width:0'; }); }
+  }
   for (const c of host.querySelectorAll('tbody tr.is-selected .checkbox, .data-table-skeleton')) c.setAttribute('data-kit-raw', '');
   // the caption without its sentence for screen readers, and the pages with the gap above them, so both go away together
   for (const c of host.querySelectorAll('.data-table caption > span:not(:first-child)')) c.remove();
@@ -64,7 +69,7 @@ export default kit({
   docs: {
     summary: 'A table of records that people can sort, search, page through and pick rows from.',
     anatomy: [['caption', 'Names the table.'], ['toolbar', 'A search field at the start and your own controls at the end: filters, a download, actions on the selected rows.'], ['header cells', 'DataTable/HeaderCell. A sortable one is a button with an arrow.'], ['rows', 'Cells from DataTable/Cell, or a cell with a Tag, a Checkbox or a Button in it. Edit them in the `rows` slot.'], ['checkboxes', 'One for each row, and one in the header for the whole page.'], ['pagination', 'The page numbers, when there is more than one page.']],
-    usage: ['Start from the `state` closest to your screen, then change the cells inside the `columns` and `rows` slots.', 'Use DataTable when people have to sort, search or select. Use Table for a few rows people only read.', 'Align numbers and money to the right, header and cells both, so the digits line up.', '`isBordered` is an axis on HeaderCell and Cell. Set it on every cell.', 'Rows have a fixed height, and the cells fill it. For text on two lines, set the height of the row.', '`isHoverable` gives a row under the pointer the hovered fill, surface/background-hover.'],
+    usage: ['Start from the `state` closest to your screen, then change the cells inside the `columns` and `rows` slots.', 'Use DataTable when people have to sort, search or select. Use Table for a few rows people only read.', 'Align numbers and money to the right, header and cells both, so the digits line up.', '`isBordered` is an axis on HeaderCell and Cell. Set it on every cell.', 'The columns share the width evenly, and a row grows with its text. In the browser a column is as wide as its text asks for.', '`isHoverable` gives a row under the pointer the hovered fill, surface/background-hover.'],
     dos: ['Sort by what people look for first, such as the newest or the largest.', 'Say what the table holds in its caption.', 'Show an EmptyState with a next step when there are no rows.'],
     donts: ["Don't make every column sortable. Skip the ones nobody sorts by.", "Don't hide the actions for selected rows in a menu when there are only one or two.", "Don't put long text in a cell. Link to the record."],
     states: ['sorted: one header shows an arrow up or down. The other sortable ones show a faint double arrow.', 'selected: the row is filled and its box is checked. The header box is mixed when only some rows are picked.', '`loading`: a page of skeleton rows under the header.', 'empty: no records at all. noResults: the search let nothing through.'],

@@ -9,7 +9,7 @@ export default kit({
   sets: [{ name: 'Components/Dialog',
       code: (v, p) => ({ isOpen: () => {}, confirmText: p.text('confirmText', 'OK'), cancelText: v.showCancel === 'true' ? p.text('cancelText', 'Cancel') : undefined }),
       of: Dialog, solo: true, width: 720, root: h => h.querySelector('.modal'), description: 'A short question or warning over the page, with its buttons.', cols: 'showCancel', axes: { type: ['default', 'success', 'danger', 'warning', 'info'], showCancel: ['true', 'false'] },
-    render: v => stage(<Dialog isOpen type={v.type as 'info'} showCancel={v.showCancel === 'true'} {...says} onConfirm={noop} onCancel={noop} />, 360),
+    render: v => stage(<Dialog isOpen type={v.type as 'info'} showCancel={v.showCancel === 'true'} {...says} onConfirm={noop} onCancel={noop} />, 360), act: h => { h.querySelector<HTMLElement>('.dialog-footer')!.style.flexWrap = 'wrap'; /* two long labels go under each other */ },
     text: { title: '.dialog-title', message: '.dialog-body', confirmText: '.dialog-footer .button:last-child', cancelText: el => { const b = el.querySelectorAll('.dialog-footer .button'); return b.length > 1 ? b[0] : null; } }, show: { hasTitle: { sel: '.dialog-header', def: true } }, ownSvg: true, toVariant: p => ({ showCancel: String(p.showCancel !== false), type: p.type ?? 'default' }) }],
   examples: [
     { title: 'Before something is lost', width: 900, render: () => stage(<Dialog isOpen type="danger" title="Delete 3 invoices?" message="They are removed for everyone in your company. You cannot undo this." confirmText="Delete" onConfirm={noop} onCancel={noop} />, 400) },
