@@ -42,6 +42,19 @@
  },
  {
   "c": "Templates",
+  "n": "wainmoor/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#d7e0dbff",
+  "d": "#314943ff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
   "n": "wainmoor/border/border",
   "of": "border/border",
   "l": "#d1dbd6ff",

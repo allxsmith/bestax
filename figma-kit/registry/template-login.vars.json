@@ -141,5 +141,45 @@
   "al": null,
   "ad": null,
   "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#fffbf5f2#fffbf5f2bg",
+  "n": "login/page/input-background",
+  "l": "#fffbf5f2",
+  "d": "#fffbf5f2",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b482504d#b482504dborder",
+  "n": "login/page/input-border",
+  "l": "#b482504d",
+  "d": "#b482504d",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#b06105ff#b06105ffgrad",
+  "n": "login/page/info-gradient",
+  "l": "#b06105ff",
+  "d": "#b06105ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#92400eff#92400effgrad",
+  "n": "login/page/info-gradient-2",
+  "l": "#92400eff",
+  "d": "#92400eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
  }
 ]

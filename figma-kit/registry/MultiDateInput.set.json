@@ -1,0 +1,9 @@
+{
+ "component": "MultiDateInput",
+ "page": "MultiDateInput",
+ "docs": "49:131294",
+ "sets": {
+  "Form/MultiDateInput": "49:120298",
+  "Form/MultiDateInput/Panel": "49:131291"
+ }
+}

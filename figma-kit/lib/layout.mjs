@@ -100,7 +100,8 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
   function refs(n, o) { if (n.mk?.length) o.mk = n.mk; if (n.mode) o.mode = n.mode; if (n.alt) o.alt = draw(n.alt, o.sh, o.sv); }
   function deco(n, o) {
     if (n.bg) { const c = col(n.bg, n); if (c !== null) o.bg = c; }
-    if (n.gr) o.gr = n.gr.map(g => ({ a: g.ang, s: g.stops.map(([p, c]) => [p, c.l.endsWith('00') && c.d.endsWith('00') ? -1 : col(c, n)]) }));
+    const clear = c => c.l.endsWith('00') && c.d.endsWith('00'); // a see-through stop has its neighbour's color: Figma would fade to white
+    if (n.gr) o.gr = n.gr.map(g => ({ a: g.ang, s: g.stops.map(([p, c], i) => { if (!clear(c)) return [p, col(c, n)]; const by = g.stops.map((q, j) => [Math.abs(j - i), q[1]]).filter(q => !clear(q[1])).sort((a, b) => a[0] - b[0])[0]?.[1]; if (!by) return [p, -1]; const l = by.l.slice(0, 7) + '00', d = by.d.slice(0, 7) + '00'; return [p, l === d ? l : col({ ...by, l: l.slice(0, 7) + '01', d: d.slice(0, 7) + '01' }, n)]; /* a clear color gets no variable, this one does */ }) }));
     if (n.st && (n.st.w.some(Boolean))) { const c = col(n.st.c, n); if (c !== null) o.st = { c, w: n.st.w.every(x => x === n.st.w[0]) ? r2(n.st.w[0]) : n.st.w.map(r2), ...(n.st.d ? { d: n.st.d } : {}) }; }
     if (n.st2) { const c = col(n.st2.c, n); if (c !== null) o.st2 = { c, w: n.st2.w.map(r2) }; }
     if (n.r) o.r = n.r; if (n.o) o.o = n.o; if (n.cl) o.cl = 1;
@@ -129,8 +130,8 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     }
     if (n.k === 'k') {
       deps.add(n.set); for (const i of Object.values(n.sw)) icons.add(i);
-      const o = { ...base, set: n.set, v: n.v, tx: n.tx, vis: n.sh, sw: n.sw }; if (n.op) o.o = n.op; if (n.nb) o.nb = 1; if (n.nl) o.nl = 1; if (n.fx) o.fx = n.fx.map(x => ({ t: x.t, x: r2(x.x), y: r2(x.y), b: r2(x.b), s: r2(x.s), c: col(x.c, n) })).filter(x => x.c !== null); if (n.se) o.se = n.se; if (n.sz && o.sv === 'H') o.sv = 'F'; if (n.rad) o.r = n.rad; if (n.no) o.no = n.no; if (n.ts && Object.keys(n.ts).length) o.ts = n.ts; colors.from = n.set; const oc = Object.entries(n.ovc ?? {}).map(([k, c]) => [k, col(c, n)]).filter(x => x[1] !== null && x[1] >= 0); if (oc.length) o.oc = oc; colors.from = null;
-      const sl = Object.entries(n.sl ?? {}); if (sl.length) o.sl = Object.fromEntries(sl.map(([k, w]) => { const d = draw(w, w.shrink ? 'H' : 'L', 'H'), lack = screen && d?.L?.d === 'H' && d.L.c === 'CENTER' ? w.h - tall(w) : 0; if (lack > 1) { d.L.p[0] = r2(d.L.p[0] + lack / 2); d.L.p[2] = r2(d.L.p[2] + lack / 2); } /* a least height holds it open */ return [k, d]; })); return o;
+      const o = { ...base, set: n.set, v: n.v, tx: n.tx, vis: n.sh, sw: n.sw }; if (n.op) o.o = n.op; if (n.nb) o.nb = 1; if (n.nl) o.nl = 1; if (n.dp) o.dp = n.dp; if (n.fx) o.fx = n.fx.map(x => ({ t: x.t, x: r2(x.x), y: r2(x.y), b: r2(x.b), s: r2(x.s), c: col(x.c, n) })).filter(x => x.c !== null); if (n.se) o.se = n.se; if (n.sz && o.sv === 'H') o.sv = 'F'; if (n.rad) o.r = n.rad; if (n.no) o.no = n.no; if (n.ts && Object.keys(n.ts).length) o.ts = n.ts; colors.from = n.set; const oc = Object.entries(n.ovc ?? {}).map(([k, c]) => [k, col(c, n)]).filter(x => x[1] !== null && x[1] >= 0); if (oc.length) o.oc = oc; colors.from = null;
+      const sl = Object.entries(n.sl ?? {}); if (sl.length) o.sl = Object.fromEntries(sl.map(([k, w]) => [k, draw(w, w.shrink ? 'H' : 'L', screen && w.k === 'f' && Math.abs(tall(w) - w.h) > 1 ? 'F' : 'H')])); return o;
     }
     if (n.k === 'g') { const o = { ...base, sh: sh === 'H' ? 'F' : sh, sv: 'F' }; deco(n, o); return o; }
     return frame(n, base);
@@ -173,6 +174,8 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     flow = flow.map(k => { if (!k.rot || k.k === 'k') return k; const a = k.rot * Math.PI / 180, W = Math.abs(k.w * Math.cos(a)) + Math.abs(k.h * Math.sin(a)), H = Math.abs(k.w * Math.sin(a)) + Math.abs(k.h * Math.cos(a)); const cx = k.x + k.w / 2, cy = k.y + k.h / 2; return { k: 'f', n: k.n + '-box', x: cx - W / 2, y: cy - H / 2, w: W, h: H, css: {}, au: {}, pd: [0, 0, 0, 0], kids: [{ ...k, abs: 1, au: {} }] }; });
     // kids painted over one another come out of the flow
     const keep = []; for (const k of flow) { const hit = keep.find(q => Math.min(q.x + q.w, k.x + k.w) - Math.max(q.x, k.x) > 0.5 * Math.min(q.w, k.w) && Math.min(q.y + q.h, k.y + k.h) - Math.max(q.y, k.y) > 0.5 * Math.min(q.h, k.h)); if (hit) { if (k.w * k.h > hit.w * hit.h) { keep[keep.indexOf(hit)] = k; abs.push({ ...hit, abs: 1 }); } else abs.push({ ...k, abs: 1 }); } else keep.push(k); } flow = keep;
+    // the only part starts beside its box and ends somewhere else, by a negative margin or a moved strip: it stays at its own place
+    if (screen && flow.length === 1) { const k = flow[0], L = n.x - k.x, R = k.x + k.w - n.x - n.w; if (L > 0.8 && !near(L, R, 1.6)) { abs.push({ ...k, abs: 1 }); flow = []; } }
     if (!flow.length) { if (o.sh === 'H') o.sh = 'F'; if (o.sv === 'H') o.sv = 'F'; o.kids = kidsAbs(abs, n); return o; }
     // rows
     const ord = [...flow]; const rows = [];
@@ -187,21 +190,24 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
       if (same(gx) && same(gy) && (n.css.flexWrap === 'wrap' || !/flex|grid|table/.test(n.css.display)) && Math.max(...heights) - Math.min(...heights) < 1 && o.sh !== 'H') { dir = 'H'; wrap = { g: gx[0] ?? 0, cg: gy[0] ?? 0 }; flow = rows.flat(); }
       else { dir = 'V'; flow = rows.map(r => r.length === 1 ? r[0] : Object.assign(synth(r, 'row', 'H'), { x: n.x + bw[3] + n.pd[3], w: n.w - bw[1] - bw[3] - n.pd[1] - n.pd[3], justify: n.css.justifyContent })); }
     }
-    const H = dir === 'H'; const hugM = (H ? o.sh : o.sv) === 'H', hugC = (H ? o.sv : o.sh) === 'H';
+    const H = dir === 'H'; let hugM = (H ? o.sh : o.sv) === 'H'; const hugC = (H ? o.sv : o.sh) === 'H';
     const S = H ? 'x' : 'y', Z = H ? 'w' : 'h', CS = H ? 'y' : 'x', CZ = H ? 'h' : 'w';
     const pM = H ? [n.pd[3], n.pd[1]] : [n.pd[0], n.pd[2]], pC = H ? [n.pd[0], n.pd[2]] : [n.pd[3], n.pd[1]]; const bM = H ? [bw[3], bw[1]] : [bw[0], bw[2]], bC = H ? [bw[0], bw[2]] : [bw[3], bw[1]];
     const m0 = n[S] + bM[0] + pM[0], m1 = n[S] + n[Z] - bM[1] - pM[1], c0 = n[CS] + bC[0] + pC[0], c1 = n[CS] + n[CZ] - bC[1] - pC[1];
     const first = flow[0], last = flow[flow.length - 1]; let lead = first[S] - m0, trail = m1 - last[S] - last[Z]; if (wrap) { const xe = Math.max(...flow.map(k => k.x + k.w)); trail = m1 - xe; lead = Math.min(...flow.map(k => k.x)) - m0; }
+    // content that starts before its box by a negative margin is held at the other end, or at the middle
+    const out = screen && !wrap && lead < -pM[0] - 0.8 ? near(trail, 0, 1) ? 'MAX' : near(lead, trail, 1.6) ? 'CENTER' : '' : ''; if (out && hugM) { if (H) o.sh = 'F'; else o.sv = 'F'; hugM = false; }
     const gaps = wrap ? [] : flow.slice(1).map((k, i) => k[S] - flow[i][S] - flow[i][Z]); const jc = n.css.justifyContent ?? '';
     let m = 'MIN', g = wrap ? wrap.g : 0, pad = [pM[0], pM[1]]; const extra = flow.map(() => 0), spacer = new Set();
     const autoBefore = i => !hugM && (flow[i].au?.[H ? 'margin-left' : 'margin-top'] === 'auto' || flow[i - 1]?.au?.[H ? 'margin-right' : 'margin-bottom'] === 'auto');
     if (hugM) { pad = even(pM[0] + lead, pM[1] + trail); if (/center/.test(jc)) m = 'CENTER'; else if (/end|right/.test(jc)) m = 'MAX'; } else if (/space-between/.test(n.synth ? n.justify ?? '' : jc) && flow.length > 1 && near(lead, 0) && near(trail, 0)) m = 'SPACE_BETWEEN';
     else if (lead > 0.8 && near(lead, trail, 1.6)) m = 'CENTER'; else if (lead > 0.8 && near(trail, 0)) m = 'MAX'; else if (/center/.test(jc) && near(lead, trail, 1.6)) m = 'CENTER'; else if (Math.abs(lead) > 0.4) pad[0] += lead;
-    if (gaps.length && m !== 'SPACE_BETWEEN') {
+    if (out) { m = out; if (out === 'CENTER') pad = [0, 0]; } if (gaps.length && m !== 'SPACE_BETWEEN') {
       const real = gaps.filter((_, i) => !autoBefore(i + 1)); g = real.length ? Math.min(...real) : 0; if (Math.max(...(real.length ? real : [0])) - g < 0.8) g = real.length ? real.reduce((a, b) => a + b, 0) / real.length : 0;
       gaps.forEach((v, i) => { if (autoBefore(i + 1) && !(screen && v < 2 * g + 1)) spacer.add(i + 1); /* a spacer costs a gap on both sides */ else if (v - g > 0.8) extra[i + 1] = v - g; });
     }
     if (screen && spacer.size && !hugM && lead > 0.8 && first.au?.[H ? 'margin-left' : 'margin-top'] === 'auto') { spacer.add(0); if (m === 'MIN') pad[0] -= lead; m = 'MIN'; }
+    const twice = new Set(screen && spacer.size > 1 ? [...spacer].filter(i => i && flow[i].au?.[H ? 'margin-left' : 'margin-top'] === 'auto' && flow[i - 1].au?.[H ? 'margin-right' : 'margin-bottom'] === 'auto') : []); // two auto margins take two shares of the room
     // cross axis
     let o1 = flow.map(k => k[CS] - c0), o2 = flow.map(k => c1 - k[CS] - k[CZ]); let cpad = [...pC];
     if (hugC) { const a = Math.min(...o1), b = Math.min(...o2); cpad = even(pC[0] + a, pC[1] + b); o1 = o1.map(v => v - a); o2 = o2.map(v => v - b); }
@@ -223,7 +229,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     const size = k => {
       const aw = k.au?.width, ah = k.au?.height; const grow = grows(k) && !(screen && (roomy || most - k[Z] > 1.5)); let sh, sv;
       const fullW = near(k.w, cw, 1), fullH = near(k.h, ch, 1); const kit = k.k === 'k';
-      if (k.k === 't') { if (k.T.tr && k.T.ln === 1 && hugW) { k.T.tr = 0; return ['H', 'H']; } sh = k.T.ln > 1 || k.T.tr || k.fillw ? (hugW ? 'F' : 'L') : !H && !hugW ? 'L' : 'H'; if (k.T.ln > 1 && hugW) sh = 'F'; if (k.T.cl && sh === 'L') k.T.tr = 1; /* it would be cut, not wrapped, if the words were longer */ return [sh, 'H']; }
+      if (k.k === 't') { if (k.T.tr && k.T.ln === 1 && hugW) { k.T.tr = 0; return ['H', 'H']; } sh = k.T.ln > 1 || k.T.tr || k.fillw ? (hugW ? 'F' : 'L') : !H && !hugW ? 'L' : 'H'; if (k.T.ln > 1 && hugW) sh = 'F'; if (screen && k.T.ln === 1 && !k.T.tr && !k.T.cl && !hugW && k.w > cw + 0.8) sh = 'H'; /* a word longer than its line runs over */ if (k.T.cl && sh === 'L') k.T.tr = 1; /* it would be cut, not wrapped, if the words were longer */ return [sh, 'H']; }
       if (!H) sh = indent.has(k) && !hugW ? 'L' : !hugW && fullW && !(kit && inline(k)) ? 'L' : hugW && fullW && k !== widest && !(needs(k, 'H') > k.w * 0.97 && k.kids?.length === 1 && k.kids[0].k === 't') ? 'L' : aw === 'auto' || aw === undefined && kit ? 'H' : /fit-content|max-content/.test(aw ?? '') ? 'H' : 'F';
       else sh = grow && !hugW ? 'L' : flow.length === 1 && fullW && !hugW && !inline(k) ? 'L' : (aw === 'auto' || /fit-content|max-content/.test(aw ?? '')) && !/table-cell/.test(k.css?.display ?? '') ? (near(needs(k, 'H'), k.w, 1.5) || kit ? 'H' : 'F') : k.synth ? 'H' : 'F';
       const stretch = H && !/start|end|center|baseline/.test(k.css?.alignSelf === 'auto' ? n.css.alignItems ?? '' : k.css?.alignSelf ?? '') && /flex|grid|table/.test(n.css.display);
@@ -236,7 +242,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     };
     o.kids = [];
     flow.forEach((k, i) => {
-      if (spacer.has(i)) o.kids.push({ k: 'f', n: 'spacer', sh: H ? 'L' : 'F', sv: H ? 'F' : 'L', w: 1, h: 1, kids: [] });
+      for (let j = spacer.has(i) ? twice.has(i) ? 2 : 1 : 0; j > 0; j--) o.kids.push({ k: 'f', n: 'spacer', sh: H ? 'L' : 'F', sv: H ? 'F' : 'L', w: 1, h: 1, kids: [] });
       const [sh, sv] = size(k); let d = draw(collapse(k), sh, sv); if (gone(d)) return;
       const off = c === 'MIN' && !wrap && (cls[i] === 'x' || cls[i] === 'c' || cls[i] === 'e') ? cls[i] : null;
       if (extra[i] || off) {

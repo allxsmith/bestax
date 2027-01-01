@@ -1,7 +1,7 @@
 import { Collapse, Card, Icon, Strong, Paragraph, Span, Title, Checkbox, Input, Field } from '@allxsmith/bestax-bulma';
 import { kit, type V } from 'kit';
 const C = Collapse as any;
-const Trigger = ({ children, icon = 'chevron-right' }: { children: string; icon?: string }) => <div style={{ display: 'flex', alignItems: 'center' }}><Icon name={icon} className="collapse-trigger-icon" aria-hidden="true" /><Strong>{children}</Strong></div>;
+const Trigger = ({ children, icon = 'chevron-right' }: { children: string; icon?: string }) => <div style={{ display: 'flex', alignItems: 'center' }}><Icon name={icon} className="collapse-trigger-icon" aria-hidden="true" /><Strong data-kit-raw="">{children}</Strong></div>;
 const pad = (v: V) => v.bordered === 'true' ? { triggerClassName: 'p-4', contentClassName: 'p-4' } : { contentClassName: 'py-2' };
 const name = (el: Element) => el.querySelector('.collapse-trigger strong');
 export default kit({

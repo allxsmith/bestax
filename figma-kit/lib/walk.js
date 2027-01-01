@@ -271,7 +271,7 @@ function pseudo(el, which, root, ctx) {
   paint(node, ss, el, root, ctx);
   if (isText && node.k === 'f') { const t = textRun([...span.childNodes], span, root, ctx); if (t) { for (const g of t.T.g) g[1].c = g[1].c.replace(/\|[^|]*$/, '|' + hue); if (!node.bg && !node.st && !node.fx) { Object.assign(t, { n: which.slice(2), css: node.css }); span.remove(); host.removeAttribute('data-kit-np'); return t; } node.kids.push(t); } }
   span.remove(); host.removeAttribute('data-kit-np');
-  if (node.k === 'f' && !node.bg && !node.st && !node.fx && !node.gr && !node.kids.length && !node.over && !node.img) return null;
+  if (node.k === 'f' && !node.bg && !node.st && !node.fx && !node.ol && !node.gr && !node.kids.length && !node.over && !node.img) return null;
   if (pos === 'absolute' || pos === 'fixed') node.abs = 1;
   node.z = parseInt(zi) || 0;
   return node;

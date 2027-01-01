@@ -1,0 +1,12 @@
+{
+ "component": "Taginput",
+ "page": "Taginput",
+ "docs": "49:117215",
+ "sets": {
+  "Form/Taginput/Tag": "46:79502",
+  "Form/Taginput/Item": "46:79519",
+  "Form/Taginput": "46:79892",
+  "Form/Taginput/Focused": "46:80005",
+  "Form/Taginput/Menu": "49:117213"
+ }
+}

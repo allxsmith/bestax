@@ -1,0 +1,10 @@
+{
+ "component": "template-thistlebrook",
+ "page": "Thistlebrook",
+ "sets": {},
+ "frames": {
+  "Home": "49:95340",
+  "Home / Dark": "49:96497",
+  "Home / Phone": "49:96974"
+ }
+}

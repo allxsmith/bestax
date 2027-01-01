@@ -37,5 +37,14 @@
   "ad": null,
   "role": "bg",
   "css": "--bulma-code-block-removed-background"
+ },
+ {
+  "k": "#f3f4f601#1f222901grad",
+  "n": "component/codeblock/default-gradient",
+  "l": "#f3f4f601",
+  "d": "#1f222901",
+  "al": null,
+  "ad": null,
+  "role": "grad"
  }
 ]

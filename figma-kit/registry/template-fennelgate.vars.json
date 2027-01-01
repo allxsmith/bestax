@@ -56,6 +56,19 @@
  },
  {
   "c": "Templates",
+  "n": "fennelgate/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#d9d1e6ff",
+  "d": "#392c4eff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
   "n": "fennelgate/border/border",
   "of": "border/border",
   "l": "#e1dbebff",

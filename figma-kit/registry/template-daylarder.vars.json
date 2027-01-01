@@ -42,6 +42,19 @@
  },
  {
   "c": "Templates",
+  "n": "daylarder/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#d1dbd9ff",
+  "d": "#344960ff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
   "n": "daylarder/border/border",
   "of": "border/border",
   "l": "#d4dddbff",
