@@ -1,5 +1,5 @@
 import { MultiDateInput } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, pickerCode, val, COLORS } from 'kit';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
@@ -19,13 +19,17 @@ const key = (v: any) => (v ?? []).map((x: Date) => x.getTime()).join();
 export default kit({
   name: 'MultiDateInput', group: 'Form',
   sets: [
-    { name: 'Form/MultiDateInput', of: MultiDateInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/MultiDateInput/Panel.',
+    { name: 'Form/MultiDateInput',
+      code: (v, p) => ({ ...pickerCode('calendar', 'placeholder')(v, p), ...(v.state === 'filled' && { defaultValue: p.date('placeholder', true) }) }),
+      of: MultiDateInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/MultiDateInput/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 340,
       render: v => <MultiDateInput aria-label="Dates" placeholder="Pick dates" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? DAYS : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
       text: { placeholder: 'input.input' }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
-    { name: 'Form/MultiDateInput/Panel', of: MultiDateInput, at: '.picker-popover', when: p => key(p.value ?? p.defaultValue) === key(DAYS) && !p.min && !p.maxSelected && !p.shouldDisableDate && !p.granularity && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: one month with every picked day filled, and ready-made lists beside it when `presets` is on.',
+    { name: 'Form/MultiDateInput/Panel',
+      code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
+      of: MultiDateInput, at: '.picker-popover', when: p => key(p.value ?? p.defaultValue) === key(DAYS) && !p.min && !p.maxSelected && !p.shouldDisableDate && !p.granularity && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: one month with every picked day filled, and ready-made lists beside it when `presets` is on.',
       axes: { presets: [false, true], color: COLORS, size: sizes }, cols: 'size', expose: false, solo: true,
       render: v => <MultiDateInput aria-label="Dates" color={v.color as 'link'} size={size(v.size)} presets={v.presets === 'true' ? PRESETS : undefined} defaultValue={DAYS} />, root: h => h.querySelector('.picker-popover'),
       toVariant: p => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', presets: String(!!p.presets) }),

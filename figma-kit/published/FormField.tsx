@@ -32,7 +32,9 @@ function Review() {
 export default kit({
   name: 'FormField', group: 'Forms',
   sets: [
-    { name: 'Forms/FormField', of: FormField, at: '[data-field]', description: 'A control with no error text of its own, and its error under it. Put the control in the `children` slot.',
+    { name: 'Forms/FormField',
+      code: (_v, p) => { p.none('children'); return <FormField name="view" render={() => <></>} />; },
+      of: FormField, at: '[data-field]', description: 'A control with no error text of its own, and its error under it. Put the control in the `children` slot.',
       axes: { invalid: [false, true] }, width: 300, render: v => <View invalid={v.invalid === 'true'} />, root: h => h.querySelector('[data-field]'), act: async (h, v) => { if (v.invalid === 'true') await send(h); },
       toVariant: (_, el) => ({ invalid: String(!!el.querySelector(':scope > [id$=-error]')) }),
       slots: { children: ':scope > [data-kit-name=children]' } },

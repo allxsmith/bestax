@@ -3,16 +3,16 @@
  "page": "Chat and messaging",
  "sets": {},
  "frames": {
-  "Chat demo": "60:117872",
-  "Chat demo / Dark": "60:118265",
-  "Chat panel": "60:118658",
-  "Chat panel / Dark": "60:118954",
-  "Chat sidebar": "60:119248",
-  "Chat sidebar / Dark": "64:74638",
-  "Channel list": "64:75083",
-  "Channel list / Dark": "64:75716",
-  "Message feed": "68:111852",
-  "Message feed / Dark": "68:113183",
-  "Humbrook mark": "64:79031"
+  "Chat demo": "89:53911",
+  "Chat demo / Dark": "89:54354",
+  "Chat panel": "89:54747",
+  "Chat panel / Dark": "89:55093",
+  "Chat sidebar": "89:55429",
+  "Chat sidebar / Dark": "89:55876",
+  "Channel list": "91:2624",
+  "Channel list / Dark": "91:3273",
+  "Message feed": "91:3906",
+  "Message feed / Dark": "91:5277",
+  "Humbrook mark": "91:95503"
  }
 }

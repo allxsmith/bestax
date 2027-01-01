@@ -50,7 +50,9 @@ const stateOf = (el: Element) => el.querySelector('button[aria-busy=true]') ? 's
 export default kit({
   name: 'Form', group: 'Forms',
   sets: [
-    { name: 'Forms/Form', of: Form, description: 'A whole form: its fields, its submit button and what it says after sending. Put any fields in the `children` slot. The form itself draws nothing of its own.',
+    { name: 'Forms/Form',
+      code: (_v, p) => <Form form={(() => {}) as any} onSubmit={() => {}}>{p.slot('children')}</Form>,
+      of: Form, description: 'A whole form: its fields, its submit button and what it says after sending. Put any fields in the `children` slot. The form itself draws nothing of its own.',
       axes: { state: ['default', 'invalid', 'submitting', 'failed', 'saved'] }, width: 360, render: v => <Signup state={v.state} />, act: async (h, v) => { if (v.state !== 'default') await send(h); },
       toVariant: (_, el) => ({ state: stateOf(el) }), slots: { children: held } },
   ],

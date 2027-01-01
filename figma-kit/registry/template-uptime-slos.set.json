@@ -1,0 +1,10 @@
+{
+ "component": "template-uptime-slos",
+ "page": "Uptime and SLOs",
+ "sets": {},
+ "frames": {
+  "Uptime and SLOs": "89:13880",
+  "Uptime and SLOs / Dark": "89:16588",
+  "Uptime and SLOs / Phone": "89:17650"
+ }
+}

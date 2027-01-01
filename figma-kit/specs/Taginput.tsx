@@ -45,7 +45,7 @@ export default kit({
       act: async h => { await type(h, 'S'); const list = h.querySelector('.dropdown-content')!, w = document.createElement('div'); w.setAttribute('data-kit-name', 'list'); w.append(...list.childNodes); list.append(w); only(h, list); }, toVariant: p => ({ size: p.size ?? 'normal' }), slots: { children: el => el.querySelector('[data-kit-name=list]') ?? el } },
   ],
   examples: [
-    { title: 'Words of your own', note: 'Enter or a comma adds the word. With `maxTags` a count shows under the field.', render: () => <Taginput label="Topics" maxTags={5} defaultValue={TOPICS} /> },
+    { title: 'Words of your own', note: 'Enter or a comma adds the word. With `maxTags` a count shows under the field.', /* the count is a float and hangs out of the field, so a box of its own holds both */ render: () => <div style={{ display: 'flow-root' }}><Taginput label="Topics" maxTags={5} defaultValue={TOPICS} /></div> },
     { title: 'Suggestions', note: 'The list opens 4 px under the field and leaves out what is already picked.', render: () => <div style={{ height: 250 }}><Taginput label="Departments" tagColor="link" data={DATA} defaultValue={['Finance']} /></div>, act: async h => { await type(h, 'S'); await key(h, 'ArrowDown'); } },
     { title: 'Several lines', note: 'The field grows with its tags.', render: () => <Taginput label="Skills" icon="tag" tagColor="primary" rounded defaultValue={['Typography', 'Research', 'Prototyping', 'Illustration', 'Motion']} /> },
     { title: 'Attached tags', render: () => <Taginput label="Path" attached tagColor="info" defaultValue={['Europe', 'Norway', 'Bergen']} /> },
