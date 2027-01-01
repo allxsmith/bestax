@@ -286,13 +286,13 @@ export interface ComboboxSingleDataProps extends ComboboxDataBaseProps {
   /** With one value there are no tags to name. */
   ariaCloseLabel?: never;
   /**
-   * Ties the pick to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds the
-   * picked item's `value`, or `null` with nothing picked, a change and a blur
-   * reach it, and the field's error shows as its `message`. It takes the place
-   * of `name`, `value` and `defaultValue`. Text that was typed and not picked
-   * never reaches the form. It's for a Combobox given `data`: one built from
-   * parts keeps no value.
+   * Ties the pick to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the picked item's `value`, or `null` with
+   * nothing picked, a change and a blur reach it, and the field's error shows
+   * as its `message`. It takes the place of `name`, `value` and `defaultValue`.
+   * Text that was typed and not picked never reaches the form. It's for a
+   * Combobox given `data`: one built from parts keeps no value.
    */
   bind?: FieldBinding<string | null | undefined> | undefined;
 }
@@ -328,12 +328,13 @@ export interface ComboboxMultipleDataProps extends ComboboxDataBaseProps {
    */
   ariaCloseLabel?: string;
   /**
-   * Ties the picks to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds an array
-   * of the picked items' values, a change and a blur reach it, and the field's
-   * error shows as its `message`. It takes the place of `name`, `value` and
-   * `defaultValue`. Text that was typed and not picked never reaches the form.
-   * It's for a Combobox given `data`: one built from parts keeps no value.
+   * Ties the picks to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds an array of the picked items' values, a
+   * change and a blur reach it, and the field's error shows as its `message`.
+   * It takes the place of `name`, `value` and `defaultValue`. Text that was
+   * typed and not picked never reaches the form. It's for a Combobox given
+   * `data`: one built from parts keeps no value.
    */
   bind?: FieldBinding<string[] | null | undefined> | undefined;
 }

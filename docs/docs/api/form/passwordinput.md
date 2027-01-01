@@ -237,25 +237,113 @@ The button stays at the physical right in a right-to-left page, as Bulma's right
 
 ### With bestax-forms
 
-[`FormPasswordInput`](../forms/formpasswordinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the password, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the password, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+A sign-in form. Set `autoComplete` as you would on any password field, so a password manager
+fills it.
+
+```tsx live
+import { z } from 'zod';
+
+function SignIn() {
+  const schema = z.object({
+    email: z.email('Enter an email address'),
+    password: z.string().min(1, 'Enter your password'),
+  });
+  const form = useForm({ schema, defaultValues: { email: '', password: '' } });
+  const [who, setWho] = useState('');
+
+  return (
+    <Form
+      form={form}
+      aria-label="Sign in"
+      onSubmit={values => setWho(values.email)}
+    >
+      <Input
+        bind={form.field('email')}
+        label="Email"
+        type="email"
+        autoComplete="email"
+      />
+      <PasswordInput
+        bind={form.field('password')}
+        label="Password"
+        autoComplete="current-password"
+      />
+      <FormSubmit>Sign in</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {who && `Signed in as ${who}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Confirming a Password
+
+A rule that reads two fields goes on the schema's object, with `refine`. `path` names the field
+the error shows on.
 
 ```tsx live
 import { z } from 'zod';
 
 function NewPassword() {
-  const schema = z.object({
-    password: z.string().min(8, 'Use at least 8 characters'),
+  const schema = z
+    .object({
+      password: z.string().min(8, 'Use at least 8 characters'),
+      confirm: z.string().min(1, 'Type the password again'),
+    })
+    .refine(values => values.password === values.confirm, {
+      message: "The passwords don't match",
+      path: ['confirm'],
+    });
+  const form = useForm({
+    schema,
+    defaultValues: { password: '', confirm: '' },
   });
-  const form = useForm({ schema, defaultValues: { password: '' } });
+  const [saved, setSaved] = useState(false);
 
   return (
-    <Form form={form} aria-label="New password" onSubmit={() => {}}>
-      <FormPasswordInput
-        name="password"
+    <Form form={form} aria-label="New password" onSubmit={() => setSaved(true)}>
+      <PasswordInput
+        bind={form.field('password')}
         label="New password"
+        message="At least 8 characters"
+        autoComplete="new-password"
+      />
+      <PasswordInput
+        bind={form.field('confirm')}
+        label="Confirm password"
         autoComplete="new-password"
       />
       <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && 'Password saved.'}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Show and Hide as Words
+
+Every `PasswordInput` prop passes through, `variant` and `labels` included.
+
+```tsx live
+function Words() {
+  const form = useForm({ defaultValues: { password: '' } });
+
+  return (
+    <Form form={form} aria-label="Password" onSubmit={() => {}}>
+      <PasswordInput
+        bind={form.field('password', {
+          rules: { required: 'Enter your password' },
+        })}
+        label="Password"
+        variant="text"
+        autoComplete="current-password"
+      />
+      <FormSubmit>Continue</FormSubmit>
     </Form>
   );
 }
@@ -322,7 +410,7 @@ function NewPassword() {
 | `messageColor`     | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`                                                    | —                    | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `fieldClassName`   | `string`                                                                                                                           | —                    | Additional CSS classes for the Field.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `controlClassName` | `string`                                                                                                                           | —                    | Additional CSS classes for the Control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `bind`             | `FieldBinding<string \| null \| undefined>`                                                                                        | —                    | Ties the input to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the password, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `bind`             | `FieldBinding<string \| null \| undefined>`                                                                                        | —                    | Ties the input to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the password, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `visible`          | `boolean`                                                                                                                          | —                    | Whether the password shows, when you hold the state. Setting it makes the visibility controlled: the toggle only calls `onVisibleChange`, and so does hiding again on its own. Apply that `false` and the field is a password field by the time the form reads it; keep `visible` true and the field stays shown.                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `defaultVisible`   | `boolean`                                                                                                                          | `false`              | Whether the password shows at first, when the input holds its own state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `onVisibleChange`  | `(visible: boolean) => void`                                                                                                       | —                    | Called with the new visibility on each toggle, and with `false` when the form submits or resets, or the page is left, which it also is on the way into the back-forward cache. React renders those hides at once, a state update you make here included, so the form reads a password field. One that fires while React is rendering or committing, which includes your `useEffect` and `useLayoutEffect` callbacks, such as a `requestSubmit()` from an effect, can't render there, and lands just after the form is read: hide the password first, or submit from an event handler.                                                                                                                                                         |
@@ -349,7 +437,7 @@ function NewPassword() {
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

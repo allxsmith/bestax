@@ -448,7 +448,9 @@ Inside a `Control` with no `Field` around it, `Taginput` renders no `Field` of i
 
 ### With bestax-forms
 
-[`FormTaginput`](../forms/formtaginput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the tags, validates them with a schema, and shows the field's error as the input's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the tags, validates them with a schema, and shows the field's error as the input's `color` and `message`.
+
+The form holds an array of the tags, and typed tags are strings. Submit this one with no topics.
 
 ```tsx live
 import { z } from 'zod';
@@ -458,11 +460,87 @@ function PostForm() {
     topics: z.array(z.string()).min(1, 'Add at least one topic'),
   });
   const form = useForm({ schema, defaultValues: { topics: [] } });
+  const [posted, setPosted] = useState('');
 
   return (
-    <Form form={form} aria-label="Post" onSubmit={() => {}}>
-      <FormTaginput name="topics" label="Topics" />
+    <Form
+      form={form}
+      aria-label="Post"
+      onSubmit={values => setPosted(values.topics.join(', '))}
+    >
+      <Taginput
+        bind={form.field('topics')}
+        label="Topics"
+        message="Press Enter after each one"
+      />
       <FormSubmit>Publish</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {posted && `Published under ${posted}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### An Error on One Tag
+
+A schema can check each tag. The error of one shows on the control as a whole, and when several
+have one, the first is the one shown. Say in the message what's wrong with which kind of tag, since
+no tag is marked.
+
+```tsx live
+import { z } from 'zod';
+
+function TeamForm() {
+  const schema = z.object({
+    people: z.array(z.email('Every tag has to be an email address')),
+  });
+  const form = useForm({
+    schema,
+    defaultValues: { people: ['ada@example.com', 'grace'] },
+  });
+
+  return (
+    <Form form={form} aria-label="Invite" onSubmit={() => {}}>
+      <Taginput bind={form.field('people')} label="Invite" />
+      <FormSubmit>Send</FormSubmit>
+    </Form>
+  );
+}
+```
+
+An error you set yourself belongs on the list, `form.setError('people', { message })`. React Hook
+Form doesn't tell the list about one set on an item alone, so `form.setError('people.1', ...)`
+doesn't show until something validates the field.
+
+#### Tags That Are Objects
+
+With a `createTag` that returns objects, those are what the form holds, and the schema describes
+them.
+
+```tsx live
+import { z } from 'zod';
+
+function LabelsForm() {
+  const schema = z.object({
+    labels: z.array(z.object({ value: z.string(), label: z.string() })),
+  });
+  const form = useForm({ schema, defaultValues: { labels: [] } });
+  const labels = form.watch('labels');
+
+  return (
+    <Form form={form} aria-label="Labels" onSubmit={() => {}}>
+      <Taginput
+        bind={form.field('labels')}
+        label="Labels"
+        createTag={text => ({
+          value: text.toLowerCase().replace(/\s+/g, '-'),
+          label: text,
+        })}
+      />
+      <Paragraph role="status">
+        {labels.map(({ value }) => value).join(', ') || 'No labels yet'}
+      </Paragraph>
     </Form>
   );
 }
@@ -644,7 +722,7 @@ Set `allowNew={false}` when you need strict control over allowed values, such as
 | `onRemove`          | `(tag: TaginputTag, index: number) => void`                                                              | —                | Callback when tag is removed. When it's the last tag and its remove button had focus, focus has already moved to the remove button before it, or to the input, as it fires.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `onTyping`          | `(value: string) => void`                                                                                | —                | Callback when typing in input.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `tagTemplate`       | `(tag: TaginputTag) => React.ReactNode`                                                                  | —                | Custom render for tags.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `bind`              | `FieldBinding<TaginputTag[] \| null \| undefined>`                                                       | —                | Ties the tags to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the tags, as an array, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `bind`              | `FieldBinding<TaginputTag[] \| null \| undefined>`                                                       | —                | Ties the tags to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the tags, as an array, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                           |
 | `labelSize`         | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                                                       | —                | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `horizontal`        | `boolean`                                                                                                | `false`          | Horizontal field layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `message`           | `React.ReactNode`                                                                                        | —                | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color="danger"`, or `messageColor="danger"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins.                                                                                                                                                                                                                                                                |
@@ -658,7 +736,7 @@ Set `allowNew={false}` when you need strict control over allowed values, such as
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

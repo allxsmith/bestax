@@ -171,11 +171,11 @@ export interface DropzoneProps
   /** Additional CSS classes for the root. */
   className?: string | undefined;
   /**
-   * Ties the zone to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds the
-   * chosen files, as an array, a change and a blur reach it, and the field's
-   * error shows as its `color` and `message`. It takes the place of `name` and
-   * `files`.
+   * Ties the zone to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the chosen files, as an array, a change and a
+   * blur reach it, and the field's error shows as its `color` and `message`. It
+   * takes the place of `name` and `files`.
    */
   bind?: FieldBinding<File[] | null | undefined> | undefined;
 }

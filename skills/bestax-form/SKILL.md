@@ -382,18 +382,13 @@ Rules of thumb:
 `@allxsmith/bestax-forms` is a separate package: `npm install @allxsmith/bestax-forms
 react-hook-form zod` (React Hook Form is a peer; zod can be any Standard Schema validator, such as
 valibot). A new app gets these packages, and a working form to copy, from
-`npm create bestax@latest my-app -- --forms`. It doesn't change the controls. It holds the values, validates them, and hands each
-control its error through the same `color`, `aria-invalid` and `message` props as above.
+`npm create bestax@latest my-app -- --forms`. The controls are the same ones. It holds the values, validates them, and each
+control shows its error the way the `color`, `aria-invalid` and `message` props above do.
 
 ```tsx
+import { Input, Numberinput } from '@allxsmith/bestax-bulma';
 import { z } from 'zod';
-import {
-  Form,
-  FormInput,
-  FormNumberinput,
-  FormSubmit,
-  useForm,
-} from '@allxsmith/bestax-forms';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 
 const schema = z.object({
   email: z.email('Enter an email address'),
@@ -405,29 +400,31 @@ export function Booking() {
 
   return (
     <Form form={form} onSubmit={values => console.log(values)}>
-      <FormInput
-        name="email"
-        control={form.control}
+      <Input
+        bind={form.field('email')}
         label="Email"
         type="email"
         autoComplete="email"
       />
-      <FormNumberinput name="seats" control={form.control} label="Seats" />
+      <Numberinput bind={form.field('seats')} label="Seats" />
       <FormSubmit color="primary">Book</FormSubmit>
     </Form>
   );
 }
 ```
 
-- `useForm` is React Hook Form's `useForm` plus `schema`. It returns React Hook Form's own object,
-  so `setError`, `reset`, `watch`, `useWatch` and `useFieldArray` work as documented there.
-- A bound control is named `Form` plus its control (`FormInput`, `FormNumberinput`). It takes the
-  control's own props, less the value ones the form holds, and shows the field's error itself. Use
-  it where there is one: `references/component-catalog.md` in the `bestax-custom-component` skill
-  and the API pages list them.
-- A `FormNumberinput` the user clears holds `null`, so a number that may be left out is
+- `useForm` is React Hook Form's `useForm` plus `schema` and `form.field`. The rest of what it
+  returns is React Hook Form's own, so `setError`, `reset`, `watch`, `useWatch` and `useFieldArray` work as documented there.
+- Every form control takes `bind={form.field('name')}`: one name for each field, checked against
+  the form's values. The control holds the value and shows the field's error itself, so don't also
+  pass it `name`, `value`, `defaultValue` or `checked`, or spread `form.register` on it. Its own
+  `onChange` and `onBlur` still run. `Radio`, `RadioCard` and a `Checkbox` inside `Checkboxes` are
+  options, not fields: bind the `Radios` or `Checkboxes` around them.
+- A disabled field is `bind={form.field('name', { disabled: true })}`. In a component with no
+  `form` in reach, import `bindField` and pass `bind={bindField('name')}`.
+- A bound `Numberinput` the user clears holds `null`, so a number that may be left out is
   `z.number().nullable()`. `.optional()` alone turns the `null` down.
-- A control with no bound one, or one of your own, goes in a `FormField`:
+- A control with no `bind`, such as one of your own, goes in a `FormField`:
   `<FormField name="code" control={form.control} render={({ field }) => <MyInput {...field} />} />`.
   Spread `field` **last** on the control. It carries `name`, `value`, `onChange`, `onBlur`, `ref`
   and `disabled`, and, while the field has an error, `color="danger"`, `aria-invalid`, `message`
@@ -439,7 +436,7 @@ export function Booking() {
 - `FormSubmit` is a `Button` with `type="submit"` that shows as loading while the promise
   `onSubmit` returned is pending. Show a server's error with `form.setError('root.server', …)` and
   render it in a `role="alert"` element.
-- A file that calls `useForm` or passes `render` is a client component (`'use client'` in the
+- A file that calls `useForm`, or passes `bind` or `render`, is a client component (`'use client'` in the
   Next.js App Router).
 - The API pages have the rest: <https://bestax.io/docs/api/forms/form>.
 

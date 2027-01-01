@@ -293,29 +293,45 @@ Here the padding is tighter and a checked edge is three pixels:
 
 ### With bestax-forms
 
-[`FormCheckboxCard`](../forms/formcheckboxcard.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds `true` or `false`, validates it with a schema, and shows the field's error under the card. For several cards that fill one array, put them in a [`FormCheckboxes`](../forms/formcheckboxes.md).
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds `true` or `false`, validates it with a schema, and shows the field's error under the card. For several cards that fill one array, put them in a [`Checkboxes`](./checkboxes.md#with-bestax-forms).
+
+The field holds `true` while the card is checked.
+
+`CheckboxCard` has no `Field` around it, so put it in a `Field` for the spacing a form's fields
+have.
 
 ```tsx live
 import { z } from 'zod';
 
 function Plan() {
-  const schema = z.object({ backups: z.boolean() });
+  const schema = z.object({
+    backups: z.boolean().refine(on => on, 'This plan needs backups'),
+  });
   const form = useForm({ schema, defaultValues: { backups: false } });
+  const [done, setDone] = useState(false);
 
   return (
-    <Form form={form} aria-label="Plan" onSubmit={() => {}}>
+    <Form form={form} aria-label="Plan" onSubmit={() => setDone(true)}>
       <Field>
-        <FormCheckboxCard
-          name="backups"
+        <CheckboxCard
+          bind={form.field('backups')}
           title="Daily backups"
           description="Kept for 30 days."
         />
       </Field>
       <FormSubmit>Order</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {done && 'Ordered.'}
+      </Paragraph>
     </Form>
   );
 }
 ```
+
+#### Several Cards
+
+Cards that fill one array go in a [`Checkboxes`](./checkboxes.md#with-bestax-forms) with no `bind`
+of their own: the group is what's bound.
 
 ---
 
@@ -383,7 +399,7 @@ function Plan() {
 | `disabled`      | `boolean`                                                                       | `false` | Whether the card is disabled. A disabled card dims, takes no clicks, and leaves the Tab order.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `indeterminate` | `boolean`                                                                       | —       | Shows the mixed state, as in a "Select all" card when some of what it covers is checked. It's a look and an announcement only: `checked` is still the value, and a click still toggles `checked`. Set to `true` or `false`, it's controlled: a browser clears the mixed state on a click, so the component sets it again from this prop after every click and every render. Unset isn't `false`. The component leaves the input's own `indeterminate` property alone, so a ref can set it, and going from set to unset clears it once and hands it back. It has no HTML attribute, so server-rendered markup can't carry it, and a mixed card renders unmixed until hydration. |
 | `className`     | `string`                                                                        | —       | Additional CSS classes, on the outer `<label>`, the card. That's the element that declares the `--bulma-checkbox-card-*` variables, and Bulma's `--bulma-card-*` ones, so a class is how to set one: `style` and the other input attributes go to the `<input>`. Name `.checkbox-card` beside your class in the selector, so it beats the card's own declaration whatever order the stylesheets load in. A `color` prop declares the active color again on `.checkbox-card.is-<color>`, which ties that selector, so leave `color` unset when a class sets it.                                                                                                                 |
-| `bind`          | `FieldBinding<boolean \| null \| undefined>`                                    | —       | Ties the card to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. For several cards that fill one array, bind their `Checkboxes`.                                                                                                                                                                                                                                                                     |
+| `bind`          | `FieldBinding<boolean \| null \| undefined>`                                    | —       | Ties the card to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. For several cards that fill one array, bind their `Checkboxes`.                                                                                                                                                                                                                                            |
 | `ref`           | `React.Ref<HTMLInputElement>`                                                   | —       | Forwarded to the underlying element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `name`          | `string`                                                                        | —       | The form field name. Inside `Checkboxes`, the group's `name` when this is unset.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `value`         | `string`                                                                        | —       | What a form sends for the card when it's checked. Inside a `Checkboxes` group that takes `value`, `defaultValue` or `onChange`, the card is checked while the group's value holds it. A group given only `onChange` starts from the cards' own `defaultChecked`.                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -391,7 +407,7 @@ function Plan() {
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

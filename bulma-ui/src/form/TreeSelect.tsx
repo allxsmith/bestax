@@ -269,11 +269,12 @@ export interface TreeSelectSingleProps extends TreeSelectBaseProps {
   /** Read with the checkbox modes only. */
   ariaCloseLabel?: never;
   /**
-   * Ties the pick to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds the
-   * picked `value`, or `null` with nothing picked, a change and a blur reach
-   * it, and the field's error shows as its `color` and `message`. It takes the
-   * place of `name`, `value` and `defaultValue`.
+   * Ties the pick to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the picked `value`, or `null` with nothing
+   * picked, a change and a blur reach it, and the field's error shows as its
+   * `color` and `message`. It takes the place of `name`, `value` and
+   * `defaultValue`.
    */
   bind?: FieldBinding<string | null | undefined> | undefined;
 }
@@ -324,11 +325,11 @@ export interface TreeSelectCheckboxProps extends TreeSelectBaseProps {
   /** Read with `'single'` only: the panel stays open while boxes are checked. */
   closeOnSelect?: never;
   /**
-   * Ties the picks to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds an array
-   * of the checked values, a change and a blur reach it, and the field's error
-   * shows as its `color` and `message`. It takes the place of `name`, `value`
-   * and `defaultValue`.
+   * Ties the picks to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds an array of the checked values, a change and
+   * a blur reach it, and the field's error shows as its `color` and `message`.
+   * It takes the place of `name`, `value` and `defaultValue`.
    */
   bind?: FieldBinding<string[] | null | undefined> | undefined;
 }

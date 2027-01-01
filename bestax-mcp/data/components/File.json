@@ -79,7 +79,15 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction ApplyForm() {\n  const schema = z.object({\n    cv: z.array(z.file()).min(1, 'Attach your CV'),\n  });\n  const form = useForm({ schema, defaultValues: { cv: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Apply\" onSubmit={() => {}}>\n      <FormFile name=\"cv\" label=\"CV\" accept=\".pdf\" hasName />\n      <FormSubmit>Apply</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction ApplyForm() {\n  const schema = z.object({\n    cv: z.array(z.file()).min(1, 'Attach your CV'),\n  });\n  const form = useForm({ schema, defaultValues: { cv: [] } });\n  const [sent, setSent] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Apply\"\n      onSubmit={values => setSent(values.cv[0].name)}\n    >\n      <File bind={form.field('cv')} label=\"CV\" accept=\".pdf\" hasName />\n      <FormSubmit>Apply</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {sent && `Sent ${sent}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Checking the Files",
+      "code": "import { z } from 'zod';\n\nfunction PhotosForm() {\n  const schema = z.object({\n    photos: z\n      .array(\n        z\n          .file()\n          .max(1_000_000, 'Each photo has to be under 1 MB')\n          .mime(['image/png', 'image/jpeg'], 'Only PNG and JPEG photos')\n      )\n      .max(3, 'Three photos at most'),\n  });\n  const form = useForm({ schema, defaultValues: { photos: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Photos\" onSubmit={() => {}}>\n      <File\n        bind={form.field('photos')}\n        label=\"Photos\"\n        accept=\"image/*\"\n        multiple\n        hasName\n      />\n      <FormSubmit>Upload</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Resetting",
+      "code": "function AvatarForm() {\n  const form = useForm({ defaultValues: { avatar: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Avatar\" onSubmit={() => {}}>\n      <File\n        bind={form.field('avatar')}\n        label=\"Avatar\"\n        accept=\"image/*\"\n        hasName\n      />\n      <Button type=\"button\" onClick={() => form.reset()}>\n        Start over\n      </Button>\n    </Form>\n  );\n}"
     }
   ],
   "accessibility": "- The root is a `<div class=\"file\">` with a nested `<label>` and `<input type=\"file\">`.\n- The label is always clickable.\n- Dropping a file is never the only way to choose one: the same input opens the picker on a click, and on Enter or Space once it has focus.\n- The focus ring shows for keyboard focus only, drawn inside the CTA in Bulma's focus color, width and style (`--bulma-focus-h`, `--bulma-focus-s`, `--bulma-focus-l`, `--bulma-focus-width`, `--bulma-focus-style`). On a colored `File` it takes the CTA's text color instead, so it shows against the fill. It comes from the bestax extras (`extras.css`, or `bestax.css`, which includes them); with Bulma's CSS alone the input shows no focus ring.\n- When `File` renders its own `Field` (that is, outside an existing one), the Field-level `label` prop is automatically associated with the file input via `htmlFor`, so the input then has two labels (the Field label plus the wrapping CTA label); assistive technology reads both. An explicit `labelProps.htmlFor` overrides the association and no id is generated. Inside a labeled `Field`, that `Field`'s label is associated with the file input the same way, so the input again has two labels.\n- The name area sits inside the CTA's label, so with `hasName` its text joins the input's accessible name (\"Choose a file… resume.pdf\"). Browsers can also expose a picked file on the input itself, so a screen reader may read the name twice. It stays in the label because text you pass in `fileName`, such as a file uploaded earlier, reaches assistive technology only from there.\n- Add `aria-label` to the `<input>` for accessibility if your label is not plain text.\n- The `message` describes the file input through `aria-describedby`, after any ids you pass there, so a screen reader reads it when the input takes focus.\n- **Errors:** with a `message`, `color=\"danger\"` marks the file input `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins.",
@@ -254,7 +262,7 @@
           "name": "bind",
           "type": "FieldBinding<globalThis.File[] | null | undefined>",
           "default": null,
-          "description": "Ties the input to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the picked files, as an array with `multiple` or without, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`. A browser lets nobody hand a file input its files, so the input shows what the user picked, and is emptied when the form's value becomes anything else. To show files the form starts with, bind a `Dropzone`.",
+          "description": "Ties the input to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the picked files, as an array with `multiple` or without, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`. A browser lets nobody hand a file input its files, so the input shows what the user picked, and is emptied when the form's value becomes anything else. To show files the form starts with, bind a `Dropzone`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -341,7 +349,7 @@
         {
           "name": "FieldBinding",
           "kind": "interface",
-          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
           "fields": [
             {
               "name": "connect",

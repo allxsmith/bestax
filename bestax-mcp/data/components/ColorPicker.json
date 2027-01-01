@@ -47,7 +47,15 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction ThemeForm() {\n  const schema = z.object({\n    accent: z.string().refine(color => color !== '#ffffff', {\n      error: 'White text needs a darker color than white',\n    }),\n  });\n  const form = useForm({ schema, defaultValues: { accent: '#ffffff' } });\n\n  return (\n    <Form form={form} aria-label=\"Theme\" onSubmit={() => {}}>\n      <FormColorPicker name=\"accent\" label=\"Accent color\" format=\"hex\" />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction ThemeForm() {\n  const schema = z.object({\n    accent: z.string().refine(color => color !== '#ffffff', {\n      error: 'White text needs a darker color than white',\n    }),\n  });\n  const form = useForm({ schema, defaultValues: { accent: '#ffffff' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Theme\"\n      onSubmit={values => setSaved(values.accent)}\n    >\n      <ColorPicker\n        bind={form.field('accent')}\n        label=\"Accent color\"\n        format=\"hex\"\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Saved ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Give It a Default Value",
+      "code": "// Shows black, and fails until a color is picked.\nconst form = useForm({\n  schema: z.object({ accent: z.string().min(1) }),\n  defaultValues: { accent: '' },\n});\n\n// Shows black, and submits black.\nconst form = useForm({\n  schema: z.object({ accent: z.string().min(1) }),\n  defaultValues: { accent: '#000000' },\n});"
+    },
+    {
+      "title": "With bestax-forms › Swatches",
+      "code": "function LabelForm() {\n  const form = useForm({ defaultValues: { color: '#3273dc' } });\n\n  return (\n    <Form form={form} aria-label=\"Label\" onSubmit={() => {}}>\n      <ColorPicker\n        bind={form.field('color')}\n        label=\"Label color\"\n        format=\"hex\"\n        swatches={['#3273dc', '#48c774', '#ffdd57', '#f14668']}\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
     },
     {
       "title": "Compound (dot-notation) usage",
@@ -222,7 +230,7 @@
           "name": "bind",
           "type": "FieldBinding<string | null | undefined>",
           "default": null,
-          "description": "Ties the picker to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the picked color, as a string in `format`, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`. A picker always shows a color, so a field holding none shows black and stays empty until one is picked. Give it a default, or bind a `ColorInput`, which can be empty.",
+          "description": "Ties the picker to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the picked color, as a string in `format`, a change and a blur reach it, and the field's error shows as its `message`. It takes the place of `name`, `value` and `defaultValue`. A picker always shows a color, so a field holding none shows black and stays empty until one is picked. Give it a default, or bind a `ColorInput`, which can be empty.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -407,7 +415,7 @@
         {
           "name": "FieldBinding",
           "kind": "interface",
-          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
           "fields": [
             {
               "name": "connect",

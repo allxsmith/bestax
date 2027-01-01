@@ -46,9 +46,9 @@ export interface FieldBindingOptions {
 }
 
 /**
- * What a control's `bind` takes: one field of a form. Any holder of a form's
- * values can make one, a form library's or a store of your own, since nothing
- * here names either.
+ * What a control's `bind` takes: one field of a form.
+ * `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can
+ * any other holder of a form's values, such as a store of your own.
  *
  * `connect` returns an element that reads the field and calls `draw` with
  * it. That element is where the field's state lives, so a change to one

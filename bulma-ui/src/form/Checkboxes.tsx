@@ -118,11 +118,12 @@ export interface CheckboxesProps
    */
   as?: 'div' | 'fieldset' | undefined;
   /**
-   * Ties the group to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds an array
-   * of the checked boxes' values, in the order they were checked, a change and
-   * a blur reach it, and the field's error shows as its `message`. It takes the
-   * place of `name`, `value` and `defaultValue`.
+   * Ties the group to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds an array of the checked boxes' values, in the
+   * order they were checked, a change and a blur reach it, and the field's
+   * error shows as its `message`. It takes the place of `name`, `value` and
+   * `defaultValue`.
    */
   bind?: FieldBinding<string[] | null | undefined> | undefined;
 }

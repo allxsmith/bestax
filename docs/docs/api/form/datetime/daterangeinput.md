@@ -340,7 +340,9 @@ Inside a `Control`, `DateRangeInput` renders no `Control` of its own, so the pro
 
 ### With bestax-forms
 
-[`FormDateRangeInput`](../../forms/formdaterangeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the two dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../../forms/useform.md#bind-a-control): the form holds the two dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+The form holds `[start, end]`. Submit this one empty, then pick two days.
 
 ```tsx live
 import { z } from 'zod';
@@ -353,15 +355,114 @@ function StayForm() {
     ),
   });
   const form = useForm({ schema });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Booking" onSubmit={() => {}}>
-      <FormDateRangeInput name="stay" label="Stay" />
+    <Form
+      form={form}
+      aria-label="Booking"
+      onSubmit={values =>
+        setSaved(values.stay.map(day => day.toLocaleDateString()).join(' to '))
+      }
+    >
+      <DateRangeInput
+        bind={form.field('stay')}
+        label="Stay"
+        openOnFocus={false}
+      />
+      <FormSubmit>Book</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Booked ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
+
+The tuple takes three messages, and each has its moment. The last one is for a field with no pair at
+all, which is how this form starts. The first two are for a pair with one date missing, which a
+user can leave by typing only one. The error of either date shows on the control as a whole.
+
+#### Checking the Range
+
+The dates arrive in order, so a schema has only the rules of your own to check, such as a shortest
+stay.
+
+```tsx live
+import { z } from 'zod';
+
+function LongStayForm() {
+  const day = 24 * 60 * 60 * 1000;
+  const schema = z.object({
+    stay: z
+      .tuple(
+        [z.date('Pick the first night'), z.date('Pick the last night')],
+        'Pick your nights'
+      )
+      .refine(
+        ([start, end]) =>
+          Math.round((end.getTime() - start.getTime()) / day) >= 3,
+        'Stay at least three nights'
+      ),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Long stay" onSubmit={() => {}}>
+      <DateRangeInput
+        bind={form.field('stay')}
+        label="Stay"
+        message="Three nights or more"
+      />
       <FormSubmit>Book</FormSubmit>
     </Form>
   );
 }
 ```
+
+A pick in the calendar reaches the form once both dates are picked, and typing reaches it one date at
+a time.
+
+#### Required With No Schema
+
+`required` asks only that the field holds something, and `[null, null]` is something. In a form with
+no schema, check both dates with `validate`.
+
+```tsx live
+function PlainStayForm() {
+  const form = useForm<{ stay: [Date | null, Date | null] }>({
+    defaultValues: { stay: [null, null] },
+  });
+
+  return (
+    <Form form={form} aria-label="Plain booking" onSubmit={() => {}}>
+      <DateRangeInput
+        bind={form.field('stay', {
+          rules: {
+            validate: stay => (stay[0] && stay[1] ? true : 'Pick both dates'),
+          },
+        })}
+        label="Stay"
+        openOnFocus={false}
+      />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### An Empty Range
+
+An empty range is `[null, null]`, and a field the form holds as `undefined` or `null` shows as one.
+For an optional range make both dates nullable,
+`z.tuple([z.date().nullable(), z.date().nullable()])`, and start it at `[null, null]`. The text
+fields have no way to go back to empty once a date is in them
+([#2927](https://github.com/allxsmith/bestax/issues/2927)), so give the form a button that sets the
+field to `[null, null]`.
 
 ---
 
@@ -499,7 +600,7 @@ function RangeFormDemo() {
 | `messageColor`         | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Color modifier for the help message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `fieldClassName`       | `string`                                                                         | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `controlClassName`     | `string`                                                                         | —                | Additional CSS classes for the Control wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `bind`                 | `FieldBinding<DateRangeValue \| null \| undefined>`                              | —                | Ties the range to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds a `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `bind`                 | `FieldBinding<DateRangeValue \| null \| undefined>`                              | —                | Ties the range to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `value`                | `DateRangeValue`                                                                 | —                | Controlled range, start first. Either end may be `null`, and `[null, null]` is empty. With `granularity`, an end anywhere in a week, month, quarter or year reads as that period. A typed change you turn down, by leaving `value` as it was, stays on show while the user is in that input, and the input shows its end of `value` again once they leave it. Moving to the other input counts as leaving it, though that isn't a blur of the range. When focus leaves the range from an input, the text is put right after `onBlur` has run, so the input still holds the typed text in a blur handler. Go by the `value` you hold there. The calendar turns to an end of the range you set later, or once the user has left the calendar if they're in it then.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `defaultValue`         | `DateRangeValue`                                                                 | —                | Initial range for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `onChange`             | `(range: DateRangeValue) => void`                                                | —                | Fired when the range changes, with the start first. Typing commits one end at a time, so a range half typed arrives as `[start, null]`. The calendar commits only a finished range: its first pick marks the start inside the calendar and its second commits both ends in one call. The range stays ordered, so the end is never before the start. With `granularity`, each end is the first day of its period, the end's too.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -554,7 +655,7 @@ function RangeFormDemo() {
 **Types:**
 
 - `DateRangeValue`: `[Date | null, Date | null]` — A range of days, start first. Either end may be `null` while the range is half filled, and `[null, null]` is empty. A picker whose `granularity` is a week, month, quarter or year gives each end as the first day of its period, the end's too, so the range runs on to the end of that last period.
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

@@ -1,6 +1,13 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
-import { Input, Numberinput, Rate, Slider } from '@allxsmith/bestax-bulma';
+import {
+  Block,
+  Field,
+  InputBase,
+  Paragraph,
+  SegmentedControl,
+} from '@allxsmith/bestax-bulma';
 import { z } from 'zod';
 import { Form } from './Form';
 import { FormField } from './FormField';
@@ -15,7 +22,7 @@ const meta: Meta<typeof FormField> = {
     docs: {
       description: {
         component:
-          'Binds one field of a form to any form control. Its `render` gets `field`, props to spread on a bestax control: the value, the change and blur handlers, the ref, and the field’s error as `color="danger"`, `aria-invalid` and `message` while there is one.',
+          'Binds one field of a form to a control of your own, or another library’s. A bestax form control takes the field through its `bind` prop instead. `render` gets `field`: the value, the change and blur handlers, the ref, and the field’s error as `color="danger"`, `aria-invalid` and `message` while there is one.',
       },
     },
   },
@@ -59,100 +66,68 @@ export default meta;
 
 type Story = StoryObj<typeof FormField>;
 
-const schema = z.object({
-  email: z.email('Enter an email address'),
+const booking = z.object({
+  view: z.enum(['garden', 'sea'], 'Pick a view'),
 });
 
-function EmailForm() {
+function ViewForm() {
   const form = useForm({
-    schema,
-    defaultValues: { email: '' },
-    mode: 'onTouched',
+    schema: booking,
+    defaultValues: { view: undefined },
   });
+  const [saved, setSaved] = useState('');
   return (
-    <Form form={form} aria-label="Newsletter" onSubmit={() => {}}>
+    <Form
+      form={form}
+      aria-label="Room"
+      onSubmit={values => setSaved(`Booked a ${values.view} view`)}
+    >
       <FormField
-        name="email"
+        name="view"
         control={form.control}
-        render={({ field }) => (
-          <Input
-            label="Email"
-            type="email"
-            message="One letter a month"
-            {...field}
-          />
+        render={({ field: { value, onChange, onBlur, ref, message } }) => (
+          <Block>
+            <SegmentedControl
+              ref={ref}
+              aria-label="View"
+              aria-describedby={message ? 'view-error' : undefined}
+              value={value ?? null}
+              onChange={onChange}
+              onBlur={onBlur}
+            >
+              <SegmentedControl.Segment value="garden">
+                Garden
+              </SegmentedControl.Segment>
+              <SegmentedControl.Segment value="sea">
+                Sea
+              </SegmentedControl.Segment>
+            </SegmentedControl>
+            <Paragraph id="view-error" textColor="danger">
+              {message}
+            </Paragraph>
+          </Block>
         )}
       />
-      <FormSubmit>Subscribe</FormSubmit>
+      <FormSubmit>Book</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved}
+      </Paragraph>
     </Form>
   );
 }
 
-/** A text input with help text. Leave it with a bad address and the error takes the help text’s place. */
+/** A `SegmentedControl`, which has a value but shows no error of its own. Submit with nothing picked to see the one `render` draws. */
 export const Default: Story = {
-  render: () => <EmailForm />,
-};
-
-/** The error shows in place of the help text, and the help text comes back once the value is valid. */
-export const ErrorThenFixed: Story = {
-  render: () => <EmailForm />,
+  render: () => <ViewForm />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const email = canvas.getByLabelText('Email');
-    await expect(email).toHaveAccessibleDescription('One letter a month');
-    await userEvent.type(email, 'nope');
-    await userEvent.tab();
-    await expect(email).toHaveAttribute('aria-invalid', 'true');
-    await expect(email).toHaveAccessibleDescription('Enter an email address');
-    await userEvent.clear(email);
-    await userEvent.type(email, 'ada@example.com');
-    await expect(email).not.toHaveAttribute('aria-invalid');
-    await expect(email).toHaveAccessibleDescription('One letter a month');
-  },
-};
-
-const review = z.object({
-  guests: z.number().min(1, 'At least one guest').max(8, 'Eight at most'),
-  stars: z.number().min(1, 'Give it at least one star'),
-  volume: z.number().max(80, 'Keep it at 80 or lower'),
-});
-
-function ValueControlsForm() {
-  const form = useForm({
-    schema: review,
-    defaultValues: { guests: 2, stars: 0, volume: 50 },
-  });
-  return (
-    <Form form={form} aria-label="Booking" onSubmit={() => {}}>
-      <FormField
-        name="guests"
-        control={form.control}
-        render={({ field }) => <Numberinput label="Guests" {...field} />}
-      />
-      <FormField
-        name="stars"
-        control={form.control}
-        render={({ field }) => <Rate label="Rating" {...field} />}
-      />
-      <FormField
-        name="volume"
-        control={form.control}
-        render={({ field }) => <Slider label="Volume" {...field} />}
-      />
-      <FormSubmit>Save</FormSubmit>
-    </Form>
-  );
-}
-
-/** Controls whose `onChange` passes the new value rather than an event bind the same way. */
-export const ValueControls: Story = {
-  render: () => <ValueControlsForm />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Book' }));
     await expect(
-      await canvas.findByText('Give it at least one star')
-    ).toBeInTheDocument();
+      await canvas.findByRole('radiogroup', { name: 'View' })
+    ).toHaveAccessibleDescription('Pick a view');
+    await userEvent.click(canvas.getByRole('radio', { name: 'Sea' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Book' }));
+    await expect(await canvas.findByText('Booked a sea view')).toBeVisible();
   },
 };
 
@@ -167,14 +142,26 @@ function RulesForm() {
           required: 'Enter the code',
           pattern: { value: /^[A-Z]{4}\d{2}$/, message: 'Like SAVE10' },
         }}
-        render={({ field }) => <Input label="Discount code" {...field} />}
+        render={({ field: { message, messageColor, ...field } }) => (
+          <Field label="Discount code">
+            <InputBase
+              aria-describedby={message ? 'code-error' : undefined}
+              {...field}
+            />
+            {message && (
+              <Paragraph id="code-error" textColor={messageColor}>
+                {message}
+              </Paragraph>
+            )}
+          </Field>
+        )}
       />
       <FormSubmit>Apply</FormSubmit>
     </Form>
   );
 }
 
-/** Without a schema, React Hook Form’s own `rules` validate the field. */
+/** A bare `InputBase`, with React Hook Form’s own `rules` in place of a schema. */
 export const Rules: Story = {
   render: () => <RulesForm />,
   play: async ({ canvasElement }) => {

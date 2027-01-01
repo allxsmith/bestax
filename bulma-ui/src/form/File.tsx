@@ -109,14 +109,14 @@ export interface FileProps
    */
   pickedFilesLabel?: (count: number) => string;
   /**
-   * Ties the input to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds the
-   * picked files, as an array with `multiple` or without, a change and a blur
-   * reach it, and the field's error shows as its `color` and `message`. It
-   * takes the place of `name`. A browser lets nobody hand a file input its
-   * files, so the input shows what the user picked, and is emptied when the
-   * form's value becomes anything else. To show files the form starts with,
-   * bind a `Dropzone`.
+   * Ties the input to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the picked files, as an array with `multiple`
+   * or without, a change and a blur reach it, and the field's error shows as
+   * its `color` and `message`. It takes the place of `name`. A browser lets
+   * nobody hand a file input its files, so the input shows what the user
+   * picked, and is emptied when the form's value becomes anything else. To show
+   * files the form starts with, bind a `Dropzone`.
    */
   bind?: FieldBinding<globalThis.File[] | null | undefined> | undefined;
 }

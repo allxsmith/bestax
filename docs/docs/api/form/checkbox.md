@@ -218,27 +218,66 @@ Keep the label text inside the `Checkbox` when you shrink the box. The whole lab
 
 ### With bestax-forms
 
-[`FormCheckbox`](../forms/formcheckbox.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds `true` or `false`, validates it with a schema, and shows the field's error under the box.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds `true` or `false`, validates it with a schema, and shows the field's error under the box.
+
+The field holds `true` or `false`. Say in the schema that a box has to be checked, and submit this
+one without checking it.
+
+`Checkbox` has no `label` prop and no `Field` around it, so put it in a `Field` for the spacing a
+form's fields have.
 
 ```tsx live
 import { z } from 'zod';
 
 function Join() {
   const schema = z.object({
-    terms: z.boolean().refine(agreed => agreed, 'Accept the terms'),
+    terms: z.boolean().refine(agreed => agreed, 'Accept the terms to go on'),
   });
   const form = useForm({ schema, defaultValues: { terms: false } });
+  const [done, setDone] = useState(false);
 
   return (
-    <Form form={form} aria-label="Join" onSubmit={() => {}}>
+    <Form form={form} aria-label="Join" onSubmit={() => setDone(true)}>
       <Field>
-        <FormCheckbox name="terms">I accept the terms</FormCheckbox>
+        <Checkbox bind={form.field('terms')}>I accept the terms</Checkbox>
       </Field>
       <FormSubmit>Join</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {done && 'Welcome.'}
+      </Paragraph>
     </Form>
   );
 }
 ```
+
+#### Help Text and the Error
+
+A `message` shows under the box, and the field's error takes its place while there is one.
+
+```tsx live
+import { z } from 'zod';
+
+function Newsletter() {
+  const schema = z.object({ weekly: z.boolean() });
+  const form = useForm({ schema, defaultValues: { weekly: true } });
+
+  return (
+    <Form form={form} aria-label="Newsletter" onSubmit={() => {}}>
+      <Field>
+        <Checkbox bind={form.field('weekly')} message="One email, on Fridays">
+          Send me the weekly digest
+        </Checkbox>
+      </Field>
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### Several Boxes
+
+For a set of boxes that fill one array, bind the [`Checkboxes`](./checkboxes.md#with-bestax-forms)
+around them. A box inside one takes no `bind`.
 
 ---
 
@@ -284,13 +323,13 @@ function Join() {
 | `children`      | `React.ReactNode`                                                               | —       | The label/content for the checkbox.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `message`       | `React.ReactNode`                                                               | —       | Help or validation text under the box. It describes the `<input>` through `aria-describedby`, after any ids you pass there. With `color="danger"`, or `messageColor="danger"` and no `color`, it's an error, so the input is also marked `aria-invalid`. Pass `aria-invalid={false}` for a red box that isn't invalid.                                                                                                                                                                                                                                                                                                                                                       |
 | `messageColor`  | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `bind`          | `FieldBinding<boolean \| null \| undefined>`                                    | —       | Ties the box to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. For several boxes that fill one array, bind their `Checkboxes`.                                                                                                                                                                                                                                                                    |
+| `bind`          | `FieldBinding<boolean \| null \| undefined>`                                    | —       | Ties the box to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. For several boxes that fill one array, bind their `Checkboxes`.                                                                                                                                                                                                                                           |
 | `ref`           | `React.Ref<HTMLInputElement>`                                                   | —       | Forwarded to the underlying element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `...`           | All standard `<input>` attributes and Bulma helper props                        | —       | Helper props go on the outer `<label>`, with `className`. The other attributes go on the `<input>`. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

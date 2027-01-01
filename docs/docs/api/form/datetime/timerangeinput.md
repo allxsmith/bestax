@@ -264,7 +264,10 @@ Inside a `Control`, `TimeRangeInput` renders no `Control` of its own, so the pro
 
 ### With bestax-forms
 
-[`FormTimeRangeInput`](../../forms/formtimerangeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the two times, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../../forms/useform.md#bind-a-control): the form holds the two times, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+The form holds `[start, end]`, each a `Date`, since JavaScript has no type for a time of day. Submit
+this one empty, then enter two times.
 
 ```tsx live
 import { z } from 'zod';
@@ -277,15 +280,116 @@ function HoursForm() {
     ),
   });
   const form = useForm({ schema });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Shop" onSubmit={() => {}}>
-      <FormTimeRangeInput name="hours" label="Opening hours" />
+    <Form
+      form={form}
+      aria-label="Shop"
+      onSubmit={values =>
+        setSaved(
+          values.hours.map(time => time.toLocaleTimeString()).join(' to ')
+        )
+      }
+    >
+      <TimeRangeInput
+        bind={form.field('hours')}
+        label="Opening hours"
+        openOnFocus={false}
+      />
+      <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Open ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
+
+The tuple takes three messages, and each has its moment. The last one is for a field with no pair at
+all, which is how this form starts. The first two are for a pair with one time missing, since each
+time reaches the form as it changes. The error of either time shows on the control as a whole.
+
+#### Checking the Range
+
+Compare times of day, not the `Date`s themselves. Their date parts aren't the user's answer, and the
+two can be on different dates. The control holds a user to an end at or after the start, so a
+schema has only the rules of your own to check, such as a shortest range.
+
+```tsx live
+import { z } from 'zod';
+
+function MeetingForm() {
+  const minutes = (time: Date) => time.getHours() * 60 + time.getMinutes();
+  const schema = z.object({
+    slot: z
+      .tuple([z.date('Pick a start'), z.date('Pick an end')], 'Pick a slot')
+      .refine(
+        ([start, end]) => minutes(end) - minutes(start) >= 30,
+        'Book at least half an hour'
+      ),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Meeting" onSubmit={() => {}}>
+      <TimeRangeInput
+        bind={form.field('slot')}
+        label="Meeting"
+        message="Half an hour or more"
+        incrementMinutes={15}
+        openOnFocus={false}
+      />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+With `allowOvernight` the end can come before the start, and reads as the next day's. Neither `Date`
+moves to that day, so a check on the length adds the day itself.
+
+#### Required With No Schema
+
+`required` asks only that the field holds something, and `[null, null]` is something. In a form with
+no schema, check both times with `validate`.
+
+```tsx live
+function PlainHoursForm() {
+  const form = useForm<{ hours: [Date | null, Date | null] }>({
+    defaultValues: { hours: [null, null] },
+  });
+
+  return (
+    <Form form={form} aria-label="Plain hours" onSubmit={() => {}}>
+      <TimeRangeInput
+        bind={form.field('hours', {
+          rules: {
+            validate: hours =>
+              hours[0] && hours[1] ? true : 'Pick both times',
+          },
+        })}
+        label="Opening hours"
+        openOnFocus={false}
+      />
       <FormSubmit>Save</FormSubmit>
     </Form>
   );
 }
 ```
+
+#### An Empty Range
+
+An empty range is `[null, null]`, and a field the form holds as `undefined` or `null` shows as one.
+For an optional range make both times nullable,
+`z.tuple([z.date().nullable(), z.date().nullable()])`, and start it at `[null, null]`. The text
+fields have no way to go back to empty once a time is in them
+([#2927](https://github.com/allxsmith/bestax/issues/2927)), so give the form a button that sets the
+field to `[null, null]`.
 
 ---
 
@@ -405,7 +509,7 @@ function RangeFormDemo() {
 | `messageColor`      | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Color modifier for the help message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `fieldClassName`    | `string`                                                                         | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `controlClassName`  | `string`                                                                         | —                | Additional CSS classes for the Control wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `bind`              | `FieldBinding<TimeRangeValue \| null \| undefined>`                              | —                | Ties the range to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds a `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `bind`              | `FieldBinding<TimeRangeValue \| null \| undefined>`                              | —                | Ties the range to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                               |
 | `value`             | `TimeRangeValue`                                                                 | —                | Controlled range, start first. Either end may be `null`, and `[null, null]` is empty. Each end is a `Date` whose time of day is the time, as `TimeInput`'s value is. The date part of each is kept and never compared: the two ends are ordered by time of day alone, so they needn't be on the same day. A typed change you turn down, by leaving `value` as it was, stays on show while the user is in that input, and the input shows its end of `value` again once they leave it. Moving to the other input counts as leaving it, though that isn't a blur of the range. When focus leaves the range from an input, the text is put right after `onBlur` has run, so the input still holds the typed text in a blur handler. Go by the `value` you hold there.     |
 | `defaultValue`      | `TimeRangeValue`                                                                 | —                | Initial range for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `onChange`          | `(range: TimeRangeValue) => void`                                                | —                | Fired when the range changes, with the start first. Typing and the wheels commit one end at a time, so a range half entered arrives as `[start, null]`. An end entered into an empty field takes the start's date, or today's with no start. The end never comes before the start in the day unless `allowOvernight` is set, so a start moved past the end clears the end. A wheel or a typed time passes through values on its way, so that can report `[start, null]` and then the end again: the end comes back when the start returns to before it, until the popover closes or focus leaves the start's input or wheels.                                                                                                                                          |
@@ -456,7 +560,7 @@ function RangeFormDemo() {
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

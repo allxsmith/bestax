@@ -200,7 +200,10 @@ those yourself.
 
 ### With bestax-forms
 
-[`FormColorInput`](../forms/formcolorinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the color, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the color, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+The form holds the color as a string, and an empty field is `""`. Submit this one empty, then type
+a color or pick one.
 
 ```tsx live
 import { z } from 'zod';
@@ -210,15 +213,56 @@ function ThemeForm() {
     accent: z.string().min(1, 'Pick an accent color'),
   });
   const form = useForm({ schema, defaultValues: { accent: '' } });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Theme" onSubmit={() => {}}>
-      <FormColorInput name="accent" label="Accent color" />
+    <Form
+      form={form}
+      aria-label="Theme"
+      onSubmit={values => setSaved(values.accent)}
+    >
+      <ColorInput bind={form.field('accent')} label="Accent color" />
+      <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Saved ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### The Format Goes With the Schema
+
+The string in the form is written in the control's `format`, which is `hsl()` unless you pass
+another. A schema that checks how the color is written has to ask for the same one: a hex check
+goes with `format="hex"`. Write default values in that format too: the control shows a default of
+`tomato` as hex, but the form holds, and checks, `tomato` until the user changes it.
+
+```tsx live
+import { z } from 'zod';
+
+function BrandForm() {
+  const schema = z.object({
+    brand: z.string().regex(/^#[0-9a-f]{6}$/, 'Pick a brand color'),
+  });
+  const form = useForm({ schema, defaultValues: { brand: '#00d1b2' } });
+
+  return (
+    <Form form={form} aria-label="Brand" onSubmit={() => {}}>
+      <ColorInput
+        bind={form.field('brand')}
+        label="Brand color"
+        format="hex"
+        message="Type a name, such as tomato, and it's turned into hex"
+      />
       <FormSubmit>Save</FormSubmit>
     </Form>
   );
 }
 ```
+
+Typed text reaches the form when it's committed, on Enter or on leaving the field, and only once
+`ColorInput` can read it as a color. A form that validates on blur checks the color just typed.
 
 ---
 
@@ -287,7 +331,7 @@ function ThemeForm() {
 | `messageColor`       | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Color modifier for the help message.                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `fieldClassName`     | `string`                                                                         | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `controlClassName`   | `string`                                                                         | —                | Additional CSS classes for the Control wrapper.                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `bind`               | `FieldBinding<string \| null \| undefined>`                                      | —                | Ties the input to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the color, as a string, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                  |
+| `bind`               | `FieldBinding<string \| null \| undefined>`                                      | —                | Ties the input to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the color, as a string, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                         |
 | `value`              | `string`                                                                         | —                | The color, controlled, as a CSS color the picker reads (hex, `rgb()`, `hsl()` or a color name), or `''` for none.                                                                                                                                                                                                                                                                                                                                        |
 | `defaultValue`       | `string`                                                                         | —                | The color to start with, uncontrolled; empty without one. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called. A reset doesn't call `onChangeEnd`.                                                                                                                                                                     |
 | `onChange`           | `(value: string) => void`                                                        | —                | Called with the color, in `format`, as it changes: on every step of a drag in the panel, on a key or a swatch, and when typed text is committed. Clearing the field calls it with `''`.                                                                                                                                                                                                                                                                  |
@@ -333,7 +377,7 @@ function ThemeForm() {
   - `eyeDropper`: `string` — Names the eye dropper button. Default `'Pick a color from the screen'`.
   - `chooseColor`: `string` — Names `ColorInput`'s launcher and the panel it opens. Default `'Choose color'`.
 - `ColorPickerSwatch`: `string` | `{ color: string; label?: string }` — A preset color for a picker's swatches: a CSS color, or a CSS color with a name. The name labels the swatch for a screen reader and shows as its tooltip; without one, the color as written does.
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

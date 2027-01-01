@@ -550,3 +550,36 @@ describe('suggest', () => {
     expect(suggest('Buton', names(), 2).length).toBeLessThanOrEqual(2);
   });
 });
+
+describe('a prop a package beside the library restates', () => {
+  it('answers once, from the library, and keeps a prop of its own', async () => {
+    const pin = await loadComponent('PinInput');
+    // A control of another package that hands its props on to PinInput.
+    const copy: ComponentRecord = {
+      ...pin,
+      name: 'CodeInput',
+      package: '@allxsmith/bestax-ai',
+      parts: pin.parts.map(part => ({
+        ...part,
+        path: 'CodeInput',
+        props: [
+          ...part.props,
+          {
+            ...part.props[0],
+            name: 'codeSource',
+            description: 'Where the code was sent.',
+          },
+        ],
+      })),
+    };
+    const names = (query: string) =>
+      searchAll(query, catalog, [copy, pin], [], ['prop']).map(h => h.name);
+    expect(names('screen reader announces one field')).toContain(
+      'PinInput.label'
+    );
+    expect(names('screen reader announces one field')).not.toContain(
+      'CodeInput.label'
+    );
+    expect(names('codeSource')).toContain('CodeInput.codeSource');
+  });
+});

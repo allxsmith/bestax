@@ -796,19 +796,192 @@ from a `Numberinput`, `true` or `false` from a `Checkbox`.
 
 ### With bestax-forms
 
-[`FormInput`](../forms/forminput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the value, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the value, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+Pass `form.field` the field's name and it's bound. Submit this one empty: each field shows its error,
+and focus goes to the first one.
 
 ```tsx live
 import { z } from 'zod';
 
 function Signup() {
-  const schema = z.object({ email: z.email('Enter an email address') });
-  const form = useForm({ schema, defaultValues: { email: '' } });
+  const schema = z.object({
+    name: z.string().min(1, 'Enter your name'),
+    email: z.email('Enter an email address'),
+  });
+  const form = useForm({ schema, defaultValues: { name: '', email: '' } });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Sign up" onSubmit={() => {}}>
-      <FormInput name="email" label="Email" type="email" />
+    <Form
+      form={form}
+      aria-label="Sign up"
+      onSubmit={values => setSaved(values.email)}
+    >
+      <Input bind={form.field('name')} label="Name" autoComplete="name" />
+      <Input
+        bind={form.field('email')}
+        label="Email"
+        type="email"
+        autoComplete="email"
+      />
       <FormSubmit>Sign up</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Signed up ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Help Text and the Error
+
+A `message` of yours is help text. The field's error takes its place while there is one, with
+`color="danger"` on the input, and your `message` and `color` come back once it's fixed.
+
+```tsx live
+import { z } from 'zod';
+
+function Username() {
+  const schema = z.object({
+    username: z
+      .string()
+      .min(3, 'Use at least 3 characters')
+      .regex(/^[a-z0-9_]+$/, 'Use lowercase letters, digits and underscores'),
+  });
+  const form = useForm({
+    schema,
+    defaultValues: { username: '' },
+    mode: 'onTouched',
+  });
+
+  return (
+    <Form form={form} aria-label="Profile" onSubmit={() => {}}>
+      <Input
+        bind={form.field('username')}
+        label="Username"
+        message="Shown on your profile"
+        iconLeftName="user"
+      />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### Numbers
+
+The form holds what's typed, as a string, for every `type` you type into. With `type="number"`
+the field is still `"42"`, and an empty input is `""`. Turning that into a number is the schema's job:
+`z.coerce.number()` does it, and `onSubmit` gets the number. The same goes for trimming, or for
+reading an empty string as "no value": write it in the schema, with `transform` or `preprocess`,
+so the rule lives in one place and the input stays a plain text field.
+
+```tsx live
+import { z } from 'zod';
+
+function Order() {
+  const schema = z.object({
+    quantity: z.coerce
+      .number()
+      .int('Whole boxes only')
+      .min(1, 'Order at least one'),
+  });
+  const form = useForm({ schema, defaultValues: { quantity: '' } });
+  const [total, setTotal] = useState(0);
+
+  return (
+    <Form
+      form={form}
+      aria-label="Order"
+      onSubmit={values => setTotal(values.quantity * 12)}
+    >
+      <Input
+        bind={form.field('quantity')}
+        label="Boxes"
+        type="number"
+        inputMode="numeric"
+      />
+      <FormSubmit>Order</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {total > 0 && `That's ${total} bottles.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+For a number field with steppers, bind a [`Numberinput`](./numberinput.md), which holds a
+number. `Input` isn't for `type="checkbox"`, `"radio"` or `"file"`, which hold no text: bind
+[`Checkbox`](./checkbox.md), [`Radios`](./radios.md) or [`File`](./file.md).
+
+#### Your Own Handlers
+
+An `onChange`, `onBlur` or `ref` of yours still works. Your handler runs first, then the form's.
+
+```tsx live
+function Coupon() {
+  const form = useForm({ defaultValues: { coupon: '' } });
+  const [typed, setTyped] = useState(0);
+
+  return (
+    <Form form={form} aria-label="Coupon" onSubmit={() => {}}>
+      <Input
+        bind={form.field('coupon')}
+        label="Coupon"
+        onChange={() => setTyped(count => count + 1)}
+      />
+      <Paragraph role="status">Changed {typed} times</Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Outside a Form
+
+`form.field` needs no `Form` around the control, so an `Input` binds from anywhere, such as a filter
+that submits nothing.
+
+```tsx live
+function Filter() {
+  const form = useForm({ defaultValues: { query: '' } });
+  const query = form.watch('query');
+
+  return (
+    <Block>
+      <Input
+        bind={form.field('query')}
+        label="Filter"
+        placeholder="Type to filter"
+      />
+      <Paragraph role="status">
+        {query ? `Showing matches for ${query}` : 'Showing everything'}
+      </Paragraph>
+    </Block>
+  );
+}
+```
+
+#### Rules Without a Schema
+
+In a form with no `schema`, React Hook Form's `rules` validate the field.
+
+```tsx live
+function Discount() {
+  const form = useForm({ defaultValues: { code: '' } });
+
+  return (
+    <Form form={form} aria-label="Discount" onSubmit={() => {}}>
+      <Input
+        bind={form.field('code', {
+          rules: {
+            required: 'Enter the code',
+            pattern: { value: /^[A-Z]{4}\d{2}$/, message: 'Like SAVE10' },
+          },
+        })}
+        label="Discount code"
+      />
+      <FormSubmit>Apply</FormSubmit>
     </Form>
   );
 }
@@ -867,7 +1040,7 @@ function Signup() {
 | `messageColor`     | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`                                                    | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `fieldClassName`   | `string`                                                                                                                           | —       | Additional CSS classes for the Field.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `controlClassName` | `string`                                                                                                                           | —       | Additional CSS classes for the Control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `bind`             | `FieldBinding<string \| null \| undefined>`                                                                                        | —       | Ties the input to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the text, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`. The text is a string for every `type`: with `type="number"` it's still `"42"`, and turning it into a number is the schema's job. Not for `type="checkbox"`, `"radio"` or `"file"`: bind a `Checkbox`, `Radios` or `File`.                                                                                                                                              |
+| `bind`             | `FieldBinding<string \| null \| undefined>`                                                                                        | —       | Ties the input to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the text, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`. The text is a string for every `type`: with `type="number"` it's still `"42"`, and turning it into a number is the schema's job. Not for `type="checkbox"`, `"radio"` or `"file"`: bind a `Checkbox`, `Radios` or `File`.                                                                                                                     |
 | `color`            | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` \| `'black'` \| `'dark'` \| `'light'` \| `'white'` | —       | Bulma color modifier for the input.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `size`             | `'small'` \| `'medium'` \| `'large'`                                                                                               | —       | Size modifier for the input.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `isRounded`        | `boolean`                                                                                                                          | `false` | Rounded input corners.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -882,7 +1055,7 @@ function Signup() {
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

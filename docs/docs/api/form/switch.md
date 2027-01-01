@@ -334,19 +334,74 @@ function example() {
 
 ### With bestax-forms
 
-[`FormSwitch`](../forms/formswitch.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds `true` or `false`, validates it with a schema, and shows the field's error under the switch.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds `true` or `false`, validates it with a schema, and shows the field's error under the switch.
+
+The field holds `true` while the switch is on and `false` while it's off.
+
+`Switch` has no `label` prop and no `Field` around it, so put it in a `Field` for the spacing a
+form's fields have.
 
 ```tsx live
 import { z } from 'zod';
 
 function Alerts() {
-  const schema = z.object({ alerts: z.boolean() });
-  const form = useForm({ schema, defaultValues: { alerts: true } });
+  const schema = z.object({ signIns: z.boolean(), offers: z.boolean() });
+  const form = useForm({
+    schema,
+    defaultValues: { signIns: true, offers: false },
+  });
+  const [saved, setSaved] = useState('');
 
   return (
-    <Form form={form} aria-label="Alerts" onSubmit={() => {}}>
+    <Form
+      form={form}
+      aria-label="Alerts"
+      onSubmit={values => setSaved(values.signIns ? 'on' : 'off')}
+    >
       <Field>
-        <FormSwitch name="alerts">Email me about sign-ins</FormSwitch>
+        <Switch
+          bind={form.field('signIns')}
+          message="From a device we don't know"
+        >
+          Email me about sign-ins
+        </Switch>
+      </Field>
+      <Field>
+        <Switch bind={form.field('offers')}>Email me offers</Switch>
+      </Field>
+      <FormSubmit>Save</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved && `Sign-in alerts are ${saved}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### The Error
+
+A rule that needs the switch on, or on only with something else, goes in the schema. The error shows
+under the switch, in place of its `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Backups() {
+  const schema = z.object({
+    backups: z.boolean().refine(on => on, 'This plan needs backups on'),
+  });
+  const form = useForm({ schema, defaultValues: { backups: false } });
+
+  return (
+    <Form form={form} aria-label="Backups" onSubmit={() => {}}>
+      <Field>
+        <Switch
+          bind={form.field('backups')}
+          message="Kept for 30 days"
+          isRounded
+        >
+          Daily backups
+        </Switch>
       </Field>
       <FormSubmit>Save</FormSubmit>
     </Form>
@@ -380,32 +435,32 @@ function Alerts() {
 
 <!-- bestax:generated props -->
 
-| Prop             | Type                                                                            | Default | Description                                                                                                                                                                                                                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `color`          | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Color variant for the switch.                                                                                                                                                                                                                                                                                                                |
-| `size`           | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                              | —       | Size of the switch. A small one draws 18px tall and takes the rest of its 24px target from a transparent band right below it, so leave it room below: stacked flush on another switch or a control, it keeps the 18px.                                                                                                                       |
-| `isRounded`      | `boolean`                                                                       | `false` | Use rounded switch style.                                                                                                                                                                                                                                                                                                                    |
-| `isThin`         | `boolean`                                                                       | `false` | Use thin switch style. With no text, a thin switch is only as tall as its track and takes the rest of its 24px target from a transparent band right below it, so leave it room below: stacked flush on another switch or a control, it keeps the height it draws.                                                                            |
-| `isOutlined`     | `boolean`                                                                       | `false` | Use outlined switch style.                                                                                                                                                                                                                                                                                                                   |
-| `isRtl`          | `boolean`                                                                       | `false` | Right-to-left layout (label on left).                                                                                                                                                                                                                                                                                                        |
-| `passiveType`    | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Color when the switch is in the off/passive state.                                                                                                                                                                                                                                                                                           |
-| `textColor`      | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`         | —       | Text color helper.                                                                                                                                                                                                                                                                                                                           |
-| `children`       | `React.ReactNode`                                                               | —       | Label content for the switch.                                                                                                                                                                                                                                                                                                                |
-| `message`        | `React.ReactNode`                                                               | —       | Help or validation text under the switch. It describes the `<input>` through `aria-describedby`, after any ids you pass there. With `color="danger"`, or `messageColor="danger"` and no `color`, it's an error, so the input is also marked `aria-invalid`. Pass `aria-invalid={false}` for a red switch that isn't invalid.                 |
-| `messageColor`   | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                 |
-| `role`           | `React.AriaRole`                                                                | —       | The input's role. Unset, the input is a native checkbox, so a screen reader announces the switch as a checkbox. Pass `"switch"` to have it announced as a switch. The input's checked state still carries the value, so `checked`, `onChange` and the form value work the same either way.                                                   |
-| `bind`           | `FieldBinding<boolean \| null \| undefined>`                                    | —       | Ties the switch to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. |
-| `checked`        | `boolean`                                                                       | —       | Controlled checked state.                                                                                                                                                                                                                                                                                                                    |
-| `defaultChecked` | `boolean`                                                                       | `false` | Default checked state for uncontrolled usage.                                                                                                                                                                                                                                                                                                |
-| `disabled`       | `boolean`                                                                       | `false` | Whether the switch is disabled.                                                                                                                                                                                                                                                                                                              |
-| `className`      | `string`                                                                        | —       | Additional CSS classes.                                                                                                                                                                                                                                                                                                                      |
-| `onChange`       | `(event: React.ChangeEvent<HTMLInputElement>) => void`                          | —       | Callback when switch state changes.                                                                                                                                                                                                                                                                                                          |
-| `ref`            | `React.Ref<HTMLInputElement>`                                                   | —       | Ref forwarded to the input element.                                                                                                                                                                                                                                                                                                          |
-| `...`            | All standard `<input>` attributes and Bulma helper props                        | —       | Helper props go on the outer `<label>`, with `className`. The other attributes go on the `<input>`. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                        |
+| Prop             | Type                                                                            | Default | Description                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `color`          | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Color variant for the switch.                                                                                                                                                                                                                                                                                                                                         |
+| `size`           | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                              | —       | Size of the switch. A small one draws 18px tall and takes the rest of its 24px target from a transparent band right below it, so leave it room below: stacked flush on another switch or a control, it keeps the 18px.                                                                                                                                                |
+| `isRounded`      | `boolean`                                                                       | `false` | Use rounded switch style.                                                                                                                                                                                                                                                                                                                                             |
+| `isThin`         | `boolean`                                                                       | `false` | Use thin switch style. With no text, a thin switch is only as tall as its track and takes the rest of its 24px target from a transparent band right below it, so leave it room below: stacked flush on another switch or a control, it keeps the height it draws.                                                                                                     |
+| `isOutlined`     | `boolean`                                                                       | `false` | Use outlined switch style.                                                                                                                                                                                                                                                                                                                                            |
+| `isRtl`          | `boolean`                                                                       | `false` | Right-to-left layout (label on left).                                                                                                                                                                                                                                                                                                                                 |
+| `passiveType`    | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Color when the switch is in the off/passive state.                                                                                                                                                                                                                                                                                                                    |
+| `textColor`      | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'`         | —       | Text color helper.                                                                                                                                                                                                                                                                                                                                                    |
+| `children`       | `React.ReactNode`                                                               | —       | Label content for the switch.                                                                                                                                                                                                                                                                                                                                         |
+| `message`        | `React.ReactNode`                                                               | —       | Help or validation text under the switch. It describes the `<input>` through `aria-describedby`, after any ids you pass there. With `color="danger"`, or `messageColor="danger"` and no `color`, it's an error, so the input is also marked `aria-invalid`. Pass `aria-invalid={false}` for a red switch that isn't invalid.                                          |
+| `messageColor`   | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                          |
+| `role`           | `React.AriaRole`                                                                | —       | The input's role. Unset, the input is a native checkbox, so a screen reader announces the switch as a checkbox. Pass `"switch"` to have it announced as a switch. The input's checked state still carries the value, so `checked`, `onChange` and the form value work the same either way.                                                                            |
+| `bind`           | `FieldBinding<boolean \| null \| undefined>`                                    | —       | Ties the switch to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds `true` or `false`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `checked` and `defaultChecked`. `value` stays yours. |
+| `checked`        | `boolean`                                                                       | —       | Controlled checked state.                                                                                                                                                                                                                                                                                                                                             |
+| `defaultChecked` | `boolean`                                                                       | `false` | Default checked state for uncontrolled usage.                                                                                                                                                                                                                                                                                                                         |
+| `disabled`       | `boolean`                                                                       | `false` | Whether the switch is disabled.                                                                                                                                                                                                                                                                                                                                       |
+| `className`      | `string`                                                                        | —       | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                               |
+| `onChange`       | `(event: React.ChangeEvent<HTMLInputElement>) => void`                          | —       | Callback when switch state changes.                                                                                                                                                                                                                                                                                                                                   |
+| `ref`            | `React.Ref<HTMLInputElement>`                                                   | —       | Ref forwarded to the input element.                                                                                                                                                                                                                                                                                                                                   |
+| `...`            | All standard `<input>` attributes and Bulma helper props                        | —       | Helper props go on the outer `<label>`, with `className`. The other attributes go on the `<input>`. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                 |
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:

@@ -47,7 +47,15 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction VisitForm() {\n  const schema = z.object({\n    at: z.date('Pick a time'),\n  });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Visit\" onSubmit={() => {}}>\n      <FormTimeGrid name=\"at\" label=\"Time\" min=\"09:00\" max=\"11:00\" />\n      <FormSubmit>Book</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction VisitForm() {\n  const schema = z.object({ at: z.date('Pick a time') });\n  const form = useForm({ schema });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Visit\"\n      onSubmit={values => setSaved(values.at.toLocaleTimeString())}\n    >\n      <TimeGrid bind={form.field('at')} label=\"Time\" min=\"09:00\" max=\"12:00\" />\n      <FormSubmit>Book</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Booked for ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › The Date Beside the Time",
+      "code": "import { z } from 'zod';\n\nfunction PickupForm() {\n  const schema = z.object({\n    day: z.date('Pick a day'),\n    at: z.date('Pick a time'),\n  });\n  const form = useForm({ schema });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Pickup\"\n      onSubmit={({ day, at }) => {\n        const when = new Date(day);\n        when.setHours(at.getHours(), at.getMinutes(), 0, 0);\n        setSaved(when.toLocaleString());\n      }}\n    >\n      <DateInput bind={form.field('day')} label=\"Day\" openOnFocus={false} />\n      <TimeGrid\n        bind={form.field('at')}\n        label=\"Pickup time\"\n        data={['10:00', '10:30', '14:00', '14:30']}\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Pickup on ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Clearing the Pick",
+      "code": "import { z } from 'zod';\n\nfunction CallbackForm() {\n  const schema = z.object({ at: z.date().nullable() });\n  const form = useForm({ schema, defaultValues: { at: null } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Callback\"\n      onSubmit={({ at }) =>\n        setSaved(at ? `at ${at.toLocaleTimeString()}` : 'at any time')\n      }\n    >\n      <TimeGrid\n        bind={form.field('at')}\n        label=\"Best time to call\"\n        message=\"Leave it empty for any time\"\n        min=\"13:00\"\n        max=\"15:00\"\n        allowDeselect\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `We'll call ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
     }
   ],
   "accessibility": "- The grid is a `role=\"radiogroup\"` and each slot a `<button role=\"radio\">` with `aria-checked`, the markup [`SegmentedControl`](https://bestax.io/docs/api/components/segmentedcontrol) renders, which the grid is built on.\n- The `label` names the group through `aria-labelledby`, and so does a labeled `Field` around it. An `aria-label` or `aria-labelledby` of your own wins over both. With none of these the group is named \"Choose time\", from `labels.chooseTime`, so it's never unnamed.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there.\n- **Errors:** with a `message`, `color=\"danger\"` marks the group `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. The default `color` doesn't count as one you set.\n- The grid is one tab stop, a roving `tabindex`: the checked slot, or the first slot that can be picked while none is checked. On a server-rendered page with nothing checked, that tab stop arrives once the page has rendered in the browser.\n- The check follows focus, as in a native radio group, so each arrow key calls `onChange`.\n- A slot that `unselectableTimes`, `min` or `max` rules out is a disabled button. It keeps its place and its text, and the arrow keys skip it.\n- `disabled` disables every slot and puts `aria-disabled=\"true\"` on the group. A disabled `Fieldset` around the grid does the same.\n- The checked slot is filled and carries Bulma's `is-selected`. In forced colors (Windows' contrast themes) the fill is replaced, so bestax's styles draw the checked slot in the system's highlight colors there.\n- A slot's name is its text, the time as it's written, so what a screen reader says and what speech input takes are what's on the button.",
@@ -326,7 +334,7 @@
           "name": "bind",
           "type": "FieldBinding<Date | null | undefined>",
           "default": null,
-          "description": "Ties the grid to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds a `Date`, or `null` for none, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
+          "description": "Ties the grid to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `Date`, or `null` for none, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -421,7 +429,7 @@
         {
           "name": "FieldBinding",
           "kind": "interface",
-          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
           "fields": [
             {
               "name": "connect",

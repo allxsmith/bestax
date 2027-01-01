@@ -95,14 +95,14 @@ export interface InputProps extends InputBaseProps {
   /** Additional CSS classes for the Control. */
   controlClassName?: string;
   /**
-   * Ties the input to one field of a form: a form library's binding, or one of
-   * your own, as `FieldBinding` says how to write. The form then holds the
-   * text, a change and a blur reach it, and the field's error shows as its
-   * `color` and `message`. It takes the place of `name`, `value` and
-   * `defaultValue`. The text is a string for every `type`: with `type="number"`
-   * it's still `"42"`, and turning it into a number is the schema's job. Not
-   * for `type="checkbox"`, `"radio"` or `"file"`: bind a `Checkbox`, `Radios`
-   * or `File`.
+   * Ties the input to one field of a form: `form.field(name)` from
+   * `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write
+   * your own. The form then holds the text, a change and a blur reach it, and
+   * the field's error shows as its `color` and `message`. It takes the place of
+   * `name`, `value` and `defaultValue`. The text is a string for every `type`:
+   * with `type="number"` it's still `"42"`, and turning it into a number is the
+   * schema's job. Not for `type="checkbox"`, `"radio"` or `"file"`: bind a
+   * `Checkbox`, `Radios` or `File`.
    */
   bind?: FieldBinding<string | null | undefined> | undefined;
 }

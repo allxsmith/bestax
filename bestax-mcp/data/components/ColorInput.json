@@ -51,7 +51,11 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction ThemeForm() {\n  const schema = z.object({\n    accent: z.string().min(1, 'Pick an accent color'),\n  });\n  const form = useForm({ schema, defaultValues: { accent: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Theme\" onSubmit={() => {}}>\n      <FormColorInput name=\"accent\" label=\"Accent color\" />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction ThemeForm() {\n  const schema = z.object({\n    accent: z.string().min(1, 'Pick an accent color'),\n  });\n  const form = useForm({ schema, defaultValues: { accent: '' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Theme\"\n      onSubmit={values => setSaved(values.accent)}\n    >\n      <ColorInput bind={form.field('accent')} label=\"Accent color\" />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Saved ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › The Format Goes With the Schema",
+      "code": "import { z } from 'zod';\n\nfunction BrandForm() {\n  const schema = z.object({\n    brand: z.string().regex(/^#[0-9a-f]{6}$/, 'Pick a brand color'),\n  });\n  const form = useForm({ schema, defaultValues: { brand: '#00d1b2' } });\n\n  return (\n    <Form form={form} aria-label=\"Brand\" onSubmit={() => {}}>\n      <ColorInput\n        bind={form.field('brand')}\n        label=\"Brand color\"\n        format=\"hex\"\n        message=\"Type a name, such as tomato, and it's turned into hex\"\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
   "accessibility": "- **The field is a combobox that opens a dialog**, as the date pickers' is: `role=\"combobox\"`,\n  `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`, named by its `label`. The\n  launcher is a button named \"Choose color\" with the same attributes.\n- **Keys in the field:** Alt+ArrowDown opens the panel; Enter commits typed text; Escape puts\n  typed text back without closing a `Modal` around the field.\n- **The panel** is a non-modal `dialog` named \"Choose color\" that holds focus while it's open.\n  Focus starts on the saturation and brightness square, and Escape, Alt+ArrowUp or a press\n  outside closes it and hands focus back to the field.\n- **The square and the sliders** are `ColorPicker`'s: native range inputs, the square one 2D\n  slider with one tab stop. See [`ColorPicker`](https://bestax.io/docs/api/form/colorpicker#accessibility).\n- **The swatch in the field** is for the pointer only: it's hidden from assistive tech and takes\n  no tab stop, since the launcher does the same from the keyboard.\n- **The value is always text** in the field, and text it can't read is marked `aria-invalid`.\n- **Read-only:** a focused `readOnly` field shows Bulma's focus ring, as one you can type in does.\n- **Forced colors:** the swatch keeps its color with an edge in the system's text color. A\n  disabled launcher draws in the system's color for a disabled control, at full strength rather\n  than faded. A disabled swatch stays faded, since its color is the value it shows. A focused\n  `readOnly` field draws an outline in Bulma's focus style and width, painted in a system color.\n- **Strings** come from `labels`, with English defaults.\n- A panel that would run past the left or right edge of the screen, as on a phone with the\n  field mid-row, keeps its corner and moves sideways just far enough to fit, or, wider than\n  the screen, to the edge its text starts from.\n- The `message` describes the text input through `aria-describedby`, after any ids you pass there, so a screen reader reads it when the input takes focus.\n- **Errors:** with a `message`, `color=\"danger\"` marks the text input `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. Text the field can't read is marked whatever you pass.",
@@ -180,7 +184,7 @@
           "name": "bind",
           "type": "FieldBinding<string | null | undefined>",
           "default": null,
-          "description": "Ties the input to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the color, as a string, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
+          "description": "Ties the input to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the color, as a string, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -537,7 +541,7 @@
         {
           "name": "FieldBinding",
           "kind": "interface",
-          "summary": "What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
           "fields": [
             {
               "name": "connect",

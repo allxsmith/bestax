@@ -290,18 +290,112 @@ Inside a `Control` with no `Field` around it, `Rate` renders no `Field` of its o
 
 ### With bestax-forms
 
-[`FormRate`](../forms/formrate.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the rating, validates it with a schema, and shows the field's error as the rating's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../forms/useform.md#bind-a-control): the form holds the rating, validates it with a schema, and shows the field's error as the rating's `color` and `message`.
+
+The form holds the rating as a number, and no stars is `0`. Submit this one without picking a star.
 
 ```tsx live
 import { z } from 'zod';
 
 function Review() {
-  const schema = z.object({ stars: z.number().min(1, 'Pick a rating') });
+  const schema = z.object({
+    stars: z.number().min(1, 'Pick a rating'),
+  });
   const form = useForm({ schema, defaultValues: { stars: 0 } });
+  const [sent, setSent] = useState(0);
 
   return (
-    <Form form={form} aria-label="Review" onSubmit={() => {}}>
-      <FormRate name="stars" label="Rating" />
+    <Form
+      form={form}
+      aria-label="Review"
+      onSubmit={values => setSent(values.stars)}
+    >
+      <Rate bind={form.field('stars')} label="Rating" />
+      <FormSubmit>Send</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {sent > 0 && `Rated ${sent} out of 5.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### A Rating That Has to Be Given
+
+`0` is a number like any other to a validator, so "required" is a minimum of 1, as above. In a form
+with no schema that's `rules={{ min: { value: 1, message: 'Pick a rating' } }}` along with a default value of `0`.
+Pass the message, since with no stars picked nothing else shows the error. `required` lets `0`
+through, and `min` lets a field with no value through.
+
+```tsx live
+function Quick() {
+  const form = useForm({ defaultValues: { stars: 0 } });
+
+  return (
+    <Form form={form} aria-label="Quick review" onSubmit={() => {}}>
+      <Rate
+        bind={form.field('stars', {
+          rules: { min: { value: 1, message: 'Pick a rating' } },
+        })}
+        label="Rating"
+      />
+      <FormSubmit>Send</FormSubmit>
+    </Form>
+  );
+}
+```
+
+#### An Optional Rating
+
+Picking the current star again takes the rating back to `0`, and a field with no value shows no
+stars too. If `0` isn't something your server should see, turn it into "no rating" in the schema.
+
+```tsx live
+import { z } from 'zod';
+
+function Feedback() {
+  const schema = z.object({
+    stars: z.number().transform(stars => stars || null),
+  });
+  const form = useForm({ schema, defaultValues: { stars: 3 } });
+  const [sent, setSent] = useState('');
+
+  return (
+    <Form
+      form={form}
+      aria-label="Feedback"
+      onSubmit={values => setSent(JSON.stringify(values))}
+    >
+      <Rate
+        bind={form.field('stars')}
+        label="Rating"
+        message="Pick the same star again to take it back"
+      />
+      <FormSubmit>Send</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {sent && `Sent ${sent}`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+#### Half Stars
+
+Every `Rate` prop passes through: `precision`, `max`, `iconName`, `texts` and the rest.
+
+```tsx live
+function Service() {
+  const form = useForm({ defaultValues: { service: 3.5 } });
+
+  return (
+    <Form form={form} aria-label="Service" onSubmit={() => {}}>
+      <Rate
+        bind={form.field('service')}
+        label="Service"
+        precision={0.5}
+        showScore
+      />
       <FormSubmit>Send</FormSubmit>
     </Form>
   );
@@ -439,7 +533,7 @@ Use the `texts` prop to provide context for each rating level, helping users und
 | `precision`      | `number`                                                                        | `1`     | Rating precision (e.g., `0.5` for half stars).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `customText`     | `string`                                                                        | —       | Custom text displayed next to the rating.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `labels`         | `{ group?: string; star?: (value: number) => string }`                          | —       | The names a screen reader hears, for another language: the group's fallback name and each star's. Unset, they're English, "Rating" and "3 stars". A `LocaleProvider` doesn't change them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `bind`           | `FieldBinding<number \| null \| undefined>`                                     | —       | Ties the rating to one field of a form: a form library's binding, or one of your own, as `FieldBinding` says how to write. The form then holds the rating, and `0` for none, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `bind`           | `FieldBinding<number \| null \| undefined>`                                     | —       | Ties the rating to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the rating, and `0` for none, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `labelSize`      | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                              | —       | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `horizontal`     | `boolean`                                                                       | `false` | Horizontal field layout.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `messageColor`   | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -452,7 +546,7 @@ Use the `texts` prop to provide context for each rating level, helping users und
 
 **Types:**
 
-- `FieldBinding`: What a control's `bind` takes: one field of a form. Any holder of a form's values can make one, a form library's or a store of your own, since nothing here names either. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
   - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
   - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
 - `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
