@@ -1,45 +1,31 @@
 import { useNavigate } from 'react-router';
 import { BarChart } from '@allxsmith/bestax-charts';
-import { AS_PLANNED, isLate, type Day } from '../data/day.ts';
-import { clock, count, sum, time } from '../data/format.ts';
+import type { Day } from '../data/day.ts';
+import { count, time } from '../data/format.ts';
+import { risksIn } from '../data/risk.ts';
 import { ListTick } from './ListTick.tsx';
 import { mayMissBy } from './links.ts';
 import { Panel } from './Panel.tsx';
 
-/** The half hours the promises still to keep run out at. */
-const HALF_HOURS = Array.from({ length: 7 }, (_, index) =>
-  clock(14, 30 + index * 30)
-);
-
-// The vans at risk as the day was planned, so each keeps its color once stops
-// have moved.
-const VANS = AS_PLANNED.rounds
-  .filter(round => round.mayMiss > 0)
-  .map(({ van }, index) => ({ ...van, color: `var(--risk-${index + 1})` }));
-
-/** Stops that may miss their hour, by when it ends, a color to a van. */
+/**
+ * Stops that may miss their hour, by when it ends, a color to each of the
+ * latest vans.
+ */
 export function RiskChart({ day }: { day: Day }) {
   const navigate = useNavigate();
-  const rounds = VANS.map(van => ({
-    ...van,
-    stops: (
-      day.rounds.find(round => round.van.id === van.id)?.stops ?? []
-    ).filter(stop => !stop.isDone && isLate(stop)),
-  }));
-  const rows = HALF_HOURS.map(closes => ({
-    by: time(closes),
+  const { risks, halfHours } = risksIn(day);
+  const rows = halfHours.map(end => ({
+    by: time(end),
     ...Object.fromEntries(
-      rounds.map(({ id, stops }) => [
+      risks.map(({ id, closes }) => [
         id,
-        stops.filter(stop => stop.closes === closes).length,
+        closes.filter(one => one === end).length,
       ])
     ),
   }));
-  const total = (by: string) => {
-    const row: Record<string, string | number> =
-      rows.find(one => one.by === by) ?? {};
-    return sum(rounds.map(({ id }) => Number(row[id] ?? 0)));
-  };
+  const total = (by: string) =>
+    risks.flatMap(({ closes }) => closes).filter(end => time(end) === by)
+      .length;
   return (
     <Panel
       title="Stops at risk, by the half hour"
@@ -51,9 +37,9 @@ export function RiskChart({ day }: { day: Day }) {
         type="stacked"
         data={rows}
         dataKey="by"
-        series={rounds.map(({ id, round, stops, color }) => ({
+        series={risks.map(({ id, label, color }) => ({
           name: id,
-          label: `${id} ${round}, ${stops.length}`,
+          label,
           color,
         }))}
         hasLegend

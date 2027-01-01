@@ -14,7 +14,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { Heatmap } from '@allxsmith/bestax-charts';
-import { LATE, NOW, type Round } from '../data/day.ts';
+import { AS_PLANNED, LATE, NOW, SUGGESTED, type Round } from '../data/day.ts';
 import { clock, signed, time } from '../data/format.ts';
 import { YARDS } from '../data/vans.ts';
 import { Panel } from './Panel.tsx';
@@ -22,7 +22,19 @@ import { Plate } from './Plate.tsx';
 import { useWidth } from './useWidth.ts';
 
 const DAY_STARTS = clock(8);
-const HALF_HOURS = 19;
+/**
+ * The half hours up to the latest finish, moved or not. One that no van is
+ * still out for half of has no column, and the finish beside it says the rest.
+ */
+const HALF_HOURS = Math.round(
+  (Math.max(
+    ...[AS_PLANNED, SUGGESTED?.day]
+      .flatMap(day => day?.rounds ?? [])
+      .map(({ finish }) => finish)
+  ) -
+    DAY_STARTS) /
+    30
+);
 /** A row of the grid, which the rows of figures beside it line up with. */
 const ROW = 30;
 

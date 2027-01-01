@@ -233,6 +233,24 @@ const SCENARIOS = {
       'opening a filtered list leaves the focus alone',
       await page.evaluate(() => document.activeElement === document.body)
     );
+    for (const address of [
+      '/stops?when=toString&van=constructor&yard=__proto__&status=valueOf&by=toString&page=toString',
+      '/stops?when=4w&reason=toString&van=constructor',
+    ]) {
+      await page.goto(`${app}${address}`);
+      await page.locator('#found').waitFor();
+      expect(
+        `a name every object has narrows nothing: ${address}`,
+        (await found(page)) ===
+          (address.includes('4w') ? '265 failed stops' : '381 stops'),
+        { found: await found(page) }
+      );
+    }
+    await page.goto(`${app}/vans/toString`);
+    expect(
+      'and is no van',
+      (await heading(page)) === 'No page at this address'
+    );
     await page.goto(`${app}/stops?van=W99&status=lost&page=900`);
     await page.locator('#found').waitFor();
     expect(

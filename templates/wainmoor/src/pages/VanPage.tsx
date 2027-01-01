@@ -37,16 +37,23 @@ import { VANS } from '../data/vans.ts';
 import { NotFound } from './NotFound.tsx';
 
 const DAY_STARTS = clock(8);
-const TEN_MINUTES = Array.from(
-  { length: 61 },
-  (_, index) => DAY_STARTS + index * 10
-);
+/** Every so many minutes of the driver's day, or up to a finish after it. */
+const every = (minutes: number, finish: number) =>
+  Array.from(
+    {
+      length:
+        Math.ceil((Math.max(DRIVERS_DAY_ENDS, finish) - DAY_STARTS) / minutes) +
+        1,
+    },
+    (_, index) => DAY_STARTS + index * minutes
+  );
 
 /** Stops planned and reached by each ten minutes, and the ones still expected. */
 function RoundChart({ round }: { round: Round }) {
   const { stops, plannedFinish, finish } = round;
   const by = (at: number, key: 'plan' | 'at') =>
     stops.filter(stop => stop[key] <= at).length;
+  const latest = Math.max(plannedFinish, finish);
   const until = (end: number) => Math.ceil(end / 10) * 10;
   return (
     <Panel
@@ -56,7 +63,7 @@ function RoundChart({ round }: { round: Round }) {
       <LineChart
         gridProps={{ strokeDasharray: '0' }}
         label="Stops reached through the day, against the plan"
-        data={TEN_MINUTES.map(at => ({
+        data={every(10, latest).map(at => ({
           time: time(at),
           plan: at > until(plannedFinish) ? null : by(at, 'plan'),
           reached: at > NOW ? null : by(at, 'at'),
@@ -82,7 +89,7 @@ function RoundChart({ round }: { round: Round }) {
           { x: time(NOW), label: `Now, ${time(NOW)}`, color: 'var(--strong)' },
         ]}
         xAxisProps={{
-          ticks: [8, 10, 12, 14, 16, 18].map(hour => time(clock(hour))),
+          ticks: every(120, DRIVERS_DAY_ENDS).map(time),
           interval: 'preserveStartEnd',
         }}
         yAxisProps={{ width: 32, allowDecimals: false }}
