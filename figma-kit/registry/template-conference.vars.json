@@ -1,0 +1,82 @@
+[
+ {
+  "c": "Templates",
+  "k": "#3d4857ff#a8b3c2fftext",
+  "n": "conference/page/span-text",
+  "l": "#3d4857ff",
+  "d": "#a8b3c2ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#eaedf0ff#eaedf0fficon",
+  "n": "conference/page/solid-icon",
+  "l": "#eaedf0ff",
+  "d": "#eaedf0ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c343fff#2c343ffficon",
+  "n": "conference/page/solid-icon-2",
+  "l": "#2c343fff",
+  "d": "#2c343fff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c343fff#eaedf0fftext",
+  "n": "conference/page/solid-text",
+  "l": "#2c343fff",
+  "d": "#eaedf0ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c343fff#eaedf0fficon",
+  "n": "conference/page/solid-icon-3",
+  "l": "#2c343fff",
+  "d": "#eaedf0ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "conference/page/countdown-unit-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "conference/page/glyph-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#164d6fff#164d6fffbg",
+  "n": "conference/page/white-background",
+  "l": "#164d6fff",
+  "d": "#164d6fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

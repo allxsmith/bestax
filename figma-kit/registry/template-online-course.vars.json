@@ -1,0 +1,52 @@
+[
+ {
+  "c": "Templates",
+  "k": "#05121aff#05121affbg",
+  "n": "online-course/page/dark-background",
+  "l": "#05121aff",
+  "d": "#05121aff",
+  "al": "primary/05",
+  "ad": "primary/05",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "online-course/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#1e6c99ff#2e98d6fftext",
+  "n": "online-course/page/primary-text",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#164e6fff#164e6fffbg",
+  "n": "online-course/page/white-background",
+  "l": "#164e6fff",
+  "d": "#164e6fff",
+  "al": "primary/25",
+  "ad": "primary/25",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "online-course/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ }
+]

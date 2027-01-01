@@ -1,0 +1,132 @@
+[
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "cornhole-league/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffebefff#660014ffbg",
+  "n": "cornhole-league/page/danger-background",
+  "l": "#ffebefff",
+  "d": "#660014ff",
+  "al": null,
+  "ad": "danger/20",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#80001aff#ffd1dafficon",
+  "n": "cornhole-league/page/danger-icon",
+  "l": "#80001aff",
+  "d": "#ffd1daff",
+  "al": "danger/25",
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#80001aff#ffd1dafftext",
+  "n": "cornhole-league/page/danger-text",
+  "l": "#80001aff",
+  "d": "#ffd1daff",
+  "al": "danger/25",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffd1daff#ffd1dafficon",
+  "n": "cornhole-league/page/danger-icon-2",
+  "l": "#ffd1daff",
+  "d": "#ffd1daff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffd1daff#ffd1dafftext",
+  "n": "cornhole-league/page/danger-text-2",
+  "l": "#ffd1daff",
+  "d": "#ffd1daff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffebefff#ffebefffbg",
+  "n": "cornhole-league/page/danger-background-2",
+  "l": "#ffebefff",
+  "d": "#ffebefff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#fff9ebff#664700ffbg",
+  "n": "cornhole-league/page/warning-background",
+  "l": "#fff9ebff",
+  "d": "#664700ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#422e00ff#fff1d1fficon",
+  "n": "cornhole-league/page/warning-icon",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#422e00ff#fff1d1fftext",
+  "n": "cornhole-league/page/warning-text",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e333dff#e5e7ebfftext",
+  "n": "cornhole-league/page/light-text",
+  "l": "#2e333dff",
+  "d": "#e5e7ebff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#1a5d8499#2e98d699border",
+  "n": "cornhole-league/page/before-border",
+  "l": "#1a5d8499",
+  "d": "#2e98d699",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "cornhole-league/page/glyph-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ }
+]

@@ -1,6 +1,256 @@
 [
  {
   "c": "Templates",
+  "n": "restaurant/scheme/main",
+  "of": "scheme/main",
+  "l": "#ffffffff",
+  "d": "#1a1714ff",
+  "role": null,
+  "css": "--bulma-scheme-main",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/scheme/main-bis",
+  "of": "scheme/main-bis",
+  "l": "#fbfaf9ff",
+  "d": "#201c18ff",
+  "role": null,
+  "css": "--bulma-scheme-main-bis",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/scheme/main-ter",
+  "of": "scheme/main-ter",
+  "l": "#f6f5f3ff",
+  "d": "#26211dff",
+  "role": null,
+  "css": "--bulma-scheme-main-ter",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/surface/background",
+  "of": "surface/background",
+  "l": "#f6f5f3ff",
+  "d": "#29231fff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#e0dbd6ff",
+  "d": "#463d35ff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/border/border",
+  "of": "border/border",
+  "l": "#e0dbd6ff",
+  "d": "#463d35ff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#f0edebff",
+  "d": "#3d352eff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#cac1b9ff",
+  "d": "#63564bff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/border/border-active",
+  "of": "border/border-active",
+  "l": "#b4a79cff",
+  "d": "#806f60ff",
+  "role": null,
+  "css": "--bulma-border-active",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/link/text",
+  "of": "link/text",
+  "l": "#dd724bff",
+  "d": "#e9a48bff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/primary/base",
+  "of": "primary/base",
+  "l": "#b44922ff",
+  "d": "#b44922ff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/primary/light",
+  "of": "primary/light",
+  "l": "#f8e1d8ff",
+  "d": "#f8e1d8ff",
+  "role": null,
+  "css": "--bulma-primary-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#5a2511ff",
+  "d": "#5a2511ff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/primary/soft",
+  "of": "primary/soft",
+  "l": "#f7ddd4ff",
+  "d": "#562310ff",
+  "role": null,
+  "css": "--bulma-primary-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#843619ff",
+  "d": "#d75a2dff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/link/base",
+  "of": "link/base",
+  "l": "#b44922ff",
+  "d": "#b44922ff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/link/invert",
+  "of": "link/invert",
+  "l": "#fdf8f6ff",
+  "d": "#fdf8f6ff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "restaurant/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#8d391bff",
+  "d": "#8d391bff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
   "k": "#1a0a05ff#1a0a05ffbg",
   "n": "restaurant/page/dark-background",
   "l": "#1a0a05ff",

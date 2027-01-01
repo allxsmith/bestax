@@ -1,0 +1,612 @@
+[
+ {
+  "c": "Templates",
+  "k": "#060a1eff#060a1effbg",
+  "n": "sales-analytics/page/primary-background",
+  "l": "#060a1eff",
+  "d": "#060a1eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#f1f2f9ff#151a32ffbg",
+  "n": "sales-analytics/page/primary-background-2",
+  "l": "#f1f2f9ff",
+  "d": "#151a32ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c3668ff#97a1d3fficon",
+  "n": "sales-analytics/page/primary-icon",
+  "l": "#2c3668ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c3668ff#97a1d3fftext",
+  "n": "sales-analytics/page/primary-text",
+  "l": "#2c3668ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0fftext",
+  "n": "sales-analytics/page/primary-text-2",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "sales-analytics/page/paragraph-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "sales-analytics/page/input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "sales-analytics/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "sales-analytics/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#effaf5ff#184e36ffbg",
+  "n": "sales-analytics/page/success-background",
+  "l": "#effaf5ff",
+  "d": "#184e36ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fficon",
+  "n": "sales-analytics/page/success-icon",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "sales-analytics/page/success-text",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#1e6c99ff#2e98d6fficon",
+  "n": "sales-analytics/page/primary-icon-2",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#4258ffff#7585fffficon",
+  "n": "sales-analytics/page/link-icon",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e749fff#1f6792ffbg",
+  "n": "sales-analytics/page/graphic-background",
+  "l": "#2e749fff",
+  "d": "#1f6792ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#9fbdd3ff#1e394effbg",
+  "n": "sales-analytics/page/graphic-background-2",
+  "l": "#9fbdd3ff",
+  "d": "#1e394eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6294b6ff#205373ffbg",
+  "n": "sales-analytics/page/graphic-background-3",
+  "l": "#6294b6ff",
+  "d": "#205373ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#81a8c4ff#1f4660ffbg",
+  "n": "sales-analytics/page/graphic-background-4",
+  "l": "#81a8c4ff",
+  "d": "#1f4660ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a8c3d7ff#1d3649ffbg",
+  "n": "sales-analytics/page/graphic-background-5",
+  "l": "#a8c3d7ff",
+  "d": "#1d3649ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8cb0caff#1f4159ffbg",
+  "n": "sales-analytics/page/graphic-background-6",
+  "l": "#8cb0caff",
+  "d": "#1f4159ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8fb2cbff#1f4058ffbg",
+  "n": "sales-analytics/page/graphic-background-7",
+  "l": "#8fb2cbff",
+  "d": "#1f4058ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#c7d8e5ff#1a2a37ffbg",
+  "n": "sales-analytics/page/graphic-background-8",
+  "l": "#c7d8e5ff",
+  "d": "#1a2a37ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#dbe7efff#18222cffbg",
+  "n": "sales-analytics/page/graphic-background-9",
+  "l": "#dbe7efff",
+  "d": "#18222cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d7e3edff#19242fffbg",
+  "n": "sales-analytics/page/graphic-background-10",
+  "l": "#d7e3edff",
+  "d": "#19242fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d2e0ebff#192631ffbg",
+  "n": "sales-analytics/page/graphic-background-11",
+  "l": "#d2e0ebff",
+  "d": "#192631ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#cedde8ff#1a2834ffbg",
+  "n": "sales-analytics/page/graphic-background-12",
+  "l": "#cedde8ff",
+  "d": "#1a2834ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#c9dae6ff#1a2936ffbg",
+  "n": "sales-analytics/page/graphic-background-13",
+  "l": "#c9dae6ff",
+  "d": "#1a2936ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#c4d7e4ff#1b2b39ffbg",
+  "n": "sales-analytics/page/graphic-background-14",
+  "l": "#c4d7e4ff",
+  "d": "#1b2b39ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#c0d4e2ff#1b2d3bffbg",
+  "n": "sales-analytics/page/graphic-background-15",
+  "l": "#c0d4e2ff",
+  "d": "#1b2d3bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#bbd0e0ff#1c2f3effbg",
+  "n": "sales-analytics/page/graphic-background-16",
+  "l": "#bbd0e0ff",
+  "d": "#1c2f3eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b6cddeff#1c3041ffbg",
+  "n": "sales-analytics/page/graphic-background-17",
+  "l": "#b6cddeff",
+  "d": "#1c3041ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b2cadcff#1c3243ffbg",
+  "n": "sales-analytics/page/graphic-background-18",
+  "l": "#b2cadcff",
+  "d": "#1c3243ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#adc7d9ff#1d3446ffbg",
+  "n": "sales-analytics/page/graphic-background-19",
+  "l": "#adc7d9ff",
+  "d": "#1d3446ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a9c4d7ff#1d3648ffbg",
+  "n": "sales-analytics/page/graphic-background-20",
+  "l": "#a9c4d7ff",
+  "d": "#1d3648ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a4c1d5ff#1d384bffbg",
+  "n": "sales-analytics/page/graphic-background-21",
+  "l": "#a4c1d5ff",
+  "d": "#1d384bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a0bdd3ff#1e394effbg",
+  "n": "sales-analytics/page/graphic-background-22",
+  "l": "#a0bdd3ff",
+  "d": "#1e394eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#9bbad1ff#1e3b50ffbg",
+  "n": "sales-analytics/page/graphic-background-23",
+  "l": "#9bbad1ff",
+  "d": "#1e3b50ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#97b7cfff#1e3d53ffbg",
+  "n": "sales-analytics/page/graphic-background-24",
+  "l": "#97b7cfff",
+  "d": "#1e3d53ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#92b4ccff#1f3f56ffbg",
+  "n": "sales-analytics/page/graphic-background-25",
+  "l": "#92b4ccff",
+  "d": "#1f3f56ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8eb1caff#1f4159ffbg",
+  "n": "sales-analytics/page/graphic-background-26",
+  "l": "#8eb1caff",
+  "d": "#1f4159ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#89aec8ff#1f435bffbg",
+  "n": "sales-analytics/page/graphic-background-27",
+  "l": "#89aec8ff",
+  "d": "#1f435bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#85abc6ff#1f445effbg",
+  "n": "sales-analytics/page/graphic-background-28",
+  "l": "#85abc6ff",
+  "d": "#1f445eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#80a8c4ff#1f4661ffbg",
+  "n": "sales-analytics/page/graphic-background-29",
+  "l": "#80a8c4ff",
+  "d": "#1f4661ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7ba5c2ff#204864ffbg",
+  "n": "sales-analytics/page/graphic-background-30",
+  "l": "#7ba5c2ff",
+  "d": "#204864ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#77a2c0ff#204a66ffbg",
+  "n": "sales-analytics/page/graphic-background-31",
+  "l": "#77a2c0ff",
+  "d": "#204a66ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#729fbdff#204c69ffbg",
+  "n": "sales-analytics/page/graphic-background-32",
+  "l": "#729fbdff",
+  "d": "#204c69ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6e9bbbff#204e6cffbg",
+  "n": "sales-analytics/page/graphic-background-33",
+  "l": "#6e9bbbff",
+  "d": "#204e6cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6998b9ff#20506fffbg",
+  "n": "sales-analytics/page/graphic-background-34",
+  "l": "#6998b9ff",
+  "d": "#20506fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6595b7ff#205272ffbg",
+  "n": "sales-analytics/page/graphic-background-35",
+  "l": "#6595b7ff",
+  "d": "#205272ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6092b5ff#205474ffbg",
+  "n": "sales-analytics/page/graphic-background-36",
+  "l": "#6092b5ff",
+  "d": "#205474ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5b8fb2ff#205677ffbg",
+  "n": "sales-analytics/page/graphic-background-37",
+  "l": "#5b8fb2ff",
+  "d": "#205677ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#578cb0ff#20577affbg",
+  "n": "sales-analytics/page/graphic-background-38",
+  "l": "#578cb0ff",
+  "d": "#20577aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5289aeff#20597dffbg",
+  "n": "sales-analytics/page/graphic-background-39",
+  "l": "#5289aeff",
+  "d": "#20597dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#4d86acff#205b80ffbg",
+  "n": "sales-analytics/page/graphic-background-40",
+  "l": "#4d86acff",
+  "d": "#205b80ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#4883aaff#205d83ffbg",
+  "n": "sales-analytics/page/graphic-background-41",
+  "l": "#4883aaff",
+  "d": "#205d83ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#4380a8ff#205f86ffbg",
+  "n": "sales-analytics/page/graphic-background-42",
+  "l": "#4380a8ff",
+  "d": "#205f86ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#3e7da5ff#206189ffbg",
+  "n": "sales-analytics/page/graphic-background-43",
+  "l": "#3e7da5ff",
+  "d": "#206189ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#397aa3ff#20638cffbg",
+  "n": "sales-analytics/page/graphic-background-44",
+  "l": "#397aa3ff",
+  "d": "#20638cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#3477a1ff#1f658fffbg",
+  "n": "sales-analytics/page/graphic-background-45",
+  "l": "#3477a1ff",
+  "d": "#1f658fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#28719dff#1f6995ffbg",
+  "n": "sales-analytics/page/graphic-background-46",
+  "l": "#28719dff",
+  "d": "#1f6995ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#226e9aff#1e6b98ffbg",
+  "n": "sales-analytics/page/graphic-background-47",
+  "l": "#226e9aff",
+  "d": "#1e6b98ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

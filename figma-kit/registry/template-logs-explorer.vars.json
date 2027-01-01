@@ -1,0 +1,142 @@
+[
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "logs-explorer/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "logs-explorer/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "logs-explorer/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#66738c14#66738c14bg",
+  "n": "logs-explorer/page/kbd-background",
+  "l": "#66738c14",
+  "d": "#66738c14",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6a738c59#6a738c59border",
+  "n": "logs-explorer/page/kbd-border",
+  "l": "#6a738c59",
+  "d": "#6a738c59",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "logs-explorer/page/input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#d1d6ffff#d1d6fffftext",
+  "n": "logs-explorer/page/link-text",
+  "l": "#d1d6ffff",
+  "d": "#d1d6ffff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#dcf4e9ff#dcf4e9fftext",
+  "n": "logs-explorer/page/success-text",
+  "l": "#dcf4e9ff",
+  "d": "#dcf4e9ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffd1daff#ffd1dafftext",
+  "n": "logs-explorer/page/danger-text",
+  "l": "#ffd1daff",
+  "d": "#ffd1daff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#fff1d1ff#fff1d1fftext",
+  "n": "logs-explorer/page/warning-text",
+  "l": "#fff1d1ff",
+  "d": "#fff1d1ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffd1daff#ffd1dafficon",
+  "n": "logs-explorer/page/danger-icon",
+  "l": "#ffd1daff",
+  "d": "#ffd1daff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#66001473#66001473bg",
+  "n": "logs-explorer/page/block-background",
+  "l": "#66001473",
+  "d": "#66001473",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffebefff#ffebefffbg",
+  "n": "logs-explorer/page/danger-background",
+  "l": "#ffebefff",
+  "d": "#ffebefff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffccd773#ffccd773bg",
+  "n": "logs-explorer/page/block-background-2",
+  "l": "#ffccd773",
+  "d": "#ffccd773",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

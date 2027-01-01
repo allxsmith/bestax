@@ -87,7 +87,7 @@ const PREF = { text: ['text/', 'link/text', 'code/', 'scheme/'], icon: ['text/',
 /** The kit's variables where the template leaves them alone, its own under Templates|<slug>/… where it does not. */
 class TemplateColors extends Colors {
   constructor(slug, values) {
-    super('template-' + slug); this.slug = slug; this.sem = tokens().filter(v => v.c === 'Semantic'); this.over = []; this.table = new Map(); const put = (k, n) => { if (!this.table.has(k)) this.table.set(k, []); this.table.get(k).push(n); };
+    super('template-' + slug); this.slug = slug; this.kept = this.own.filter(o => o.of); this.own = this.own.filter(o => !o.of); this.sem = tokens().filter(v => v.c === 'Semantic'); this.over = []; this.table = new Map(); const put = (k, n) => { if (!this.table.has(k)) this.table.set(k, []); this.table.get(k).push(n); };
     for (const v of this.sem) { const [l, d] = values[v.css] ?? []; const same = !l || l === full(v.hex[0]) && (!d || d === full(v.hex[1])); if (v.c === 'Semantic' && !same && v.css !== '--bulma-shadow') { const o = { c: 'Templates', n: `${slug}/${v.n}`, of: v.n, l, d: d ?? l, role: null, css: v.css, s: v.s }; this.over.push(o); put(o.l + ',' + o.d, o); } else put(v.hex.map(full).join(), v); }
     this.moved = new Set(this.over.map(o => o.of)); this.prim = new Map(tokens().filter(v => v.c === 'Primitives' && !v.n.includes('/on/')).map(v => [full(v.v[0]), v.n]));
   }
@@ -104,7 +104,7 @@ class TemplateColors extends Colors {
     if (!o) { const role = { text: 'text', icon: 'icon', bg: 'background', border: 'border', shadow: 'shadow', grad: 'gradient' }[c.role] ?? c.role; const base = `${this.slug}/page/${c.hue || (node?.n ?? 'page').replace(/[^\w-]/g, '').toLowerCase() || 'page'}-${role}`; let n = base, i = 2; while (this.own.some(x => x.n === n)) n = `${base}-${i++}`; o = { c: 'Templates', k: key, n, l, d, al: this.prim.get(l) ?? null, ad: this.prim.get(d) ?? null, role: c.role }; this.own.push(o); }
     o.seen = 1; return 'Templates|' + o.n;
   }
-  save() { writeFileSync(this.file, JSON.stringify(this.own.map(({ seen: _s, ...o }) => o), null, 1)); }
+  save() { const over = this.over.filter(o => o.used || this.kept.some(k => k.n === o.n)); writeFileSync(this.file, JSON.stringify([...over.map(({ used: _u, ...o }) => o), ...this.own.map(({ seen: _s, ...o }) => o)], null, 1)); } // light and dark of every color that is the template's own
 }
 
 // ---------- layers ----------
@@ -166,7 +166,7 @@ export async function template(slug, rest, K) {
   colors.save(); P.vars = colors.list;
   // a component drawn from the kit takes the template's colors where it has its own
   P.re = {}; for (const d of deps) { const f = K.regs().find(r => r.sets?.[d]); const vars = f && K.json(join(KIT, 'out', f.component, 'payload.json'), {}).vars; for (const v of vars ?? []) { const o = colors.over.find(q => 'Semantic|' + q.of === v); if (o) { o.used = 1; P.re[v] = 'Templates|' + o.n; } } }
-  P.newVars = [...colors.over.filter(o => o.used), ...colors.own.filter(o => o.seen)].map(({ c, n, l, d, al, ad, role, css, s }) => ({ c, n, l, d, al, ad, role, css, s }));
+  colors.save(); P.newVars = [...colors.over.filter(o => o.used), ...colors.own.filter(o => o.seen)].map(({ c, n, l, d, al, ad, role, css, s }) => ({ c, n, l, d, al, ad, role, css, s }));
   const reg = Object.assign({}, ...K.regs().map(r => r.sets)), ic = K.json(join(KIT, 'registry/icons.json'), {}), im = K.json(join(KIT, 'registry', name + '.images.json'), {}); P.deps = Object.fromEntries([...deps].map(d => [d, reg[d]])); P.icons = Object.fromEntries([...icons].map(i => [i, ic[i]])); P.images = Object.fromEntries([...images].map(i => [i, im[i] ?? null]));
   const ff = new Set(); const scan = n => { if (n.g && n.k === 't') for (const [, s] of n.g) ff.add(`${s.f}|${s.w}|${s.i ?? 0}`); for (const s of Object.values(n.ts ?? {})) ff.add(`${s.f}|${s.w}|${s.i ?? 0}`); n.kids?.forEach(scan); if (n.alt) scan(n.alt); for (const w of Object.values(n.sl ?? {})) scan(w); }; for (const f of P.frames) if (f.t) scan(f.t); P.fonts = [...ff]; if (family !== 'Inter' && table[family]) { P.family = family; P.weights = Object.fromEntries([300, 400, 500, 600, 700, 800, 900].map(w => [w, nearest(table[family].w, w)])); for (const w of new Set(Object.values(P.weights))) if (!P.fonts.includes(`${family}|${w}|0`)) P.fonts.push(`${family}|${w}|0`); }
   save(out, P); const need = Object.entries(P.images).filter(([, h]) => !h).map(([k]) => k);

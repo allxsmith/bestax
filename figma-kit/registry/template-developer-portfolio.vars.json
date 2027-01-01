@@ -1,0 +1,82 @@
+[
+ {
+  "c": "Templates",
+  "k": "#05121aff#05121affbg",
+  "n": "developer-portfolio/page/dark-background",
+  "l": "#05121aff",
+  "d": "#05121aff",
+  "al": "primary/05",
+  "ad": "primary/05",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#05121aff#05121affgrad",
+  "n": "developer-portfolio/page/dark-gradient",
+  "l": "#05121aff",
+  "d": "#05121aff",
+  "al": "primary/05",
+  "ad": "primary/05",
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#3178c6ff#3178c6ffbg",
+  "n": "developer-portfolio/page/span-background",
+  "l": "#3178c6ff",
+  "d": "#3178c6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "developer-portfolio/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "developer-portfolio/page/glyph-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "developer-portfolio/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#dea584ff#dea584ffbg",
+  "n": "developer-portfolio/page/span-background-2",
+  "l": "#dea584ff",
+  "d": "#dea584ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#164e6fff#164e6fffbg",
+  "n": "developer-portfolio/page/white-background",
+  "l": "#164e6fff",
+  "d": "#164e6fff",
+  "al": "primary/25",
+  "ad": "primary/25",
+  "role": "bg"
+ }
+]

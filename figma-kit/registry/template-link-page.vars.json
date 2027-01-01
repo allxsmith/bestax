@@ -1,0 +1,92 @@
+[
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "link-page/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "link-page/page/input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#1e6c99ff#2e98d6ffborder",
+  "n": "link-page/page/primary-border",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#40465433#abb1bf33shadow",
+  "n": "link-page/page/primary-shadow",
+  "l": "#40465433",
+  "d": "#abb1bf33",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#1e6c99ff#2e98d6fftext",
+  "n": "link-page/page/primary-text",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#b94e1dff#b94e1dffgrad",
+  "n": "link-page/page/color-swatch-gradient",
+  "l": "#b94e1dff",
+  "d": "#b94e1dff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#167e59ff#167e59ffgrad",
+  "n": "link-page/page/color-swatch-gradient-2",
+  "l": "#167e59ff",
+  "d": "#167e59ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#af3c66ff#af3c66ffgrad",
+  "n": "link-page/page/color-swatch-gradient-3",
+  "l": "#af3c66ff",
+  "d": "#af3c66ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#eef7fcff#eef7fcffgrad",
+  "n": "link-page/page/block-gradient",
+  "l": "#eef7fcff",
+  "d": "#eef7fcff",
+  "al": "primary/95",
+  "ad": "primary/95",
+  "role": "grad"
+ }
+]

@@ -1,0 +1,292 @@
+[
+ {
+  "c": "Templates",
+  "k": "#0e141bff#0e141bffbg",
+  "n": "daylarder/page/page-background",
+  "l": "#0e141bff",
+  "d": "#0e141bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#c98a10ff#c98a10ffborder",
+  "n": "daylarder/page/a-border",
+  "l": "#c98a10ff",
+  "d": "#c98a10ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#e8edf3ff#e8edf3fficon",
+  "n": "daylarder/page/solid-icon",
+  "l": "#e8edf3ff",
+  "d": "#e8edf3ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#142339ff#142339ffbg",
+  "n": "daylarder/page/sectionthebatteryisfullandcarriestonightsbake-background",
+  "l": "#142339ff",
+  "d": "#142339ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#aabbcfff#aabbcffftext",
+  "n": "daylarder/page/p-text",
+  "l": "#aabbcfff",
+  "d": "#aabbcfff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#eff2f6ff#eff2f6fftext",
+  "n": "daylarder/page/title-text",
+  "l": "#eff2f6ff",
+  "d": "#eff2f6ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#24406aff#24406affborder",
+  "n": "daylarder/page/stats-border",
+  "l": "#24406aff",
+  "d": "#24406aff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#d8e0e9ff#d8e0e9fftext",
+  "n": "daylarder/page/p-text-2",
+  "l": "#d8e0e9ff",
+  "d": "#d8e0e9ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#1c1402ff#1c1402fftext",
+  "n": "daylarder/page/primary-text",
+  "l": "#1c1402ff",
+  "d": "#1c1402ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#f0b43dff#f0b43dffbg",
+  "n": "daylarder/page/segment-background",
+  "l": "#f0b43dff",
+  "d": "#f0b43dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ecf1f8ff#ecf1f8fftext",
+  "n": "daylarder/page/segment-text",
+  "l": "#ecf1f8ff",
+  "d": "#ecf1f8ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#2fb8a8ff#2fb8a8ffborder",
+  "n": "daylarder/page/before-border",
+  "l": "#2fb8a8ff",
+  "d": "#2fb8a8ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#e8edf3ff#e8edf3fftext",
+  "n": "daylarder/page/segment-text-2",
+  "l": "#e8edf3ff",
+  "d": "#e8edf3ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#c98a10ff#c98a10ffbg",
+  "n": "daylarder/page/swatch-background",
+  "l": "#c98a10ff",
+  "d": "#c98a10ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#1fa596ff#1fa596ffbg",
+  "n": "daylarder/page/swatch-background-2",
+  "l": "#1fa596ff",
+  "d": "#1fa596ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8b7fd6ff#8b7fd6ffbg",
+  "n": "daylarder/page/swatch-background-3",
+  "l": "#8b7fd6ff",
+  "d": "#8b7fd6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#245658ff#245658ffbg",
+  "n": "daylarder/page/swatch-background-4",
+  "l": "#245658ff",
+  "d": "#245658ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#464870ff#464870ffbg",
+  "n": "daylarder/page/swatch-background-5",
+  "l": "#464870ff",
+  "d": "#464870ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d99400ff#d99400ffborder",
+  "n": "daylarder/page/a-border-2",
+  "l": "#d99400ff",
+  "d": "#d99400ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#1d2523ff#1d2523fficon",
+  "n": "daylarder/page/solid-icon-2",
+  "l": "#1d2523ff",
+  "d": "#1d2523ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "daylarder/page/p-text-3",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0ffborder",
+  "n": "daylarder/page/stats-border-2",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#008f82ff#008f82ffborder",
+  "n": "daylarder/page/before-border-2",
+  "l": "#008f82ff",
+  "d": "#008f82ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#1d2523ff#1d2523fftext",
+  "n": "daylarder/page/segment-text-3",
+  "l": "#1d2523ff",
+  "d": "#1d2523ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d99400ff#d99400ffbg",
+  "n": "daylarder/page/swatch-background-6",
+  "l": "#d99400ff",
+  "d": "#d99400ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#008f82ff#008f82ffbg",
+  "n": "daylarder/page/swatch-background-7",
+  "l": "#008f82ff",
+  "d": "#008f82ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5a4fa3ff#5a4fa3ffbg",
+  "n": "daylarder/page/swatch-background-8",
+  "l": "#5a4fa3ff",
+  "d": "#5a4fa3ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a7d0c9ff#a7d0c9ffbg",
+  "n": "daylarder/page/swatch-background-9",
+  "l": "#a7d0c9ff",
+  "d": "#a7d0c9ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b5b3daff#b5b3daffbg",
+  "n": "daylarder/page/swatch-background-10",
+  "l": "#b5b3daff",
+  "d": "#b5b3daff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

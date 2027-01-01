@@ -1,0 +1,972 @@
+[
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "kubernetes-cluster/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "kubernetes-cluster/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "kubernetes-cluster/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#66738c14#66738c14bg",
+  "n": "kubernetes-cluster/page/kbd-background",
+  "l": "#66738c14",
+  "d": "#66738c14",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6a738c59#6a738c59border",
+  "n": "kubernetes-cluster/page/kbd-border",
+  "l": "#6a738c59",
+  "d": "#6a738c59",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#4258ffff#7585fffficon",
+  "n": "kubernetes-cluster/page/link-icon",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#effaf5ff#152c25ffbg",
+  "n": "kubernetes-cluster/page/box-background",
+  "l": "#effaf5ff",
+  "d": "#152c25ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffebefff#660014ffbg",
+  "n": "kubernetes-cluster/page/danger-background",
+  "l": "#ffebefff",
+  "d": "#660014ff",
+  "al": null,
+  "ad": "danger/20",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#80001aff#ffd1dafficon",
+  "n": "kubernetes-cluster/page/danger-icon",
+  "l": "#80001aff",
+  "d": "#ffd1daff",
+  "al": "danger/25",
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#8aa6ffff#2c3e95ffbg",
+  "n": "kubernetes-cluster/page/graphic-background",
+  "l": "#8aa6ffff",
+  "d": "#2c3e95ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#88a5ffff#2d3e98ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-2",
+  "l": "#88a5ffff",
+  "d": "#2d3e98ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#87a3ffff#2d3f99ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-3",
+  "l": "#87a3ffff",
+  "d": "#2d3f99ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#85a2ffff#2d409cffbg",
+  "n": "kubernetes-cluster/page/graphic-background-4",
+  "l": "#85a2ffff",
+  "d": "#2d409cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#83a1ffff#2e409effbg",
+  "n": "kubernetes-cluster/page/graphic-background-5",
+  "l": "#83a1ffff",
+  "d": "#2e409eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#809effff#2f41a2ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-6",
+  "l": "#809effff",
+  "d": "#2f41a2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#829fffff#2e41a0ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-7",
+  "l": "#829fffff",
+  "d": "#2e41a0ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7d9bffff#2f42a6ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-8",
+  "l": "#7d9bffff",
+  "d": "#2f42a6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8da9ffff#2b3d91ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-9",
+  "l": "#8da9ffff",
+  "d": "#2b3d91ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8ba8ffff#2c3d94ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-10",
+  "l": "#8ba8ffff",
+  "d": "#2c3d94ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#90acffff#2a3c8dffbg",
+  "n": "kubernetes-cluster/page/graphic-background-11",
+  "l": "#90acffff",
+  "d": "#2a3c8dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8faaffff#2b3c90ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-12",
+  "l": "#8faaffff",
+  "d": "#2b3c90ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7f9cffff#2f42a4ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-13",
+  "l": "#7f9cffff",
+  "d": "#2f42a4ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7b9affff#3043a8ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-14",
+  "l": "#7b9affff",
+  "d": "#3043a8ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7a98ffff#3043aaffbg",
+  "n": "kubernetes-cluster/page/graphic-background-15",
+  "l": "#7a98ffff",
+  "d": "#3043aaff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7795ffff#3144aeffbg",
+  "n": "kubernetes-cluster/page/graphic-background-16",
+  "l": "#7795ffff",
+  "d": "#3144aeff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7594ffff#3245b0ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-17",
+  "l": "#7594ffff",
+  "d": "#3245b0ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7291ffff#3246b4ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-18",
+  "l": "#7291ffff",
+  "d": "#3246b4ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7492ffff#3245b2ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-19",
+  "l": "#7492ffff",
+  "d": "#3245b2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7190ffff#3347b6ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-20",
+  "l": "#7190ffff",
+  "d": "#3347b6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6f8effff#3347b8ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-21",
+  "l": "#6f8effff",
+  "d": "#3347b8ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7897ffff#3144acffbg",
+  "n": "kubernetes-cluster/page/graphic-background-22",
+  "l": "#7897ffff",
+  "d": "#3144acff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6e8dffff#3448baffbg",
+  "n": "kubernetes-cluster/page/graphic-background-23",
+  "l": "#6e8dffff",
+  "d": "#3448baff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6685ffff#364ac5ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-24",
+  "l": "#6685ffff",
+  "d": "#364ac5ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6988ffff#3549c1ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-25",
+  "l": "#6988ffff",
+  "d": "#3549c1ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6887ffff#354ac3ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-26",
+  "l": "#6887ffff",
+  "d": "#354ac3ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6584ffff#364bc7ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-27",
+  "l": "#6584ffff",
+  "d": "#364bc7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6382ffff#374bc9ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-28",
+  "l": "#6382ffff",
+  "d": "#374bc9ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#607fffff#384ccdffbg",
+  "n": "kubernetes-cluster/page/graphic-background-29",
+  "l": "#607fffff",
+  "d": "#384ccdff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5d7cffff#394dd2ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-30",
+  "l": "#5d7cffff",
+  "d": "#394dd2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5f7effff#384dcfffbg",
+  "n": "kubernetes-cluster/page/graphic-background-31",
+  "l": "#5f7effff",
+  "d": "#384dcfff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6281ffff#374ccbffbg",
+  "n": "kubernetes-cluster/page/graphic-background-32",
+  "l": "#6281ffff",
+  "d": "#374ccbff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6b8affff#3549beffbg",
+  "n": "kubernetes-cluster/page/graphic-background-33",
+  "l": "#6b8affff",
+  "d": "#3549beff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#aec4ffff#23316bffbg",
+  "n": "kubernetes-cluster/page/graphic-background-34",
+  "l": "#aec4ffff",
+  "d": "#23316bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#adc3ffff#24326dffbg",
+  "n": "kubernetes-cluster/page/graphic-background-35",
+  "l": "#adc3ffff",
+  "d": "#24326dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a9c0ffff#253370ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-36",
+  "l": "#a9c0ffff",
+  "d": "#253370ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b0c5ffff#233169ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-37",
+  "l": "#b0c5ffff",
+  "d": "#233169ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b3c8ffff#223065ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-38",
+  "l": "#b3c8ffff",
+  "d": "#223065ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b2c7ffff#233067ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-39",
+  "l": "#b2c7ffff",
+  "d": "#233067ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#abc1ffff#24336effbg",
+  "n": "kubernetes-cluster/page/graphic-background-40",
+  "l": "#abc1ffff",
+  "d": "#24336eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a8bfffff#253472ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-41",
+  "l": "#a8bfffff",
+  "d": "#253472ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#9fb8ffff#27377cffbg",
+  "n": "kubernetes-cluster/page/graphic-background-42",
+  "l": "#9fb8ffff",
+  "d": "#27377cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a1b9ffff#26367affbg",
+  "n": "kubernetes-cluster/page/graphic-background-43",
+  "l": "#a1b9ffff",
+  "d": "#26367aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a2bbffff#263578ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-44",
+  "l": "#a2bbffff",
+  "d": "#263578ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a4bcffff#263576ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-45",
+  "l": "#a4bcffff",
+  "d": "#263576ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a6bdffff#253474ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-46",
+  "l": "#a6bdffff",
+  "d": "#253474ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#dde7ffff#1a223affbg",
+  "n": "kubernetes-cluster/page/graphic-background-47",
+  "l": "#dde7ffff",
+  "d": "#1a223aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d8e4ffff#1b233effbg",
+  "n": "kubernetes-cluster/page/graphic-background-48",
+  "l": "#d8e4ffff",
+  "d": "#1b233eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d4e0ffff#1c2543ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-49",
+  "l": "#d4e0ffff",
+  "d": "#1c2543ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d0ddffff#1c2647ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-50",
+  "l": "#d0ddffff",
+  "d": "#1c2647ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#cbdaffff#1d284cffbg",
+  "n": "kubernetes-cluster/page/graphic-background-51",
+  "l": "#cbdaffff",
+  "d": "#1d284cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#c7d7ffff#1e2950ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-52",
+  "l": "#c7d7ffff",
+  "d": "#1e2950ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#c3d3ffff#1f2b55ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-53",
+  "l": "#c3d3ffff",
+  "d": "#1f2b55ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#bed0ffff#202c59ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-54",
+  "l": "#bed0ffff",
+  "d": "#202c59ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#bacdffff#212e5effbg",
+  "n": "kubernetes-cluster/page/graphic-background-55",
+  "l": "#bacdffff",
+  "d": "#212e5eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b6caffff#222f63ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-56",
+  "l": "#b6caffff",
+  "d": "#222f63ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b1c6ffff#233067ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-57",
+  "l": "#b1c6ffff",
+  "d": "#233067ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#adc3ffff#24326cffbg",
+  "n": "kubernetes-cluster/page/graphic-background-58",
+  "l": "#adc3ffff",
+  "d": "#24326cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a9c0ffff#253371ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-59",
+  "l": "#a9c0ffff",
+  "d": "#253371ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a5bcffff#263576ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-60",
+  "l": "#a5bcffff",
+  "d": "#263576ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a0b9ffff#27367affbg",
+  "n": "kubernetes-cluster/page/graphic-background-61",
+  "l": "#a0b9ffff",
+  "d": "#27367aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#9cb6ffff#28387fffbg",
+  "n": "kubernetes-cluster/page/graphic-background-62",
+  "l": "#9cb6ffff",
+  "d": "#28387fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#98b2ffff#293984ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-63",
+  "l": "#98b2ffff",
+  "d": "#293984ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#94afffff#2a3a89ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-64",
+  "l": "#94afffff",
+  "d": "#2a3a89ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#90abffff#2b3c8effbg",
+  "n": "kubernetes-cluster/page/graphic-background-65",
+  "l": "#90abffff",
+  "d": "#2b3c8eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8ca8ffff#2c3d93ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-66",
+  "l": "#8ca8ffff",
+  "d": "#2c3d93ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#88a4ffff#2d3f98ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-67",
+  "l": "#88a4ffff",
+  "d": "#2d3f98ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#84a1ffff#2e409dffbg",
+  "n": "kubernetes-cluster/page/graphic-background-68",
+  "l": "#84a1ffff",
+  "d": "#2e409dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7c9affff#3043a7ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-69",
+  "l": "#7c9affff",
+  "d": "#3043a7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7896ffff#3144acffbg",
+  "n": "kubernetes-cluster/page/graphic-background-70",
+  "l": "#7896ffff",
+  "d": "#3144acff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#7493ffff#3245b2ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-71",
+  "l": "#7493ffff",
+  "d": "#3245b2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#708fffff#3347b7ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-72",
+  "l": "#708fffff",
+  "d": "#3347b7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6d8cffff#3448bcffbg",
+  "n": "kubernetes-cluster/page/graphic-background-73",
+  "l": "#6d8cffff",
+  "d": "#3448bcff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6584ffff#364bc6ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-74",
+  "l": "#6584ffff",
+  "d": "#364bc6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6180ffff#374cccffbg",
+  "n": "kubernetes-cluster/page/graphic-background-75",
+  "l": "#6180ffff",
+  "d": "#374cccff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5e7cffff#384dd1ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-76",
+  "l": "#5e7cffff",
+  "d": "#384dd1ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5a78ffff#3a4fd6ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-77",
+  "l": "#5a78ffff",
+  "d": "#3a4fd6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5774ffff#3b50dcffbg",
+  "n": "kubernetes-cluster/page/graphic-background-78",
+  "l": "#5774ffff",
+  "d": "#3b50dcff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#5370ffff#3c51e1ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-79",
+  "l": "#5370ffff",
+  "d": "#3c51e1ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#506cffff#3d52e6ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-80",
+  "l": "#506cffff",
+  "d": "#3d52e6ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#4d68ffff#3e54ecffbg",
+  "n": "kubernetes-cluster/page/graphic-background-81",
+  "l": "#4d68ffff",
+  "d": "#3e54ecff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#4a64ffff#3f55f1ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-82",
+  "l": "#4a64ffff",
+  "d": "#3f55f1ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#475fffff#4156f7ffbg",
+  "n": "kubernetes-cluster/page/graphic-background-83",
+  "l": "#475fffff",
+  "d": "#4156f7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#445bffff#4258fcffbg",
+  "n": "kubernetes-cluster/page/graphic-background-84",
+  "l": "#445bffff",
+  "d": "#4258fcff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#80001aff#ffd1dafftext",
+  "n": "kubernetes-cluster/page/danger-text",
+  "l": "#80001aff",
+  "d": "#ffd1daff",
+  "al": "danger/25",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "kubernetes-cluster/page/success-text",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffccd773#66001473bg",
+  "n": "kubernetes-cluster/page/block-background",
+  "l": "#ffccd773",
+  "d": "#66001473",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#0014a8ff#d1d6fffftext",
+  "n": "kubernetes-cluster/page/link-text",
+  "l": "#0014a8ff",
+  "d": "#d1d6ffff",
+  "al": "link/35",
+  "ad": null,
+  "role": "text"
+ }
+]

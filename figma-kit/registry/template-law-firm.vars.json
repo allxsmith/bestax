@@ -1,0 +1,42 @@
+[
+ {
+  "c": "Templates",
+  "k": "#0d3044ff#0d3044ffbg",
+  "n": "law-firm/page/primary-background",
+  "l": "#0d3044ff",
+  "d": "#0d3044ff",
+  "al": "primary/15",
+  "ad": "primary/15",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "law-firm/page/paragraph-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "law-firm/page/glyph-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#abb1bfff#abb1bffftext",
+  "n": "law-firm/page/title-text",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "text"
+ }
+]

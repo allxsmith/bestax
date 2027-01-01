@@ -1,0 +1,82 @@
+[
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "database/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "database/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "database/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#66738c14#66738c14bg",
+  "n": "database/page/kbd-background",
+  "l": "#66738c14",
+  "d": "#66738c14",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6a738c59#6a738c59border",
+  "n": "database/page/kbd-border",
+  "l": "#6a738c59",
+  "d": "#6a738c59",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#4258ffff#7585fffficon",
+  "n": "database/page/link-icon",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#effaf5ff#152c25ffbg",
+  "n": "database/page/box-background",
+  "l": "#effaf5ff",
+  "d": "#152c25ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#0014a8ff#d1d6fffftext",
+  "n": "database/page/link-text",
+  "l": "#0014a8ff",
+  "d": "#d1d6ffff",
+  "al": "link/35",
+  "ad": null,
+  "role": "text"
+ }
+]

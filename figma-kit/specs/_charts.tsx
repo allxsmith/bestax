@@ -65,11 +65,13 @@ export async function point(host: Element, sel: string, i = 0) { const e = host.
 export async function focus(host: Element, sel: string, i = 0, ...keys: string[]) { const e = host.querySelectorAll(sel)[i]; if (!e) throw new Error('nothing to focus: ' + sel); e.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); for (const key of keys) { await new Promise(f => setTimeout(f, 100)); e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); } await new Promise(f => setTimeout(f, 400)); }
 const LIFT = '.recharts-cartesian-axis-tick text, .recharts-cartesian-axis-tick-value';
 
-/** Labels on a colored shape go in a drawing of their own. The kit keeps one dark color for each light one in a drawing, and white is the page (dark in dark mode) as well as the text on primary (still white). */
+/** Labels and rings on a colored shape go in a drawing of their own. The kit keeps one dark color for each light one in a drawing, and white is the page (dark in dark mode) as well as the text on primary (still white). */
 function onColor(c: SVGSVGElement) {
-  const fill = (t: SVGElement) => t.getAttribute('fill') || t.style.fill || t.querySelector('tspan')?.getAttribute('fill') || ''; const ts = [...c.querySelectorAll<SVGTextElement>('text')].filter(t => /^var\(--bulma-([\w-]+-invert|white|black)\)$/.test(fill(t))); if (!ts.length) return null;
-  const white = ts.some(t => fill(t) === 'var(--bulma-white)'); ts.forEach(t => t.setAttribute('data-on-color', '')); const l = c.cloneNode(true) as SVGSVGElement; ts.forEach(t => t.remove());
+  const of = (t: SVGElement) => [t.getAttribute('fill') || t.style.fill || t.querySelector('tspan')?.getAttribute('fill') || '', t.getAttribute('stroke') || t.style.stroke || ''], is = (v: string) => /^var\(--bulma-([\w-]+-invert|white|black)\)$/.test(v);
+  const ts = [...c.querySelectorAll<SVGElement>('text, rect, path, circle')].filter(t => of(t).some(is)); if (!ts.length) return null;
+  const white = ts.some(t => of(t).includes('var(--bulma-white)')); ts.forEach(t => t.setAttribute('data-on-color', '')); const l = c.cloneNode(true) as SVGSVGElement; ts.forEach(t => t.remove());
   for (const e of [...l.querySelectorAll('*')]) if (!e.closest('[data-on-color]') && !e.querySelector('[data-on-color]')) e.remove();
+  for (const e of l.querySelectorAll('rect, path, circle')) e.id = 'focus-ring';
   const box = document.createElement('div'); box.dataset.kitName = 'labels'; box.setAttribute('data-kit-pin', 'STRETCH STRETCH'); for (const p of ['position', 'left', 'top', 'width', 'height'] as const) box.style[p] = c.style[p]; l.style.left = l.style.top = '0'; if (!white) l.classList.add('is-primary'); c.after(box); box.append(l); return l;
 }
 /** Names the layers and drops the groups that hold nothing of their own. */

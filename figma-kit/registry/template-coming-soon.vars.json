@@ -1,0 +1,172 @@
+[
+ {
+  "c": "Templates",
+  "k": "#1a202cff#1a202cfftext",
+  "n": "coming-soon/page/title-text",
+  "l": "#1a202cff",
+  "d": "#1a202cff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#1877f2ff#1877f2ffbg",
+  "n": "coming-soon/page/button-background",
+  "l": "#1877f2ff",
+  "d": "#1877f2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "coming-soon/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#ff0000ff#ff0000ffbg",
+  "n": "coming-soon/page/button-background-2",
+  "l": "#ff0000ff",
+  "d": "#ff0000ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#000000ff#000000ffbg",
+  "n": "coming-soon/page/button-background-3",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#0a66c2ff#0a66c2ffbg",
+  "n": "coming-soon/page/button-background-4",
+  "l": "#0a66c2ff",
+  "d": "#0a66c2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#4a5568ff#4a5568fftext",
+  "n": "coming-soon/page/text-text",
+  "l": "#4a5568ff",
+  "d": "#4a5568ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffb3#ffffffb3bg",
+  "n": "coming-soon/page/input-background",
+  "l": "#ffffffb3",
+  "d": "#ffffffb3",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffe6#ffffffe6border",
+  "n": "coming-soon/page/input-border",
+  "l": "#ffffffe6",
+  "d": "#ffffffe6",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#0000000a#0000000ashadow",
+  "n": "coming-soon/page/input-shadow",
+  "l": "#0000000a",
+  "d": "#0000000a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#a0aec0ff#a0aec0fftext",
+  "n": "coming-soon/page/placeholder-text",
+  "l": "#a0aec0ff",
+  "d": "#a0aec0ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#a0aec0ff#a0aec0fficon",
+  "n": "coming-soon/page/glyph-icon",
+  "l": "#a0aec0ff",
+  "d": "#a0aec0ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#4f6ae7ff#4f6ae7ffgrad",
+  "n": "coming-soon/page/info-gradient",
+  "l": "#4f6ae7ff",
+  "d": "#4f6ae7ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#764ba2ff#764ba2ffgrad",
+  "n": "coming-soon/page/info-gradient-2",
+  "l": "#764ba2ff",
+  "d": "#764ba2ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#667eea59#667eea59shadow",
+  "n": "coming-soon/page/info-shadow",
+  "l": "#667eea59",
+  "d": "#667eea59",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffd9#ffffffd9text",
+  "n": "coming-soon/page/text-text-2",
+  "l": "#ffffffd9",
+  "d": "#ffffffd9",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#e53e3eff#e53e3efficon",
+  "n": "coming-soon/page/glyph-icon-2",
+  "l": "#e53e3eff",
+  "d": "#e53e3eff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ }
+]

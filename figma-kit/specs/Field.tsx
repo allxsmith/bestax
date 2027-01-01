@@ -4,7 +4,7 @@ import { kit, val, COLORS } from 'kit';
 const held = (same?: boolean) => (el: Element) => {
   const old = el.querySelector(':scope > [data-kit-name="children"]'); if (old) return old;
   const ks = [...el.children].filter(c => !c.matches('.label, .help')); if (!ks.length) return null;
-  const d = document.createElement('div'); d.dataset.kitName = 'children'; if (same) { d.className = el.className; d.style.cssText = 'flex:1 1 100%;min-width:0;margin:0'; } else d.style.marginBottom = getComputedStyle(ks[ks.length - 1]).marginBottom; ks[0].before(d); d.append(...ks); return d;
+  const d = document.createElement('div'); d.dataset.kitName = 'children'; if (same) { d.className = el.className; d.style.cssText = 'flex:1 1 100%;min-width:0;margin:0'; } else { const room = parseFloat(getComputedStyle(ks[ks.length - 1]).marginBottom), help = el.querySelector(':scope > .help'); if (help) d.style.paddingBottom = Math.max(0, room - parseFloat(getComputedStyle(help).marginTop)) + 'px'; /* a File keeps more room above the help text than an Input */ } ks[0].before(d); d.append(...ks); return d;
 };
 const sz = (x: string) => (x === 'normal' ? undefined : (x as 'small'));
 const colorOf = (el?: Element | null) => COLORS.find(c => el?.classList.contains('is-' + c)) ?? 'default';
