@@ -77,7 +77,7 @@
   ],
   "scenes": ["city-skyline"],
   "dependencies": {
-    "@allxsmith/bestax-bulma": "^5.100.0",
+    "@allxsmith/bestax-bulma": "^5.103.0",
     "@allxsmith/bestax-charts": "^1.10.0",
     "@allxsmith/bestax-forms": "^2.0.0",
     "@fortawesome/fontawesome-free": "^7.2.0",
