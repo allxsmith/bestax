@@ -227,10 +227,10 @@ export const FORMS_README = (ext: 'jsx' | 'tsx'): string => `
 \`src/${FORMS_COMPONENT}.${ext}\` is a working form, shown on the starter page. It's built
 with [\`@allxsmith/bestax-forms\`](https://bestax.io/docs/guides/library/forms),
 which binds [React Hook Form](https://react-hook-form.com) to the bestax form
-controls: \`useForm\` takes a [zod](https://zod.dev) schema, each \`Form*\` control
-is bound by its \`name\`, and a field's error shows on the control. Change the
-schema and the fields to make it yours, and send the values to your server in
-\`onSubmit\`.
+controls: \`useForm\` takes a [zod](https://zod.dev) schema, each bestax-bulma
+control takes its field with \`bind={form.field('name')}\`, and a field's error
+shows on the control. Change the schema and the fields to make it yours, and send
+the values to your server in \`onSubmit\`.
 `;
 
 // The forms line in the scaffold's CLAUDE.md.
