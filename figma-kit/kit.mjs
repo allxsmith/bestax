@@ -129,6 +129,12 @@ function changes(n, all) {
   P.frames.forEach((x, i) => { const o = Q.frames.find(y => y.name === x.name); if (!o || a(x) !== b(o) || x.from !== undefined && pick.includes('f' + x.from)) pick.push('f' + i); });
   return { P, pick: pick.length === P.sets.length + P.frames.length ? '' : pick.length ? '#' + pick.join(',') : null, note };
 }
+/** node kit.mjs changed [Name,Name…]   what the extracted components have that Figma does not yet, without sending anything */
+function changed() {
+  const names = name ? name.split(',') : readdirSync(join(KIT, 'registry')).filter(f => f.endsWith('.set.json')).map(f => f.slice(0, -9)).filter(n => existsSync(join(KIT, 'out', n, 'payload.json'))); const same = [], docs = [];
+  for (const n of names) { if (!existsSync(join(KIT, 'cache/pushed', n + '.json'))) { console.log(n, 'no copy of its last push'); continue; } const c = changes(n); if (c.pick === null) same.push(n); else if (!c.note.length && !/#\d|,\d/.test(c.pick)) docs.push(n); else console.log(n, c.pick, c.note.join(', ')); }
+  console.log('only docs or screens:', docs.join(' ') || 'none'); console.log('same:', same.join(' ') || 'none');
+}
 /** node kit.mjs upload <Name,Name…> <submitUrl>… [--all]   posts payloads in parallel, prints the node ids for PAYLOADS. A component
  * that was recorded sends only what changed since; --all draws everything again. */
 async function upload() {
@@ -150,4 +156,4 @@ function props() { const r = catalog(name); console.log(`${r.name ?? name}  ${r.
 /** node kit.mjs template <slug> [--pages /,/menu]   and   template-upload <slug> <url> …   see lib/template.mjs */
 const tools = { json, esbuild, req, FA, MIME, turn, out, regs, fontDir: fdir, fontFaces: fonts, published: () => readdirSync(join(KIT, 'published')).filter(f => f.endsWith('.tsx') && f[0] !== '_') };
 const template = async () => (await import('./lib/template.mjs')).template(name, rest, tools), templateUpload = async () => (await import('./lib/template.mjs')).templateUpload(name, rest, tools);
-const cmds = { props, extract, record, diff, upload, shot, check, image, template, 'template-upload': templateUpload }; if (!cmds[cmd]) { console.error('usage: kit.mjs props|extract|upload|record|check|diff|image|shot …'); process.exit(2); } await cmds[cmd]();
+const cmds = { props, extract, record, diff, changed, upload, shot, check, image, template, 'template-upload': templateUpload }; if (!cmds[cmd]) { console.error('usage: kit.mjs props|extract|upload|record|check|diff|image|shot …'); process.exit(2); } await cmds[cmd]();

@@ -1,0 +1,10 @@
+{
+ "component": "template-admin-dashboard",
+ "page": "Admin dashboard",
+ "sets": {},
+ "frames": {
+  "Dashboard": "49:173777",
+  "Dashboard / Dark": "49:175742",
+  "Dashboard / Phone": "49:176529"
+ }
+}

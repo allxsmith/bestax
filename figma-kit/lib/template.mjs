@@ -73,7 +73,7 @@ function merge(a, b) {
     else if (k === 'st' || k === 'st2' || k === 'ol') { const s = x ?? y; o[k] = { ...s, c: merge({ c: x?.c }, { c: y?.c }).c }; }
     else if (k === 'fx') { const n = Math.max(x?.length ?? 0, y?.length ?? 0); o[k] = Array.from({ length: n }, (_, i) => ({ ...(x?.[i] ?? y[i]), c: merge({ c: x?.[i]?.c }, { c: y?.[i]?.c }).c })); }
     else if (k === 'ovc') o[k] = Object.fromEntries(Object.keys(x).map(q => [q, merge({ c: x[q] }, { c: y?.[q] ?? x[q] }).c]));
-    else if (k === 'T') o[k] = { ...x, g: x.g.map(([n, s], i) => [n, merge(s, y.g[i][1])]) };
+    else if (k === 'T') o[k] = { ...x, ...(x.fx ? { fx: merge({ fx: x.fx }, { fx: y.fx }).fx } : {}), g: x.g.map(([n, s], i) => [n, merge(s, y.g[i][1])]) };
     else if (k === 'gr') o[k] = x.map((g, i) => ({ ...g, stops: g.stops.map(([p, c], j) => [p, merge({ c }, { c: y[i].stops[j]?.[1] ?? c }).c]) }));
     else if (x !== undefined) o[k] = x;
   }

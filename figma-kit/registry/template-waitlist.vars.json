@@ -202,5 +202,15 @@
   "al": "success/95",
   "ad": null,
   "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ebecf001#2e333d01grad",
+  "n": "waitlist/page/before-gradient",
+  "l": "#ebecf001",
+  "d": "#2e333d01",
+  "al": null,
+  "ad": null,
+  "role": "grad"
  }
 ]

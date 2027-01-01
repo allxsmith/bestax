@@ -4,12 +4,14 @@ import { wrap } from './_wrap';
 const A = Avatar as any;
 /** The trigger has no element of its own in React, so it gets one here. */
 const trigger = (el: Element) => wrap(el, 'trigger', '.hover-card-content');
+/** A panel that would leave the window lines up with the other edge of its trigger, so there is room on the left while it is measured. */
+const Room = ({ children }: any) => <div style={{ paddingLeft: 400 }}>{children}</div>;
 const Person = () => <div style={{ width: 260, display: 'flex', gap: 12 }}><A initials="AR" alt="" color="primary" /><div><strong>Ana Ruiz</strong><p style={{ fontSize: 14 }}>Design lead, in the product team since 2021.</p></div></div>;
 export default kit({
   name: 'HoverCard', group: 'Components',
   sets: [
-    { name: 'Components/HoverCard', of: HoverCard, when: (_, el) => !!el.querySelector(':scope > .hover-card-content'), gap: 220, pad: 250, description: 'A link or button and the card that previews what is behind it. The card hangs over whatever is next to it, as it does in the browser.', cols: 'position', axes: { open: ['false', 'true'], position: ['bottom-left', 'top-right', 'top-left', 'bottom-right'] },
-      render: v => <HoverCard trigger={<Button>Ana Ruiz</Button>} defaultOpen={v.open === 'true'} position={v.position as 'top-left'}><Person /></HoverCard>, slots: { trigger, children: '.hover-card-content' }, toVariant: p => ({ open: 'true', position: p.position ?? 'bottom-left' }) },
+    { name: 'Components/HoverCard', of: HoverCard, root: h => h.querySelector('.hover-card'), when: (_, el) => !!el.querySelector(':scope > .hover-card-content'), gap: 220, pad: 250, description: 'A link or button and the card that previews what is behind it. The card hangs over whatever is next to it, as it does in the browser.', cols: 'position', axes: { open: ['false', 'true'], position: ['bottom-left', 'top-right', 'top-left', 'bottom-right'] },
+      render: v => <Room><HoverCard trigger={<Button>Ana Ruiz</Button>} defaultOpen={v.open === 'true'} position={v.position as 'top-left'}><Person /></HoverCard></Room>, slots: { trigger, children: '.hover-card-content' }, toVariant: p => ({ open: 'true', position: p.position ?? 'bottom-left' }) },
   ],
   examples: [
     { title: 'Who is this', render: () => <div style={{ minHeight: 140 }}><HoverCard defaultOpen trigger={<Link href="#">Ana Ruiz</Link>}><Person /></HoverCard></div> },

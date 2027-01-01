@@ -1,0 +1,9 @@
+{
+ "component": "ChoroplethChart",
+ "page": "ChoroplethChart",
+ "docs": "49:155912",
+ "sets": {
+  "Charts/ChoroplethChart": "49:154933",
+  "Charts/ChoroplethChart/Features": "49:155909"
+ }
+}

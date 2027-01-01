@@ -1,0 +1,10 @@
+{
+ "component": "template-crm",
+ "page": "CRM",
+ "sets": {},
+ "frames": {
+  "Home": "49:168807",
+  "Home / Dark": "49:169962",
+  "Home / Phone": "49:170379"
+ }
+}

@@ -181,5 +181,25 @@
   "al": null,
   "ad": null,
   "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffff80#ffffff80shadow",
+  "n": "coming-soon/page/title-shadow",
+  "l": "#ffffff80",
+  "d": "#ffffff80",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#00000099#00000099shadow",
+  "n": "coming-soon/page/text-shadow",
+  "l": "#00000099",
+  "d": "#00000099",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
  }
 ]

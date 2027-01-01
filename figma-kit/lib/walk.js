@@ -154,7 +154,7 @@ function textRun(nodes, host, root, ctx) {
   const cut2 = clip && R > hb.right + 0.5;
   const al = { center: 'C', right: 'R', end: hs.direction === 'rtl' ? 'L' : 'R', '-webkit-center': 'C', '-webkit-right': 'R', justify: 'J' }[hs.textAlign] ?? 'L';
   const first = globalThis.__kitFits && lines > 1 && al === 'L' && !pre ? Math.min(...rs.filter(x => Math.abs((x.top + x.bottom) / 2 - mids[0]) < x.height * 0.45).map(x => x.left)) - L : 0; // an icon stands before the first line
-  return { k: 't', n: 'text', x: L, y, w: (cut2 ? hb.right : R) - L, h, T: { t: text, g: segs.map(s => [s.n, s.st]), lh: +(step).toFixed(3), fs, al, ln: lines, ...(cut2 ? { tr: 1 } : clip && lines === 1 && (hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap') ? { cl: 1 } : {}), ...(pre ? { pre: 1 } : {}), ...(first > 2 ? { in: +first.toFixed(1) } : {}), ...(hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap' ? { nw: 1 } : {}) } };
+  return { k: 't', n: 'text', x: L, y, w: (cut2 ? hb.right : R) - L, h, T: { t: text, g: segs.map(s => [s.n, s.st]), lh: +(step).toFixed(3), fs, al, ln: lines, ...(cut2 ? { tr: 1 } : clip && lines === 1 && (hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap') ? { cl: 1 } : {}), ...(pre ? { pre: 1 } : {}), ...(first > 2 ? { in: +first.toFixed(1) } : {}), ...(globalThis.__kitFits && hs.textShadow && hs.textShadow !== 'none' ? { fx: shadows({ boxShadow: hs.textShadow }, '') ?? undefined } : {}), ...(hs.whiteSpace.startsWith('nowrap') || hs.textWrapMode === 'nowrap' ? { nw: 1 } : {}) } };
 }
 
 // --- boxes

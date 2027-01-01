@@ -92,7 +92,7 @@ function needs(n, axis) { // the size its content asks for
 function tall(n) { const fl = n.kids?.filter(k => !k.abs) ?? []; if (n.k !== 'f' || !fl.length) return n.h; const pad = n.pd[0] + n.pd[2] + (n.bw?.[0] ?? 0) + (n.bw?.[2] ?? 0), room = n.h - pad; const top = Math.min(...fl.map(k => k.y)); return pad + Math.max(...fl.map(k => k.y - top + (near(k.h, room, 1) && k.au?.height === 'auto' ? tall(k) : k.h))); }
 
 /** Figma draws a text in whole pixels: how much taller a stack of them gets. */
-const rounds = n => { const t = n.kids?.filter(k => !k.abs) ?? []; return t.length > 1 && t.every(k => k.k === 't') && t[1].y > t[0].y + 1 ? t.reduce((a, k) => a + Math.ceil(k.h - 0.01) - k.h, 0) : 0; };
+const rounds = n => { const t = n.kids?.filter(k => !k.abs) ?? []; return t.length > 1 && t[1].y > t[0].y + 1 ? t.map(k => k.k === 'f' && plain(k) && k.kids?.length === 1 ? k.kids[0] : k).filter(k => k.k === 't').reduce((a, k) => a + Math.ceil(k.h - 0.01) - k.h, 0) : 0; };
 
 /** `screen` is a template's page: there a part keeps a height its content would not give it, also where a single word broke in two. */
 export function makeLayout({ colors, warn, icons, deps, images, screen }) {
@@ -112,7 +112,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
   function text(n, sh) {
     if (sh === 'H' && n.T.ln > 1 && !n.abs) sh = 'F'; // wrapped text keeps its width
     const t = n.T; const g = t.g.map(([len, s]) => { const lh = t.lh; const sty = styleFor(s.f, s.w, s.s, lh); const c = col(s.c, n); return [len, { f: s.f, w: s.w, s: r2(s.s), c: c === null ? -1 : c, ...(sty ? { y: sty } : {}), ...(s.i ? { i: 1 } : {}), ...(s.d ? { d: s.d } : {}), ...(s.ls ? { ls: s.ls } : {}), ...(s.tc ? { tc: s.tc } : {}) }]; });
-    const o = { k: 't', n: n.n, sh, sv: 'H', w: r2(n.w), h: r2(n.h), t: t.t, g, ...(t.in ? { in: t.in } : {}), lh: r2(screen && g.length > 1 && t.ln < 2 && n.h > t.lh + 1 ? n.h : t.lh), al: t.al, ...(t.tr ? { tr: t.ln } : {}) }; refs(n, o); return o;
+    const o = { k: 't', n: n.n, sh, sv: 'H', w: r2(n.w), h: r2(n.h), t: t.t, g, ...(t.in ? { in: t.in } : {}), lh: r2(screen && g.length > 1 && t.ln < 2 && n.h > t.lh + 1 ? n.h : t.lh), al: t.al, ...(t.tr ? { tr: t.ln } : {}) }; const fx = (t.fx ?? []).map(x => ({ t: 'D', x: r2(x.x), y: r2(x.y), b: r2(x.b), s: 0, c: col(x.c, n) })).filter(x => x.c !== null); if (fx.length) o.fx = fx; refs(n, o); return o;
   }
   const absPos = (n, P) => ({ x: r2(n.x - P.x), y: r2(n.y - P.y) });
   function constraint(n, P) { if (n.pin) return n.pin;
@@ -172,8 +172,9 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     if (screen) flow = flow.map(k => outset(inset(k, n.x + bw[3] + n.pd[3] - k.x, k.x + k.w - n.x - n.w + bw[1] + n.pd[1]), n));
     // a rotated part keeps its place inside an upright box
     flow = flow.map(k => { if (!k.rot || k.k === 'k') return k; const a = k.rot * Math.PI / 180, W = Math.abs(k.w * Math.cos(a)) + Math.abs(k.h * Math.sin(a)), H = Math.abs(k.w * Math.sin(a)) + Math.abs(k.h * Math.cos(a)); const cx = k.x + k.w / 2, cy = k.y + k.h / 2; return { k: 'f', n: k.n + '-box', x: cx - W / 2, y: cy - H / 2, w: W, h: H, css: {}, au: {}, pd: [0, 0, 0, 0], kids: [{ ...k, abs: 1, au: {} }] }; });
-    // kids painted over one another come out of the flow
-    const keep = []; for (const k of flow) { const hit = keep.find(q => Math.min(q.x + q.w, k.x + k.w) - Math.max(q.x, k.x) > 0.5 * Math.min(q.w, k.w) && Math.min(q.y + q.h, k.y + k.h) - Math.max(q.y, k.y) > 0.5 * Math.min(q.h, k.h)); if (hit) { if (k.w * k.h > hit.w * hit.h) { keep[keep.indexOf(hit)] = k; abs.push({ ...hit, abs: 1 }); } else abs.push({ ...k, abs: 1 }); } else keep.push(k); } flow = keep;
+    // kids painted over one another come out of the flow, but not a row of parts pulled together by a negative margin, such as avatars
+    const pulled = k => /flex/.test(n.css?.display ?? '') && (/column/.test(n.css.flexDirection ?? '') ? k.mg?.[0] : k.mg?.[3]) < -0.5;
+    const keep = []; for (const k of flow) { const hit = !pulled(k) && keep.find(q => Math.min(q.x + q.w, k.x + k.w) - Math.max(q.x, k.x) > 0.5 * Math.min(q.w, k.w) && Math.min(q.y + q.h, k.y + k.h) - Math.max(q.y, k.y) > 0.5 * Math.min(q.h, k.h)); if (hit) { if (k.w * k.h > hit.w * hit.h) { keep[keep.indexOf(hit)] = k; abs.push({ ...hit, abs: 1 }); } else abs.push({ ...k, abs: 1 }); } else keep.push(k); } flow = keep;
     // the only part starts beside its box and ends somewhere else, by a negative margin or a moved strip: it stays at its own place
     if (screen && flow.length === 1) { const k = flow[0], L = n.x - k.x, R = k.x + k.w - n.x - n.w; if (L > 0.8 && !near(L, R, 1.6)) { abs.push({ ...k, abs: 1 }); flow = []; } }
     if (!flow.length) { if (o.sh === 'H') o.sh = 'F'; if (o.sv === 'H') o.sv = 'F'; o.kids = kidsAbs(abs, n); return o; }
@@ -203,7 +204,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     if (hugM) { pad = even(pM[0] + lead, pM[1] + trail); if (/center/.test(jc)) m = 'CENTER'; else if (/end|right/.test(jc)) m = 'MAX'; } else if (/space-between/.test(n.synth ? n.justify ?? '' : jc) && flow.length > 1 && near(lead, 0) && near(trail, 0)) m = 'SPACE_BETWEEN';
     else if (lead > 0.8 && near(lead, trail, 1.6)) m = 'CENTER'; else if (lead > 0.8 && near(trail, 0)) m = 'MAX'; else if (/center/.test(jc) && near(lead, trail, 1.6)) m = 'CENTER'; else if (Math.abs(lead) > 0.4) pad[0] += lead;
     if (out) { m = out; if (out === 'CENTER') pad = [0, 0]; } if (gaps.length && m !== 'SPACE_BETWEEN') {
-      const real = gaps.filter((_, i) => !autoBefore(i + 1)); g = real.length ? Math.min(...real) : 0; if (Math.max(...(real.length ? real : [0])) - g < 0.8) g = real.length ? real.reduce((a, b) => a + b, 0) / real.length : 0;
+      const real = gaps.filter((_, i) => !autoBefore(i + 1)); g = real.length ? Math.min(...real) : 0; if (Math.max(...(real.length ? real : [0])) - g < 0.8) g = real.length ? real.reduce((a, b) => a + b, 0) / real.length : 0; if (screen) g = Math.min(g, ...gaps); // an automatic margin with no room left
       gaps.forEach((v, i) => { if (autoBefore(i + 1) && !(screen && v < 2 * g + 1)) spacer.add(i + 1); /* a spacer costs a gap on both sides */ else if (v - g > 0.8) extra[i + 1] = v - g; });
     }
     if (screen && spacer.size && !hugM && lead > 0.8 && first.au?.[H ? 'margin-left' : 'margin-top'] === 'auto') { spacer.add(0); if (m === 'MIN') pad[0] -= lead; m = 'MIN'; }

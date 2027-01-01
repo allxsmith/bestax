@@ -1,0 +1,9 @@
+{
+ "component": "Heatmap",
+ "page": "Heatmap",
+ "docs": "49:152587",
+ "sets": {
+  "Charts/Heatmap": "49:152047",
+  "Charts/Heatmap/Features": "49:152584"
+ }
+}

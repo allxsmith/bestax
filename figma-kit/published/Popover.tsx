@@ -5,6 +5,8 @@ const P = Popover as any;
 /** The trigger has no element of its own in React, so it gets one here. */
 const trigger = (el: Element) => wrap(el, 'trigger', '.popover-content');
 const In = ({ children }: any) => <div className="popover-content" style={{ position: 'static', margin: 0, border: 0, boxShadow: 'none', background: 'none', width: 320, minWidth: 0, animation: 'none' }}>{children}</div>;
+/** A panel that would leave the window lines up with the other edge of its trigger, so there is room on the left while it is measured. */
+const Room = ({ children }: any) => <div style={{ paddingLeft: 400 }}>{children}</div>;
 const parts = [<P.Header key="1">Share this board</P.Header>, <P.Body key="2"><p style={{ width: 286 }}>Anyone with the link can view it.</p></P.Body>, <P.Footer key="3"><Button size="small">Cancel</Button><Button size="small" color="primary">Copy link</Button></P.Footer>];
 export default kit({
   name: 'Popover', group: 'Components',
@@ -12,8 +14,8 @@ export default kit({
     { name: 'Components/Popover/Header', of: P.Header, root: h => h.querySelector('.popover-header'), width: 320, description: 'The title of a popover.', render: () => <In><P.Header>Share this board</P.Header></In>, text: { children: ':root' } },
     { name: 'Components/Popover/Body', of: P.Body, root: h => h.querySelector('.kit-part'), width: 320, description: 'The content of a popover.', render: () => <In><div className="kit-part"><P.Body><p>Anyone with the link can view it.</p></P.Body></div></In>, slots: { children: el => el.matches('.popover-body') ? el : el.querySelector('.popover-body') } },
     { name: 'Components/Popover/Footer', of: P.Footer, root: h => h.querySelector('.kit-part'), width: 320, description: 'The actions along the bottom of a popover.', render: () => <In><div className="kit-part"><P.Footer><Button size="small">Cancel</Button><Button size="small" color="primary">Copy link</Button></P.Footer></div></In>, slots: { children: el => el.matches('.popover-footer') ? el : el.querySelector('.popover-footer') } },
-    { name: 'Components/Popover', of: Popover, when: (_, el) => !!el.querySelector(':scope > .popover-content'), gap: 260, pad: 300, description: 'The trigger and the panel it opens. The panel hangs over whatever is next to the trigger, as it does in the browser.', cols: 'position', axes: { open: ['false', 'true'], position: ['bottom-left', 'top-right', 'top-left', 'bottom-right'] },
-      render: v => <Popover trigger={<Button>Share</Button>} defaultOpen={v.open === 'true'} position={v.position as 'top-left'}>{parts}</Popover>, slots: { trigger, children: '.popover-content' }, toVariant: p => ({ open: 'true', position: p.position ?? 'bottom-left' }) },
+    { name: 'Components/Popover', of: Popover, root: h => h.querySelector('.popover'), when: (_, el) => !!el.querySelector(':scope > .popover-content'), gap: 260, pad: 300, description: 'The trigger and the panel it opens. The panel hangs over whatever is next to the trigger, as it does in the browser.', cols: 'position', axes: { open: ['false', 'true'], position: ['bottom-left', 'top-right', 'top-left', 'bottom-right'] },
+      render: v => <Room><Popover trigger={<Button>Share</Button>} defaultOpen={v.open === 'true'} position={v.position as 'top-left'}>{parts}</Popover></Room>, slots: { trigger, children: '.popover-content' }, toVariant: p => ({ open: 'true', position: p.position ?? 'bottom-left' }) },
   ],
   examples: [
     { title: 'Filter a list', render: () => <div style={{ minHeight: 330 }}><Popover defaultOpen trigger={<Button>Filter</Button>}><P.Header>Filter orders</P.Header><P.Body><div style={{ width: 286, display: 'flex', flexDirection: 'column', gap: 12 }}><Select label="Status"><option>Shipped</option></Select><Checkbox defaultChecked>Only mine</Checkbox></div></P.Body><P.Footer><Button size="small">Clear</Button><Button size="small" color="primary">Apply</Button></P.Footer></Popover></div> },
