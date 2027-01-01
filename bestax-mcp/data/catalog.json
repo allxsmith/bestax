@@ -2960,6 +2960,8 @@
     "--bulma-app-frame-line-active-size": ["AppFrame"],
     "--bulma-app-frame-nav-background": ["AppFrame"],
     "--bulma-app-frame-nav-padding": ["AppFrame"],
+    "--bulma-app-frame-nav-rail-item-radius": ["AppFrame"],
+    "--bulma-app-frame-nav-rail-item-size": ["AppFrame"],
     "--bulma-app-frame-nav-rail-width": ["AppFrame"],
     "--bulma-app-frame-nav-width": ["AppFrame"],
     "--bulma-app-frame-skip-link-background": ["AppFrame"],
