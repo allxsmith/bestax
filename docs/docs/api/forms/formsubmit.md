@@ -61,10 +61,7 @@ function Rename() {
         setSaved(`Saved as ${values.title}`);
       }}
     >
-      <FormField
-        name="title"
-        render={({ field }) => <Input label="Title" {...field} />}
-      />
+      <Input label="Title" bind={form.field('title')} />
       <FormSubmit color="primary">Save</FormSubmit>
       <Paragraph mt="3" role="status">
         {saved}
@@ -117,10 +114,7 @@ function Detached() {
         aria-label="Note"
         onSubmit={values => setSaved(`Saved: ${values.note}`)}
       >
-        <FormField
-          name="note"
-          render={({ field }) => <Input label="Note" {...field} />}
-        />
+        <Input label="Note" bind={form.field('note')} />
       </Form>
       <FormSubmit control={form.control} form="note-form" color="primary">
         Save note

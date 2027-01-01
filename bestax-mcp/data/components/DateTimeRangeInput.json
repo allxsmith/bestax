@@ -46,15 +46,23 @@
       "code": "<DateTimeRangeInput label=\"Stay\" mobileNative />"
     },
     {
+      "title": "Clear Button",
+      "code": "<DateTimeRangeInput\n  label=\"Booking\"\n  clearable\n  defaultValue={[new Date(2026, 5, 12, 15, 0), new Date(2026, 5, 15, 11, 0)]}\n/>"
+    },
+    {
       "title": "Sizes and Colors",
       "code": "<Block>\n  <DateTimeRangeInput label=\"Small\" size=\"small\" controlSize=\"small\" />\n  <DateTimeRangeInput label=\"Success\" color=\"success\" />\n  <DateTimeRangeInput label=\"Large\" size=\"large\" controlSize=\"large\" />\n</Block>"
     },
     {
       "title": "Context-Aware Rendering",
       "code": "<Field label=\"Stay\">\n  <Control iconLeftName=\"calendar-alt\">\n    <DateTimeRangeInput />\n  </Control>\n</Field>"
+    },
+    {
+      "title": "With bestax-forms",
+      "code": "import { z } from 'zod';\n\nfunction CarHireForm() {\n  const schema = z.object({\n    hire: z.tuple(\n      [z.date('Pick when you collect it'), z.date('Pick when you return it')],\n      'Pick when you need the car'\n    ),\n  });\n  const form = useForm({ schema });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Car hire\"\n      onSubmit={values =>\n        setSaved(values.hire.map(end => end.toLocaleString()).join(' to '))\n      }\n    >\n      <DateTimeRangeInput\n        bind={form.field('hire')}\n        label=\"Hire\"\n        openOnFocus={false}\n      />\n      <FormSubmit>Reserve</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Reserved ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- The root is a `role=\"group\"` named by `label` through `aria-labelledby`, since the label names two inputs rather than one. Inside a labeled `Field`, that `Field`'s label names the group the same way, whether the `Field` holds `DateTimeRangeInput` or a `DateTimeRangeInputBase` you composed in a `Control` yourself, `inline` or not. An `aria-label` or `aria-labelledby` you give the group wins over either label.\n- Each input is a `role=\"combobox\"` with `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`, and its own name: \"Start date\" or \"End date\", from the `labels` keys `rangeStart` and `rangeEnd`. The separator between them is hidden from assistive technology.\n- `aria-invalid` and `aria-errormessage` go on both inputs, marking the range as a whole, while the other attributes you pass go on the group, so a screen reader hears an input is invalid when it takes focus. An `inline` picker has no input, and they stay on its group.\n- **Errors:** with a `message`, `color=\"danger\"` marks both inputs `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.\n- The popover is a `role=\"dialog\"` named \"Choose date and time range\" (`labels.chooseDateTimeRange`). Opening it puts focus on the calendar's focused day, and closing it returns focus to the input you were last in.\n- The calendar is the `role=\"grid\"` `DateRangeInput` has, and names the range's ends and the days between them the same way.\n- With `weekNumbers`, each week's row starts with a `role=\"rowheader\"` named by the `week` label and its number, and the column has a `role=\"columnheader\"` named by that label. The numbers aren't buttons and take no focus.\n- Each time button is named by its label and the time beside it, \"Start time 15:00\", and says with `aria-expanded` whether its wheels are open. While they are, `aria-controls` points at them, the calendar under them is inert, and they sit in a `role=\"group\"` named \"Start time\" or \"End time\", so the wheel named \"hours\" reads as that end's.\n- Each wheel is the `role=\"spinbutton\"` `TimeInput` has. A wheel turned to a time its end can't take goes back to the value, so its `aria-valuetext` says the time the range holds. On the start's day, the end's wheels dim the times before the start, as they dim what `unselectableTimes` blocks.\n- An empty end's wheels rest on the start's time and an empty start's on midnight, and that end stays empty until a wheel turns. The time button beside the wheels shows a dash until then.\n- `Escape` on the wheels closes them and returns focus to the button that opened them. The next `Escape` closes the popover.\n- In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.\n- In forced colors (Windows' contrast themes), the calendar and the wheels draw their picked values in the system's highlight colors, as `DateTimeInput`'s do, and while an input that can't be typed in, with `readOnly` or `editable={false}`, is focused, the field around the two inputs draws an outline in Bulma's focus style and width, painted in a system color.\n- On a small viewport the two inputs stack, the start over the end, so neither date and time is cut off, and the separator between them is left out. The reading and tab order stay start, then end.\n- On a right-to-left page the launcher sits at the end of the line and the calendar icon at the start. The wheels keep `dir=\"ltr\"`, so hours stay to the left of minutes.\n- Honors `prefers-reduced-motion`, as `DateTimeInput` does.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it.",
+  "accessibility": "- The root is a `role=\"group\"` named by `label` through `aria-labelledby`, since the label names two inputs rather than one. Inside a labeled `Field`, that `Field`'s label names the group the same way, whether the `Field` holds `DateTimeRangeInput` or a `DateTimeRangeInputBase` you composed in a `Control` yourself, `inline` or not. An `aria-label` or `aria-labelledby` you give the group wins over either label.\n- Each input is a `role=\"combobox\"` with `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`, and its own name: \"Start date\" or \"End date\", from the `labels` keys `rangeStart` and `rangeEnd`. The separator between them is hidden from assistive technology.\n- `aria-invalid` and `aria-errormessage` go on both inputs, marking the range as a whole, while the other attributes you pass go on the group, so a screen reader hears an input is invalid when it takes focus. An `inline` picker has no input, and they stay on its group.\n- **Errors:** with a `message`, `color=\"danger\"` marks both inputs `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.\n- The popover is a `role=\"dialog\"` named \"Choose date and time range\" (`labels.chooseDateTimeRange`). Opening it puts focus on the calendar's focused day, and closing it returns focus to the input you were last in.\n- The calendar is the `role=\"grid\"` `DateRangeInput` has, and names the range's ends and the days between them the same way.\n- With `weekNumbers`, each week's row starts with a `role=\"rowheader\"` named by the `week` label and its number, and the column has a `role=\"columnheader\"` named by that label. The numbers aren't buttons and take no focus.\n- Each time button is named by its label and the time beside it, \"Start time 15:00\", and says with `aria-expanded` whether its wheels are open. While they are, `aria-controls` points at them, the calendar under them is inert, and they sit in a `role=\"group\"` named \"Start time\" or \"End time\", so the wheel named \"hours\" reads as that end's.\n- Each wheel is the `role=\"spinbutton\"` `TimeInput` has. A wheel turned to a time its end can't take goes back to the value, so its `aria-valuetext` says the time the range holds. On the start's day, the end's wheels dim the times before the start, as they dim what `unselectableTimes` blocks.\n- An empty end's wheels rest on the start's time and an empty start's on midnight, and that end stays empty until a wheel turns. The time button beside the wheels shows a dash until then.\n- `Escape` on the wheels closes them and returns focus to the button that opened them. The next `Escape` closes the popover.\n- In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.\n- In forced colors (Windows' contrast themes), the calendar and the wheels draw their picked values in the system's highlight colors, as `DateTimeInput`'s do, and while an input that can't be typed in, with `readOnly` or `editable={false}`, is focused, the field around the two inputs draws an outline in Bulma's focus style and width, painted in a system color.\n- On a small viewport the two inputs stack, the start over the end, so neither date and time is cut off, and the separator between them is left out. The reading and tab order stay start, then end.\n- With `clearable`, the clear button is a `button` named \"Clear\" (`labels.clear`), a tab stop between the end input and the launcher. Pressing it puts focus on the start input, so focus isn't lost as the button goes away.\n- On a right-to-left page the launcher sits at the end of the line and the calendar icon at the start. The wheels keep `dir=\"ltr\"`, so hours stay to the left of minutes.\n- Honors `prefers-reduced-motion`, as `DateTimeInput` does.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it.",
   "related": ["DateRangeInput", "DateTimeInput", "Field", "TimeRangeInput"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-datetimerangeinput",
   "summary": "The `DateTimeRangeInput` component is a form input for a range from one date and time to another, picked on a calendar with a set of time wheels for each end, or typed into two segmented inputs.",
@@ -235,6 +243,15 @@
           "type": "string",
           "default": null,
           "description": "Additional CSS classes for the Control wrapper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "bind",
+          "type": "FieldBinding<DateTimeRangeValue | null | undefined>",
+          "default": null,
+          "description": "Ties the range to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `[start, end]` pair, each a `Date` or `null`, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -636,6 +653,15 @@
           "deprecated": false
         },
         {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show a clear button in the field while it holds a value. A press empties the picker, calls `onChange` with `[null, null]`, closes the popover and puts focus on the start input. It isn't shown while the picker is disabled or read-only, while a `Control` it sits in is loading, or with `inline`, and a native mobile input gets none. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "triggerIconName",
           "type": "string",
           "default": "'chevron-down'",
@@ -737,6 +763,97 @@
           "kind": "alias",
           "definition": "[Date | null, Date | null]",
           "summary": "A range from one date and time to another, start first. Either end may be `null` while the range is half filled, and `[null, null]` is empty."
+        },
+        {
+          "name": "FieldBinding",
+          "kind": "interface",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "fields": [
+            {
+              "name": "connect",
+              "type": "( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement",
+              "default": null,
+              "description": "Returns an element that reads the field and calls `draw` with it.",
+              "required": true
+            },
+            {
+              "name": "valueType",
+              "type": "TValue",
+              "default": null,
+              "description": "Never set. It carries the type of what the field holds, for TypeScript.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldBindingOptions",
+          "kind": "interface",
+          "summary": "What a control tells the field it's bound to.",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "The control's own `disabled`, for a form that leaves a disabled field out.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldState",
+          "kind": "interface",
+          "summary": "A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The field's name, which the control's `name` becomes.",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "TValue | null | undefined",
+              "default": null,
+              "description": "What the field holds. `undefined` and `null` show as the control's empty value.",
+              "required": true
+            },
+            {
+              "name": "setValue",
+              "type": "(value: TValue) => void",
+              "default": null,
+              "description": "Called with the new value, not an event, each time the user changes it.",
+              "required": true
+            },
+            {
+              "name": "onBlur",
+              "type": "() => void",
+              "default": null,
+              "description": "Called when focus leaves the control as a whole.",
+              "required": false
+            },
+            {
+              "name": "ref",
+              "type": "React.Ref<any>",
+              "default": null,
+              "description": "Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Disables the control. Left out, the control's own `disabled` stands.",
+              "required": false
+            },
+            {
+              "name": "error",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.",
+              "required": false
+            }
+          ]
         },
         {
           "name": "PickerLabels",
@@ -1473,6 +1590,15 @@
           "type": "string",
           "default": null,
           "description": "Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show a clear button in the field while it holds a value. A press empties the picker, calls `onChange` with `[null, null]`, closes the popover and puts focus on the start input. It isn't shown while the picker is disabled or read-only, while a `Control` it sits in is loading, or with `inline`, and a native mobile input gets none. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.",
           "required": false,
           "inherited": true,
           "deprecated": false

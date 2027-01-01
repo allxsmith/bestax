@@ -15,8 +15,8 @@ keywords:
 # Forms
 
 **bestax-forms** binds [React Hook Form](https://react-hook-form.com) to bestax-bulma's form
-controls, in a package of its own, `@allxsmith/bestax-forms`. You write a schema, name each field,
-and the controls show their own errors: the danger color, `aria-invalid`, and the message where
+controls, in a package of its own, `@allxsmith/bestax-forms`. You write a schema, bind each
+control to a field with one prop, and the controls show their own errors: the danger color, `aria-invalid`, and the message where
 the help text was. The schema is zod in these examples, and any
 [Standard Schema](https://standardschema.dev) validator works.
 
@@ -49,25 +49,25 @@ function ContactForm() {
     >
       <Columns>
         <Column sizeTablet="half">
-          <FormInput name="name" label="Name" autoComplete="name" />
+          <Input bind={form.field('name')} label="Name" autoComplete="name" />
         </Column>
         <Column sizeTablet="half">
-          <FormInput
-            name="email"
+          <Input
+            bind={form.field('email')}
             label="Email"
             type="email"
             autoComplete="email"
           />
         </Column>
       </Columns>
-      <FormSelect name="topic" label="Topic">
+      <Select bind={form.field('topic')} label="Topic">
         <option value="">Pick a topic</option>
         <option value="sales">Sales</option>
         <option value="support">Support</option>
         <option value="other">Something else</option>
-      </FormSelect>
-      <FormTextArea
-        name="message"
+      </Select>
+      <TextArea
+        bind={form.field('message')}
         label="Message"
         message="What can we help with?"
       />
@@ -103,7 +103,8 @@ which Bulma already styles. In a Next.js App Router app, a file that calls `useF
 `'use client'`.
 
 ```tsx
-import { Form, FormInput, FormSubmit, useForm } from '@allxsmith/bestax-forms';
+import { Input } from '@allxsmith/bestax-bulma';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { z } from 'zod';
 ```
 
@@ -129,7 +130,12 @@ function Subscribe() {
     // The <form> element. onSubmit runs once the values pass the schema.
     <Form form={form} onSubmit={values => subscribe(values.email)}>
       {/* A control bound to a field by its name. */}
-      <FormInput name="email" label="Email" type="email" autoComplete="email" />
+      <Input
+        bind={form.field('email')}
+        label="Email"
+        type="email"
+        autoComplete="email"
+      />
       <FormSubmit>Subscribe</FormSubmit>
     </Form>
   );
@@ -137,17 +143,15 @@ function Subscribe() {
 ```
 
 - **[`useForm`](../../../api/forms/useform.md)** is React Hook Form's hook with a `schema`
-  option. It returns what React Hook Form returns, so `form.setValue`, `form.reset`,
-  `form.formState` and the rest are there, and what's written about React Hook Form applies.
+  option. It returns React Hook Form's own object with `field` added, so `form.setValue`,
+  `form.reset`, `form.formState` and the rest are there, and what's written about React Hook Form
+  applies.
 - **[`Form`](../../../api/forms/form.md)** renders the `<form>`, runs the validation on submit and
   hands the form to everything inside it. A failed submit moves focus to the first field with an
   error.
-- **A bound control** is the bestax-bulma control with `Form` in front of its name:
-  [`FormInput`](../../../api/forms/forminput.md) is `Input`,
-  [`FormSelect`](../../../api/forms/formselect.md) is `Select`,
-  [`FormCheckbox`](../../../api/forms/formcheckbox.md) is `Checkbox`. It takes the control's
-  props, and `name` says which field it holds. TypeScript checks the name against the schema once
-  you pass `control={form.control}`.
+- **`bind={form.field('email')}`** ties a control to a field. It's a prop of every bestax-bulma form
+  control, so there's no second set of components to learn: an `Input` is still an `Input`.
+  TypeScript checks the name against the schema, and that the control can hold the field.
 - **[`FormSubmit`](../../../api/forms/formsubmit.md)** is a submit `Button` that shows as loading,
   and drops a second click, while `onSubmit` is waiting on a promise.
 
@@ -233,16 +237,20 @@ function TeamForm() {
         )
       }
     >
-      <FormInput name="team" label="Team name" autoComplete="organization" />
-      <FormInput
-        name="website"
+      <Input
+        bind={form.field('team')}
+        label="Team name"
+        autoComplete="organization"
+      />
+      <Input
+        bind={form.field('website')}
         label="Website"
         type="url"
         autoComplete="url"
         message="Optional"
       />
-      <FormInput
-        name="seats"
+      <Input
+        bind={form.field('seats')}
         label="Seats"
         inputMode="numeric"
         message="You can add more later"
@@ -256,10 +264,10 @@ function TeamForm() {
 }
 ```
 
-The bound controls don't trim, coerce or read an empty string as "no value". That's the schema's
+A bound control doesn't trim, coerce or read an empty string as "no value". That's the schema's
 job, so the rule lives in one place and the server can run the same one.
 
-[`FormNumberinput`](../../../api/forms/formnumberinput.md) is the other way to take a number. The
+[`Numberinput`](../../../api/form/numberinput.md#with-bestax-forms) is the other way to take a number. The
 form holds a number there, so the schema is `z.number()` with nothing to coerce, and an input the
 user clears holds `null`. A number that may be left out is `z.number().nullable()`, since
 `.optional()` alone turns down the `null`.
@@ -308,32 +316,32 @@ function TripForm() {
         setBooked(`Booked for ${values.adults + values.children}.`)
       }
     >
-      <FormInput
-        name="email"
+      <Input
+        bind={form.field('email', { rules: { deps: ['confirmEmail'] } })}
         label="Email"
         type="email"
         autoComplete="email"
-        control={form.control}
-        rules={{ deps: ['confirmEmail'] }}
       />
-      <FormInput
-        name="confirmEmail"
+      <Input
+        bind={form.field('confirmEmail')}
         label="Email again"
         type="email"
         autoComplete="email"
       />
       <Columns isMobile>
         <Column>
-          <FormInput
-            name="adults"
+          <Input
+            bind={form.field('adults', { rules: { deps: ['children'] } })}
             label="Adults"
             inputMode="numeric"
-            control={form.control}
-            rules={{ deps: ['children'] }}
           />
         </Column>
         <Column>
-          <FormInput name="children" label="Children" inputMode="numeric" />
+          <Input
+            bind={form.field('children')}
+            label="Children"
+            inputMode="numeric"
+          />
         </Column>
       </Columns>
       <FormSubmit color="primary">Book</FormSubmit>
@@ -348,8 +356,7 @@ function TripForm() {
 After a submit, React Hook Form checks a field again when that field changes, and only that
 field. So lowering Adults wouldn't clear the error on Children by itself. `rules.deps` names the
 fields to check along with this one, and a form with a schema still reads it, which is what
-Adults and Email have here. Pass `control` beside `rules`, so TypeScript goes on reading the
-field names from the form.
+Adults and Email have here, in the second argument of `form.field`.
 
 ---
 
@@ -360,8 +367,9 @@ and others. Here's the contact form's schema in [valibot](https://valibot.dev). 
 the form changes.
 
 ```tsx
+import { Input } from '@allxsmith/bestax-bulma';
 import * as v from 'valibot';
-import { Form, FormInput, FormSubmit, useForm } from '@allxsmith/bestax-forms';
+import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 
 const schema = v.object({
   name: v.pipe(v.string(), v.minLength(1, 'Enter your name')),
@@ -373,8 +381,13 @@ function ContactForm() {
 
   return (
     <Form form={form} onSubmit={values => send(values)}>
-      <FormInput name="name" label="Name" autoComplete="name" />
-      <FormInput name="email" label="Email" type="email" autoComplete="email" />
+      <Input bind={form.field('name')} label="Name" autoComplete="name" />
+      <Input
+        bind={form.field('email')}
+        label="Email"
+        type="email"
+        autoComplete="email"
+      />
       <FormSubmit>Send</FormSubmit>
     </Form>
   );
@@ -427,14 +440,22 @@ function AddressForm() {
 
   return (
     <Form form={form} aria-label="Address" onSubmit={() => setSaved(true)}>
-      <FormInput name="street" label="Street" autoComplete="address-line1" />
+      <Input
+        bind={form.field('street')}
+        label="Street"
+        autoComplete="address-line1"
+      />
       <Columns isMobile>
         <Column sizeMobile="two-thirds">
-          <FormInput name="city" label="City" autoComplete="address-level2" />
+          <Input
+            bind={form.field('city')}
+            label="City"
+            autoComplete="address-level2"
+          />
         </Column>
         <Column>
-          <FormInput
-            name="postcode"
+          <Input
+            bind={form.field('postcode')}
             label="Postcode"
             inputMode="numeric"
             autoComplete="postal-code"
@@ -469,7 +490,8 @@ of docs.
 - `form.getValues` reads without subscribing, for a handler that only needs the value now.
 - `form.reset` puts every field back to its default, or to the values you pass.
 - [`useFormContext`](https://react-hook-form.com/docs/useformcontext) reads the form from inside a
-  `Form`, in a component that wasn't handed it.
+  `Form`, in a component that wasn't handed it. To bind a control there, use
+  [`bindField`](../../../api/forms/bindfield.md).
 
 ```tsx live
 import { useWatch } from 'react-hook-form';
@@ -502,13 +524,13 @@ function PlanForm() {
       aria-label="Choose a plan"
       onSubmit={values => setDone(`${values.seats} seats on ${values.plan}.`)}
     >
-      <FormRadios name="plan" label="Plan">
+      <Radios bind={form.field('plan')} label="Plan">
         <Radio value="starter">Starter, $8 a seat</Radio>
         <Radio value="team">Team, $15 a seat</Radio>
-      </FormRadios>
-      <FormInput name="seats" label="Seats" inputMode="numeric" />
+      </Radios>
+      <Input bind={form.field('seats')} label="Seats" inputMode="numeric" />
       <Field>
-        <FormSwitch name="yearly">Bill yearly and save 20%</FormSwitch>
+        <Switch bind={form.field('yearly')}>Bill yearly and save 20%</Switch>
       </Field>
       <Paragraph role="status">
         <Strong>${monthly.toFixed(2)}</Strong> a month
@@ -549,7 +571,8 @@ otherwise, which is HTML's rule and not this package's.
 
 ## A Control of Your Own
 
-A control with no bound component binds with
+Every bestax-bulma form control takes `bind`. A control that doesn't, one of your own or another
+library's, binds with
 [`FormField`](../../../api/forms/formfield.md). Its `render` gets a `field` to spread: the
 field's `name`, `value`, `onChange`, `onBlur`, `ref` and `disabled`, and while the field has an error,
 `color="danger"`, `aria-invalid`, `message` and `messageColor`. A bestax text control
@@ -584,7 +607,7 @@ function TicketForm() {
       aria-label="File a ticket"
       onSubmit={values => setFiled(`Filed as ${values.priority}.`)}
     >
-      <FormInput name="subject" label="Subject" />
+      <Input bind={form.field('subject')} label="Subject" />
       <FormField
         name="priority"
         control={form.control}
@@ -629,7 +652,8 @@ function TicketForm() {
 ```
 
 To use the same control in several forms, write the binding once with
-[`useFormField`](../../../api/forms/useformfield.md), the hook the bound controls are made of.
+[`useFormField`](../../../api/forms/useformfield.md), the hook `FormField` is made of, or give the
+control a [`bind` of its own](../../../api/forms/bindfield.md#a-control-of-your-own).
 
 ---
 
@@ -674,18 +698,14 @@ function BillingForm() {
       aria-label="Billing details"
       onSubmit={values => setSaved(JSON.stringify(values))}
     >
-      <FormInput name="name" label="Name" autoComplete="name" />
+      <Input bind={form.field('name')} label="Name" autoComplete="name" />
       <Field>
-        <FormCheckbox
-          name="isCompany"
-          control={form.control}
-          rules={{ deps: ['vat'] }}
-        >
+        <Checkbox bind={form.field('isCompany', { rules: { deps: ['vat'] } })}>
           I'm buying for a company
-        </FormCheckbox>
+        </Checkbox>
       </Field>
-      <FormInput
-        name="vat"
+      <Input
+        bind={form.field('vat')}
         label="VAT number"
         disabled={!isCompany}
         message="Companies only"
@@ -775,14 +795,14 @@ function InviteForm() {
           {serverError.message}
         </Notification>
       )}
-      <FormInput
-        name="email"
+      <Input
+        bind={form.field('email')}
         label="Teammate's email"
         type="email"
         autoComplete="off"
       />
       <Field>
-        <FormSwitch name="offline">Make the server fail</FormSwitch>
+        <Switch bind={form.field('offline')}>Make the server fail</Switch>
       </Field>
       <FormSubmit color="primary">Send invite</FormSubmit>
       <Paragraph mt="3" role="status">
@@ -805,7 +825,7 @@ which is what you want after a save: the form then holds what was saved, and `fo
 
 That holds for the fields `defaultValues` names. A field with no entry there leaves
 `formState.isDirty` true after `form.reset()`, though it shows as empty again. So give every field
-a default: `''` for text, `false` for a checkbox, `[]` for a `FormFile` or a `FormDropzone`, and
+a default: `''` for text, `false` for a checkbox, `[]` for a `File` or a `Dropzone`, and
 `undefined`, written out, for a select or a radio group with nothing picked.
 
 ```tsx
@@ -829,6 +849,38 @@ event in the `Form`'s `onReset` and call `form.reset(values)` there. The
 [`Form` page](../../../api/forms/form.md#resetting) has the rest.
 
 ---
+
+## Moving from 1.x
+
+In 1.x each control had a double that was bound to a field, `FormInput` beside `Input` and so on. From
+2.0.0 there are none: the controls take a field themselves. It needs bestax-bulma 5.103.0 or later.
+
+Before:
+
+```tsx
+import { FormInput, FormNumberinput } from '@allxsmith/bestax-forms';
+
+<FormInput name="email" label="Email" />
+<FormNumberinput name="guests" label="Guests" rules={{ min: 1 }} />
+```
+
+After:
+
+```tsx
+import { Input, Numberinput } from '@allxsmith/bestax-bulma';
+
+<Input bind={form.field('email')} label="Email" />
+<Numberinput bind={form.field('guests', { rules: { min: 1 } })} label="Guests" />
+```
+
+- **The name** drops its `Form`, and the import moves to bestax-bulma. Give a component with no
+  `form` in reach `bind={bindField('email')}`.
+- **`rules`, `defaultValue`, `shouldUnregister` and `disabled`** go in `form.field`'s second
+  argument. `control` goes away, since `form.field` has it. A `disabled` on the control still works.
+- **Everything else** on the component stays as it is, handlers and refs included.
+- **`Form`, `FormField`, `FormSubmit`, `useForm` and `useFormField`** work as they did.
+- **Names are checked now.** `form.field('emial')` is a type error, and so is a field whose value the
+  control can't hold.
 
 ## When Plain React Is Enough
 
@@ -891,7 +943,8 @@ other fields, file uploads, errors from a server, and a Next.js Server Action.
   [`FormSubmit`](../../../api/forms/formsubmit.md)
 - [`FormField`](../../../api/forms/formfield.md) and
   [`useFormField`](../../../api/forms/useformfield.md), for a control of your own
-- The bound controls, each on its own page under
-  [Forms](../../../api/forms/form.md) in the API reference
+- [`bindField`](../../../api/forms/bindfield.md), for a component that doesn't hold the form
+- Each control's own page in the API reference, under "With bestax-forms", such as
+  [`Select`](../../../api/form/select.md#with-bestax-forms)
 - [React Hook Form's docs](https://react-hook-form.com/docs) and
   [zod's docs](https://zod.dev)

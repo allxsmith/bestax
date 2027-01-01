@@ -17,4 +17,4 @@ short wait, and the page says how to make it fail.
 <GalleryCards />
 
 The [Forms guide](../index.md) covers installing the package and how a form is put together, and
-each bound control has a page in the API reference.
+each control's page in the API reference has examples of its own under "With bestax-forms".

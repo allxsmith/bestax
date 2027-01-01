@@ -47,7 +47,15 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction VisitForm() {\n  const schema = z.object({\n    at: z.date('Pick a time'),\n  });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Visit\" onSubmit={() => {}}>\n      <FormTimeGrid name=\"at\" label=\"Time\" min=\"09:00\" max=\"11:00\" />\n      <FormSubmit>Book</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction VisitForm() {\n  const schema = z.object({ at: z.date('Pick a time') });\n  const form = useForm({ schema });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Visit\"\n      onSubmit={values => setSaved(values.at.toLocaleTimeString())}\n    >\n      <TimeGrid bind={form.field('at')} label=\"Time\" min=\"09:00\" max=\"12:00\" />\n      <FormSubmit>Book</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Booked for ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › The Date Beside the Time",
+      "code": "import { z } from 'zod';\n\nfunction PickupForm() {\n  const schema = z.object({\n    day: z.date('Pick a day'),\n    at: z.date('Pick a time'),\n  });\n  const form = useForm({ schema });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Pickup\"\n      onSubmit={({ day, at }) => {\n        const when = new Date(day);\n        when.setHours(at.getHours(), at.getMinutes(), 0, 0);\n        setSaved(when.toLocaleString());\n      }}\n    >\n      <DateInput bind={form.field('day')} label=\"Day\" openOnFocus={false} />\n      <TimeGrid\n        bind={form.field('at')}\n        label=\"Pickup time\"\n        data={['10:00', '10:30', '14:00', '14:30']}\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Pickup on ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Clearing the Pick",
+      "code": "import { z } from 'zod';\n\nfunction CallbackForm() {\n  const schema = z.object({ at: z.date().nullable() });\n  const form = useForm({ schema, defaultValues: { at: null } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Callback\"\n      onSubmit={({ at }) =>\n        setSaved(at ? `at ${at.toLocaleTimeString()}` : 'at any time')\n      }\n    >\n      <TimeGrid\n        bind={form.field('at')}\n        label=\"Best time to call\"\n        message=\"Leave it empty for any time\"\n        min=\"13:00\"\n        max=\"15:00\"\n        allowDeselect\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `We'll call ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
     }
   ],
   "accessibility": "- The grid is a `role=\"radiogroup\"` and each slot a `<button role=\"radio\">` with `aria-checked`, the markup [`SegmentedControl`](https://bestax.io/docs/api/components/segmentedcontrol) renders, which the grid is built on.\n- The `label` names the group through `aria-labelledby`, and so does a labeled `Field` around it. An `aria-label` or `aria-labelledby` of your own wins over both. With none of these the group is named \"Choose time\", from `labels.chooseTime`, so it's never unnamed.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there.\n- **Errors:** with a `message`, `color=\"danger\"` marks the group `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. The default `color` doesn't count as one you set.\n- The grid is one tab stop, a roving `tabindex`: the checked slot, or the first slot that can be picked while none is checked. On a server-rendered page with nothing checked, that tab stop arrives once the page has rendered in the browser.\n- The check follows focus, as in a native radio group, so each arrow key calls `onChange`.\n- A slot that `unselectableTimes`, `min` or `max` rules out is a disabled button. It keeps its place and its text, and the arrow keys skip it.\n- `disabled` disables every slot and puts `aria-disabled=\"true\"` on the group. A disabled `Fieldset` around the grid does the same.\n- The checked slot is filled and carries Bulma's `is-selected`. In forced colors (Windows' contrast themes) the fill is replaced, so bestax's styles draw the checked slot in the system's highlight colors there.\n- A slot's name is its text, the time as it's written, so what a screen reader says and what speech input takes are what's on the button.",
@@ -323,6 +331,15 @@
           "deprecated": false
         },
         {
+          "name": "bind",
+          "type": "FieldBinding<Date | null | undefined>",
+          "default": null,
+          "description": "Ties the grid to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds a `Date`, or `null` for none, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "labelSize",
           "type": "'small' | 'normal' | 'medium' | 'large'",
           "default": null,
@@ -409,6 +426,97 @@
       "catchAll": "All standard <div> attributes and Bulma helper props",
       "types": [],
       "typeDefs": [
+        {
+          "name": "FieldBinding",
+          "kind": "interface",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "fields": [
+            {
+              "name": "connect",
+              "type": "( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement",
+              "default": null,
+              "description": "Returns an element that reads the field and calls `draw` with it.",
+              "required": true
+            },
+            {
+              "name": "valueType",
+              "type": "TValue",
+              "default": null,
+              "description": "Never set. It carries the type of what the field holds, for TypeScript.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldBindingOptions",
+          "kind": "interface",
+          "summary": "What a control tells the field it's bound to.",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "The control's own `disabled`, for a form that leaves a disabled field out.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldState",
+          "kind": "interface",
+          "summary": "A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The field's name, which the control's `name` becomes.",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "TValue | null | undefined",
+              "default": null,
+              "description": "What the field holds. `undefined` and `null` show as the control's empty value.",
+              "required": true
+            },
+            {
+              "name": "setValue",
+              "type": "(value: TValue) => void",
+              "default": null,
+              "description": "Called with the new value, not an event, each time the user changes it.",
+              "required": true
+            },
+            {
+              "name": "onBlur",
+              "type": "() => void",
+              "default": null,
+              "description": "Called when focus leaves the control as a whole.",
+              "required": false
+            },
+            {
+              "name": "ref",
+              "type": "React.Ref<any>",
+              "default": null,
+              "description": "Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Disables the control. Left out, the control's own `disabled` stands.",
+              "required": false
+            },
+            {
+              "name": "error",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.",
+              "required": false
+            }
+          ]
+        },
         {
           "name": "PickerLabels",
           "kind": "interface",

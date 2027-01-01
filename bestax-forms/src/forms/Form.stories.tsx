@@ -3,17 +3,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import {
   Checkbox,
-  Field,
   Input,
   Notification,
   Numberinput,
-  Paragraph,
   Select,
   TextArea,
 } from '@allxsmith/bestax-bulma';
 import { z } from 'zod';
 import { Form } from './Form';
-import { FormField } from './FormField';
 import { FormSubmit } from './FormSubmit';
 import { useForm } from './useForm';
 
@@ -30,7 +27,7 @@ const meta: Meta<typeof Form> = {
     docs: {
       description: {
         component:
-          'A `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values, and provides the form to every `FormField` and `FormSubmit` inside. From `@allxsmith/bestax-forms`, which binds React Hook Form to the bestax form controls and validates with zod or any Standard Schema validator.',
+          'A `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values, and provides the form to everything inside. From `@allxsmith/bestax-forms`, which binds React Hook Form to the bestax form controls and validates with zod or any Standard Schema validator.',
       },
     },
   },
@@ -72,25 +69,13 @@ function SignupForm() {
       aria-label="Sign up"
       onSubmit={values => setSaved(`Signed up ${values.email}`)}
     >
-      <FormField
-        name="name"
-        control={form.control}
-        render={({ field }) => (
-          <Input label="Name" autoComplete="name" {...field} />
-        )}
-      />
-      <FormField
-        name="email"
-        control={form.control}
-        render={({ field }) => (
-          <Input
-            label="Email"
-            type="email"
-            autoComplete="email"
-            message="We only use it to sign you in"
-            {...field}
-          />
-        )}
+      <Input label="Name" autoComplete="name" bind={form.field('name')} />
+      <Input
+        label="Email"
+        type="email"
+        autoComplete="email"
+        message="We only use it to sign you in"
+        bind={form.field('email')}
       />
       <FormSubmit color="primary">Sign up</FormSubmit>
       {saved && (
@@ -146,47 +131,14 @@ function OrderForm() {
         setPlaced(`Ordered ${values.quantity} of ${values.product}`)
       }
     >
-      <FormField
-        name="product"
-        control={form.control}
-        render={({ field }) => (
-          <Select label="Product" {...field}>
-            <option value="">Choose one</option>
-            <option value="notebook">Notebook</option>
-            <option value="pen">Pen</option>
-          </Select>
-        )}
-      />
-      <FormField
-        name="quantity"
-        control={form.control}
-        render={({ field }) => <Numberinput label="Quantity" {...field} />}
-      />
-      <FormField
-        name="notes"
-        control={form.control}
-        render={({ field }) => <TextArea label="Notes" rows={2} {...field} />}
-      />
-      <FormField
-        name="terms"
-        control={form.control}
-        render={({ field: { value, message, messageColor, ...field } }) => (
-          <Field>
-            <Checkbox
-              checked={value}
-              aria-describedby={message ? 'order-terms-error' : undefined}
-              {...field}
-            >
-              I accept the terms
-            </Checkbox>
-            {message && (
-              <Paragraph id="order-terms-error" textColor={messageColor}>
-                {message}
-              </Paragraph>
-            )}
-          </Field>
-        )}
-      />
+      <Select label="Product" bind={form.field('product')}>
+        <option value="">Choose one</option>
+        <option value="notebook">Notebook</option>
+        <option value="pen">Pen</option>
+      </Select>
+      <Numberinput label="Quantity" bind={form.field('quantity')} />
+      <TextArea label="Notes" rows={2} bind={form.field('notes')} />
+      <Checkbox bind={form.field('terms')}>I accept the terms</Checkbox>
       <FormSubmit color="primary">Place order</FormSubmit>
       {placed && (
         <Notification color="success" mt="4" role="status">
@@ -239,18 +191,8 @@ function ServerErrorForm() {
           {rootError.message}
         </Notification>
       )}
-      <FormField
-        name="email"
-        control={form.control}
-        render={({ field }) => <Input label="Email" type="email" {...field} />}
-      />
-      <FormField
-        name="password"
-        control={form.control}
-        render={({ field }) => (
-          <Input label="Password" type="password" {...field} />
-        )}
-      />
+      <Input label="Email" type="email" bind={form.field('email')} />
+      <Input label="Password" type="password" bind={form.field('password')} />
       <FormSubmit color="primary">Sign in</FormSubmit>
     </Form>
   );

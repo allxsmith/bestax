@@ -63,7 +63,15 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction Delivery() {\n  const cities = ['Bergen', 'Oslo', 'Stavanger', 'Trondheim'];\n  const schema = z.object({\n    city: z.string().refine(city => cities.includes(city), {\n      message: 'Pick a city from the list',\n    }),\n  });\n  const form = useForm({ schema, defaultValues: { city: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Delivery\" onSubmit={() => {}}>\n      <FormAutocomplete name=\"city\" label=\"City\" data={cities} openOnFocus />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Delivery() {\n  const cities = ['Bergen', 'Oslo', 'Stavanger', 'Trondheim'];\n  const schema = z.object({\n    city: z.string().refine(city => cities.includes(city), {\n      message: 'Pick a city from the list',\n    }),\n  });\n  const form = useForm({ schema, defaultValues: { city: '' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Delivery\"\n      onSubmit={values => setSaved(values.city)}\n    >\n      <Autocomplete\n        bind={form.field('city')}\n        label=\"City\"\n        data={cities}\n        openOnFocus\n        clearable\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Delivering to ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Free Text With Suggestions",
+      "code": "import { z } from 'zod';\n\nfunction Role() {\n  const schema = z.object({ role: z.string().min(2, 'Enter your role') });\n  const form = useForm({ schema, defaultValues: { role: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Role\" onSubmit={() => {}}>\n      <Autocomplete\n        bind={form.field('role')}\n        label=\"Role\"\n        message=\"Pick one or type your own\"\n        data={['Designer', 'Developer', 'Product manager', 'Writer']}\n        openOnFocus\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Keeping an Id Beside the Text",
+      "code": "import { z } from 'zod';\n\nfunction Assignee() {\n  const people = [\n    { value: 'u1', label: 'Ada Lovelace' },\n    { value: 'u2', label: 'Grace Hopper' },\n    { value: 'u3', label: 'Katherine Johnson' },\n  ];\n  const schema = z\n    .object({ assignee: z.string(), assigneeId: z.string() })\n    .refine(values => values.assigneeId !== '', {\n      message: 'Pick someone from the list',\n      path: ['assignee'],\n    });\n  const form = useForm({\n    schema,\n    defaultValues: { assignee: '', assigneeId: '' },\n  });\n  const id = form.watch('assigneeId');\n\n  return (\n    <Form form={form} aria-label=\"Assign\" onSubmit={() => {}}>\n      <Autocomplete\n        bind={form.field('assignee')}\n        label=\"Assignee\"\n        data={people}\n        clearable\n        onInput={() => form.setValue('assigneeId', '')}\n        onSelect={item =>\n          form.setValue(\n            'assigneeId',\n            item && typeof item !== 'string' ? item.value : ''\n          )\n        }\n      />\n      <Paragraph role=\"status\">{id ? `Id ${id}` : 'Nobody picked'}</Paragraph>\n      <FormSubmit>Assign</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
   "accessibility": "- The `label` prop is automatically associated with the inner text input (`htmlFor` plus a generated `id`, or your own `id` if you pass one), so clicking the label focuses the input and assistive technology announces it. Inside a labeled `Field`, that `Field`'s label names the input instead when it points at it: a `Field` that is not `grouped` or `hasAddons` points it there on its own when the Autocomplete has no `id` and no inner `Field` sits between them, and a label you wire by hand with `labelProps.htmlFor` points at the input with that `id`.\n- A user-supplied `id` is applied to the inner input (the labellable control), not the wrapper div.\n- Uses `role=\"combobox\"` with `aria-expanded`, which is true only while the list is on screen. When nothing matches, the dropdown shows the `empty` content but no list, so it stays false\n- Has `aria-haspopup=\"listbox\"` and `aria-autocomplete=\"list\"`, and, while the list is on screen, `aria-controls` pointing at it\n- Focus stays in the input, which points `aria-activedescendant` at the highlighted option as the arrow keys move it. Clicking an option leaves focus in the input too, with the picked value in it\n- The list is a `role=\"listbox\"` named through `aria-labelledby` by the label that names the input, when that label has an id: the `label` prop's label always has one, and so does a `Field`'s label that the `Field` wires itself. A `Field` label you wire by hand with `labelProps.htmlFor`, which is how a horizontal form names an Autocomplete in an inner `Field`, needs an `id` in its `labelProps` as well. Otherwise the list falls back to `aria-label=\"Suggestions\"`, or `labels.suggestions` in your language\n- The list holds only the options. The `header`, `footer` and `empty` content sit beside it in the dropdown, so a screen reader doesn't count them as options\n- When the user's typing leaves nothing that matches, the `empty` text is announced through a polite `role=\"status\"` region. That region is in the page from the start, so it's there before the message arrives. It's said once each time the matches run out, not again on every keystroke while they stay out, and the next search that comes up empty is announced too: after matches come back, after the field is emptied, or after the list closes and the user types again\n- While `loading` is on, or a `Control` with `isLoading` around the Autocomplete, the announcement waits, so the `empty` text that shows while results are on their way isn't read out. It's said once loading ends with nothing matching, for each search that comes back empty. Pass `loading` while you fetch results, as the async story in Storybook does\n- Focusing the field, opening the list with `openOnFocus` or `↓`, or emptying the field announces nothing. Without `empty`, nothing is announced at all, since there's no built-in message to say\n- `empty` is a message, so keep it to text. `Tab` closes the list, so a keyboard user can't reach a link or a button in it\n- Keep that message static, like \"No results found\". Its text is read when the matches first run out and isn't read again while they stay out, so a message that names the query, like \"No results for xyz\", is only heard for the query that ran them out\n- Dropdown items use `role=\"option\"`, and the highlighted one is `aria-selected` unless it's disabled\n- In forced colors (Windows' contrast themes), which take away the dropdown's shadow and the highlighted option's fill, the open dropdown is drawn with an edge, whether it shows options or the `empty` content, and the highlighted option with an outline in the system's highlight color\n- Disabled items have `aria-disabled`. In forced colors (Windows' contrast themes), a disabled item draws in the system's color for disabled text, at full strength rather than faded, under the pointer too\n- The `clearable` clear button is a native button named \"Clear\", or `labels.clear`: `Tab` from the input reaches it, and `Enter` or `Space` clears the input and puts focus back in it\n- Full keyboard navigation support\n- The `message` describes the input through `aria-describedby`, so a screen reader reads it when the input takes focus.\n- **Errors:** with a `message`, `color=\"danger\"` marks the input `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins.\n- `aria-invalid` and `aria-errormessage` go on the input, while the other attributes you pass go on the wrapper, so a screen reader hears the input is invalid when it takes focus.",
@@ -389,6 +397,15 @@
           "deprecated": false
         },
         {
+          "name": "bind",
+          "type": "FieldBinding<string | null | undefined>",
+          "default": null,
+          "description": "Ties the text to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the text in the input, typed or picked, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "labelSize",
           "type": "'small' | 'normal' | 'medium' | 'large'",
           "default": null,
@@ -508,6 +525,97 @@
               "type": "boolean",
               "default": null,
               "description": "Whether the item is disabled and unselectable.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldBinding",
+          "kind": "interface",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "fields": [
+            {
+              "name": "connect",
+              "type": "( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement",
+              "default": null,
+              "description": "Returns an element that reads the field and calls `draw` with it.",
+              "required": true
+            },
+            {
+              "name": "valueType",
+              "type": "TValue",
+              "default": null,
+              "description": "Never set. It carries the type of what the field holds, for TypeScript.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldBindingOptions",
+          "kind": "interface",
+          "summary": "What a control tells the field it's bound to.",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "The control's own `disabled`, for a form that leaves a disabled field out.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldState",
+          "kind": "interface",
+          "summary": "A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The field's name, which the control's `name` becomes.",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "TValue | null | undefined",
+              "default": null,
+              "description": "What the field holds. `undefined` and `null` show as the control's empty value.",
+              "required": true
+            },
+            {
+              "name": "setValue",
+              "type": "(value: TValue) => void",
+              "default": null,
+              "description": "Called with the new value, not an event, each time the user changes it.",
+              "required": true
+            },
+            {
+              "name": "onBlur",
+              "type": "() => void",
+              "default": null,
+              "description": "Called when focus leaves the control as a whole.",
+              "required": false
+            },
+            {
+              "name": "ref",
+              "type": "React.Ref<any>",
+              "default": null,
+              "description": "Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Disables the control. Left out, the control's own `disabled` stands.",
+              "required": false
+            },
+            {
+              "name": "error",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.",
               "required": false
             }
           ]

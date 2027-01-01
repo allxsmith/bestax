@@ -1,0 +1,85 @@
+{
+  "scene": "team-face",
+  "images": [
+    {
+      "path": "test/team-face.svg",
+      "sha256": "9d4976e3d0fc8b0b6f5c24b6fa145d7ee2c681bec7ca697ea5fadd7e534ac72c",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-face/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person with short hair and goggles pushed up on their forehead.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-face-curls.svg",
+      "sha256": "265b45a5dcd82c3587cad8757fabfdc48fdacc1706098d0b6ff4dc8009ec7d4f",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-face/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person with short curly hair.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-face-headphones.svg",
+      "sha256": "2d7e805c6d8745c9d50072beff66ddb20afd8c9d76cf5f88677de7cf5c5f67e2",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-face/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person with long hair and headphones.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-face-beanie.svg",
+      "sha256": "67338737b01d5038845d76b1e1cd6f1148f019283c02096c04e175e58630ef2d",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-face/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person in a knitted hat with a bobble.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-face-bob.svg",
+      "sha256": "9e733c581af8f9719cc75b643a02f0b587767d5f3c883790943e6ce5b72f6609",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-face/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person with chin-length hair.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-face-headscarf.svg",
+      "sha256": "ea185ef48ea1b7dbe1fa55edb98663cd7d08bb91e2af277093bc5ed3a25a4c2e",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-face/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person in a headscarf.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-face-buns.svg",
+      "sha256": "041e99114580104b967fec536a4ea1897e7bf8c05f93ec66da1a246e04ddf147",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-face/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person with two buns and a headband.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-face-cap.svg",
+      "sha256": "1bb07a7c29e714cd63465db3dbf9e2b2c5a7f8f9fc8fd3287d603e6d45643b87",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-face/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person with a ponytail and a cap.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

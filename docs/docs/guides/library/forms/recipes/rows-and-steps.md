@@ -82,27 +82,24 @@ function InvoiceForm() {
         )
       }
     >
-      <FormInput name="client" label="Bill to" autoComplete="off" />
+      <Input bind={form.field('client')} label="Bill to" autoComplete="off" />
       {fields.map((field, index) => (
         <Fieldset key={field.id} legend={`Item ${index + 1}`} mb="4">
-          <FormInput
-            name={`items.${index}.description`}
-            control={form.control}
+          <Input
+            bind={form.field(`items.${index}.description`)}
             label="Description"
           />
           <Columns isMobile>
             <Column>
-              <FormInput
-                name={`items.${index}.quantity`}
-                control={form.control}
+              <Input
+                bind={form.field(`items.${index}.quantity`)}
                 label="Quantity"
                 inputMode="numeric"
               />
             </Column>
             <Column>
-              <FormInput
-                name={`items.${index}.price`}
-                control={form.control}
+              <Input
+                bind={form.field(`items.${index}.price`)}
                 label="Price each"
                 inputMode="decimal"
               />
@@ -235,14 +232,14 @@ function OnboardingForm() {
       </div>
       {step === 0 && (
         <>
-          <FormInput
-            name="email"
+          <Input
+            bind={form.field('email')}
             label="Email"
             type="email"
             autoComplete="email"
           />
-          <FormPasswordInput
-            name="password"
+          <PasswordInput
+            bind={form.field('password')}
             label="Password"
             message="At least 8 characters"
             autoComplete="new-password"
@@ -251,24 +248,26 @@ function OnboardingForm() {
       )}
       {step === 1 && (
         <>
-          <FormInput name="name" label="Name" autoComplete="name" />
-          <FormSelect name="role" label="What you do">
+          <Input bind={form.field('name')} label="Name" autoComplete="name" />
+          <Select bind={form.field('role')} label="What you do">
             <option value="">Pick one</option>
             <option value="design">Design</option>
             <option value="engineering">Engineering</option>
             <option value="other">Something else</option>
-          </FormSelect>
+          </Select>
         </>
       )}
       {step === 2 && (
         <>
           <Field>
-            <FormSwitch name="updates">Email me product updates</FormSwitch>
+            <Switch bind={form.field('updates')}>
+              Email me product updates
+            </Switch>
           </Field>
           <Field>
-            <FormCheckbox name="terms">
+            <Checkbox bind={form.field('terms')}>
               I accept the terms of service
-            </FormCheckbox>
+            </Checkbox>
           </Field>
         </>
       )}

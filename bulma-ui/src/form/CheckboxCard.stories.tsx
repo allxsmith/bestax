@@ -26,6 +26,20 @@ const meta: Meta<typeof CheckboxCard> = {
     description: 'Kept for 30 days.',
   },
   argTypes: {
+    message: {
+      control: 'text',
+      description:
+        'Help or validation text under it, which describes the input',
+    },
+    messageColor: {
+      control: 'select',
+      options: ['primary', 'link', 'info', 'success', 'warning', 'danger'],
+      description: 'Bulma color for the message',
+    },
+    bind: {
+      control: false,
+      description: 'Ties it to one field of a form',
+    },
     title: {
       control: 'text',
       description: 'What the option is; names the checkbox',
@@ -223,5 +237,17 @@ export const InAGrid: Story = {
         )}
       </Grid>
     </Checkboxes>
+  ),
+};
+
+/** An error under a card, which describes the checkbox after the card's own description. */
+export const HelpTextAndErrors: Story = {
+  render: () => (
+    <CheckboxCard
+      title="Gift wrap"
+      description="In brown paper, with a ribbon"
+      message="Not available for orders sent today"
+      messageColor="danger"
+    />
   ),
 };

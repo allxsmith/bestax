@@ -206,7 +206,9 @@ function Card() {
 
 // The dialogs load the page's figures again after a save, which takes a data
 // router.
-const router = createBrowserRouter([{ path: '*', Component: Card }]);
+const router = createBrowserRouter([{ path: '*', Component: Card }], {
+  basename: import.meta.env.BASE_URL,
+});
 
 export default function App() {
   return <RouterProvider router={router} useTransitions={false} />;

@@ -98,6 +98,8 @@ describe('AppFrame styles', () => {
       '--bulma-app-frame-header-background': 'var(--bulma-scheme-main)',
       '--bulma-app-frame-nav-width': '16rem',
       '--bulma-app-frame-nav-rail-width': '4rem',
+      '--bulma-app-frame-nav-rail-item-size': '2.5rem',
+      '--bulma-app-frame-nav-rail-item-radius': '0.5rem',
       '--bulma-app-frame-handle-size': '0.75rem',
       '--bulma-app-frame-handle-size-coarse': '1.5rem',
       '--bulma-app-frame-line-active-color': 'var(--bulma-primary)',
@@ -399,6 +401,8 @@ describe('AppFrame styles', () => {
         expect(nav.declarations).toEqual({
           'z-index': '29',
           'margin-inline-start': '0',
+          '--bulma-app-frame-rail-divider':
+            'var(--bulma-app-frame-border-width)',
           'inline-size': 'var(--bulma-app-frame-nav-rail-width)',
           'block-size': 'auto',
           'min-block-size':
@@ -426,7 +430,49 @@ describe('AppFrame styles', () => {
         });
       });
 
-      it('shows each tooltip and its bridge, and centers each link or button on its icon', () => {
+      it('draws each link or button as one square, centered in the rail and never wider than it', () => {
+        const side =
+          'min(var(--bulma-app-frame-nav-rail-item-size), var(--bulma-app-frame-nav-rail-width) - var(--bulma-app-frame-rail-divider))';
+        expect(find(PLAIN, `${rail} .app-frame-rail-tooltip`, [media])).toEqual(
+          {
+            'inline-size': side,
+            'inset-inline-start': `calc((100% - ${side}) / 2)`,
+          }
+        );
+        expect(
+          find(PLAIN, `${rail} .app-frame-rail-tooltip > :first-child`, [media])
+        ).toEqual({
+          display: 'flex',
+          'box-sizing': 'border-box',
+          'inline-size': '100%',
+          'block-size': side,
+          padding: '0',
+          'align-items': 'center',
+          'justify-content': 'center',
+        });
+      });
+
+      // No heavier than Bulma's own `.menu`, which declares the same variable,
+      // so an app's `.menu { --bulma-menu-item-radius: … }` still wins.
+      it('gives the square its corners through the menu’s own variable, at the weight of `.menu`', () => {
+        expect(find(PLAIN, `:where(${rail}) .menu`, [media])).toEqual({
+          '--bulma-menu-item-radius':
+            'var(--bulma-app-frame-nav-rail-item-radius)',
+        });
+        expect(
+          find(PLAIN, `${rail} .menu-section-toggle`, [media])['border-radius']
+        ).toBe('var(--bulma-menu-item-radius)');
+      });
+
+      it('raises the focused item, so the next one doesn’t cover its ring', () => {
+        expect(
+          find(PLAIN, `${rail} .app-frame-rail-tooltip:has(> :focus-visible)`, [
+            media,
+          ])
+        ).toEqual({ 'z-index': '1' });
+      });
+
+      it('shows each tooltip and its bridge, and drops the icon’s margin', () => {
         expect(
           find(
             PLAIN,
@@ -435,13 +481,6 @@ describe('AppFrame styles', () => {
           )
         ).toEqual({ display: 'block' });
         expect(
-          find(PLAIN, `${rail} .app-frame-rail-tooltip > :first-child`, [media])
-        ).toEqual({
-          'padding-inline': '0',
-          'justify-content': 'center',
-          'text-align': 'center',
-        });
-        expect(
           find(PLAIN, `${rail} .menu-item-icon, ${rail} .menu-section-icon`, [
             media,
           ])
@@ -449,7 +488,9 @@ describe('AppFrame styles', () => {
           'margin-inline-end': '0',
         });
         // A section's icon as large as the items', not the heading's size.
-        expect(find(PLAIN, `${rail} .menu-section-toggle`, [media])).toEqual({
+        expect(
+          find(PLAIN, `${rail} .menu-section-toggle`, [media])
+        ).toMatchObject({
           'font-size': 'inherit',
         });
       });
@@ -650,7 +691,7 @@ describe('AppFrame styles', () => {
       const link = `.${prefix}app-frame-skip-link`;
       expect(rules.map(r => r.selector).filter(s => s.includes(link))).toEqual([
         link,
-        `${link}:focus`,
+        `${link}:focus, ${link}:active`,
       ]);
       expect(find(rules, link)).toEqual({
         position: 'absolute',
@@ -664,7 +705,7 @@ describe('AppFrame styles', () => {
         border: '0',
         transition: 'none',
       });
-      expect(find(rules, `${link}:focus`)).toEqual({
+      expect(find(rules, `${link}:focus, ${link}:active`)).toEqual({
         position: 'fixed',
         'inset-block-start': '0.5rem',
         'inset-inline-start': '0.5rem',
@@ -700,6 +741,13 @@ describe('AppFrame styles', () => {
     });
   });
 
+  // Registered as a length, so a plain `0` divider is one `calc()` can take.
+  it('registers the divider’s width as a length', () => {
+    expect(compile('')).toMatch(
+      /@property --bulma-app-frame-rail-divider \{\s*syntax: ["']<length>["'];\s*inherits: true;\s*initial-value: 0px;\s*\}/
+    );
+  });
+
   it('stops every transition under reduced motion', () => {
     expect(
       find(PLAIN, '.app-frame-nav, .app-frame-backdrop', [
@@ -726,5 +774,14 @@ describe('AppFrame styles', () => {
         )
       )
     ).toBe(true);
+    expect(
+      find(
+        PREFIXED,
+        ':where(.bestax-app-frame.bestax-is-desktop.bestax-is-nav-collapsed > .bestax-app-frame-nav.bestax-is-rail) .bestax-menu',
+        [DESKTOP]
+      )
+    ).toEqual({
+      '--bulma-menu-item-radius': 'var(--bulma-app-frame-nav-rail-item-radius)',
+    });
   });
 });

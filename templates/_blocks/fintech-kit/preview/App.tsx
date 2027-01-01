@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import {
   Box,
@@ -139,11 +139,15 @@ function Cards() {
   );
 }
 
-const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: '/', Component: Cards },
   changes,
   { path: '*', Component: Cards },
-]);
+];
+
+const router = createBrowserRouter(routes, {
+  basename: import.meta.env.BASE_URL,
+});
 
 export default function App() {
   return <RouterProvider router={router} useTransitions={false} />;

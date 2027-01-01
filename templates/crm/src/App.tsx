@@ -1,4 +1,9 @@
-import { createBrowserRouter, Outlet, redirect } from 'react-router';
+import {
+  createBrowserRouter,
+  Outlet,
+  redirect,
+  type RouteObject,
+} from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
 import {
@@ -39,7 +44,7 @@ function Root() {
 // under /app, whose layout loads the book of business once for every page in
 // it. main.tsx hands this to the kit's startApp.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         { index: true, loader: () => redirect('/app') },
@@ -90,5 +95,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }

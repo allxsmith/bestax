@@ -1242,4 +1242,47 @@ describe('TimeInput inline and readOnly', () => {
     fireEvent.pointerMove(hours, { pointerId: 1, clientY: 168 });
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it('steps over a missing DST hour when turning the hour wheel down or up', () => {
+    const onChange = vi.fn();
+    const zone = process.env.TZ;
+    try {
+      process.env.TZ = 'America/New_York';
+      vi.useFakeTimers({ toFake: ['Date'] });
+      // Today's 02:30 exists. Only the picker's day has a missing hour.
+      vi.setSystemTime(new Date(2026, 2, 9, 12));
+      const dstDay = new Date(2026, 2, 8, 3, 30);
+      const { getAllByRole, rerender } = render(
+        <TimeWheels
+          value={{ hours: 3, minutes: 30 }}
+          day={dstDay}
+          onChange={onChange}
+        />
+      );
+      fireEvent.keyDown(getAllByRole('spinbutton')[0], { key: 'ArrowDown' });
+      expect(onChange).toHaveBeenLastCalledWith({
+        hours: 1,
+        minutes: 30,
+        seconds: undefined,
+      });
+
+      rerender(
+        <TimeWheels
+          value={{ hours: 1, minutes: 30 }}
+          day={dstDay}
+          onChange={onChange}
+        />
+      );
+      fireEvent.keyDown(getAllByRole('spinbutton')[0], { key: 'ArrowUp' });
+      expect(onChange).toHaveBeenLastCalledWith({
+        hours: 3,
+        minutes: 30,
+        seconds: undefined,
+      });
+    } finally {
+      vi.useRealTimers();
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
 });

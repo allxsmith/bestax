@@ -237,8 +237,8 @@ schema and the fields to make it yours, and send the values to your server in
 export const FORMS_CLAUDE_MD =
   `- Forms: \`@allxsmith/bestax-forms\`, React Hook Form bound to the bestax form controls, ` +
   `with a zod schema. \`src/${FORMS_COMPONENT}\` is the example to follow: \`useForm({ schema, ` +
-  `defaultValues })\`, a \`<Form form={form} onSubmit={...}>\`, a \`Form*\` control per field ` +
-  `(\`FormInput\`, \`FormSelect\`, \`FormCheckbox\`, ...) bound by \`name\`, and \`FormSubmit\`. ` +
+  `defaultValues })\`, a \`<Form form={form} onSubmit={...}>\`, the bestax-bulma control for each ` +
+  `field (\`Input\`, \`Select\`, \`Checkbox\`, ...) with \`bind={form.field('name')}\`, and \`FormSubmit\`. ` +
   `Don't hold a form's values in \`useState\` or wire \`color="danger"\` and \`message\` by hand ` +
   `(https://bestax.io/docs/guides/library/forms).`;
 

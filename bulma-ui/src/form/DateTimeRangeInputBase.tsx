@@ -46,6 +46,8 @@ import {
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
+import { PickerClear } from './_pickerInternals/PickerClear';
+import { useStartOver } from './_pickerInternals/useStartOver';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useHeldEnd } from './_pickerInternals/useHeldEnd';
 import { useFollowValue } from './_pickerInternals/useFollowValue';
@@ -304,6 +306,7 @@ export const DateTimeRangeInputBase = forwardRef<
     incrementSeconds = 1,
     unselectableTimes,
     iconLeftName: _iconLeftName,
+    clearable = false,
     triggerIcon: triggerIconProp,
     triggerIconName = 'chevron-down',
     audioTick = false,
@@ -373,7 +376,7 @@ export const DateTimeRangeInputBase = forwardRef<
 
   // With several months the picker holds the first month on show, as
   // DateRangeInput does.
-  const { monthCount, month, handleMonthChange, showTypedDay } =
+  const { monthCount, month, handleMonthChange, showTypedDay, showPageFrom } =
     useRangeCalendarPage({
       monthsToShow,
       focusedDate,
@@ -776,24 +779,31 @@ export const DateTimeRangeInputBase = forwardRef<
   // Each input is its own picker field. Its blur counts focus leaving it,
   // even for the other input, so text typed into one is read as focus moves
   // to the other.
-  const { inputHandlers: startHandlers, dropTyped: dropStart } =
-    useSegmentedEntry({
-      ...shared,
-      value: start,
-      commitValue: commitStart,
-      otherEnd: end,
-      closesRange,
-      text: startText,
-      setText: setStartText,
-      makeBaseDate: makeStartBase,
-      isBlocked: isBlockedMoment,
-      isUnfinishedBlocked: startCostsEnd,
-      inputRef: startRef,
-      containerRef: startRef,
-      onFocus: noteStartFocus,
-      onBlur: forgetHeldEnd,
-    });
-  const { inputHandlers: endHandlers, dropTyped: dropEnd } = useSegmentedEntry({
+  const {
+    inputHandlers: startHandlers,
+    dropTyped: dropStart,
+    clearWith,
+  } = useSegmentedEntry({
+    ...shared,
+    value: start,
+    commitValue: commitStart,
+    otherEnd: end,
+    closesRange,
+    text: startText,
+    setText: setStartText,
+    makeBaseDate: makeStartBase,
+    isBlocked: isBlockedMoment,
+    isUnfinishedBlocked: startCostsEnd,
+    inputRef: startRef,
+    containerRef: startRef,
+    onFocus: noteStartFocus,
+    onBlur: forgetHeldEnd,
+  });
+  const {
+    inputHandlers: endHandlers,
+    dropTyped: dropEnd,
+    discardOn: discardEnd,
+  } = useSegmentedEntry({
     ...shared,
     value: end,
     commitValue: commitEnd,
@@ -832,6 +842,24 @@ export const DateTimeRangeInputBase = forwardRef<
     },
     { form }
   );
+
+  // The wheels put a time on the focused day, so an emptied picker goes back
+  // to today's, as an empty one starts.
+  useStartOver({
+    clearable: clearable && !inline,
+    isEmpty: !start && !end,
+    open,
+    startOver: () => {
+      const next = clampDate(new Date(), lowerBound, max);
+      setFocusedDate(next);
+      showPageFrom(next);
+    },
+  });
+  const handleClear = () => {
+    // The owner may turn the clear down, and the start can then step back.
+    forgetHeldEnd();
+    discardEnd(() => clearWith(() => commitRange([null, null])));
+  };
 
   const combinedRef = useMergedRef(startRef, ref);
 
@@ -1168,6 +1196,13 @@ export const DateTimeRangeInputBase = forwardRef<
     );
   }
 
+  // A browser leaves a read-only input out of constraint validation, so a
+  // required non-editable field drops native readOnly while staying
+  // non-typeable with aria-readonly and inputMode="none" (#3349). Only when
+  // the picker can open, so popover={false} never blocks a form for good.
+  const takesFocusAsText = !editable && !!required && canOpen;
+  const inputReadOnly = !takesFocusAsText && (!!readOnly || !editable);
+
   const comboboxProps = {
     type: 'text',
     role: 'combobox',
@@ -1178,7 +1213,9 @@ export const DateTimeRangeInputBase = forwardRef<
     className: classNames(inputClass, textClasses),
     placeholder,
     disabled,
-    readOnly: !!readOnly || !editable,
+    readOnly: inputReadOnly,
+    inputMode: takesFocusAsText ? ('none' as const) : undefined,
+    'aria-readonly': takesFocusAsText || undefined,
     required,
     ...controlState,
   };
@@ -1220,6 +1257,15 @@ export const DateTimeRangeInputBase = forwardRef<
           {...endHandlers}
         />
       </div>
+      <PickerClear
+        clearable={clearable}
+        hasValue={!!start || !!end}
+        disabled={disabled}
+        readOnly={readOnly}
+        label={t.clear}
+        size={size}
+        onClear={handleClear}
+      />
       {popover && triggerIcon && (
         <button
           type="button"

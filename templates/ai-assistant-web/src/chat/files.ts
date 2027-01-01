@@ -14,6 +14,9 @@ export interface FileExcerpt {
   url?: string;
 }
 
+/** The one photo the demo's person attached. */
+export const RECEIPT_PHOTO = `${import.meta.env.BASE_URL}receipt.svg`;
+
 const EXCERPTS: Record<string, FileExcerpt> = {
   'spending-2026.csv': {
     note: 'The totals for October and November, by category',
@@ -28,7 +31,7 @@ const EXCERPTS: Record<string, FileExcerpt> = {
   'receipt-nov-28.jpg': {
     note: 'The photo, as it was attached',
     image: {
-      src: '/receipt.svg',
+      src: RECEIPT_PHOTO,
       alt: 'A paper receipt lying on a wooden table',
     },
   },

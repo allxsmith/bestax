@@ -84,7 +84,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   (`.github/workflows/docs-a11y.yml`, one leg per color mode, not a PR check; start it by hand
   to check a branch, or run `pnpm --filter @allxsmith/bestax-docs run a11y --theme=light` on a
   built site). The scan
-  scrolls each page so its live examples mount, and checks those too. When it fails on a
+  scrolls each page so its live examples mount, and checks those too. A page that stalls gets
+  one more try, and the run's log names the step it stalled on. When it fails on a
   page's own markup or an example's code, fix it there (name the input, give the image its
   `alt`). An exemption goes in `scripts/a11y-exemptions.mjs` with the issue that removes it, the
   reason axe is wrong, or the gap the site keeps by design. The scan reports an exemption that covered nothing, and the fix for
@@ -288,14 +289,21 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   `static/template-shots/`, which git ignores. `scripts/lib/template-shots.mjs` says what is
   captured and holds the index's shape, and the script's header says how it captures. CI runs
   that part only: `.github/workflows/template-previews.yml` passes `--no-card-jpg`. With
-  `--demos <dir>` the same build becomes the template's live demo, and
-  `scripts/lib/template-demos.mjs` says where a demo is served and which have one. The gallery
+  `--demos <dir>` the same build becomes the template's demo at the subdomain the gallery linked
+  before, with links to its page here and to its source added to its HTML, for readers that run no
+  scripts (`withDemoLinks`), and `scripts/lib/template-demos.mjs` says where that is. The gallery
   reads both indexes when the build has them, where the deploy fetches them
   (`static/template-shots/index.json` and `template-demos.json`): `previewOf` takes a card's
   picture and hover scroll, and a template page's views and page thumbnails, from the screenshot
   index, and `demoOf` takes a template's live demo from the demo index. A template an index
   doesn't name keeps its JPEG or has no demo, and so does every template when an index is
   missing, or isn't what its module writes, which the build warns of rather than stopping on.
+  The gallery links each demo at its address for good, a folder of `templates.bestax.io/<slug>/`
+  (#3178): `.github/workflows/demos-publish.yml` publishes them there, with
+  `docs/scripts/publish-demos.mjs` and `deploy-demos.mjs`, and `scripts/lib/demo-host.mjs` says how
+  that host is laid out. A template that leaves `templates/` says there where its address goes
+  (`MOVED`). The subdomains the gallery linked before (`--demos`, above) are still deployed, so
+  links shared then still open.
   `scripts/templates.test.mjs` at the repo root holds every template to its manifest and its
   screenshot and back, so a template and its screenshot land in one PR. A card opens the
   template's own page, which opens StackBlitz through a plain anchor rather than the SDK the live

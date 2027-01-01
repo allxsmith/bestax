@@ -405,8 +405,8 @@ function closeOf(ui: () => ReactElement, className: string, prefix = '') {
 }
 
 describe('every close button on a forced-colors page', () => {
-  // Bulma's CSS can land on either side of the extras: `bestax-no-dark-mode`
-  // emits them first, and an app can link `extras.css` before its own Bulma.
+  // Bulma's CSS can land on either side of the extras: an app can link
+  // `extras.css` before its own Bulma.
   describe.each([
     ['the partial after Bulma', '', () => bulmaCss() + compile()],
     ['the partial before Bulma', '', () => compile() + bulmaCss()],

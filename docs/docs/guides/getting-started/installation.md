@@ -491,6 +491,48 @@ Icons should render correctly. If you see placeholder text instead of icons:
 
 - Solution: Add viewport meta tag to your HTML
 
+**Right-to-left styles missing in a Vite production build**
+
+- Cause: At Vite's default CSS target, Lightning CSS rewrites `:dir(rtl)` into a `:is(:lang(...))` selector list that ignores `dir="rtl"` when `lang` is not a right-to-left language (for example `<html lang="en" dir="rtl">`). This happens by default in Vite 8. In Vite 7, a default build keeps the styles, and the loss happens only when `css.transformer` is `'lightningcss'`.
+- Workarounds:
+  - Set `lang` to the page's actual right-to-left language (for example `lang="ar"` or `lang="he"`).
+  - Or, with Vite's default CSS transformer (Vite 8), raise `build.cssTarget` in `vite.config.ts` if you don't need older browsers:
+
+    ```ts
+    import { defineConfig } from 'vite';
+
+    export default defineConfig({
+      build: {
+        cssTarget: ['chrome120', 'edge120', 'firefox121', 'safari16.4'],
+      },
+    });
+    ```
+
+  - Or disable CSS minification with `build: { cssMinify: false }`.
+  - When `css.transformer` is `'lightningcss'`, neither `build.cssTarget` nor `build.cssMinify: false` helps by itself (and Vite 7 is affected too). Raise `css.lightningcss.targets` and `build.cssTarget` together:
+
+    ```ts
+    import { defineConfig } from 'vite';
+
+    export default defineConfig({
+      css: {
+        transformer: 'lightningcss',
+        lightningcss: {
+          // Lightning CSS writes a version as major << 16 | minor << 8.
+          targets: {
+            chrome: 120 << 16,
+            edge: 120 << 16,
+            firefox: 121 << 16,
+            safari: (16 << 16) | (4 << 8),
+          },
+        },
+      },
+      build: {
+        cssTarget: ['chrome120', 'edge120', 'firefox121', 'safari16.4'],
+      },
+    });
+    ```
+
 ### Getting Help
 
 - Check our [Toolchains guide](/docs/guides/getting-started/react-setups) for toolchain-specific issues

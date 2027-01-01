@@ -261,10 +261,9 @@ jobs:
       # The demo index the last deploy published, so the run builds into it
       # and hands on only the demos whose files changed. It is read from
       # DEMO_INDEX_URL in scripts/lib/template-demos.mjs, demo.bestax.io, the
-      # one address the docs build reads it from too: the custom domain on the
-      # production branch serves the same deployment as the project's
-      # pages.dev address, and naming one keeps the two readers from
-      # disagreeing. Anything but a demo index, including a 200 holding
+      # custom domain on the production branch. The docs build reads another
+      # index, the one demos-publish.yml puts on the host the gallery links.
+      # Anything but a demo index, including a 200 holding
       # something else, such as an error page, leaves this run without demos,
       # so a run never starts the index anew unless a dispatch asks it to,
       # and a demo host that's down never holds the screenshots back. A
@@ -410,7 +409,7 @@ jobs:
       # `generate` gives.
       - name: Harden runner
         timeout-minutes: 2
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           disable-sudo-and-containers: true
@@ -544,7 +543,7 @@ jobs:
       # REASONED, NOT MEASURED caveat until a run exists.
       - name: Harden runner
         timeout-minutes: 2
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           disable-sudo-and-containers: true

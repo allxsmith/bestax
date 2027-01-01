@@ -38,6 +38,10 @@
       "code": "<MultiDateInput\n  label=\"Jours de congé\"\n  locale=\"fr-FR\"\n  firstDayOfWeek={1}\n  format=\"DD/MM/YYYY\"\n  labels={{\n    chooseDates: 'Choisir les dates',\n    selectedDates: 'Dates choisies',\n    dateSeparator: ' ; ',\n  }}\n/>"
     },
     {
+      "title": "Clear Button",
+      "code": "<MultiDateInput\n  label=\"Days off\"\n  clearable\n  defaultValue={[new Date(2026, 5, 12), new Date(2026, 5, 19)]}\n/>"
+    },
+    {
       "title": "Sizes and Colors",
       "code": "<Block>\n  <MultiDateInput label=\"Small\" size=\"small\" controlSize=\"small\" />\n  <MultiDateInput label=\"Success\" color=\"success\" />\n  <MultiDateInput label=\"Large\" size=\"large\" controlSize=\"large\" />\n</Block>"
     },
@@ -47,10 +51,18 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction TimeOffForm() {\n  const schema = z.object({\n    days: z.array(z.date()).min(1, 'Pick at least one day'),\n  });\n  const form = useForm({ schema, defaultValues: { days: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Time off\" onSubmit={() => {}}>\n      <FormMultiDateInput name=\"days\" label=\"Days off\" />\n      <FormSubmit>Request</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction TimeOffForm() {\n  const schema = z.object({\n    days: z.array(z.date()).min(1, 'Pick at least one day'),\n  });\n  const form = useForm({ schema, defaultValues: { days: [] } });\n  const [asked, setAsked] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Time off\"\n      onSubmit={values =>\n        setAsked(values.days.map(day => day.toDateString()).join(', '))\n      }\n    >\n      <MultiDateInput\n        bind={form.field('days')}\n        label=\"Days off\"\n        openOnFocus={false}\n      />\n      <FormSubmit>Request</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {asked && `You asked for ${asked}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › How Many Dates",
+      "code": "import { z } from 'zod';\n\nfunction InterviewForm() {\n  const schema = z.object({\n    dates: z.array(z.date()).min(2, 'Pick at least two dates').max(3),\n  });\n  const form = useForm({ schema, defaultValues: { dates: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Interview\" onSubmit={() => {}}>\n      <MultiDateInput\n        bind={form.field('dates')}\n        label=\"Dates that suit you\"\n        message=\"Pick two or three\"\n        maxSelected={3}\n        min={new Date()}\n        openOnFocus={false}\n      />\n      <FormSubmit>Send</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Required With No Schema",
+      "code": "function PlainDaysForm() {\n  const form = useForm({ defaultValues: { days: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Plain time off\" onSubmit={() => {}}>\n      <MultiDateInput\n        bind={form.field('days', {\n          rules: { required: 'Pick at least one day' },\n        })}\n        label=\"Days off\"\n        openOnFocus={false}\n      />\n      <FormSubmit>Request</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- The field is a `role=\"combobox\"` named by `label`, with `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`. Its value is the list of dates as shown, so a screen reader reads every one, including those past the ellipsis.\n- The field takes no typing, so it's a read-only `<input>`. With `required` it's a plain one that drops what's typed and has `aria-readonly=\"true\"` instead, since browsers don't check a read-only input, and `inputmode=\"none\"` keeps an on-screen keyboard away.\n- The popover is a `role=\"dialog\"` named \"Choose dates\" (`labels.chooseDates`), and so is the launcher. Opening it puts focus on the calendar's focused day, and closing it returns focus to the field.\n- The grid is `aria-multiselectable`, and each picked day is `aria-selected`. The month grid, the quarter grid and the year list are too, at their granularities.\n- A polite live region in the calendar says how many dates are picked (\"Selected dates: 2\", or \"Selected dates: 2 / 3\" with `maxSelected`) after each pick, and describes the grid, so moving into it reads the count.\n- With `maxSelected` picked, the other days are `aria-disabled` rather than `disabled`, so the arrow keys still reach them and a screen reader hears why nothing happens on `Enter`.\n- An `inline` calendar with a `label`, in a labeled `Field`, or with an `aria-label` or `aria-labelledby` of its own, is a `role=\"group\"` with that name.\n- `aria-invalid` and `aria-errormessage` go on the input, and the other attributes you pass on the container. Inline, where there is no input, they all go on the container.\n- In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.\n- In forced colors (Windows' contrast themes), bestax's styles draw the picked days in the system's highlight colors, and the disabled ones in the system's color for a disabled control.\n- The `message` describes the field through `aria-describedby`, or the group when `inline`.\n- **Errors:** with a `message`, `color=\"danger\"` marks the input `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.\n- Everything else is the calendar [`DateInput`](https://bestax.io/docs/api/form/datetime/dateinput#accessibility) uses.\n- `presets` are a list named \"Presets\" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order, though opening the popover still puts focus on the calendar. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.",
+  "accessibility": "- The field is a `role=\"combobox\"` named by `label`, with `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`. Its value is the list of dates as shown, so a screen reader reads every one, including those past the ellipsis.\n- The field takes no typing, so it's a read-only `<input>`. With `required` it's a plain one that drops what's typed and has `aria-readonly=\"true\"` instead, since browsers don't check a read-only input, and `inputmode=\"none\"` keeps an on-screen keyboard away.\n- The popover is a `role=\"dialog\"` named \"Choose dates\" (`labels.chooseDates`), and so is the launcher. Opening it puts focus on the calendar's focused day, and closing it returns focus to the field.\n- The grid is `aria-multiselectable`, and each picked day is `aria-selected`. The month grid, the quarter grid and the year list are too, at their granularities.\n- A polite live region in the calendar says how many dates are picked (\"Selected dates: 2\", or \"Selected dates: 2 / 3\" with `maxSelected`) after each pick, and describes the grid, so moving into it reads the count.\n- With `maxSelected` picked, the other days are `aria-disabled` rather than `disabled`, so the arrow keys still reach them and a screen reader hears why nothing happens on `Enter`.\n- An `inline` calendar with a `label`, in a labeled `Field`, or with an `aria-label` or `aria-labelledby` of its own, is a `role=\"group\"` with that name.\n- `aria-invalid` and `aria-errormessage` go on the input, and the other attributes you pass on the container. Inline, where there is no input, they all go on the container.\n- In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.\n- In forced colors (Windows' contrast themes), bestax's styles draw the picked days in the system's highlight colors, and the disabled ones in the system's color for a disabled control.\n- With `clearable`, the clear button is a `button` named \"Clear\" (`labels.clear`), a tab stop between the field and the launcher. Pressing it puts focus on the field, so focus isn't lost as the button goes away.\n- The `message` describes the field through `aria-describedby`, or the group when `inline`.\n- **Errors:** with a `message`, `color=\"danger\"` marks the input `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.\n- Everything else is the calendar [`DateInput`](https://bestax.io/docs/api/form/datetime/dateinput#accessibility) uses.\n- `presets` are a list named \"Presets\" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order, though opening the popover still puts focus on the calendar. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.",
   "related": ["Calendar", "DateInput", "DateRangeInput", "Field"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-multidateinput",
   "summary": "The `MultiDateInput` component is a form input for a list of separate dates, picked one click at a time from a popover calendar.",
@@ -64,6 +76,24 @@
       "summary": "The `MultiDateInput` component is a form input for a list of separate dates, picked one click at a time from a popover calendar.",
       "component": null,
       "props": [
+        {
+          "name": "bind",
+          "type": "FieldBinding<Date[] | null | undefined>",
+          "default": null,
+          "description": "Ties the dates to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds an array of `Date`s, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show a clear button in the field while it holds a value. A press empties the picker, calls `onChange` with `[]`, closes the popover and puts focus on the field. It isn't shown while the picker is disabled or read-only, while a `Control` it sits in is loading, or with `inline`. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
         {
           "name": "value",
           "type": "Date[]",
@@ -603,6 +633,97 @@
       "types": [],
       "typeDefs": [
         {
+          "name": "FieldBinding",
+          "kind": "interface",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "fields": [
+            {
+              "name": "connect",
+              "type": "( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement",
+              "default": null,
+              "description": "Returns an element that reads the field and calls `draw` with it.",
+              "required": true
+            },
+            {
+              "name": "valueType",
+              "type": "TValue",
+              "default": null,
+              "description": "Never set. It carries the type of what the field holds, for TypeScript.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldBindingOptions",
+          "kind": "interface",
+          "summary": "What a control tells the field it's bound to.",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "The control's own `disabled`, for a form that leaves a disabled field out.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldState",
+          "kind": "interface",
+          "summary": "A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The field's name, which the control's `name` becomes.",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "TValue | null | undefined",
+              "default": null,
+              "description": "What the field holds. `undefined` and `null` show as the control's empty value.",
+              "required": true
+            },
+            {
+              "name": "setValue",
+              "type": "(value: TValue) => void",
+              "default": null,
+              "description": "Called with the new value, not an event, each time the user changes it.",
+              "required": true
+            },
+            {
+              "name": "onBlur",
+              "type": "() => void",
+              "default": null,
+              "description": "Called when focus leaves the control as a whole.",
+              "required": false
+            },
+            {
+              "name": "ref",
+              "type": "React.Ref<any>",
+              "default": null,
+              "description": "Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Disables the control. Left out, the control's own `disabled` stands.",
+              "required": false
+            },
+            {
+              "name": "error",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.",
+              "required": false
+            }
+          ]
+        },
+        {
           "name": "PickerLabels",
           "kind": "interface",
           "summary": "Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
@@ -945,6 +1066,15 @@
       "summary": "Raw MultiDateInput: the field and the popover calendar without Field/Control wrapping. Use `MultiDateInput` for the convenience wrapper.",
       "component": null,
       "props": [
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show a clear button in the field while it holds a value. A press empties the picker, calls `onChange` with `[]`, closes the popover and puts focus on the field. It isn't shown while the picker is disabled or read-only, while a `Control` it sits in is loading, or with `inline`. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
         {
           "name": "value",
           "type": "Date[]",
