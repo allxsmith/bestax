@@ -3,9 +3,13 @@ import { kit, val, COLORS } from 'kit';
 export default kit({
   name: 'EmptyState', group: 'Components',
   sets: [{
-    name: 'Components/EmptyState', of: EmptyState, description: 'The block an app shows where content would be: an empty list, a search with no results or a first-run screen.',
+    name: 'Components/EmptyState',
+      code: (_v, p) => ({ children: p.on('hasActions') && <EmptyState.Actions>{p.slot('actions')}</EmptyState.Actions> }),
+      of: EmptyState, description: 'The block an app shows where content would be: an empty list, a search with no results or a first-run screen.',
     axes: { align: ['center', 'left'], size: ['normal', 'small', 'medium', 'large'], variant: ['light', 'filled'], color: ['default', ...COLORS] }, cols: 'color', width: 440,
     render: v => <EmptyState align={v.align as 'center'} size={v.size as 'normal'} variant={v.variant as 'light'} color={val(v.color)} icon={<Icon name="inbox" />} title="No messages yet" description="Messages people send you show up here."><EmptyState.Actions><Button color="primary">Write a message</Button><Button>Import</Button></EmptyState.Actions></EmptyState>,
+    // a Title and a Paragraph with one plain string would become instances, and the two text properties can't reach into those
+    act: host => host.querySelectorAll('.empty-state-title, .empty-state-description').forEach(el => { const span = document.createElement('span'); span.append(...el.childNodes); el.append(span); }),
     text: { title: '.empty-state-title', description: '.empty-state-description' },
     show: { hasIcon: '.empty-state-indicator', hasDescription: '.empty-state-description', hasActions: '.empty-state-actions' },
     swap: { icon: '.empty-state-indicator' },

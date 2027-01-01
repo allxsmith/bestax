@@ -109,7 +109,7 @@ async function draw(n, parent, ctx, pn, into) {
 }
 let writes = 0, redrawn = {}; const no = (r, n) => { const k = r + ' ' + n.k + ' ' + n.n; redrawn[k] = (redrawn[k] ?? 0) + 1; return false; }; const r3 = v => +(v ?? 0).toFixed(2);
 const sig = ps => Array.isArray(ps) ? JSON.stringify(ps.map(p => [p.type, p.boundVariables?.color?.id ?? (p.color ? hexOf(p.color) : p.imageHash), p.boundVariables?.color ? '' : r3(p.opacity ?? 1), p.scaleMode, p.gradientStops?.map(s => [s.boundVariables?.color?.id, r3(s.position)]), p.gradientTransform?.flat().map(r3)])) : 'mixed';
-const sigE = es => JSON.stringify(es.map(e => [e.type, e.boundVariables?.color?.id, r3(e.offset?.x), r3(e.offset?.y), r3(e.radius), r3(e.spread)]));
+const sigE = es => JSON.stringify(es.map(e => [e.type, e.boundVariables?.color?.id, r3(e.offset?.x), r3(e.offset?.y), r3(e.radius), r3(e.spread), !!e.showShadowBehindNode]));
 const put = (x, k, v) => { const o = x[k]; if (typeof v === 'number' && typeof o === 'number' ? Math.abs(o - v) > .01 : o !== v) { x[k] = v; writes++; } };
 const puts = (x, k, v) => { if (sig(x[k]) !== sig(v)) { x[k] = v; writes++; } };
 const putn = (x, p, v, m) => { put(x, p, v); const q = m[v] && D(m[v]); if (q && x.boundVariables?.[p]?.id !== q.id) { x.setBoundVariable(p, q); writes++; } };

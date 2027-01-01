@@ -7,7 +7,7 @@ const TYPED: Record<string, string> = Object.fromEntries(['typing', 'files', 're
 const noop = () => {};
 const data = (f: File) => { const d = new DataTransfer(); d.items.add(f); return d; };
 /** The buttons hold drawings of their own, which Button has no property for. */
-const raw = (h: Element) => h.querySelectorAll('.composer-attach, .composer-submit, .composer-input').forEach(e => { e.setAttribute('data-kit-raw', ''); if (e.matches('.composer-submit') && h.querySelector('.composer-toolbar')) (e as HTMLElement).style.marginInlineStart = '0'; }); // the toolbar already fills the row
+const raw = (h: Element) => { h.querySelectorAll('.composer-attach, .composer-submit, .composer-input').forEach(e => { e.setAttribute('data-kit-raw', ''); if (e.matches('.composer-submit') && h.querySelector('.composer-toolbar')) (e as HTMLElement).style.marginInlineStart = '0'; }); /* the toolbar already fills the row */ h.querySelectorAll<HTMLElement>('.composer-attachments .file-card').forEach(e => { if (!e.style.width) e.style.width = `${e.getBoundingClientRect().width + 3}px`; }); }; // Figma's letters are a little wider, which cut a name that just fits
 const act = async (h: HTMLElement, v: Record<string, string>) => {
   // the room between the two buttons stays when the toolbar is turned off
   const t = h.querySelector<HTMLElement>('.composer-toolbar')!, room = document.createElement('div'); room.style.cssText = 'flex:1 1 auto;min-width:0;display:flex'; room.dataset.kitName = 'room'; t.before(room); room.append(t);
@@ -18,7 +18,12 @@ const act = async (h: HTMLElement, v: Record<string, string>) => {
 };
 export default kit({
   name: 'Composer', group: 'AI kit',
-  sets: [{ name: 'AI/Composer', of: Composer, axes: { state: ['default', 'hovered', 'focused', 'typing', 'files', 'streaming', 'disabled', 'dragging', 'rejected'] }, cols: 'none', width: 560, act,
+  sets: [{ name: 'AI/Composer',
+      code: (v, p) => {
+        const typed = TYPED[v.state], files = v.state === 'files'; p.none('error', 'files');
+        return { placeholder: typed ? undefined : p.text('placeholder'), defaultValue: typed ? p.text('value') : undefined, defaultFiles: files ? () => {} : undefined, toolbar: p.slot('toolbar'), onStop: v.state === 'streaming' ? () => {} : undefined };
+        },
+      of: Composer, axes: { state: ['default', 'hovered', 'focused', 'typing', 'files', 'streaming', 'disabled', 'dragging', 'rejected'] }, cols: 'none', width: 560, act,
     render: v => <Composer placeholder="Ask anything" onSubmit={noop} onStop={noop} toolbar={<div data-kit-name="empty" style={{ minHeight: 30, minWidth: 30 }} />} accept={v.state === 'rejected' ? 'image/*,.pdf' : undefined} defaultValue={TYPED[v.state]} defaultFiles={v.state === 'files' ? FILES : undefined} isStreaming={v.state === 'streaming'} disabled={v.state === 'disabled'} />,
     force: v => v.state === 'hovered' ? { '.composer-box': ['hover'] } : v.state === 'focused' || v.state === 'typing' ? { '.composer-box': ['focus-within'] } : undefined,
     text: { placeholder: r => { const t = r.querySelector('textarea'); return t && !t.value ? t : null; }, value: r => { const t = r.querySelector('textarea'); return t?.value ? t : null; }, error: '.composer-rejections .help' },

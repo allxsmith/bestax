@@ -14,7 +14,8 @@ export default kit({
     { name: 'Components/FloatButton',
       code: (v, p) => <FloatButton aria-label="New message" icon={p.icon('icon')} color={val(v.color)} size={v.size as 'small'} {...state(v.state)} />,
       of: IconButton, at: '.button.float-button', when: (_, el) => !top(el) && !!el.querySelector('i'), description: 'A round icon button that floats in a corner of the screen, for the one action a page is about.', axes: { color: colors, size: sizes, state: states }, cols: 'state',
-      render: v => <Room><FloatButton aria-label="New message" icon="pen" color={val(v.color)} size={v.size as 'small'} {...state(v.state)} /></Room>, root: btn, swap: { icon: '.icon' } },
+      // at the right edge a loading button grows to the left while its spinner is measured, so these two hang from the left
+      render: v => <Room><FloatButton position="bottom-left" aria-label="New message" icon="pen" color={val(v.color)} size={v.size as 'small'} {...state(v.state)} /></Room>, root: btn, swap: { icon: '.icon' } },
     { name: 'Components/FloatButton/Label',
       code: (v, p) => <FloatButton showLabel aria-label={p.text('aria-label')} icon={p.icon('icon')} color={val(v.color)} size={v.size as 'small'} {...state(v.state)} />,
       of: Button, at: '.button.float-button', when: (_, el) => !!el.querySelector(':scope > span:not(.icon)'), description: 'The float button with its name printed beside the icon, `showLabel`, for touch screens where a tooltip never shows.', axes: { color: colors, size: sizes, state: states }, cols: 'state',
@@ -22,7 +23,7 @@ export default kit({
     { name: 'Components/FloatButton/BackToTop',
       code: v => <Top size={v.size as 'small'} {...state(v.state)} />,
       of: IconButton, at: '.button.float-button-back-to-top', description: 'Takes the page back to the top. It shows once the page has scrolled down.', axes: { size: sizes, state: states }, cols: 'state',
-      render: v => <Room><Top visibilityHeight={-1} size={v.size as 'small'} {...state(v.state)} /></Room>, root: btn, act: raw },
+      render: v => <Room><Top position="bottom-left" visibilityHeight={-1} size={v.size as 'small'} {...state(v.state)} /></Room>, root: btn, act: raw },
     { name: 'Components/FloatButton/SpeedDial',
       code: v => ({ open: undefined, defaultOpen: v.open === 'true' }),
       of: Dial, at: '.float-button-speed-dial', description: 'A float button that opens a menu of a few related actions.', axes: { direction: ['up', 'down', 'left', 'right'], position: ['bottom-right', 'bottom-left'], showLabels: ['false', 'true'], open: ['true', 'false'] }, cols: 'open', gap: 48,

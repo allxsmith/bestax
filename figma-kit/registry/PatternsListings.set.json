@@ -3,15 +3,15 @@
  "page": "Search and listings",
  "sets": {},
  "frames": {
-  "Search bar": "45:34244",
-  "Search bar / Dark": "45:34506",
-  "Filter panel": "45:34755",
-  "Filter panel / Dark": "45:35610",
-  "Results bar": "45:36426",
-  "Results bar / Dark": "45:36594",
-  "Listing map": "45:36758",
-  "Listing map / Dark": "45:37384",
-  "Saved items": "45:38101",
-  "Saved items / Dark": "45:38256"
+  "Search bar": "83:50933",
+  "Search bar / Dark": "83:51187",
+  "Filter panel": "83:51436",
+  "Filter panel / Dark": "83:52288",
+  "Results bar": "83:53101",
+  "Results bar / Dark": "83:53268",
+  "Listing map": "83:53432",
+  "Listing map / Dark": "83:54065",
+  "Saved items": "83:54789",
+  "Saved items / Dark": "83:54948"
  }
 }
