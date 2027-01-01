@@ -50,6 +50,8 @@ export function Composer({ contact }: { contact: Contact }) {
   const { deals } = useCrm();
   const [send, problem] = useSend();
   const [kind, setKind] = useState<Kind>('call');
+  /** The kind picked now, for a send that began under another one. */
+  const pickedRef = useRef<Kind>(kind);
   const [logged, setLogged] = useState<{ undo: string; label: string }>();
   const words = useRef<HTMLTextAreaElement>(null);
   const about = deals.filter(d => d.company === contact.company && !d.lost);
@@ -93,7 +95,7 @@ export function Composer({ contact }: { contact: Contact }) {
       });
       setLogged({ undo, label: KIND[kind].label });
     });
-    if (done) form.reset(blank(kind));
+    if (done) form.reset(blank(pickedRef.current));
   };
 
   return (
@@ -104,6 +106,7 @@ export function Composer({ contact }: { contact: Contact }) {
         onChange={value => {
           const next = value as Kind;
           setKind(next);
+          pickedRef.current = next;
           // Each kind has its own outcomes, and some have none and no length.
           const { outcome, length } = blank(next);
           form.setValue('outcome', outcome);
