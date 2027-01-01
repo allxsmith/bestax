@@ -1,3 +1,13 @@
+## [5.104.1](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-bulma%405.104.0...%40allxsmith%2Fbestax-bulma%405.104.1) (2027-01-01)
+
+### Bug Fixes
+
+* **bulma-ui:** center the rail's square in a menu sized by its content ([18a8d59](https://github.com/allxsmith/bestax/commit/18a8d59cb6051dbb40ce2724d8234a6e0ae000a2))
+* **bulma-ui:** give the AppFrame rail's square 8px corners ([cfeb3c8](https://github.com/allxsmith/bestax/commit/cfeb3c878c7f5d1d3e2a5d883ed419828458340b))
+* **bulma-ui:** keep an app's menu radius in the AppFrame rail ([855e96c](https://github.com/allxsmith/bestax/commit/855e96c5f77d90af04f6c06e56b90d0b4e406f0a))
+* **bulma-ui:** keep the rail's square when the column has no divider ([a1f0991](https://github.com/allxsmith/bestax/commit/a1f09911a898f0328a720d8f7f095b374bfbeaf7))
+* **bulma-ui:** make an AppFrame rail's item a square with rounder corners ([ac6f855](https://github.com/allxsmith/bestax/commit/ac6f8554a7377f45fe10de1fb7edf24659338c86))
+
 # [5.104.0](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-bulma%405.103.5...%40allxsmith%2Fbestax-bulma%405.104.0) (2026-12-28)
 
 ### Bug Fixes
