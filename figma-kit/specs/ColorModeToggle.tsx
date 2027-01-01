@@ -17,7 +17,9 @@ const Toggle = (props: ComponentProps<typeof ColorModeToggle>) => {
 export default kit({
   name: 'ColorModeToggle', group: 'Components',
   sets: [
-    { name: 'Components/ColorModeToggle', of: ColorModeToggle, ownSvg: true, description: 'One icon button that turns the page light or dark. `scheme` is the page it stands on: a light page shows the moon, a dark page the sun.',
+    { name: 'Components/ColorModeToggle',
+      code: () => ({ icons: undefined }),
+      of: ColorModeToggle, ownSvg: true, description: 'One icon button that turns the page light or dark. `scheme` is the page it stands on: a light page shows the moon, a dark page the sun.',
       axes: { scheme: ['light', 'dark'], color: ['default', 'primary', 'link', 'white', 'light', 'dark', 'text', 'ghost'], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'active', 'disabled', 'loading'] }, cols: 'state',
       render: (v: V) => <ColorModeToggle icons={both(v.scheme)} color={val(v.color)} size={v.size as 'small'} {...state(v.state)} />,
       toVariant: (_q, el) => ({ scheme: el.querySelector('svg circle') ? 'dark' : 'light' }) },

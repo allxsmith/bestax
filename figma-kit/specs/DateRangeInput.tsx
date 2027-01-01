@@ -1,5 +1,5 @@
 import { DateRangeInput } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, pickerCode, val, COLORS } from 'kit';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
@@ -19,18 +19,24 @@ const same = (p: any) => { const v = p.value ?? p.defaultValue; return v?.[0]?.g
 export default kit({
   name: 'DateRangeInput', group: 'Form',
   sets: [
-    { name: 'Form/DateRangeInput', of: DateRangeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateRangeInput/Panel.',
+    { name: 'Form/DateRangeInput',
+      code: pickerCode('calendar', 'start', 'end'),
+      of: DateRangeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateRangeInput/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 320,
       render: v => <DateRangeInput aria-label="Dates" placeholder="Pick a date" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? TRIP : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { '.daterangeinput-field': ['hover'] } : v.state === 'focused' ? { '.daterangeinput-field': ['focus-within'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
       text: { start: el => el.querySelectorAll('input')[0], end: el => el.querySelectorAll('input')[1] }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
-    { name: 'Form/DateRangeInput/Panel', of: DateRangeInput, at: '.picker-popover', when: p => same(p) && (p.monthsToShow ?? 1) === 1, description: 'The panel the field opens: one month with the picked days joined, and ready-made ranges beside it when `presets` is on.',
+    { name: 'Form/DateRangeInput/Panel',
+      code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
+      of: DateRangeInput, at: '.picker-popover', when: p => same(p) && (p.monthsToShow ?? 1) === 1, description: 'The panel the field opens: one month with the picked days joined, and ready-made ranges beside it when `presets` is on.',
       axes: { presets: [false, true], color: COLORS, size: sizes }, cols: 'size', expose: false, solo: true,
       render: v => <DateRangeInput aria-label="Dates" color={v.color as 'link'} size={size(v.size)} presets={v.presets === 'true' ? PRESETS : undefined} defaultValue={TRIP} />, root: h => h.querySelector('.picker-popover'),
       toVariant: p => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', presets: String(!!p.presets) }),
       act: async h => { await open(h); only(h, h.querySelector('.picker-popover')); } },
-    { name: 'Form/DateRangeInput/Panel/Two months', of: DateRangeInput, at: '.picker-popover', when: p => same(p) && p.monthsToShow === 2 && !p.presets, description: 'The same panel with `monthsToShow` at 2, for a range that runs past the end of a month.',
+    { name: 'Form/DateRangeInput/Panel/Two months',
+      code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
+      of: DateRangeInput, at: '.picker-popover', when: p => same(p) && p.monthsToShow === 2 && !p.presets, description: 'The same panel with `monthsToShow` at 2, for a range that runs past the end of a month.',
       axes: { color: COLORS, size: sizes }, cols: 'size', expose: false, solo: true,
       render: v => <DateRangeInput aria-label="Dates" color={v.color as 'link'} size={size(v.size)} monthsToShow={2} defaultValue={TRIP} />, root: h => h.querySelector('.picker-popover'),
       toVariant: p => ({ color: p.color ?? 'primary', size: p.size ?? 'normal' }),

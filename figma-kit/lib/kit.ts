@@ -8,15 +8,26 @@ export interface CodeProps {
   text: (name: string, unless?: string) => string;
   /** A TEXT property that is a number in code. */
   number: (name: string, unless?: number) => number;
-  /** An INSTANCE_SWAP property, as the name of its icon. */
-  icon: (name: string) => string;
+  /** A TEXT property that is a date or a time in code, or a `list` of them. */
+  date: (name: string, list?: boolean) => string;
+  /** An INSTANCE_SWAP property, as the name of its icon. `unless` is the icon the component has on its own. */
+  icon: (name: string, unless?: string) => string;
   /** A SLOT property. */
   slot: (name: string) => ReactNode;
   /** Whether a BOOLEAN property is on. */
   on: (name: string) => boolean;
-  /** Names properties that no code stands for. */
-  none: (...names: string[]) => void;
+  /** Names properties that no code stands for. Gives no props, so a `code` can return it. */
+  none: (...names: string[]) => Record<string, never>;
 }
+/** The `code` of a date or time picker's closed field: the dates its texts show once it is filled, else its placeholder, and its two icons where they are not its own. */
+export const pickerCode = (icon: string, ...texts: string[]) => (v: V, p: CodeProps) => {
+  const filled = v.state === 'filled', busy = v.state === 'loading', dates = texts.map(t => p.date(t));
+  return {
+    placeholder: filled ? undefined : p.text(texts[0]), defaultValue: filled ? (dates.length > 1 ? dates : dates[0]) : undefined,
+    iconLeftName: p.on('iconLeft') ? p.icon('icon left', icon) : '', triggerIcon: busy || p.on('triggerIcon'),
+    triggerIconName: !busy && p.on('triggerIcon') ? p.icon('trigger icon', 'chevron-down') : undefined,
+  };
+};
 export interface KitSet {
   /** Figma name, e.g. 'Elements/Button/Solid'. Never rename one that is published. */
   name: string;

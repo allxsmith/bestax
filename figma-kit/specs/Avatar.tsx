@@ -15,9 +15,13 @@ export default kit({
   sets: [
     { name: 'Components/Avatar/Initials', of: Avatar, when: (p, el) => !!el.querySelector('.avatar-initials'), description: 'An avatar with one or two letters, from `name` or `initials`.', axes: { color: colors, shape: SHAPES, size: SIZES }, gap: 16,
       render: v => <Avatar initials="AR" alt="Ana Ruiz" color={val(v.color)} shape={v.shape as 'circle'} size={v.size as '48x48'} />, text: { initials: '.avatar-initials' }, toVariant: look },
-    { name: 'Components/Avatar/Image', of: Avatar, when: (p, el) => !!el.querySelector('img'), description: 'An avatar with a picture. Select the image layer and change its fill to use a photo.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
+    { name: 'Components/Avatar/Image',
+      code: v => ({ href: v.state === 'focused' ? '#' : undefined }),
+      of: Avatar, when: (p, el) => !!el.querySelector('img'), description: 'An avatar with a picture. Select the image layer and change its fill to use a photo.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
       root: h => h.querySelector('.avatar'), render: v => <><Open /><Avatar className="kit-open" src={PHOTO} alt="Ana Ruiz" shape={v.shape as 'circle'} size={v.size as '48x48'} href="#" /></>, force: v => v.state === 'focused' ? ring : undefined, names: { img: 'image' }, toVariant: (p, el) => ({ size: look(p, el).size }) },
-    { name: 'Components/Avatar/Icon', of: Avatar, when: (p, el) => !el.querySelector('.avatar-initials, img') && !colors.some(c => el.classList.contains('is-' + c)), description: 'An avatar with an icon, for when there is no picture and no name.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
+    { name: 'Components/Avatar/Icon',
+      code: (v, p) => ({ icon: <Icon name={p.icon('icon')} />, href: v.state === 'focused' ? '#' : undefined }),
+      of: Avatar, when: (p, el) => !el.querySelector('.avatar-initials, img') && !colors.some(c => el.classList.contains('is-' + c)), description: 'An avatar with an icon, for when there is no picture and no name.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
       root: h => h.querySelector('.avatar'), render: v => <><Open /><Avatar className="kit-open" icon={<i className="fas fa-user" />} alt="Guest" shape={v.shape as 'circle'} size={v.size as '48x48'} href="#" /></>, force: v => v.state === 'focused' ? ring : undefined, swap: { icon: 'i' }, toVariant: (p, el) => ({ size: look(p, el).size }) },
   ],
   examples: [

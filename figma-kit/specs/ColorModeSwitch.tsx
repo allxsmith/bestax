@@ -1,4 +1,4 @@
-import { Box, Divider, Icon, Paragraph, SegmentedControl, SubTitle, Title } from '@allxsmith/bestax-bulma';
+import { Box, ColorModeSwitch, Divider, Icon, Paragraph, SegmentedControl, SubTitle, Title } from '@allxsmith/bestax-bulma';
 import type { CSSProperties } from 'react';
 import { kit, val, type V } from 'kit';
 const Seg = SegmentedControl.Segment as any;
@@ -29,12 +29,16 @@ const label = (el: Element) => [...el.querySelectorAll('span')].find(s => !s.mat
 export default kit({
   name: 'ColorModeSwitch', group: 'Components',
   sets: [
-    { name: 'Components/ColorModeSwitch/Segment', of: Seg, ownSvg: true, when: (_p, el) => !!el.querySelector('svg') && el.parentElement?.children.length === 3 && !!el.parentElement?.matches('.has-addons'), description: 'One choice in the switch. `color` is the fill of the picked one, and unchecked is the other two.',
+    { name: 'Components/ColorModeSwitch/Segment',
+      code: 'ColorModeSwitch draws its segments. `labels` changes their words.',
+      of: Seg, ownSvg: true, when: (_p, el) => !!el.querySelector('svg') && el.parentElement?.children.length === 3 && !!el.parentElement?.matches('.has-addons'), description: 'One choice in the switch. `color` is the fill of the picked one, and unchecked is the other two.',
       axes: { mode: MODES, color: ['unchecked', ...fills], size: sizes, state: ['default', 'hovered', 'focused'] }, cols: 'state',
       render: one, root: h => h.querySelector('[data-seg]'),
       toVariant: (p, el) => ({ mode: modeOf(el), color: el.getAttribute('aria-checked') === 'true' ? fills.find(c => el.classList.contains('is-' + c)) ?? 'link' : 'unchecked', size: sizeOf(el.parentElement!), state: p.isFocused ? 'focused' : p.isHovered ? 'hovered' : 'default' }),
       text: Object.fromEntries(MODES.map(m => ['labels.' + m, (el: Element) => modeOf(el) === m ? label(el) : null])), show: { showLabel: label } },
-    { name: 'Components/ColorModeSwitch', of: SegmentedControl, at: '.buttons[aria-label="Color scheme"]', ownSvg: true, description: 'The light, dark and system choices for a page. `colorMode` is the picked one.',
+    { name: 'Components/ColorModeSwitch',
+      code: v => <ColorModeSwitch showLabel={v.showLabel === 'true'} color={v.color as 'info'} size={v.size === 'normal' ? undefined : (v.size as 'small')} />,
+      of: SegmentedControl, at: '.buttons[aria-label="Color scheme"]', ownSvg: true, description: 'The light, dark and system choices for a page. `colorMode` is the picked one.',
       axes: { colorMode: ['system', 'light', 'dark'], showLabel: [true, false], color: fills, size: sizes }, cols: 'size',
       render: v => <Row mode={v.colorMode} showLabel={v.showLabel === 'true'} color={v.color} size={v.size} />,
       toVariant: (_p, el) => { const on = Math.max(0, [...el.children].findIndex(c => c.getAttribute('aria-checked') === 'true')); return { colorMode: MODES[on], showLabel: String(!!label(el.children[0])), color: fills.find(c => el.children[on].classList.contains('is-' + c)) ?? 'link', size: sizeOf(el) }; } },

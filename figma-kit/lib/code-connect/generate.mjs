@@ -46,7 +46,8 @@ function samples(set, cases) {
   for (const n of Object.keys(set.text ?? {})) text[n] = 'Text';
   for (const { tree } of cases)
     walk(tree, n => {
-      if (n.t === 'number') text[n.p] = '5';
+      if (n.t === "number") text[n.p] = "5";
+      if (n.t === "date") text[n.p] = "2026-12-18";
     });
   return text;
 }
@@ -133,7 +134,7 @@ export async function generate({
         head: [
           `// url=${nodeUrl(s.id)}`,
           ...(page?.sourceFile ? [`// source=${SOURCE}${page.sourceFile}`] : []),
-          `// component=${root}`,
+          `// component=${lib.isPart(root) ? root : s.component}`,
           `// From specs/${s.component}.tsx by code-connect.mjs: change that, not this.`,
         ],
       }),

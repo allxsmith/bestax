@@ -102,7 +102,7 @@ class Writer {
   #node(n) {
     switch (n.t) {
       case 'str':
-        return quote(n.v);
+        return n.v === '' ? `${this.#help('raw')}("''")` : quote(n.v);
       case 'code':
         if (n.v === 'true' || /^-?\d+(\.\d+)?$/.test(n.v)) return n.v;
         return `${this.#help('raw')}(${quote(n.v)})`;
@@ -120,11 +120,16 @@ class Writer {
           ? value
           : `${text} !== ${quote(String(n.unless))} && ${value}`;
       }
+      case 'date':
+        return `${this.#help('date')}(${this.#variable('text', n.p, `instance.getString(${quote(n.p)})`)}${n.list ? ', true' : ''})`;
       case 'icon': {
         const icon = this.#icon(n.p);
-        return n.either
+        const value = n.either
           ? `${this.#help('short')}(${icon})`
           : `${icon}.name`;
+        return n.unless === undefined
+          ? value
+          : `${icon}.name !== ${quote(n.unless)} && ${value}`;
       }
       case 'slot':
         return `${this.#help(n.inline ? 'parts' : 'slot')}(instance, ${quote(n.p)})`;
@@ -346,6 +351,24 @@ function imported(tree) {
   return all;
 }
 
+/** The axes that change no code, and the values that do not, as `state=hovered`. */
+function silent(set, cases) {
+  const all = new Map(cases.map(c => [hash(c.env), hash(c.tree)]));
+  return Object.entries(set.axes ?? {}).flatMap(([axis, values]) => {
+    const [first, ...others] = values.map(String);
+    const same = others.filter(v =>
+      cases.every(
+        ({ env, tree }) =>
+          env[axis] !== first ||
+          all.get(hash({ ...env, [axis]: v })) === hash(tree)
+      )
+    );
+    return same.length === others.length
+      ? [axis]
+      : same.map(v => `${axis}=${v}`);
+  });
+}
+
 /**
  * The source of a template, before Prettier.
  *
@@ -376,7 +399,7 @@ export function writeTemplate({ set, cases, switches, orders, lib, head, id }) {
         : `${/\?/.test(when) ? `(${when})` : and(when)} && ${quote(name)}`;
     packages.set(pkg, [...(packages.get(pkg) ?? []), what]);
   }
-  const unused = Object.keys(set.axes ?? {}).filter(k => !w.used.has(k));
+  const unused = silent(set, cases);
   return [
     ...head,
     ...(unused.length
@@ -390,7 +413,7 @@ export function writeTemplate({ set, cases, switches, orders, lib, head, id }) {
     '',
     `export default {`,
     `example: code(${example}),`,
-    `imports: [${[...packages].map(([pkg, what]) => `from(${quote(pkg)}, ${what.join(', ')})`).join(', ')}],`,
+    `imports: [${[...packages].map(([pkg, what]) => `...from(${quote(pkg)}, ${what.join(', ')})`).join(', ')}],`,
     `id: ${quote(id)},`,
     `metadata: { nestable: true },`,
     `};`,

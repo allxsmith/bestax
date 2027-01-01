@@ -15,7 +15,7 @@
  *   { t: 'code', v }                             an expression as it is written
  *   { t: 'ref', v, prop, of, sample? }           a name for a value too long to show
  *   { t: 'data', v }                             an array or object of these
- *   { t: 'text' | 'number' | 'icon' | 'slot', p, … }   a Figma property
+ *   { t: 'text' | 'number' | 'date' | 'icon' | 'slot', p, … }   a Figma property
  */
 const OPEN = '\u27e6';
 const CLOSE = '\u27e7';
@@ -30,7 +30,7 @@ const DRAWN = {
   animation: false,
   animated: false,
 };
-/** A value longer than this is shown as a name. */
+/** A value longer than this is shown as a name, and so is a picture in place of its address. */
 const LONG = 60;
 
 const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -159,9 +159,10 @@ export class Reader {
     return set.code(v, {
       text: uses((n, unless) => token('text', n, unless)),
       number: uses((n, unless) => token('number', n, unless)),
-      icon: uses(n => token('icon', n)),
+      date: uses((n, list) => token('date', n, list)),
+      icon: uses((n, unless) => token('icon', n, unless)),
       slot: uses(n => token('slot', n)),
-      none: (...names) => names.forEach(n => own?.add(n)),
+      none: (...names) => (names.forEach(n => own?.add(n)), {}),
       on: n => {
         own?.add(n);
         read?.add(n);
@@ -176,7 +177,7 @@ export class Reader {
   #tree(set, v, on, own, whole) {
     const extra = set.code ? this.#call(set, v, on) : undefined;
     if (whole) {
-      const list = this.#children(extra);
+      const list = this.#children(extra).filter(Boolean);
       if (list.length !== 1 || !isEl(list[0])) {
         this.#problem('the code is not one element');
         return null;
@@ -248,9 +249,12 @@ export class Reader {
     }
   }
 
+  /** An element's children. One that is off leaves a hole, so the others keep their place. */
   #children(x) {
-    if (x === null || x === undefined || typeof x === 'boolean') return [];
-    if (Array.isArray(x)) return x.flatMap(y => this.#children(y));
+    const nothing = y => y === null || y === undefined || typeof y === 'boolean';
+    if (nothing(x)) return [];
+    if (Array.isArray(x))
+      return x.flatMap(y => (nothing(y) ? [null] : this.#children(y)));
     if (typeof x === 'string') return [this.#string(x)];
     if (typeof x === 'number') return [{ t: 'str', v: String(x) }];
     if (x.type === this.lib.Fragment) return this.#children(x.props.children);
@@ -263,8 +267,9 @@ export class Reader {
     if (!m) return { t: 'str', v: x };
     if (m[0] !== x)
       this.#problem(`a property inside a longer text: ${x.replace(TOKEN, '…')}`);
-    const [t, p, unless] = JSON.parse(m[1]);
-    return { t, p, ...(unless === undefined ? {} : { unless }) };
+    const [t, p, more] = JSON.parse(m[1]);
+    if (t === 'date') return { t, p, ...(more && { list: true }) };
+    return { t, p, ...((more ?? null) !== null && { unless: more }) };
   }
 
   #element(x) {
@@ -313,8 +318,8 @@ export class Reader {
   }
 
   #value(x, prop, of) {
-    if (typeof x === 'string') return this.#string(x);
-    if (typeof x === 'function')
+    if (typeof x === 'string' && !x.startsWith('data:')) return this.#string(x);
+    if (typeof x === 'function' || typeof x === 'string')
       return {
         t: 'ref',
         v: prop.replace(/^on(?=[A-Z])/, 'handle'),
@@ -322,7 +327,7 @@ export class Reader {
         of,
       };
     if (x?.$$typeof) {
-      const list = this.#children(x);
+      const list = this.#children(x).filter(Boolean);
       return list.length === 1 ? list[0] : { t: 'group', v: list };
     }
     const source = literal(x);
@@ -396,6 +401,7 @@ export class Reader {
 
     for (const slot of open('slots')) {
       if (slot === 'children') {
+        root.children = root.children.filter(Boolean);
         const [first, ...others] = root.children;
         if (!others.length && first?.children?.length > 1 && first.name?.startsWith(root.name + '.')) {
           this.#problem(`the children are in a ${first.name}: say so`);
@@ -471,7 +477,10 @@ export class Reader {
           this.#problem(`"${v.v}" is no value of ${n.name}'s ${k}`);
         const source = v.t === 'str' ? quote(v.v) : v.v;
         if (v.t !== 'str' && v.t !== 'code') continue;
-        const initial = this.lib.initial(prop);
+        let initial = this.lib.initial(prop);
+        const other = this.lib.prop(n.name, initial); // the default is another prop's value
+        if (other)
+          initial = n.props[initial]?.v ?? this.lib.initial(other) ?? 'false';
         if (
           source === initial ||
           (source === 'false' && initial === undefined) ||

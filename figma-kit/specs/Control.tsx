@@ -9,7 +9,9 @@ const sz = (x: string) => (x === 'normal' ? undefined : (x as 'small'));
 export default kit({
   name: 'Control', group: 'Form',
   sets: [{
-    name: 'Form/Control', of: Control, when: p => p.isLoading && !p.iconLeft && !p.iconRight && !p.iconLeftName && !p.iconRightName, description: 'The wrapper around one form control: it holds the icons and the loading spinner.',
+    name: 'Form/Control',
+      code: (v, p) => <Control size={sz(v.size)} hasIconsLeft={v.hasIconsLeft === 'true'} hasIconsRight={v.hasIconsRight === 'true'} isLoading={v.isLoading === 'true'}>{p.slot('children')}</Control>,
+      of: Control, when: p => p.isLoading && !p.iconLeft && !p.iconRight && !p.iconLeftName && !p.iconRightName, description: 'The wrapper around one form control: it holds the icons and the loading spinner.',
     axes: { size: ['normal', 'small', 'medium', 'large'], hasIconsLeft: ['false', 'true'], hasIconsRight: ['false', 'true'], isLoading: ['false', 'true'] }, width: 280,
     // the icons are the ones of the Input inside, so the text makes room for them
     render: v => <div className={['control', v.isLoading === 'true' && 'is-loading', v.size !== 'normal' && 'is-' + v.size].filter(Boolean).join(' ')}><div data-kit-name="children"><Input aria-label="Control" size={sz(v.size)} placeholder="Placeholder" {...(v.hasIconsLeft === 'true' ? { iconLeftName: 'envelope', iconLeftSize: sz(v.size) } : {})} {...(v.hasIconsRight === 'true' ? { iconRightName: 'check', iconRightSize: sz(v.size) } : {})} /></div></div>,

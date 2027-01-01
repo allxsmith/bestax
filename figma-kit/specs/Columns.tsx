@@ -1,5 +1,5 @@
 import { Box, Button, Card, Column, Columns, Content, Menu, SubTitle, Title } from '@allxsmith/bestax-bulma';
-import { kit, type V } from 'kit';
+import { kit, val, type V } from 'kit';
 /** Lets one page show a phone layout: rules for narrow windows apply inside .kit-phone, rules for wide ones do not. */
 function phone() {
   const w = window as any; if (w.__phone) return; w.__phone = 1; const fit = (list: string, px: number) => list.split(',').some(q => { const min = q.match(/min-width:\s*([\d.]+)px/), max = q.match(/max-width:\s*([\d.]+)px/); return /width/.test(q) && (!min || px >= +min[1]) && (!max || px <= +max[1]); });
@@ -31,20 +31,26 @@ const axisOf = (p: any, el: Element) => ({ gap: gapOf(p, el), isVCentered: Strin
 export default kit({
   name: 'Columns', group: 'Columns',
   sets: [
-    { name: 'Columns/Columns/Split', of: Columns, axes: { split: Object.keys(SPLIT), isVCentered: ['false', 'true'], gap: GAPS }, cols: 'split', width: ROW, inset,
+    { name: 'Columns/Columns/Split',
+      code: (v, p) => <Columns isVCentered={v.isVCentered === 'true'} gap={val(v.gap) as '3'}>{SPLIT[v.split].map((f, i) => <Column key={i} size={f ? (f < 0.3 ? 'one-quarter' : 'one-third') : undefined}>{p.slot('column' + (i + 1))}</Column>)}</Columns>,
+      of: Columns, axes: { split: Object.keys(SPLIT), isVCentered: ['false', 'true'], gap: GAPS }, cols: 'split', width: ROW, inset,
       description: 'A row of columns in one of the common splits. Drop content in the columns; the ones without a size share what is left.',
       render: v => <Columns isVCentered={v.isVCentered === 'true'} style={{ margin: 0, gap: gapPx(v) }}>{SPLIT[v.split].map((f, i) => <Column key={i} data-kit-raw="" style={{ padding: 0, ...(f ? { flex: 'none', width: colPx(f, v) } : {}) }}><Ph h={v.isVCentered === 'true' && i % 2 ? 48 : 96} /></Column>)}</Columns>,
       slots: Object.fromEntries([1, 2, 3, 4].map(i => ['column' + i, `:scope > .column:nth-child(${i})`])),
       when: (p, el) => base(p, el) && row(p, el) && !p.isCentered && !!splitOf(el),
       toVariant: (p, el) => ({ split: splitOf(el) ?? '', ...axisOf(p, el) }) },
-    { name: 'Columns/Columns/Custom', of: Columns, axes: { isMultiline: ['false', 'true'], isCentered: ['false', 'true'], isVCentered: ['false', 'true'], gap: GAPS }, cols: 'gap', width: ROW, inset,
+    { name: 'Columns/Columns/Custom',
+      code: v => ({ gap: val(v.gap) }),
+      of: Columns, axes: { isMultiline: ['false', 'true'], isCentered: ['false', 'true'], isVCentered: ['false', 'true'], gap: GAPS }, cols: 'gap', width: ROW, inset,
       description: 'A row with one slot for Column instances, for any other split. With `isMultiline`, columns that do not fit move to the next line.',
       render: v => { const many = v.isMultiline === 'true', fixed = many || v.isCentered === 'true', w = colPx(v.isCentered === 'true' && !many ? 1 / 4 : 1 / 3, v), n = many ? v.isCentered === 'true' ? 5 : 6 : v.isCentered === 'true' ? 2 : 3;
         return <div data-kit-name="columns"><Columns data-slot="" data-kit-name="children" isMultiline={many} isCentered={v.isCentered === 'true'} isVCentered={v.isVCentered === 'true'} style={{ margin: 0, gap: gapPx(v) }}>{Array.from({ length: n }, (_, i) => <Column key={i} size={!fixed ? undefined : v.isCentered === 'true' && !many ? 'one-quarter' : 'one-third'} style={{ padding: 0, ...(fixed ? { flex: 'none', width: Math.floor(w) } : {}) }}><Ph h={v.isVCentered === 'true' && i % 2 && !many ? 48 : 96} /></Column>)}</Columns></div>; },
       slots: { children: el => el.querySelector(':scope > [data-slot]') ?? el },
       when: (p, el) => base(p, el) && row(p, el) && (!!p.isCentered || !splitOf(el)),
       toVariant: (p, el) => ({ ...axisOf(p, el), isCentered: String(!!p.isCentered), isMultiline: String(lines(el) > 1) }) },
-    { name: 'Columns/Columns/Mobile', of: Columns, axes: { gap: GAPS }, cols: 'gap', width: 342,
+    { name: 'Columns/Columns/Mobile',
+      code: (v, p) => <Columns gap={val(v.gap) as '3'}>{p.slot('children')}</Columns>,
+      of: Columns, axes: { gap: GAPS }, cols: 'gap', width: 342,
       inset, description: 'The same row on a phone, where the columns stack.',
       render: v => { phone(); return <div className="kit-phone"><div data-kit-name="columns"><Columns data-slot="" data-kit-name="children" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: gapPx(v) }}>{[0, 1].map(i => <Column key={i} style={{ padding: 0 }}><Ph /></Column>)}</Columns></div></div>; },
       root: h => h.querySelector('[data-kit-name="columns"]'),

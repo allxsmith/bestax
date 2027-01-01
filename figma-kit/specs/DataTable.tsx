@@ -25,12 +25,16 @@ const table = (host: HTMLElement) => {
 };
 const B = ['false', 'true'] as const; const T = { 'aria-label': 'Cells', isFullwidth: true, data: [{ id: 'a', v: 'Cell' }] } as any;
 const look = (el: Element) => ({ align: { right: 'right', center: 'centered' }[getComputedStyle(el).textAlign] ?? 'left', isNarrow: String(!!el.closest('.table.is-narrow')), isBordered: String(!!el.closest('.table.is-bordered')) });
-const head: KitSet = { name: 'Components/DataTable/HeaderCell', of: DataTable, at: '.data-table thead th', when: (_, el) => !el.querySelector('input'), description: 'One header of a DataTable. A sortable header holds a button, and the sorted one shows which way.', width: 180, gap: 24,
+const head: KitSet = { name: 'Components/DataTable/HeaderCell',
+      code: 'DataTable draws its headers from `columns`.',
+      of: DataTable, at: '.data-table thead th', when: (_, el) => !el.querySelector('input'), description: 'One header of a DataTable. A sortable header holds a button, and the sorted one shows which way.', width: 180, gap: 24,
   axes: { isNarrow: B, isBordered: B, align: ['left', 'centered', 'right'], sort: ['none', 'ascending', 'descending', 'not sortable'], state: ['default', 'hovered', 'focused'] }, cols: 'state',
   render: v => <DataTable {...T} isNarrow={v.isNarrow === 'true'} isBordered={v.isBordered === 'true'} columns={[{ id: 'v', header: 'Header', sortable: v.sort !== 'not sortable', align: v.align === 'left' ? undefined : v.align }]} defaultSort={/scending/.test(v.sort) ? [{ id: 'v', direction: v.sort }] : []} />,
   root: h => h.querySelector('thead th'), act: (h, v) => { h.querySelector('tbody')!.style.visibility = 'hidden'; const b = h.querySelector<HTMLElement>('.data-table-sort'); if (b && v.state === 'hovered') b.dataset.hover = '1'; act(h); }, force: v => v.state === 'focused' ? { '.data-table-sort': ['focus-visible'] } : undefined,
   text: { header: el => el.querySelector('.data-table-sort') ?? el }, toVariant: (_, el) => ({ ...look(el), sort: el.getAttribute('aria-sort') ?? (el.querySelector('.data-table-sort') ? 'none' : 'not sortable'), state: 'default' }) };
-const cell: KitSet = { name: 'Components/DataTable/Cell', of: DataTable, at: '.data-table tbody td, .data-table tbody th', when: (_, el) => !el.children.length && !!el.textContent, description: 'One cell of text in a DataTable row. The row behind it draws the line and the hovered fill.', width: 180, gap: 24,
+const cell: KitSet = { name: 'Components/DataTable/Cell',
+      code: 'DataTable draws its cells from `columns` and `data`.',
+      of: DataTable, at: '.data-table tbody td, .data-table tbody th', when: (_, el) => !el.children.length && !!el.textContent, description: 'One cell of text in a DataTable row. The row behind it draws the line and the hovered fill.', width: 180, gap: 24,
   axes: { isNarrow: B, isBordered: B, align: ['left', 'centered', 'right'], isRowHeader: B, selected: B }, cols: 'selected',
   render: v => <DataTable {...T} isNarrow={v.isNarrow === 'true'} isBordered={v.isBordered === 'true'} columns={[{ id: 'v', header: 'Header', isRowHeader: v.isRowHeader === 'true', align: v.align === 'left' ? undefined : v.align }]} selectionMode="multiple" selected={v.selected === 'true' ? ['a'] : []} />,
   root: h => h.querySelector('tbody tr > :last-child'), act: h => { h.querySelector('thead')!.style.display = 'none'; const tr = h.querySelector<HTMLElement>('tbody tr')!; (tr.firstElementChild as HTMLElement).style.display = 'none'; (tr.lastElementChild as HTMLElement).style.backgroundColor = getComputedStyle(tr).backgroundColor; }, text: { children: ':root' }, toVariant: (_, el) => ({ ...look(el), isRowHeader: String(el.tagName === 'TH'), selected: String(!!el.closest('tr')?.classList.contains('is-selected')) }) };
@@ -40,7 +44,12 @@ const base = { caption: 'Invoices', columns, isFullwidth: true, hasSearch: true,
 export default kit({
   name: 'DataTable', group: 'Components',
   sets: [head, cell, {
-    name: 'Components/DataTable', of: DataTable, description: 'A table of records people can sort, search, page through and select rows from.', width: 860, gap: 64, expose: false, act: table,
+    name: 'Components/DataTable',
+      code: (v, p) => {
+        const bar = p.on('hasToolbar'); p.none('toolbar', 'columns', 'rows');
+        return { data: () => {}, hasSearch: bar && p.on('hasSearch'), toolbar: bar && p.on('hasActions') ? () => {} : undefined, pageSize: p.on('hasPagination') ? 5 : undefined, defaultSort: v.state === 'sorted' ? [{ id: 'amount', direction: 'descending' }] : undefined, selected: undefined, defaultSelected: v.state === 'selected' ? ['INV-1041', 'INV-1039'] : undefined, defaultSearch: undefined, empty: v.state === 'empty' ? () => {} : undefined, noResults: v.state === 'noResults' ? () => {} : undefined };
+        },
+      of: DataTable, description: 'A table of records people can sort, search, page through and select rows from.', width: 860, gap: 64, expose: false, act: table,
     axes: { isStriped: B, isNarrow: B, state: STATES }, cols: 'isNarrow',
     render: v => <DataTable<any> {...base} isStriped={v.isStriped === 'true'} isNarrow={v.isNarrow === 'true'} data={v.state === 'empty' ? [] : rows} loading={v.state === 'loading'} defaultSort={v.state === 'sorted' ? [{ id: 'amount', direction: 'descending' }] : []} selected={v.state === 'selected' ? ['INV-1041', 'INV-1039'] : []} defaultSearch={v.state === 'noResults' ? 'kraken' : ''} toolbar={() => <Actions n={v.state === 'selected' ? 2 : 0} />}
       empty={<EmptyState size="small" icon={<Icon name="file-invoice" />} title="No invoices yet" titleAs="h3" description="Invoices you send show up here."><EmptyState.Actions><Button color="primary">New invoice</Button><Button>Import</Button></EmptyState.Actions></EmptyState>}

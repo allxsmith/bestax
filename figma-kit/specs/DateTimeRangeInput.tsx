@@ -1,5 +1,5 @@
 import { DateTimeRangeInput } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, pickerCode, val, COLORS } from 'kit';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
@@ -33,19 +33,25 @@ const which = (el: Element) => WHEEL[[...el.querySelectorAll('.datetimeinput-foo
 export default kit({
   name: 'DateTimeRangeInput', group: 'Form',
   sets: [
-    { name: 'Form/DateTimeRangeInput/Footer', of: DateTimeRangeInput, at: '.datetimeinput-footer', description: 'A time row for each end, the Reset button and the round button that closes the panel. `timeOpen` says whose wheels are open.',
+    { name: 'Form/DateTimeRangeInput/Footer',
+      code: 'DateTimeRangeInput draws it at the end of its panel.',
+      of: DateTimeRangeInput, at: '.datetimeinput-footer', description: 'A time row for each end, the Reset button and the round button that closes the panel. `timeOpen` says whose wheels are open.',
       axes: { timeOpen: WHEEL, size: sizes }, cols: 'size', width: 300, solo: true, root: h => h.querySelector('.datetimeinput-footer'),
       render: v => <DateTimeRangeInput aria-label="Dates and times" size={size(v.size)} defaultValue={TRIP} />,
       toVariant: (p, el) => ({ size: p.size ?? 'normal', timeOpen: which(el) }),
       act: async (h, v) => { await open(h, v.timeOpen === 'none' ? undefined : WHEEL.indexOf(v.timeOpen) - 1); only(h, h.querySelector('.datetimeinput-footer')); },
       text: { startLabel: el => el.querySelectorAll('.datetimeinput-footer-time > :first-child')[0], startTime: el => el.querySelectorAll('.datetimeinput-footer-time-pill')[0], endLabel: el => el.querySelectorAll('.datetimeinput-footer-time > :first-child')[1], endTime: el => el.querySelectorAll('.datetimeinput-footer-time-pill')[1], resetLabel: '.datetimeinput-footer-reset' } },
-    { name: 'Form/DateTimeRangeInput', of: DateTimeRangeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeRangeInput/Panel.',
+    { name: 'Form/DateTimeRangeInput',
+      code: pickerCode('calendar-days', 'start', 'end'),
+      of: DateTimeRangeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeRangeInput/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 440,
       render: v => <DateTimeRangeInput aria-label="Dates and times" placeholder="Pick a date and time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? TRIP : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { '.daterangeinput-field': ['hover'] } : v.state === 'focused' ? { '.daterangeinput-field': ['focus-within'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
       text: { start: el => el.querySelectorAll('input')[0], end: el => el.querySelectorAll('input')[1] }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.datetimeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.datetimeinput-trigger .icon' } },
-    { name: 'Form/DateTimeRangeInput/Panel', of: DateTimeRangeInput, at: '.picker-popover', when: p => { const v = p.value ?? p.defaultValue; return v?.[0]?.getTime?.() === TRIP[0].getTime() && v?.[1]?.getTime?.() === TRIP[1].getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.enableSeconds && p.hourFormat !== '12' && (p.monthsToShow ?? 1) === 1; }, description: 'The panel the field opens: a month with the picked days joined, and the two times under it. `timeOpen` shows the wheels of one end over the calendar.',
+    { name: 'Form/DateTimeRangeInput/Panel',
+      code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
+      of: DateTimeRangeInput, at: '.picker-popover', when: p => { const v = p.value ?? p.defaultValue; return v?.[0]?.getTime?.() === TRIP[0].getTime() && v?.[1]?.getTime?.() === TRIP[1].getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.enableSeconds && p.hourFormat !== '12' && (p.monthsToShow ?? 1) === 1; }, description: 'The panel the field opens: a month with the picked days joined, and the two times under it. `timeOpen` shows the wheels of one end over the calendar.',
       axes: { timeOpen: WHEEL, color: COLORS, size: sizes }, cols: 'size', expose: false, solo: true,
       render: v => <DateTimeRangeInput aria-label="Dates and times" color={v.color as 'link'} size={size(v.size)} defaultValue={TRIP} />, root: h => h.querySelector('.picker-popover'),
       toVariant: (p, el) => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', timeOpen: which(el) }),

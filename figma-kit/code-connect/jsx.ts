@@ -16,7 +16,7 @@ interface Element {
 }
 type Instance = typeof figma.selectedInstance;
 
-/** Longer than this, an element's props go below each other. */
+/** A line longer than this is broken up. */
 const WIDTH = 80;
 /** How long a nested snippet is taken to be, as its text is not known here. */
 const SNIPPET = 20;
@@ -25,6 +25,24 @@ export const raw = (source: string): Raw => ({ raw: source });
 /** A text that is a number in code. */
 export const number = (text: string) =>
   text.trim() !== '' && Number.isFinite(Number(text)) ? raw(text.trim()) : text;
+
+/** The dates and times in a text, as code: one of them, or a list. */
+export function date(text: string, list = false): Raw {
+  const all = text.split(/\s*(?:,| to )\s*/).map(part => {
+    const [, day, time, half] =
+      /^(\d{4}-\d{2}-\d{2})?\s*(\d{1,2}:\d{2})?\s*([AP]M)?$/.exec(
+        part.trim()
+      ) ?? [];
+    const numbers = [...(day ?? '2026-01-01').split('-'), ...(time ?? '').split(':')]
+      .filter(Boolean)
+      .map(Number);
+    numbers[1] -= 1; // months count from 0
+    if (time && half) numbers[3] = (numbers[3] % 12) + (half === 'PM' ? 12 : 0);
+    return day || time ? `new Date(${numbers.join(', ')})` : undefined;
+  });
+  if (all.includes(undefined)) return raw('value');
+  return raw(list || all.length > 1 ? `[${all.join(', ')}]` : all[0]!);
+}
 
 export const jsx = (
   tag: string,
@@ -56,9 +74,11 @@ export function parts(instance: Instance, name: string): unknown {
     : content;
 }
 
-/** One import line, without the names that are false. */
+/** The import line for a package, without the names that are false. None for no names. */
 export const from = (source: string, ...names: unknown[]) =>
-  `import { ${names.filter(Boolean).join(', ')} } from '${source}';`;
+  names.some(Boolean)
+    ? [`import { ${names.filter(Boolean).join(', ')} } from '${source}';`]
+    : [];
 
 type Piece = string | object;
 const isRaw = (x: unknown): x is Raw =>
@@ -69,8 +89,17 @@ const isElement = (x: unknown): x is Element =>
 const isSnippet = (x: unknown): x is object =>
   Array.isArray(x) &&
   x.some(y => ['CODE', 'INSTANCE', 'SLOT', 'ERROR'].includes(y?.type));
-const isNothing = (x: unknown) =>
-  x === undefined || x === null || x === false || x === '';
+const isNothing = (x: unknown): boolean =>
+  x === undefined ||
+  x === null ||
+  x === false ||
+  x === '' ||
+  // an object whose every property is left out
+  (Object.getPrototypeOf(x) === Object.prototype &&
+    !isRaw(x) &&
+    !isElement(x) &&
+    Object.keys(x as object).length > 0 &&
+    Object.values(x as object).every(isNothing));
 const quote = (s: string) =>
   `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
 const size = (pieces: Piece[]) =>
@@ -102,9 +131,13 @@ function value(x: unknown, indent: string): Piece[] {
 
 function attribute(name: string, x: unknown, indent: string): Piece[] {
   if (x === true) return [name];
+  if (isRaw(x) && x.raw === "''") return [`${name}=""`];
   if (typeof x === 'string' && !/["\n\\]|&\w+;/.test(x))
     return [`${name}="${x}"`];
-  return [`${name}={`, ...value(x, indent), '}'];
+  const inside = isElement(x) ? element(x, indent + '  ') : value(x, indent);
+  return isElement(x) && isLong(inside)
+    ? [`${name}={\n${indent}  `, ...inside, `\n${indent}}`]
+    : [`${name}={`, ...inside, '}'];
 }
 
 function child(x: unknown, indent: string): Piece[] {
@@ -122,7 +155,8 @@ function element({ tag, props, children }: Element, indent: string): Piece[] {
     .filter(([, v]) => !isNothing(v))
     .map(([k, v]) => attribute(k, v, deeper));
   const flat = attributes.flatMap(a => [' ', ...a]);
-  const open = isLong(flat)
+  const long = isLong([`${indent}<${tag} />`, ...flat]);
+  const open = long
     ? [
         ...attributes.flatMap(a => [`\n${deeper}`, ...a]),
         `\n${indent}`,
@@ -132,10 +166,11 @@ function element({ tag, props, children }: Element, indent: string): Piece[] {
     .flatMap(c => (isElement(c) && !c.tag ? c.children : [c]))
     .filter(c => !isNothing(c))
     .map(c => child(c, deeper));
-  if (!content.length) return [`<${tag}`, ...open, isLong(flat) ? '/>' : ' />'];
+  if (!content.length) return [`<${tag}`, ...open, long ? '/>' : ' />'];
   const line = content.flat();
   const inside =
-    content.length > 1 || isLong([...flat, ...line])
+    content.length > 1 ||
+    isLong([`${indent}<${tag}></${tag}>`, ...flat, ...line])
       ? [...content.flatMap(c => [`\n${deeper}`, ...c]), `\n${indent}`]
       : line;
   return [`<${tag}`, ...open, '>', ...inside, `</${tag}>`];

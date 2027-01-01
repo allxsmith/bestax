@@ -1,6 +1,6 @@
 import { DateInput, DateRangeInput, MultiDateInput } from '@allxsmith/bestax-bulma';
 import { Calendar as MonthGrid } from '../../bulma-ui/src/form/_pickerInternals/Calendar';
-import { kit, val, COLORS } from 'kit';
+import { kit, pickerCode, val, COLORS } from 'kit';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const d = (day: number, month = 11, year = 2026) => new Date(year, month, day);
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
@@ -21,18 +21,24 @@ const has = (p: any) => p.value ?? p.defaultValue ?? p.bind?.value;
 export default kit({
   name: 'DateInput', group: 'Form',
   sets: [
-    { name: 'Form/DateInput/Month', of: MonthGrid, at: '.dateinput', expose: false, when: (_, el) => !!shown(el), description: 'One month as every date picker draws it: the name on the left, both arrows on the right, then the weekday names and the days. Form/Calendar has its own, with an arrow on each side of the name.',
+    { name: 'Form/DateInput/Month',
+      code: 'The date pickers draw their months.',
+      of: MonthGrid, at: '.dateinput', expose: false, when: (_, el) => !!shown(el), description: 'One month as every date picker draws it: the name on the left, both arrows on the right, then the weekday names and the days. Form/Calendar has its own, with an arrow on each side of the name.',
       axes: { color: COLORS, selectionMode: ['single', 'multiple', 'range'], size: sizes }, cols: 'size',
       render: v => v.selectionMode === 'range' ? <DateRangeInput color={v.color as 'link'} size={size(v.size)} defaultValue={[d(21), d(24)]} /> : v.selectionMode === 'multiple' ? <MultiDateInput color={v.color as 'link'} size={size(v.size)} defaultValue={[d(16), d(18), d(22)]} /> : <DateInput color={v.color as 'link'} size={size(v.size)} defaultValue={d(18)} />, root: h => h.querySelector('.picker-popover .dateinput'), solo: true,
       act: async h => { await open(h); only(h, h.querySelector('.picker-popover .dateinput')); },
       toVariant: (p, el) => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', selectionMode: shown(el) ?? 'single' }), text: { month: '.dateinput-month-label' } },
-    { name: 'Form/DateInput', of: DateInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateInput/Panel.',
+    { name: 'Form/DateInput',
+      code: pickerCode('calendar', 'placeholder'),
+      of: DateInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateInput/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'] }, width: 280,
       render: v => <DateInput aria-label="Date" placeholder="Pick a date" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? d(18) : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : has(p) ? 'filled' : 'default' }),
       text: { placeholder: 'input.input' }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
-    { name: 'Form/DateInput/Panel', of: DateInput, at: '.picker-popover', when: p => has(p)?.getTime?.() === d(18).getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.granularity && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: one month, with ready-made dates beside it when `presets` is on.',
+    { name: 'Form/DateInput/Panel',
+      code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
+      of: DateInput, at: '.picker-popover', when: p => has(p)?.getTime?.() === d(18).getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.granularity && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: one month, with ready-made dates beside it when `presets` is on.',
       axes: { presets: [false, true], color: COLORS, size: sizes }, cols: 'size', expose: false, solo: true,
       render: v => <DateInput aria-label="Date" color={v.color as 'link'} size={size(v.size)} presets={v.presets === 'true' ? PRESETS : undefined} defaultValue={d(18)} />, root: h => h.querySelector('.picker-popover'),
       toVariant: p => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', presets: String(!!p.presets) }),

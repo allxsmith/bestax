@@ -18,7 +18,12 @@ const act = async (h: HTMLElement, v: Record<string, string>) => {
 };
 export default kit({
   name: 'Composer', group: 'AI kit',
-  sets: [{ name: 'AI/Composer', of: Composer, axes: { state: ['default', 'hovered', 'focused', 'typing', 'files', 'streaming', 'disabled', 'dragging', 'rejected'] }, cols: 'none', width: 560, act,
+  sets: [{ name: 'AI/Composer',
+      code: (v, p) => {
+        const typed = TYPED[v.state], files = v.state === 'files'; p.none('error', 'files');
+        return { placeholder: typed ? undefined : p.text('placeholder'), defaultValue: typed ? p.text('value') : undefined, defaultFiles: files ? () => {} : undefined, toolbar: p.slot('toolbar'), onStop: v.state === 'streaming' ? () => {} : undefined };
+        },
+      of: Composer, axes: { state: ['default', 'hovered', 'focused', 'typing', 'files', 'streaming', 'disabled', 'dragging', 'rejected'] }, cols: 'none', width: 560, act,
     render: v => <Composer placeholder="Ask anything" onSubmit={noop} onStop={noop} toolbar={<div data-kit-name="empty" style={{ minHeight: 30, minWidth: 30 }} />} accept={v.state === 'rejected' ? 'image/*,.pdf' : undefined} defaultValue={TYPED[v.state]} defaultFiles={v.state === 'files' ? FILES : undefined} isStreaming={v.state === 'streaming'} disabled={v.state === 'disabled'} />,
     force: v => v.state === 'hovered' ? { '.composer-box': ['hover'] } : v.state === 'focused' || v.state === 'typing' ? { '.composer-box': ['focus-within'] } : undefined,
     text: { placeholder: r => { const t = r.querySelector('textarea'); return t && !t.value ? t : null; }, value: r => { const t = r.querySelector('textarea'); return t?.value ? t : null; }, error: '.composer-rejections .help' },

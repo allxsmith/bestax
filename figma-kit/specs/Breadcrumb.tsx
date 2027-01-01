@@ -6,7 +6,9 @@ const size = (s: string) => s === 'normal' ? undefined : val(s);
 export default kit({
   name: 'Breadcrumb', group: 'Components',
   sets: [
-    { name: 'Components/Breadcrumb/Item', of: Breadcrumb, at: '.breadcrumb li', root: h => h.querySelector('li.kit'), description: 'One step of the trail with the separator before it. The first step has none.', axes: { separator: [...SEP, 'none'], size: SIZES, state: ['default', 'hovered', 'focused', 'active'] },
+    { name: 'Components/Breadcrumb/Item',
+      code: (v, p) => <li className={v.state === 'active' ? 'is-active' : undefined}><a href="#" aria-current={v.state === 'active' ? 'page' : undefined}>{p.on('hasIcon') && <Icon name={p.icon('icon')} />}{p.on('hasIcon') ? <span>{p.text('children')}</span> : p.text('children')}</a></li>,
+      of: Breadcrumb, at: '.breadcrumb li', root: h => h.querySelector('li.kit'), description: 'One step of the trail with the separator before it. The first step has none.', axes: { separator: [...SEP, 'none'], size: SIZES, state: ['default', 'hovered', 'focused', 'active'] },
       render: v => <Breadcrumb separator={v.separator === 'none' ? undefined : val(v.separator)} size={size(v.size)}>{v.separator === 'none' ? null : <li style={{ display: 'none' }} />}<li className={'kit' + (v.state === 'active' ? ' is-active' : '')}><a href="#"><Icon name="folder" /><span>Category</span></a></li></Breadcrumb>,
       force: v => v.state === 'hovered' ? { 'li.kit a': ['hover'] } : v.state === 'focused' ? { 'li.kit a': ['focus', 'focus-visible'] } : undefined, text: { children: el => el.querySelector('a > span:not(.icon), span > span:not(.icon)') ?? el.querySelector('a, span:not(.icon)') }, show: { hasIcon: { sel: '.icon', def: false } }, swap: { icon: '.icon' },
       toVariant: (p, el) => ({ separator: el.previousElementSibling ? p.separator ?? 'default' : 'none', size: p.size ?? 'normal', state: el.classList.contains('is-active') ? 'active' : 'default' }) },

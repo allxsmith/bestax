@@ -10,7 +10,9 @@ const one = (v: V) => { const at = v.place === 'first' ? 0 : v.place === 'last' 
 export default kit({
   name: 'Collapses', group: 'Components',
   sets: [
-    { name: 'Components/Collapses/Seamless item', of: Collapse, when: (_p, el) => seam(el), description: 'One item in a seamless group. `place` rounds the outer corners and keeps the borders single. Items in a group that is not seamless are Collapse instances.',
+    { name: 'Components/Collapses/Seamless item',
+      code: (v, p) => <Collapses.Collapse defaultOpen={v.open === 'true'} trigger={p.on('hasIcon') ? <><Icon name={p.icon('icon')} />{p.text('trigger')}</> : p.text('trigger')}>{p.slot('children')}</Collapses.Collapse>,
+      of: Collapse, when: (_p, el) => seam(el), description: 'One item in a seamless group. `place` rounds the outer corners and keeps the borders single. Items in a group that is not seamless are Collapse instances.',
       axes: { place: ['first', 'middle', 'last'], open: ['false', 'true'], state: ['default', 'focused'] }, width: 480, render: one, root: h => h.querySelector('[data-it]'),
       toVariant: (_p, el) => ({ open: String(el.classList.contains('is-active')), place: !el.previousElementSibling ? 'first' : !el.nextElementSibling ? 'last' : 'middle', state: 'default' }),
       force: v => v.state === 'focused' ? { '[data-it] .collapse-trigger': ['focus', 'focus-visible'] } : undefined,

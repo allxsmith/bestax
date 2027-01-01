@@ -8,7 +8,9 @@ const where = ['bottom-right', 'bottom-left', 'top-right', 'top-left'] as const;
 export default kit({
   name: 'Affix', group: 'Components',
   sets: [
-    { name: 'Components/Affix', of: Screen, solo: true, width: 480, root: h => h.querySelector('[data-stage]'), description: 'Keeps its content in a corner of the screen. Resize it to the screen and put the content in the slot.',
+    { name: 'Components/Affix',
+      code: (v, p) => <Affix position={v.position as 'top-left'}>{p.slot('children')}</Affix>,
+      of: Screen, solo: true, width: 480, root: h => h.querySelector('[data-stage]'), description: 'Keeps its content in a corner of the screen. Resize it to the screen and put the content in the slot.',
       axes: { position: where }, cols: 'position',
       render: v => <Screen position={v.position}><Button color="primary">Send feedback</Button></Screen>,
       toVariant: (p: any) => ({ position: p.position ?? 'bottom-right' }),

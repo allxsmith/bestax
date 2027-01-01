@@ -1,6 +1,6 @@
 import { DateTimeInput } from '@allxsmith/bestax-bulma';
 import { PickerPopover } from '../../bulma-ui/src/form/_pickerInternals/PickerPopover';
-import { kit, val, COLORS } from 'kit';
+import { kit, pickerCode, val, COLORS } from 'kit';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
@@ -33,25 +33,33 @@ const PRESETS = [{ label: 'Tomorrow at 9', value: d(16, 9) }, { label: 'Friday a
 export default kit({
   name: 'DateTimeInput', group: 'Form',
   sets: [
-    { name: 'Form/DateTimeInput/Time card', of: PickerPopover, at: '.datetimeinput-time-card', description: 'The time wheels that open over the calendar. DateTimeRangeInput uses the same card for each end.',
+    { name: 'Form/DateTimeInput/Time card',
+      code: 'DateTimeInput and DateTimeRangeInput draw it over the month while people set the time.',
+      of: PickerPopover, at: '.datetimeinput-time-card', description: 'The time wheels that open over the calendar. DateTimeRangeInput uses the same card for each end.',
       axes: { color: COLORS, hourFormat: ['24', '12'], enableSeconds: [false, true], size: sizes }, cols: 'size', solo: true,
       render: v => <DateTimeInput aria-label="Date and time" color={v.color as 'link'} size={size(v.size)} hourFormat={v.hourFormat as '12'} enableSeconds={v.enableSeconds === 'true'} defaultValue={WHEN} />, root: h => h.querySelector('.datetimeinput-time-card'),
       // both date and time pickers open this card, so the variant is read from the page
       toVariant: (_, el) => { const w = el.querySelector('.timeinput')!, is = (c: string) => w.classList.contains('is-' + c), ampm = [...el.querySelectorAll('.timeinput-wheel-item')].some(i => /^[AP]M$/.test(i.textContent!.trim())); return { color: COLORS.find(is) ?? 'primary', size: sizes.find(is) ?? 'normal', hourFormat: ampm ? '12' : '24', enableSeconds: String(wheelsOf(el) - (ampm ? 1 : 0) === 3) }; },
       act: async h => { await open(h, 0); only(h, h.querySelector('.datetimeinput-time-card')); } },
-    { name: 'Form/DateTimeInput/Footer', of: DateTimeInput, at: '.datetimeinput-footer', description: 'The time row, the Reset button and the round button that closes the panel. `timeOpen` fills the time while the wheels are open.',
+    { name: 'Form/DateTimeInput/Footer',
+      code: 'DateTimeInput draws it at the end of its panel.',
+      of: DateTimeInput, at: '.datetimeinput-footer', description: 'The time row, the Reset button and the round button that closes the panel. `timeOpen` fills the time while the wheels are open.',
       axes: { timeOpen: [false, true], size: sizes }, cols: 'size', width: 300, solo: true, root: h => h.querySelector('.datetimeinput-footer'),
       render: v => <DateTimeInput aria-label="Date and time" size={size(v.size)} defaultValue={WHEN} />,
       toVariant: (p, el) => ({ size: p.size ?? 'normal', timeOpen: String(el.querySelector('.datetimeinput-footer-time')?.getAttribute('aria-expanded') === 'true') }),
       act: async (h, v) => { await open(h, v.timeOpen === 'true' ? 0 : undefined); only(h, h.querySelector('.datetimeinput-footer')); },
       text: { timeLabel: '.datetimeinput-footer-time > :first-child', time: '.datetimeinput-footer-time-pill', resetLabel: '.datetimeinput-footer-reset' } },
-    { name: 'Form/DateTimeInput', of: DateTimeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeInput/Panel.',
+    { name: 'Form/DateTimeInput',
+      code: pickerCode('calendar-days', 'placeholder'),
+      of: DateTimeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeInput/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 300,
       render: v => <DateTimeInput aria-label="Date and time" placeholder="Pick a date and time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? WHEN : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
       text: { placeholder: 'input.input' }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.datetimeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.datetimeinput-trigger .icon' } },
-    { name: 'Form/DateTimeInput/Panel', of: DateTimeInput, at: '.picker-popover', when: p => filled(p)?.getTime?.() === WHEN.getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.enableSeconds && p.hourFormat !== '12' && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: a month and the time under it. `timeOpen` shows the wheels over the calendar.',
+    { name: 'Form/DateTimeInput/Panel',
+      code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
+      of: DateTimeInput, at: '.picker-popover', when: p => filled(p)?.getTime?.() === WHEN.getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.enableSeconds && p.hourFormat !== '12' && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: a month and the time under it. `timeOpen` shows the wheels over the calendar.',
       axes: { timeOpen: [false, true], presets: [false, true], color: COLORS, size: sizes }, cols: 'size', expose: false, solo: true,
       render: v => <DateTimeInput aria-label="Date and time" color={v.color as 'link'} size={size(v.size)} presets={v.presets === 'true' ? PRESETS : undefined} defaultValue={WHEN} />, root: h => h.querySelector('.picker-popover'),
       toVariant: (p, el) => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', presets: String(!!p.presets), timeOpen: String(wheelsOf(el) > 0) }),

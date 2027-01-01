@@ -1,5 +1,5 @@
 import { ColorInput } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, val, COLORS, type KitSet } from 'kit';
 import { draw } from './ColorPicker';
 const VALUE = 'hsl(202, 67%, 36%)', SOFT = 'hsla(202, 67%, 36%, 0.6)', BOOL = ['false', 'true'] as const, C = ['default', ...COLORS] as const, SIZES = ['normal', 'small', 'medium', 'large'] as const;
 const size = (v?: string) => (!v || v === 'normal' ? undefined : val(v));
@@ -13,13 +13,18 @@ const stateOf = (p: any, el: Element) => { const i = field(el); return i?.disabl
 const same = (el: Element) => { const v = field(el)?.value; return !v || v === VALUE; };
 const pick = (v: Record<string, string>) => ({ 'aria-label': 'Color', placeholder: 'Pick a color', color: val(v.color), size: size(v.size), controlSize: size(v.size), disabled: v.state === 'disabled', readOnly: v.state === 'readOnly', isLoading: v.state === 'loading', defaultValue: v.state === 'empty' ? undefined : VALUE });
 const base = { of: ColorInput, at: '.control', root: (h: HTMLElement) => h.querySelector('.control'), width: (v: Record<string, string>) => (v.size === 'large' ? 360 : v.size === 'medium' ? 320 : 280), act: (h: HTMLElement) => draw(h), text: { value: (el: Element) => (field(el)?.value ? field(el) : null) }, show: { triggerIcon: '.colorinput-trigger' }, swap: { 'trigger icon': '.colorinput-trigger .icon' } };
+const coded: KitSet['code'] = (v, p) => { const empty = v.state === 'empty', busy = v.state === 'loading'; return { placeholder: undefined, defaultValue: empty ? undefined : p.text('value'), triggerIcon: busy || p.on('triggerIcon'), triggerIconName: !busy && p.on('triggerIcon') ? p.icon('trigger icon', 'chevron-down') : undefined }; };
 export default kit({
   name: 'ColorInput', group: 'Form',
   sets: [
-    { ...base, name: 'Form/ColorInput', text: { ...base.text, placeholder: el => (field(el)?.value ? null : field(el)) }, description: 'The closed field. Its open panel is Form/ColorInput/Panel. For another color, change the fill of the swatch inside the instance.', axes: { color: C, size: SIZES, state: ['default', 'empty', 'hovered', 'focused', 'disabled', 'readOnly', 'loading'] },
+    { ...base, name: 'Form/ColorInput',
+      code: (v, p) => ({ ...(coded as any)(v, p), placeholder: v.state === 'empty' ? p.text('placeholder') : undefined }),
+      text: { ...base.text, placeholder: el => (field(el)?.value ? null : field(el)) }, description: 'The closed field. Its open panel is Form/ColorInput/Panel. For another color, change the fill of the swatch inside the instance.', axes: { color: C, size: SIZES, state: ['default', 'empty', 'hovered', 'focused', 'disabled', 'readOnly', 'loading'] },
       render: v => <ColorInput {...pick(v)} />, force: v => (v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined),
       when: (p, el) => !p.isRounded && same(el), toVariant: (p, el) => ({ state: stateOf(p, el) }) },
-    { ...base, name: 'Form/ColorInput/Rounded', description: 'The isRounded prop: a field with round ends.', axes: { color: C, size: SIZES }, render: v => <ColorInput {...pick(v)} isRounded />, when: (p, el) => !!p.isRounded && same(el) && stateOf(p, el) === 'default' },
+    { ...base, name: 'Form/ColorInput/Rounded',
+      code: coded,
+      description: 'The isRounded prop: a field with round ends.', axes: { color: C, size: SIZES }, render: v => <ColorInput {...pick(v)} isRounded />, when: (p, el) => !!p.isRounded && same(el) && stateOf(p, el) === 'default' },
     { name: 'Form/ColorInput/Panel', of: ColorInput, at: '.picker-popover', root: h => h.querySelector('.picker-popover'), description: 'The panel the field opens: a ColorPicker without its text field.', solo: true, expose: false, cols: 'eyeDropper',
       axes: { alpha: BOOL, swatches: BOOL, eyeDropper: BOOL }, render: v => <ColorInput aria-label="Color" alpha={v.alpha === 'true'} swatches={v.swatches === 'true' ? 'bulma' : undefined} eyeDropper={v.eyeDropper === 'true'} defaultValue={v.alpha === 'true' ? SOFT : VALUE} />,
       act: async h => { await open(h); draw(h); only(h); }, when: p => (!p.swatches || p.swatches === 'bulma'), toVariant: p => ({ alpha: String(!!p.alpha), swatches: String(!!p.swatches), eyeDropper: String(!!p.eyeDropper) }) },
