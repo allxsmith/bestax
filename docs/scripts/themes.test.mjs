@@ -127,7 +127,7 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
   it("draws a checkbox's tick in its fill's label color", () => {
     const ticks = [
       ...css.matchAll(
-        /^\.styled-checkbox(?:\.is-(\w+))?,\n\.checkbox-card(?:\.is-(\w+))? \{\n  --bulma-checkbox-check-color: var\(--bulma-(\w+)-invert\);\n  --bulma-checkbox-card-check-color: var\(--bulma-(\w+)-invert\);\n\}/gm
+        /^\.styled-checkbox(?:\.is-(\w+))?,\n\.checkbox-card(?:\.is-(\w+))? \{\n {2}--bulma-checkbox-check-color: var\(--bulma-(\w+)-invert\);\n {2}--bulma-checkbox-card-check-color: var\(--bulma-(\w+)-invert\);\n\}/gm
       ),
     ];
     assert.equal(ticks[0]?.[3], 'primary');
