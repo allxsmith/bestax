@@ -194,7 +194,7 @@ function paint(node, s, el, root, ctx) {
   const bg = hex(s.backgroundColor); const mask = s.maskImage && s.maskImage !== 'none' ? s.maskImage : s.webkitMaskImage && s.webkitMaskImage !== 'none' ? s.webkitMaskImage : null;
   if (mask) {
     const svg = dataSvg(mask);
-    if (svg) { node.k = 'v'; node.svg = svg; node.fit = s.maskSize ?? s.webkitMaskSize; node.ink = `~${bg}|icon|${hue}`; return; }
+    if (svg) { node.k = 'v'; node.svg = svg; node.fit = s.maskSize ?? s.webkitMaskSize; node.ink = `~${bg}|icon|${hue}`; if (parseFloat(s.opacity) < 1) node.o = +parseFloat(s.opacity).toFixed(3); return; }
     warn(`mask image on .${node.n} not drawn`);
   }
   if (!clear(bg)) node.bg = `~${bg}|bg|${hue}`;

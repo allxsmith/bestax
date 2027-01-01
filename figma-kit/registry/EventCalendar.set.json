@@ -1,0 +1,9 @@
+{
+ "component": "EventCalendar",
+ "page": "EventCalendar",
+ "docs": "42:42607",
+ "sets": {
+  "Components/EventCalendar/Event": "42:40604",
+  "Components/EventCalendar": "42:42604"
+ }
+}

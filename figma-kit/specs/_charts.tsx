@@ -65,6 +65,20 @@ export async function point(host: Element, sel: string, i = 0) { const e = host.
 export async function focus(host: Element, sel: string, i = 0, ...keys: string[]) { const e = host.querySelectorAll(sel)[i]; if (!e) throw new Error('nothing to focus: ' + sel); e.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); for (const key of keys) { await new Promise(f => setTimeout(f, 100)); e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); } await new Promise(f => setTimeout(f, 400)); }
 const LIFT = '.recharts-cartesian-axis-tick text, .recharts-cartesian-axis-tick-value';
 
+/** Labels on a colored shape go in a drawing of their own. The kit keeps one dark color for each light one in a drawing, and white is the page (dark in dark mode) as well as the text on primary (still white). */
+function onColor(c: SVGSVGElement) {
+  const fill = (t: SVGElement) => t.getAttribute('fill') || t.style.fill || t.querySelector('tspan')?.getAttribute('fill') || ''; const ts = [...c.querySelectorAll<SVGTextElement>('text')].filter(t => /^var\(--bulma-([\w-]+-invert|white|black)\)$/.test(fill(t))); if (!ts.length) return null;
+  const white = ts.some(t => fill(t) === 'var(--bulma-white)'); ts.forEach(t => t.setAttribute('data-on-color', '')); const l = c.cloneNode(true) as SVGSVGElement; ts.forEach(t => t.remove());
+  for (const e of [...l.querySelectorAll('*')]) if (!e.closest('[data-on-color]') && !e.querySelector('[data-on-color]')) e.remove();
+  const box = document.createElement('div'); box.dataset.kitName = 'labels'; box.setAttribute('data-kit-pin', 'STRETCH STRETCH'); for (const p of ['position', 'left', 'top', 'width', 'height'] as const) box.style[p] = c.style[p]; l.style.left = l.style.top = '0'; if (!white) l.classList.add('is-primary'); c.after(box); box.append(l); return l;
+}
+/** Names the layers and drops the groups that hold nothing of their own. */
+function tidy(c: SVGSVGElement) {
+  c.querySelectorAll('.chart-region').forEach(e => { e.id = (e.getAttribute('aria-label') ?? 'region').split(':')[0].replace(/[^\w]+/g, '-'); });
+  for (const [s, name] of NAMES) c.querySelectorAll(s).forEach(e => { if (e.tagName === 'g' && !e.id) e.id = name; }); for (const [s, name] of SHAPES) c.querySelectorAll(s).forEach(e => { if (e.tagName !== 'g' && !e.id) e.id = name; });
+  for (const g of [...c.querySelectorAll('g')].reverse()) { if (!g.children.length) { g.remove(); continue; } if (g.id && g.children.length > 1 || ['transform', 'opacity', 'fill', 'stroke', 'mask', 'filter', 'font-size', 'text-anchor'].some(a => g.hasAttribute(a)) || /fill|stroke|opacity|transform/.test(g.getAttribute('style') ?? '')) continue; if (!g.id || g.children.length === 1 && g.firstElementChild!.tagName === 'g') { if (g.id && g.firstElementChild!.id !== g.id && !/^(line|area|bars)$/.test(g.id)) { /* the inner name says more */ } else if (g.id) g.firstElementChild!.id = g.id; g.replaceWith(...g.children); } }
+  for (const name of new Set([...c.querySelectorAll('g[id]')].map(g => g.id))) { const gs = [...c.querySelectorAll('g')].filter(g => g.id === name); if (gs.length > 1) gs.forEach((g, i) => { g.id = `${name}-${i + 1}`; }); }
+}
 function redraw(svg: SVGSVGElement) {
   const box = svg.parentElement!, r = svg.getBoundingClientRect(), b = box.getBoundingClientRect(); const c = svg.cloneNode(true) as SVGSVGElement; const k = 'k' + n++;
   if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; if (!box.matches('.recharts-wrapper')) box.style.height = b.height + 'px';
@@ -81,10 +95,7 @@ function redraw(svg: SVGSVGElement) {
   // ticks become parts of their own
   const ticks: { axis: string; t: string; x: number; y: number }[] = [];
   for (const t of c.querySelectorAll<SVGTextElement>(LIFT)) { if (t.tagName !== 'text' || t.querySelectorAll('tspan').length > 1 || t.getAttribute('transform')) continue; const q = t.getBoundingClientRect(), an = getComputedStyle(t).textAnchor, axis = an === 'middle' ? 'x' : an === 'end' ? 'y' : 'right', w = TICK[axis][0]; if (!q.width || q.width > w + 0.5) continue; ticks.push({ axis, t: t.textContent ?? '', x: (axis === 'x' ? q.left + q.width / 2 - w / 2 : axis === 'y' ? q.right - w : q.left) - b.left, y: q.top + q.height / 2 - 9 - b.top }); t.remove(); }
-  c.querySelectorAll('.chart-region').forEach(e => { e.id = (e.getAttribute('aria-label') ?? 'region').split(':')[0].replace(/[^\w]+/g, '-'); });
-  for (const [s, name] of NAMES) c.querySelectorAll(s).forEach(e => { if (e.tagName === 'g' && !e.id) e.id = name; }); for (const [s, name] of SHAPES) c.querySelectorAll(s).forEach(e => { if (e.tagName !== 'g' && !e.id) e.id = name; });
-  for (const g of [...c.querySelectorAll('g')].reverse()) { if (!g.children.length) { g.remove(); continue; } if (g.id && g.children.length > 1 || ['transform', 'opacity', 'fill', 'stroke', 'mask', 'filter', 'font-size', 'text-anchor'].some(a => g.hasAttribute(a)) || /fill|stroke|opacity|transform/.test(g.getAttribute('style') ?? '')) continue; if (!g.id || g.children.length === 1 && g.firstElementChild!.tagName === 'g') { if (g.id && g.firstElementChild!.id !== g.id && !/^(line|area|bars)$/.test(g.id)) { /* the inner name says more */ } else if (g.id) g.firstElementChild!.id = g.id; g.replaceWith(...g.children); } }
-  for (const name of new Set([...c.querySelectorAll('g[id]')].map(g => g.id))) { const gs = [...c.querySelectorAll('g')].filter(g => g.id === name); if (gs.length > 1) gs.forEach((g, i) => { g.id = `${name}-${i + 1}`; }); }
+  const top = onColor(c); for (const q of top ? [c, top] : [c]) tidy(q);
   if (ticks.length) { const layer = document.createElement('div'); layer.style.display = 'contents'; c.after(layer); flushSync(() => createRoot(layer).render(<>{ticks.map((t, i) => <AxisTick key={i} axis={t.axis} style={{ position: 'absolute', left: Math.round(t.x * 100) / 100, top: Math.round(t.y * 100) / 100 }}>{t.t}</AxisTick>)}</>)); }
   return c;
 }

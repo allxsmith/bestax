@@ -1,0 +1,10 @@
+{
+ "component": "ColorInput",
+ "page": "ColorInput",
+ "docs": "42:90984",
+ "sets": {
+  "Form/ColorInput": "42:90452",
+  "Form/ColorInput/Rounded": "42:90761",
+  "Form/ColorInput/Panel": "42:90980"
+ }
+}

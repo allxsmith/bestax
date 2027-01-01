@@ -20,7 +20,7 @@ const table = (host: HTMLElement) => {
   for (const c of host.querySelectorAll('tbody tr.is-selected .checkbox, .data-table-skeleton')) c.setAttribute('data-kit-raw', '');
   // the caption without its sentence for screen readers, and the pages with the gap above them, so both go away together
   for (const c of host.querySelectorAll('.data-table caption > span:not(:first-child)')) c.remove();
-  for (const n of host.querySelectorAll<HTMLElement>('.data-table .pagination')) { const d = document.createElement('div'); d.className = 'pages'; d.style.paddingTop = '12px'; n.replaceWith(d); d.append(n); }
+  for (const n of host.querySelectorAll<HTMLElement>('.data-table .pagination')) { const d = document.createElement('div'); d.className = 'pages'; d.style.paddingTop = '12px'; n.replaceWith(d); d.append(n); n.style.cssText += ';margin:0;gap:8px;justify-content:flex-start'; n.querySelector<HTMLElement>('.pagination-list')!.style.gap = '8px'; for (const c of n.querySelectorAll<HTMLElement>('li, a, button, .pagination-ellipsis')) c.style.margin = '0'; /* no margins that reach outside, so the row fills a wider table */ }
   for (const t of host.querySelectorAll<HTMLElement>('.data-table > .table')) t.style.marginBottom = t.parentElement!.querySelector('.pages') ? '12px' : '0';
 };
 const B = ['false', 'true'] as const; const T = { 'aria-label': 'Cells', isFullwidth: true, data: [{ id: 'a', v: 'Cell' }] } as any;

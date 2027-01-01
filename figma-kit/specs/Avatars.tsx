@@ -9,7 +9,7 @@ const group = (el: Element) => {
   const all = [...box.children].filter(c => c.matches('.avatar')) as HTMLElement[], look = all.map(a => { const s = getComputedStyle(a); return { r: s.borderRadius, m: s.marginInlineStart }; }), spaced = box.classList.contains('is-spaced');
   all.forEach((a, i) => {
     if (spaced) { list.append(a); return; }
-    const ring = document.createElement('span'); ring.dataset.kitName = 'ring'; Object.assign(ring.style, { display: 'inline-flex', flexShrink: '0', borderRadius: look[i].r, boxShadow: '0 0 0 var(--bulma-avatars-ring-width) var(--bulma-avatars-ring-color)', marginInlineStart: look[i].m });
+    const ring = document.createElement('span'); ring.dataset.kitName = 'ring'; Object.assign(ring.style, { position: 'relative', display: 'inline-flex', flexShrink: '0', borderRadius: look[i].r, boxShadow: '0 0 0 var(--bulma-avatars-ring-width) var(--bulma-avatars-ring-color)', marginInlineStart: look[i].m });
     ring.append(a); list.append(ring); a.style.boxShadow = 'none'; a.style.marginInlineStart = '0';
   });
   box.append(list); return list;

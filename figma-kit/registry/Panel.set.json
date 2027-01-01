@@ -1,0 +1,14 @@
+{
+ "component": "Panel",
+ "page": "Panel",
+ "docs": "42:58774",
+ "sets": {
+  "Components/Panel/Heading": "42:58073",
+  "Components/Panel/Tab": "42:58118",
+  "Components/Panel/Block": "42:58284",
+  "Components/Panel/InputBlock": "42:58306",
+  "Components/Panel/CheckboxBlock": "42:58325",
+  "Components/Panel/ButtonBlock": "42:58336",
+  "Components/Panel": "42:58766"
+ }
+}

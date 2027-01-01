@@ -18,8 +18,23 @@ node kit.mjs record '<json>'          # the JSON it returned: keeps the ids, let
 node kit.mjs check <Name>:0=<screenshot url> <Name>:doc=<url> …   # compares Figma's picture with the browser's
 ```
 
-`record` is the moment a component becomes shared. Before it, a push redraws the set from scratch, which is
-fast, so get the diff right first. After it, a push updates in place: slower, but every id and instance holds.
+`check` names a picture by set number (`0`), `doc`, or `screen0`. `0dark` compares a set switched to dark mode, `screen0dark`
+a dark screen. It prints `SIZE` when the two pictures differ in size. A docs frame passes a pixel that matches light or
+dark, so look at it as well.
+
+`record` is the moment a component becomes shared. Before it, a push redraws the set from scratch, so get the diff right
+first. After it, every id and instance holds:
+
+- `upload` sends only the variants and frames that differ from the last push. `--all` sends everything.
+- `build.js` keeps a layer that did not change and writes only what differs. `redrawn` in its result lists layers that had
+  to be drawn again and why. Instances lose what they changed on such a layer (a color, a type size), in every frame that
+  uses the component, until that frame is pushed again.
+- A call draws for about a minute. What is left comes back as `left`: pass that string again in PAYLOADS.
+
+## Changing the converter
+
+`node regress.mjs save` before an edit to `lib/`, `node regress.mjs check <Names|all>` after it: it extracts again and lists
+every variant that came out different.
 
 ## The spec
 
@@ -38,6 +53,9 @@ shows optional icons, `specs/Card.tsx` shows slots.
 - **`data-kit-pin="SCALE SCALE"`** on an absolutely placed part sets how it follows a resize, horizontal then vertical, when the
   default (nearest edge, center or stretch) is wrong. Chart ticks use it to stay on their grid lines.
 - **Every `show` part has to be rendered in every variant.** `def: false` hides it by default.
+- **A kit component inside another** is drawn as an instance when it is published, and its properties are then reachable from
+  the outer one. `expose: false` keeps them in.
+- **A part the React element does not have** loses its slot in the instance, so no sample content shows.
 - **Don't put text in a slot and a `text` property on the same layer.**
 - Anything in `examples` is drawn in light and dark with instances of the kit's own components.
 - `docs` text is for designers: short, plain, no code beyond prop names, no em dashes.

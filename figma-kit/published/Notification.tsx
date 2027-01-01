@@ -10,7 +10,7 @@ export default kit({
   sets: [{ name: 'Elements/Notification', of: Notification, description: 'A colored block for a message. `variant` stands for two props: light is `isLight` and soft is `isSoft`.', width: 400, cols: 'variant',
     axes: { variant: ['solid', 'light', 'soft'], color: ['default', ...COLORS, 'white', 'light', 'dark', 'black'], hasDelete: [false, true] },
     render: v => <Notification color={val(v.color)} isLight={v.variant === 'light'} isSoft={v.variant === 'soft'} hasDelete={v.hasDelete === 'true'}>Your changes were saved. Your team can see them now.</Notification>,
-    slots: { children: content }, toVariant: p => ({ variant: p.isSoft ? 'soft' : p.isLight ? 'light' : 'solid' }) }],
+    slots: { children: content }, toVariant: p => ({ variant: p.isSoft || p.style?.['--bulma-notification-background-l'] ? 'soft' : /* the templates' PaleNotice turns dark as isSoft does */ p.isLight ? 'light' : 'solid' }) }],
   examples: [
     { title: 'After an action', note: 'Soft notifications follow the color scheme: pale on a light page, deep on a dark one.', render: () => <Notification color="success" isSoft hasDelete>Invoice 1042 was sent to Maple Bakery.</Notification> },
     { title: 'With actions', render: () => <Notification color="warning" isSoft><p><Strong>Your plan is almost full.</Strong> You have used 9 of 10 projects.</p><Buttons mt="4"><Button color="warning" size="small">See plans</Button><Button size="small">Not now</Button></Buttons></Notification> },

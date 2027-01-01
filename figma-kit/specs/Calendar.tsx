@@ -19,9 +19,9 @@ const fix = (h: Element) => {
   const r = box.getBoundingClientRect(); box.style.height = r.height + 'px'; const off = [...box.querySelectorAll<HTMLElement>('.dateinput-year-cell')].filter(e => { const q = e.getBoundingClientRect(); const mid = (q.top + q.bottom) / 2; return mid < r.top || mid > r.bottom; }); off.forEach(e => { e.style.display = 'none'; }); box.scrollTop = 0;
 };
 const values = (mode: string, g?: string) => mode === 'range' ? (g === 'year' ? [d(1, 0, 2027), d(1, 0, 2029)] : g === 'quarter' ? [d(1, 0), d(1, 6)] : g === 'month' ? [d(1, 3), d(1, 7)] : g === 'week' ? [d(6), d(20)] : [d(21), d(24)]) : mode === 'multiple' ? [d(16), d(18), d(22)] : g === 'year' ? d(1, 0, 2027) : g === 'quarter' ? d(1, 3) : g === 'month' ? d(1, 7) : d(18);
-// a month drawn with the kit's own dates becomes an instance of Form/Calendar/Month; any other dates stay single days
+// a month drawn with the kit's own dates becomes an instance of Form/Calendar/Month; any other dates stay single days. The pickers' months have another header (both arrows in a group), so they don't count
 const SHOWN: Record<string, string> = { '18': 'single', '16,18,22': 'multiple', '21,24': 'range' };
-const shown = (el: Element) => { const c = [...el.querySelectorAll('button.dateinput-cell')]; return c.length !== 42 || (el.closest('.calendar-months')?.querySelectorAll('.dateinput').length ?? 1) > 1 || el.querySelector(':disabled, .is-disabled, .dateinput-cell-content, [role=rowheader]') || el.querySelector('.dateinput-month-label')?.textContent?.trim() !== 'December 2026' ? undefined : SHOWN[c.filter(e => e.classList.contains('is-selected')).map(e => e.textContent!.trim()).join()]; };
+const shown = (el: Element) => { const c = [...el.querySelectorAll('button.dateinput-cell')]; return c.length !== 42 || el.querySelector('.dateinput-nav-group') || (el.closest('.calendar-months')?.querySelectorAll('.dateinput').length ?? 1) > 1 || el.querySelector(':disabled, .is-disabled, .dateinput-cell-content, [role=rowheader]') || el.querySelector('.dateinput-month-label')?.textContent?.trim() !== 'December 2026' ? undefined : SHOWN[c.filter(e => e.classList.contains('is-selected')).map(e => e.textContent!.trim()).join()]; };
 const PRESETS = [{ label: 'Tomorrow', value: d(16) }, { label: 'Next Monday', value: d(21) }, { label: 'End of year', value: d(31) }];
 const sizes = ['normal', 'small', 'medium', 'large'];
 export default kit({
@@ -40,7 +40,7 @@ export default kit({
       act: (h, v) => { const el = cellOf(h, v.state) as HTMLElement | null; el?.setAttribute('data-day', ''); if (el) Object.assign(el.style, { width: '80px', padding: '0', display: 'inline-flex', justifyContent: 'center', alignItems: 'center' }); only(h, el); },
       force: v => v.state === 'hovered' ? { '[data-day]': ['hover'] } : v.state === 'focused' ? { '[data-day]': ['focus', 'focus-visible'] } : undefined,
       toVariant: (p, el) => ({ color: p.color ?? 'primary', state: classState(el) }), text: { children: ':root' }, gap: 24 },
-    { name: 'Form/Calendar/Month', of: MonthGrid, at: '.dateinput', expose: false, when: (_, el) => !!shown(el), description: 'One month: its heading, the weekday names and the days. Form/Calendar holds one, and so does the open panel of every date picker.',
+    { name: 'Form/Calendar/Month', of: MonthGrid, at: '.dateinput', expose: false, when: (_, el) => !!shown(el), description: 'One month: its heading, the weekday names and the days. Form/Calendar holds one. The date pickers have their own, Form/DateInput/Month, with both arrows after the name.',
       axes: { color: COLORS, selectionMode: ['single', 'multiple', 'range'], size: sizes }, cols: 'size',
       render: v => <Calendar defaultMonth={DEC} color={v.color as 'link'} size={size(v.size)} selectionMode={v.selectionMode as any} defaultValue={values(v.selectionMode) as any} />, root: h => h.querySelector('.dateinput'), act: h => { even(h); only(h, h.querySelector('.dateinput')); },
       toVariant: (p, el) => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', selectionMode: shown(el) ?? 'single' }), text: { month: '.dateinput-month-label' } },
