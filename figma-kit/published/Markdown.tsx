@@ -32,17 +32,19 @@ const render = (b: string) => <Markdown content={BLOCKS[b]} topHeadingAs="h1" is
 /** Draws these parts as plain layers: their kit component has no property for what is inside them here. */
 const raw = (sel: string) => (h: Element) => h.querySelectorAll(sel).forEach(e => e.setAttribute('data-kit-raw', ''));
 const PLAIN = '.code-block .button, .table-container, table';
+/** The code slot of a CodeBlock has no padding of its own, so plain code brings it. */
+const act = (h: Element) => { raw(PLAIN)(h); for (const c of h.querySelectorAll<HTMLElement>('.code-block-code')) { const b = document.createElement('span'); b.style.cssText = `display:block;padding-inline:${getComputedStyle(c).paddingLeft}`; b.dataset.kitName = 'code'; b.append(...c.childNodes); c.append(b); c.style.paddingInline = '0'; } };
 const own = (r: Element) => r.matches('.content') ? r : r.querySelector('.content');
 export default kit({
   name: 'Markdown', group: 'AI kit',
   sets: [
-    { name: 'AI/Markdown/Block', description: 'Every block a reply can hold. Put these in the children slot of AI/Markdown.', axes: { block: Object.keys(BLOCKS) }, cols: 'none', gap: 40, width: 640, render: v => render(v.block), act: raw(PLAIN),
+    { name: 'AI/Markdown/Block', description: 'Every block a reply can hold. Put these in the children slot of AI/Markdown.', axes: { block: Object.keys(BLOCKS) }, cols: 'none', gap: 40, width: 640, render: v => render(v.block), act,
       text: { content: r => /^Start with/.test(r.textContent ?? '') ? r.querySelector('p') : null, heading: 'h1, h2, h3, h4, h5, h6' } },
     { name: 'AI/Markdown', of: Markdown, at: '.content', description: 'A reply, rendered from markdown.', axes: { size: ['normal', 'small', 'medium', 'large'] }, cols: 'size', width: 640, render: v => <div className="markdown"><Markdown content={REPLY} size={v.size === 'normal' ? undefined : val(v.size)} /></div>, slots: { children: own } },
   ],
   examples: [
-    { title: 'A reply with a table and a checklist', width: 900, act: raw(PLAIN), render: () => <Markdown topHeadingAs="h3" content={'# Gear for the weekend\n\nSplit the shared things between you, so nobody carries more than **eight kilos**.\n\n| Item | Weight | Who |\n| :--- | ---: | :--- |\n| Tent | 1.9 kg | Mara |\n| Stove and gas | 0.7 kg | Theo |\n| First aid kit | 0.3 kg | Mara |\n\n- [x] Book the campsite\n- [ ] Buy gas'} /> },
-    { title: 'A reply with code', width: 900, act: raw(PLAIN), render: () => <Markdown content={'Install the package, then import it where you need it:\n\n```tsx\nimport { Markdown } from "@allxsmith/bestax-ai";\n\n<Markdown content={reply} />\n```\n\nThe stylesheet goes in once, at the top of your app.'} /> },
+    { title: 'A reply with a table and a checklist', width: 900, act, render: () => <Markdown topHeadingAs="h3" content={'# Gear for the weekend\n\nSplit the shared things between you, so nobody carries more than **eight kilos**.\n\n| Item | Weight | Who |\n| :--- | ---: | :--- |\n| Tent | 1.9 kg | Mara |\n| Stove and gas | 0.7 kg | Theo |\n| First aid kit | 0.3 kg | Mara |\n\n- [x] Book the campsite\n- [ ] Buy gas'} /> },
+    { title: 'A reply with code', width: 900, act, render: () => <Markdown content={'Install the package, then import it where you need it:\n\n```tsx\nimport { Markdown } from "@allxsmith/bestax-ai";\n\n<Markdown content={reply} />\n```\n\nThe stylesheet goes in once, at the top of your app.'} /> },
   ],
   docs: {
     summary: 'Renders a model\'s reply, written in markdown, as it streams in.',

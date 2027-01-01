@@ -2,14 +2,17 @@ import { Avatars, Avatar } from '@allxsmith/bestax-bulma';
 import { kit } from 'kit';
 const A = Avatar as any;
 const sizes = ['48x48', '16x16', '24x24', '32x32', '64x64', '96x96', '128x128'] as const;
-/** The line around each avatar is drawn by the group, so every avatar gets a box here that carries it. */
+/** The line around each avatar is drawn by the group, so every avatar gets a box here that carries it. All sit in one layer inside the group, which is the slot. */
 const group = (el: Element) => {
-  const box = el.matches('.avatars') ? el : el.querySelector('.avatars'); if (!box) return null; if (box.classList.contains('is-spaced')) return box;
-  for (const a of [...box.children].filter(c => c.matches('.avatar')) as HTMLElement[]) {
-    const s = getComputedStyle(a), ring = document.createElement('span'); ring.dataset.kitName = 'ring'; Object.assign(ring.style, { display: 'inline-flex', flexShrink: '0', borderRadius: s.borderRadius, boxShadow: '0 0 0 var(--bulma-avatars-ring-width) var(--bulma-avatars-ring-color)', marginInlineStart: s.marginInlineStart });
-    a.before(ring); ring.append(a); a.style.boxShadow = 'none'; a.style.marginInlineStart = '0';
-  }
-  return box;
+  const box = el.matches('.avatars') ? el : el.querySelector('.avatars'); if (!box) return null;
+  const list = document.createElement('span'), gap = getComputedStyle(box); list.dataset.kitName = 'list'; Object.assign(list.style, { display: 'inline-flex', alignItems: 'center', columnGap: gap.columnGap, rowGap: gap.rowGap });
+  const all = [...box.children].filter(c => c.matches('.avatar')) as HTMLElement[], look = all.map(a => { const s = getComputedStyle(a); return { r: s.borderRadius, m: s.marginInlineStart }; }), spaced = box.classList.contains('is-spaced');
+  all.forEach((a, i) => {
+    if (spaced) { list.append(a); return; }
+    const ring = document.createElement('span'); ring.dataset.kitName = 'ring'; Object.assign(ring.style, { display: 'inline-flex', flexShrink: '0', borderRadius: look[i].r, boxShadow: '0 0 0 var(--bulma-avatars-ring-width) var(--bulma-avatars-ring-color)', marginInlineStart: look[i].m });
+    ring.append(a); list.append(ring); a.style.boxShadow = 'none'; a.style.marginInlineStart = '0';
+  });
+  box.append(list); return list;
 };
 const people = [<A key="1" initials="AR" alt="Ana Ruiz" color="primary" />, <A key="2" initials="BC" alt="Ben Cole" color="warning" />, <A key="3" initials="CW" alt="Chi Wen" color="success" />, <A key="4" initials="DN" alt="Dana North" />, <A key="5" initials="EO" alt="Eli Ost" />, <A key="6" initials="FP" alt="Fay Park" />];
 export default kit({

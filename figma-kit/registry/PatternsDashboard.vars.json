@@ -790,5 +790,14 @@
   "al": null,
   "ad": null,
   "role": "text"
+ },
+ {
+  "k": "#69748cff#69748cfftext",
+  "n": "component/patternsdashboard/link-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
  }
 ]

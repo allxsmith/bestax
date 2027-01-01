@@ -1,0 +1,9 @@
+{
+ "component": "SunburstChart",
+ "page": "SunburstChart",
+ "docs": "41:136818",
+ "sets": {
+  "Charts/SunburstChart": "41:136732",
+  "Charts/SunburstChart/Features": "41:136815"
+ }
+}

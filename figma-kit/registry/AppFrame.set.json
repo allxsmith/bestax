@@ -1,0 +1,10 @@
+{
+ "component": "AppFrame",
+ "page": "AppFrame",
+ "docs": "41:127542",
+ "sets": {
+  "Layout/AppFrame/Desktop": "41:127304",
+  "Layout/AppFrame/Mobile": "41:127492",
+  "Layout/AppFrame/ResizeHandle": "41:127538"
+ }
+}

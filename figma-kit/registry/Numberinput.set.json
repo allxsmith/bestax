@@ -1,0 +1,12 @@
+{
+ "component": "Numberinput",
+ "page": "Numberinput",
+ "docs": "41:106763",
+ "sets": {
+  "Form/Numberinput": "36:85499",
+  "Form/Numberinput/Compact": "36:86364",
+  "Form/Numberinput/Side": "37:9982",
+  "Form/Numberinput/Stepper": "37:10319",
+  "Form/Numberinput/States": "37:12105"
+ }
+}

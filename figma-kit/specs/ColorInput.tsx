@@ -12,11 +12,11 @@ const lift = (h: HTMLElement) => { const p = h.querySelector<HTMLElement>('.pick
 const stateOf = (p: any, el: Element) => { const i = field(el); return i?.disabled ? 'disabled' : p.isLoading ? 'loading' : i?.readOnly ? 'readOnly' : !i?.value ? 'empty' : 'default'; };
 const same = (el: Element) => { const v = field(el)?.value; return !v || v === VALUE; };
 const pick = (v: Record<string, string>) => ({ 'aria-label': 'Color', placeholder: 'Pick a color', color: val(v.color), size: size(v.size), controlSize: size(v.size), disabled: v.state === 'disabled', readOnly: v.state === 'readOnly', isLoading: v.state === 'loading', defaultValue: v.state === 'empty' ? undefined : VALUE });
-const base = { of: ColorInput, at: '.control', root: (h: HTMLElement) => h.querySelector('.control'), width: (v: Record<string, string>) => (v.size === 'large' ? 360 : v.size === 'medium' ? 320 : 280), act: (h: HTMLElement) => draw(h), text: { value: '.colorinput > input' }, show: { triggerIcon: '.colorinput-trigger' }, swap: { 'trigger icon': '.colorinput-trigger .icon' } };
+const base = { of: ColorInput, at: '.control', root: (h: HTMLElement) => h.querySelector('.control'), width: (v: Record<string, string>) => (v.size === 'large' ? 360 : v.size === 'medium' ? 320 : 280), act: (h: HTMLElement) => draw(h), text: { value: (el: Element) => (field(el)?.value ? field(el) : null) }, show: { triggerIcon: '.colorinput-trigger' }, swap: { 'trigger icon': '.colorinput-trigger .icon' } };
 export default kit({
   name: 'ColorInput', group: 'Form',
   sets: [
-    { ...base, name: 'Form/ColorInput', description: 'The closed field. Its open panel is Form/ColorInput/Panel. For another color, change the fill of the swatch inside the instance.', axes: { color: C, size: SIZES, state: ['default', 'empty', 'hovered', 'focused', 'disabled', 'readOnly', 'loading'] },
+    { ...base, name: 'Form/ColorInput', text: { ...base.text, placeholder: el => (field(el)?.value ? null : field(el)) }, description: 'The closed field. Its open panel is Form/ColorInput/Panel. For another color, change the fill of the swatch inside the instance.', axes: { color: C, size: SIZES, state: ['default', 'empty', 'hovered', 'focused', 'disabled', 'readOnly', 'loading'] },
       render: v => <ColorInput {...pick(v)} />, force: v => (v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined),
       when: (p, el) => !p.isRounded && same(el), toVariant: (p, el) => ({ state: stateOf(p, el) }) },
     { ...base, name: 'Form/ColorInput/Rounded', description: 'The isRounded prop: a field with round ends.', axes: { color: C, size: SIZES }, render: v => <ColorInput {...pick(v)} isRounded />, when: (p, el) => !!p.isRounded && same(el) && stateOf(p, el) === 'default' },
@@ -31,7 +31,7 @@ export default kit({
   ],
   docs: {
     summary: 'A form field for a color. People type it, or pick it in the panel it opens.',
-    anatomy: [['field', 'The input. Its text is the color in words, or the placeholder.'], ['swatch', 'The color the field holds. A click on it opens the panel too.'], ['trigger', 'The button that opens the panel. In code `triggerIcon` turns it off.'], ['panel', 'The square, the sliders and the swatches of ColorPicker.']],
+    anatomy: [['field', 'The input. Its text is the value property, or placeholder in the empty state.'], ['swatch', 'The color the field holds. A click on it opens the panel too.'], ['trigger', 'The button that opens the panel. In code `triggerIcon` turns it off.'], ['panel', 'The square, the sliders and the swatches of ColorPicker.']],
     usage: ['Place Form/ColorInput/Panel 4 px under the field to show it open. It hangs over what is below.', 'Turn on `alpha` for see-through colors, `swatches` for ready-made ones and `eyeDropper` to take a color from the screen.', 'The swatch does not follow the text in Figma. Change its fill inside the instance.', 'Put a label above and help text below with Field, as in the examples.', 'When picking a color is the main task, use ColorPicker, which is always open.'],
     dos: ['Offer the colors people use most as swatches.', 'Say what the color is for, in the label.'],
     donts: ["Don't use it to choose from a few fixed colors. Show those as swatches."],

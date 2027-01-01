@@ -1,0 +1,40 @@
+[
+ {
+  "k": "#090a0c4d#090a0c4dbg",
+  "n": "component/lightbox/default-background",
+  "l": "#090a0c4d",
+  "d": "#090a0c4d",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-lightbox-arrow-background"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/lightbox/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#090a0c80#090a0c80bg",
+  "n": "component/lightbox/default-hovered-background",
+  "l": "#090a0c80",
+  "d": "#090a0c80",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-lightbox-arrow-background-hover"
+ },
+ {
+  "k": "#090a0cdb#090a0cdbbg",
+  "n": "component/lightbox/default-modal-background-background",
+  "l": "#090a0cdb",
+  "d": "#090a0cdb",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

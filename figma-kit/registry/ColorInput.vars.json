@@ -367,5 +367,14 @@
   "al": null,
   "ad": null,
   "role": "grad"
+ },
+ {
+  "k": "#40465433#abb1bf33border",
+  "n": "component/colorinput/default-empty-border",
+  "l": "#40465433",
+  "d": "#abb1bf33",
+  "al": null,
+  "ad": null,
+  "role": "border"
  }
 ]

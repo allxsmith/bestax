@@ -13,6 +13,7 @@ function check() {
     const look = (looks as any).known[n.set]?.[Object.entries(n.v).map(([a, b]) => `${a}=${b}`).sort().join()];
     if (n.set === 'Form/Select' && el.closest('.is-fullwidth, .is-expanded') || n.set === 'Form/Select' && el.querySelector('.is-fullwidth')) { if (w.__kitDebug) console.log('MISFIT Select fullwidth'); return false; } // its box hugs the text
     const parts = [...Object.values(s.slots ?? {}), ''].map((d: any) => d && W.query(el, d?.sel ?? d)).filter(Boolean) as Element[]; const no = (why: string) => { if (w.__kitDebug) console.log(`MISFIT ${n.set}: ${why} ${el.outerHTML.slice(0, 200)}`); return false; };
+    if (n.set === 'Components/Navbar' && el.querySelector('[data-kit-name=space]')) return no('a centered start');
     if (/^Elements\/Tag/.test(n.set) && el.querySelector('.delete')) return no('a delete button');
     for (const [q, d] of Object.entries(s.text ?? {}) as [string, any][]) {
       const a = n.tx[q] && W.query(el, d?.sel ?? d) as HTMLElement | null; if (!a || a.matches('input,select,textarea')) continue;
@@ -24,7 +25,11 @@ function check() {
       if (!/Link|Breadcrumb|Markdown/.test(n.set) && looks.some(e => /underline|line-through/.test(line(e)))) return no('a line under or through the text');
       if (!n.ts?.[q]?.tc && getComputedStyle(a).textTransform === 'uppercase' && !/menu-label|heading/.test(a.className)) return no('capitals');
     }
-    if (!fits(el, n, s, W)) return false;
+    // an empty field shows an empty text, and an output that is turned off needs no words
+    if (/^Form\/(Input|TextArea|PasswordInput|Slider)/.test(n.set)) for (const q of look?.boxed ?? []) if (!n.tx[q] && (!/Slider/.test(n.set) || n.sh?.showOutput === false)) { n.tx[q] = '\u00a0'; n.no = n.no?.filter((o: string) => o !== q); if (!n.no?.length) delete n.no; }
+    // a see-through part that is wider than its words looks the same when it fills the row, as long as the words start at its left
+    const see = /^(Form\/(Checkbox|Radio|Switch\/Solid)|Elements\/(Strong|Span|IconText|Link))$/.test(n.set) && /, 0\)$/.test(getComputedStyle(el).backgroundColor) && !/center|right|end/.test(getComputedStyle(el).textAlign.replace('start', '')) && !/center|end/.test(getComputedStyle(el).justifyContent); const was = el.getAttribute('style');
+    if (see) { el.style.setProperty('width', 'fit-content', 'important'); el.style.setProperty('flex', 'none', 'important'); } const ok = fits(el, n, see ? { ...s, swap: { ...s.swap, '-': '.kit-none' } } : s, W); if (see) { if (was === null) el.removeAttribute('style'); else el.setAttribute('style', was); } if (!ok) return false;
     // one line of text needs a little more room than the browser gives it
     const up = el.parentElement!; if (look?.wrap && n.h < look.h + 2 && el.getBoundingClientRect().width < up.clientWidth - 3 && /flex/.test(getComputedStyle(up).display)) n.w = Math.ceil(n.w * 1.004) + 1;
     return true;

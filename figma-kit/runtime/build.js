@@ -72,6 +72,7 @@ function retheme(x, n, s) {
   const swap = ps => { let hit = 0; const o = ps.map(p => { const v = re[p.boundVariables?.color?.id]; if (!v || p.type !== 'SOLID') return p; hit = 1; return { ...figma.variables.setBoundVariableForPaint(p, 'color', v), opacity: p.opacity ?? 1 }; }); return hit ? o : null; };
   for (const q of [x, ...x.findAll(() => true)]) { if (any) for (const p of ['fills', 'strokes']) if (Array.isArray(q[p]) && q[p].length) { const o = swap(q[p]); if (o) q[p] = o; } if (P.family && q.type === 'TEXT' && q.fontName.family === 'Inter' && !own.has(q.componentPropertyReferences?.characters)) q.fontName = font(P.family, P.weights[Object.keys(WN).find(k => WN[k].includes(q.fontName.style)) ?? 400]); }
 }
+const turned = n => { const a = n.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), cx = n.x + n.w / 2, cy = n.y + n.h / 2; return [[c, -s, cx - (c * n.w - s * n.h) / 2], [s, c, cy - (s * n.w + c * n.h) / 2]]; };
 async function draw(n, parent, ctx, pn, into) {
   if (DARK && n.alt) n = { ...n.alt, A: n.A, x: n.x, y: n.y }; let x; if (n.k === 't') x = await text(n, parent, ctx);
   else {
@@ -90,7 +91,7 @@ async function draw(n, parent, ctx, pn, into) {
     }
   }
   if (P.scr) AUDIT.push([x, n, pn]); if (n.alt) ALTS.push([x, { ...n.alt, A: n.A, x: n.x, y: n.y }]); if (into) return x; const auto = parent.layoutMode && parent.layoutMode !== 'NONE';
-  if (n.A) { if (auto) x.layoutPositioning = 'ABSOLUTE'; if (n.k === 'k') { const fit = (a, now, want, sz) => a === 'STRETCH' || sz === 'FIXED' ? want : now; const w = fit(n.A[0], x.width, n.w, x.layoutSizingHorizontal), h = fit(n.A[1], x.height, n.h, x.layoutSizingVertical); if (Math.abs(w - x.width) > .6 || Math.abs(h - x.height) > .6) x.resize(w, h); } if (n.rot) { const a = n.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), cx = n.x + n.w / 2, cy = n.y + n.h / 2; x.relativeTransform = [[c, -s, cx - (c * n.w - s * n.h) / 2], [s, c, cy - (s * n.w + c * n.h) / 2]]; } else { x.x = n.x; x.y = n.y; } try { x.constraints = { horizontal: n.A[0], vertical: n.A[1] }; } catch (e) { /* kept */ } }
+  if (n.A) { if (auto) x.layoutPositioning = 'ABSOLUTE'; if (n.k === 'k') { const fit = (a, now, want, sz) => a === 'STRETCH' || sz === 'FIXED' ? want : now; const w = fit(n.A[0], x.width, n.w, x.layoutSizingHorizontal), h = fit(n.A[1], x.height, n.h, x.layoutSizingVertical); if (Math.abs(w - x.width) > .6 || Math.abs(h - x.height) > .6) x.resize(w, h); } if (n.rot) x.relativeTransform = turned(n); else { x.x = n.x; x.y = n.y; } try { x.constraints = { horizontal: n.A[0], vertical: n.A[1] }; } catch (e) { /* kept */ } }
   else if (auto) { if (n.sh === 'L') x.layoutSizingHorizontal = 'FILL'; else if (n.k === 'k' && (n.sh === 'F' || x.layoutSizingHorizontal === 'FIXED') && Math.abs(x.width - n.w) > .6) x.resize(n.w, x.height); if (n.sv === 'L') x.layoutSizingVertical = 'FILL'; else if (n.sv === 'F' && n.k === 'k' && Math.abs(x.height - n.h) > .6) x.resize(x.width, n.h); if (n.k === 't' && n.sh === 'H') x.layoutSizingHorizontal = 'HUG'; }
   if (P.scr && n.k === 'k' && !n.A && n.sv === 'H' && x.height < n.h - 1) { x.resize(x.width, n.h); if (auto && n.sh === 'L') x.layoutSizingHorizontal = 'FILL'; } // a least height
   if ((P.scr || FRAME) && n.k === 't' && n.sh !== 'H' && !n.tr) for (let i = 1, d = Math.sign(x.height - n.h); i < 7 && Math.abs(x.height - n.h) > n.lh / 2 && Math.sign(x.height - n.h) === d; i++) { if (auto && !n.A) x.layoutSizingHorizontal = 'FIXED'; x.resize(Math.round(n.w * (1 + d * i * .01)), x.height); } // breaks its lines where the browser does
@@ -112,7 +113,7 @@ function redeco(x, n) {
 }
 function place(x, n, parent) {
   const auto = parent.layoutMode && parent.layoutMode !== 'NONE';
-  if (n.A) { if (auto) put(x, 'layoutPositioning', 'ABSOLUTE'); put(x, 'x', n.x); put(x, 'y', n.y); const c = x.constraints; if (c.horizontal !== n.A[0] || c.vertical !== n.A[1]) { try { x.constraints = { horizontal: n.A[0], vertical: n.A[1] }; writes++; } catch (e) { /* kept */ } } }
+  if (n.A) { if (auto) put(x, 'layoutPositioning', 'ABSOLUTE'); if (n.rot) { const t = turned(n); if (x.relativeTransform.flat().some((v, i) => Math.abs(v - t.flat()[i]) > .01)) { x.relativeTransform = t; writes++; } } else { if (Math.abs(x.rotation) > .01) { x.rotation = 0; writes++; } put(x, 'x', n.x); put(x, 'y', n.y); } const c = x.constraints; if (c.horizontal !== n.A[0] || c.vertical !== n.A[1]) { try { x.constraints = { horizontal: n.A[0], vertical: n.A[1] }; writes++; } catch (e) { /* kept */ } } }
   else if (auto) put(x, 'layoutPositioning', 'AUTO');
 }
 function sameText(x, n) {
@@ -120,9 +121,11 @@ function sameText(x, n) {
   if ((x.textStyleId || '') !== (s.y && STY[s.y] && !s.i && n.lh && !bare ? STY[s.y] : '') || x.textDecoration !== (s.d ? s.d === 'U' ? 'UNDERLINE' : 'STRIKETHROUGH' : 'NONE') || x.textCase !== (s.tc ?? 'ORIGINAL') || s.ls && Math.abs(x.letterSpacing.value - s.ls) > .01 || (x.textTruncation === 'ENDING') !== !!n.tr || n.tr && x.maxLines !== n.tr) return false;
   return (x.textAutoResize === 'WIDTH_AND_HEIGHT') === (n.sh === 'H' && !n.tr);
 }
+// the payload is measured with every optional part shown. Where one is off the parent is smaller, and an absolute layer keeps its distances
+const fit = (n, pn, parent) => { if (!n.A || !pn) return n; const dw = parent.width - pn.w, dh = parent.height - pn.h, at = (a, v, d) => v + (a === 'MAX' ? d : a === 'CENTER' ? d / 2 : 0); return { ...n, x: at(n.A[0], n.x, dw), y: at(n.A[1], n.y, dh), w: n.w + (n.A[0] === 'STRETCH' ? dw : 0), h: n.h + (n.A[1] === 'STRETCH' ? dh : 0) }; };
 const inside = (q, top) => { for (let p = q; p && p.type !== 'PAGE'; p = p.parent) if (p.id === top.id) return true; return false; };
-async function patch(x, n, ctx, parent, root) {
-  if (n.rot || n.alt || n.over || n.mode || n.img) return no('kind', n); if (!root && Object.keys(x.componentPropertyReferences ?? {}).filter(k => k !== 'characters').length > (n.mk ?? []).filter(m => m.kind !== 'text').length) return no('links', n);
+async function patch(x, n0, ctx, parent, root, pn) {
+  const n = fit(n0, pn, parent); if (n.alt || n.over || n.mode || n.img) return no('kind', n); if (!root && Object.keys(x.componentPropertyReferences ?? {}).filter(k => k !== 'characters').length > (n.mk ?? []).filter(m => m.kind !== 'text').length) return no('links', n);
   if (n.k === 't') { if (x.type !== 'TEXT' || !sameText(x, n)) return no('text', n); puts(x, 'fills', fillOf(n.g[0][1].c)); put(x, 'textAlignHorizontal', { L: 'LEFT', C: 'CENTER', R: 'RIGHT', J: 'JUSTIFIED' }[n.al]); if (!n.A && n.sh === 'L' && parent.layoutMode !== 'NONE') put(x, 'layoutSizingHorizontal', 'FILL'); else if (n.sh !== 'H') { if (x.layoutSizingHorizontal === 'FILL') put(x, 'layoutSizingHorizontal', 'FIXED'); const w = Math.max(1, Math.ceil(n.w)); if (Math.abs(x.width - w) > .05) { x.resize(w, x.height); writes++; } } }
   else if (n.k === 'i') { if (x.type !== 'INSTANCE' || !P.icons[n.i] || x.mainComponent?.id !== P.icons[n.i]) return no('icon', n); size(x, n.w, n.h); if (n.c !== null && n.c !== undefined) for (const v of x.findAllWithCriteria({ types: ['VECTOR', 'BOOLEAN_OPERATION'] })) puts(v, 'fills', fillOf(n.c)); }
   else if (n.k === 'g') { if (x.type !== 'RECTANGLE') return no('box', n); redeco(x, n); size(x, n.w, n.h); }
@@ -133,7 +136,7 @@ async function patch(x, n, ctx, parent, root) {
     const l = n.L; put(x, 'layoutMode', !l ? 'NONE' : l.d === 'H' ? 'HORIZONTAL' : 'VERTICAL'); const fill = !root && !n.A && parent.layoutMode !== 'NONE', sh = n.sh === 'H' && l ? 'HUG' : n.sh === 'L' && fill ? 'FILL' : 'FIXED', sv = n.sv === 'H' && l ? 'HUG' : n.sv === 'L' && fill ? 'FILL' : 'FIXED';
     if (l) { put(x, 'strokesIncludedInLayout', !l.ns); putn(x, 'itemSpacing', l.g, SP); ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].forEach((p, i) => putn(x, p, l.p[i], SP)); put(x, 'primaryAxisAlignItems', l.m); put(x, 'counterAxisAlignItems', l.c); put(x, 'layoutWrap', l.w ? 'WRAP' : 'NO_WRAP'); if (l.w) putn(x, 'counterAxisSpacing', l.cg, SP); }
     size(x, sh === 'FIXED' ? n.w : x.width, sv === 'FIXED' ? n.h : x.height);
-    for (let i = 0; i < W.length; i++) if (!await patch(K[i], W[i], ctx, x)) { ctx.refs = ctx.refs.filter(q => q.x !== K[i] && !inside(q.x, K[i])); const q = await draw(W[i], x, ctx, n); x.insertChild(i, q); K[i].remove(); writes++; }
+    for (let i = 0; i < W.length; i++) if (!await patch(K[i], W[i], ctx, x, false, n0)) { ctx.refs = ctx.refs.filter(q => q.x !== K[i] && !inside(q.x, K[i])); const q = await draw(fit(W[i], n0, x), x, ctx, n); x.insertChild(i, q); K[i].remove(); writes++; }
     if (n.st2) { const q = K[W.length]; puts(q, 'strokes', fillOf(n.st2.c)); EDGE.forEach((e, i) => put(q, e, Array.isArray(n.st2.w) ? n.st2.w[i] : n.st2.w)); CORNER.forEach((c, i) => { const v = Array.isArray(n.r) ? n.r[i] : n.r; putn(q, c, v ?? 0, v ? RA : {}); }); }
     if (l || fill) { put(x, 'layoutSizingHorizontal', sh); put(x, 'layoutSizingVertical', sv); } if (l && n.h === 40 && n.sv === 'F' && x.boundVariables?.height?.id !== D('control/height').id) { x.setBoundVariable('height', D('control/height')); writes++; }
     K.slice(W.length).forEach((q, i) => { const g = R[i - (n.st2 ? 1 : 0)], off = g?.[0] ?? 0; size(q, Math.max(1, x.width + off * 2), Math.max(1, x.height + off * 2)); put(q, 'x', -off); put(q, 'y', -off); if (g) { puts(q, 'strokes', fillOf(g[2])); put(q, 'strokeWeight', g[1]); const rr = Array.isArray(n.r) ? n.r[0] : n.r ?? 0; put(q, 'cornerRadius', rr ? Math.max(0, rr + off) : 0); } });
