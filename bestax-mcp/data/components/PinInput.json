@@ -55,7 +55,15 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction Verify() {\n  const schema = z.object({\n    code: z.string().length(6, 'Enter all six digits'),\n  });\n  const form = useForm({ schema, defaultValues: { code: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Verify\" onSubmit={() => {}}>\n      <FormPinInput name=\"code\" label=\"Verification code\" />\n      <FormSubmit>Verify</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Verify() {\n  const schema = z.object({\n    code: z.string().length(6, 'Enter all six digits'),\n  });\n  const form = useForm({ schema, defaultValues: { code: '' } });\n  const [sent, setSent] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Verify\"\n      onSubmit={values => setSent(values.code)}\n    >\n      <PinInput\n        bind={form.field('code')}\n        label=\"Verification code\"\n        message=\"We sent it to your phone\"\n      />\n      <FormSubmit>Verify</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {sent && `Checking ${sent}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Submitting When the Code Is Complete",
+      "code": "import { z } from 'zod';\n\nfunction AutoSubmit() {\n  const schema = z.object({ code: z.string().length(4) });\n  const form = useForm({ schema, defaultValues: { code: '' } });\n  const [sent, setSent] = useState('');\n  const send = form.handleSubmit(values => setSent(values.code));\n\n  return (\n    <Form form={form} aria-label=\"Unlock\" onSubmit={() => {}}>\n      <PinInput\n        bind={form.field('code')}\n        label=\"PIN\"\n        length={4}\n        isMasked\n        onComplete={() => send()}\n      />\n      <Paragraph mt=\"3\" role=\"status\">\n        {sent && 'Unlocked.'}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Letters and Digits",
+      "code": "import { z } from 'zod';\n\nfunction Invite() {\n  const schema = z.object({\n    invite: z.string().length(5, 'An invite code has five characters'),\n  });\n  const form = useForm({ schema, defaultValues: { invite: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Invite\" onSubmit={() => {}}>\n      <PinInput\n        bind={form.field('invite')}\n        label=\"Invite code\"\n        length={5}\n        type=\"alphanumeric\"\n        isRounded\n      />\n      <FormSubmit>Join</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
   "accessibility": "- **One field:** the code is in one `<input>`, named by the label, so a screen reader announces a single text field with the code as its value. The boxes are drawn with `aria-hidden`, so nothing reads them a second time, or as a run of separate fields.\n- **Say how long the code is,** in the label, as in \"Enter the 6-digit code\", or in the `message`, since the boxes that show it are hidden from a screen reader. The `message` describes the input through `aria-describedby`, after any ids you pass there, so a screen reader reads it when the field takes focus.\n- **Errors:** with a `message`, `color=\"danger\"` marks the input `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins.\n- **Masked,** the input is a password field, so a screen reader doesn't read the code out.\n- **The keyboard a phone shows** is the number pad by default, through `inputMode=\"numeric\"`, and the full keyboard with `type=\"alphanumeric\"`.\n- **Focus** shows on the boxes, since the input itself is transparent: the box at the caret, or every selected box, gets Bulma's focus ring, and an empty box at the caret draws a blinking caret. Under `prefers-reduced-motion: reduce` the caret stays drawn and doesn't blink.\n- **Forced colors:** in Windows high contrast mode the box at the caret is outlined in the system's highlight color, where Bulma's focus ring, a shadow, is gone, the caret is drawn in the system's text color, and a disabled box takes the system's color for disabled text.",
@@ -199,6 +207,15 @@
           "deprecated": false
         },
         {
+          "name": "bind",
+          "type": "FieldBinding<string | null | undefined>",
+          "default": null,
+          "description": "Ties the code to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds what's typed of the code, as a string, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "labelSize",
           "type": "'small' | 'normal' | 'medium' | 'large'",
           "default": null,
@@ -303,7 +320,99 @@
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "helperPropsNote": "Helper props go on the `.pin-input` `<div>`, the row of boxes, with `className`. The other attributes go on the `<input>` that holds the code.",
       "types": [],
-      "typeDefs": []
+      "typeDefs": [
+        {
+          "name": "FieldBinding",
+          "kind": "interface",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "fields": [
+            {
+              "name": "connect",
+              "type": "( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement",
+              "default": null,
+              "description": "Returns an element that reads the field and calls `draw` with it.",
+              "required": true
+            },
+            {
+              "name": "valueType",
+              "type": "TValue",
+              "default": null,
+              "description": "Never set. It carries the type of what the field holds, for TypeScript.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldBindingOptions",
+          "kind": "interface",
+          "summary": "What a control tells the field it's bound to.",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "The control's own `disabled`, for a form that leaves a disabled field out.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldState",
+          "kind": "interface",
+          "summary": "A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The field's name, which the control's `name` becomes.",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "TValue | null | undefined",
+              "default": null,
+              "description": "What the field holds. `undefined` and `null` show as the control's empty value.",
+              "required": true
+            },
+            {
+              "name": "setValue",
+              "type": "(value: TValue) => void",
+              "default": null,
+              "description": "Called with the new value, not an event, each time the user changes it.",
+              "required": true
+            },
+            {
+              "name": "onBlur",
+              "type": "() => void",
+              "default": null,
+              "description": "Called when focus leaves the control as a whole.",
+              "required": false
+            },
+            {
+              "name": "ref",
+              "type": "React.Ref<any>",
+              "default": null,
+              "description": "Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Disables the control. Left out, the control's own `disabled` stands.",
+              "required": false
+            },
+            {
+              "name": "error",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.",
+              "required": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "cssVars": [

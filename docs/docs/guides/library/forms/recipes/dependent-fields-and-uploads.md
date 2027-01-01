@@ -81,43 +81,43 @@ function DeliveryForm() {
         )
       }
     >
-      <FormRadios
-        name="method"
+      <Radios
+        bind={form.field('method', {
+          rules: { deps: ['store', 'street', 'region'] },
+        })}
         label="How do you want it?"
-        control={form.control}
-        rules={{ deps: ['store', 'street', 'region'] }}
       >
         <Radio value="pickup">Pick up in store</Radio>
         <Radio value="delivery">Deliver it</Radio>
-      </FormRadios>
+      </Radios>
       {method === 'pickup' ? (
-        <FormSelect name="store" label="Store">
+        <Select bind={form.field('store')} label="Store">
           <option value="">Pick a store</option>
           <option value="Bergen">Bergen</option>
           <option value="Munich">Munich</option>
-        </FormSelect>
+        </Select>
       ) : (
         <>
-          <FormInput
-            name="street"
+          <Input
+            bind={form.field('street')}
             label="Street and number"
             autoComplete="address-line1"
           />
           <Columns>
             <Column sizeTablet="half">
-              <FormSelect
-                name="country"
+              <Select
+                bind={form.field('country')}
                 label="Country"
                 autoComplete="country"
                 onChange={() => form.setValue('region', '')}
               >
                 <option value="no">Norway</option>
                 <option value="de">Germany</option>
-              </FormSelect>
+              </Select>
             </Column>
             <Column sizeTablet="half">
-              <FormSelect
-                name="region"
+              <Select
+                bind={form.field('region')}
                 label="Region"
                 autoComplete="address-level1"
               >
@@ -125,7 +125,7 @@ function DeliveryForm() {
                 {regions[country].map(region => (
                   <option key={region}>{region}</option>
                 ))}
-              </FormSelect>
+              </Select>
             </Column>
           </Columns>
         </>
@@ -145,7 +145,7 @@ function DeliveryForm() {
 
 ## File Uploads
 
-A form with a text field and a file. [`FormDropzone`](../../../../api/forms/formdropzone.md) holds
+A form with a text field and a file. [`Dropzone`](../../../../api/form/dropzone.md#with-bestax-forms) holds
 the file in the form as a `File[]`, takes a drop or a click, and lists what was picked with a
 button to remove it.
 
@@ -220,9 +220,9 @@ function ExpenseForm() {
         form.reset();
       }}
     >
-      <FormInput name="title" label="What was it?" />
-      <FormDropzone
-        name="receipt"
+      <Input bind={form.field('title')} label="What was it?" />
+      <Dropzone
+        bind={form.field('receipt')}
         label="Receipt"
         accept="image/jpeg,image/png,.pdf"
         maxSize={2_000_000}
@@ -251,5 +251,5 @@ function ExpenseForm() {
 - `form.reset()` empties the zone along with the field, ready for the next expense.
 - For several files, add `multiple` and `maxFiles`, append each file to the `FormData`, and let
   the schema count them: `z.array(z.file()).min(1).max(5)`.
-- [`FormFile`](../../../../api/forms/formfile.md) is the plain file button, for a form with no
+- [`File`](../../../../api/form/file.md#with-bestax-forms) is the plain file button, for a form with no
   room for a zone. It holds a `File[]` the same way.

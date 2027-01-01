@@ -1,3 +1,4 @@
+import { wholeAddress } from '../address.ts';
 import { authConfig } from '../config.ts';
 import { db, type UserRecord } from './db.ts';
 import { fail, logEvent, send } from './http.ts';
@@ -136,8 +137,6 @@ export async function clearWrongPasswords(
   return clears;
 }
 
-const address = (path: string) => `${location.origin}${path}`;
-
 // The email a lock sends. An address with no account hears that, as the
 // emailed links' forms say it, and an account with no password hears it
 // has none to guess.
@@ -187,7 +186,7 @@ async function sayLocked(
     channel: 'email',
     to: user.email,
     subject: `Your ${appName} account is locked`,
-    text: `Someone typed the wrong password for your account too many times, so password sign-in is paused for 15 minutes. If it was you, this link unlocks it now. It works once: ${address(link)}. If it wasn't, leave it locked and choose a new password.`,
+    text: `Someone typed the wrong password for your account too many times, so password sign-in is paused for 15 minutes. If it was you, this link unlocks it now. It works once: ${wholeAddress(link)}. If it wasn't, leave it locked and choose a new password.`,
     link,
   });
 }

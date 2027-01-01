@@ -38,6 +38,54 @@ const SOURCES = [
   '_base/scene-preview/**/*.{ts,tsx}',
 ];
 
+/** A path from the host's root, `/team`, and not `//host`, in a selector's regex. */
+const ROOTED = String.raw`/^\u002F(?!\u002F)/`;
+
+/**
+ * What ties a template to the root of its host. Vite's `base` serves one from
+ * a folder, as the live demos will be and a reader's own site may be, and the
+ * router adds that folder to the paths it's given. These are the ones it
+ * never sees, which would open the host's root instead.
+ */
+const ROOT_ONLY = [
+  ...['Literal', 'JSXExpressionContainer > Literal'].map(node => ({
+    selector: `JSXAttribute[name.name=/^(href|src|poster)$/] > ${node}[value=${ROOTED}]`,
+    message:
+      'This opens the root of the host, not the folder the app is in. Use a router Link, useHref(path), or `${import.meta.env.BASE_URL}file.svg` for a file in public/.',
+  })),
+  {
+    selector: `JSXAttribute[name.name=/^(href|src|poster)$/] > JSXExpressionContainer > TemplateLiteral[quasis.0.value.raw=${ROOTED}]`,
+    message:
+      'This opens the root of the host, not the folder the app is in. Use a router Link or useHref(path).',
+  },
+  {
+    selector: `Property[key.name='src'] > Literal[value=${ROOTED}]`,
+    message:
+      'A file in public/ is under the folder the app is in: `${import.meta.env.BASE_URL}file.svg`.',
+  },
+  {
+    selector: `TemplateLiteral[expressions.0.property.name='origin'][quasis.1.value.raw=${ROOTED}]`,
+    message:
+      "The origin leaves out the folder the app is in. Use new URL(useHref(path), window.location.href).href, or the auth kit's wholeAddress(path).",
+  },
+  {
+    selector: `NewExpression[callee.name='URL'] > Literal[value=${ROOTED}]`,
+    message:
+      'This is an address at the root of the host, not in the folder the app is in. Resolve useHref(path) instead.',
+  },
+  {
+    selector: `BinaryExpression[left.property.name='pathname'][left.object.property.name='location'] > Literal[value=${ROOTED}]`,
+    message:
+      "The router's and the window's location hold the whole address, with the folder the app is in. Compare it with useHref(path).",
+  },
+  {
+    selector:
+      "CallExpression[callee.name='createBrowserRouter']:not(:has(Property[key.name='basename']))",
+    message:
+      'Give the router the folder the app is served from: createBrowserRouter(routes, { basename: import.meta.env.BASE_URL }).',
+  },
+];
+
 export default [
   ...root,
   // A template's own config files are not linted, only what it ships in src/
@@ -63,6 +111,9 @@ export default [
       // no rule that reaches them reads types.
       parserOptions: { project: null },
     },
-    rules: { '@allxsmith/bestax/no-bulma-component-class': 'error' },
+    rules: {
+      '@allxsmith/bestax/no-bulma-component-class': 'error',
+      'no-restricted-syntax': ['error', ...ROOT_ONLY],
+    },
   },
 ];

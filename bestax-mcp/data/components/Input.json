@@ -134,8 +134,32 @@
       "code": "function example() {\n  return (\n    <Field\n      horizontal\n      label=\"Username\"\n      labelProps={{ htmlFor: 'username-field-control' }}\n    >\n      <Field.Body>\n        <Field>\n          <Control iconLeftName=\"user\">\n            <Input\n              autoComplete=\"username\"\n              id=\"username-field-control\"\n              placeholder=\"Enter username\"\n            />\n          </Control>\n        </Field>\n      </Field.Body>\n    </Field>\n  );\n}"
     },
     {
+      "title": "Bound to a Field",
+      "code": "import type { FieldBinding, FieldState } from '@allxsmith/bestax-bulma';\n\nfunction Profile() {\n  const [bind] = useState<FieldBinding<string>>(() => {\n    const Handle = ({\n      draw,\n    }: {\n      draw: (field: FieldState<string>) => React.ReactElement;\n    }) => {\n      const [value, setValue] = useState('');\n      const [isTouched, setIsTouched] = useState(false);\n      return draw({\n        name: 'handle',\n        value,\n        setValue,\n        onBlur: () => setIsTouched(true),\n        error: isTouched && value.length < 3 && 'Use at least 3 characters',\n      });\n    };\n    return { connect: draw => <Handle draw={draw} /> };\n  });\n\n  return <Input label=\"Handle\" message=\"Shown on your profile\" bind={bind} />;\n}"
+    },
+    {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction Signup() {\n  const schema = z.object({ email: z.email('Enter an email address') });\n  const form = useForm({ schema, defaultValues: { email: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Sign up\" onSubmit={() => {}}>\n      <FormInput name=\"email\" label=\"Email\" type=\"email\" />\n      <FormSubmit>Sign up</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Signup() {\n  const schema = z.object({\n    name: z.string().min(1, 'Enter your name'),\n    email: z.email('Enter an email address'),\n  });\n  const form = useForm({ schema, defaultValues: { name: '', email: '' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Sign up\"\n      onSubmit={values => setSaved(values.email)}\n    >\n      <Input bind={form.field('name')} label=\"Name\" autoComplete=\"name\" />\n      <Input\n        bind={form.field('email')}\n        label=\"Email\"\n        type=\"email\"\n        autoComplete=\"email\"\n      />\n      <FormSubmit>Sign up</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Signed up ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Help Text and the Error",
+      "code": "import { z } from 'zod';\n\nfunction Username() {\n  const schema = z.object({\n    username: z\n      .string()\n      .min(3, 'Use at least 3 characters')\n      .regex(/^[a-z0-9_]+$/, 'Use lowercase letters, digits and underscores'),\n  });\n  const form = useForm({\n    schema,\n    defaultValues: { username: '' },\n    mode: 'onTouched',\n  });\n\n  return (\n    <Form form={form} aria-label=\"Profile\" onSubmit={() => {}}>\n      <Input\n        bind={form.field('username')}\n        label=\"Username\"\n        message=\"Shown on your profile\"\n        iconLeftName=\"user\"\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Numbers",
+      "code": "import { z } from 'zod';\n\nfunction Order() {\n  const schema = z.object({\n    quantity: z.coerce\n      .number()\n      .int('Whole boxes only')\n      .min(1, 'Order at least one'),\n  });\n  const form = useForm({ schema, defaultValues: { quantity: '' } });\n  const [total, setTotal] = useState(0);\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Order\"\n      onSubmit={values => setTotal(values.quantity * 12)}\n    >\n      <Input\n        bind={form.field('quantity')}\n        label=\"Boxes\"\n        type=\"number\"\n        inputMode=\"numeric\"\n      />\n      <FormSubmit>Order</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {total > 0 && `That's ${total} bottles.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Your Own Handlers",
+      "code": "function Coupon() {\n  const form = useForm({ defaultValues: { coupon: '' } });\n  const [typed, setTyped] = useState(0);\n\n  return (\n    <Form form={form} aria-label=\"Coupon\" onSubmit={() => {}}>\n      <Input\n        bind={form.field('coupon')}\n        label=\"Coupon\"\n        onChange={() => setTyped(count => count + 1)}\n      />\n      <Paragraph role=\"status\">Changed {typed} times</Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Outside a Form",
+      "code": "function Filter() {\n  const form = useForm({ defaultValues: { query: '' } });\n  const query = form.watch('query');\n\n  return (\n    <Block>\n      <Input\n        bind={form.field('query')}\n        label=\"Filter\"\n        placeholder=\"Type to filter\"\n      />\n      <Paragraph role=\"status\">\n        {query ? `Showing matches for ${query}` : 'Showing everything'}\n      </Paragraph>\n    </Block>\n  );\n}"
+    },
+    {
+      "title": "With bestax-forms › Rules Without a Schema",
+      "code": "function Discount() {\n  const form = useForm({ defaultValues: { code: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Discount\" onSubmit={() => {}}>\n      <Input\n        bind={form.field('code', {\n          rules: {\n            required: 'Enter the code',\n            pattern: { value: /^[A-Z]{4}\\d{2}$/, message: 'Like SAVE10' },\n          },\n        })}\n        label=\"Discount code\"\n      />\n      <FormSubmit>Apply</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
   "accessibility": "- Always provide a label. The `label` prop is automatically associated with the input (`htmlFor` plus a generated `id`, or your own `id` if you pass one), so clicking the label focuses the input and assistive technology announces it.\n- When composing with `Field` instead, the `Field`'s own `label` associates with the input automatically when the input sits directly in that labeled `Field` and has no `id` of its own. A nested unlabeled `Field` (as in horizontal multi-field layouts) starts its own scope. With an `id` of your own, or across a nested `Field`, the label names the input only when you pass that `id` as `labelProps={{ htmlFor }}`.\n- Use the correct input `type` for semantics (`text`, `email`, etc.).\n- **Help text:** the `message` describes the input through `aria-describedby`, after any ids you pass there, so a screen reader reads it when the input takes focus.\n- **Errors:** with a `message`, `color=\"danger\"` marks the input `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. A red `color` alone says nothing to a screen reader, so put the error in the `message`.\n- A `readOnly` input shows Bulma's focus ring, in its own focus color, while it's focused or has `isFocused`, as one you can type in does, unless it's `isStatic`, which reads as plain text.\n- In forced colors (Windows' contrast themes), a focused `readOnly` input draws an outline in Bulma's focus style and width, painted in a system color. With `readOnly`, `isFocused` draws it too.",
@@ -324,6 +348,15 @@
           "deprecated": false
         },
         {
+          "name": "bind",
+          "type": "FieldBinding<string | null | undefined>",
+          "default": null,
+          "description": "Ties the input to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds the text, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`. The text is a string for every `type`: with `type=\"number\"` it's still `\"42\"`, and turning it into a number is the schema's job. Not for `type=\"checkbox\"`, `\"radio\"` or `\"file\"`: bind a `Checkbox`, `Radios` or `File`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "color",
           "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'black' | 'dark' | 'light' | 'white'",
           "default": null,
@@ -417,7 +450,99 @@
       "extraProps": [],
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "types": [],
-      "typeDefs": []
+      "typeDefs": [
+        {
+          "name": "FieldBinding",
+          "kind": "interface",
+          "summary": "What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it.",
+          "fields": [
+            {
+              "name": "connect",
+              "type": "( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement",
+              "default": null,
+              "description": "Returns an element that reads the field and calls `draw` with it.",
+              "required": true
+            },
+            {
+              "name": "valueType",
+              "type": "TValue",
+              "default": null,
+              "description": "Never set. It carries the type of what the field holds, for TypeScript.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldBindingOptions",
+          "kind": "interface",
+          "summary": "What a control tells the field it's bound to.",
+          "fields": [
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "The control's own `disabled`, for a form that leaves a disabled field out.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "FieldState",
+          "kind": "interface",
+          "summary": "A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "string",
+              "default": null,
+              "description": "The field's name, which the control's `name` becomes.",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "TValue | null | undefined",
+              "default": null,
+              "description": "What the field holds. `undefined` and `null` show as the control's empty value.",
+              "required": true
+            },
+            {
+              "name": "setValue",
+              "type": "(value: TValue) => void",
+              "default": null,
+              "description": "Called with the new value, not an event, each time the user changes it.",
+              "required": true
+            },
+            {
+              "name": "onBlur",
+              "type": "() => void",
+              "default": null,
+              "description": "Called when focus leaves the control as a whole.",
+              "required": false
+            },
+            {
+              "name": "ref",
+              "type": "React.Ref<any>",
+              "default": null,
+              "description": "Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Disables the control. Left out, the control's own `disabled` stands.",
+              "required": false
+            },
+            {
+              "name": "error",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.",
+              "required": false
+            }
+          ]
+        }
+      ]
     },
     {
       "path": "InputBase",

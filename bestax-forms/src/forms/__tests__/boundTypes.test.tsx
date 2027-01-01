@@ -1,44 +1,47 @@
 /**
- * What TypeScript checks about a bound control's props, read by
+ * What TypeScript checks between a field and the control it's bound to, read by
  * `pnpm typecheck:tests`: the `@ts-expect-error` lines fail the type check
- * once the error they expect is gone. A group of bound controls adds its
+ * once the error they expect is gone. A group of controls adds its
  * own to the `Probe` below.
  */
+import {
+  Autocomplete,
+  Cascader,
+  Checkbox,
+  CheckboxCard,
+  Checkboxes,
+  ColorInput,
+  ColorPicker,
+  Combobox,
+  DateInput,
+  DateRangeInput,
+  DateTimeInput,
+  Dropzone,
+  File,
+  Input,
+  MultiDateInput,
+  Numberinput,
+  PasswordInput,
+  PinInput,
+  Radios,
+  Rate,
+  Select,
+  Slider,
+  Switch,
+  Taginput,
+  TextArea,
+  TimeGrid,
+  TimeInput,
+  TimeRangeInput,
+  TreeSelect,
+} from '@allxsmith/bestax-bulma';
+import { bindField } from '../bindField';
 import { useRef } from 'react';
 import type React from 'react';
 import { render } from '@testing-library/react';
 import { expectTypeOf } from 'vitest';
 import { z } from 'zod';
 import { Form } from '../Form';
-import { FormAutocomplete } from '../FormAutocomplete';
-import { FormCascader } from '../FormCascader';
-import { FormCheckbox } from '../FormCheckbox';
-import { FormCheckboxCard } from '../FormCheckboxCard';
-import { FormCheckboxes } from '../FormCheckboxes';
-import { FormColorInput } from '../FormColorInput';
-import { FormColorPicker } from '../FormColorPicker';
-import { FormCombobox } from '../FormCombobox';
-import { FormDateInput } from '../FormDateInput';
-import { FormDateRangeInput } from '../FormDateRangeInput';
-import { FormDateTimeInput } from '../FormDateTimeInput';
-import { FormDropzone } from '../FormDropzone';
-import { FormFile } from '../FormFile';
-import { FormInput, type FormInputProps } from '../FormInput';
-import { FormMultiDateInput } from '../FormMultiDateInput';
-import { FormNumberinput } from '../FormNumberinput';
-import { FormPasswordInput } from '../FormPasswordInput';
-import { FormPinInput } from '../FormPinInput';
-import { FormRadios } from '../FormRadios';
-import { FormRate } from '../FormRate';
-import { FormSelect } from '../FormSelect';
-import { FormSlider } from '../FormSlider';
-import { FormSwitch } from '../FormSwitch';
-import { FormTaginput } from '../FormTaginput';
-import { FormTextArea } from '../FormTextArea';
-import { FormTimeGrid } from '../FormTimeGrid';
-import { FormTimeInput } from '../FormTimeInput';
-import { FormTimeRangeInput } from '../FormTimeRangeInput';
-import { FormTreeSelect } from '../FormTreeSelect';
 import { useForm } from '../useForm';
 
 const schema = z.object({
@@ -84,135 +87,133 @@ describe("a bound control's types", () => {
       const ref = useRef<HTMLInputElement>(null);
       return (
         <Form form={form} onSubmit={() => {}}>
-          <FormInput name="email" control={control} label="Email" ref={ref} />
-          <FormInput name="address.city" control={control} />
+          <Input
+            bind={bindField('email', { control })}
+            label="Email"
+            ref={ref}
+          />
+          <Input bind={bindField('address.city', { control })} />
           {/* A text control shows an optional or a nullable string as empty. */}
-          <FormInput name="nickname" control={control} />
-          <FormInput name="middle" control={control} defaultValue={null} />
+          <Input bind={bindField('nickname', { control })} />
+          <Input bind={bindField('middle', { control, defaultValue: null })} />
           {/* @ts-expect-error: not a field of the form */}
-          <FormInput name="emial" control={control} />
+          <Input bind={bindField('emial', { control })} />
           {/* @ts-expect-error: `seats` holds a number, not a string */}
-          <FormInput name="seats" control={control} />
+          <Input bind={bindField('seats', { control })} />
           {/* @ts-expect-error: `address` holds an object */}
-          <FormInput name="address" control={control} />
+          <Input bind={bindField('address', { control })} />
           {/* @ts-expect-error: the default has to be the field's type */}
-          <FormInput name="email" control={control} defaultValue={1} />
-          {/* @ts-expect-error: the form owns the value */}
-          <FormInput name="email" control={control} value="x" />
+          <Input bind={bindField('email', { control, defaultValue: 1 })} />
           {/* @ts-expect-error: not an Input prop */}
-          <FormInput name="email" control={control} length={4} />
+          <Input bind={bindField('email', { control })} length={4} />
 
-          <FormPinInput name="code" control={control} length={4} />
-          <FormPinInput
-            name="code"
-            control={control}
+          <PinInput bind={bindField('code', { control })} length={4} />
+          <PinInput
+            bind={bindField('code', { control })}
             onChange={code => expectTypeOf(code).toEqualTypeOf<string>()}
           />
 
-          <FormTextArea name="nickname" control={control} rows={3} />
+          <TextArea bind={bindField('nickname', { control })} rows={3} />
           {/* @ts-expect-error: `seats` holds a number, not a string */}
-          <FormTextArea name="seats" control={control} />
-          <FormPasswordInput name="code" control={control} variant="text" />
-          {/* @ts-expect-error: the toggle takes the right icon's place */}
-          <FormPasswordInput name="code" control={control} iconRightName="x" />
+          <TextArea bind={bindField('seats', { control })} />
+          <PasswordInput bind={bindField('code', { control })} variant="text" />
+          <PasswordInput
+            bind={bindField('code', { control })}
+            // @ts-expect-error: the toggle takes the right icon's place
+            iconRightName="x"
+          />
           {/* @ts-expect-error: not a field of the form */}
-          <FormPasswordInput name="pass" control={control} />
-          <FormAutocomplete
-            name="address.city"
-            control={control}
+          <PasswordInput bind={bindField('pass', { control })} />
+          <Autocomplete
+            bind={bindField('address.city', { control })}
             data={['Oslo']}
             onInput={text => expectTypeOf(text).toEqualTypeOf<string>()}
           />
           {/* @ts-expect-error: `data` is required, as on Autocomplete */}
-          <FormAutocomplete name="email" control={control} />
+          <Autocomplete bind={bindField('email', { control })} />
           {/* @ts-expect-error: `seats` holds a number, not a string */}
-          <FormAutocomplete name="seats" control={control} data={[]} />
+          <Autocomplete bind={bindField('seats', { control })} data={[]} />
 
-          <FormColorInput name="nickname" control={control} format="hex" />
-          <FormColorPicker name="middle" control={control} swatches="bulma" />
+          <ColorInput bind={bindField('nickname', { control })} format="hex" />
+          <ColorPicker
+            bind={bindField('middle', { control })}
+            swatches="bulma"
+          />
           {/* @ts-expect-error: ColorPicker takes no `color` */}
-          <FormColorPicker name="middle" control={control} color="danger" />
-          <FormTaginput name="tags" control={control} data={['red']} />
+          <ColorPicker bind={bindField('middle', { control })} color="danger" />
+          <Taginput bind={bindField('tags', { control })} data={['red']} />
           {/* @ts-expect-error: `photos` holds files, not tags */}
-          <FormTaginput name="photos" control={control} />
-          <FormFile
-            name="photos"
-            control={control}
+          <Taginput bind={bindField('photos', { control })} />
+          <File
+            bind={bindField('photos', { control })}
             onChange={event =>
               expectTypeOf(event).toEqualTypeOf<
                 React.ChangeEvent<HTMLInputElement>
               >()
             }
           />
-          {/* @ts-expect-error: a file input can't be given a value */}
-          <FormFile name="photos" control={control} value="cv.pdf" />
-          <FormDropzone
-            name="photos"
-            control={control}
+          <Dropzone
+            bind={bindField('photos', { control })}
             maxSize={5_000_000}
-            onFilesChange={files => expectTypeOf(files).toEqualTypeOf<File[]>()}
+            onFilesChange={files =>
+              expectTypeOf(files).toEqualTypeOf<globalThis.File[]>()
+            }
           />
-          {/* @ts-expect-error: the form owns the files */}
-          <FormDropzone name="photos" control={control} files={[]} />
-          <FormDateInput
-            name="day"
-            control={control}
+          <DateInput
+            bind={bindField('day', { control })}
             onChange={day => expectTypeOf(day).toEqualTypeOf<Date | null>()}
           />
-          <FormDateInput name="until" control={control} min={new Date()} />
-          <FormTimeInput name="day" control={control} />
-          <FormTimeGrid
-            name="until"
-            control={control}
+          <DateInput bind={bindField('until', { control })} min={new Date()} />
+          <TimeInput bind={bindField('day', { control })} />
+          <TimeGrid
+            bind={bindField('until', { control })}
             min="09:00"
             onChange={at => expectTypeOf(at).toEqualTypeOf<Date | null>()}
           />
           {/* @ts-expect-error: `email` holds a string, not a `Date` */}
-          <FormTimeGrid name="email" control={control} />
-          <FormDateTimeInput name="until" control={control} />
-          <FormDateRangeInput name="stay" control={control} monthsToShow={2} />
-          <FormTimeRangeInput
-            name="stay"
-            control={control}
+          <TimeGrid bind={bindField('email', { control })} />
+          <DateTimeInput bind={bindField('until', { control })} />
+          <DateRangeInput
+            bind={bindField('stay', { control })}
+            monthsToShow={2}
+          />
+          <TimeRangeInput
+            bind={bindField('stay', { control })}
             allowOvernight
             onChange={hours =>
               expectTypeOf(hours).toEqualTypeOf<[Date | null, Date | null]>()
             }
           />
-          <FormMultiDateInput
-            name="days"
-            control={control}
+          <MultiDateInput
+            bind={bindField('days', { control })}
             maxSelected={3}
             onChange={days => expectTypeOf(days).toEqualTypeOf<Date[]>()}
           />
           {/* One end of a range is a date field of its own. */}
-          <FormDateInput name="stay.0" control={control} />
+          <DateInput bind={bindField('stay.0', { control })} />
           {/* @ts-expect-error: not a field of the form */}
-          <FormTimeInput name="at" control={control} />
-          <FormNumberinput
-            name="seats"
-            control={control}
+          <TimeInput bind={bindField('at', { control })} />
+          <Numberinput
+            bind={bindField('seats', { control })}
             min={1}
             onChange={seats =>
               expectTypeOf(seats).toEqualTypeOf<number | null>()
             }
           />
-          <FormNumberinput name="floor" control={control} />
-          {/* @ts-expect-error: `allowEmpty` is always on, so it isn't a prop */}
-          <FormNumberinput name="floor" control={control} allowEmpty />
+          <Numberinput bind={bindField('floor', { control })} />
+          {/* @ts-expect-error: the field holds the value */}
+          <Numberinput bind={bindField('floor', { control })} value={1} />
           {/* @ts-expect-error: `email` holds a string, not a number */}
-          <FormNumberinput name="email" control={control} />
-          <FormRate name="seats" control={control} max={10} />
+          <Numberinput bind={bindField('email', { control })} />
+          <Rate bind={bindField('seats', { control })} max={10} />
           {/* @ts-expect-error: not a field of the form */}
-          <FormRate name="stars" control={control} />
-          <FormSlider
-            name="seats"
-            control={control}
+          <Rate bind={bindField('stars', { control })} />
+          <Slider
+            bind={bindField('seats', { control })}
             onChange={seats => expectTypeOf(seats).toEqualTypeOf<number>()}
           />
-          <FormSlider
-            name="price"
-            control={control}
+          <Slider
+            bind={bindField('price', { control })}
             range
             minDistance={5}
             onChange={pair =>
@@ -220,9 +221,9 @@ describe("a bound control's types", () => {
             }
           />
           {/* One end of a pair is a number field of its own. */}
-          <FormSlider name="price.0" control={control} />
+          <Slider bind={bindField('price.0', { control })} />
           {/* @ts-expect-error: `minDistance` is a range Slider's */}
-          <FormSlider name="seats" control={control} minDistance={5} />
+          <Slider bind={bindField('seats', { control })} minDistance={5} />
         </Form>
       );
     }
@@ -232,7 +233,7 @@ describe("a bound control's types", () => {
     function Unrendered() {
       const { control } = useForm({ schema, defaultValues: defaults });
       // @ts-expect-error: `agreed` holds a boolean, not a string
-      return <FormPinInput name="agreed" control={control} />;
+      return <PinInput bind={bindField('agreed', { control })} />;
     }
     expect(Unrendered).toBeTypeOf('function');
 
@@ -242,13 +243,13 @@ describe("a bound control's types", () => {
       return (
         <>
           {/* @ts-expect-error: `seats` holds a number, not a string */}
-          <FormColorInput name="seats" control={control} />
+          <ColorInput bind={bindField('seats', { control })} />
           {/* @ts-expect-error: `email` holds a string, not tags */}
-          <FormTaginput name="email" control={control} />
+          <Taginput bind={bindField('email', { control })} />
           {/* @ts-expect-error: `email` holds a string, not files */}
-          <FormFile name="email" control={control} />
+          <File bind={bindField('email', { control })} />
           {/* @ts-expect-error: `tags` holds strings, not files */}
-          <FormDropzone name="tags" control={control} />
+          <Dropzone bind={bindField('tags', { control })} />
         </>
       );
     }
@@ -259,19 +260,19 @@ describe("a bound control's types", () => {
       return (
         <>
           {/* @ts-expect-error: `email` holds a string, not a date */}
-          <FormDateInput name="email" control={control} />
+          <DateInput bind={bindField('email', { control })} />
           {/* @ts-expect-error: `seats` holds a number, not a date */}
-          <FormDateTimeInput name="seats" control={control} />
+          <DateTimeInput bind={bindField('seats', { control })} />
           {/* @ts-expect-error: `day` holds one date, not a pair */}
-          <FormDateRangeInput name="day" control={control} />
+          <DateRangeInput bind={bindField('day', { control })} />
           {/* @ts-expect-error: `day` holds one date, not a pair */}
-          <FormTimeRangeInput name="day" control={control} />
+          <TimeRangeInput bind={bindField('day', { control })} />
           {/* @ts-expect-error: `day` holds one date, not a list */}
-          <FormMultiDateInput name="day" control={control} />
+          <MultiDateInput bind={bindField('day', { control })} />
           {/* @ts-expect-error: `tags` holds strings, not dates */}
-          <FormMultiDateInput name="tags" control={control} />
+          <MultiDateInput bind={bindField('tags', { control })} />
           {/* @ts-expect-error: `stay` holds a pair, not one date */}
-          <FormDateInput name="stay" control={control} />
+          <DateInput bind={bindField('stay', { control })} />
         </>
       );
     }
@@ -283,40 +284,43 @@ describe("a bound control's types", () => {
       return (
         <>
           {/* @ts-expect-error: `email` holds a string, not a number */}
-          <FormRate name="email" control={control} />
+          <Rate bind={bindField('email', { control })} />
           {/* @ts-expect-error: `price` holds a pair, which takes `range` */}
-          <FormSlider name="price" control={control} />
+          <Slider bind={bindField('price', { control })} />
           {/* @ts-expect-error: `seats` holds a number, not a pair */}
-          <FormSlider name="seats" control={control} range />
+          <Slider bind={bindField('seats', { control })} range />
         </>
       );
     }
     expect(UnrenderedNumbers).toBeTypeOf('function');
   });
 
-  it('checks `name` against explicit type arguments', () => {
+  it('checks the name and the control through `form.field`', () => {
     function Probe() {
       const form = useForm({ schema, defaultValues: defaults });
       return (
         <Form form={form} onSubmit={() => {}}>
-          <FormInput<In> name="email" />
+          <Input bind={form.field('email')} />
           {/* @ts-expect-error: `seats` holds a number, not a string */}
-          <FormInput<In> name="seats" />
+          <Input bind={form.field('seats')} />
           {/* @ts-expect-error: not a field of the form */}
-          <FormPinInput<In> name="pin" />
+          <PinInput bind={form.field('pin')} />
         </Form>
       );
     }
     render(<Probe />);
   });
 
-  it('takes any name from context alone', () => {
+  it('takes any name from `bindField` alone, and types it from type arguments', () => {
     function Probe() {
       const form = useForm({ schema, defaultValues: defaults });
       return (
         <Form form={form} onSubmit={() => {}}>
-          <FormInput name="email" />
-          <FormPinInput name="code" />
+          <Input bind={bindField('email')} />
+          <PinInput bind={bindField('anything')} />
+          <Input bind={bindField<In, 'email'>('email')} />
+          {/* @ts-expect-error: `seats` holds a number, not a string */}
+          <Input bind={bindField<In, 'seats'>('seats')} />
         </Form>
       );
     }
@@ -339,82 +343,62 @@ describe("a bound control's types", () => {
       const { control } = useForm({ schema: choices });
       return (
         <>
-          <FormCheckbox name="agreed" control={control} message="Help" />
-          <FormSwitch name="maybe" control={control} value="yes" />
-          <FormCheckboxCard name="agreed" control={control} title="Card" />
+          <Checkbox bind={bindField('agreed', { control })} message="Help" />
+          <Switch bind={bindField('maybe', { control })} value="yes" />
+          <CheckboxCard bind={bindField('agreed', { control })} title="Card" />
           {/* @ts-expect-error: `plan` holds a string, not a boolean */}
-          <FormCheckbox name="plan" control={control} />
-          {/* @ts-expect-error: the form owns `checked` */}
-          <FormSwitch name="agreed" control={control} checked />
+          <Checkbox bind={bindField('plan', { control })} />
           {/* @ts-expect-error: `tags` holds an array, not a boolean */}
-          <FormCheckboxCard name="tags" control={control} />
+          <CheckboxCard bind={bindField('tags', { control })} />
 
-          <FormCheckboxes name="tags" control={control} />
+          <Checkboxes bind={bindField('tags', { control })} />
           {/* @ts-expect-error: `plan` holds one string, not an array */}
-          <FormCheckboxes name="plan" control={control} />
-          <FormRadios name="plan" control={control}>
-            {null}
-          </FormRadios>
+          <Checkboxes bind={bindField('plan', { control })} />
+          <Radios bind={bindField('plan', { control })}>{null}</Radios>
           {/* @ts-expect-error: `tags` holds an array, not one string */}
-          <FormRadios name="tags" control={control}>
-            {null}
-          </FormRadios>
+          <Radios bind={bindField('tags', { control })}>{null}</Radios>
 
-          <FormSelect name="plan" control={control} />
+          <Select bind={bindField('plan', { control })} />
           {/* A number to `onSubmit`, and a string to the field. */}
-          <FormSelect name="size" control={control} />
-          <FormSelect name="tags" control={control} multiple />
-          {/* @ts-expect-error: an array field needs `multiple` */}
-          <FormSelect name="tags" control={control} />
-          {/* @ts-expect-error: `multiple` needs an array field */}
-          <FormSelect name="plan" control={control} multiple />
+          <Select bind={bindField('size', { control })} />
+          <Select bind={bindField('tags', { control })} multiple />
 
-          <FormCombobox
-            name="city"
-            control={control}
+          <Combobox
+            bind={bindField('city', { control })}
             data={['Oslo']}
             onChange={city => expectTypeOf(city).toEqualTypeOf<string | null>()}
           />
-          <FormCombobox
-            name="tags"
-            control={control}
+          <Combobox
+            bind={bindField('tags', { control })}
             data={['new']}
             multiple
             onChange={tags => expectTypeOf(tags).toEqualTypeOf<string[]>()}
           />
           {/* @ts-expect-error: an array field needs `multiple` */}
-          <FormCombobox name="tags" control={control} data={[]} />
+          <Combobox bind={bindField('tags', { control })} data={[]} />
           {/* @ts-expect-error: `data` is required: parts bind with FormField */}
-          <FormCombobox name="city" control={control} />
+          <Combobox bind={bindField('city', { control })} />
 
-          <FormTreeSelect name="city" control={control} data={[]} clearable />
-          <FormTreeSelect
-            name="tags"
-            control={control}
+          <TreeSelect
+            bind={bindField('city', { control })}
+            data={[]}
+            clearable
+          />
+          <TreeSelect
+            bind={bindField('tags', { control })}
             data={[]}
             selectionMode="checkbox"
             checkedStrategy="parent"
           />
           {/* @ts-expect-error: an array field needs a checkbox mode */}
-          <FormTreeSelect name="tags" control={control} data={[]} />
+          <TreeSelect bind={bindField('tags', { control })} data={[]} />
 
-          <FormCascader name="city" control={control} data={[]} />
+          <Cascader bind={bindField('city', { control })} data={[]} />
           {/* @ts-expect-error: `seats` holds a number, not a string */}
-          <FormCascader name="seats" control={control} data={[]} />
+          <Cascader bind={bindField('seats', { control })} data={[]} />
         </>
       );
     }
     expect(Unrendered).toBeTypeOf('function');
-  });
-
-  it("matches the component's props to its props interface", () => {
-    expectTypeOf<
-      FormInputProps<In, 'email'> & React.RefAttributes<HTMLInputElement>
-    >().toExtend<Parameters<typeof FormInput<In, 'email'>>[0]>();
-    expectTypeOf<Parameters<typeof FormInput<In, 'email'>>[0]>().toExtend<
-      FormInputProps<In, 'email'>
-    >();
-    // @ts-expect-error: the interface holds `name` to the string fields too
-    type _Wrong = FormInputProps<In, 'seats'>;
   });
 });

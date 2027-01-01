@@ -80,7 +80,7 @@ export function main(
   // SemanticReleaseError message from the command's stdout, and its own code
   // says so — but the test is `error.stdout.trim.length > 0`, and
   // `String.prototype.trim.length` is the function's arity, 0. So `0 > 0` is
-  // always false and that branch is dead in 7.1.0: every exec failure surfaces
+  // always false and that branch is dead in 8.0.1: every exec failure surfaces
   // as `${error.name}: ${error.message}`.
   //
   // What actually carries this text is exec piping both streams to the job log,

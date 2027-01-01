@@ -2,7 +2,7 @@
 title: useForm
 sidebar_label: useForm
 sidebar_position: 4
-description: useForm is React Hook Form's useForm with one more option, schema, which validates the form with zod or any Standard Schema validator and types its values from it.
+description: useForm is React Hook Form's useForm with a schema option, which validates the form with zod or any Standard Schema validator, and form.field, which binds bestax controls to its fields.
 keywords:
   - useForm
   - React Hook Form
@@ -18,8 +18,9 @@ keywords:
 
 `useForm` is React Hook Form's `useForm` with one more option, `schema`, which validates the form with a zod schema or any other Standard Schema validator and types the form's values from it.
 
-It comes from `@allxsmith/bestax-forms`. It returns what React Hook Form's hook returns,
-unchanged: `control`, `formState`, `setValue`, `setError`, `reset`, `watch` and the rest. So
+It comes from `@allxsmith/bestax-forms`. It returns React Hook Form's own object with one method
+added, [`field`](#bind-a-control), which ties a bestax control to one of the form's fields. The
+rest is as React Hook Form made it: `control`, `formState`, `setValue`, `setError`, `reset`, `watch` and the rest. So
 everything written about [React Hook Form](https://react-hook-form.com/docs/useform) applies, and
 its other hooks (`useWatch`, `useFieldArray`, `useFormContext`) work with the form as they do
 there. Without `schema` it's React Hook Form's hook as it is.
@@ -60,18 +61,8 @@ function Profile() {
       aria-label="Profile"
       onSubmit={values => setSaved(JSON.stringify(values))}
     >
-      <FormField
-        name="name"
-        control={form.control}
-        render={({ field }) => <Input label="Name" {...field} />}
-      />
-      <FormField
-        name="website"
-        control={form.control}
-        render={({ field }) => (
-          <Input label="Website" message="Optional" {...field} />
-        )}
-      />
+      <Input label="Name" bind={form.field('name')} />
+      <Input label="Website" message="Optional" bind={form.field('website')} />
       <FormSubmit>Save</FormSubmit>
       <Paragraph mt="3" role="status">
         {saved}
@@ -80,6 +71,79 @@ function Profile() {
   );
 }
 ```
+
+### Bind a Control
+
+`form.field(name)` goes in the `bind` prop of any bestax form control. That's the whole binding:
+the control shows the field's value, reports each change and blur, turns red with the field's error
+in place of its help text, and takes focus when a submit finds it invalid first. Everything else
+about the control stays yours.
+
+```tsx live
+import { z } from 'zod';
+
+function Trip() {
+  const schema = z.object({
+    traveler: z.string().min(1, 'Enter a name'),
+    leaving: z.date('Pick a day'),
+    bags: z.number('Say how many bags').max(3, 'Three bags at most'),
+    window: z.boolean(),
+  });
+  const form = useForm({
+    schema,
+    defaultValues: {
+      traveler: '',
+      leaving: undefined,
+      bags: 1,
+      window: false,
+    },
+  });
+  const [booked, setBooked] = useState('');
+
+  return (
+    <Form
+      form={form}
+      aria-label="Trip"
+      onSubmit={values => setBooked(values.traveler)}
+    >
+      <Input
+        label="Traveler"
+        autoComplete="name"
+        bind={form.field('traveler')}
+      />
+      <DateInput label="Leaving" bind={form.field('leaving')} />
+      <Numberinput
+        label="Bags"
+        min={0}
+        message="Each up to 20 kg"
+        bind={form.field('bags')}
+      />
+      <Field>
+        <Checkbox bind={form.field('window')}>Window seat</Checkbox>
+      </Field>
+      <FormSubmit>Book</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {booked && `Booked for ${booked}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+- **TypeScript checks both ends.** A name the form doesn't have fails the build, and so does a
+  control that can't hold the field: `bags` is a number, so it doesn't fit an `Input`.
+- **Only the control renders as you type.** The field is read inside the control, so a keystroke
+  doesn't render the component that called `useForm`.
+- **It isn't a hook.** Call it in a loop or a condition, with a nested field's dotted name
+  (``form.field(`rows.${index}.city`)``).
+- **The second argument** takes React Hook Form's options for the field:
+  `form.field('code', { rules: { required: 'Enter the code' } })`. `rules` are for a form with no
+  `schema`, save `rules.deps`, which a form with one reads too.
+- **The field takes the place of** the control's `name`, `value` and `defaultValue`. A default goes
+  in `defaultValues`. Your `onChange`, `onBlur` and `ref` still work, and run before the form's.
+
+A component that isn't handed the form binds with [`bindField`](./bindfield.md). A control that
+isn't bestax's binds with [`FormField`](./formfield.md).
 
 ### Input and Output Types
 
@@ -106,12 +170,7 @@ function Age() {
       aria-label="Age"
       onSubmit={values => setResult(`${values.age} is a ${typeof values.age}`)}
     >
-      <FormField
-        name="age"
-        render={({ field }) => (
-          <Input label="Age" inputMode="numeric" {...field} />
-        )}
-      />
+      <Input label="Age" inputMode="numeric" bind={form.field('age')} />
       <FormSubmit>Check</FormSubmit>
       <Paragraph mt="3" role="status">
         {result}
@@ -147,17 +206,15 @@ function Password() {
 
   return (
     <Form form={form} aria-label="Password" onSubmit={() => setDone(true)}>
-      <FormField
-        name="password"
-        render={({ field }) => (
-          <Input label="New password" type="password" {...field} />
-        )}
+      <Input
+        label="New password"
+        type="password"
+        bind={form.field('password')}
       />
-      <FormField
-        name="confirm"
-        render={({ field }) => (
-          <Input label="Type it again" type="password" {...field} />
-        )}
+      <Input
+        label="Type it again"
+        type="password"
+        bind={form.field('confirm')}
       />
       <FormSubmit>Change password</FormSubmit>
       <Paragraph mt="3" role="status">
@@ -220,7 +277,7 @@ const form = useForm({ schema, defaultValues: { email: '' } });
 ### Without a Schema
 
 Leave `schema` out and it's React Hook Form's hook: pass a `resolver` of your own, or put
-[`rules`](./formfield.md#rules-without-a-schema) on each field. `schema` and `resolver` together
+`rules` on each field, as `form.field(name, { rules })`. `schema` and `resolver` together
 are a type error. If both arrive anyway, the schema is used and development builds warn.
 
 ```tsx
@@ -235,7 +292,7 @@ const form = useForm<{ code: string }>({ defaultValues: { code: '' } });
 // With a schema: the value types come from it.
 function useForm<TSchema extends FormSchema, TContext = unknown>(
   options: UseFormSchemaOptions<TSchema, TContext>
-): UseFormReturn<FormSchemaInput<TSchema>, TContext, FormSchemaOutput<TSchema>>;
+): BestaxForm<FormSchemaInput<TSchema>, TContext, FormSchemaOutput<TSchema>>;
 
 // Without one: React Hook Form's own signature.
 function useForm<
@@ -244,7 +301,7 @@ function useForm<
   TTransformedValues = TFieldValues,
 >(
   options?: UseFormOptions<TFieldValues, TContext, TTransformedValues>
-): UseFormReturn<TFieldValues, TContext, TTransformedValues>;
+): BestaxForm<TFieldValues, TContext, TTransformedValues>;
 ```
 
 ### Options
@@ -266,14 +323,18 @@ object changes.
 
 ### Returns
 
-React Hook Form's [`UseFormReturn`](https://react-hook-form.com/docs/useform#return), unchanged.
-Pass it to [`Form`](./form.md) as `form`, and its `control` to a
-[`FormField`](./formfield.md#typing-the-name) for a type-checked `name`.
+React Hook Form's [`UseFormReturn`](https://react-hook-form.com/docs/useform#return), the same
+object each render, with one method added. Pass it to [`Form`](./form.md) as `form`.
+
+| Method  | Type                                                       | Description                                                                                                                                                                    |
+| ------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `field` | `(name, options?) => FieldBinding<the field's value type>` | Makes the `bind` of a bestax control from a field's name. `options` are React Hook Form's `useController` options: `rules`, `defaultValue`, `shouldUnregister` and `disabled`. |
 
 ### Types
 
 | Type                            | What it is                                                               |
 | ------------------------------- | ------------------------------------------------------------------------ |
+| `BestaxForm<TFieldValues>`      | What the hook returns, to type a prop that takes a form.                 |
 | `FormSchema<TInput, TOutput>`   | A validator `schema` takes: a Standard Schema v1 validator of an object. |
 | `FormSchemaInput<TSchema>`      | The values the fields hold: the schema's input type.                     |
 | `FormSchemaOutput<TSchema>`     | The values `onSubmit` gets: the schema's output type.                    |
@@ -298,7 +359,8 @@ Pass it to [`Form`](./form.md) as `form`, and its `control` to a
 ## Related Components
 
 - [`Form`](./form.md): Renders the `<form>` and provides the form to what's inside.
-- [`FormField`](./formfield.md): Binds one field to a form control.
+- [`bindField`](./bindfield.md): Binds a control in a component that doesn't hold the form.
+- [`FormField`](./formfield.md): Binds one field to a control of your own.
 - [`FormSubmit`](./formsubmit.md): The submit button.
 - [`useFormField`](./useformfield.md): The hook behind `FormField`.
 

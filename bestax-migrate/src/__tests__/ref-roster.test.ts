@@ -88,6 +88,7 @@ const NAMED_INDIVIDUALLY = [
   'Navbar.Item',
   'Navbar.Link',
   'NumberFormatter',
+  'QRCode',
   'RingProgress',
   'ScrollArea',
   'SegmentedControl',
