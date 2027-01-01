@@ -15,7 +15,7 @@ export default kit({
     { name: 'Components/Reveal', of: Reveal, width: 320, gap: 80, pad: 80, description: 'Animates its content in when it scrolls into view. Design with revealed true. False shows where the movement starts.',
       axes: { animation: kinds, revealed: ['true', 'false'] }, cols: 'revealed',
       render: v => <Reveal animation={v.animation as 'fade'}>{card}</Reveal>, act: (h, v: V) => hold(h.querySelector<HTMLElement>('.is-revealed')!, v.revealed === 'true', v.animation),
-      toVariant: p => ({ animation: p.animation ?? 'fade-up', revealed: 'true' }), slots: { children: '[data-slot]' } },
+      toVariant: p => ({ animation: p.animation ?? 'fade-up', revealed: 'true' }), slots: { children: el => el.querySelector(':scope > [data-slot]') ?? el } },
   ],
   examples: [
     { title: 'A section on a landing page', note: 'Seen, and at rest. This is what people read, so it is what you design.', width: 900, render: () => <Reveal><Box m="0" p="6" textAlign="centered"><Title as="h3" size="4">Your first report in ten minutes</Title><Paragraph mb="5">Connect a spreadsheet, pick the columns, and share the link.</Paragraph><Button color="primary">Start a trial</Button></Box></Reveal> },

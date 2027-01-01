@@ -1,0 +1,1007 @@
+[
+ {
+  "c": "Templates",
+  "n": "wainmoor/scheme/main",
+  "of": "scheme/main",
+  "l": "#ffffffff",
+  "d": "#16221fff",
+  "role": null,
+  "css": "--bulma-scheme-main",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/scheme/main-bis",
+  "of": "scheme/main-bis",
+  "l": "#eef2f0ff",
+  "d": "#0e1514ff",
+  "role": null,
+  "css": "--bulma-scheme-main-bis",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/surface/background",
+  "of": "surface/background",
+  "l": "#f4f6f5ff",
+  "d": "#1d2b27ff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/border/border",
+  "of": "border/border",
+  "l": "#d1dbd6ff",
+  "d": "#2d433dff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#dde4e0ff",
+  "d": "#273a35ff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#b5c5bdff",
+  "d": "#416259ff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/border/border-active",
+  "of": "border/border-active",
+  "l": "#98aea3ff",
+  "d": "#568175ff",
+  "role": null,
+  "css": "--bulma-border-active",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/text/text",
+  "of": "text/text",
+  "l": "#1d2a26ff",
+  "d": "#dde4e2ff",
+  "role": null,
+  "css": "--bulma-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/text/text-weak",
+  "of": "text/text-weak",
+  "l": "#49695fff",
+  "d": "#a1b5aeff",
+  "role": null,
+  "css": "--bulma-text-weak",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/text/text-strong",
+  "of": "text/text-strong",
+  "l": "#151e1bff",
+  "d": "#ebefeeff",
+  "role": null,
+  "css": "--bulma-text-strong",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/link/text",
+  "of": "link/text",
+  "l": "#126e5aff",
+  "d": "#51c2aaff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/code/code",
+  "of": "code/code",
+  "l": "#a03c0dff",
+  "d": "#f49b71ff",
+  "role": null,
+  "css": "--bulma-code",
+  "s": [
+   "TEXT_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/surface/arrow",
+  "of": "surface/arrow",
+  "l": "#126e5aff",
+  "d": "#42bda2ff",
+  "role": null,
+  "css": "--bulma-arrow-color",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/primary/base",
+  "of": "primary/base",
+  "l": "#126e5aff",
+  "d": "#42bda2ff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/primary/invert",
+  "of": "primary/invert",
+  "l": "#ffffffff",
+  "d": "#0b1e1aff",
+  "role": null,
+  "css": "--bulma-primary-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#0f5c4bff",
+  "d": "#1c4f44ff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#126e5aff",
+  "d": "#51c2aaff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/link/base",
+  "of": "link/base",
+  "l": "#126e5aff",
+  "d": "#42bda2ff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/link/invert",
+  "of": "link/invert",
+  "l": "#ffffffff",
+  "d": "#0b1e1aff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#189176ff",
+  "d": "#2c7d6bff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/info/base",
+  "of": "info/base",
+  "l": "#227ca0ff",
+  "d": "#35a7d4ff",
+  "role": null,
+  "css": "--bulma-info-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/info/invert",
+  "of": "info/invert",
+  "l": "#09212aff",
+  "d": "#09212aff",
+  "role": null,
+  "css": "--bulma-info-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/info/light-invert",
+  "of": "info/light-invert",
+  "l": "#0d313fff",
+  "d": "#0d313fff",
+  "role": null,
+  "css": "--bulma-info-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/warning/base",
+  "of": "warning/base",
+  "l": "#ffd23dff",
+  "d": "#ffcc24ff",
+  "role": null,
+  "css": "--bulma-warning-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/warning/invert",
+  "of": "warning/invert",
+  "l": "#291f00ff",
+  "d": "#291f00ff",
+  "role": null,
+  "css": "--bulma-warning-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/warning/light-invert",
+  "of": "warning/light-invert",
+  "l": "#423300ff",
+  "d": "#423300ff",
+  "role": null,
+  "css": "--bulma-warning-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/danger/base",
+  "of": "danger/base",
+  "l": "#d44f11ff",
+  "d": "#ef7339ff",
+  "role": null,
+  "css": "--bulma-danger-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/danger/invert",
+  "of": "danger/invert",
+  "l": "#180902ff",
+  "d": "#180902ff",
+  "role": null,
+  "css": "--bulma-danger-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/danger/light-invert",
+  "of": "danger/light-invert",
+  "l": "#762c0aff",
+  "d": "#762c0aff",
+  "role": null,
+  "css": "--bulma-danger-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/text-color/base",
+  "of": "text-color/base",
+  "l": "#1d2a26ff",
+  "d": "#dde4e2ff",
+  "role": null,
+  "css": "--bulma-text-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/text-color/invert",
+  "of": "text-color/invert",
+  "l": "#fcfdfdff",
+  "d": "#fcfdfdff",
+  "role": null,
+  "css": "--bulma-text-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wainmoor/text-color/light",
+  "of": "text-color/light",
+  "l": "#dee8e5ff",
+  "d": "#e0e6e4ff",
+  "role": null,
+  "css": "--bulma-text-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#0f3e33ff#0a241effbg",
+  "n": "wainmoor/page/navbar-background",
+  "l": "#0f3e33ff",
+  "d": "#0a241eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ebf4f0ff#ebf4f0fftext",
+  "n": "wainmoor/page/text-text",
+  "l": "#ebf4f0ff",
+  "d": "#ebf4f0ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#b3d1c6ff#b3d1c6fftext",
+  "n": "wainmoor/page/item-text",
+  "l": "#b3d1c6ff",
+  "d": "#b3d1c6ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "wainmoor/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#ebf4f0ff#ebf4f0fficon",
+  "n": "wainmoor/page/icon-icon",
+  "l": "#ebf4f0ff",
+  "d": "#ebf4f0ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#abb1bfff#abb1bfffbg",
+  "n": "wainmoor/page/primary-background",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#f3f4f6ff#16221fffbg",
+  "n": "wainmoor/page/primary-background-2",
+  "l": "#f3f4f6ff",
+  "d": "#16221fff",
+  "al": "grey/white-ter",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#0a0a0a1a#0a0a0a1ashadow",
+  "n": "wainmoor/page/primary-shadow",
+  "l": "#0a0a0a1a",
+  "d": "#0a0a0a1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#161d1aff#eaf1effftext",
+  "n": "wainmoor/page/segment-text",
+  "l": "#161d1aff",
+  "d": "#eaf1efff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9d9cfff#3f3c32ffbg",
+  "n": "wainmoor/page/graphic-background",
+  "l": "#e9d9cfff",
+  "d": "#3f3c32ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9cfc2ff#4c4134ffbg",
+  "n": "wainmoor/page/graphic-background-2",
+  "l": "#e9cfc2ff",
+  "d": "#4c4134ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e8b49fff#6f4d38ffbg",
+  "n": "wainmoor/page/graphic-background-3",
+  "l": "#e8b49fff",
+  "d": "#6f4d38ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e4997dff#92583affbg",
+  "n": "wainmoor/page/graphic-background-4",
+  "l": "#e4997dff",
+  "d": "#92583aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e18867ff#a95f3bffbg",
+  "n": "wainmoor/page/graphic-background-5",
+  "l": "#e18867ff",
+  "d": "#a95f3bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#de7a54ff#bb643bffbg",
+  "n": "wainmoor/page/graphic-background-6",
+  "l": "#de7a54ff",
+  "d": "#bb643bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#da673bff#d26b3affbg",
+  "n": "wainmoor/page/graphic-background-7",
+  "l": "#da673bff",
+  "d": "#d26b3aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d86030ff#dc6d3affbg",
+  "n": "wainmoor/page/graphic-background-8",
+  "l": "#d86030ff",
+  "d": "#dc6d3aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#db6b41ff#ce6a3bffbg",
+  "n": "wainmoor/page/graphic-background-9",
+  "l": "#db6b41ff",
+  "d": "#ce6a3bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d96336ff#d76c3affbg",
+  "n": "wainmoor/page/graphic-background-10",
+  "l": "#d96336ff",
+  "d": "#d76c3aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d75c2aff#e16f3affbg",
+  "n": "wainmoor/page/graphic-background-11",
+  "l": "#d75c2aff",
+  "d": "#e16f3aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d5531bff#ea7139ffbg",
+  "n": "wainmoor/page/graphic-background-12",
+  "l": "#d5531bff",
+  "d": "#ea7139ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9edeaff#24322effbg",
+  "n": "wainmoor/page/graphic-background-13",
+  "l": "#e9edeaff",
+  "d": "#24322eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9dfd8ff#363931ffbg",
+  "n": "wainmoor/page/graphic-background-14",
+  "l": "#e9dfd8ff",
+  "d": "#363931ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9d2c7ff#483f33ffbg",
+  "n": "wainmoor/page/graphic-background-15",
+  "l": "#e9d2c7ff",
+  "d": "#483f33ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e28c6bff#a45e3bffbg",
+  "n": "wainmoor/page/graphic-background-16",
+  "l": "#e28c6bff",
+  "d": "#a45e3bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#dc6f46ff#c9683bffbg",
+  "n": "wainmoor/page/graphic-background-17",
+  "l": "#dc6f46ff",
+  "d": "#c9683bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#de7650ff#c0663bffbg",
+  "n": "wainmoor/page/graphic-background-18",
+  "l": "#de7650ff",
+  "d": "#c0663bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#df7e59ff#b6633bffbg",
+  "n": "wainmoor/page/graphic-background-19",
+  "l": "#df7e59ff",
+  "d": "#b6633bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e18562ff#ad603bffbg",
+  "n": "wainmoor/page/graphic-background-20",
+  "l": "#e18562ff",
+  "d": "#ad603bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#dfe7e6ff#263836ffbg",
+  "n": "wainmoor/page/graphic-background-21",
+  "l": "#dfe7e6ff",
+  "d": "#263836ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#cddbdfff#294245ffbg",
+  "n": "wainmoor/page/graphic-background-22",
+  "l": "#cddbdfff",
+  "d": "#294245ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#c3d6dbff#2b484cffbg",
+  "n": "wainmoor/page/graphic-background-23",
+  "l": "#c3d6dbff",
+  "d": "#2b484cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9e3dcff#323730ffbg",
+  "n": "wainmoor/page/graphic-background-24",
+  "l": "#e9e3dcff",
+  "d": "#323730ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9ccbeff#504234ffbg",
+  "n": "wainmoor/page/graphic-background-25",
+  "l": "#e9ccbeff",
+  "d": "#504234ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e6a78eff#805339ffbg",
+  "n": "wainmoor/page/graphic-background-26",
+  "l": "#e6a78eff",
+  "d": "#805339ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e39374ff#9b5b3affbg",
+  "n": "wainmoor/page/graphic-background-27",
+  "l": "#e39374ff",
+  "d": "#9b5b3aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9d6cbff#433e33ffbg",
+  "n": "wainmoor/page/graphic-background-28",
+  "l": "#e9d6cbff",
+  "d": "#433e33ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9c8baff#544435ffbg",
+  "n": "wainmoor/page/graphic-background-29",
+  "l": "#e9c8baff",
+  "d": "#544435ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9dcd4ff#3b3a32ffbg",
+  "n": "wainmoor/page/graphic-background-30",
+  "l": "#e9dcd4ff",
+  "d": "#3b3a32ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6e1e2ff#283d3dffbg",
+  "n": "wainmoor/page/graphic-background-31",
+  "l": "#d6e1e2ff",
+  "d": "#283d3dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9e6e1ff#2d3630ffbg",
+  "n": "wainmoor/page/graphic-background-32",
+  "l": "#e9e6e1ff",
+  "d": "#2d3630ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9e9e5ff#29342fffbg",
+  "n": "wainmoor/page/graphic-background-33",
+  "l": "#e9e9e5ff",
+  "d": "#29342fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#bad0d8ff#2c4e54ffbg",
+  "n": "wainmoor/page/graphic-background-34",
+  "l": "#bad0d8ff",
+  "d": "#2c4e54ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b1cad4ff#2e535cffbg",
+  "n": "wainmoor/page/graphic-background-35",
+  "l": "#b1cad4ff",
+  "d": "#2e535cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a8c5d0ff#2f5964ffbg",
+  "n": "wainmoor/page/graphic-background-36",
+  "l": "#a8c5d0ff",
+  "d": "#2f5964ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#95bac9ff#316474ffbg",
+  "n": "wainmoor/page/graphic-background-37",
+  "l": "#95bac9ff",
+  "d": "#316474ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8cb4c5ff#326a7dffbg",
+  "n": "wainmoor/page/graphic-background-38",
+  "l": "#8cb4c5ff",
+  "d": "#326a7dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#79a9beff#33768dffbg",
+  "n": "wainmoor/page/graphic-background-39",
+  "l": "#79a9beff",
+  "d": "#33768dff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#669eb6ff#35829fffbg",
+  "n": "wainmoor/page/graphic-background-40",
+  "l": "#669eb6ff",
+  "d": "#35829fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e9edeaff#24322effgrad",
+  "n": "wainmoor/page/board-scale-gradient",
+  "l": "#e9edeaff",
+  "d": "#24322eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#8e350bff#ffb999ffbg",
+  "n": "wainmoor/page/graphic-background-41",
+  "l": "#8e350bff",
+  "d": "#ffb999ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#f18755ff#a54112ffbg",
+  "n": "wainmoor/page/graphic-background-42",
+  "l": "#f18755ff",
+  "d": "#a54112ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8e350bff#ffb999ffborder",
+  "n": "wainmoor/page/text-border",
+  "l": "#8e350bff",
+  "d": "#ffb999ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#f18755ff#a54112ffborder",
+  "n": "wainmoor/page/text-border-2",
+  "l": "#f18755ff",
+  "d": "#a54112ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#8b56c8ff#a87be0ffbg",
+  "n": "wainmoor/page/graphic-background-43",
+  "l": "#8b56c8ff",
+  "d": "#a87be0ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#8b56c8ff#a87be0ffborder",
+  "n": "wainmoor/page/text-border-3",
+  "l": "#8b56c8ff",
+  "d": "#a87be0ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ }
+]

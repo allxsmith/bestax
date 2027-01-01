@@ -1,0 +1,230 @@
+[
+ {
+  "c": "Templates",
+  "n": "tallypost/link/text",
+  "of": "link/text",
+  "l": "#0e6c64ff",
+  "d": "#26e3d3ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tallypost/primary/base",
+  "of": "primary/base",
+  "l": "#0f756dff",
+  "d": "#0f756dff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tallypost/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#0c5f58ff",
+  "d": "#0c5f58ff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tallypost/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#0e6c64ff",
+  "d": "#26e3d3ff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tallypost/link/base",
+  "of": "link/base",
+  "l": "#0f756dff",
+  "d": "#0f756dff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tallypost/link/invert",
+  "of": "link/invert",
+  "l": "#ffffffff",
+  "d": "#ffffffff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tallypost/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#0e6c64ff",
+  "d": "#0e6c64ff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#060a1eff#060a1effbg",
+  "n": "tallypost/page/primary-background",
+  "l": "#060a1eff",
+  "d": "#060a1eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#f1f2f9ff#151a32ffbg",
+  "n": "tallypost/page/primary-background-2",
+  "l": "#f1f2f9ff",
+  "d": "#151a32ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c3668ff#97a1d3fficon",
+  "n": "tallypost/page/primary-icon",
+  "l": "#2c3668ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c3668ff#97a1d3fftext",
+  "n": "tallypost/page/primary-text",
+  "l": "#2c3668ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0fftext",
+  "n": "tallypost/page/primary-text-2",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "tallypost/page/paragraph-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "tallypost/page/input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#0f766eff#0f766effgrad",
+  "n": "tallypost/page/color-swatch-gradient",
+  "l": "#0f766eff",
+  "d": "#0f766eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#40465433#abb1bf33shadow",
+  "n": "tallypost/page/color-swatch-shadow",
+  "l": "#40465433",
+  "d": "#abb1bf33",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#4258ffff#4258ffffgrad",
+  "n": "tallypost/page/color-swatch-gradient-2",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#d98a00ff#d98a00ffgrad",
+  "n": "tallypost/page/color-swatch-gradient-3",
+  "l": "#d98a00ff",
+  "d": "#d98a00ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6405fff#d6405fffgrad",
+  "n": "tallypost/page/color-swatch-gradient-4",
+  "l": "#d6405fff",
+  "d": "#d6405fff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#7a5cc7ff#7a5cc7ffgrad",
+  "n": "tallypost/page/color-swatch-gradient-5",
+  "l": "#7a5cc7ff",
+  "d": "#7a5cc7ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ }
+]

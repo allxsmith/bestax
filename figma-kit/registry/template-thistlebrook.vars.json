@@ -1,0 +1,92 @@
+[
+ {
+  "c": "Templates",
+  "n": "thistlebrook/link/text",
+  "of": "link/text",
+  "l": "#1a5d84ff",
+  "d": "#2e98d6ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "thistlebrook/surface/arrow",
+  "of": "surface/arrow",
+  "l": "#1e6c99ff",
+  "d": "#1e6c99ff",
+  "role": null,
+  "css": "--bulma-arrow-color",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "thistlebrook/link/base",
+  "of": "link/base",
+  "l": "#1e6c99ff",
+  "d": "#1e6c99ff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "thistlebrook/link/invert",
+  "of": "link/invert",
+  "l": "#f6fbfdff",
+  "d": "#f6fbfdff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "thistlebrook/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#1c638dff",
+  "d": "#1c638dff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#1e6c99ff#2e98d6fficon",
+  "n": "thistlebrook/page/primary-icon",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "thistlebrook/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ }
+]

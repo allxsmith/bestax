@@ -1,0 +1,382 @@
+[
+ {
+  "c": "Templates",
+  "n": "wedding-planner/scheme/main-ter",
+  "of": "scheme/main-ter",
+  "l": "#f5f5f5ff",
+  "d": "#f5f5f5ff",
+  "role": null,
+  "css": "--bulma-scheme-main-ter",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/surface/background",
+  "of": "surface/background",
+  "l": "#f5f5f5ff",
+  "d": "#f5f5f5ff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#dbdbdbff",
+  "d": "#dbdbdbff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/border/border",
+  "of": "border/border",
+  "l": "#dbdbdbff",
+  "d": "#dbdbdbff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#edededff",
+  "d": "#edededff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#c2c2c2ff",
+  "d": "#c2c2c2ff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/border/border-active",
+  "of": "border/border-active",
+  "l": "#a8a8a8ff",
+  "d": "#a8a8a8ff",
+  "role": null,
+  "css": "--bulma-border-active",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/text/text",
+  "of": "text/text",
+  "l": "#4a4a4aff",
+  "d": "#4a4a4aff",
+  "role": null,
+  "css": "--bulma-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/text/text-weak",
+  "of": "text/text-weak",
+  "l": "#7a7a7aff",
+  "d": "#7a7a7aff",
+  "role": null,
+  "css": "--bulma-text-weak",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/text/text-strong",
+  "of": "text/text-strong",
+  "l": "#363636ff",
+  "d": "#363636ff",
+  "role": null,
+  "css": "--bulma-text-strong",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/link/text",
+  "of": "link/text",
+  "l": "#4882e0ff",
+  "d": "#4882e0ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/link/text-hover",
+  "of": "link/text-hover",
+  "l": "#3273dcff",
+  "d": "#3273dcff",
+  "role": null,
+  "css": "--bulma-link-text-hover",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/link/base",
+  "of": "link/base",
+  "l": "#3273dcff",
+  "d": "#3273dcff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/link/invert",
+  "of": "link/invert",
+  "l": "#ffffffff",
+  "d": "#ffffffff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#2160c4ff",
+  "d": "#2160c4ff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/text-color/base",
+  "of": "text-color/base",
+  "l": "#4a4a4aff",
+  "d": "#4a4a4aff",
+  "role": null,
+  "css": "--bulma-text-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/text-color/invert",
+  "of": "text-color/invert",
+  "l": "#fcfcfcff",
+  "d": "#fcfcfcff",
+  "role": null,
+  "css": "--bulma-text-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "wedding-planner/text-color/light",
+  "of": "text-color/light",
+  "l": "#e3e3e3ff",
+  "d": "#e3e3e3ff",
+  "role": null,
+  "css": "--bulma-text-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#c7b8eaff#c7b8eaffborder",
+  "n": "wedding-planner/page/wedding-rule-border",
+  "l": "#c7b8eaff",
+  "d": "#c7b8eaff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#72ddf7ff#72ddf7fficon",
+  "n": "wedding-planner/page/glyph-icon",
+  "l": "#72ddf7ff",
+  "d": "#72ddf7ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#c7b8eaff#c7b8eaffbg",
+  "n": "wedding-planner/page/button-background",
+  "l": "#c7b8eaff",
+  "d": "#c7b8eaff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c1a#090a0c1ashadow",
+  "n": "wedding-planner/page/box-shadow",
+  "l": "#090a0c1a",
+  "d": "#090a0c1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c05#090a0c05shadow",
+  "n": "wedding-planner/page/box-shadow-2",
+  "l": "#090a0c05",
+  "d": "#090a0c05",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#eeaecacb#eeaecacbgrad",
+  "n": "wedding-planner/page/sectionstepone-gradient",
+  "l": "#eeaecacb",
+  "d": "#eeaecacb",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#c8b3d7ff#c8b3d7ffgrad",
+  "n": "wedding-planner/page/sectionstepone-gradient-2",
+  "l": "#c8b3d7ff",
+  "d": "#c8b3d7ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#fdf1f5ff#fdf1f5ffbg",
+  "n": "wedding-planner/page/image-background",
+  "l": "#fdf1f5ff",
+  "d": "#fdf1f5ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#3232321a#3232321ashadow",
+  "n": "wedding-planner/page/button-shadow",
+  "l": "#3232321a",
+  "d": "#3232321a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#ff0000ff#ff0000fficon",
+  "n": "wedding-planner/page/black-icon",
+  "l": "#ff0000ff",
+  "d": "#ff0000ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#3636364d#3636364dtext",
+  "n": "wedding-planner/page/input-text",
+  "l": "#3636364d",
+  "d": "#3636364d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#eef3fcff#eef3fcffbg",
+  "n": "wedding-planner/page/light-background",
+  "l": "#eef3fcff",
+  "d": "#eef3fcff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#000000ff#000000fficon",
+  "n": "wedding-planner/page/glyph-icon-2",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "icon"
+ }
+]

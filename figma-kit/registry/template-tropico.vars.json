@@ -1,0 +1,380 @@
+[
+ {
+  "c": "Templates",
+  "n": "tropico/surface/background",
+  "of": "surface/background",
+  "l": "#f5f5f5ff",
+  "d": "#f5f5f5ff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#dbdbdbff",
+  "d": "#dbdbdbff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/border/border",
+  "of": "border/border",
+  "l": "#dbdbdbff",
+  "d": "#dbdbdbff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#edededff",
+  "d": "#edededff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#c2c2c2ff",
+  "d": "#c2c2c2ff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/border/border-active",
+  "of": "border/border-active",
+  "l": "#a8a8a8ff",
+  "d": "#a8a8a8ff",
+  "role": null,
+  "css": "--bulma-border-active",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/text/text",
+  "of": "text/text",
+  "l": "#4a4a4aff",
+  "d": "#4a4a4aff",
+  "role": null,
+  "css": "--bulma-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/text/text-weak",
+  "of": "text/text-weak",
+  "l": "#7a7a7aff",
+  "d": "#7a7a7aff",
+  "role": null,
+  "css": "--bulma-text-weak",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/text/text-strong",
+  "of": "text/text-strong",
+  "l": "#363636ff",
+  "d": "#363636ff",
+  "role": null,
+  "css": "--bulma-text-strong",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/link/text",
+  "of": "link/text",
+  "l": "#4882e0ff",
+  "d": "#4882e0ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/primary/base",
+  "of": "primary/base",
+  "l": "#00d1b2ff",
+  "d": "#00d1b2ff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/primary/invert",
+  "of": "primary/invert",
+  "l": "#001f1aff",
+  "d": "#001f1aff",
+  "role": null,
+  "css": "--bulma-primary-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#006b5bff",
+  "d": "#006b5bff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#006b5bff",
+  "d": "#006b5bff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/link/base",
+  "of": "link/base",
+  "l": "#3273dcff",
+  "d": "#3273dcff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/link/invert",
+  "of": "link/invert",
+  "l": "#f6f9feff",
+  "d": "#f6f9feff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#184690ff",
+  "d": "#184690ff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/text-color/base",
+  "of": "text-color/base",
+  "l": "#4a4a4aff",
+  "d": "#4a4a4aff",
+  "role": null,
+  "css": "--bulma-text-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/text-color/invert",
+  "of": "text-color/invert",
+  "l": "#fcfcfcff",
+  "d": "#fcfcfcff",
+  "role": null,
+  "css": "--bulma-text-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tropico/text-color/light",
+  "of": "text-color/light",
+  "l": "#e3e3e3ff",
+  "d": "#e3e3e3ff",
+  "role": null,
+  "css": "--bulma-text-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#df3003ff#df3003ffbg",
+  "n": "tropico/page/button-background",
+  "l": "#df3003ff",
+  "d": "#df3003ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#f7f7f7ff#f7f7f7ffbg",
+  "n": "tropico/page/sectionwelcometoourfruitsshop-background",
+  "l": "#f7f7f7ff",
+  "d": "#f7f7f7ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#000000ff#000000ffbg",
+  "n": "tropico/page/button-background-2",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#3232321a#3232321ashadow",
+  "n": "tropico/page/button-shadow",
+  "l": "#3232321a",
+  "d": "#3232321a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffa500ff#ffa500fficon",
+  "n": "tropico/page/glyph-icon",
+  "l": "#ffa500ff",
+  "d": "#ffa500ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffa500ff#ffa500fftext",
+  "n": "tropico/page/title-text",
+  "l": "#ffa500ff",
+  "d": "#ffa500ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#252525ff#252525ffborder",
+  "n": "tropico/page/input-border",
+  "l": "#252525ff",
+  "d": "#252525ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#3636364d#3636364dtext",
+  "n": "tropico/page/placeholder-text",
+  "l": "#3636364d",
+  "d": "#3636364d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#000000ff#000000fficon",
+  "n": "tropico/page/glyph-icon-2",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#0a0a0a0d#0a0a0a0dshadow",
+  "n": "tropico/page/input-shadow",
+  "l": "#0a0a0a0d",
+  "d": "#0a0a0a0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]
