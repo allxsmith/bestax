@@ -50,8 +50,12 @@ export function ErrorSummary({
   const boxRef = useRef<HTMLDivElement>(null);
   const shown = problems.length > 0;
   // On each new list, so a second send that fails says so as the first did.
+  // A frame later, once the fields show their own messages and the page has its
+  // height, or the list can end up cut off or out of view.
   useEffect(() => {
-    if (shown) boxRef.current?.focus();
+    if (!shown) return;
+    const frame = requestAnimationFrame(() => boxRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
   }, [shown, problems]);
   if (!shown) return null;
   const count = COUNTS[problems.length] ?? String(problems.length);

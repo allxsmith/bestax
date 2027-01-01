@@ -145,7 +145,7 @@ export function Loading() {
   return (
     <Hero size="fullheight">
       <Hero.Body>
-        <Center>
+        <Center flexGrow="1">
           <Loader aria-label="Loading" />
         </Center>
       </Hero.Body>
