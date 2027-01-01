@@ -58,7 +58,7 @@
   ],
   "scenes": ["backyard-cornhole"],
   "dependencies": {
-    "@allxsmith/bestax-bulma": "^5.100.0",
+    "@allxsmith/bestax-bulma": "^5.103.0",
     "@allxsmith/bestax-forms": "^2.0.0",
     "@fontsource-variable/fredoka": "^5.3.1",
     "@fortawesome/fontawesome-free": "^7.2.0",
