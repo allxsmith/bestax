@@ -1,0 +1,9 @@
+{
+ "component": "template-login",
+ "page": "Login",
+ "sets": {},
+ "frames": {
+  "Sign in": "59:24867",
+  "Sign in / Phone": "59:25032"
+ }
+}

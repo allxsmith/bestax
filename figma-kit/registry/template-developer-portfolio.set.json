@@ -1,0 +1,10 @@
+{
+ "component": "template-developer-portfolio",
+ "page": "Developer portfolio",
+ "sets": {},
+ "frames": {
+  "Home": "59:11516",
+  "Home / Dark": "59:12351",
+  "Home / Phone": "59:12814"
+ }
+}

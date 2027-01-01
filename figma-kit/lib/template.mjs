@@ -32,7 +32,7 @@ async function bundle(dir, K) {
 }
 
 // ---------- the browser ----------
-const STILL = `[data-kit-name=children][data-kit-name]{margin:0!important}*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important;scroll-behavior:auto!important}[data-kit-np]::before,[data-kit-np]::after{content:none!important;display:none!important}html{scrollbar-width:none}html.kit-soloed,html.kit-soloed body{background:transparent!important}html.kit-soloed body{min-height:0!important}html.kit-soloed body>*{visibility:hidden!important}html.kit-soloed body>#kit-solo,html.kit-soloed body>#kit-solo *{visibility:visible}`;
+const STILL = `[data-kit-name=children][data-kit-name]{margin:0!important}*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important;scroll-behavior:auto!important}[data-kit-np='::before']::before,[data-kit-np='::after']::after{content:none!important;display:none!important}html{scrollbar-width:none}html.kit-soloed,html.kit-soloed body{background:transparent!important}html.kit-soloed body{min-height:0!important}html.kit-soloed body>*{visibility:hidden!important}html.kit-soloed body>#kit-solo,html.kit-soloed body>#kit-solo *{visibility:visible}`;
 async function context(b, dir, app, vp, K) {
   const ctx = await b.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: vp.phone, hasTouch: vp.phone, reducedMotion: 'reduce', colorScheme: 'light', locale: 'en-US', timezoneId: 'America/New_York' });
   await ctx.addInitScript(() => { try { localStorage.setItem('bestax-page-viewer', 'hidden'); } catch { /* storage refused */ } });

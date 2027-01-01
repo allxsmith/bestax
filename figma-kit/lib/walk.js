@@ -268,7 +268,7 @@ function pseudo(el, which, root, ctx) {
   span.style.cssText = css + 'transition:none;animation:none;'; span.style.display = ps.display;
   if (txt) span.textContent = txt;
   const host = VOID.has(el.tagName) ? null : el; if (!host) return null;
-  host.setAttribute('data-kit-np', ''); if (which === '::before') host.prepend(span); else host.append(span);
+  host.setAttribute('data-kit-np', which); if (which === '::before') host.prepend(span); else host.append(span);
   const ss = cssOf(span), pos = ss.position, zi = ss.zIndex; // ps is live and goes blank once the real pseudo-element is hidden
   const b = boxOf(span, ss); const hue = hueOf(el, root, ctx);
   const node = { k: 'f', n: which.slice(2), ...b, css: pick(ss), au: {}, kids: [], pd: pads(ss) };

@@ -1,0 +1,10 @@
+{
+ "component": "template-gym",
+ "page": "Gym",
+ "sets": {},
+ "frames": {
+  "Home": "59:6918",
+  "Home / Dark": "59:8914",
+  "Home / Phone": "59:9604"
+ }
+}
