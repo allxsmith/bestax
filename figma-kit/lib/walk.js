@@ -439,6 +439,8 @@ function kitNode(el, { s, p }, root, ctx, cs) {
   for (const [name, d] of Object.entries(s.slots ?? {})) {
     const t = query(el, d?.sel ?? d); if (!t) { (n.se ??= []).push(name); continue; } // no such part here: its slot goes, with the sample in it
     const sub = { ...ctx, marks: new Map(), nestTop: false }; const w = walk(t, root, sub, true); if (w && !Array.isArray(w)) { n.sl[name] = w;
+      // the edge a set leaves out (the padding of Bulma's columns) is not the slot's either
+      if (w.pd && i.some(v => v > 0)) { const c = i.map((v, q) => Math.max(0, t === el ? v : Math.min(v, w.pd[q]))); w.x += c[3]; w.y += c[0]; w.w -= c[1] + c[3]; w.h -= c[0] + c[2]; w.pd = w.pd.map((v, q) => Math.max(0, v - c[q])); }
       // a slot that is only as wide as what is in it: its one child must not stretch
       const up = t !== el && t.parentElement, us = up && cssOf(up), tw = t.getBoundingClientRect().width; if (up && !(parseFloat(cssOf(t).flexGrow) > 0) && /^(auto|fit-content|max-content|undefined)$/.test(String(w.au?.width)) && (tw < up.getBoundingClientRect().width - px(us.paddingLeft) - px(us.paddingRight) - px(us.borderLeftWidth) - px(us.borderRightWidth) - 2 || hugs(up, el) && ![...up.children].some(q => q !== t && !/^(absolute|fixed)$/.test(cssOf(q).position) && q.getBoundingClientRect().width > tw - 1))) w.shrink = 1; }
   }
