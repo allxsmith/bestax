@@ -75,6 +75,16 @@ export async function run({
         () => false
       );
 
+  // Whether `field`, emptied once the list of what to fix has gone, is marked
+  // wrong with no list coming back.
+  const quiet = async (page, field) => {
+    const list = page.getByRole('alert');
+    await list.waitFor({ state: 'detached', timeout: 5000 });
+    await field.fill('');
+    await page.locator('input:focus[aria-invalid="true"]').waitFor();
+    return (await list.count()) === 0;
+  };
+
   try {
     if (scenarios.includes('checkout')) {
       const record = recorder('checkout');
@@ -103,6 +113,11 @@ export async function run({
       await page.getByLabel('Expires').fill('12/30');
       await page.getByLabel('Security code').fill('123');
       await tick(page, /code of conduct/);
+      record(
+        'a field emptied after the try says so without the list',
+        await quiet(page, page.getByLabel('Full name'))
+      );
+      await page.getByLabel('Full name').fill('Maya Lindgren');
       const full = await pay.innerText();
       await page.getByLabel('Discount code').fill('glass10');
       await page.getByRole('button', { name: 'Apply' }).click();
@@ -292,6 +307,11 @@ export async function run({
           )
         );
       await tick(page, /may publish/);
+      record(
+        'a field emptied after the send says so without the list',
+        await quiet(page, page.getByLabel('Name', { exact: true }))
+      );
+      await page.getByLabel('Name', { exact: true }).fill('Leilani Kahale');
       await send.click();
       record('a full one is', await shows(sent));
       await page.close();

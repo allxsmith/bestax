@@ -124,6 +124,23 @@ and the fix.
 - **bestax-bulma's components everywhere,** directly or composed, and their helper props before
   any CSS. A composite, a component a template builds from bestax components, goes in the
   template's `src/composites/`.
+- **A form with several fields, or with rules between them, is built on `@allxsmith/bestax-forms`,**
+  with a zod schema that holds each check and its words. The controls are bestax-bulma's own, each
+  tied to a field with `bind={form.field('email')}`, which gives it the field's value and shows its
+  problem. Use `FormField` only for something with no `bind`, such as `SegmentedControl`, or where
+  the message says more than the problem. Name `@allxsmith/bestax-forms`, `react-hook-form` and
+  `zod` in the manifest's `dependencies`. conference's `Speak.tsx` is the example, and its
+  `Checkout.tsx` the one for rules between fields and for one control over several fields.
+  - Where a list of what to fix takes the focus on a failed send, pass `shouldFocusError: false`
+    and move the focus in an effect on `formState.submitCount`, inside `requestAnimationFrame`,
+    since Safari's engine doesn't scroll to what was only just added. Keep a problem that turns up
+    later out of the list, or its alert comes back while someone types: conference's `useListed`.
+  - Where every send that passes the schema leads to another page, pass `FormSubmit` an `isLoading`
+    from `formState.isSubmitSuccessful`, so a second press sends nothing. A card can be declined
+    after it passes, so a checkout's button doesn't.
+  - Trim an email before `z.email()`, since a phone can fill one in with a space after it.
+  - One field on its own, such as a search or a newsletter's email, stays in `useState`, and a form
+    a React Router action handles stays the router's.
 - **Custom CSS only where no component or helper prop does the job,** and then in the library's
   own patterns (`bulma-ui/src/scss/CLAUDE.md`): colors from Bulma's variables (`--bulma-*`, which
   follow the color scheme), never a hard-coded hex for the UI, Bulma's class prefix, and the
