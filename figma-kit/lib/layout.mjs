@@ -285,6 +285,9 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
       }
       o.kids.push(d);
     });
+    // a hugging column takes its width from a row only when that row's parts fill it; when every row fills and none does, it keeps its own width
+    const packed = k => k.k === 'k' || k.k === 'f' && /space-between/.test(k.css?.justifyContent ?? '') && k.pd[1] + k.pd[3] + (k.kids ?? []).filter(q => !q.abs).reduce((a, q) => a + q.w, 0) > k.w - 1.5;
+    if (!screen && !H && hugW && o.kids.length && o.kids.every(k => k.sh === 'L') && !flow.some(packed)) o.sh = 'F';
     if (ends) o.kids.push({ k: 'f', n: 'spacer', sh: H ? 'L' : 'F', sv: H ? 'F' : 'L', w: 1, h: 1, kids: [] });
     if (screen && o.sv === 'H' && !wrap && o.kids.length) { const own = k => k.sv !== 'L' || k.k !== 'f' || !k.L ? k.h : k.L.p[0] + k.L.p[2] + (k.L.d === 'H' ? Math.max(0, ...k.kids.filter(q => !q.A).map(own)) : k.kids.filter(q => !q.A).reduce((a, q) => a + own(q), 0) + k.L.g * Math.max(0, k.kids.filter(q => !q.A).length - 1)), all = o.kids.map(H && o.kids.some(k => k.sv !== 'L') ? own : k => k.h), need = o.L.p[0] + o.L.p[2] + (o.st && !ns ? bw[0] + bw[2] : 0) + (H ? Math.max(...all) : all.reduce((a, b) => a + b, 0) + o.L.g * (all.length - 1)); if (need < n.h - 2) { o.sv = 'F'; if (process.env.KIT_LOW) console.log('LOW', o.n, n.h, need); } } // room that no child asks for
     if (screen && o.sv === 'H' && grown(o) > 0.9) o.sv = 'F';

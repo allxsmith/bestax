@@ -1,7 +1,7 @@
 {
  "component": "ColorPicker",
  "page": "ColorPicker",
- "docs": "45:134383",
+ "docs": "94:128550",
  "sets": {
   "Form/ColorPicker/Area": "37:51518",
   "Form/ColorPicker/HueSlider": "37:51535",

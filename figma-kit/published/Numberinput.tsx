@@ -1,12 +1,14 @@
 import { Numberinput } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, val, COLORS, type CodeProps } from 'kit';
 const C = ['default', ...COLORS, 'light', 'dark'] as const, SIZES = ['normal', 'small', 'medium', 'large'] as const, BOOL = ['false', 'true'] as const;
 const size = (v: string) => (v === 'normal' ? undefined : val(v));
 const box = (h: HTMLElement) => h.querySelector('.numberinput');
 const field = (el: Element) => el.querySelector('input');
 /** What the element shows, whether the prop or a Fieldset around it says so. */
 const stateOf = (p: any, el: Element) => { const i = field(el); const [less, more] = p.variant === 'stepper' ? [...el.querySelectorAll('button')].reverse() : el.querySelectorAll('button'); return i?.disabled ? 'disabled' : p.isLoading ? 'loading' : p.readOnly ? 'readOnly' : less?.disabled ? 'atMin' : more?.disabled ? null : 'default'; };
-const base = { of: Numberinput, at: '.numberinput', root: box, width: (v: Record<string, string>) => (v.size === 'large' ? 320 : v.size === 'medium' ? 260 : 220), text: { value: field } };
+const base = { of: Numberinput, at: '.numberinput', root: box, width: 320 /* one for all sizes, so a field keeps its width when the size changes */, text: { value: field }, code: (_v: unknown, p: CodeProps) => ({ defaultValue: p.number('value') }) };
+/** A focused field is over the button after it, so its ring shows all around. Figma stacks a row from left to right, so here the button is placed under the field. */
+const under = (h: HTMLElement) => { const r = h.querySelector<HTMLElement>('.numberinput')!, c = r.querySelector<HTMLElement>(':scope > .control:last-child')!, m = c.previousElementSibling as HTMLElement, w = c.getBoundingClientRect().width; r.style.cssText += `;position:relative;isolation:isolate;padding-right:${w - 1}px`; m.style.marginInlineEnd = '0'; c.style.cssText += ';position:absolute;right:0;top:0;bottom:0;margin:0;z-index:-1'; c.querySelector<HTMLElement>('button')!.style.cssText += `;padding-inline:7px;width:${w}px`; };
 const steps = (p: any) => p.variant === 'stepper';
 const row = (el: Element) => el.matches('.field');
 const plain = (p: any, el: Element) => row(el) && !steps(p) && !p.inputColor && stateOf(p, el) === 'default';
@@ -27,7 +29,7 @@ export default kit({
       when: (p, el) => steps(p) && (stateOf(p, el) === 'default') },
     { ...base, name: 'Form/Numberinput/States', description: 'Every layout in every state, with the color of the field from inputColor.', axes: { layout: ['spaced', 'compact', 'stepper'], inputColor: ['default', ...COLORS], state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'readOnly', 'atMin'] },
       render: v => <Numberinput aria-label="Number" compact={v.layout === 'compact'} variant={v.layout === 'stepper' ? 'stepper' : undefined} inputColor={val(v.inputColor)} min={0} defaultValue={v.state === 'atMin' ? 0 : 5} disabled={v.state === 'disabled'} readOnly={v.state === 'readOnly' || undefined} isLoading={v.state === 'loading'} />,
-      force: v => (v.state === 'focused' ? { input: ['focus'] } : v.state === 'hovered' ? { [v.layout === 'stepper' ? 'button:first-child' : '.control:last-child > button']: ['hover'] } : undefined),
+      act: (h, v) => { if (v.layout === 'compact' && v.state === 'focused') under(h); }, force: v => (v.state === 'focused' ? { input: ['focus'] } : v.state === 'hovered' ? { [v.layout === 'stepper' ? 'button:first-child' : '.control:last-child > button']: ['hover'] } : undefined),
       when: (p, el) => row(el) && !p.size && !p.color && !p.controlsRounded && !!stateOf(p, el) && (p.controlsPosition ?? 'both') === 'both', toVariant: (p, el) => ({ layout: steps(p) ? 'stepper' : p.compact ? 'compact' : 'spaced', state: stateOf(p, el) ?? 'default' }) },
   ],
   examples: [

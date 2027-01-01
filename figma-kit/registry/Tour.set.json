@@ -1,7 +1,7 @@
 {
  "component": "Tour",
  "page": "Tour",
- "docs": "78:6041",
+ "docs": "94:130365",
  "sets": {
   "Components/Tour/Step": "35:112512",
   "Components/Tour/Beacon": "35:112516",
