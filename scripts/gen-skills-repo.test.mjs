@@ -768,7 +768,7 @@ test('assertPublished refuses a version npm keeps answering 404 for', async () =
       assert.ok(isSkillRefusal(err));
       assert.match(
         err.message,
-        /^npm does not serve "bestax-mcp@9\.9\.9": https:\/\/registry\.npmjs\.org\/bestax-mcp\/9\.9\.9 answered "404 Not Found" on each of 5 asks\./
+        /^npm does not serve "bestax-mcp@9\.9\.9": https:\/\/registry\.npmjs\.org\/bestax-mcp\/9\.9\.9 answered "404 Not Found" on each of 9 asks\./
       );
       return true;
     }

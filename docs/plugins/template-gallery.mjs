@@ -30,7 +30,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { docsRoute } from '../../scripts/lib/docs-url.mjs';
-import { checkDemoIndex, demoUrl } from '../../scripts/lib/template-demos.mjs';
+import { hostedDemoUrl } from '../../scripts/lib/demo-host.mjs';
+import { checkDemoIndex } from '../../scripts/lib/template-demos.mjs';
 import {
   INDEX_FILE,
   cardPage,
@@ -110,7 +111,7 @@ export function labelsOf(taxonomy) {
  * Where the docs build finds the generated indexes, relative to the docs
  * folder, when it has them: the screenshots' (#2704), which the screenshot
  * script writes beside its images, and the demos' (#2705), which the docs
- * deploy fetches from DEMO_INDEX_URL once #2705's workflow change is in.
+ * deploy fetches from HOST_INDEX_URL in scripts/lib/demo-host.mjs.
  * Git ignores both, so a checkout without them builds the gallery with its
  * fallback pictures and no demos.
  */
@@ -284,7 +285,7 @@ export function partsOf(parts, records, shots = null) {
  * A template's live demo, from the demo index `demos` (or none): its
  * address, or null for a template with no demo.
  */
-export const demoOf = (slug, demos = null) => demoUrl(demos, slug);
+export const demoOf = (slug, demos = null) => hostedDemoUrl(demos, slug);
 
 /**
  * What a template uses, read from its imports by the coverage scan in

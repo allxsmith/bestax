@@ -335,7 +335,10 @@ Declared on the root, `.app-frame`, except `--bulma-app-frame-header-height`, wh
 beside `--bulma-navbar-height`, its default, so the document's `scroll-padding-top` can read it. A
 header taller than Bulma's navbar sets it there. `AppFrame.Nav width` writes
 `--bulma-app-frame-nav-width` on the nav, and `AppFrame.Aside width` writes
-`--bulma-app-frame-aside-width` on the aside.
+`--bulma-app-frame-aside-width` on the aside. With `AppFrame.Nav rail`, each item in the collapsed
+rail is a square `--bulma-app-frame-nav-rail-item-size` a side, with
+`--bulma-app-frame-nav-rail-item-radius` corners, unless the app sets `--bulma-menu-item-radius` on
+`.menu`.
 
 `--bulma-app-frame-aside-width`, `--bulma-app-frame-backdrop-background`,
 `--bulma-app-frame-border-color`, `--bulma-app-frame-border-width`,
@@ -347,7 +350,8 @@ header taller than Bulma's navbar sets it there. `AppFrame.Nav width` writes
 `--bulma-app-frame-handle-size-coarse`, `--bulma-app-frame-header-background`,
 `--bulma-app-frame-header-height`, `--bulma-app-frame-line-active-color`,
 `--bulma-app-frame-line-active-size`, `--bulma-app-frame-nav-background`,
-`--bulma-app-frame-nav-padding`, `--bulma-app-frame-nav-rail-width`,
+`--bulma-app-frame-nav-padding`, `--bulma-app-frame-nav-rail-item-radius`,
+`--bulma-app-frame-nav-rail-item-size`, `--bulma-app-frame-nav-rail-width`,
 `--bulma-app-frame-nav-width`, `--bulma-app-frame-skip-link-background`,
 `--bulma-app-frame-skip-link-color`, `--bulma-app-frame-transition-duration`
 
@@ -1026,6 +1030,11 @@ of each of those colors would otherwise give it text that inherits the color aro
 outrank a selector like `.notification.is-dark`, so set either variable on such a notification
 through `style`. Bulma's own `--bulma-notification-*` variables set the rest.
 
+A notification with `isSoft` reads the same two variables on a light page. On a dark one it takes
+`--bulma-soft-l` for its background and `--bulma-soft-invert-l` for its text (`Theme`'s `softL` and
+`softInvertL`), and either variable of its own only where it makes the background darker or the
+text lighter.
+
 ### Numberinput
 
 `--bulma-numberinput-disabled-opacity`, `--bulma-numberinput-rounded-button-size`,
@@ -1092,6 +1101,10 @@ show button stays on the physical right.
 `--bulma-picker-popover-months-max-width` caps the width of a panel showing several months, a
 DateRangeInput's with `monthsToShow`, past which the months wrap to a column.
 
+`--bulma-picker-clear-width` is the slot `clearable` adds beside the launcher, 24px at its narrowest
+so the clear button keeps its target size. With no launcher the button takes the launcher's slot.
+
+`--bulma-picker-clear-width`,
 `--bulma-picker-popover-animation-duration`, `--bulma-picker-popover-background`,
 `--bulma-picker-popover-border-color`, `--bulma-picker-popover-months-max-width`,
 `--bulma-picker-popover-offset`,
@@ -1381,6 +1394,10 @@ A light tag, with or without `isLight`, and a white, black or dark one with `isL
 light button's does. Bulma's light variant of each of those colors would otherwise give it text
 that inherits the color around it. That rule outranks a selector like `.tag.is-light`, so set the
 variable on such a tag through `style`. Bulma's own `--bulma-tag-*` variables set the rest.
+
+A tag with `isSoft` reads `--bulma-tag-background-l` and `--bulma-tag-color-l` on a light page. On
+a dark one it takes `--bulma-soft-l` and `--bulma-soft-invert-l`, as a soft notification does, and
+darkens under the pointer by the tag's hover and active deltas.
 
 ### Taginput
 

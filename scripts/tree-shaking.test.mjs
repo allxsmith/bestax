@@ -64,8 +64,8 @@ const requireBuilt = () =>
 /**
  * Calls a module may make while it loads. Each builds the value it is
  * assigned to and touches nothing else: React's component and context
- * factories, `withSubComponents` (whose base is checked below), and the
- * collections and lookup tables a module builds from its own constants.
+ * factories, `withSubComponents` (whose base is checked below), `bindable`,
+ * which wraps a control in a `forwardRef` of its own, and the collections and lookup tables a module builds from its own constants.
  * Matched on the name called, so `React.forwardRef` counts as `forwardRef`.
  */
 const LOAD_TIME_CALLS = new Set([
@@ -73,6 +73,7 @@ const LOAD_TIME_CALLS = new Set([
   'memo',
   'createContext',
   'withSubComponents',
+  'bindable',
   'Set',
   'Map',
   'WeakMap',
@@ -110,7 +111,14 @@ const doesWork = (node, isLocal) => {
     // `withSubComponents` attaches statics by mutating its base, which is
     // only safe while the base belongs to this module: a base imported from
     // another would gain its statics only in apps that import this one too.
-    if (name === 'withSubComponents' && !isLocal(node.arguments[0])) {
+    // `bindable` returns a component of this module's own, whatever it wraps.
+    const [base] = node.arguments ?? [];
+    const isOwn =
+      base &&
+      ((ts.isCallExpression(base) &&
+        calledName(base.expression) === 'bindable') ||
+        isLocal(base));
+    if (name === 'withSubComponents' && !isOwn) {
       return true;
     }
   }

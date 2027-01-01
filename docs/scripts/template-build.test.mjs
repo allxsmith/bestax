@@ -25,6 +25,7 @@ import {
   filesIn,
   run,
   serveBuild,
+  serveBuilds,
 } from './template-build.mjs';
 
 let root;
@@ -112,6 +113,24 @@ describe('serveBuild', () => {
       }
     }
   );
+
+  it('serves several builds on one host, each with its own pages', async () => {
+    const other = mkdtempSync(join(tmpdir(), 'template-build-'));
+    writeFileSync(join(other, 'index.html'), '<p>other</p>');
+    const server = await serveBuilds({ '/one/': root, '/two/': other });
+    try {
+      expect(server.url).toMatch(/\/one\/$/);
+      const text = async path =>
+        (await fetch(new URL(path, server.url))).text();
+      expect(await text('/one/')).toBe('<p>home</p>');
+      expect(await text('/two/')).toBe('<p>other</p>');
+      expect(await text('/two/about')).toBe('<p>other</p>');
+      expect((await fetch(new URL('/', server.url))).status).toBe(404);
+    } finally {
+      await server.close();
+      rmSync(other, { recursive: true, force: true });
+    }
+  });
 
   it('serves the build under a base path, and nothing outside it', async () => {
     await served('/hotel/', async ({ url, requests }) => {

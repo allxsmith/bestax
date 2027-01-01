@@ -4,6 +4,7 @@ import {
   Link,
   Outlet,
   RouterProvider,
+  type RouteObject,
 } from 'react-router';
 import {
   Box,
@@ -234,7 +235,7 @@ function Chat() {
   );
 }
 
-const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     Component: Layout,
     children: [
@@ -253,7 +254,11 @@ const router = createBrowserRouter([
       { path: '*', element: <Sections title="A small garden" /> },
     ],
   },
-]);
+];
+
+const router = createBrowserRouter(routes, {
+  basename: import.meta.env.BASE_URL,
+});
 
 // At ?prefix, the whole page under a class prefix, as an app on a prefixed
 // Bulma build has it. The style is what that build would give the thread.

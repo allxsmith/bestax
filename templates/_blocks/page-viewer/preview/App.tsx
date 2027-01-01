@@ -35,7 +35,7 @@ export default function App() {
     <>
       <Navbar>
         <Navbar.Brand>
-          <Navbar.Item href="/">
+          <Navbar.Item href={import.meta.env.BASE_URL}>
             <strong>Fernhill</strong>
           </Navbar.Item>
         </Navbar.Brand>

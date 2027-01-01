@@ -237,14 +237,27 @@ describe('FunnelChart', () => {
       const [first] = stages(container);
       expect(first).toHaveAttribute('x', '5');
       expect(first).toHaveAttribute('width', '515');
+      expect(Number(texts[0].getAttribute('x'))).toBeGreaterThan(520);
     });
 
     it('writes the labels on the left, leaving them room', () => {
       const { container } = renderChart({ labelsPosition: 'left' });
-      expect(labelTexts(container)[0]).toHaveAttribute('text-anchor', 'end');
+      const texts = labelTexts(container);
+      expect(texts[0]).toHaveAttribute('text-anchor', 'end');
       const [first] = stages(container);
       expect(first).toHaveAttribute('x', '80');
       expect(first).toHaveAttribute('width', '515');
+      expect(Number(texts[0].getAttribute('x'))).toBeLessThan(80);
+    });
+
+    it('keeps side labels clear of the wider edge when reversed', () => {
+      const { container } = renderChart({
+        labelsPosition: 'right',
+        isReversed: true,
+      });
+      const texts = labelTexts(container);
+      expect(texts[0]).toHaveAttribute('text-anchor', 'start');
+      expect(Number(texts[0].getAttribute('x'))).toBeGreaterThan(520);
     });
 
     it('leaves no room beside the funnel when it writes no labels there', () => {

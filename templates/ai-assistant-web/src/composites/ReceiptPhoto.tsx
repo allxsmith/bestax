@@ -1,4 +1,5 @@
 import { Image, Lightbox } from '@allxsmith/bestax-bulma';
+import { RECEIPT_PHOTO } from '../chat/files';
 
 /**
  * A photo the person attached, small in their message and full size in a
@@ -9,7 +10,7 @@ export function ReceiptPhoto({ name }: { name: string }) {
   const alt = 'A paper receipt lying on a wooden table';
   return (
     <Lightbox
-      items={[{ src: '/receipt.svg', alt, caption: name }]}
+      items={[{ src: RECEIPT_PHOTO, alt, caption: name }]}
       ariaLabel={name}
     >
       {/* As wide as the photo, where a trigger fills the bubble it's in. */}
@@ -20,7 +21,7 @@ export function ReceiptPhoto({ name }: { name: string }) {
       >
         <Image
           as="div"
-          src="/receipt.svg"
+          src={RECEIPT_PHOTO}
           alt={alt}
           size="4by3"
           radius="normal"

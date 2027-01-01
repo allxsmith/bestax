@@ -34,7 +34,7 @@ export interface FormProps<
     Omit<BulmaClassesProps, 'color' | 'backgroundColor'> {
   /**
    * The form, as `useForm` returns it. Everything inside reads it from
-   * context, so a `FormField`, a `FormSubmit` or React Hook Form's own
+   * context, so a `bindField`, a `FormSubmit` or React Hook Form's own
    * `useFormContext` needs no `control`.
    */
   form: UseFormReturn<TFieldValues, TContext, TTransformedValues>;
@@ -71,7 +71,7 @@ export interface FormProps<
    * Called first when the `<form>` is reset: by a `<button type="reset">`,
    * and by `form.reset()` with no values in a form that has an input from
    * `form.register`, the one case where React Hook Form resets the
-   * `<form>` itself. In a form of bound controls and `FormField`s alone, a
+   * `<form>` itself. In a form whose controls are all bound, a
    * `form.reset()` from code doesn't call it.
    *
    * After a reset button, unless this calls `preventDefault()`, the `Form`
@@ -117,10 +117,7 @@ export interface FormProps<
  * const form = useForm({ schema, defaultValues: { email: '' } });
  *
  * <Form form={form} onSubmit={values => save(values)}>
- *   <FormField
- *     name="email"
- *     render={({ field }) => <Input label="Email" {...field} />}
- *   />
+ *   <Input label="Email" bind={form.field('email')} />
  *   <FormSubmit>Sign up</FormSubmit>
  * </Form>
  */

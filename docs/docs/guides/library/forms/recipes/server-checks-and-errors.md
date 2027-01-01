@@ -102,8 +102,8 @@ function UsernameForm() {
         setClaimed(`You're ${values.username} now.`);
       }}
     >
-      <FormInput
-        name="username"
+      <Input
+        bind={form.field('username')}
         label="Username"
         autoComplete="username"
         autoCapitalize="none"
@@ -233,16 +233,21 @@ function AccountForm() {
           {serverError.message}
         </Notification>
       )}
-      <FormInput name="email" label="Email" type="email" autoComplete="email" />
-      <FormInput
-        name="handle"
+      <Input
+        bind={form.field('email')}
+        label="Email"
+        type="email"
+        autoComplete="email"
+      />
+      <Input
+        bind={form.field('handle')}
         label="Handle"
         autoComplete="username"
         autoCapitalize="none"
       />
-      <FormInput name="promo" label="Promo code" message="Optional" />
+      <Input bind={form.field('promo')} label="Promo code" message="Optional" />
       <Field>
-        <FormSwitch name="offline">Lose the connection</FormSwitch>
+        <Switch bind={form.field('offline')}>Lose the connection</Switch>
       </Field>
       <FormSubmit color="primary">Save</FormSubmit>
       <Paragraph mt="3" role="status">

@@ -1,0 +1,65 @@
+{
+  "scene": "team-room",
+  "images": [
+    {
+      "path": "test/team-room.svg",
+      "sha256": "b867473d9d7b188a434f23b0d9fcf9c8f5aa2fd947ee7ffe352f76f1a71ee698",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person in goggles and an apron at a workbench, with a wheel, a bike frame and hand tools on the pegboard behind them.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-room-kitchen.svg",
+      "sha256": "d195db539705279aad711d355a8a49c324f91748d64e1afea6cb106a683852e7",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person with curly hair and a cardigan at a kitchen table, with a window, a kettle and shelves of jars and mugs behind them.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-room-train.svg",
+      "sha256": "a4ff0c07a0d0952266382518153e7d09f2def8b75bb890681dcb08e4300383a4",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person in headphones and a scarf in a train seat, with hills outside the wide window behind them.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-room-shed.svg",
+      "sha256": "448aa7244bd6af32fe245afd5541fef065069eb4b36b1bedcb3aa07630e1403d",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person in a knitted hat in a garden shed, with a string of lights, a small window, potted plants and hand tools behind them.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-room-studio.svg",
+      "sha256": "0ea355b2f35284400f393d9ad8f3be74d4da70ea9b697dc0b4b8ac37b210f474",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person with chin-length hair at a studio desk, with a pinboard of sketches, a desk lamp and paint jars behind them.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/team-room-meeting.svg",
+      "sha256": "f6ec88e5029cef5447c053115f3adc35483779870db88f7de563bdb8abaceaca",
+      "origin": "original",
+      "made": "2026-12-28",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/team-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A person in a headscarf and a blazer at a meeting table, with a chart on a whiteboard, a clock and a tall plant behind them.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

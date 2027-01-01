@@ -1,0 +1,83 @@
+import { useMatch } from 'react-router';
+import { ChannelList } from '../blocks/channel-list';
+import { HumbrookMark } from '../blocks/humbrook-mark';
+import { clockTime } from '../blocks/message-feed';
+import {
+  timeIn,
+  useCall,
+  useTeam,
+  useTeamTime,
+  useTeamView,
+} from '../blocks/scripted-team';
+import { directId, directWith } from '../data/direct';
+import { QUIET } from '../data/script';
+import { addressOf, useHumbrook } from './humbrook';
+import { useUnread } from './useConversations';
+
+/** The team's list: Find, the channels, the people, and the two clocks. */
+export function ListColumn({ hasPlaces = true }: { hasPlaces?: boolean }) {
+  const { script, me } = useTeam();
+  const { people } = useTeamView();
+  const call = useCall();
+  const time = useTeamTime();
+  const unread = useUnread();
+  const { find, picture } = useHumbrook();
+  const channel = useMatch('/app/c/:id/*')?.params.id;
+  const person = useMatch('/app/d/:id/*')?.params.id;
+  const isYou = Boolean(useMatch('/app/you'));
+  const clocks = script.places.map(({ name, timeZone }) => ({
+    name,
+    time: timeIn(time, timeZone),
+  }));
+
+  return (
+    <ChannelList
+      team={{
+        name: script.name,
+        // A phone's button stands where the clocks would, so they go up here.
+        detail: hasPlaces
+          ? 'Humbrook'
+          : clocks.map(({ name, time }) => `${name} ${time}`).join(', '),
+        mark: <HumbrookMark isTile size={34} />,
+      }}
+      places={
+        hasPlaces
+          ? [{ id: 'you', name: 'You', icon: 'user', to: '/app/you' }]
+          : []
+      }
+      channels={script.channels
+        .filter(({ id }) => !directWith(id))
+        .map(({ id, name, icon }) => {
+          const isQuiet = QUIET.includes(id);
+          const { count = 0, mentions } = unread.get(id) ?? {};
+          return {
+            id,
+            name,
+            icon,
+            to: addressOf(id),
+            isUnread: count > 0 && !isQuiet,
+            mentions,
+            isQuiet,
+            live:
+              call.isLive && script.call.channel === id
+                ? { title: script.call.title, time: clockTime(call.seconds) }
+                : undefined,
+          };
+        })}
+      people={people
+        .filter(({ id, isGuest }) => id !== me && !isGuest)
+        .map(({ id, name, state, now }) => ({
+          id,
+          name,
+          state,
+          now,
+          to: addressOf(directId(id)),
+          unread: unread.get(directId(id))?.count,
+          picture: picture(id),
+        }))}
+      activeId={channel ?? person ?? (isYou ? 'you' : null)}
+      clocks={hasPlaces ? clocks : []}
+      onFind={find}
+    />
+  );
+}

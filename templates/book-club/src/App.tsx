@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import {
   accountRoutes,
   authRoot,
@@ -22,7 +22,7 @@ import { Vote } from './pages/Vote.tsx';
 // startApp. Each page's handle, from page(), names it for the browser tab
 // and the page viewer.
 export function createAppRouter() {
-  return createBrowserRouter([
+  const routes: RouteObject[] = [
     authRoot(
       [
         {
@@ -84,5 +84,8 @@ export function createAppRouter() {
       ],
       { Component: Root }
     ),
-  ]);
+  ];
+  return createBrowserRouter(routes, {
+    basename: import.meta.env.BASE_URL,
+  });
 }

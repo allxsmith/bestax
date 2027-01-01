@@ -71,19 +71,19 @@ function LoginForm() {
             {serverError.message}
           </Notification>
         )}
-        <FormInput
-          name="email"
+        <Input
+          bind={form.field('email')}
           label="Email"
           type="email"
           autoComplete="username"
         />
-        <FormPasswordInput
-          name="password"
+        <PasswordInput
+          bind={form.field('password')}
           label="Password"
           autoComplete="current-password"
         />
         <Field>
-          <FormCheckbox name="remember">Keep me signed in</FormCheckbox>
+          <Checkbox bind={form.field('remember')}>Keep me signed in</Checkbox>
         </Field>
         <FormSubmit color="primary" isFullwidth>
           Sign in
@@ -99,7 +99,7 @@ function LoginForm() {
 
 - `autoComplete="username"` on the email and `current-password` on the password are what a
   password manager looks for.
-- [`FormPasswordInput`](../../../../api/forms/formpasswordinput.md) has the show and hide toggle.
+- [`PasswordInput`](../../../../api/form/passwordinput.md#with-bestax-forms) has the show and hide toggle.
 - The button shows as loading while the request is out, and a second press does nothing.
 - A real app goes to another page once it's signed in. This one stays, so the password is still
   in the field.
@@ -179,36 +179,34 @@ function SignupForm() {
           form.reset();
         }}
       >
-        <FormInput name="name" label="Name" autoComplete="name" />
-        <FormInput
-          name="email"
+        <Input bind={form.field('name')} label="Name" autoComplete="name" />
+        <Input
+          bind={form.field('email')}
           label="Email"
           type="email"
           autoComplete="email"
         />
         <Columns>
           <Column sizeTablet="half">
-            <FormPasswordInput
-              name="password"
+            <PasswordInput
+              bind={form.field('password', { rules: { deps: ['confirm'] } })}
               label="Password"
               message="At least 8 characters"
               autoComplete="new-password"
-              control={form.control}
-              rules={{ deps: ['confirm'] }}
             />
           </Column>
           <Column sizeTablet="half">
-            <FormPasswordInput
-              name="confirm"
+            <PasswordInput
+              bind={form.field('confirm')}
               label="Password again"
               autoComplete="new-password"
             />
           </Column>
         </Columns>
         <Field>
-          <FormCheckbox name="terms">
+          <Checkbox bind={form.field('terms')}>
             I accept the terms of service
-          </FormCheckbox>
+          </Checkbox>
         </Field>
         <FormSubmit color="primary" isFullwidth>
           Create account

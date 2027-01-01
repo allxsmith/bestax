@@ -325,21 +325,96 @@ export function describeFailures(failing) {
   return lines;
 }
 
+/** A page check that ran out of time, as opposed to one that failed. */
+export class StallError extends Error {}
+
 /**
  * Races `promise` against a timer so a stalled page check fails with a clear
- * message and lets the scan move on (#3248). `onTimeout` can close the hung
- * tab right when the timer fires.
+ * message and lets the scan move on (#3248). `message` is called when the
+ * timer fires, so it can say what the promise was doing (#3404).
  */
-export function withTimeout(promise, timeoutMs, message, onTimeout) {
+export function withTimeout(promise, timeoutMs, message) {
   let timer;
   const deadline = new Promise((_, reject) => {
-    timer = setTimeout(() => {
-      reject(new Error(message));
-      onTimeout?.();
-    }, timeoutMs);
+    timer = setTimeout(() => reject(new StallError(message())), timeoutMs);
   });
-  // If the deadline wins and onTimeout closes the tab, the original promise
+  // If the deadline wins and the tab is then closed, the original promise
   // rejects afterward; swallow it here so Node never treats it as unhandled.
   promise.catch(() => {});
   return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * Keeps which step a page check is on, so one that times out can name the
+ * step that stalled and how long it had been there (#3404).
+ */
+export function trackSteps(now = Date.now) {
+  let current;
+  let startedAt;
+  return {
+    start(name) {
+      current = name;
+      startedAt = now();
+    },
+    describe() {
+      return `${current} (${Math.round((now() - startedAt) / 1000)}s on that step)`;
+    },
+  };
+}
+
+/**
+ * Opens a tab, runs `visit(page, steps)` in it and closes it. The time limit
+ * covers opening the tab too, and closing it has a limit of its own, so a
+ * browser that answers neither can't hold up the scan. A tab that opens after
+ * its check was given up on is closed without a visit.
+ */
+export async function checkInTab(
+  context,
+  visit,
+  { timeoutMs, closeTimeoutMs = 10_000 }
+) {
+  const steps = trackSteps();
+  let page;
+  let over = false;
+  const run = async () => {
+    steps.start('opening a tab');
+    page = await context.newPage();
+    if (over) return page.close();
+    return visit(page, steps);
+  };
+  try {
+    return await withTimeout(
+      run(),
+      timeoutMs,
+      () => `Timed out after ${timeoutMs / 1000}s ${steps.describe()}.`
+    );
+  } finally {
+    over = true;
+    if (page) {
+      await withTimeout(
+        page.close(),
+        closeTimeoutMs,
+        () => 'Not closed.'
+      ).catch(() => {});
+    }
+  }
+}
+
+/**
+ * Runs a page check, and once more, in a new tab, if it stalled. On GitHub's
+ * Linux runner, headless Chromium now and then gets stuck while the scan
+ * scrolls a page, whichever page it is, and never comes back (#3404).
+ *
+ * `onStall` gets the first stall, to print it. A second one fails the page,
+ * and so does any other error the first time: a page that's missing or whose
+ * examples don't render says the same thing twice.
+ */
+export async function retryStall(attempt, onStall) {
+  try {
+    return await attempt();
+  } catch (error) {
+    if (!(error instanceof StallError)) throw error;
+    onStall(error);
+    return attempt();
+  }
 }

@@ -9,19 +9,31 @@ export type ChartFormat = (value: unknown) => string;
 /**
  * How a chart writes its values: with `valueFormatter` when one is given,
  * otherwise as `useNumberFormat` writes a number, which follows the
- * `LocaleProvider`'s locale, and then `unit`. A value that isn't a number,
- * such as a gap in the data, is written as text, or as nothing for `null` and
- * `undefined`.
+ * `LocaleProvider`'s locale, and then `unit`. A pair of numbers, such as a
+ * floating bar's range, is written as `"low – high"` with both ends formatted
+ * the same way. A value that isn't a number or such a pair, such as a gap in
+ * the data, is written as text, or as nothing for `null` and `undefined`.
  */
 export function useChartFormat(
   valueFormatter: ChartValueFormatter | undefined,
   unit: string | undefined
 ): ChartFormat {
   const formatNumber = useNumberFormat();
-  return (value: unknown) => {
-    if (typeof value !== 'number') return value == null ? '' : String(value);
+  const formatOne = (value: number) => {
     const text = valueFormatter ? valueFormatter(value) : formatNumber(value);
     return unit ? `${text}${unit}` : text;
+  };
+  return (value: unknown) => {
+    if (typeof value === 'number') return formatOne(value);
+    if (
+      Array.isArray(value) &&
+      value.length === 2 &&
+      typeof value[0] === 'number' &&
+      typeof value[1] === 'number'
+    ) {
+      return `${formatOne(value[0])} – ${formatOne(value[1])}`;
+    }
+    return value == null ? '' : String(value);
   };
 }
 

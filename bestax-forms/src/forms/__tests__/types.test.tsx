@@ -13,7 +13,7 @@ import { expectTypeOf } from 'vitest';
 import { z } from 'zod';
 import { Form } from '../Form';
 import { FormField } from '../FormField';
-import { useForm } from '../useForm';
+import { useForm, type BestaxForm } from '../useForm';
 import type { FormFieldName } from '../useFormField';
 import { FormInput, FormNumberinput } from './fixtures';
 
@@ -37,14 +37,15 @@ describe('the types', () => {
   it("takes the form's value types from the schema", () => {
     function Probe() {
       const form = useForm({ schema, defaultValues: defaults });
-      expectTypeOf(form).toEqualTypeOf<UseFormReturn<In, unknown, Out>>();
+      expectTypeOf(form).toEqualTypeOf<BestaxForm<In, unknown, Out>>();
+      expectTypeOf(form).toExtend<UseFormReturn<In, unknown, Out>>();
       expectTypeOf(form.getValues('age')).toEqualTypeOf<string>();
       expectTypeOf(form.getValues('address.city')).toEqualTypeOf<string>();
       // @ts-expect-error: not a field of the schema
       form.getValues('missing');
       // A partial set of defaults leaves the types the schema's.
       const partial = useForm({ schema, defaultValues: { email: '' } });
-      expectTypeOf(partial).toEqualTypeOf<UseFormReturn<In, unknown, Out>>();
+      expectTypeOf(partial).toEqualTypeOf<BestaxForm<In, unknown, Out>>();
       return (
         <Form
           form={form}
@@ -87,7 +88,7 @@ describe('the types', () => {
     function Probe() {
       const form = useForm<{ name: string }>({ defaultValues: { name: '' } });
       expectTypeOf(form).toEqualTypeOf<
-        UseFormReturn<{ name: string }, unknown, { name: string }>
+        BestaxForm<{ name: string }, unknown, { name: string }>
       >();
       const loose = useForm();
       expectTypeOf(loose.getValues('anything')).toBeAny();

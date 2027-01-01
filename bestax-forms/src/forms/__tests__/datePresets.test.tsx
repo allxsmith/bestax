@@ -1,17 +1,21 @@
+import {
+  DateInput,
+  DateRangeInput,
+  DateTimeInput,
+  MultiDateInput,
+} from '@allxsmith/bestax-bulma';
+import type { FieldBinding } from '@allxsmith/bestax-bulma';
 import type React from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
+import { bindField } from '../bindField';
 import { Form } from '../Form';
-import { FormDateInput } from '../FormDateInput';
-import { FormDateRangeInput } from '../FormDateRangeInput';
-import { FormDateTimeInput } from '../FormDateTimeInput';
-import { FormMultiDateInput } from '../FormMultiDateInput';
 import { useForm } from '../useForm';
 
 type Props = {
-  name: string;
+  bind: FieldBinding<unknown>;
   label: string;
   openOnFocus: boolean;
   presets: { label: string; value: unknown }[];
@@ -24,18 +28,18 @@ const one = z.date('Pick one');
 // A preset is a button beside the calendar, not a cell of it, so this holds
 // a pick there to what a pick in the calendar does to the form.
 describe.each([
-  ['FormDateInput', FormDateInput, one, null, june(16)],
-  ['FormDateTimeInput', FormDateTimeInput, one, null, june(16, 9)],
+  ['DateInput', DateInput, one, null, june(16)],
+  ['DateTimeInput', DateTimeInput, one, null, june(16, 9)],
   [
-    'FormDateRangeInput',
-    FormDateRangeInput,
+    'DateRangeInput',
+    DateRangeInput,
     z.tuple([one, one]),
     [null, null],
     [june(16), june(19)],
   ],
   [
-    'FormMultiDateInput',
-    FormMultiDateInput,
+    'MultiDateInput',
+    MultiDateInput,
     z.array(z.date()).min(1, 'Pick one'),
     [],
     [june(16), june(19)],
@@ -61,7 +65,7 @@ describe.each([
       return (
         <Form form={made} onSubmit={values => onSubmit(values)}>
           <Control
-            name="when"
+            bind={bindField('when')}
             label="When"
             openOnFocus={false}
             presets={[{ label: 'The trip', value: picked }]}

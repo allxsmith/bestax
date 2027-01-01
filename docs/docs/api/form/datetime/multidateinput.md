@@ -186,6 +186,22 @@ A list longer than the field ends in an ellipsis. Where people need to see every
 
 ---
 
+### Clear Button
+
+`clearable` shows a clear button beside the launcher while the field holds a value. It empties the list, calls `onChange` with `[]`, closes the popover and puts focus on the field, without opening the popover again under `openOnFocus`.
+
+```tsx live
+<MultiDateInput
+  label="Days off"
+  clearable
+  defaultValue={[new Date(2026, 5, 12), new Date(2026, 5, 19)]}
+/>
+```
+
+The button isn't shown while the picker is `disabled` or `readOnly`, while it's loading, or `inline`. With `required` it still shows, and the emptied field stops the form's submit as any empty one does. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.
+
+---
+
 ### Sizes and Colors
 
 `size` and `color` style the field, and `color` also fills the picked days.
@@ -216,7 +232,11 @@ Inside a `Control`, `MultiDateInput` renders no `Control` of its own, so the pro
 
 ### With bestax-forms
 
-[`FormMultiDateInput`](../../forms/formmultidateinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+`bind={form.field('…')}` ties this component to a field of a form from [`@allxsmith/bestax-forms`](../../forms/useform.md#bind-a-control): the form holds the dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+Each pick gives the form a plain `Date[]`, earliest first, with every date at local midnight. A
+default list stays as you wrote it until the first pick. Submit this one empty, then pick a few
+days.
 
 ```tsx live
 import { z } from 'zod';
@@ -226,15 +246,100 @@ function TimeOffForm() {
     days: z.array(z.date()).min(1, 'Pick at least one day'),
   });
   const form = useForm({ schema, defaultValues: { days: [] } });
+  const [asked, setAsked] = useState('');
 
   return (
-    <Form form={form} aria-label="Time off" onSubmit={() => {}}>
-      <FormMultiDateInput name="days" label="Days off" />
+    <Form
+      form={form}
+      aria-label="Time off"
+      onSubmit={values =>
+        setAsked(values.days.map(day => day.toDateString()).join(', '))
+      }
+    >
+      <MultiDateInput
+        bind={form.field('days')}
+        label="Days off"
+        openOnFocus={false}
+      />
+      <FormSubmit>Request</FormSubmit>
+      <Paragraph mt="3" role="status">
+        {asked && `You asked for ${asked}.`}
+      </Paragraph>
+    </Form>
+  );
+}
+```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
+
+Start the field at `[]`. With no default the form holds `undefined`, which isn't an array, so the
+schema's own message for that shows instead of the one on `min`.
+
+#### How Many Dates
+
+`maxSelected` is the calendar's: with that many picked, the other days show disabled. The calendar
+has no smallest number, so the schema checks that one. Put both in the `message`, since the calendar
+doesn't write them on screen.
+
+```tsx live
+import { z } from 'zod';
+
+function InterviewForm() {
+  const schema = z.object({
+    dates: z.array(z.date()).min(2, 'Pick at least two dates').max(3),
+  });
+  const form = useForm({ schema, defaultValues: { dates: [] } });
+
+  return (
+    <Form form={form} aria-label="Interview" onSubmit={() => {}}>
+      <MultiDateInput
+        bind={form.field('dates')}
+        label="Dates that suit you"
+        message="Pick two or three"
+        maxSelected={3}
+        min={new Date()}
+        openOnFocus={false}
+      />
+      <FormSubmit>Send</FormSubmit>
+    </Form>
+  );
+}
+```
+
+A rule on each date goes on the `z.date()` in the array. Its error shows on the control as a whole,
+and with more than one, the first one found shows.
+
+#### Required With No Schema
+
+In a form with no schema, `required` refuses an empty list. For any other count use `validate`,
+since `minLength` and `maxLength` read text.
+
+```tsx live
+function PlainDaysForm() {
+  const form = useForm({ defaultValues: { days: [] } });
+
+  return (
+    <Form form={form} aria-label="Plain time off" onSubmit={() => {}}>
+      <MultiDateInput
+        bind={form.field('days', {
+          rules: { required: 'Pick at least one day' },
+        })}
+        label="Days off"
+        openOnFocus={false}
+      />
       <FormSubmit>Request</FormSubmit>
     </Form>
   );
 }
 ```
+
+#### An Empty List
+
+An empty list is `[]`, and a field the form holds as `undefined` or `null` shows no dates. Taking
+out the last date in the calendar gets back to `[]`. For an optional field leave `min` off the
+schema.
 
 ---
 
@@ -313,6 +418,7 @@ function DaysFormDemo() {
 - `aria-invalid` and `aria-errormessage` go on the input, and the other attributes you pass on the container. Inline, where there is no input, they all go on the container.
 - In the default theme the launcher's icon keeps a 3:1 contrast with the field, in a soft gray in the light scheme and the left icon's lighter one in the dark. Set `--bulma-picker-trigger-color` to change it, and check it if your theme gives the field a background of its own or a scheme with less color in it.
 - In forced colors (Windows' contrast themes), bestax's styles draw the picked days in the system's highlight colors, and the disabled ones in the system's color for a disabled control.
+- With `clearable`, the clear button is a `button` named "Clear" (`labels.clear`), a tab stop between the field and the launcher. Pressing it puts focus on the field, so focus isn't lost as the button goes away.
 - The `message` describes the field through `aria-describedby`, or the group when `inline`.
 - **Errors:** with a `message`, `color="danger"` marks the input `aria-invalid`, and so does `messageColor="danger"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.
 - Everything else is the calendar [`DateInput`](./dateinput.md#accessibility) uses.
@@ -341,6 +447,8 @@ function DaysFormDemo() {
 
 | Prop                | Type                                                                             | Default          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------- | -------------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bind`              | `FieldBinding<Date[] \| null \| undefined>`                                      | —                | Ties the dates to one field of a form: `form.field(name)` from `@allxsmith/bestax-forms` makes one, and `FieldBinding` says how to write your own. The form then holds an array of `Date`s, a change and a blur reach it, and the field's error shows as its `color` and `message`. It takes the place of `name`, `value` and `defaultValue`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `clearable`         | `boolean`                                                                        | `false`          | Show a clear button in the field while it holds a value. A press empties the picker, calls `onChange` with `[]`, closes the popover and puts focus on the field. It isn't shown while the picker is disabled or read-only, while a `Control` it sits in is loading, or with `inline`. `labels.clear` names it. The button takes its room from the text, since the field grows no wider, so a long value is cut off sooner in a narrow one.                                                                                                                                                                                                                                                                                                                                                                             |
 | `value`             | `Date[]`                                                                         | —                | The picked dates when you hold the state, in any order. `[]` is empty. A date given twice counts once. The calendar turns to a date you add later, or once the user has left the calendar if they're in it then.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `defaultValue`      | `Date[]`                                                                         | —                | The dates picked to begin with, when the field holds its own state. A reset of the control's form puts the list back to these, and calls `onChange` with it when that changes the list. A `value` you hold is left as it is, and `onChange` isn't called.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `onChange`          | `(dates: Date[]) => void`                                                        | —                | Called with the whole new list after each pick, earliest first and each at local midnight. A pick of a date in the list takes it out.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -404,6 +512,19 @@ function DaysFormDemo() {
 
 **Types:**
 
+- `FieldBinding`: What a control's `bind` takes: one field of a form. `form.field('email')` from `@allxsmith/bestax-forms` makes one, and so can any other holder of a form's values, such as a store of your own. `connect` returns an element that reads the field and calls `draw` with it. That element is where the field's state lives, so a change to one field renders its control and not the form around it. Its fields:
+  - `connect`: `( draw: (field: FieldState<any>) => React.ReactElement, options: FieldBindingOptions ) => React.ReactElement` — **Required.** Returns an element that reads the field and calls `draw` with it.
+  - `valueType`: `TValue` — Never set. It carries the type of what the field holds, for TypeScript.
+- `FieldBindingOptions`: What a control tells the field it's bound to. Its fields:
+  - `disabled`: `boolean` — The control's own `disabled`, for a form that leaves a disabled field out.
+- `FieldState`: A field of a form, as whoever holds the form hands it to a control: what the field holds now, how to change it, and its error. It's written in the field's own terms, not in props, so a form library, or a store of your own, needs to know nothing about the control on the other end. The control turns it into its own props: which prop holds the value, what counts as empty, and how an error shows. Its fields:
+  - `name`: `string` — **Required.** The field's name, which the control's `name` becomes.
+  - `value`: `TValue` | `null` | `undefined` — **Required.** What the field holds. `undefined` and `null` show as the control's empty value.
+  - `setValue`: `(value: TValue) => void` — **Required.** Called with the new value, not an event, each time the user changes it.
+  - `onBlur`: `() => void` — Called when focus leaves the control as a whole.
+  - `ref`: `React.Ref<any>` — Gets the element the control forwards its ref to. In some controls that's an element around the part that takes focus, so focus it with `focusControl`.
+  - `disabled`: `boolean` — Disables the control. Left out, the control's own `disabled` stands.
+  - `error`: `React.ReactNode` — The field's error, or nothing while it has none. The control turns red, is marked `aria-invalid`, and shows this as its `message` in place of the help text. `true` is an error with nothing to say: the control is marked, and its `message` stays the caller's. A group of checkboxes and an inline picker are never marked, since ARIA doesn't support that on them, so give those an error with words.
 - `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`

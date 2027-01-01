@@ -43,6 +43,8 @@ export function useRangeCalendarPage(params: {
    * the range runs up to it.
    */
   showTypedDay: (d: Date, place: 'first' | 'last') => void;
+  /** Starts the page from `d`'s month, kept inside `min` and `max`. */
+  showPageFrom: (d: Date) => void;
 } {
   const { monthsToShow, focusedDate, endsOnFocused, lowerBound, max } = params;
   const monthCount = pageMonthCount(monthsToShow);
@@ -82,11 +84,19 @@ export function useRangeCalendarPage(params: {
     },
     [monthCount, lowerBound, max]
   );
+  const showPageFrom = useCallback(
+    (d: Date) => {
+      if (monthCount < 2) return;
+      setPageStart(fitPage(monthIndex(d), monthCount, lowerBound, max));
+    },
+    [monthCount, lowerBound, max]
+  );
   return {
     monthCount,
     // One month is the pickers' own calendar, which holds no month.
     month: monthCount > 1 ? monthFromIndex(shownPage) : undefined,
     handleMonthChange,
     showTypedDay,
+    showPageFrom,
   };
 }

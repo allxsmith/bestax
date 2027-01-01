@@ -1,0 +1,174 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Outlet, useLocation } from 'react-router';
+import {
+  AppFrame,
+  Icon,
+  IconButton,
+  useAppFrame,
+} from '@allxsmith/bestax-bulma';
+import { useSession, type User } from './blocks/auth-kit';
+import { ChannelNav } from './blocks/channel-list';
+import { TeamProvider, createTeam, useTeam } from './blocks/scripted-team';
+import { CommandMenu } from './composites/CommandMenu';
+import { ListColumn } from './composites/ListColumn';
+import { faceOf } from './composites/drawings';
+import { HumbrookContext, type Humbrook } from './composites/humbrook';
+import { useAbout } from './composites/useConversations';
+import { useWidth } from './composites/useWidth';
+import { openKeep, type Reads } from './data/keep';
+import { ME, SEAT, scriptFor } from './data/script';
+
+/** Folds the list to a rail of icons, and opens it out again. */
+function FoldButton() {
+  const frame = useAppFrame();
+  if (!frame) return null;
+  const { navCollapsed: isFolded, setNavCollapsed } = frame;
+  return (
+    <IconButton
+      className={`fold-list${isFolded ? ' is-folded' : ''}`}
+      size="small"
+      color="ghost"
+      icon={<Icon name={isFolded ? 'angles-right' : 'angles-left'} />}
+      aria-label={isFolded ? 'Open the list' : 'Fold the list'}
+      onClick={() => setNavCollapsed(!isFolded)}
+    />
+  );
+}
+
+function Frame({
+  keep,
+  userId,
+}: {
+  keep: ReturnType<typeof openKeep>;
+  userId: string;
+}) {
+  const team = useTeam();
+  const width = useWidth();
+  const about = useAbout();
+  const [isFinding, setIsFinding] = useState(false);
+  // The visit to a page the calendar is open on, so leaving the page shuts it.
+  const { key: page } = useLocation();
+  const [pickingDayOn, setPickingDayOn] = useState<string>();
+  const [reads, setReads] = useState<Reads>(keep.loadReads);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // The list folds itself on a tablet, until someone says how they want it.
+  const [isFolded, setIsFolded] = useState<boolean>();
+  useEffect(() => keep.saveReads(reads), [keep, reads]);
+
+  // Another window can start the day again, or have gone on while the browser
+  // kept this one for Back. What was read goes with the visit it was read in.
+  useEffect(() => {
+    let last = team.getRestarts();
+    const stop = team.subscribe(() => {
+      const restarts = team.getRestarts();
+      // Not what is kept, which the other window may still be clearing.
+      if (restarts !== last) setReads({});
+      last = restarts;
+    });
+    const onReturn = (event: PageTransitionEvent) => {
+      if (event.persisted && keep.loadVisit()) setReads(keep.loadReads());
+    };
+    window.addEventListener('pageshow', onReturn);
+    return () => {
+      stop();
+      window.removeEventListener('pageshow', onReturn);
+    };
+  }, [keep, team]);
+
+  // Whoever takes Casey's seat under another name has their initials.
+  const picture = useCallback(
+    (id: string) =>
+      id === ME &&
+      team.script.people.some(
+        person => person.id === ME && person.name !== SEAT
+      )
+        ? undefined
+        : faceOf(id),
+    [team]
+  );
+  const markRead = useCallback(
+    (channel: string, at: number) =>
+      setReads(now =>
+        (now[channel] ?? 0) >= at ? now : { ...now, [channel]: at }
+      ),
+    []
+  );
+  const people = useMemo(
+    () =>
+      team.script.people.map(({ id, name, first }) => ({
+        id,
+        name,
+        first,
+        about: about(id),
+        picture: picture(id),
+      })),
+    // A team's people are the same for as long as it's there.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [team, picture]
+  );
+
+  const humbrook: Humbrook = {
+    people,
+    person: id => team.script.people.find(person => person.id === id),
+    picture,
+    reads,
+    markRead,
+    drafts,
+    setDraft: (place, text) => setDrafts(now => ({ ...now, [place]: text })),
+    find: () => setIsFinding(true),
+    isPickingDay: pickingDayOn === page,
+    setIsPickingDay: isOpen => setPickingDayOn(isOpen ? page : undefined),
+    startAgain: () => {
+      team.restart();
+      setDrafts({});
+    },
+  };
+
+  return (
+    <HumbrookContext value={humbrook}>
+      <AppFrame
+        breakpoint="tablet"
+        navCollapsed={isFolded ?? width === 'tablet'}
+        onNavCollapsedChange={setIsFolded}
+      >
+        {/* A phone has the list as a page of its own. */}
+        {width !== 'phone' && (
+          <ChannelNav
+            aria-label="Channels and people"
+            storageKey={`humbrook:list:${userId}`}
+          >
+            <FoldButton />
+            <ListColumn />
+          </ChannelNav>
+        )}
+        <AppFrame.Main>
+          <Outlet />
+        </AppFrame.Main>
+      </AppFrame>
+      <CommandMenu isOpen={isFinding} onOpenChange={setIsFinding} />
+    </HumbrookContext>
+  );
+}
+
+/** One account's day at Marrowby Cycles, from where they left it. */
+function Day({ user }: { user: User }) {
+  const [keep] = useState(() => openKeep(user.id));
+  const [team] = useState(() =>
+    createTeam({
+      script: scriptFor(user),
+      me: ME,
+      saved: keep.loadVisit,
+      onSave: keep.saveVisit,
+    })
+  );
+  return (
+    <TeamProvider team={team}>
+      <Frame keep={keep} userId={user.id} />
+    </TeamProvider>
+  );
+}
+
+export function AppLayout() {
+  const user = useSession()?.user;
+  return user ? <Day key={user.id} user={user} /> : null;
+}
