@@ -40,6 +40,7 @@ import {
 import { Numbered } from '../composites/Numbered';
 import { OrderSummary } from '../composites/OrderSummary';
 import { PageHead } from '../composites/PageHead';
+import { useListed } from '../composites/useListed';
 import { DISCOUNT, TIERS, WORKSHOPS, clashOf, money } from '../content';
 import { saveOrder, totals } from '../order';
 
@@ -189,7 +190,12 @@ export function Checkout() {
 
   const order = { tickets, workshops, code: applied };
   const { seats, workshopPrice, total } = totals(order);
-  const found = listed(errors);
+  const wrong = listed(errors);
+  const names = useListed(
+    wrong.map(([id]) => id),
+    submitCount
+  );
+  const found = wrong.filter(([id]) => names.includes(id));
   const empty = seats === 0 && workshops.length === 0;
   const isReached =
     schema.shape.name.safeParse(name).success &&

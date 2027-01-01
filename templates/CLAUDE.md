@@ -133,7 +133,8 @@ and the fix.
   `Checkout.tsx` the one for rules between fields and for one control over several fields.
   - Where a list of what to fix takes the focus on a failed send, pass `shouldFocusError: false`
     and move the focus in an effect on `formState.submitCount`, inside `requestAnimationFrame`,
-    since Safari's engine doesn't scroll to what was only just added.
+    since Safari's engine doesn't scroll to what was only just added. Keep a problem that turns up
+    later out of the list, or its alert comes back while someone types: conference's `useListed`.
   - Where every send that passes the schema leads to another page, pass `FormSubmit` an `isLoading`
     from `formState.isSubmitSuccessful`, so a second press sends nothing. A card can be declined
     after it passes, so a checkout's button doesn't.

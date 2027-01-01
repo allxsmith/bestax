@@ -36,6 +36,7 @@ import { Band } from '../blocks/marketing-kit';
 import { IconPoints } from '../composites/IconPoints';
 import { PageHead } from '../composites/PageHead';
 import { ToneTag } from '../composites/ToneTag';
+import { useListed } from '../composites/useListed';
 import { CFP_STEPS, FILTER_TRACKS, SPEAKER_PERKS, TRACKS } from '../content';
 
 const FORMATS = [
@@ -147,9 +148,13 @@ export function Speak() {
   const [sent, setSent] = useState<Proposal | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const sentRef = useRef<HTMLDivElement>(null);
+  const names = useListed(
+    CHECKED.filter(key => errors[key]),
+    submitCount
+  );
   const found = CHECKED.flatMap(key => {
     const text = errors[key]?.message;
-    return text ? [{ key, text }] : [];
+    return text && names.includes(key) ? [{ key, text }] : [];
   });
 
   // Each send that finds something to fix takes focus to the list, so a screen
