@@ -376,7 +376,7 @@ export const DateTimeRangeInputBase = forwardRef<
 
   // With several months the picker holds the first month on show, as
   // DateRangeInput does.
-  const { monthCount, month, handleMonthChange, showTypedDay } =
+  const { monthCount, month, handleMonthChange, showTypedDay, showPageFrom } =
     useRangeCalendarPage({
       monthsToShow,
       focusedDate,
@@ -849,7 +849,11 @@ export const DateTimeRangeInputBase = forwardRef<
     clearable: clearable && !inline,
     isEmpty: !start && !end,
     open,
-    startOver: () => setFocusedDate(clampDate(new Date(), lowerBound, max)),
+    startOver: () => {
+      const next = clampDate(new Date(), lowerBound, max);
+      setFocusedDate(next);
+      showPageFrom(next);
+    },
   });
   const handleClear = () => {
     // The owner may turn the clear down, and the start can then step back.
