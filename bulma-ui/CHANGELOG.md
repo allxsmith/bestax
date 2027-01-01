@@ -1,3 +1,9 @@
+## [5.104.2](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-bulma%405.104.1...%40allxsmith%2Fbestax-bulma%405.104.2) (2027-01-01)
+
+### Bug Fixes
+
+* **bulma-ui:** start a cleared DateTimeRangeInput on today's month ([87a4fe9](https://github.com/allxsmith/bestax/commit/87a4fe9144b9c434d39aae227dc95d5c193cc35f))
+
 ## [5.104.1](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-bulma%405.104.0...%40allxsmith%2Fbestax-bulma%405.104.1) (2027-01-01)
 
 ### Bug Fixes
