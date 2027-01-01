@@ -333,7 +333,7 @@ function svgNode(el, root, ctx) {
   const turn = rotation(cssOf(el)); if (turn) { const [vx, vy, vw, vh] = c.getAttribute('viewBox').split(/[ ,]+/).map(Number), k = Math.max(vw / (px(cssOf(el).width) || r.width), vh / (px(cssOf(el).height) || r.height)), mx = vx + vw / 2, my = vy + vh / 2; const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('transform', `rotate(${turn} ${mx} ${my})`); g.append(...c.childNodes); c.append(g); c.setAttribute('viewBox', `${mx - r.width * k / 2} ${my - r.height * k / 2} ${r.width * k} ${r.height * k}`); }
   c.setAttribute('width', r.width); c.setAttribute('height', r.height); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   for (const e of c.querySelectorAll('*')) { for (const at of ['class', 'style', 'tabindex', 'role', 'name', 'focusable']) e.removeAttribute(at); if (e.tagName === 'path' || e.tagName === 'line') { e.removeAttribute('width'); e.removeAttribute('height'); } if (e.tagName === 'line') { e.removeAttribute('x'); e.removeAttribute('y'); } } for (let n = 1; n;) { n = 0; for (const g of c.querySelectorAll('g')) if (!g.children.length) { g.remove(); n++; } }
-  const str = c.outerHTML.replace(/ (aria|data)-[\w-]+="[^"]*"/g, '');
+  const str = c.outerHTML.replace(/ (aria|data)-[\w-]+="[^"]*"/g, '').replace(/&nbsp;/g, '\u00a0');
   const multi = Object.keys(inks);
   // colors stay in the SVG as light hexes; 'inks' pairs each with its dark value through the element order
   const order = a.map(e => { const s = cssOf(e); return [s.fill, s.stroke].map(v => v === 'none' || /^url/.test(v) ? 0 : hex(v)); });

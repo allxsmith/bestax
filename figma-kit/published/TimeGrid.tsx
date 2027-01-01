@@ -10,7 +10,9 @@ const picked = (el: Element) => el.classList.contains('is-selected');
 export default kit({
   name: 'TimeGrid', group: 'Form',
   sets: [
-    { name: 'Form/TimeGrid/Slot', of: TimeGrid, at: '.button', description: 'One time in a TimeGrid. Set `state` to selected for the picked time and disabled for one that is booked.',
+    { name: 'Form/TimeGrid/Slot',
+      code: 'TimeGrid draws it from `data`, or from `min`, `max` and `step`.',
+      of: TimeGrid, at: '.button', description: 'One time in a TimeGrid. Set `state` to selected for the picked time and disabled for one that is booked.',
       axes: { color: COLORS, size: sizes, state: ['default', 'hovered', 'focused', 'selected', 'disabled', 'selected-disabled'] }, cols: 'state',
       render: v => <TimeGrid color={v.color as 'link'} size={size(v.size)} columns={1} data={['09:30']} defaultValue={/selected/.test(v.state) ? at(9, 30) : undefined} disabled={/disabled/.test(v.state)} />, width: v => WIDTH[v.size] / 4 - 6,
       root: h => h.querySelector('.button'),

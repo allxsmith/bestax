@@ -1,7 +1,7 @@
 import { DataTable, EmptyState, Button, Icon, Tag } from '@allxsmith/bestax-bulma';
 import { kit, type KitSet } from 'kit';
 type Row = { id: string; customer: string; status: 'Paid' | 'Open' | 'Overdue'; due: string; amount: number };
-const NAMES = ['Harbor Books', 'Lumen Studio', 'Pine and Oak', 'Blue Kettle Cafe', 'Fern Street Yoga', 'Copper Lane Bakery', 'North Pier Rentals', 'Maple Court Dental', 'Little Fox Toys', 'Quiet Hours Press', 'Sunday Market', 'Tidewater Tools'];
+const NAMES = ['Harbor Books', 'Lumen Studio', 'Pine and Oak', 'Blue Kettle Cafe', 'Fern Street Yoga', 'Copper Bakery', 'North Pier Rentals', 'Maple Court Dental', 'Little Fox Toys', 'Quiet Hours Press', 'Sunday Market', 'Tidewater Tools'];
 const rows: Row[] = Array.from({ length: 24 }, (_, i) => ({ id: `INV-${1042 - i}`, customer: NAMES[i % NAMES.length], status: (['Open', 'Paid', 'Paid', 'Overdue', 'Open'] as const)[i % 5], due: `2026-12-${String(28 - i).padStart(2, '0')}`, amount: 120 + ((i * 743) % 1900) }));
 const tint = { Paid: 'success', Open: 'info', Overdue: 'danger' } as const;
 const day = (v: unknown) => new Date(String(v) + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -21,6 +21,9 @@ const table = (host: HTMLElement) => {
     const box = t.querySelector('thead input[type=checkbox]')?.closest('th')?.getBoundingClientRect().width;
     for (const e of [t, ...t.querySelectorAll<HTMLElement>('caption, thead, tbody')]) { e.style.display = 'block'; e.style.width = '100%'; }
     for (const r of t.querySelectorAll<HTMLElement>('tr')) { r.style.display = 'flex'; [...r.children].forEach((c, i) => { (c as HTMLElement).style.cssText += i === 0 && box && r.children.length > 1 ? `;flex:none;width:${box}px` : ';flex:1 1 0;min-width:0'; }); }
+    for (const r of t.querySelectorAll<HTMLElement>('thead tr')) r.style.height = `${r.getBoundingClientRect().height}px`; // the line is drawn by the header cells, so they fill their row
+    // the room under a checkbox comes from the text line it sits in. As padding it holds up the row
+    for (const b of t.querySelectorAll<HTMLElement>('tbody td:first-child > .checkbox')) { const c = b.parentElement!, h = c.getBoundingClientRect().height; b.style.display = 'flex'; c.style.paddingBottom = `${h - b.getBoundingClientRect().height - parseFloat(getComputedStyle(c).paddingTop)}px`; }
   }
   for (const c of host.querySelectorAll('tbody tr.is-selected .checkbox, .data-table-skeleton')) c.setAttribute('data-kit-raw', '');
   // the caption without its sentence for screen readers, and the pages with the gap above them, so both go away together

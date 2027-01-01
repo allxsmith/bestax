@@ -1,5 +1,5 @@
 import { TimeRangeInput } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, pickerCode, val, COLORS } from 'kit';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
@@ -24,13 +24,17 @@ const SHIFT: [Date, Date] = [at(9, 30), at(17)];
 export default kit({
   name: 'TimeRangeInput', group: 'Form',
   sets: [
-    { name: 'Form/TimeRangeInput', of: TimeRangeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/TimeRangeInput/Panel.',
+    { name: 'Form/TimeRangeInput',
+      code: pickerCode('clock', 'start', 'end'),
+      of: TimeRangeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/TimeRangeInput/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 280,
       render: v => <TimeRangeInput aria-label="Times" placeholder="Time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? SHIFT : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { '.daterangeinput-field': ['hover'] } : v.state === 'focused' ? { '.daterangeinput-field': ['focus-within'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
       text: { start: el => el.querySelectorAll('input')[0], end: el => el.querySelectorAll('input')[1] }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.timeinput-trigger .icon' } },
-    { name: 'Form/TimeRangeInput/Panel', of: TimeRangeInput, at: '.picker-popover', when: p => { const v = p.value ?? p.defaultValue; return v?.[0]?.getTime?.() === SHIFT[0].getTime() && v?.[1]?.getTime?.() === SHIFT[1].getTime(); }, description: 'The panel the field opens: a set of wheels for each end, and the buttons that keep or drop the times.',
+    { name: 'Form/TimeRangeInput/Panel',
+      code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
+      of: TimeRangeInput, at: '.picker-popover', when: p => { const v = p.value ?? p.defaultValue; return v?.[0]?.getTime?.() === SHIFT[0].getTime() && v?.[1]?.getTime?.() === SHIFT[1].getTime(); }, description: 'The panel the field opens: a set of wheels for each end, and the buttons that keep or drop the times.',
       axes: { color: COLORS, hourFormat: ['24', '12'], enableSeconds: [false, true], size: sizes }, cols: 'size', expose: false, solo: true,
       render: v => <TimeRangeInput aria-label="Times" color={v.color as 'link'} size={size(v.size)} hourFormat={v.hourFormat as '12'} enableSeconds={v.enableSeconds === 'true'} defaultValue={SHIFT} />, root: h => h.querySelector('.picker-popover'),
       toVariant: p => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', hourFormat: p.hourFormat ?? '24', enableSeconds: String(!!p.enableSeconds) }),

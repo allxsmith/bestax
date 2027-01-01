@@ -1,7 +1,7 @@
 {
  "component": "RadialBarChart",
  "page": "RadialBarChart",
- "docs": "59:115946",
+ "docs": "94:11716",
  "sets": {
   "Charts/RadialBarChart": "45:119657",
   "Charts/RadialBarChart/Features": "45:119745"

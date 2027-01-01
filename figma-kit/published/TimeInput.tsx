@@ -1,6 +1,6 @@
 import { TimeInput } from '@allxsmith/bestax-bulma';
 import { TimeWheels } from '../../bulma-ui/src/form/_pickerInternals/TimeWheels';
-import { kit, val, COLORS } from 'kit';
+import { kit, pickerCode, val, COLORS } from 'kit';
 // The page clock is 15 December 2026.
 const at = (h: number, m = 0, s = 0) => new Date(2026, 11, 15, h, m, s);
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
@@ -25,19 +25,25 @@ const row = (el: Element, i: number) => { const r = el.getBoundingClientRect(), 
 export default kit({
   name: 'TimeInput', group: 'Form',
   sets: [
-    { name: 'Form/TimeInput/Wheel', of: TimeWheels, at: '.timeinput-wheel', description: 'One column of a time picker: the hours, the minutes, the seconds or AM and PM. The band marks the picked value.',
+    { name: 'Form/TimeInput/Wheel',
+      code: 'TimeInput and the date and time pickers draw a wheel for each part of the time.',
+      of: TimeWheels, at: '.timeinput-wheel', description: 'One column of a time picker: the hours, the minutes, the seconds or AM and PM. The band marks the picked value.',
       axes: { size: sizes, state: ['default', 'focused', 'disabled'], color: COLORS }, cols: 'color',
       render: v => <TimeInput aria-label="Time" inline color={v.color as 'link'} size={size(v.size)} disabled={v.state === 'disabled'} defaultValue={at(9, 30)} />, root: h => h.querySelector('.timeinput-wheel'),
       act: h => { fade(h); only(h, h.querySelector('.timeinput-wheel')); }, force: v => v.state === 'focused' ? { '.timeinput-wheel:first-child': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', state: p.disabled ? 'disabled' : 'default' }),
       text: Object.fromEntries(ROWS.map((n, i) => [n, (el: Element) => row(el, i)])), gap: 80 },
-    { name: 'Form/TimeInput', of: TimeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/TimeInput/Panel.',
+    { name: 'Form/TimeInput',
+      code: pickerCode('clock', 'placeholder'),
+      of: TimeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/TimeInput/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'] }, width: 280,
       render: v => <TimeInput aria-label="Time" placeholder="Pick a time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? at(9, 30) : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : p.value || p.defaultValue || p.bind?.value ? 'filled' : 'default' }),
       text: { placeholder: 'input.input' }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.timeinput-trigger .icon' } },
-    { name: 'Form/TimeInput/Panel', of: TimeInput, at: '.picker-popover', when: p => p.defaultValue?.getTime?.() === at(9, 30).getTime(), description: 'The panel the field opens: a wheel for each part of the time, and the buttons that keep or drop it.',
+    { name: 'Form/TimeInput/Panel',
+      code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
+      of: TimeInput, at: '.picker-popover', when: p => p.defaultValue?.getTime?.() === at(9, 30).getTime(), description: 'The panel the field opens: a wheel for each part of the time, and the buttons that keep or drop it.',
       axes: { color: COLORS, hourFormat: ['24', '12'], enableSeconds: [false, true], size: sizes }, cols: 'size', expose: false, solo: true,
       render: v => <TimeInput aria-label="Time" color={v.color as 'link'} size={size(v.size)} hourFormat={v.hourFormat as '12'} enableSeconds={v.enableSeconds === 'true'} defaultValue={at(9, 30)} />, root: h => h.querySelector('.picker-popover'),
       act: async h => { await open(h); only(h, h.querySelector('.picker-popover')); } },

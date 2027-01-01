@@ -22,7 +22,9 @@ function Outside() {
 export default kit({
   name: 'FormSubmit', group: 'Forms',
   sets: [
-    { name: 'Forms/FormSubmit', of: FormSubmit, when: () => false, description: 'The button that sends a form. It is a Button, so its text, icons and looks are on the nested Elements/Button.',
+    { name: 'Forms/FormSubmit',
+      code: v => <FormSubmit color={val(v.color) as 'primary'} size={v.size as 'small'} {...(v.state === 'submitting' ? {} : state(v.state))}>Save</FormSubmit>,
+      of: FormSubmit, when: () => false, description: 'The button that sends a form. It is a Button, so its text, icons and looks are on the nested Elements/Button.',
       axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'active', 'disabled', 'submitting'] }, cols: 'state',
       render: v => <One v={v} />, root: h => h.querySelector('form'), act: async (h, v) => { if (v.state === 'submitting') await send(h); } },
   ],
