@@ -1,0 +1,10 @@
+{
+ "component": "template-photographer",
+ "page": "Photographer",
+ "sets": {},
+ "frames": {
+  "Home": "60:50997",
+  "Home / Dark": "60:51611",
+  "Home / Phone": "60:51950"
+ }
+}

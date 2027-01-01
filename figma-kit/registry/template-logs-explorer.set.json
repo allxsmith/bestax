@@ -1,0 +1,10 @@
+{
+ "component": "template-logs-explorer",
+ "page": "Logs explorer",
+ "sets": {},
+ "frames": {
+  "Logs explorer": "59:52504",
+  "Logs explorer / Dark": "59:56299",
+  "Logs explorer / Phone": "59:57815"
+ }
+}

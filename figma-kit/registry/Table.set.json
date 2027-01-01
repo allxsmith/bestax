@@ -1,10 +1,24 @@
 {
  "component": "Table",
  "page": "Table",
- "docs": "53:196687",
+ "docs": "60:95951",
  "sets": {
   "Elements/Table": "13:1388",
   "Elements/Table/Cell": "21:58016",
   "Elements/Table/Cell/Color": "21:58133"
+ },
+ "frames": {
+  "redrawn": {
+   "Elements/Table/Cell": [
+    "16 text t text"
+   ],
+   "Elements/Table/Cell/Color": [
+    "10 text t text"
+   ],
+   "Elements/Table": [
+    "16 text t text",
+    "36 instance with more k Cell"
+   ]
+  }
  }
 }

@@ -19,13 +19,15 @@ const REGIONS = [
 ];
 // The open panel covers the tags, so they come before the field, in the same place.
 const under = (h: HTMLElement) => { const t = h.querySelector<HTMLElement>('.tags'), f = h.querySelector<HTMLElement>('.tree-select'), c = f?.parentElement; if (!t || !f || !c) return; const a = t.getBoundingClientRect(), b = f.getBoundingClientRect(), row = t.parentElement!; c.style.height = c.getBoundingClientRect().height + 'px'; f.style.position = 'relative'; f.prepend(t); if (row !== c) row.remove(); Object.assign(t.style, { position: 'absolute', zIndex: '0', left: a.left - b.left + 'px', top: a.top - b.top + 'px', width: a.width + 'px' }); t.style.setProperty('margin', '0', 'important'); };
+// The chevron's drawing grows with the field, while Elements/Icon always holds a 16 px one. A copy React doesn't know stays a plain layer.
+const glyph = (h: Element, at: string) => h.querySelectorAll(at + ' .icon').forEach(i => i.replaceWith(i.cloneNode(true)));
 export default kit({
   name: 'TreeSelect', group: 'Form',
   sets: [
     { name: 'Form/TreeSelect', of: TreeSelect, at: '.control', when: (_, el) => !!el.querySelector('.tree-select-chevron'), description: 'The closed field. Its open panel is Form/TreeSelect/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'open', 'disabled', 'filled'] }, width: 280,
       render: v => <TreeSelect aria-label="Save to" placeholder="Pick a folder" data={PLACES} color={val(v.color)} size={size(v.size)} disabled={v.state === 'disabled'} clearable defaultValue={v.state === 'filled' || v.state === 'open' ? 'invoices' : null} />, root: h => h.querySelector('.control'),
-      act: async (h, v) => { if (v.state !== 'open') return; await open(h); h.querySelector<HTMLElement>('.picker-popover')!.style.display = 'none'; },
+      act: async (h, v) => { if (v.state === 'open') { await open(h); h.querySelector<HTMLElement>('.picker-popover')!.style.display = 'none'; } glyph(h, '.tree-select-chevron'); },
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: (p, el) => ({ state: p.disabled ? 'disabled' : el.querySelector('[aria-expanded=true]') ? 'open' : el.querySelector<HTMLInputElement>('input.input')?.value ? 'filled' : 'default' }),
       text: { placeholder: 'input.input' }, show: { clearable: { sel: '.tree-select-clear', def: false } } },

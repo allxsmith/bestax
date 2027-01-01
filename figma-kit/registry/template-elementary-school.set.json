@@ -1,0 +1,10 @@
+{
+ "component": "template-elementary-school",
+ "page": "Elementary school",
+ "sets": {},
+ "frames": {
+  "Home": "59:153719",
+  "Home / Dark": "59:155069",
+  "Home / Phone": "59:156386"
+ }
+}

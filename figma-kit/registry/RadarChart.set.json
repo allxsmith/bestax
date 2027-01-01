@@ -1,7 +1,7 @@
 {
  "component": "RadarChart",
  "page": "RadarChart",
- "docs": "42:65226",
+ "docs": "59:114796",
  "sets": {
   "Charts/RadarChart": "42:65048",
   "Charts/RadarChart/Features": "42:65223"

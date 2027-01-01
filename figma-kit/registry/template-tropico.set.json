@@ -1,0 +1,9 @@
+{
+ "component": "template-tropico",
+ "page": "Tropico",
+ "sets": {},
+ "frames": {
+  "Home": "59:104276",
+  "Home / Phone": "59:105128"
+ }
+}

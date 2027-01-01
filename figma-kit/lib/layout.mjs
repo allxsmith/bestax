@@ -254,7 +254,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
     };
     o.kids = [];
     // one line of text that may wrap: it fills what is left of a box with a set width, so that longer words wrap as in the browser
-    const wraps = (t, i) => !screen && H && !hugW && !wrap && !spacer.size && t.k === 't' && t.T.ln === 1 && t.T.al === 'L' && !t.T.tr && !t.T.cl && !t.T.nw && !t.T.pre && (m === 'MIN' ? i === flow.length - 1 : m === 'SPACE_BETWEEN' && i === 0 && flow.length === 2);
+    const wraps = (t, i) => !screen && H && !hugW && !wrap && !spacer.size && t.k === 't' && t.T.ln === 1 && t.T.al === 'L' && !t.T.tr && !t.T.cl && !t.T.nw && !t.T.pre && (m === 'MIN' ? i === flow.length - 1 : m === 'SPACE_BETWEEN' && i === 0 && flow.length === 2) && (i === flow.length - 1 ? m1 : flow[i + 1].x) - t.x - (t.tw ?? t.w) > Math.max(2, (t.tw ?? t.w) * 0.03); // a box as wide as its words has nothing to fill, and Figma's letters are a hair wider
     if (m === 'SPACE_BETWEEN' && wraps(collapse(flow[0]), 0)) { o.L.m = 'MIN'; o.L.g = r2(parseFloat(n.css.columnGap) || 0); }
     flow.forEach((k, i) => {
       for (let j = spacer.has(i) ? twice.has(i) ? 2 : 1 : 0; j > 0; j--) o.kids.push({ k: 'f', n: 'spacer', sh: H ? 'L' : 'F', sv: H ? 'F' : 'L', w: 1, h: 1, kids: [] });

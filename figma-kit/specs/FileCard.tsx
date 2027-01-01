@@ -9,10 +9,13 @@ const FILES: Record<string, any> = {
 // A text property has one default for the whole set, so every variant carries the same words.
 const SAME: Record<string, any> = { document: { name: 'sky-survey', size: 2_310_000, url: 'https://example.com/sky-survey' }, image: { name: 'sky-survey', size: 2_310_000, url: PHOTO, mediaType: 'image/jpeg' }, icon: { name: 'sky-survey', size: 2_310_000, url: 'https://example.com/sky-survey' } };
 const noop = () => {};
+// The link's ::after covers the whole card and draws the hover border and the ring, so what shortens a long name sits inside the link.
+const inner = (host: HTMLElement) => host.querySelectorAll<HTMLElement>('.file-card-name').forEach(a => { const s = document.createElement('span'); s.style.cssText = 'display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; s.append(...Array.from(a.childNodes)); a.append(s); a.style.overflow = 'visible'; });
 export default kit({
   name: 'FileCard', group: 'AI kit',
   sets: [{ name: 'AI/FileCard', of: FileCard, ownSvg: true, axes: { preview: ['document', 'image', 'icon'], state: ['default', 'hovered', 'focused', 'uploading', 'error'] }, cols: 'state', width: 288,
     render: v => <FileCard file={SAME[v.preview]} icon={v.preview === 'icon' ? <Icon name="file-zipper" /> : undefined} onRemove={noop} isUploading={v.state === 'uploading'} progress={50} error={v.state === 'error' ? 'The server refused it.' : undefined} />,
+    act: inner,
     force: v => v.state === 'hovered' ? { 'a.file-card-name': ['hover'] } : v.state === 'focused' ? { 'a.file-card-name': ['focus', 'focus-visible'] } : undefined,
     text: { name: '.file-card-name', size: '.file-card-meta', error: '.file-card-error' }, show: { onRemove: { sel: '.file-card-remove', def: false } }, swap: { icon: '.file-card-preview .icon' },
     toVariant: (p, el) => ({ preview: el.querySelector('.file-card-thumbnail') ? 'image' : el.querySelector('.file-card-preview .icon') ? 'icon' : 'document', state: p.error ? 'error' : p.isUploading ? 'uploading' : 'default' }) }],

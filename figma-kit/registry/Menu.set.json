@@ -1,11 +1,22 @@
 {
  "component": "Menu",
  "page": "Menu",
- "docs": "42:22890",
+ "docs": "64:692",
  "sets": {
   "Components/Menu/Item": "21:37455",
   "Components/Menu/Label": "21:37456",
   "Components/Menu/SectionToggle": "21:37500",
   "Components/Menu": "21:37501"
+ },
+ "frames": {
+  "redrawn": {
+   "Components/Menu/Item": [
+    "5 text t menu-item-label"
+   ],
+   "Components/Menu": [
+    "4 instance with more k Item",
+    "1 tree f ul-offset"
+   ]
+  }
  }
 }

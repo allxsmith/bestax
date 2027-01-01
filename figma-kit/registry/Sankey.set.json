@@ -1,7 +1,7 @@
 {
  "component": "Sankey",
  "page": "Sankey",
- "docs": "46:53042",
+ "docs": "59:110024",
  "sets": {
   "Charts/Sankey": "41:135839",
   "Charts/Sankey/Features": "41:136034"

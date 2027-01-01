@@ -1,0 +1,10 @@
+{
+ "component": "template-book-club",
+ "page": "Book club",
+ "sets": {},
+ "frames": {
+  "This month": "59:43066",
+  "This month / Dark": "59:44080",
+  "This month / Phone": "59:44679"
+ }
+}

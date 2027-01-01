@@ -1,0 +1,9 @@
+{
+ "component": "template-hotel",
+ "page": "Hotel",
+ "sets": {},
+ "frames": {
+  "Home": "59:102985",
+  "Home / Phone": "59:103539"
+ }
+}

@@ -21,6 +21,8 @@ const sizeOf = (p: any) => p.size ?? 'normal';
 const box = (h: Element) => h.querySelectorAll('.cascader-column').forEach(c => { const w = document.createElement('div'); w.setAttribute('data-kit-name', 'items'); w.append(...c.children); c.append(w); });
 // The turned arrow takes more room than its box, which would push the label aside.
 const arrow = (h: Element) => h.querySelectorAll<HTMLElement>('.cascader-item-chevron').forEach(c => { const w = document.createElement('span'), r = getComputedStyle(c); w.setAttribute('data-kit-name', 'arrow'); w.style.cssText = `position:relative;flex:none;display:block;width:${r.width};height:${r.height}`; c.replaceWith(w); w.append(c); c.style.position = 'absolute'; c.style.left = '0'; c.style.top = '0'; });
+// The chevron's drawing grows with the field, while Elements/Icon always holds a 16 px one. A copy React doesn't know stays a plain layer.
+const glyph = (h: Element, at: string) => h.querySelectorAll(at + ' .icon').forEach(i => i.replaceWith(i.cloneNode(true)));
 const ROW = [{ value: 'a', label: 'Item', icon: 'folder', children: [{ value: 'b', label: 'Inside' }] }], LEAF = [{ value: 'a', label: 'Item', icon: 'folder' }], LATE = (kind: string) => [{ value: 'a', label: 'Shared', hasChildren: true, isLoading: kind === 'loading', loadError: kind === 'error' ? 'Could not load.' : undefined, onRetry: () => {} }];
 export default kit({
   name: 'Cascader', group: 'Form',
@@ -34,8 +36,8 @@ export default kit({
       text: { label: '.cascader-label' }, show: { hasIcon: { sel: '.cascader-icon', def: false } }, swap: { icon: '.cascader-icon' } },
     { name: 'Form/Cascader/Status', of: Cascader, at: '.cascader-status', description: 'The row at the end of a column while its choices load, or after loading failed.',
       axes: { kind: ['loading', 'error'], size: sizes }, cols: 'size', width: 240, solo: true, root: h => h.querySelector('.cascader-status'),
-      render: v => <Cascader aria-label="Place" size={size(v.size)} defaultExpanded={['a']} data={LATE(v.kind)} />, act: async h => { await open(h); only(h, h.querySelector('.cascader-status')); },
-      toVariant: (p, el) => ({ size: sizeOf(p), kind: el.querySelector('.loader') ? 'loading' : 'error' }), text: { label: '.cascader-label', retryLabel: '.button' } },
+      render: v => <Cascader aria-label="Place" size={size(v.size)} defaultExpanded={['a']} data={LATE(v.kind)} />, act: async (h, v) => { await open(h); if (v.kind === 'loading') h.querySelector<HTMLElement>('.cascader-status .cascader-label')!.style.flex = 'none'; only(h, h.querySelector('.cascader-status')); },
+      toVariant: (p, el) => ({ size: sizeOf(p), kind: el.querySelector('.loader') ? 'loading' : 'error' }), text: { loading: '.loader ~ .cascader-label', loadError: '.cascader-label:first-child', retry: '.button' } },
     { name: 'Form/Cascader/Column', of: Cascader, at: '.cascader-column', description: 'One level of the tree. Put Form/Cascader/Item in the `children` slot. Every column but the first has `divided` on, for the line beside it.',
       axes: { divided: [false, true], size: sizes }, cols: 'size', width: 176, solo: true, root: h => h.querySelector('[data-root]'),
       render: v => <Cascader aria-label="Place" size={size(v.size)} data={CITIES} defaultExpanded={v.divided === 'true' ? ['norway'] : []} />,
@@ -44,7 +46,7 @@ export default kit({
     { name: 'Form/Cascader', of: Cascader, at: '.control', when: (_, el) => !!el.querySelector('.cascader-chevron'), description: 'The closed field. Its open panel is Form/Cascader/Panel.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'open', 'disabled', 'filled'] }, width: 280,
       render: v => <Cascader aria-label="City" placeholder="Pick a city" data={CITIES} color={val(v.color)} size={size(v.size)} disabled={v.state === 'disabled'} clearable defaultValue={v.state === 'filled' || v.state === 'open' ? 'bergen' : null} />, root: h => h.querySelector('.control'),
-      act: async (h, v) => { if (v.state !== 'open') return; await open(h); h.querySelector<HTMLElement>('.picker-popover')!.style.display = 'none'; },
+      act: async (h, v) => { if (v.state === 'open') { await open(h); h.querySelector<HTMLElement>('.picker-popover')!.style.display = 'none'; } glyph(h, '.cascader-chevron'); },
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: (p, el) => ({ state: p.disabled ? 'disabled' : el.querySelector('[aria-expanded=true]') ? 'open' : el.querySelector<HTMLInputElement>('input.input')?.value ? 'filled' : 'default' }),
       text: { placeholder: 'input.input' }, show: { clearable: { sel: '.cascader-clear', def: false } } },

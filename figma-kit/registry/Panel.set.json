@@ -1,7 +1,7 @@
 {
  "component": "Panel",
  "page": "Panel",
- "docs": "52:59506",
+ "docs": "64:2058",
  "sets": {
   "Components/Panel/Heading": "42:58073",
   "Components/Panel/Tab": "42:58118",
@@ -10,5 +10,16 @@
   "Components/Panel/CheckboxBlock": "42:58325",
   "Components/Panel/ButtonBlock": "42:58336",
   "Components/Panel": "42:58766"
+ },
+ "frames": {
+  "redrawn": {
+   "Components/Panel/Block": [
+    "44 text t text"
+   ],
+   "Components/Panel/CheckboxBlock": [
+    "4 other v native-checkbox",
+    "4 text t text"
+   ]
+  }
  }
 }

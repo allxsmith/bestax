@@ -1,5 +1,5 @@
 import { useForm, Form, FormSubmit, FormField } from '@allxsmith/bestax-forms';
-import { Input, Paragraph, Rate, SegmentedControl } from '@allxsmith/bestax-bulma';
+import { Field, Input, Paragraph, Rate, SegmentedControl } from '@allxsmith/bestax-bulma';
 import { z } from 'zod';
 import { kit } from 'kit';
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -11,21 +11,20 @@ const Segment = SegmentedControl.Segment;
 const booking = z.object({ view: z.enum(['garden', 'sea'], 'Pick a view'), name: z.string() });
 function View({ invalid, full }: { invalid?: boolean; full?: boolean }) {
   const form = useForm({ schema: booking, defaultValues: { view: invalid ? undefined : 'sea', name: 'Mina Okafor' } });
+  const view = <FormField name="view" control={form.control} render={({ field: { value, onChange, onBlur, ref, message } }) => <div data-field>
+      <div data-kit-name="children"><SegmentedControl ref={ref} aria-label="View" aria-describedby={message ? 'view-error' : undefined} value={value ?? null} onChange={onChange} onBlur={onBlur}><Segment value="garden">Garden</Segment><Segment value="sea">Sea</Segment></SegmentedControl></div>
+      {message && <Paragraph id="view-error" textColor="danger">{message}</Paragraph>}
+    </div>} />;
   return <Form form={form} aria-label="Room" onSubmit={() => {}}>
     {full && <Bound as={Input} form={form} name="name" label="Name" />}
-    {full && <p className="label">View</p>}
-    <FormField name="view" control={form.control} render={({ field: { value, onChange, onBlur, ref, message } }) => <div data-field style={full ? { marginBottom: 16 } : undefined}>
-      <SegmentedControl ref={ref} aria-label="View" aria-describedby={message ? 'view-error' : undefined} value={value ?? null} onChange={onChange} onBlur={onBlur}><Segment value="garden">Garden</Segment><Segment value="sea">Sea</Segment></SegmentedControl>
-      {message && <Paragraph id="view-error" textColor="danger">{message}</Paragraph>}
-    </div>} />
+    {full ? <Field label="View">{view}</Field> : view}
     {(full || invalid) && <FormSubmit color="primary" style={full ? undefined : { display: 'none' }}>Book</FormSubmit>}
   </Form>;
 }
 function Review() {
   const form = useForm({ defaultValues: { stars: 4, title: 'Quiet and close to the station' } });
   return <Form form={form} aria-label="Review" onSubmit={() => {}}>
-    <p className="label">Your rating</p>
-    <FormField name="stars" control={form.control} render={({ field: { value, onChange } }) => <div data-field style={{ marginBottom: 12 }}><Rate aria-label="Your rating" value={value} onChange={onChange} /></div>} />
+    <Field label="Your rating"><FormField name="stars" control={form.control} render={({ field: { value, onChange } }) => <div data-field><div data-kit-name="children"><Rate aria-label="Your rating" value={value} onChange={onChange} /></div></div>} /></Field>
     <Bound as={Input} form={form} name="title" label="Title" />
     <FormSubmit color="primary">Post review</FormSubmit>
   </Form>;
@@ -36,7 +35,7 @@ export default kit({
     { name: 'Forms/FormField', of: FormField, at: '[data-field]', description: 'A control with no error text of its own, and its error under it. Put the control in the `children` slot.',
       axes: { invalid: [false, true] }, width: 300, render: v => <View invalid={v.invalid === 'true'} />, root: h => h.querySelector('[data-field]'), act: async (h, v) => { if (v.invalid === 'true') await send(h); },
       toVariant: (_, el) => ({ invalid: String(!!el.querySelector(':scope > [id$=-error]')) }),
-      slots: { children: el => { const old = el.querySelector(':scope > [data-kit-name=children]'); if (old) return old; const d = document.createElement('div'); d.dataset.kitName = 'children'; const c = el.firstElementChild; if (!c) return null; c.before(d); d.append(c); return d; } } },
+      slots: { children: ':scope > [data-kit-name=children]' } },
   ],
   examples: [
     { title: 'A segmented control', note: 'It has a value but no error text of its own, so the field draws one under it.', render: () => <View invalid full />, act: send },

@@ -1,8 +1,15 @@
 {
  "component": "Message",
  "page": "Message",
- "docs": "42:21986",
+ "docs": "64:3661",
  "sets": {
   "Components/Message": "28:77399"
+ },
+ "frames": {
+  "redrawn": {
+   "Components/Message": [
+    "28 text t span"
+   ]
+  }
  }
 }

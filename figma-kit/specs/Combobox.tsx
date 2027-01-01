@@ -38,7 +38,7 @@ export default kit({
       render: v => <Combobox aria-label="Country" size={size(v.size)} data={COUNTRIES} defaultValue="Ireland" empty="No countries match" />, root: h => h.querySelector('.combobox-menu > .dropdown-content'),
       act: async (h, v) => { await open(h, v.empty === 'true' ? 'Iz' : undefined); await show('.combobox-menu > .dropdown-content')(h, v); },
       toVariant: (_, el) => ({ size: sizeOf(el), empty: String(!el.querySelector('.combobox-list')) }), slots: { children: el => el.querySelector('.combobox-list') ?? null } },
-    { name: 'Form/Combobox', of: Combobox, at: '.combobox', when: (p, el) => !p.inline && !el.querySelector('.combobox-menu'), description: 'The closed field, an instance of Form/Input. With `multiple` the picks are tags under it. Its open list is Form/Combobox/Menu.',
+    { name: 'Form/Combobox', of: Combobox, at: '.combobox', when: (p, el) => !p.inline && !el.querySelector('.combobox-menu'), description: 'The closed field, an instance of Form/Input. With `multiple` the field looks the same and the picks go under it, a Form/Combobox/Tag in Elements/Tags for each. Its open list is Form/Combobox/Menu.',
       axes: { multiple: [false, true], size: sizes, disabled: [false, true] }, width: 300, cols: 'size',
       render: v => v.multiple === 'true' ? <Combobox aria-label="Labels" size={size(v.size)} disabled={v.disabled === 'true'} multiple data={LABELS} defaultValue={['bug', 'docs']} placeholder="Find a label" /> : <Combobox aria-label="Country" size={size(v.size)} disabled={v.disabled === 'true'} data={COUNTRIES} placeholder="Pick a country" />, root: h => h.querySelector('.combobox'),
       toVariant: p => ({ size: p.size ?? 'normal', multiple: String(!!p.multiple), disabled: String(!!p.disabled) }) },

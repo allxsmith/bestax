@@ -1,0 +1,24 @@
+# Notes on build.js
+
+Figma takes at most 50,000 characters in one call, and the whole script goes into each call. So its comments live here. Keep build.js under 49,000, which leaves room for the PAYLOADS line.
+
+| Near | Note |
+| --- | --- |
+| `looks` | what a placed component looks like that its variant does not give: colors, hidden texts, type sizes. Safe to run again |
+| `widen` | wider than the kit's: the boxes in it that hug fill it |
+| `retheme` | an instance on a template screen takes the template's own colors and fonts |
+| `writes` | An existing variant keeps its layers: only what differs is written, because every write in a component runs through all its instances. |
+| `writes` | patch() is false when the layer has to be drawn again; its parent then does that. |
+| `fit` | the payload is measured with every optional part shown. Where one is off the parent is smaller, and an absolute layer keeps its distances |
+| `RINGS` | Figma mirrors a stretched ring when its parent shrinks past the ring's width, as optional parts are hidden. |
+| `fxOf` | CSS lays the first shadow on top, Figma the last |
+| `soft` | An outline around a filled box that clips: a child would be cut off, so it is one more shadow, under the others. |
+| `text` | room for an icon before a centered line |
+| `text` | after the style, which has none |
+| `svg` | a bound paint is solid, so the layer carries the opacity |
+| `p` | first, as its layers get other ids in a slot |
+| `kit` | room beyond the slot's own |
+| `patch` | a slot is named after its property |
+| `out` | a ring stretched while its parent was still growing |
+| `out` | linking drops it |
+| `out` | nested too deep |

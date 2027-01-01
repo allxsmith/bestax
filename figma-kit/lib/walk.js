@@ -263,7 +263,8 @@ function pseudo(el, which, root, ctx) {
   const ps = cssOf(el, which); if (!wanted(ps)) return null;
   const span = document.createElement('span'); let css = '';
   for (let i = 0; i < ps.length; i++) { const p = ps[i]; if (!/^(transition|animation|content|-webkit-locale)/.test(p)) css += `${p}:${ps.getPropertyValue(p)};`; }
-  const txt = ps.content.replace(/^("(?:[^"\\]|\\.)*")\s*\/.*$/s, '$1').replace(/^"(.*)"$/s, '$1').replace(/^counter.*$/, '').replace(/^url.*$/, '').replace(/\\a ?/gi, '\n');
+  const quotes = ps.quotes === 'auto' ? ['“', '”'] : (ps.quotes ?? '').match(/"[^"]*"/g)?.map(q => q.slice(1, -1)) ?? [];
+  const txt = ps.content.replace(/^open-quote$/, `"${quotes[0] ?? ''}"`).replace(/^close-quote$/, `"${quotes[1] ?? ''}"`).replace(/^no-(open|close)-quote$/, '""').replace(/^("(?:[^"\\]|\\.)*")\s*\/.*$/s, '$1').replace(/^"(.*)"$/s, '$1').replace(/^counter.*$/, '').replace(/^url.*$/, '').replace(/\\a ?/gi, '\n');
   const isText = txt && !/[\ue000-\uf8ff]/.test(txt);
   span.style.cssText = css + 'transition:none;animation:none;'; span.style.display = ps.display;
   if (txt) span.textContent = txt;
@@ -316,6 +317,10 @@ function svgNode(el, root, ctx) {
     if (e.tagName !== 'circle' || d.length !== 2 || d[0] + d[1] < real - 0.5) return; if (d[0] >= real - 0.01) { t.removeAttribute('stroke-dasharray'); return; } if (d[0] < 0.01) { t.setAttribute('data-gone', '1'); return; }
     const cx = e.cx.baseVal.value, cy = e.cy.baseVal.value, R = px(s.r) || e.r.baseVal.value, a0 = -px(s.strokeDashoffset) * f / R, a1 = a0 + d[0] / R, at = q => `${(cx + R * Math.cos(q)).toFixed(3)} ${(cy + R * Math.sin(q)).toFixed(3)}`; const arc = document.createElementNS('http://www.w3.org/2000/svg', 'path'); for (const q of t.attributes) if (!/^(cx|cy|r|stroke-dasharray|stroke-dashoffset)$/.test(q.name)) arc.setAttribute(q.name, q.value); arc.setAttribute('d', `M${at(a0)}A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${at(a1)}`); t.replaceWith(arc); });
   c.querySelectorAll('[data-gone],title,desc,script').forEach(e => e.remove());
+  if (globalThis.__kitFits) { // two stops at one place, which Figma takes for one, and a middle line it does not know
+    for (const g of c.querySelectorAll('linearGradient')) { const q = [...g.querySelectorAll('stop')], at = s => parseFloat(s.getAttribute('offset')) / (/%/.test(s.getAttribute('offset')) ? 100 : 1) || 0; if (!q.some((s, i) => i && at(s) === at(q[i - 1]))) continue; q.forEach((s, i) => { if (q[i + 1] && at(q[i + 1]) === at(s)) s.setAttribute('offset', Math.max(0, at(s) - 0.0002)); }); for (const [s, v] of [[q[0], 0], [q.at(-1), 1]]) if (Math.abs(at(s) - v) > 0.001) { const o = s.cloneNode(); o.setAttribute('offset', v); g[v ? 'append' : 'prepend'](o); } }
+    for (const t of c.querySelectorAll('text[dominant-baseline]')) { const by = { central: 0.355, middle: 0.27 }[t.getAttribute('dominant-baseline')] * parseFloat(t.getAttribute('font-size')); if (by) { for (const q of [t, ...t.querySelectorAll('tspan[y]')]) q.setAttribute('y', (parseFloat(q.getAttribute('y')) || 0) + by); t.removeAttribute('dominant-baseline'); } }
+  }
   for (const t of c.querySelectorAll('[data-halo]')) { t.before(t.cloneNode(true)); for (const q of [t, ...t.querySelectorAll('tspan')]) for (const at of ['stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-opacity']) q.removeAttribute(at); } // its outline lies under the letters, and Figma draws it over them
   const r = el.getBoundingClientRect(); for (const at of ['class', 'style', 'role', 'tabindex', 'aria-hidden', 'focusable']) c.removeAttribute(at);
   if (!c.getAttribute('viewBox')) c.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);

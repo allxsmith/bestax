@@ -1,0 +1,10 @@
+{
+ "component": "template-magazine",
+ "page": "Magazine",
+ "sets": {},
+ "frames": {
+  "Front page": "59:45617",
+  "Front page / Dark": "59:46093",
+  "Front page / Phone": "59:46417"
+ }
+}
