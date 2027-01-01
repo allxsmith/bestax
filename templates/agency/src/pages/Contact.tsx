@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
 import {
@@ -162,7 +162,15 @@ function BriefForm() {
     shouldFocusError: false,
   });
   const { errors, submitCount } = form.formState;
-  const wrong = CHECKED.filter(key => errors[key]);
+  // What the summary lists: the problems the last send found, less those fixed
+  // since. A field emptied later says so beside it, so the alert doesn't come
+  // back while someone types.
+  const [listed, setListed] = useState({ send: 0, keys: [...CHECKED] });
+  const wrong = (listed.send === submitCount ? listed.keys : CHECKED).filter(
+    key => errors[key]
+  );
+  if (listed.send !== submitCount || listed.keys.length !== wrong.length)
+    setListed({ send: submitCount, keys: wrong });
   // After each send with problems, so a screen reader starts at the list.
   useEffect(() => {
     if (submitCount === 0) return;

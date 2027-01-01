@@ -191,6 +191,13 @@ const SCENARIOS = {
       'each problem clears as it is fixed',
       (await page.getByRole('alert').count()) === 0
     );
+    await page.getByLabel('Your name').fill('');
+    await page.getByText('Enter your name.').waitFor();
+    expect(
+      'a field emptied after the send says so without the summary',
+      (await page.getByRole('alert').count()) === 0
+    );
+    await page.getByLabel('Your name').fill('Ada Brennan');
     await page.getByRole('button', { name: 'Send the brief' }).click();
     await page.waitForURL(/\/contact\/sent$/);
     await page.locator('main h1', { hasText: 'Thanks' }).waitFor();
