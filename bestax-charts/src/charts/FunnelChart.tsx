@@ -3,8 +3,10 @@ import {
   Cell,
   Funnel,
   FunnelChart as RechartsFunnelChart,
+  Label,
   LabelList,
   type FunnelProps,
+  type LabelProps,
 } from 'recharts';
 import { useSteadyAnimation } from '../internal/animation';
 import { ChartFrame, chartSize } from '../internal/ChartFrame';
@@ -64,6 +66,55 @@ const LABEL_ROOM = 80;
 
 /** Recharts' margin around a chart, in pixels. */
 const MARGIN = 5;
+
+/**
+ * Widens a trapezoid's viewBox into a rectangle spanning its wider edge so
+ * side labels sit clear of the slope instead of starting over the stage.
+ */
+const wideTrapezoidViewBox = (viewBox: LabelProps['viewBox']) => {
+  if (!viewBox || !('width' in viewBox)) return viewBox;
+  const { x, y, width, height } = viewBox;
+  if (
+    typeof x !== 'number' ||
+    typeof y !== 'number' ||
+    typeof width !== 'number' ||
+    typeof height !== 'number'
+  ) {
+    return viewBox;
+  }
+  const edges = viewBox as { upperWidth?: unknown; lowerWidth?: unknown };
+  const hasEdges =
+    typeof edges.upperWidth === 'number' &&
+    typeof edges.lowerWidth === 'number';
+  const upperWidth = hasEdges ? (edges.upperWidth as number) : width;
+  const wideWidth = hasEdges
+    ? Math.max(edges.upperWidth as number, edges.lowerWidth as number)
+    : width;
+  const centerX = x + upperWidth / 2;
+  return {
+    x: centerX - wideWidth / 2,
+    y,
+    width: wideWidth,
+    height,
+    upperWidth: wideWidth,
+    lowerWidth: wideWidth,
+  };
+};
+
+const funnelSideLabel =
+  (texts: readonly string[], fills: readonly string[]) =>
+  (props: LabelProps) => {
+    const index = props.index as number;
+    return (
+      <Label
+        {...props}
+        viewBox={wideTrapezoidViewBox(props.viewBox)}
+        content={undefined}
+        value={texts[index]}
+        fill={fills[index]}
+      />
+    );
+  };
 
 /**
  * The `FunnelChart` component draws the stages of a process as a funnel, each stage as wide as its value, such as the visitors who reach each step of a sign-up.
@@ -186,7 +237,7 @@ export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(
                 <LabelList
                   position={labelsPosition}
                   fontSize={12}
-                  content={sliceLabel(
+                  content={(inside ? sliceLabel : funnelSideLabel)(
                     shown.map(slice => format(slice.value)),
                     shown.map(slice =>
                       inside ? slice.textFill : chartTokens.text
