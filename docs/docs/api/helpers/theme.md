@@ -10,6 +10,9 @@ sidebar_position: 3
 
 The `Theme` component provides a powerful way to customize Bulma's appearance using CSS custom properties (CSS variables). It allows you to override Bulma's design tokens like colors, spacing, typography, and other visual properties either globally or locally within specific component trees. The Theme component supports both CSS variable injection via props and direct CSS variable objects.
 
+For a whole look rather than a color or two, start from one of the [ready-made themes](/themes). Each is a
+stylesheet to copy into your app, for light and dark, and a `Theme` still works on top of it.
+
 ---
 
 ## Import

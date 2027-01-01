@@ -46,3 +46,31 @@ export function preprocessBulmaStyles(rawStyles) {
 
   return processedStyles;
 }
+
+/**
+ * Readies a page's stylesheet, bestax.css or a theme's, for a shadow root
+ * whose host stands for the page's `<html>`, `data-theme` and all.
+ *
+ * `preprocessBulmaStyles` above pins the palette on a class instead, which
+ * holds the library's own variables in place whatever an example sets. Here a
+ * theme's variables have to win exactly where they win in an app, so each
+ * selector keeps the specificity it has there: `:root` and `[data-theme]` are
+ * one class's worth each, and so are `:host` and `:host(:where(...))`. A rule
+ * for the reader's OS scheme on a bare `:root` goes, since the host always
+ * names its scheme.
+ *
+ * @param {string} rawStyles
+ * @returns {string}
+ */
+export function pageToHost(rawStyles) {
+  return rawStyles
+    .replace(
+      /@media\s*\(prefers-color-scheme:\s*(?:dark|light)\)\s*\{\s*:root(?::not\(\[data-theme\]\))?\s*\{[^{}]*\}\s*\}/g,
+      ''
+    )
+    .replace(
+      /\[data-theme=["']?(dark|light)["']?\]/g,
+      ':host(:where([data-theme="$1"]))'
+    )
+    .replace(/:root/g, ':host');
+}
