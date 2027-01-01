@@ -1,0 +1,21 @@
+{
+ "component": "PatternsStore",
+ "page": "Store",
+ "sets": {},
+ "frames": {
+  "Product card": "70:106756",
+  "Product card / Dark": "70:106925",
+  "Variant picker": "73:19065",
+  "Variant picker / Dark": "73:19506",
+  "Media gallery": "73:19940",
+  "Media gallery / Dark": "73:20488",
+  "Cart": "70:109076",
+  "Cart / Dark": "70:109437",
+  "Cart, just added": "73:21036",
+  "Cart, just added / Dark": "73:21761",
+  "Checkout": "70:110652",
+  "Checkout / Dark": "70:111477",
+  "Reviews": "73:22477",
+  "Reviews / Dark": "73:22957"
+ }
+}

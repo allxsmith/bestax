@@ -34,7 +34,7 @@ function deco(x, n) {
 const rings = (x, n) => { if (n.fx && n.bg === undefined && !n.gr) for (const f of n.fx) if (f.s && f.t !== 'I') ring(x, n.w, n.h, 0, f.s, f.c, n.r); };
 const mark = (x, n, ctx) => { for (const m of n.mk ?? []) ctx?.refs.push({ x, ...m }); };
 async function text(n, parent, ctx) {
-  const x = figma.createText(); count++; x.name = n.n; const g0 = n.g[0][1]; x.fontName = font(g0.f, g0.w, g0.i); x.characters = n.t; x.fontSize = g0.s; x.lineHeight = { unit: 'PIXELS', value: n.lh }; if (n.fx) x.effects = fxOf(n.fx);
+  const x = figma.createText(); count++; x.name = n.n; const g0 = n.g[0][1]; x.fontName = font(g0.f, g0.w, g0.i); x.characters = n.t; x.fontSize = g0.s; x.lineHeight = { unit: 'PIXELS', value: P.scr && n.h < n.lh * 1.5 ? Math.round(n.lh) : n.lh }; if (n.fx) x.effects = fxOf(n.fx);
   let i = 0; const one = n.g.length === 1, bare = n.g.some(g => g[1].d);
   for (const [len, s] of n.g) { const a = i, b = Math.min(n.t.length, i + len); i = b; if (b <= a) continue;
     if (!one) { x.setRangeFontName(a, b, font(s.f, s.w, s.i)); x.setRangeFontSize(a, b, s.s); }

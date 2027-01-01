@@ -1,0 +1,31 @@
+{
+ "component": "PatternsDashboard",
+ "page": "Dashboards and apps",
+ "sets": {},
+ "frames": {
+  "App shell": "78:11742",
+  "App shell / Dark": "78:12081",
+  "Dashboard frame": "78:12404",
+  "Dashboard frame / Dark": "78:12900",
+  "Dashboard shell": "78:13382",
+  "Dashboard shell / Dark": "78:13813",
+  "Dashboard panels": "78:14244",
+  "Dashboard panels / Dark": "78:16524",
+  "KPI tile": "79:47896",
+  "KPI tile / Dark": "79:48165",
+  "Chart panel": "79:48433",
+  "Chart panel / Dark": "79:49195",
+  "Section box": "79:49948",
+  "Section box / Dark": "79:50120",
+  "Data table panel": "79:50292",
+  "Data table panel / Dark": "79:50790",
+  "Period bar": "79:51273",
+  "Period bar / Dark": "79:51390",
+  "Activity feed": "79:51498",
+  "Activity feed / Dark": "79:51798",
+  "Leaderboard": "79:52098",
+  "Leaderboard / Dark": "79:52433",
+  "Board": "79:52768",
+  "Board / Dark": "79:53043"
+ }
+}
