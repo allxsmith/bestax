@@ -51,7 +51,7 @@ export function start(all: KitSet[]) {
   (window as any).__kit = {
     async ready() { await document.fonts.ready; loaded.clear(); for (const f of document.fonts as any as Iterable<FontFace>) if (f.status === 'loaded') loaded.add(clean(f.family)); return [...loaded]; },
     /** What the page looks like now, to tell when it has settled. */
-    sign: () => hash(document.body.innerHTML) + document.documentElement.scrollHeight + (document.querySelector('[aria-busy=true]') ? 'busy' : ''),
+    sign: () => hash(document.body.innerHTML) + document.documentElement.scrollHeight + (document.querySelector('[aria-busy=true]') || document.querySelector('.loader') && !document.body.innerText.trim() ? 'busy' : ''),
     height: () => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
     /** A part with a color scheme of its own is read in both, and keeps its scheme as a mode of its frame. */
     regions(mode: string | null) { for (const e of regions()) { if (mode) { e.dataset.kitRegion ??= e.dataset.theme!; e.dataset.kitMode = e.dataset.kitRegion === 'dark' ? 'Dark' : 'Light'; e.dataset.theme = mode; } else if (e.dataset.kitRegion) { e.dataset.theme = e.dataset.kitRegion; delete e.dataset.kitRegion; } } },

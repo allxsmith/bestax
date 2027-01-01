@@ -1,6 +1,297 @@
 [
  {
   "c": "Templates",
+  "n": "conference/scheme/main",
+  "of": "scheme/main",
+  "l": "#ffffffff",
+  "d": "#13161bff",
+  "role": null,
+  "css": "--bulma-scheme-main",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/scheme/main-bis",
+  "of": "scheme/main-bis",
+  "l": "#f9fafbff",
+  "d": "#171b21ff",
+  "role": null,
+  "css": "--bulma-scheme-main-bis",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/scheme/main-ter",
+  "of": "scheme/main-ter",
+  "l": "#f3f4f7ff",
+  "d": "#1b2027ff",
+  "role": null,
+  "css": "--bulma-scheme-main-ter",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/surface/background",
+  "of": "surface/background",
+  "l": "#f3f4f7ff",
+  "d": "#1d232aff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/surface/background-hover",
+  "of": "surface/background-hover",
+  "l": "#e4e7ecff",
+  "d": "#282f39ff",
+  "role": null,
+  "css": "--bulma-background-hover",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#d5dae2ff",
+  "d": "#323b48ff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/border/border",
+  "of": "border/border",
+  "l": "#d5dae2ff",
+  "d": "#323b48ff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#eaedf0ff",
+  "d": "#2c343fff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#b7c0cdff",
+  "d": "#475466ff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/border/border-active",
+  "of": "border/border-active",
+  "l": "#99a6b8ff",
+  "d": "#5c6d84ff",
+  "role": null,
+  "css": "--bulma-border-active",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/link/text",
+  "of": "link/text",
+  "l": "#1a5b84ff",
+  "d": "#2e95d6ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/surface/arrow",
+  "of": "surface/arrow",
+  "l": "#1e6a99ff",
+  "d": "#1e6a99ff",
+  "role": null,
+  "css": "--bulma-arrow-color",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/primary/base",
+  "of": "primary/base",
+  "l": "#1e6a99ff",
+  "d": "#1e6a99ff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#123e59ff",
+  "d": "#123e59ff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/primary/soft",
+  "of": "primary/soft",
+  "l": "#d4e9f7ff",
+  "d": "#113b55ff",
+  "role": null,
+  "css": "--bulma-primary-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/primary/soft-invert",
+  "of": "primary/soft-invert",
+  "l": "#113b55ff",
+  "d": "#d4e9f7ff",
+  "role": null,
+  "css": "--bulma-primary-soft-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#1a5b84ff",
+  "d": "#2e95d6ff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/link/base",
+  "of": "link/base",
+  "l": "#1e6a99ff",
+  "d": "#1e6a99ff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/link/invert",
+  "of": "link/invert",
+  "l": "#f6fbfdff",
+  "d": "#f6fbfdff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#1c618dff",
+  "d": "#1c618dff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "conference/link/soft-invert",
+  "of": "link/soft-invert",
+  "l": "#113b55ff",
+  "d": "#d4e9f7ff",
+  "role": null,
+  "css": "--bulma-link-soft-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
   "k": "#3d4857ff#a8b3c2fftext",
   "n": "conference/page/span-text",
   "l": "#3d4857ff",

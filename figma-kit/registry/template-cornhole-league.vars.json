@@ -1,6 +1,20 @@
 [
  {
   "c": "Templates",
+  "n": "cornhole-league/link/text",
+  "of": "link/text",
+  "l": "#1a5d84ff",
+  "d": "#2e98d6ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
   "k": "#69748cff#69748cfftext",
   "n": "cornhole-league/page/span-text",
   "l": "#69748cff",

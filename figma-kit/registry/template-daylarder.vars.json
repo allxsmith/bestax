@@ -1,6 +1,299 @@
 [
  {
   "c": "Templates",
+  "n": "daylarder/scheme/main",
+  "of": "scheme/main",
+  "l": "#ffffffff",
+  "d": "#19232eff",
+  "role": null,
+  "css": "--bulma-scheme-main",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/scheme/main-bis",
+  "of": "scheme/main-bis",
+  "l": "#f9fbfaff",
+  "d": "#141c24ff",
+  "role": null,
+  "css": "--bulma-scheme-main-bis",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/surface/background",
+  "of": "surface/background",
+  "l": "#eef2f1ff",
+  "d": "#22303fff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/border/border",
+  "of": "border/border",
+  "l": "#d4dddbff",
+  "d": "#2b3d50ff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#dde4e2ff",
+  "d": "#253546ff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#b8c7c3ff",
+  "d": "#3d5671ff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/border/border-active",
+  "of": "border/border-active",
+  "l": "#9bb0abff",
+  "d": "#4f6f92ff",
+  "role": null,
+  "css": "--bulma-border-active",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/text/text",
+  "of": "text/text",
+  "l": "#21313bff",
+  "d": "#d5dce2ff",
+  "role": null,
+  "css": "--bulma-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/text/text-weak",
+  "of": "text/text-weak",
+  "l": "#405f72ff",
+  "d": "#9fafbcff",
+  "role": null,
+  "css": "--bulma-text-weak",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/text/text-strong",
+  "of": "text/text-strong",
+  "l": "#18232aff",
+  "d": "#eaeef0ff",
+  "role": null,
+  "css": "--bulma-text-strong",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/link/text",
+  "of": "link/text",
+  "l": "#16232cff",
+  "d": "#e7eef3ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/primary/base",
+  "of": "primary/base",
+  "l": "#16232cff",
+  "d": "#e7eef3ff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/primary/invert",
+  "of": "primary/invert",
+  "l": "#ffffffff",
+  "d": "#111b22ff",
+  "role": null,
+  "css": "--bulma-primary-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#233848ff",
+  "d": "#233848ff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#16232cff",
+  "d": "#e7eef3ff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/link/base",
+  "of": "link/base",
+  "l": "#16232cff",
+  "d": "#e7eef3ff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/link/invert",
+  "of": "link/invert",
+  "l": "#ffffffff",
+  "d": "#111b22ff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#385871ff",
+  "d": "#385871ff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/text-color/base",
+  "of": "text-color/base",
+  "l": "#21313bff",
+  "d": "#d5dce2ff",
+  "role": null,
+  "css": "--bulma-text-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/text-color/invert",
+  "of": "text-color/invert",
+  "l": "#fcfdfdff",
+  "d": "#fcfdfdff",
+  "role": null,
+  "css": "--bulma-text-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "daylarder/text-color/light",
+  "of": "text-color/light",
+  "l": "#dbe5ebff",
+  "d": "#dee4e8ff",
+  "role": null,
+  "css": "--bulma-text-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
   "k": "#0e141bff#0e141bffbg",
   "n": "daylarder/page/page-background",
   "l": "#0e141bff",

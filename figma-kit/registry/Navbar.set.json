@@ -1,7 +1,7 @@
 {
  "component": "Navbar",
  "page": "Navbar",
- "docs": "28:76128",
+ "docs": "45:65665",
  "sets": {
   "Components/Navbar/Item": "28:72505",
   "Components/Navbar/Link": "28:72836",

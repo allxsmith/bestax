@@ -35,7 +35,7 @@ const Mark = () => <span data-kit-name="logo" style={{ display: 'flex', alignIte
 // a slot is as tall as what is in it, so the parts that are not items carry the height of the bar
 const tall = { height: 52 };
 const Bar = ({ color, open, menu, ...p }: any) => <Navbar color={color} {...p}>
-  <Navbar.Brand><Navbar.Item as="div" style={tall}><Mark /></Navbar.Item><Navbar.Burger active={menu} aria-label="menu" /></Navbar.Brand>
+  <Navbar.Brand style={menu === undefined ? undefined : { paddingInlineEnd: 6 }}><Navbar.Item as="div" style={tall}><Mark /></Navbar.Item><Navbar.Burger active={menu} aria-label="menu" style={menu === undefined ? undefined : { marginInlineEnd: 0 }} /></Navbar.Brand>
   <Navbar.Menu active={menu}><Navbar.Start><Navbar.Item href="#" active>Home</Navbar.Item><Navbar.Item href="#">Pricing</Navbar.Item><Navbar.Item href="#">Docs</Navbar.Item><Navbar.Dropdown active={!!open}><Navbar.Link>More</Navbar.Link><Navbar.DropdownMenu style={open ? { width: 200 } : undefined}><Navbar.Item href="#">About</Navbar.Item><Navbar.Item href="#">Jobs</Navbar.Item><Navbar.Divider /><Navbar.Item href="#">Report an issue</Navbar.Item></Navbar.DropdownMenu></Navbar.Dropdown></Navbar.Start>
     <Navbar.End><Navbar.Item as="div" style={p.isSpaced || menu !== undefined ? undefined : tall}><Buttons><Button size="small" color={color ? undefined : 'primary'}>Sign up</Button><Button size="small">Log in</Button></Buttons></Navbar.Item></Navbar.End></Navbar.Menu>
 </Navbar>;

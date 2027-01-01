@@ -1,6 +1,90 @@
 [
  {
   "c": "Templates",
+  "n": "agency/primary/base",
+  "of": "primary/base",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/light",
+  "of": "primary/light",
+  "l": "#d1d6ffff",
+  "d": "#d1d6ffff",
+  "role": null,
+  "css": "--bulma-primary-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#000c6bff",
+  "d": "#000c6bff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/soft",
+  "of": "primary/soft",
+  "l": "#ccd2ffff",
+  "d": "#000c66ff",
+  "role": null,
+  "css": "--bulma-primary-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/soft-invert",
+  "of": "primary/soft-invert",
+  "l": "#000c66ff",
+  "d": "#ccd2ffff",
+  "role": null,
+  "css": "--bulma-primary-soft-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#2942ffff",
+  "d": "#7585ffff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
   "k": "#4258ffff#7585fffftext",
   "n": "agency/page/primary-text",
   "l": "#4258ffff",

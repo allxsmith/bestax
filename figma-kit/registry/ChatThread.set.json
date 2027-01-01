@@ -1,0 +1,8 @@
+{
+ "component": "ChatThread",
+ "page": "ChatThread",
+ "docs": "45:99988",
+ "sets": {
+  "AI/ChatThread": "45:99986"
+ }
+}

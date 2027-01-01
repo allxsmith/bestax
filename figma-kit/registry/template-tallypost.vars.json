@@ -43,6 +43,34 @@
  },
  {
   "c": "Templates",
+  "n": "tallypost/primary/soft",
+  "of": "primary/soft",
+  "l": "#d2f9f6ff",
+  "d": "#0c5a54ff",
+  "role": null,
+  "css": "--bulma-primary-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "tallypost/primary/soft-invert",
+  "of": "primary/soft-invert",
+  "l": "#0c5a54ff",
+  "d": "#d2f9f6ff",
+  "role": null,
+  "css": "--bulma-primary-soft-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
   "n": "tallypost/primary/on-scheme",
   "of": "primary/on-scheme",
   "l": "#0e6c64ff",
@@ -226,5 +254,25 @@
   "al": null,
   "ad": null,
   "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "tallypost/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "tallypost/page/textarea-text",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
  }
 ]

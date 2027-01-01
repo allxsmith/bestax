@@ -1,6 +1,76 @@
 [
  {
   "c": "Templates",
+  "n": "app-landing/primary/base",
+  "of": "primary/base",
+  "l": "#48c78eff",
+  "d": "#48c78eff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "app-landing/primary/invert",
+  "of": "primary/invert",
+  "l": "#0a1f15ff",
+  "d": "#0a1f15ff",
+  "role": null,
+  "css": "--bulma-primary-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "app-landing/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#195238ff",
+  "d": "#195238ff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "app-landing/primary/soft",
+  "of": "primary/soft",
+  "l": "#d8f3e7ff",
+  "d": "#184e36ff",
+  "role": null,
+  "css": "--bulma-primary-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "app-landing/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#1c5a3eff",
+  "d": "#48c78eff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
   "k": "#69748cff#69748cfficon",
   "n": "app-landing/page/icon-icon",
   "l": "#69748cff",

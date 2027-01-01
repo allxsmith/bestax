@@ -88,5 +88,65 @@
   "al": null,
   "ad": null,
   "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "ai-chat-app/page/glyph-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#d9e6e614#d9e6e614bg",
+  "n": "ai-chat-app/page/kbd-background",
+  "l": "#d9e6e614",
+  "d": "#d9e6e614",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#dfe2e859#dfe2e859border",
+  "n": "ai-chat-app/page/kbd-border",
+  "l": "#dfe2e859",
+  "d": "#dfe2e859",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#fff9ebff#fff9ebffbg",
+  "n": "ai-chat-app/page/warning-background",
+  "l": "#fff9ebff",
+  "d": "#fff9ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#66738c14#66738c14bg",
+  "n": "ai-chat-app/page/kbd-background-2",
+  "l": "#66738c14",
+  "d": "#66738c14",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6a738c59#6a738c59border",
+  "n": "ai-chat-app/page/kbd-border-2",
+  "l": "#6a738c59",
+  "d": "#6a738c59",
+  "al": null,
+  "ad": null,
+  "role": "border"
  }
 ]

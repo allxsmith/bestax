@@ -1,6 +1,19 @@
 [
  {
   "c": "Templates",
+  "n": "coming-soon/surface/body",
+  "of": "surface/body",
+  "l": "#c8ccd8ff",
+  "d": "#c8ccd8ff",
+  "role": null,
+  "css": "--bulma-body-background-color",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
   "k": "#1a202cff#1a202cfftext",
   "n": "coming-soon/page/title-text",
   "l": "#1a202cff",

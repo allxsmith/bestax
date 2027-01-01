@@ -2,18 +2,21 @@ import { Affix, Box, Button, Buttons, Paragraph, Title } from '@allxsmith/bestax
 import { kit } from 'kit';
 // fixed parts stay inside this frame instead of the window
 const Page = ({ children, title, text, h = 300 }: any) => <div data-kit-name="page" style={{ position: 'relative', transform: 'translate(0,0)', height: h, overflow: 'hidden', borderRadius: 8, background: 'var(--bulma-scheme-main-bis)', padding: 24 }}><Title as="h3" size="5">{title}</Title>{text.map((t: string) => <Paragraph key={t} mb="3">{t}</Paragraph>)}{children}</div>;
+/** The screen with the content in its corner: what the set draws. An Affix alone is only the content, so it has no component of its own and stays plain layers. */
+const Screen = ({ position, over, children }: any) => <div data-stage="" data-kit-name="screen" style={{ position: over ? 'absolute' : 'relative', transform: 'translate(0,0)', ...(over ? { inset: 0 } : { width: 480, height: 280 }) }}><Affix position={position}>{children}</Affix></div>;
 const where = ['bottom-right', 'bottom-left', 'top-right', 'top-left'] as const;
 export default kit({
   name: 'Affix', group: 'Components',
   sets: [
-    { name: 'Components/Affix', of: Affix, solo: true, width: 480, root: h => h.querySelector('[data-stage]'), description: 'Keeps its content in a corner of the screen. Resize it to the screen and put the content in the slot.',
+    { name: 'Components/Affix', of: Screen, solo: true, width: 480, root: h => h.querySelector('[data-stage]'), description: 'Keeps its content in a corner of the screen. Resize it to the screen and put the content in the slot.',
       axes: { position: where }, cols: 'position',
-      render: v => <div data-stage="" data-kit-name="screen" style={{ position: 'relative', transform: 'translate(0,0)', width: 480, height: 280 }}><Affix position={v.position as 'top-left'}><Button color="primary">Send feedback</Button></Affix></div>,
+      render: v => <Screen position={v.position}><Button color="primary">Send feedback</Button></Screen>,
+      toVariant: (p: any) => ({ position: p.position ?? 'bottom-right' }),
       slots: { children: '.affix' } },
   ],
   examples: [
-    { title: 'A feedback button', note: 'It stays in the corner while the page scrolls under it.', render: () => <Page title="Release notes" text={['Search now matches tags as well as titles.', 'The list remembers the last filter you used, on every device.']}><Affix><Button color="primary">Send feedback</Button></Affix></Page> },
-    { title: 'A consent notice', note: 'Bottom left, out of the way of the text. Keep it small: it covers what is under it.', width: 900, render: () => <Page h={420} title="Rooms in the old harbor" text={['Every room looks out on the water. Breakfast is from seven to ten.']}><Affix position="bottom-left"><Box style={{ maxWidth: 380 }}><Title as="h4" size="6">Cookies</Title><Paragraph mb="4">We count visits to see which pages help. Nothing is shared with advertisers.</Paragraph><Buttons><Button color="primary" size="small">Allow</Button><Button size="small">Only what is needed</Button></Buttons></Box></Affix></Page> },
+    { title: 'A feedback button', note: 'It stays in the corner while the page scrolls under it.', render: () => <Page title="Release notes" text={['Search now matches tags as well as titles.', 'The list remembers the last filter you used, on every device.']}><Screen over><Button color="primary">Send feedback</Button></Screen></Page> },
+    { title: 'A consent notice', note: 'Bottom left, out of the way of the text. Keep it small: it covers what is under it.', width: 900, render: () => <Page h={420} title="Rooms in the old harbor" text={['Every room looks out on the water. Breakfast is from seven to ten.']}><Screen over position="bottom-left"><Box style={{ maxWidth: 380 }}><Title as="h4" size="6">Cookies</Title><Paragraph mb="4">We count visits to see which pages help. Nothing is shared with advertisers.</Paragraph><Buttons><Button color="primary" size="small">Allow</Button><Button size="small">Only what is needed</Button></Buttons></Box></Screen></Page> },
   ],
   docs: {
     summary: 'Keeps something in a corner of the screen while the page scrolls.',

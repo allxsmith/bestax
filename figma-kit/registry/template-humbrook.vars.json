@@ -446,6 +446,20 @@
  },
  {
   "c": "Templates",
+  "n": "humbrook/text-color/dark-invert",
+  "of": "text-color/dark-invert",
+  "l": "#9ebbc2ff",
+  "d": "#aab6aaff",
+  "role": null,
+  "css": "--bulma-text-dark-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
   "k": "#0c1418ff#0c1418ffbg",
   "n": "humbrook/page/primary-background",
   "l": "#0c1418ff",
@@ -563,5 +577,85 @@
   "al": "grey/grey",
   "ad": "grey/grey",
   "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ddeeedff#234342ffbg",
+  "n": "humbrook/page/tooltip-background",
+  "l": "#ddeeedff",
+  "d": "#234342ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#234342ff#ddeeedfficon",
+  "n": "humbrook/page/icon-icon",
+  "l": "#234342ff",
+  "d": "#ddeeedff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#234342ff#ddeeedfftext",
+  "n": "humbrook/page/text-text",
+  "l": "#234342ff",
+  "d": "#ddeeedff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#234342ff#ddeeedffbg",
+  "n": "humbrook/page/span-background",
+  "l": "#234342ff",
+  "d": "#ddeeedff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#0f6b6726#12817c26bg",
+  "n": "humbrook/page/conversation-icon-background",
+  "l": "#0f6b6726",
+  "d": "#12817c26",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#eda42626#eda42626bg",
+  "n": "humbrook/page/block-background",
+  "l": "#eda42626",
+  "d": "#eda42626",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#fcf1deff#422c05ffbg",
+  "n": "humbrook/page/warning-background",
+  "l": "#fcf1deff",
+  "d": "#422c05ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a06a0dff#a06a0dffborder",
+  "n": "humbrook/page/warning-border",
+  "l": "#a06a0dff",
+  "d": "#a06a0dff",
+  "al": null,
+  "ad": null,
+  "role": "border"
  }
 ]

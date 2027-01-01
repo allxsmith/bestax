@@ -3,12 +3,17 @@ import { kit, val, COLORS } from 'kit';
 const colors = ['default', ...COLORS] as const;
 const T = (p: any) => <Toast inline indefinite {...p} />;
 const noop = () => {};
+/** The box around the buttons is not there without them, and a switched off one leaves it behind in Figma. So they sit in the toast itself, with the same distances. */
+const flat = (t: HTMLElement | null) => {
+  if (!t || t.dataset.kitFlat) return t; t.dataset.kitFlat = '1'; const box = t.querySelector<HTMLElement>('.toast-actions'), del = t.querySelector<HTMLElement>(':scope > .delete'), pad = (e: HTMLElement | null) => { if (e) e.style.paddingRight = '8px'; };
+  if (box) box.style.display = 'contents'; t.style.gap = '8px'; t.style.paddingRight = '12px'; pad(t.querySelector('.toast-message')); pad(t.querySelector('.toast-action')); if (del) { const w = document.createElement('span'); w.dataset.kitName = 'close'; w.style.cssText = 'display:flex;padding-right:8px'; del.replaceWith(w); w.append(del); } return t;
+};
 const Corner = ({ at, children }: any) => <div style={{ position: 'relative', height: 230, background: 'var(--bulma-background)', borderRadius: 6 }}><div style={{ position: 'absolute', right: 32, [at]: 32, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-end' }}>{children}</div></div>;
 export default kit({
   name: 'Toast', group: 'Components',
-  sets: [{ name: 'Components/Toast', of: Toast, root: h => h.querySelector('.toast'), description: 'A short message that shows for a moment in a corner of the screen.', cols: 'actionType', width: 360, gap: 24, axes: { type: colors, rounded: ['false', 'true'], actionType: colors },
+  sets: [{ name: 'Components/Toast', of: Toast, root: h => flat(h.querySelector('.toast')), description: 'A short message that shows for a moment in a corner of the screen.', cols: 'actionType', width: 360, gap: 24, axes: { type: colors, rounded: ['false', 'true'], actionType: colors },
     render: v => <div><T type={v.type} rounded={v.rounded === 'true'} actionType={val(v.actionType)} message="Order archived" cancelText="Dismiss" actionText="Undo" closable onAction={noop} /></div>,
-    text: { message: '.toast-message', cancelText: '.toast-cancel .button', actionText: '.toast-action .button' }, show: { hasCancel: { sel: '.toast-cancel', def: false }, hasAction: { sel: '.toast-action', def: true }, closable: { sel: '.toast > .delete', def: false } } }],
+    text: { message: '.toast-message', cancelText: '.toast-cancel .button', actionText: '.toast-action .button' }, show: { hasCancel: { sel: '.toast-cancel', def: false }, hasAction: { sel: '.toast-action', def: true }, closable: { sel: '[data-kit-name="close"], .toast > .delete', def: false } } }],
   examples: [
     { title: 'Undo what just happened', note: 'In the bottom right corner of the screen.', width: 560, render: () => <Corner at="bottom"><T message="Order archived" actionText="Undo" actionType="warning" onAction={noop} /></Corner> },
     { title: 'Two at once', note: 'Toasts in one corner stack, 12 pixels apart. New ones go at the far end of the stack.', width: 560, render: () => <Corner at="top"><T type="success" message="Invoice sent" /><T type="danger" message="We could not save the file" closable /></Corner> },

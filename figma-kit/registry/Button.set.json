@@ -1,7 +1,7 @@
 {
  "component": "Button",
  "page": "Button",
- "docs": "15:4361",
+ "docs": "44:8175",
  "sets": {
   "Elements/Button/Solid": "5:2226",
   "Elements/Button/Light": "15:1521",

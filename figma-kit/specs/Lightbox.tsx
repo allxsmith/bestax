@@ -17,8 +17,8 @@ const lay = async (h: HTMLElement, status: string) => {
   const q = (s: string) => h.querySelector<HTMLElement>(s)!;
   if (status === 'error') await until(() => q('.lightbox-error')); else await until(() => q('.lightbox-image:not(.is-loading)'));
   if (status === 'zoomed') { q('[aria-label="Zoom in"]').click(); q('[aria-label="Zoom in"]').click(); await until(() => q('.lightbox-pan')); }
-  const box = q('.modal-content'), fig = q('.lightbox-figure'), cap = q('.lightbox-caption'), img = q('.lightbox-image'); Object.assign(box.style, { position: 'absolute', left: '80px', right: '80px', top: '72px', bottom: '72px', width: 'auto', height: 'auto', maxWidth: 'none' });
-  Object.assign(fig.style, { display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%' }); if (cap) { cap.style.flex = 'none'; cap.setAttribute('data-kit-raw', ''); }
+  const box = q('.modal-content'), fig = q('.lightbox-figure'), cap = q('.lightbox-caption'), img = q('.lightbox-image'); Object.assign(box.style, { position: 'absolute', left: '80px', right: '80px', top: '72px', bottom: '72px', width: 'auto', height: 'auto', maxWidth: 'none', display: 'flex', flexDirection: 'column' });
+  Object.assign(fig.style, { display: 'flex', flexDirection: 'column', alignItems: 'center', flex: '1 1 0', minHeight: '0', width: '100%' }); if (cap) { cap.style.flex = 'none'; cap.setAttribute('data-kit-raw', ''); }
   const room = document.createElement('div'); room.setAttribute('data-room', ''); room.setAttribute('data-kit-name', 'picture'); room.style.cssText = 'flex:1 1 0;min-height:0;width:100%;position:relative;display:flex;align-items:center;justify-content:center'; fig.prepend(room); if (status === 'zoomed' && cap) cap.style.opacity = '0'; // the picture covers it
   if (status === 'error') { room.append(q('.lightbox-error')); return; }
   if (status === 'loading') { img.style.display = 'none'; const l = h.querySelector('[data-spare] > *')! as HTMLElement; l.style.fontSize = '40px'; room.append(l); return; }
@@ -38,7 +38,7 @@ export default kit({
       toVariant: (_p: any, el: Element) => ({ action: Object.keys(ACTIONS).find(k => ACTIONS[k] === el.getAttribute('aria-label')) ?? 'next', state: el.getAttribute('aria-disabled') === 'true' ? 'disabled' : 'default' }), names: { svg: 'glyph' } },
     { name: 'Components/Lightbox/Trigger', of: Trigger, width: 240, description: 'A thumbnail that opens the viewer. Put the picture in the slot.',
       axes: { state: ['default', 'focused'] }, render: () => <View items={ITEMS}><Trigger index={0}><div data-slot="" data-kit-name="content"><Image as="div" src={ITEMS[0].src} alt="" size="3by2" /></div></Trigger></View>,
-      force: v => v.state === 'focused' ? { '.lightbox-trigger': ['focus', 'focus-visible'] } : undefined, toVariant: () => ({ state: 'default' }), slots: { children: '[data-slot]' } },
+      force: v => v.state === 'focused' ? { '.lightbox-trigger': ['focus', 'focus-visible'] } : undefined, toVariant: () => ({ state: 'default' }), slots: { children: el => el.querySelector(':scope > [data-slot]') ?? el } },
     { name: 'Components/Lightbox', of: Lightbox, at: '.modal.lightbox', solo: true, width: 960, root: h => h.querySelector('.modal.lightbox'), description: 'The viewer, over the whole screen. Resize it to the screen and change the fill of the picture.',
       axes: { status: ['loaded', 'zoomed', 'loading', 'error'] },
       render: v => <Stage>{open({ panButtons: true, items: v.status === 'error' ? [{ ...ITEMS[0], src: '/img/gone.jpg' }, ...ITEMS.slice(1)] : ITEMS })}<Spare /></Stage>,

@@ -43,13 +43,13 @@ async function context(b, dir, app, vp, K) {
   return ctx;
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function settle(p, step = 500, least = 4) { let last = '', same = 0; for (let i = 0; i < 40 && same < 3; i++) { if (i < least) await p.clock.runFor(step); else await p.clock.runFor(20); await wait(40); const s = await p.evaluate(() => window.__kit.sign()); same = s === last && !s.endsWith('busy') ? same + 1 : 0; last = s; } await p.evaluate(() => window.__kit.ready()); }
+async function settle(p, step = 500, least = 4) { let last = '', same = 0; for (let i = 0; i < (last.endsWith('busy') ? 150 : 40) && same < 3; i++) { if (i < least) await p.clock.runFor(step); else await p.clock.runFor(20); await wait(40); const s = await p.evaluate(() => window.__kit.sign()); same = s === last && !s.endsWith('busy') ? same + 1 : 0; last = s; } await p.evaluate(() => window.__kit.ready()); }
 async function visit(ctx, path, errors) {
   const p = await ctx.newPage(); if (process.env.KIT_DEBUG) { await p.addInitScript(() => { window.__kitDebug = 1; }); p.on('console', m => m.text().startsWith('MISFIT') && console.error(m.text())); } p.on('pageerror', e => errors.push(`${path}: ${String(e).slice(0, 200)}`)); await p.clock.install({ time: new Date(CLOCK.getTime() - 1000) }); await p.clock.pauseAt(CLOCK);
   await p.goto('http://localhost' + path, { waitUntil: 'load' }); await p.waitForFunction(() => window.__kit, null, { timeout: 30000, polling: 100 }).catch(() => { throw new Error(`${path} never started: ${errors.slice(-3).join(' | ')}`); }); await settle(p); return p;
 }
 const signIn = p => p.evaluate(async () => { const a = (await (await fetch('/api/demo/accounts')).json()).accounts?.[0]; if (!a) throw new Error('the demo lists no account'); const r = await fetch('/api/demo/sign-in-as', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: a.email }) }); if (!r.ok) throw new Error('sign-in answered ' + r.status); });
-async function openPage(ctx, path, errors) { const sent = p => new URL(p.url()).pathname.endsWith('/sign-in'); let p = await visit(ctx, path, errors); console.error('FIRST', p.url(), sent(p)); if (!/^\/sign-in/.test(path) && sent(p)) { const go = signIn(p); for (let i = 0; i < 40; i++) { await p.clock.runFor(200).catch(() => {}); await wait(25); } await go; await p.close(); p = await visit(ctx, path, errors); console.error('SECOND', p.url(), (await p.evaluate(() => document.body.innerText.slice(0, 80))).replace(/\n/g, ' ')); if (sent(p)) throw new Error(path + ' still asks to sign in'); } return p; }
+async function openPage(ctx, path, errors) { const sent = p => new URL(p.url()).pathname.endsWith('/sign-in'); let p = await visit(ctx, path, errors); if (!/^\/sign-in/.test(path) && sent(p)) { const go = signIn(p); for (let i = 0; i < 40; i++) { await p.clock.runFor(200).catch(() => {}); await wait(25); } await go; await p.close(); p = await visit(ctx, path, errors); if (sent(p)) throw new Error(path + ' still asks to sign in'); } return p; }
 
 // ---------- light and dark of one page ----------
 const NONE = '#00000000'; const isC = v => typeof v === 'string' && v[0] === '~'; const colorOf = s => { const [l, role, hue] = s.slice(1).split('|'); return { l, role, hue }; };
@@ -150,7 +150,7 @@ export async function template(slug, rest, K) {
           await p.evaluate(m => window.__kit.regions(m), mode); const r = await p.evaluate(() => window.__kit.walkPage()); await p.evaluate(() => window.__kit.regions(null)); r.warnings.forEach(w => warn(w)); for (const [k, v] of Object.entries(r.misses)) plain[k] = Math.max(plain[k] ?? 0, v);
           for (const k of Object.keys(r.pictures)) if (!pics[k]) { pics[k] = { file: join(out, 'img', k + '.png') }; if (existsSync(pics[k].file)) continue; const scale = r.pictures[k].w < 200 ? 3 : 2; const [w, h] = await p.evaluate(([k, s]) => window.__kit.solo(k, s), [k, scale]); await p.screenshot({ path: pics[k].file, clip: { x: 0, y: 0, width: w, height: h }, fullPage: true, omitBackground: true }); await p.evaluate(() => window.__kit.unsolo()); } return r.tree;
         };
-        const L = await look('light'), D = dark ? await look('dark') : null; console.error('END', i, p.url(), h0); shots[i] = { page: pg, vp, H, L, D, flow: h0 > vp.height }; await p.close();
+        const L = await look('light'), D = dark ? await look('dark') : null; shots[i] = { page: pg, vp, H, L, D, flow: h0 > vp.height }; await p.close();
       } await ctx.close(); }));
   } finally { await b.close(); }
   // one set of colors for the whole template
