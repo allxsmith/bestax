@@ -134,8 +134,9 @@ and the fix.
   - Where a list of what to fix takes the focus on a failed send, pass `shouldFocusError: false`
     and move the focus in an effect on `formState.submitCount`, inside `requestAnimationFrame`,
     since Safari's engine doesn't scroll to what was only just added.
-  - Where a good send leads to another page, pass `FormSubmit` an `isLoading` from
-    `formState.isSubmitSuccessful`, so a second press sends nothing.
+  - Where every send that passes the schema leads to another page, pass `FormSubmit` an `isLoading`
+    from `formState.isSubmitSuccessful`, so a second press sends nothing. A card can be declined
+    after it passes, so a checkout's button doesn't.
   - Trim an email before `z.email()`, since a phone can fill one in with a space after it.
   - One field on its own, such as a search or a newsletter's email, stays in `useState`, and a form
     a React Router action handles stays the router's.
