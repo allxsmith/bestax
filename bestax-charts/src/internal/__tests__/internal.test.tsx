@@ -16,6 +16,7 @@ import { ChartTable } from '../ChartTable';
 import { ChartTooltip, placeTooltip } from '../ChartTooltip';
 import { Swatch } from '../Swatch';
 import { useBandRanges } from '../bands';
+import { useChartFormat } from '../format';
 import {
   cartesianParts,
   referenceLineElements,
@@ -299,6 +300,18 @@ describe('Swatch', () => {
     expect(fills()).toEqual(['red', 'blue']);
     rerender(<Swatch color="red" split={['red', 'blue']} hollow />);
     expect(fills()).toEqual(['none']);
+  });
+});
+
+describe('useChartFormat', () => {
+  it('writes a pair of numbers as a range with formatter and unit on both ends', () => {
+    const { result } = renderHook(() => useChartFormat(undefined, ' mmHg'));
+    expect(result.current([118, 134])).toBe('118 mmHg – 134 mmHg');
+    expect(result.current([1, 2, 3])).toBe('1,2,3');
+    expect(result.current([118, null])).toBe('118,');
+
+    const custom = renderHook(() => useChartFormat(v => `$${v}`, 'k'));
+    expect(custom.result.current([10, 25])).toBe('$10k – $25k');
   });
 });
 
