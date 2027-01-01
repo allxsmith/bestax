@@ -16,6 +16,8 @@ export interface VisitorPost {
   at: number;
   /** The browser's own time, which orders posts made while the team is paused. */
   sent: number;
+  /** Set for something said in a call, by the call's id. */
+  sayIn?: string;
 }
 
 /** An answer on its way. The times are milliseconds into the visit. */
@@ -67,6 +69,16 @@ const ASKING = new Set(
 const isQuestion = (text: string, words: string[]) =>
   text.includes('?') || ASKING.has(words[0]);
 
+/** The people a post names by their first name. */
+function namedIn(script: TeamScript, text: string): Set<string> {
+  const words = wordsOf(text);
+  return new Set(
+    script.people
+      .filter(person => words.includes(person.first.toLowerCase()))
+      .map(person => person.id)
+  );
+}
+
 /** The answer used least so far, by someone the post names if there is one. */
 function leastUsed(
   answers: TeamAnswer[],
@@ -105,6 +117,17 @@ function choose(
     )
   );
 }
+
+/** Whether someone asks something. */
+export const isAsked = (text: string) => isQuestion(text, wordsOf(text));
+
+/** What `replies` has for one thing someone said, if it has anything. */
+export const answerFrom = (
+  script: TeamScript,
+  replies: TeamReplies,
+  text: string,
+  used: Map<TeamAnswer, number>
+) => choose(replies, text, used, namedIn(script, text));
 
 /** A stretch someone spends typing, in milliseconds into the visit. */
 interface Spell {
@@ -169,12 +192,7 @@ export function answersTo(
     if (goesOn) before.takeBack();
     const said = goesOn ? [...before.said, post.text] : [post.text];
     const text = said.join(' ');
-    const words = wordsOf(text);
-    const named = new Set(
-      script.people
-        .filter(person => words.includes(person.first.toLowerCase()))
-        .map(person => person.id)
-    );
+    const named = namedIn(script, text);
     const counts = used.get(post.channel) ?? new Map<TeamAnswer, number>();
     used.set(post.channel, counts);
     const answer = choose(replies, text, counts, named);
