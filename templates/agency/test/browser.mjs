@@ -167,11 +167,12 @@ const SCENARIOS = {
       describedBy
     );
     await page.getByLabel('Email').fill('');
+    // The form checks a field just after it changes, so each wait is for that.
+    const missing = page.getByText('Enter your email address.');
+    await missing.waitFor({ timeout: 5000 }).catch(() => {});
     expect(
       "a field's message follows what is wrong with it",
-      (await page.locator('main form').innerText()).includes(
-        'Enter your email address.'
-      )
+      await missing.isVisible()
     );
     await page.getByLabel('Your name').fill('Ada Brennan');
     await page.getByLabel('Email').fill('ada@tallyho.example');
@@ -185,10 +186,18 @@ const SCENARIOS = {
     await page
       .getByLabel('Tell us a little about it')
       .fill('Six restaurants and a meal-kit service.');
+    await alert.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
     expect(
       'each problem clears as it is fixed',
       (await page.getByRole('alert').count()) === 0
     );
+    await page.getByLabel('Your name').fill('');
+    await page.getByText('Enter your name.').waitFor();
+    expect(
+      'a field emptied after the send says so without the summary',
+      (await page.getByRole('alert').count()) === 0
+    );
+    await page.getByLabel('Your name').fill('Ada Brennan');
     await page.getByRole('button', { name: 'Send the brief' }).click();
     await page.waitForURL(/\/contact\/sent$/);
     await page.locator('main h1', { hasText: 'Thanks' }).waitFor();
