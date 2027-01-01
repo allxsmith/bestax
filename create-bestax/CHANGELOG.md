@@ -1,3 +1,9 @@
+## [4.8.1](https://github.com/allxsmith/bestax/compare/create-bestax%404.8.0...create-bestax%404.8.1) (2027-01-01)
+
+### Bug Fixes
+
+* **create-bestax:** start the forms example on bestax-forms 2.0.0 ([85f98af](https://github.com/allxsmith/bestax/commit/85f98af7551f499047d5cf29e23a969ff5ef4467)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
 # [4.8.0](https://github.com/allxsmith/bestax/compare/create-bestax@4.7.12...create-bestax@4.8.0) (2026-12-24)
 
 
