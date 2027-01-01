@@ -1,0 +1,18 @@
+{
+ "component": "PatternsChat",
+ "page": "Chat and messaging",
+ "sets": {},
+ "frames": {
+  "Chat demo": "60:117872",
+  "Chat demo / Dark": "60:118265",
+  "Chat panel": "60:118658",
+  "Chat panel / Dark": "60:118954",
+  "Chat sidebar": "60:119248",
+  "Chat sidebar / Dark": "64:74638",
+  "Channel list": "64:75083",
+  "Channel list / Dark": "64:75716",
+  "Message feed": "68:111852",
+  "Message feed / Dark": "68:113183",
+  "Humbrook mark": "64:79031"
+ }
+}

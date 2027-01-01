@@ -1,0 +1,23 @@
+{
+ "component": "PatternsArticles",
+ "page": "Articles and docs",
+ "sets": {},
+ "frames": {
+  "Article": "57:92250",
+  "Article / Dark": "57:92682",
+  "Post list": "53:25734",
+  "Post list / Dark": "53:25836",
+  "Doc parts": "59:34627",
+  "Doc parts / Dark": "59:35192",
+  "Code highlight": "57:94099",
+  "Code highlight / Dark": "57:94477",
+  "Document list": "53:27708",
+  "Document list / Dark": "53:168161",
+  "Changelog": "53:168347",
+  "Changelog / Dark": "53:168412",
+  "Audio player": "59:35711",
+  "Audio player / Dark": "59:35956",
+  "Menu": "57:95359",
+  "Menu / Dark": "57:95839"
+ }
+}
