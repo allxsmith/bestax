@@ -283,29 +283,62 @@ const SCENARIOS = {
       cold.at(-1) === '1.6',
       cold.at(-1)
     );
-    // And the day's comparison is with the mean of those days, rounded once.
-    const usedBy = [];
-    for (const date of ['05-21', '05-28', '06-04', '06-11']) {
-      await go(`/?day=2026-${date}`);
-      usedBy.push(
-        (await rowsOf(page, /^Power in each half hour/))
-          .slice(0, 33)
-          .reduce(
-            (total, row) =>
-              total + number(row[1]) + number(row[2]) + number(row[3]),
-            0
-          )
+    // Every day kept is compared with the mean of the same weekday in the weeks
+    // before, rounded once, and today with the same hours of it.
+    const usedBy = new Map();
+    for (let back = 28; back >= 0; back -= 1) {
+      const date = new Date(Date.UTC(2026, 5, 18 - back))
+        .toISOString()
+        .slice(0, 10);
+      await go(`/?day=${date}`);
+      await shows(
+        page.getByRole('table', { name: /^Power in each half hour/ })
+      );
+      const tenths = (await rowsOf(page, /^Power in each half hour/))
+        .filter(row => !row[0].includes('planned'))
+        .map(row =>
+          row
+            .slice(1, 4)
+            .reduce((sum, cell) => sum + Math.round(number(cell) * 10), 0)
+        );
+      usedBy.set(back, tenths);
+      const before = [1, 2, 3, 4]
+        .map(weeks => usedBy.get(back + weeks * 7))
+        .filter(Boolean);
+      const says =
+        (await page.locator('.ledger').innerText()).match(
+          /([\d,]+) (more|less) than usual/
+        ) ?? null;
+      if (!before.length) {
+        expect(
+          `${date} has no weeks before it, and says nothing of them`,
+          !says
+        );
+        continue;
+      }
+      const total = halves => halves.reduce((sum, half) => sum + half, 0);
+      // In tenths, times the weeks: whole numbers until the one rounding.
+      const over =
+        total(tenths) * before.length -
+        total(before.map(halves => total(halves.slice(0, tenths.length))));
+      const size = Math.floor(
+        (Math.abs(over) + 5 * before.length) / (10 * before.length)
+      );
+      expect(
+        `${date} is compared with the exact mean of its weekday`,
+        says &&
+          number(says[1]) === size &&
+          says[2] === (over < 0 ? 'less' : 'more'),
+        `${says?.[0]}, not ${over / (10 * before.length)}`
       );
     }
-    await go('/');
-    const mean = usedBy.reduce((total, used) => total + used, 0) / 4;
-    const more = Math.round((await ledger(page, 'Used')) - mean);
-    const says = await page.locator('.ledger').innerText();
-    expect(
-      'today is compared with the mean of four Thursdays',
-      says.includes(`${more} more than usual`),
-      `${more} ${mean}`
-    );
+    for (const range of ['week', 'month']) {
+      await go(`/?range=${range}`);
+      expect(
+        `the ${range} makes no comparison`,
+        !(await page.locator('.ledger').innerText()).includes('usual')
+      );
+    }
 
     // A circuit's hours against the overview's row for it, today included.
     for (const [id, name] of [

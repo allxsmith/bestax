@@ -32,7 +32,7 @@ import {
   longDay,
   shortDay,
 } from '../data/building';
-import { lastDayWithPower, tally, usualOver } from '../data/figures';
+import { lastDayWithPower, overUsual, tally } from '../data/figures';
 import { measured } from '../data/meter';
 import { dollars, tenths, whole } from '../data/write';
 
@@ -63,7 +63,7 @@ export function Overview() {
   const total = tally(slots, group.circuits);
   const isWhole = group === WHOLE;
   const hasPower = total.use > 0;
-  const usual = isDay ? usualOver(slots, group.circuits) : null;
+  const over = isDay ? overUsual(slots, group.circuits) : null;
   const made = total.sun + total.stored + total.sold;
 
   const openDay = (next: number) =>
@@ -189,7 +189,7 @@ export function Overview() {
                   <RangeBars days={days} group={group} onOpen={openDay} />
                 )}
                 {hasPower ? (
-                  <Ledger tally={total} usual={usual} hasSpare={isWhole} />
+                  <Ledger tally={total} over={over} hasSpare={isWhole} />
                 ) : (
                   <Paragraph className="is-quiet">
                     Nothing drawn yet today. The paler bars are what’s planned.

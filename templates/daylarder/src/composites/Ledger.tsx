@@ -6,23 +6,21 @@ import { NAMES, Swatch, type Source } from './sources';
 /** The range's power in figures: what was used, its sources, and the spare. */
 export function Ledger({
   tally,
-  usual,
+  over,
   hasSpare,
 }: {
   tally: Tally;
-  /** What the same half hours usually draw, where that's known. */
-  usual: number | null;
+  /** How far over the usual it is, where that's known. */
+  over: number | null;
   hasSpare: boolean;
 }) {
   const made = tally.sun + tally.stored + tally.sold;
   const ofUse = (source: 'sun' | 'battery' | 'grid') =>
     `kWh, ${percent(tally[source], tally.use)} of use`;
   const than =
-    usual === null
+    over === null
       ? ''
-      : tally.use >= usual
-        ? `, ${whole(tally.use - usual)} more than usual`
-        : `, ${whole(usual - tally.use)} less than usual`;
+      : `, ${whole(Math.abs(over))} ${over < 0 ? 'less' : 'more'} than usual`;
   const rows: [Source, string][] = [
     ['sun', ofUse('sun')],
     ['battery', ofUse('battery')],

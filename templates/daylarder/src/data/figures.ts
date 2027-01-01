@@ -84,40 +84,44 @@ export function tally(slots: HalfHour[], ids: readonly CircuitId[]): Tally {
   };
 }
 
+/** A reading in whole tenths, which add up with no hair to turn a tie. */
+const inTenths = (value: number) => Math.round(value * 10);
+
 /**
- * The mean of a circuit's same half hour on that weekday in the weeks before,
- * in tenths and not rounded yet. It adds up whole tenths, so a tie stays one.
+ * The mean of a circuit's same half hour on that weekday in the one to four
+ * weeks before, or null with none. It's in twelfths of a tenth, which are whole
+ * numbers for a mean of up to four, so nothing is rounded yet.
  */
-function usualTenths(day: number, half: number, id: CircuitId) {
+function usualTwelfths(day: number, half: number, id: CircuitId) {
   const days = [1, 2, 3, 4]
     .map(weeks => day - weeks * 7)
     .filter(before => before >= -PAST_DAYS);
   return days.length
-    ? add(days, before => Math.round(slotAt(before, half).load[id] * 10)) /
-        days.length
+    ? add(days, before => inTenths(slotAt(before, half).load[id])) *
+        (12 / days.length)
     : null;
 }
 
-/** What a circuit usually draws in a half hour, or null with no weeks before. */
+/** What a circuit usually draws in a half hour, to a tenth, or null with no weeks before. */
 export function usualAt(day: number, half: number, id: CircuitId) {
-  const usual = usualTenths(day, half, id);
-  return usual === null ? null : Math.round(usual) / 10;
+  const usual = usualTwelfths(day, half, id);
+  return usual === null ? null : Math.round(usual / 12) / 10;
 }
 
 /**
- * What circuits usually draw over some half hours, or null with no weeks
- * before. It rounds the sum once: a tie rounded up in each half hour would put
- * a whole day's usual too high.
+ * How far over the usual circuits drew in some half hours, below zero for
+ * under it, or null with no weeks before. It isn't rounded: whoever writes it
+ * rounds it, once.
  */
-export function usualOver(slots: HalfHour[], ids: readonly CircuitId[]) {
-  let total = 0;
+export function overUsual(slots: HalfHour[], ids: readonly CircuitId[]) {
+  let twelfths = 0;
   for (const slot of slots)
     for (const id of ids) {
-      const usual = usualTenths(slot.day, slot.half, id);
+      const usual = usualTwelfths(slot.day, slot.half, id);
       if (usual === null) return null;
-      total += usual;
+      twelfths += inTenths(slot.load[id]) * 12 - usual;
     }
-  return Math.round(total) / 10;
+  return twelfths / 120;
 }
 
 /** Where each circuit group's power came from in one half hour or one day. */
