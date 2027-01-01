@@ -1,3 +1,9 @@
+## [1.21.37](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.36...bestax-mcp%401.21.37) (2027-01-01)
+
+### Bug Fixes
+
+* **bestax-mcp:** index the forms package without its removed controls ([1a183cd](https://github.com/allxsmith/bestax/commit/1a183cd1806d44e7f48af08580a37a1f4719fd51)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
 ## [1.21.36](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.35...bestax-mcp%401.21.36) (2027-01-01)
 
 ### Bug Fixes
