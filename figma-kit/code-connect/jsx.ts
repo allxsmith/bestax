@@ -1,0 +1,155 @@
+/**
+ * What the templates in this folder write their code with. Code Connect puts it
+ * into each of them when they are published.
+ */
+import figma from 'figma';
+
+/** An expression that is written as it is. */
+interface Raw {
+  raw: string;
+}
+/** An element: its name, its props and its children. */
+interface Element {
+  tag: string;
+  props: Record<string, unknown>;
+  children: unknown[];
+}
+type Instance = typeof figma.selectedInstance;
+
+/** Longer than this, an element's props go below each other. */
+const WIDTH = 80;
+/** How long a nested snippet is taken to be, as its text is not known here. */
+const SNIPPET = 20;
+
+export const raw = (source: string): Raw => ({ raw: source });
+/** A text that is a number in code. */
+export const number = (text: string) =>
+  text.trim() !== '' && Number.isFinite(Number(text)) ? raw(text.trim()) : text;
+
+export const jsx = (
+  tag: string,
+  props: Record<string, unknown> = {},
+  children: unknown[] = []
+): Element => ({ tag, props, children });
+
+/** The icon in an INSTANCE_SWAP property, as the props of Icon. */
+export function glyph(instance: Instance, name: string) {
+  const icon = instance.getInstanceSwap(name);
+  if (!icon || icon.type !== 'INSTANCE') return {};
+  return (icon.executeTemplate().metadata?.props ?? {}) as {
+    name?: string;
+    variant?: string;
+  };
+}
+/** An icon for a prop that takes its name or an element: the name, if that says it. */
+export const short = (icon: { name?: string; variant?: string }) =>
+  icon.variant ? jsx('Icon', icon) : icon.name;
+
+/** What is in a slot, as a link to it. */
+export const slot = (instance: Instance, name: string) => instance.getSlot(name);
+/** The code of the components in a slot, or a link to it when there are none. */
+export function parts(instance: Instance, name: string): unknown {
+  const content = instance.getSlot(name);
+  const inside = content?.connectedInstances ?? [];
+  return inside.length
+    ? jsx('', {}, inside.map(part => part.executeTemplate().example))
+    : content;
+}
+
+/** One import line, without the names that are false. */
+export const from = (source: string, ...names: unknown[]) =>
+  `import { ${names.filter(Boolean).join(', ')} } from '${source}';`;
+
+type Piece = string | object;
+const isRaw = (x: unknown): x is Raw =>
+  typeof x === 'object' && x !== null && 'raw' in x;
+const isElement = (x: unknown): x is Element =>
+  typeof x === 'object' && x !== null && 'tag' in x;
+/** A snippet Figma made: another template's, or a slot. */
+const isSnippet = (x: unknown): x is object =>
+  Array.isArray(x) &&
+  x.some(y => ['CODE', 'INSTANCE', 'SLOT', 'ERROR'].includes(y?.type));
+const isNothing = (x: unknown) =>
+  x === undefined || x === null || x === false || x === '';
+const quote = (s: string) =>
+  `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
+const size = (pieces: Piece[]) =>
+  pieces.reduce<number>(
+    (n, p) => n + (typeof p === 'string' ? p.length : SNIPPET),
+    0
+  );
+const isLong = (pieces: Piece[]) =>
+  size(pieces) > WIDTH ||
+  pieces.some(p => typeof p === 'string' && p.includes('\n'));
+
+/** A value as an expression. */
+function value(x: unknown, indent: string): Piece[] {
+  if (typeof x === 'string') return [quote(x)];
+  if (isRaw(x)) return [x.raw];
+  if (isSnippet(x)) return ['<>', x, '</>'];
+  if (isElement(x)) return element(x, indent);
+  if (typeof x !== 'object' || x === null) return [String(x)];
+  const list = Array.isArray(x);
+  const items = Object.entries(x)
+    .filter(([, v]) => !isNothing(v))
+    .map(([k, v]) => [
+      ...(list ? [] : [`${/^[\w$]+$/.test(k) ? k : quote(k)}: `]),
+      ...value(v, indent),
+    ]);
+  const inside = items.flatMap((item, i) => (i ? [', ', ...item] : item));
+  return list ? ['[', ...inside, ']'] : ['{ ', ...inside, ' }'];
+}
+
+function attribute(name: string, x: unknown, indent: string): Piece[] {
+  if (x === true) return [name];
+  if (typeof x === 'string' && !/["\n\\]|&\w+;/.test(x))
+    return [`${name}="${x}"`];
+  return [`${name}={`, ...value(x, indent), '}'];
+}
+
+function child(x: unknown, indent: string): Piece[] {
+  if (isElement(x)) return element(x, indent);
+  if (isSnippet(x)) return [x];
+  if (isRaw(x)) return [`{${x.raw}}`];
+  const text = String(x);
+  return [/[{}<>\n]|&\w+;|^\s|\s$/.test(text) ? `{${quote(text)}}` : text];
+}
+
+/** An element, on one line where it fits. An element without a name is its children. */
+function element({ tag, props, children }: Element, indent: string): Piece[] {
+  const deeper = indent + '  ';
+  const attributes = Object.entries(props)
+    .filter(([, v]) => !isNothing(v))
+    .map(([k, v]) => attribute(k, v, deeper));
+  const flat = attributes.flatMap(a => [' ', ...a]);
+  const open = isLong(flat)
+    ? [
+        ...attributes.flatMap(a => [`\n${deeper}`, ...a]),
+        `\n${indent}`,
+      ]
+    : flat;
+  const content = children
+    .flatMap(c => (isElement(c) && !c.tag ? c.children : [c]))
+    .filter(c => !isNothing(c))
+    .map(c => child(c, deeper));
+  if (!content.length) return [`<${tag}`, ...open, isLong(flat) ? '/>' : ' />'];
+  const line = content.flat();
+  const inside =
+    content.length > 1 || isLong([...flat, ...line])
+      ? [...content.flatMap(c => [`\n${deeper}`, ...c]), `\n${indent}`]
+      : line;
+  return [`<${tag}`, ...open, '>', ...inside, `</${tag}>`];
+}
+
+/** The snippet of an element. */
+export function code(root: Element) {
+  const pieces: Piece[] = [];
+  for (const p of element(root, ''))
+    if (typeof p === 'string' && typeof pieces.at(-1) === 'string')
+      pieces[pieces.length - 1] = `${pieces.at(-1)}${p}`;
+    else pieces.push(p);
+  return pieces.reduce<ReturnType<typeof figma.code>>(
+    (all, p) => figma.code`${all}${p}`,
+    figma.code``
+  );
+}

@@ -95,6 +95,8 @@ export class Reader {
   read(set) {
     this.set = set;
     this.problems = new Set();
+    /** The order each element's props are written in. */
+    this.orders = new Map();
     if (typeof set.code === 'string') return { reason: set.code };
     const all = variants(set);
     const shows = Object.keys(set.show ?? {});
@@ -110,7 +112,7 @@ export class Reader {
         }
     const whole = set.code && this.whole;
     this.whole = false;
-    const names = whole ? shows.filter(n => read.has(n)) : shows;
+    const names = shows.filter(n => read.has(n) || (!whole && !own.has(n)));
     const cases = [];
     for (const v of all)
       for (const on of switches(names)) {
@@ -136,7 +138,8 @@ export class Reader {
           this.#problem(`the code does not say what "${n}" turns on`);
     return {
       cases,
-      switches: names.filter(n => !own.has(n) || read.has(n)),
+      switches: names,
+      orders: this.orders,
       problems: [...this.problems],
     };
   }
@@ -190,8 +193,15 @@ export class Reader {
       return null;
     }
     const root = this.#element(drawn);
-    if (!root) return null;
+    if (!isEl(root)) {
+      this.#problem('it is drawn with a component of the spec itself');
+      return null;
+    }
     this.#place(root, set, on, own);
+    this.#order(
+      root.name,
+      Object.keys(extra ?? {}).filter(k => k !== 'children')
+    );
     for (const [name, x] of Object.entries(extra ?? {}))
       if (name === 'children') root.children = this.#children(x);
       else if (x === undefined) delete root.props[name];
@@ -271,13 +281,14 @@ export class Reader {
       return this.#children(local);
     }
     const { children, ...rest } = x.props;
+    this.#order(name, Object.keys(rest));
     const props = {};
     for (const [k, v] of Object.entries(rest)) {
       if (v === undefined || v === null) continue;
       if (k === 'style' || k === 'ref' || k.startsWith('data-')) continue;
       if (k === 'className' && /\bkit-|^kit\b/.test(v)) continue;
       if (k in DRAWN && DRAWN[k] === v) continue;
-      if (k === 'aria-label' && !this.lib.prop(name, k)?.required) continue;
+      if (k === 'aria-label' && !this.lib.needs(name, k)) continue;
       props[k] = this.#value(v, k, name);
     }
     const el = { t: 'el', name, props, children: this.#children(children) };
@@ -287,6 +298,18 @@ export class Reader {
       delete props.variant;
     }
     return el;
+  }
+
+  /** Notes the order of an element's props: a new one goes behind the one before it. */
+  #order(name, keys) {
+    const all = this.orders.get(name) ?? [];
+    let at = 0;
+    for (const k of keys) {
+      const i = all.indexOf(k);
+      if (i < 0) all.splice(at++, 0, k);
+      else at = i + 1;
+    }
+    this.orders.set(name, all);
   }
 
   #value(x, prop, of) {
@@ -373,6 +396,11 @@ export class Reader {
 
     for (const slot of open('slots')) {
       if (slot === 'children') {
+        const [first, ...others] = root.children;
+        if (!others.length && first?.children?.length > 1 && first.name?.startsWith(root.name + '.')) {
+          this.#problem(`the children are in a ${first.name}: say so`);
+          continue;
+        }
         const inline =
           root.children.length > 0 &&
           root.children.every(n => isEl(n) && this.lib.isPart(n.name));

@@ -81,13 +81,13 @@ const st = (k, d) => d === 'H' ? k.x : k.y;
 const inline = n => /^inline/.test(n.css?.display ?? '');
 const plain = n => n.bg === undefined && !n.gr && !n.st && !n.fx && !n.ol && !n.o && !n.over && !n.img && !n.r && !n.rot;
 
-function needs(n, axis) { // the size its content asks for
+function needs(n, axis, cap) { // the size its content asks for
   if (n.k !== 'f' || !n.kids?.length) return axis === 'H' ? n.w : n.h;
   const fl = n.kids.filter(k => !k.abs); if (!fl.length) return axis === 'H' ? n.w : n.h;
   const d = axis === 'H' ? 'H' : 'V'; const row = fl.length > 1 && near(fl[0].y + fl[0].h / 2, fl[1].y + fl[1].h / 2, Math.max(fl[0].h, fl[1].h) / 2);
   const pad = axis === 'H' ? n.pd[1] + n.pd[3] + (n.bw?.[1] ?? 0) + (n.bw?.[3] ?? 0) : n.pd[0] + n.pd[2] + (n.bw?.[0] ?? 0) + (n.bw?.[2] ?? 0);
   if ((axis === 'H') === row) return pad + Math.max(...fl.map(k => end(k, d))) - Math.min(...fl.map(k => st(k, d)));
-  return pad + Math.max(...fl.map(k => axis === 'H' ? Math.min(needs(k, axis), k.w) : needs(k, axis))); // a button's icon reaches into its padding
+  return pad + Math.max(...fl.map(k => cap && axis === 'H' ? Math.min(needs(k, axis, cap), k.w) : needs(k, axis))); // a button's icon reaches into its padding
 }
 
 /** How tall a frame is when it hugs: less than it is where a least height or a stretched row holds it open. */
@@ -251,7 +251,7 @@ export function makeLayout({ colors, warn, icons, deps, images, screen }) {
       const fullW = near(k.w, cw, 1), fullH = near(k.h, ch, 1); const kit = k.k === 'k';
       if (k.k === 't') { if (k.T.tr && k.T.ln === 1 && hugW) { k.T.tr = 0; return ['H', 'H']; } sh = k.T.ln > 1 || k.T.tr || k.fillw ? (hugW ? 'F' : 'L') : !H && !hugW ? 'L' : 'H'; if (k.T.ln > 1 && hugW) sh = 'F'; if (screen && k.T.ln === 1 && !k.T.tr && !k.T.cl && !hugW && k.w > cw + 0.8) sh = 'H'; /* a word longer than its line runs over */ if (screen && !H && sh === 'L' && k.T.ln === 1 && k.T.al === 'L' && c !== 'MIN' && !k.T.tr && !k.T.cl && !k.fillw && k.w < cw - 1.5) sh = 'H'; /* its column centers it */ if (k.T.cl && sh === 'L') k.T.tr = 1; /* it would be cut, not wrapped, if the words were longer */ return [sh, 'H']; }
       if (!H) sh = indent.has(k) && !hugW ? 'L' : !hugW && fullW && !(kit && inline(k)) ? 'L' : hugW && fullW && k !== widest && !(needs(k, 'H') > k.w * 0.97 && k.kids?.length === 1 && k.kids[0].k === 't') ? 'L' : aw === 'auto' || aw === undefined && kit ? 'H' : /fit-content|max-content/.test(aw ?? '') ? 'H' : 'F';
-      else sh = grow && !hugW ? 'L' : flow.length === 1 && fullW && !hugW && !inline(k) ? 'L' : (aw === 'auto' || /fit-content|max-content/.test(aw ?? '')) && !/table-cell/.test(k.css?.display ?? '') ? (near(needs(k, 'H'), k.w, 1.5) || kit ? 'H' : 'F') : k.synth ? 'H' : 'F';
+      else sh = grow && !hugW ? 'L' : flow.length === 1 && fullW && !hugW && !inline(k) ? 'L' : (aw === 'auto' || /fit-content|max-content/.test(aw ?? '')) && !/table-cell/.test(k.css?.display ?? '') ? (near(needs(k, 'H', !screen), k.w, 1.5) || kit ? 'H' : 'F') : k.synth ? 'H' : 'F';
       const stretch = H && !/start|end|center|baseline/.test(k.css?.alignSelf === 'auto' ? n.css.alignItems ?? '' : k.css?.alignSelf ?? '') && /flex|grid|table/.test(n.css.display);
       if (H) sv = (ah === 'auto' || ah === undefined) && stretch && fullH && (!hugH || needs(k, 'V') < k.h - 1) ? 'L' : ah === 'auto' || k.synth ? 'H' : 'F';
       else sv = grow && /column/.test(n.css.flexDirection ?? '') && !hugH ? 'L' : ah === 'auto' || ah === undefined && kit || k.synth ? 'H' : 'F';

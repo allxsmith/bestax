@@ -83,6 +83,12 @@ export class Library {
 
   prop = (name, prop) => this.parts.get(name)?.props.get(prop);
 
+  /** Whether a component asks for a prop, by its type or in its words. */
+  needs(name, prop) {
+    const p = this.prop(name, prop);
+    return !!p?.required || /\bRequired\b/.test(p?.description ?? '');
+  }
+
   /** Whether an undocumented prop is one that every element takes. */
   takes = (name, prop) =>
     this.helpers.has(prop) || NATIVE.test(prop) || !this.parts.has(name);
