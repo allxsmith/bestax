@@ -181,6 +181,22 @@ export async function run({
       // Only Chromium's protocol sends a real touch.
       if (browserName !== 'chromium') return;
       await button(page, 'Arrange').tap();
+      await button(page, 'More for Note').tap();
+      await item(page, 'Settings').tap();
+      const dialog = page.getByRole('dialog', { name: 'Note settings' });
+      check(
+        'the settings open from the menu with the focus inside',
+        await until(() =>
+          dialog.evaluate(box => box.contains(document.activeElement))
+        )
+      );
+      // Past the frame that would move the focus.
+      await new Promise(done => setTimeout(done, 300));
+      check(
+        'but not in a text box, which would bring up the keyboard',
+        await page.evaluate(() => document.activeElement?.tagName !== 'INPUT')
+      );
+      await dialog.getByRole('button', { name: 'Cancel' }).tap();
       const client = await page.context().newCDPSession(page);
       const send = (type, points) =>
         client.send('Input.dispatchTouchEvent', {

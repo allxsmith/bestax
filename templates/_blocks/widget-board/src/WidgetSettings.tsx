@@ -98,15 +98,19 @@ function SettingsForm({
     },
   });
 
-  // A dialog opens on its close button. This one opens on what it's for.
+  // A dialog opens on its close button. This one opens on what it's for, unless
+  // that would bring up a phone's keyboard before anyone means to type.
   useEffect(() => {
-    const frame = requestAnimationFrame(() =>
-      formRef.current
-        ?.querySelector<HTMLElement>(
-          'select, input, [role="radio"][aria-checked="true"]'
-        )
-        ?.focus()
-    );
+    const frame = requestAnimationFrame(() => {
+      const first = formRef.current?.querySelector<HTMLElement>(
+        'select, input, [role="radio"][aria-checked="true"]'
+      );
+      const isTyped =
+        first instanceof HTMLInputElement &&
+        !['checkbox', 'radio'].includes(first.type);
+      if (!isTyped || !window.matchMedia('(pointer: coarse)').matches)
+        first?.focus();
+    });
     return () => cancelAnimationFrame(frame);
   }, []);
 
