@@ -8,7 +8,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { Composer, Markdown } from '@allxsmith/bestax-ai';
-import { clockTime, type FeedCall } from '../blocks/message-feed';
+import { Wave, clockTime, type FeedCall } from '../blocks/message-feed';
 import {
   timeIn,
   useMyTimeZone,
@@ -67,8 +67,9 @@ function Hanging({
     if (isReplying) boxRef.current?.focus();
   }, [isReplying]);
   const asks = `Reply to what ${who} said`;
+  if (!decisions.length && !replies.length && !isReplying) return null;
   return (
-    <>
+    <div className="record-hanging">
       {decisions.map(({ id, text, settled }) => (
         <Paragraph
           key={id}
@@ -134,7 +135,7 @@ function Hanging({
           </Paragraph>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -185,15 +186,18 @@ export function RecordWords({
       const { id, who, what } = item.share;
       return (
         <li key={`share-${id}`} className="record-line">
-          <span className="record-side" aria-hidden="true">
-            <Icon name="display" size="small" />
-          </span>
-          <div className="record-said">
-            <Paragraph textSize="7" mb="1">
-              {person(who)?.first} showed {what}
-            </Paragraph>
-            <div className="record-share">
-              <LabelsDrawing />
+          <div className="record-row">
+            {' '}
+            <span className="record-side" aria-hidden="true">
+              <Icon name="display" size="small" />
+            </span>
+            <div className="record-said">
+              <Paragraph textSize="7" mb="1">
+                {person(who)?.first} showed {what}
+              </Paragraph>
+              <div className="record-share">
+                <LabelsDrawing />
+              </div>
             </div>
           </div>
         </li>
@@ -208,43 +212,46 @@ export function RecordWords({
         id={id}
         className={`record-line${marked === id ? ' is-marked' : ''}`}
       >
-        <span className="record-side" aria-hidden="true">
-          {picture(who)}
-        </span>
-        <div className="record-said">
-          <div className="record-who">
-            <Strong>{name}</Strong> {isSaid ? 'said' : 'typed'}{' '}
-            <Span className="is-quiet" textSize="7">
-              {clockTime(item.at)}
-            </Span>
+        <div className="record-row">
+          {' '}
+          <span className="record-side" aria-hidden="true">
+            {picture(who)}
+          </span>
+          <div className="record-said">
+            <div className="record-who">
+              <Strong>{name}</Strong> {isSaid ? 'said' : 'typed'}{' '}
+              <Span className="is-quiet" textSize="7">
+                {clockTime(item.at)}
+              </Span>
+            </div>
+            {isSaid ? (
+              <p className="record-voice">“{text}”</p>
+            ) : (
+              <Markdown content={text} topHeadingAs="h5" />
+            )}
           </div>
-          {isSaid ? (
-            <p className="record-voice">“{text}”</p>
-          ) : (
-            <Markdown content={text} topHeadingAs="h5" />
-          )}
           {isSaid && (
-            <Hanging
-              decisions={made.filter(one => one.line === id)}
-              replies={messages.filter(one => one.quotes === id)}
-              isReplying={replyingTo === id}
-              line={id}
-              who={name}
-              channel={channel}
-              place={place}
-              onClose={close}
+            <IconButton
+              className="record-reply"
+              size="small"
+              color="ghost"
+              icon={<Icon name="reply" size="small" />}
+              aria-label={`Reply to what ${name} said at ${clockTime(item.at)}`}
+              aria-expanded={replyingTo === id}
+              onClick={() => (replyingTo === id ? close() : setReplyingTo(id))}
             />
           )}
         </div>
         {isSaid && (
-          <IconButton
-            className="record-reply"
-            size="small"
-            color="ghost"
-            icon={<Icon name="reply" size="small" />}
-            aria-label={`Reply to what ${name} said at ${clockTime(item.at)}`}
-            aria-expanded={replyingTo === id}
-            onClick={() => (replyingTo === id ? close() : setReplyingTo(id))}
+          <Hanging
+            decisions={made.filter(one => one.line === id)}
+            replies={messages.filter(one => one.quotes === id)}
+            isReplying={replyingTo === id}
+            line={id}
+            who={name}
+            channel={channel}
+            place={place}
+            onClose={close}
           />
         )}
       </li>
@@ -262,6 +269,7 @@ export function RecordWords({
   }));
   return (
     <div className="record-words" ref={rootRef}>
+      <Wave />
       {parts.length === 0 && <ol>{items.map(draw)}</ol>}
       {parts.map(({ moment, items }) => (
         <section key={moment.id} aria-labelledby={momentId(moment.id)}>
