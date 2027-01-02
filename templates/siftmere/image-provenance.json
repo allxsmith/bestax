@@ -1,0 +1,15 @@
+{
+  "template": "siftmere",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "d17163b54ac67c39621dff0976bbaafab273c36c70a5a00750a0de07f9e6501e",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: two circles, six lines and an ellipse. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Siftmere's mark: a round sieve seen from above, with one orange stone left on its mesh.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

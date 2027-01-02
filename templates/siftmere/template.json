@@ -1,0 +1,45 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Package alerts",
+  "description": "A scanner's 168 package alerts, sifted by four plain questions down to the eight that need a fix, with why each of the others was caught.",
+  "kind": "dashboard/analytics",
+  "style": ["minimal", "playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "The sieves" },
+    { "path": "/caught", "title": "What they caught" },
+    { "path": "/alerts/F-127", "title": "An alert" },
+    { "path": "/packages", "title": "Packages" },
+    { "path": "/rules", "title": "House rules" }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory", "skelderby-world"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@fontsource-variable/red-hat-display": "^5.3.0",
+    "@fontsource-variable/red-hat-text": "^5.3.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3"
+  },
+  "tags": [
+    "security",
+    "packages",
+    "dependencies",
+    "alerts",
+    "triage",
+    "licenses",
+    "charts",
+    "command-palette",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": { "name": "bestax" }
+  },
+  "license": "MIT",
+  "added": "2027-01-01"
+}
