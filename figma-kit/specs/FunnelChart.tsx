@@ -12,7 +12,7 @@ export default kit({
     { name: 'Charts/FunnelChart/Features', ...chart, description: 'Other looks. `withoutLabels` is `showLabels` off. `lastShapeType` draws the last stage as a rectangle, through `funnelProps`.', axes: { feature: Object.keys(LOOKS) }, render: v => <FunnelChart {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'The legend names the stages in order, from the top.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Sign-ups this month</Title><FunnelChart {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'The legend names the stages in order, from the top.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Sign-ups this month</Title><FunnelChart {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'With its numbers', note: 'The data table names each stage and its share of the first. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><FunnelChart label="Job applications" showLabel showTable height={200} data={[{ name: 'Applied', value: 240 }, { name: 'Screened', value: 120 }, { name: 'Interviewed', value: 45 }, { name: 'Hired', value: 20 }]} /></div>, act: prep },
   ],
   docs: {

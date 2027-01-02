@@ -25,7 +25,7 @@ export default kit({
     { name: 'Charts/AreaChart/Features', ...chart, description: 'The optional parts of an area chart, each named by the prop that adds it. `hasGradient` is the look with the fade turned off. `noAxes` is a sparkline: no axes and no grid.', axes: { feature: Object.keys(FEATURES) }, render: v => <AreaChart {...base} {...FEATURES[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'Stacked, so the top edge reads as the total. The card’s title names the chart, so `showLabel` is off.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Visits this half</Title><AreaChart {...typed('stacked')} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'Stacked, so the top edge reads as the total. The card’s title names the chart, so `showLabel` is off.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Visits this half</Title><AreaChart {...typed('stacked')} showLabel={false} /></Card></div>, act: prep },
     { title: 'One series with its numbers', note: 'The Frame part with a chart of your own, and its data table on screen.', render: () => <div style={{ width: W }}><AreaChart label="Storage used" showLabel showTable hasLegend unit=" GB" height={220} data={[['Week 1', 42], ['Week 2', 51], ['Week 3', 58], ['Week 4', 73]].map(([Week, used]) => ({ Week, used }))} dataKey="Week" series={[{ name: 'used', label: 'Used', color: 'success' }]} xAxisProps={{ padding: { left: 16, right: 16 } }} /></div>, act: prep },
   ],
   docs: {

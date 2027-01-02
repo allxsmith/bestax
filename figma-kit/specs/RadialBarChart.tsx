@@ -12,7 +12,7 @@ export default kit({
     { name: 'Charts/RadialBarChart/Features', ...chart, description: 'Other looks. `halfCircle` sets `startAngle` to 180 and `endAngle` to 0. `cornerRadius` rounds the ends through `radialBarProps`.', axes: { feature: Object.keys(LOOKS) }, render: v => <RadialBarChart {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'Each ring is one goal. The track shows what is left.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Today</Title><RadialBarChart {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'Each ring is one goal. The track shows what is left.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Today</Title><RadialBarChart {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'A gauge', note: 'One ring over half a circle. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><RadialBarChart label="Disk space used" showLabel hasLegend height={150} max={100} unit="%" startAngle={180} endAngle={0} barSize={24} chartProps={{ cy: '95%', innerRadius: '140%', outerRadius: '180%' }} data={[{ name: 'Used', value: 72, color: 'success' }]} showLabels /></div>, act: prep },
   ],
   docs: {

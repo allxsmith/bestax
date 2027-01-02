@@ -19,7 +19,7 @@ export default kit({
     toVariant: (p, el) => ({ size: p.size || p.textSize ? near(getComputedStyle(el).fontSize) : 'default', isSpaced: 'false', hasSkeleton: String(!!p.hasSkeleton) }),
   }],
   examples: [
-    { title: 'Page header', note: 'A title, a subtitle right under it and the actions for the page.', width: 560, render: () => <><Title size="2">Team members</Title><SubTitle as="p" size="5">Invite people and choose what they can change.</SubTitle><Buttons><Button color="primary">Invite people</Button><Button>Export list</Button></Buttons></> },
+    { title: 'Page header', note: 'A title, a subtitle right under it and the actions for the page.', width: 560, place: 'start', render: () => <><Title size="2">Team members</Title><SubTitle as="p" size="5">Invite people and choose what they can change.</SubTitle><Buttons><Button color="primary">Invite people</Button><Button>Export list</Button></Buttons></> },
     { title: 'Spaced title', note: '`isSpaced` keeps the normal block space between a title and its subtitle.', render: () => <><Title size="3" isSpaced>Spring release</Title><SubTitle as="p" size="5">What changed and what to check first.</SubTitle></> },
     { title: 'Section in a box', render: () => <Box><Title as="h2" size="5">Weekly summary</Title><Paragraph>Every Monday we email you what your team finished and what is due next.</Paragraph></Box> },
   ],

@@ -18,7 +18,7 @@ export default kit({
   examples: [
     { title: 'Under a title', note: 'The subtitle sits right under the title, about two sizes smaller.', render: () => <><Title size="3">Billing</Title><SubTitle as="p" size="5">Your plan renews on March 1.</SubTitle></> },
     { title: 'Above a title', note: 'A short line that says what the title belongs to.', render: () => <><SubTitle as="p" size="6">Case study</SubTitle><Title size="3">How a small bakery sells online</Title></> },
-    { title: 'Page header', width: 560, render: () => <><Title size="1">Plan your next trip</Title><SubTitle as="p" size="4">Save places, share the list and travel with one plan.</SubTitle><Buttons><Button color="primary" size="medium">Start planning</Button></Buttons></> },
+    { title: 'Page header', width: 560, place: 'start', render: () => <><Title size="1">Plan your next trip</Title><SubTitle as="p" size="4">Save places, share the list and travel with one plan.</SubTitle><Buttons><Button color="primary" size="medium">Start planning</Button></Buttons></> },
   ],
   docs: {
     summary: 'The second line of a heading. It adds to a title without competing with it.',

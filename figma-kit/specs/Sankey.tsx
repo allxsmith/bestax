@@ -12,7 +12,7 @@ export default kit({
     { name: 'Charts/Sankey/Features', ...bare, description: 'Other looks, each named by the prop that makes it. `linkCurvature` is 0 here, which makes the links straight.', axes: { feature: Object.keys(LOOKS) }, render: v => <Sankey {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'Follow a color from left to right to see where it goes.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Electricity, from source to use</Title><Sankey {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'Follow a color from left to right to see where it goes.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Electricity, from source to use</Title><Sankey {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'A path through a site', note: 'Four steps in one chart. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><Sankey label="Visits, from source to sign-up" showLabel height={240} data={{ nodes: ['Search', 'Social', 'Home', 'Pricing', 'Docs', 'Sign-up', 'Left'].map(name => ({ name })), links: [[0, 2, 5400], [1, 2, 2100], [2, 3, 3200], [2, 4, 2800], [2, 6, 1500], [3, 5, 900], [3, 6, 2300], [4, 5, 600], [4, 6, 2200]].map(([source, target, value]) => ({ source, target, value })) }} /></div>, act: prep },
   ],
   docs: {

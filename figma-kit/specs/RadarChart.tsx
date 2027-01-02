@@ -17,7 +17,7 @@ export default kit({
     { name: 'Charts/RadarChart/Features', ...chart, description: 'Other looks, each named by the prop that makes it. `fillOpacity` is 0 here, which leaves the outlines.', axes: { feature: Object.keys(LOOKS) }, render: v => <RadarChart {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'Two shapes over each other show where the teams differ.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Skills by team</Title><RadarChart {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'Two shapes over each other show where the teams differ.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Skills by team</Title><RadarChart {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'One profile', note: 'With one series the legend can go. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><RadarChart label="Coffee tasting notes" showLabel hasDots grid="circle" height={260} dataKey="note" data={[['Sweet', 7], ['Acid', 5], ['Body', 8], ['Bitter', 3], ['Aroma', 9]].map(([note, score]) => ({ note, score }))} series={[{ name: 'score', label: 'Score', color: 'warning' }]} /></div>, act: prep },
   ],
   docs: {

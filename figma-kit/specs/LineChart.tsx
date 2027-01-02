@@ -66,7 +66,7 @@ export default kit({
     { name: 'Charts/LineChart/Features', ...chart, description: 'The optional parts of a line chart, each named by the prop that adds it. `noAxes` is a sparkline: no axes, no grid, no dots.', axes: { feature: Object.keys(FEATURES) }, render: v => <LineChart {...base} {...FEATURES[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'The chart as an instance. Turn on `showLabel` when nothing else on the page names it.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Website visitors</Title><LineChart {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'The chart as an instance. Turn on `showLabel` when nothing else on the page names it.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Website visitors</Title><LineChart {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'With its data table', note: 'A chart of your own goes in the Frame part: the drawing in `children`, the legend items in `legend`. `showTable` puts the numbers under it.', render: () => <div style={{ width: W }}><LineChart label="Response time, this week" showLabel showTable hasLegend unit=" ms" height={240} data={[['Mon', 182, 240], ['Tue', 176, 231], ['Wed', 190, 262], ['Thu', 171, 228], ['Fri', 168, 219]].map(([Day, p50, p95]) => ({ Day, p50, p95 }))} dataKey="Day" series={[{ name: 'p50', label: 'Median', color: 'info' }, { name: 'p95', label: 'Slowest 5%', color: 'warning' }]} /></div>, act: prep },
   ],
   docs: {
