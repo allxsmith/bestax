@@ -405,6 +405,30 @@ const SCENARIOS = {
           .isVisible()
       )
     );
+    // The next release has a waiver too, and it isn't past.
+    const at = path => `${url.replace(/\/$/, '')}${path}`;
+    const isNext = async () =>
+      new URL(page.url()).pathname.endsWith('/evidence') &&
+      (await page
+        .locator('.site-nav [aria-current="page"]')
+        .allInnerTexts()
+        .then(all => all.join() === 'Evidence')) &&
+      (await page.getByRole('link', { name: 'Past releases' }).count()) === 0;
+    await page.goto(at('/waivers'));
+    const site = card(page, 'Booking site 4.18').getByRole('link');
+    expect(
+      'the next release’s waiver links to its one address',
+      (await site.getAttribute('href')).endsWith('/evidence')
+    );
+    await site.click();
+    expect('which isn’t shown as past', await until(isNext), page.url());
+    await page.goto(at('/evidence/R-204'));
+    expect(
+      'nor is it by its number',
+      (await until(isNext)) &&
+        (await page.getByText(/^R-204, wanted/).isVisible()),
+      page.url()
+    );
     await page.context().close();
   },
 

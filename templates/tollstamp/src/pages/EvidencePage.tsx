@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import {
   Box,
   Button,
@@ -38,6 +38,8 @@ export function EvidencePage() {
   const { releases, next } = useReleasing();
   const release = id ? releases.find(one => one.id === id) : next;
   if (!id && !next) return <NoEvidence />;
+  // The next release isn't past, so its evidence has one address.
+  if (id && id === next?.id) return <Navigate to="/evidence" replace />;
   return release ? <Evidence release={release} isPast={!!id} /> : <NotFound />;
 }
 

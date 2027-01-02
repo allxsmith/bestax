@@ -46,7 +46,7 @@ export function WaiversPage() {
 }
 
 function Waiver({ release, stamp }: OpenWaiver) {
-  const { checks } = useReleasing();
+  const { checks, next } = useReleasing();
   const id = useId();
   const check = checkOf(checks, stamp.check);
   const { waiver } = stamp;
@@ -58,7 +58,15 @@ function Waiver({ release, stamp }: OpenWaiver) {
           <div className="waiver-head">
             <div>
               <Title as="h2" id={id} mb="2">
-                <Link to={`/evidence/${release.id}`}>{nameOf(release)}</Link>
+                <Link
+                  to={
+                    release.id === next?.id
+                      ? '/evidence'
+                      : `/evidence/${release.id}`
+                  }
+                >
+                  {nameOf(release)}
+                </Link>
               </Title>
               <p className="is-pale">
                 {release.id}. {check.name}
