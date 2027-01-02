@@ -45,7 +45,10 @@ export function Assumptions() {
     {
       name: 'The average return on investments',
       value: `${percent(returns)} a year`,
-      text: 'After prices rise. Some years are far better or far worse, so the middle run earns less.',
+      text:
+        swing > 0
+          ? 'After prices rise. Some years are far better or far worse, so the middle run earns less.'
+          : 'After prices rise, and the same every year.',
     },
     {
       name: 'How much it swings',

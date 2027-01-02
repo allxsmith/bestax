@@ -477,39 +477,72 @@ const SCENARIOS = {
       titled(good, 'The plan holds in 90 runs of 100.')
     );
     await good.context().close();
-    const uneven = await open(browser, url, '/', {
-      stored: whole(
+    for (const [side, choices, givens] of [
+      [
+        'under',
         { save: 200, spend: 4000, house: 300, returns: 0 },
-        { deposit: 200000, calmReturns: 2, calmSwing: 0 }
-      ),
-    });
-    await check.now('both ends of a mover can be under the plan', () =>
-      uneven.evaluate(() => {
-        const row = [...document.querySelectorAll('.moves li')].find(each =>
-          each.textContent.includes('Stop work two years')
-        );
-        const plan = Number(
-          document.querySelector('h1').textContent.match(/\d+/)[0]
-        );
-        const ends = [...row.querySelectorAll('strong')].map(each =>
-          Number(each.textContent)
-        );
-        const line = row.querySelector('.move-bar span');
-        const words = [...row.querySelectorAll('.move-ends > span')];
-        return (
-          ends.every(end => end < plan) &&
-          words.every(
-            each =>
-              each.getBoundingClientRect().right <=
-              line.getBoundingClientRect().right + 1
-          ) &&
-          [...row.querySelectorAll('.move-bar span')].every(
-            bar => bar.offsetWidth > 2 && bar.matches('.is-worse')
-          )
-        );
-      })
-    );
-    await uneven.context().close();
+        { deposit: 200000, calmReturns: 2, calmSwing: 0 },
+      ],
+      [
+        'over',
+        {
+          save: 0,
+          stopAt: 57,
+          spend: 3000,
+          house: 750,
+          college: 0,
+          returns: 0,
+        },
+        {
+          deposit: 200000,
+          swing: 0,
+          calmReturns: 0,
+          calmSwing: 0,
+          pension: 2400,
+          pensionAt: 60,
+        },
+      ],
+    ]) {
+      const uneven = await open(browser, url, '/', {
+        stored: whole(choices, givens),
+      });
+      await check.now(`both ends of a mover can be ${side} the plan`, () =>
+        uneven.evaluate(side => {
+          const row = [...document.querySelectorAll('.moves li')].find(each =>
+            each.textContent.includes('Stop work two years')
+          );
+          const plan = Number(
+            document.querySelector('h1').textContent.match(/\d+/)[0]
+          );
+          const isOn = (from, to) => (side === 'under' ? from < to : from > to);
+          // The bars meet the plan's line at their inner edge.
+          const edge = side === 'under' ? 'right' : 'left';
+          const line = row
+            .querySelector('.move-bar span')
+            .getBoundingClientRect()[edge];
+          const within = row.getBoundingClientRect();
+          const color = side === 'under' ? '.is-worse' : '.is-better';
+          return (
+            [...row.querySelectorAll('strong')].every(each =>
+              isOn(Number(each.textContent), plan)
+            ) &&
+            [...row.querySelectorAll('.move-ends > span')].every(each => {
+              const words = each.getBoundingClientRect();
+              return (
+                Math.abs(words[edge] - line) < 1 ||
+                (isOn(words[edge], line) &&
+                  words.left >= within.left - 1 &&
+                  words.right <= within.right + 1)
+              );
+            }) &&
+            [...row.querySelectorAll('.move-bar span')].every(
+              bar => bar.offsetWidth > 2 && bar.matches(color)
+            )
+          );
+        }, side)
+      );
+      await uneven.context().close();
+    }
     for (const [name, text] of [
       ['words that aren’t JSON', 'the plan'],
       ['another shape', '{"versions":[]}'],
