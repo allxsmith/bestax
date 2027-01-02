@@ -23,7 +23,7 @@ export const watering = defineWidget({
     bed: choice('Bed', BEDS, 'squash'),
     minutes: number('Minutes', 10, { min: 1, max: 60 }),
   },
-  title: ({ bed }) => BEDS.find(one => one.value === bed)?.label ?? 'Watering',
+  title: (_, { bed }) => bed ?? 'Watering',
   component: function Watering({ settings }) {
     const [isOn, setIsOn] = useState(false);
     return (

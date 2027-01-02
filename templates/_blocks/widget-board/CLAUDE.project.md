@@ -15,7 +15,8 @@ widget is one file, and the board gives it its heading, its settings form, its p
   such as its rooms.
 - Write `component: function BinDay({ settings }) { ... }` when it uses hooks, so the lint rule for
   hooks knows it for a component.
-- `title` makes the heading from the settings, for a widget that shows one of several things.
+- `title` makes the heading from the settings, for a widget that shows one of several things. Its
+  second argument has the words of each choice picked, such as a room's name for its id.
   `WidgetCorner` puts something small at the heading's end. `isFull` draws no heading and fills the
   tile, for a picture.
 - Draw with bestax components. What a widget draws sits at the foot of its tile, and `mb="auto"`

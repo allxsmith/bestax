@@ -81,8 +81,14 @@ export interface WidgetDefinition<F extends Fields> {
   /** The sizes it can take. It starts at the first. */
   sizes: readonly [WidgetSize, ...WidgetSize[]];
   settings?: F;
-  /** Its heading, when its name alone doesn't say which one it is. */
-  title?: (settings: Values<F>) => string;
+  /**
+   * Its heading, when its name alone doesn't say which one it is. `labels` has
+   * the words of each choice picked, such as a room's name for its id.
+   */
+  title?: (
+    settings: Values<F>,
+    labels: Readonly<Record<string, string | undefined>>
+  ) => string;
   /** Fills the tile edge to edge and draws no heading, for a picture. */
   isFull?: boolean;
   component: ComponentType<WidgetProps<Values<F>>>;
@@ -118,6 +124,18 @@ export function useOptions(widget: Widget): Record<string, readonly Option[]> {
     ])
   );
 }
+
+/** The words of each choice picked, by the setting's name. */
+export const labelsOf = (
+  options: Record<string, readonly Option[]>,
+  settings: Record<string, unknown>
+): Record<string, string | undefined> =>
+  Object.fromEntries(
+    Object.entries(options).map(([name, list]) => [
+      name,
+      list.find(option => option.value === settings[name])?.label,
+    ])
+  );
 
 /** Whether `value` is one this setting can hold. */
 export function isGood(
