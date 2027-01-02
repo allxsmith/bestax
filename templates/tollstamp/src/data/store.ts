@@ -46,7 +46,10 @@ export interface Stamp {
   hasFailed?: boolean;
 }
 
-/** A box that's still empty, and who was asked to fill it. */
+/**
+ * Who was asked to fill a box. It stays here once they have, so the box is
+ * theirs again if they take the stamp back.
+ */
 export interface Asked {
   check: string;
   who: string;

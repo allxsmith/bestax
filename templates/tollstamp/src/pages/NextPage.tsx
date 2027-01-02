@@ -15,6 +15,9 @@ import { Passport } from '../composites/Passport';
 import { useTitle } from '../composites/hooks';
 import { useReleasing } from '../composites/releasing';
 import {
+  askedFor,
+  checkOf,
+  failed,
   headline,
   leadOf,
   missing,
@@ -63,10 +66,9 @@ function Turn({ release }: { release: Release }) {
   const headId = useId();
   const state = stateOf(checks, release);
   const empty = missing(checks, release);
-  const asked = release.asked.filter(one =>
-    empty.some(check => check.id === one.check)
+  const mine = release.asked.find(
+    one => one.who === ME.name && empty.some(({ id }) => id === one.check)
   );
-  const mine = asked.find(one => one.who === ME.name);
   // A press takes its own button away, so the heading takes the focus.
   const act = (change: () => void) => () => {
     change();
@@ -80,9 +82,9 @@ function Turn({ release }: { release: Release }) {
     sentRef.current = false;
     document.getElementById(headId)?.focus({ preventScroll: true });
   }, [state, headId]);
-  const own = release.asked
-    .filter(one => one.who === ME.name)
-    .flatMap(one => release.stamps.filter(({ check }) => check === one.check));
+  const own = release.stamps.filter(
+    one => one.by === ME.name && !one.isMachine && !one.waiver && !one.hasFailed
+  );
 
   if (state === 'left')
     return (
@@ -101,14 +103,35 @@ function Turn({ release }: { release: Release }) {
       </Panel>
     );
 
+  if (state === 'turned back')
+    return (
+      <Panel title="Turned back" id={headId}>
+        {failed(release).map(one => (
+          <Paragraph key={one.check} className="panel-lead">
+            {checkOf(checks, one.check).name}: {one.says}
+          </Paragraph>
+        ))}
+        <Paragraph className="is-quiet">
+          The next release gets a passport of its own.
+        </Paragraph>
+      </Panel>
+    );
+
   if (mine) {
-    const check = checks.find(one => one.id === mine.check)!;
+    const check = checkOf(checks, mine.check);
     return (
       <Panel title="Waiting on you" id={headId}>
         <Paragraph className="panel-lead">{check.asks}</Paragraph>
         <Paragraph className="is-quiet">{mine.how}</Paragraph>
         <Buttons className="panel-buttons">
-          <Button color="primary" onClick={act(() => stamp(release, mine))}>
+          <Button
+            color="primary"
+            onClick={act(() => {
+              // One that didn't save may have left the question open.
+              setAsking(false);
+              stamp(release, mine);
+            })}
+          >
             <Icon name="stamp" />
             <span>I’ve tried it. Stamp it</span>
           </Button>
@@ -136,9 +159,9 @@ function Turn({ release }: { release: Release }) {
           </Paragraph>
         </div>
       ))}
-      {asked.map(one => (
-        <Paragraph key={one.check} className="panel-lead">
-          {checks.find(check => check.id === one.check)?.name}: {one.who}
+      {empty.map(({ id, name }) => (
+        <Paragraph key={id} className="panel-lead">
+          {name}: {askedFor(release, id)?.who ?? 'nobody was asked'}
         </Paragraph>
       ))}
       <Buttons className="panel-buttons">
@@ -166,7 +189,7 @@ function Turn({ release }: { release: Release }) {
         ))}
       </Buttons>
       <Dialog
-        isOpen={isAsking}
+        isOpen={isAsking && state === 'cleared'}
         showCancel
         title={`Send ${nameOf(release)}?`}
         message={`It takes the place of ${release.replaces}, and nothing here calls it back. Its stamps can’t be changed after that.`}
@@ -202,9 +225,7 @@ function Waived({ release }: { release: Release }) {
     >
       {list.map(({ check, by, waiver }) => (
         <div key={check} className="waived-why">
-          {list.length > 1 && (
-            <strong>{checks.find(one => one.id === check)?.name}</strong>
-          )}
+          {list.length > 1 && <strong>{checkOf(checks, check).name}</strong>}
           <Paragraph className="panel-lead">{waiver.why}</Paragraph>
           <Paragraph className="is-quiet">
             {waiver.asked} asked, and {by} allowed it. It ends{' '}

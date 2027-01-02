@@ -30,7 +30,7 @@
       "title": "Waivers"
     }
   ],
-  "blocks": ["color-scheme", "scroll-memory", "skelderby-world"],
+  "blocks": ["color-scheme", "file-save", "scroll-memory", "skelderby-world"],
   "dependencies": {
     "@allxsmith/bestax-bulma": "^5.104.0",
     "@fontsource-variable/hepta-slab": "^6.0.3",

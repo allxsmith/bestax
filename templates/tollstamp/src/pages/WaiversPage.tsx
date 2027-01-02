@@ -12,6 +12,7 @@ import { Paper, StampMark } from '../composites/Stamps';
 import { useTitle } from '../composites/hooks';
 import { useReleasing } from '../composites/releasing';
 import {
+  checkOf,
   daysTo,
   nameOf,
   openWaivers,
@@ -47,7 +48,7 @@ export function WaiversPage() {
 function Waiver({ release, stamp }: OpenWaiver) {
   const { checks } = useReleasing();
   const id = useId();
-  const check = checks.find(one => one.id === stamp.check)!;
+  const check = checkOf(checks, stamp.check);
   const { waiver } = stamp;
   return (
     <section aria-labelledby={id} className="sheet waiver">

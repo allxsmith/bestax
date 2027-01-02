@@ -15,6 +15,7 @@ import {
   Title,
   Tr,
 } from '@allxsmith/bestax-bulma';
+import { saveFile } from '../blocks/file-save';
 import { COMPANY, service, team } from '../blocks/skelderby-world';
 import { Rosette } from '../composites/Stamps';
 import { useTitle } from '../composites/hooks';
@@ -54,19 +55,6 @@ function NoEvidence() {
   );
 }
 
-function save(name: string, text: string) {
-  // The mark at the start tells a spreadsheet the text is UTF-8.
-  const url = URL.createObjectURL(
-    new Blob([`\ufeff${text}`], { type: 'text/csv;charset=utf-8' })
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  // Safari reads it a moment after the press.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function Evidence({ release, isPast }: { release: Release; isPast: boolean }) {
   useTitle(isPast ? `${nameOf(release)}, evidence` : 'Evidence');
   const { checks } = useReleasing();
@@ -98,8 +86,13 @@ function Evidence({ release, isPast }: { release: Release; isPast: boolean }) {
         </div>
         <Buttons className="page-buttons">
           <Button
+            // The mark at the start tells a spreadsheet the text is UTF-8.
             onClick={() =>
-              save(`${release.id}-evidence.csv`, toCsv(checks, release))
+              saveFile(
+                `${release.id}-evidence.csv`,
+                `\ufeff${toCsv(checks, release)}`,
+                'text/csv'
+              )
             }
           >
             <Icon name="download" />

@@ -1,6 +1,8 @@
 /** The demo's store: made-up releases, and what a visitor does, kept in this browser. */
+import { ME } from '../blocks/skelderby-world';
+import { stateOf } from './passport';
 import { CHECKS, RELEASES } from './releases';
-import type { ReleaseStore } from './store';
+import type { Release, ReleaseStore } from './store';
 
 const KEY = 'tollstamp';
 
@@ -45,44 +47,54 @@ function keep(next: Kept) {
 const own = (kept: Record<string, string>, id: string) =>
   Object.hasOwn(kept, id) ? new Date(kept[id]!) : null;
 
+/** The demo's releases with what the visitor did to them. */
+const now = (kept: Kept): Release[] =>
+  RELEASES.map(release => {
+    const mine = release.asked.flatMap(({ check, who, says, proof }) => {
+      const at = own(kept.stamps, `${release.id} ${check}`);
+      return at ? [{ check, by: who, at, says, proof }] : [];
+    });
+    const next = { ...release, stamps: [...release.stamps, ...mine] };
+    const sent = own(kept.sent, release.id);
+    return sent && stateOf(CHECKS, next) === 'cleared'
+      ? { ...next, left: sent, sentBy: ME.name }
+      : next;
+  });
+
+/** A release's state as kept, which another tab may have changed. */
+const stateIn = (kept: Kept, id: string) => {
+  const release = now(kept).find(one => one.id === id);
+  return release && stateOf(CHECKS, release);
+};
+
 export const browserStore: ReleaseStore = {
   async checks() {
     return CHECKS;
   },
   async releases() {
-    const kept = read();
-    return RELEASES.map(release => {
-      const mine = release.asked.flatMap(({ check, who, says, proof }) => {
-        const at = own(kept.stamps, `${release.id} ${check}`);
-        return at ? [{ check, by: who, at, says, proof }] : [];
-      });
-      const stamps = [...release.stamps, ...mine];
-      const sent = own(kept.sent, release.id);
-      // One that lost a stamp since can't have left.
-      const hasLeft = sent && stamps.length === CHECKS.length;
-      return {
-        ...release,
-        stamps,
-        left: hasLeft ? sent : release.left,
-        sentBy: hasLeft ? release.asked[0]!.who : release.sentBy,
-      };
-    });
+    return now(read());
   },
   async stamp(release, { check, at }) {
     const kept = read();
+    const sent = { ...kept.sent };
+    if (stateIn(kept, release) === 'left') throw new Error('It has left.');
+    // Sent once and short since, it waits to be sent again.
+    delete sent[release];
     keep({
-      ...kept,
       stamps: { ...kept.stamps, [`${release} ${check}`]: at.toISOString() },
+      sent,
     });
   },
   async unstamp(release, check) {
     const kept = read();
+    if (stateIn(kept, release) === 'left') throw new Error('It has left.');
     const stamps = { ...kept.stamps };
     delete stamps[`${release} ${check}`];
     keep({ ...kept, stamps });
   },
   async send(release, at) {
     const kept = read();
+    if (stateIn(kept, release) !== 'cleared') throw new Error('It can’t go.');
     keep({ ...kept, sent: { ...kept.sent, [release]: at.toISOString() } });
   },
   async startOver() {

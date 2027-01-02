@@ -12,6 +12,16 @@ import type { Asked, Check, Release, Stamp, Waiver } from './store';
 export const stampOf = (release: Release, check: string) =>
   release.stamps.find(stamp => stamp.check === check);
 
+/** A check by its id, or a plain stand-in for one that's no longer asked for. */
+export const checkOf = (checks: Check[], id: string): Check =>
+  checks.find(check => check.id === id) ?? {
+    id,
+    name: id,
+    short: id,
+    stamp: id.toUpperCase(),
+    asks: '',
+  };
+
 export const missing = (checks: Check[], release: Release) =>
   checks.filter(check => !stampOf(release, check.id));
 
@@ -97,7 +107,7 @@ export function leadOf(checks: Check[], release: Release) {
 
 /** `Way back waived, then done Apr 7`. */
 const waiverNote = (checks: Check[], { check, waiver }: Stamp) => {
-  const name = checks.find(one => one.id === check)?.short ?? check;
+  const name = checkOf(checks, check).short;
   const after = waiver?.settled
     ? `, then done ${md(waiver.settled).replace(' ', '\u00a0')}`
     : '';

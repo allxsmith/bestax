@@ -161,6 +161,34 @@ const SCENARIOS = {
     }
   },
 
+  async 'two-tabs'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await button(page, 'I’ve tried it. Stamp it').click();
+    await says(page, 'Cleared to leave');
+    const other = await page.context().newPage();
+    await other.goto(url);
+    await says(other, 'Cleared to leave');
+    await button(page, 'Send it').click();
+    await button(page, 'Send it now').click();
+    await says(page, 'Booking site 4.18 has left');
+    await button(other, 'Take my stamp back').click();
+    expect(
+      'a stamp can’t be taken back after it left in another tab',
+      (await until(() =>
+        other
+          .getByRole('alert')
+          .getByText(/^That didn’t save/)
+          .isVisible()
+      )) && (await says(other, 'Booking site 4.18 has left'))
+    );
+    await page.reload();
+    expect(
+      'and the first tab still has it',
+      await says(page, 'Booking site 4.18 has left')
+    );
+    await page.context().close();
+  },
+
   async 'the-evidence'({ browser, url, expect }) {
     const at = path => `${url.replace(/\/$/, '')}${path}`;
     const page = await open(browser, url, '/evidence');
@@ -430,6 +458,7 @@ const SCENARIOS = {
       '{',
       '7',
       '{"stamps":3,"sent":[4]}',
+      '{"stamps":{},"sent":{"R-203":"2027-04-12T09:00:00Z"}}',
       '{"stamps":{"R-204 back":"soon"},"sent":{"R-204":"2027-04-12T09:00:00Z"}}',
     ]) {
       await page.evaluate(
