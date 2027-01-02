@@ -25,10 +25,23 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   them does. Its messages are every channel's, thread replies included, so filter by `channel` and
   `thread`. A guest leaves `people` when their window closes, so look a writer's name up in
   `useTeam().script.people`.
+- **Channels** come from `useTeamView().channels`, which holds the ones visitors made after the
+  script's own. Whoever is in a made one answers there as the script's `anywhere` says.
 - **`typing`** is for the channel's typing line, so nobody answering in a thread is in it.
-- **`useTeam()`** gives what a visitor can do: `post`, `edit` a message of their own, `setTyping` at
-  each key, `setHand`, `react`, `pause`, `play`, and `restart`, which takes the visit back to its
-  start in every window.
+- **`decisions`** in the same view is what people confirmed or declined of what a call may have
+  decided. The ids are the app's own, and `useTeam().setDecision(id, { state, owner })` settles one
+  for every window, or with `null` leaves it undecided again.
+- **`useTeam()`** gives what a visitor can do: `post`, with any `attachments`, `edit` a message of their own, `setTyping` at
+  each key, `setHand`, `react`, `addChannel`, `pause`, `play`, and `restart`, which takes the visit
+  back to its start in every window.
+- **`post(channel, text, { quotes })`** answers one spoken line, by its id. It's a message of the
+  channel like any other, its `quotes` says what it hangs on, and the team's answer to it hangs there
+  too. It can be in a `thread` as well.
+- **`post(channel, text, { call })`** types something in a call, by its id. Give it each
+  time: without it, the message is the channel's, for everyone in it to read. What is typed in a call,
+  a reply to one of its lines, and what is said there too late to be heard are left out of `messages`
+  for whoever can't read that call, and so are the answers and replies to them. In a private call
+  that's everyone outside it. In any other it's a guest who wasn't asked into it.
 - **`useCall()`** gives the call as it stands: the lines so far, who speaks and how loudly, the
   shared screen, the hands up, and who is down to sound only. Its `counts` are counted from its
   `people`. It renders several times a second, so read it only in the parts that show the call, and
@@ -36,7 +49,8 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   word.
 - **`useCalls()`** gives every call of the visit so far: the script's own, those a knock opened and
   private ones. One the visitor isn't in and can't read has `canRead: false`, and comes with its
-  `members` and its length but no title and no lines. Never look those up in the script for a page,
+  `members` and its length but no title and no lines. A guest can read only the calls they were asked
+  into. Never look those up in the script for a page,
   a notification or anything another window reads.
 - **`useTeamTime()`** is the time in the visit, for a clock on the page. `timeIn` writes a time as a
   place's clock shows it.
@@ -58,6 +72,26 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   `answerKnock`, `stopKnock`, and `holdKnock` with `releaseKnocks` for quiet hours, are the
   visitor's own. `useTeamView().knocks` has each with its `state`. A held one doesn't ring and doesn't run out.
 
+### What an app keeps in the visit
+
+Something the team knows nothing of, such as a call a visitor planned, can live in the visit too, so
+both windows have it, it's saved with the rest, and `restart` clears it.
+
+- **`useTeam().keep(key, value)`** keeps plain data by a name of the app's own, and `null` lets go of
+  it. Keeping the same thing twice changes nothing. `useTeamView().kept` lists what's kept, each with
+  whose it is and when.
+- **The script's `rules`** say what that comes to. `accepts` is asked about every thing, whether a
+  visitor just kept it or it came back from storage or from another window, so check the whole value
+  there, and check `who`, so a guest can't keep what only a host may. What it refuses is dropped.
+  Without rules nothing is kept.
+- **`adds`** gives the calls and the messages that come of it, and **`during`** gives back a live call
+  as it goes on after one. Change only what comes after that moment: `push` moves the rest of a call,
+  and `putIn` puts a line in at the next quiet moment.
+- Every window works the visit out for itself, so keep all three pure: nothing read from a clock, a
+  random number or the page, and nothing changed that was handed in.
+- **`breaks`** on a call are stretches when everyone in it is somewhere else, as when a big call
+  splits into groups. Nobody speaks until one is over, and questions wait for it.
+
 ### The clock
 
 One clock drives all of it. Every visit starts at the script's `start`, and the page is worked out
@@ -76,7 +110,7 @@ sees the same visit twice. Pass `clock: handClock()` to `createTeam` and move it
 ### Two windows
 
 Windows of one browser that run the same script share a visit: its clock and its pause, messages,
-typing, reactions and raised hands. The second joins the first where it is. Each sends only what its
+typing, reactions, raised hands and the channels they make. The second joins the first where it is. Each sends only what its
 own visitor did, and works out the team's answers for itself. A window that comes back, after Back or
 a route change, joins whichever visit is open. Where a browser blocks this,
 `useTeamView().isShared` is false and the window has the team to itself.
@@ -99,7 +133,9 @@ A `TeamScript` (`types.ts`) is plain data, and `marrowby.ts` is one: its people,
 messages, what happens during the visit, each channel's replies, its calls, the knocks that come to
 the visitor's door, and how each teammate answers one (`doors`). A channel's replies
 are topics, with the words each listens for, then lines for a question or a remark no topic hears.
-Give every channel some of each, in its own voice.
+Give every channel some of each, in its own voice. A topic with a `thread` is heard only in the
+replies to that message, for words that would mean something else in the channel. `inReplies` has a
+channel answer each post in the post's own replies, as on a noticeboard.
 
 ### Making it real
 

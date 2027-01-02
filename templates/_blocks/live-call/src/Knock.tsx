@@ -13,7 +13,12 @@ import { minutesText } from './words';
 
 export type KnockAnswer = 'now' | 'soon' | 'writing';
 
-const ANSWERS: { answer: KnockAnswer; icon: string; name: string }[] = [
+/** The three ways to answer a knock, for whatever else lists one. */
+export const KNOCK_ANSWERS: {
+  answer: KnockAnswer;
+  icon: string;
+  name: string;
+}[] = [
   { answer: 'now', icon: 'phone', name: 'Now' },
   { answer: 'soon', icon: 'clock', name: 'In 10 min' },
   { answer: 'writing', icon: 'pen', name: 'In writing' },
@@ -63,7 +68,7 @@ export function KnockCard({
         </div>
       </Flex>
       <div className="live-call-knock-answers">
-        {ANSWERS.map(({ answer, icon, name }) => (
+        {KNOCK_ANSWERS.map(({ answer, icon, name }) => (
           <Button
             key={answer}
             color={answer === 'now' ? 'primary' : undefined}

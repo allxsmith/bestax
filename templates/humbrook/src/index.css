@@ -3,6 +3,13 @@
 :root {
   --bulma-family-primary: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --humbrook-voice: 'Newsreader Variable', Georgia, serif;
+  /* A card or a field, a little lighter than the page it's on, and the tint
+     of what is chosen. */
+  --humbrook-raised-l: 99%;
+  --humbrook-tint-l: 89%;
+  --humbrook-track-l: 91%;
+  --humbrook-thumb-l: 99%;
+  --humbrook-past-l: 92%;
 
   --bulma-primary-h: 177deg;
   --bulma-primary-s: 75%;
@@ -50,6 +57,11 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
+  --humbrook-raised-l: 13%;
+  --humbrook-tint-l: 17%;
+  --humbrook-track-l: 8%;
+  --humbrook-thumb-l: 20%;
+  --humbrook-past-l: 17%;
   --bulma-primary-l: 29%;
   --bulma-link-l: 29%;
   --bulma-link-on-scheme-l: 62%;
@@ -71,6 +83,11 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
+    --humbrook-raised-l: 13%;
+    --humbrook-tint-l: 17%;
+    --humbrook-track-l: 8%;
+    --humbrook-thumb-l: 20%;
+    --humbrook-past-l: 17%;
     --bulma-primary-l: 29%;
     --bulma-link-l: 29%;
     --bulma-link-on-scheme-l: 62%;
@@ -100,6 +117,25 @@
   --bulma-app-frame-nav-background: var(--bulma-scheme-main-bis);
 }
 
+/* The same words in a list longer than the window, which would stretch the
+   page under it otherwise. */
+.app-frame .channel-list {
+  position: relative;
+}
+
+/* Folded, a list longer than the window scrolls with the document, so its
+   names can show beside it, and the page stands still meanwhile. */
+.app-frame.is-nav-collapsed
+  > .app-frame-main
+  > :is(.panes, .conversation, .page-frame, .live-call) {
+  position: sticky;
+  inset-block-start: 0;
+}
+
+.app-frame.is-nav-collapsed > .app-frame-main > .live-call {
+  height: 100dvh;
+}
+
 /* The open channel's tint, softer than the color itself makes it. */
 .app-frame .channel-list .menu-list {
   --bulma-menu-item-selected-s: 32%;
@@ -115,7 +151,10 @@
 }
 
 .message-feed-writing .textarea,
-.command-search .input {
+.record-words .textarea,
+.command-search .input,
+.team-page .input,
+.team-page .textarea {
   --bulma-input-placeholder-color: var(--bulma-text-weak);
 }
 
@@ -320,6 +359,204 @@
   background: currentColor;
 }
 
+/* A form's dialog, on the page's own paper, with room in its corners. */
+.form-dialog {
+  --bulma-modal-card-head-background-color: var(--bulma-scheme-main);
+  --bulma-modal-card-foot-background-color: var(--bulma-scheme-main);
+  --bulma-modal-card-head-padding: 1.25rem 1.25rem 0.25rem;
+  --bulma-modal-card-body-padding: 0 1.25rem 1.25rem;
+  --bulma-modal-card-title-size: var(--bulma-size-5);
+  --bulma-modal-content-width: 32.5rem;
+  /* The page stays in sight, in ink rather than in dark paper. */
+  --bulma-modal-background-background-color: rgb(16 27 33 / 50%);
+  /* What's chosen, tinted as the list's open channel is. */
+  --humbrook-chosen: color-mix(
+    in oklab,
+    var(--bulma-primary-on-scheme) 14%,
+    var(--bulma-scheme-main)
+  );
+}
+
+.form-dialog .modal-card {
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-modal-card-head-radius);
+}
+
+.form-dialog .modal-card-title {
+  font-weight: var(--bulma-weight-semibold);
+}
+
+/* A plain cross, in the color of the words beside it. */
+.form-dialog .delete,
+.form-dialog .delete:hover,
+.form-dialog .delete:active {
+  background-color: transparent;
+}
+
+.form-dialog .delete:hover {
+  background-color: var(--bulma-background);
+}
+
+.modal.form-dialog .delete {
+  --bulma-delete-dimensions: 1.5rem;
+}
+
+.form-dialog .tag .delete {
+  --bulma-delete-dimensions: 1.125rem;
+}
+
+.form-dialog .delete::before,
+.form-dialog .delete::after {
+  background-color: var(--bulma-text-weak);
+}
+
+.form-dialog .form-dialog-about {
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+/* One edge for every box you can fill or press. */
+.form-dialog .control > .input,
+.form-dialog .textarea {
+  --bulma-input-placeholder-color: var(--bulma-text-weak);
+
+  box-shadow: none;
+}
+
+.form-dialog .control > .input:focus,
+.form-dialog .textarea:focus {
+  box-shadow: 0 0 0 1px var(--bulma-primary-on-scheme);
+}
+
+.form-dialog .control > .input.is-danger {
+  background-color: var(--bulma-scheme-main);
+}
+
+.form-dialog .control > .input.is-danger:focus {
+  box-shadow: 0 0 0 1px var(--bulma-danger);
+}
+
+.form-dialog .modal-card-head {
+  box-shadow: none;
+}
+
+.form-dialog .modal-card-foot {
+  padding-block: 0.875rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+/* Flat cards, as the rest of the form is. */
+.form-dialog .radio-card {
+  --bulma-card-content-padding: 0.75rem 1rem;
+  --bulma-card-shadow: none;
+  --bulma-card-radius: var(--bulma-radius);
+}
+
+.form-dialog .radio-card:has(input:checked) {
+  --bulma-card-background-color: var(--humbrook-chosen);
+}
+
+.form-dialog .radio-card-description {
+  font-size: 0.875rem;
+}
+
+.form-dialog .join-as .radios {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+/* Each icon is a square to press. */
+.icon-choice .radios {
+  gap: 0.5rem;
+}
+
+.icon-choice .radio-card {
+  --bulma-card-content-padding: 0.5rem;
+}
+
+.icon-choice .radios > .radio-card.card {
+  flex: none;
+  min-width: 0;
+}
+
+/* The names open upward, since the dialog's body would cut them off below. */
+.people-picker .dropdown-menu {
+  inset-block: auto 100%;
+  padding-block: 0 4px;
+}
+
+/* The next name is typed beside the last one picked. */
+.people-picker .taginput-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.people-picker .tags {
+  display: contents;
+}
+
+.people-picker .input {
+  flex-basis: 2rem;
+  min-width: 2rem;
+}
+
+.people-picker .dropdown-content {
+  border: 1px solid var(--bulma-border);
+}
+
+.people-picker .tag {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.people-picker-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.people-picker-face {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* An address no channel has. */
+.no-channel {
+  padding: 25vh 1.25rem 3rem;
+}
+
+.invite-done {
+  display: flex;
+  gap: 0.5rem;
+  margin-block: 0.75rem 1rem;
+}
+
+.invite-done > .icon {
+  flex: none;
+  height: 1.5em;
+}
+
+/* The demo's inbox on the template's own paper, over its color helpers. */
+.invite-emails > .box {
+  background-color: var(--bulma-scheme-main-bis) !important;
+}
+
+.invite-emails .tag {
+  background-color: var(--bulma-scheme-main);
+}
+
+.invite-emails .has-text-grey {
+  color: var(--bulma-text-weak) !important;
+}
+
+.invite-done:focus {
+  outline: none;
+}
+
 /* The app's other pages. */
 .page-frame {
   display: flex;
@@ -338,7 +575,613 @@
   margin-inline: auto;
 }
 
-/* A phone: the list and the two tabs, and nothing under a thumb's size. */
+/* Noticeboard, Needs you, Search, Files and People: a head, and room under it
+   that scrolls. */
+.team-page {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.team-page-room {
+  /* Words only a screen reader hears scroll with the page they're in. */
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 1.5rem 2rem 3rem;
+}
+
+/* Its cards have an edge and no shadow, so the shadow is left to what floats. */
+.team-page .box {
+  --bulma-box-background-color: hsl(
+    var(--bulma-scheme-h) var(--bulma-scheme-s) var(--humbrook-raised-l)
+  );
+  --bulma-box-shadow: none;
+  --bulma-box-padding: 1rem;
+
+  border: 1px solid var(--bulma-border);
+}
+
+.team-page :is(.input, .textarea, .select select) {
+  --bulma-input-background-l: var(--humbrook-raised-l);
+}
+
+.team-page .taginput {
+  --bulma-taginput-background: hsl(
+    var(--bulma-scheme-h) var(--bulma-scheme-s) var(--humbrook-raised-l)
+  );
+}
+
+.team-page .control {
+  --bulma-input-icon-color: var(--bulma-text-weak);
+}
+
+/* One of a few, in a track: the chosen one stands out of it. The library's own
+   fill stays in forced colors, where a background says nothing. */
+.pills.buttons {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.1875rem;
+  border-radius: var(--bulma-radius);
+  background: hsl(
+    var(--bulma-scheme-h) var(--bulma-scheme-s) var(--humbrook-track-l)
+  );
+}
+
+.pills.buttons > .button {
+  flex: 0 1 auto;
+  margin: 0;
+  border-radius: var(--bulma-radius-small);
+}
+
+@media (forced-colors: none) {
+  .pills.buttons > .button:not(:focus-visible) {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .pills.buttons > .button {
+    background: transparent;
+    color: var(--bulma-text-weak);
+  }
+
+  .pills.buttons > .button:hover {
+    color: var(--bulma-text-strong);
+  }
+
+  .pills.buttons > .button[aria-checked='true'] {
+    background: hsl(
+      var(--bulma-scheme-h) var(--bulma-scheme-s) var(--humbrook-thumb-l)
+    );
+    color: var(--bulma-text-strong);
+  }
+
+  .pills.buttons > .button[aria-checked='true']:not(:focus-visible) {
+    border-color: var(--bulma-border);
+  }
+}
+
+.team-page
+  :is(
+    .pagination-link:not(.is-current),
+    .pagination-previous,
+    .pagination-next
+  ) {
+  border-color: transparent;
+}
+
+.face-frame,
+.face-frame > svg {
+  display: block;
+  flex: none;
+}
+
+.live-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--bulma-warning-on-scheme);
+  font-weight: var(--bulma-weight-medium);
+}
+
+.needs {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.need {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.need.is-answered {
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
+
+.need-words,
+.board-words,
+.board-write,
+.people-words,
+.hit-words {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* No word left on a line of its own. */
+.need-words p,
+/* A name of a few words never leaves one of them alone. */
+.people-words > .title {
+  text-wrap: balance;
+}
+
+.catch-up p,
+.board-text p,
+.people-words p,
+.people-says p,
+.hit-words > span {
+  text-wrap: pretty;
+}
+
+/* Without Bulma's edge and shadow until it has the focus, which they show. */
+.need .soft-choice:not(:focus-visible),
+.board-post > .board-reply:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.need .soft-choice:not(:focus-visible) {
+  border-color: transparent;
+}
+
+.need .soft-choice {
+  background: hsl(var(--bulma-primary-h) 32% var(--humbrook-tint-l));
+  color: var(--bulma-primary-on-scheme);
+}
+
+.need .soft-choice:hover {
+  border-color: currentColor;
+}
+
+.need .button.is-ghost {
+  color: var(--bulma-text-weak);
+}
+
+.need-writing {
+  margin-block-start: 0.75rem;
+}
+
+.catch-up {
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.catch-up-icon {
+  color: var(--bulma-primary-on-scheme);
+}
+
+.jot-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--bulma-radius);
+  background: hsl(var(--bulma-primary-h) 32% var(--humbrook-tint-l));
+  color: var(--bulma-primary-on-scheme);
+}
+
+.jot-mark > svg {
+  width: 68%;
+}
+
+.catch-up-from {
+  font-size: var(--bulma-size-7);
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.board,
+.search {
+  max-width: 42.5rem;
+  margin-inline: auto;
+}
+
+.search {
+  display: grid;
+  gap: 1rem;
+  max-width: 50rem;
+}
+
+.search-box {
+  position: relative;
+}
+
+.search-box > .icon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.75rem;
+  z-index: 5;
+  height: auto;
+  color: var(--bulma-text-weak);
+  pointer-events: none;
+}
+
+.search-box .input {
+  padding-inline-start: 2.75rem;
+}
+
+.search > .columns {
+  margin-block: 0;
+}
+
+.search .column {
+  padding-block: 0;
+}
+
+.search .field,
+.search .column > .field,
+.board-send > *,
+.board-send .avatars {
+  margin-block-end: 0;
+}
+
+.board-send .avatars {
+  --bulma-avatars-ring-color: hsl(
+    var(--bulma-scheme-h) var(--bulma-scheme-s) var(--humbrook-raised-l)
+  );
+}
+
+.search-count {
+  font-size: var(--bulma-size-7);
+}
+
+.search-count:focus {
+  outline: none;
+}
+
+/* The words are written on the card, which shows that they have the focus. */
+.board-writer .textarea {
+  min-height: 3rem;
+  padding: 0.375rem 0;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+  resize: none;
+}
+
+.board-writer:has(.textarea:focus-visible) {
+  border-color: var(--bulma-primary-on-scheme);
+  outline: 1px solid var(--bulma-primary-on-scheme);
+}
+
+.board-send .file-cta {
+  padding-inline: 0 0.75rem;
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+  color: var(--bulma-text-weak);
+}
+
+.board-send .file-label:hover .file-cta {
+  color: var(--bulma-text-strong);
+}
+
+.board-seen {
+  margin-inline-start: auto;
+}
+
+.board-send {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.board-faces {
+  display: flex;
+}
+
+.board-added {
+  position: relative;
+  width: 14rem;
+}
+
+.board-added > .button {
+  position: absolute;
+  inset-block-start: 0.375rem;
+  inset-inline-end: 0.375rem;
+}
+
+.board-alt {
+  flex: 1 1 14rem;
+}
+
+.board-added img,
+.board-picture > * {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--bulma-radius);
+}
+
+.board-picture > img {
+  max-height: 32rem;
+  object-fit: contain;
+}
+
+.board-post {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.board-post > :not(.button) {
+  width: 100%;
+}
+
+.board > article + article {
+  margin-block-start: 1.5rem;
+}
+
+@media (forced-colors: none) {
+  .board .button[aria-pressed='true'] {
+    border-color: currentColor;
+    background: hsl(var(--bulma-primary-h) 32% var(--humbrook-tint-l));
+    color: var(--bulma-primary-on-scheme);
+  }
+}
+
+/* A post's picture goes from edge to edge of its card. */
+.board-post > .board-picture {
+  width: calc(100% + 2rem);
+  margin-inline: -1rem;
+}
+
+.board-post > .board-picture > * {
+  border-radius: 0;
+}
+
+.board-text {
+  margin-block-start: 0.75rem;
+  font-size: 1.0625rem;
+}
+
+/* It opens the box it looks like. */
+.board-post > .board-reply {
+  justify-content: flex-start;
+  width: 100%;
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text-weak);
+  font-weight: var(--bulma-weight-normal);
+}
+
+.board-replies {
+  display: grid;
+  gap: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.board-message.is-shown {
+  border-radius: var(--bulma-radius);
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.12
+  );
+}
+
+.hits > li + li {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.hit {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  /* What it holds lines up with the page, and its tint reaches past. */
+  margin-inline: -0.5rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: var(--bulma-radius);
+  color: inherit;
+}
+
+.hit:hover {
+  background: var(--bulma-background);
+  color: inherit;
+}
+
+.hit-words > span {
+  display: block;
+}
+
+.hit-voice {
+  font-family: var(--humbrook-voice);
+  font-size: 1.125em;
+}
+
+.hit mark {
+  border-radius: var(--bulma-radius-small);
+  background: hsla(
+    var(--bulma-warning-h),
+    var(--bulma-warning-s),
+    var(--bulma-warning-l),
+    0.3
+  );
+  color: inherit;
+}
+
+@media (forced-colors: active) {
+  .hit mark {
+    background: Mark;
+    color: MarkText;
+    forced-color-adjust: none;
+  }
+}
+
+.file-tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--bulma-radius-large);
+  overflow: hidden;
+  background: var(--bulma-background);
+  color: var(--bulma-primary-on-scheme);
+}
+
+/* A picture fills its tile, from the middle. */
+.file-tile > svg {
+  /* From its middle, and wider than any of them is at this height. */
+  position: absolute;
+  inset-inline-start: 50%;
+  min-width: 6rem;
+  height: 2.25rem;
+  transform: translateX(-50%);
+}
+
+.file-tile > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.files-tree {
+  flex: none;
+  width: 17rem;
+  overflow-y: auto;
+  padding: 1rem 0.75rem;
+  border-inline-end: 1px solid var(--bulma-border);
+}
+
+.sidebar .files-tree {
+  width: auto;
+  border: 0;
+}
+
+/* The counts stand in one column, however deep the branch. */
+.files-tree .tree-view-group {
+  margin-inline-end: 0;
+}
+
+.files-tree .tree-view {
+  --bulma-tree-view-item-radius: var(--bulma-radius);
+  --bulma-tree-view-item-selected-s: 32%;
+  --bulma-tree-view-item-selected-background-l: var(--humbrook-tint-l);
+  --bulma-tree-view-item-selected-color-l: var(--bulma-primary-on-scheme-l);
+}
+
+.files-heading {
+  flex: 1 1 7rem;
+  text-wrap: balance;
+}
+
+.files-find {
+  flex: 0 1 13rem;
+  min-width: 0;
+}
+
+.files-branch {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.files-branch .is-quiet {
+  color: inherit;
+}
+
+.file-row .hit-words {
+  flex-grow: 2;
+}
+
+.file-who {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  width: 6rem;
+}
+
+.file-where,
+.file-when {
+  flex: none;
+  width: 9rem;
+}
+
+.people {
+  max-width: 57.5rem;
+  margin-inline: auto;
+}
+
+.people-says > p {
+  /* Under the switch's words. */
+  padding-inline-start: 3.25rem;
+}
+
+.people-says {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.people-find {
+  flex: 1 1 14rem;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  height: 100%;
+}
+
+/* A longer button goes under the words, until there's room beside them. */
+.person-place {
+  container-type: inline-size;
+}
+
+.person:has(> .person-ask) {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+
+.person:has(> .person-ask) > .people-words {
+  flex-basis: calc(100% - 4.125rem);
+}
+
+.person > .person-ask {
+  margin-inline-start: 4.125rem;
+}
+
+@container (min-width: 27rem) {
+  .person:has(> .person-ask) {
+    flex-wrap: nowrap;
+  }
+
+  .person:has(> .person-ask) > .people-words {
+    flex-basis: 0;
+  }
+
+  .person > .person-ask {
+    margin-inline-start: 0;
+  }
+}
+
+/* A phone: the list and the three tabs, and nothing under a thumb's size. */
 .talk,
 .new-message {
   display: flex;
@@ -378,7 +1221,7 @@
 .phone-tabs {
   display: grid;
   flex: none;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   border-block-start: 1px solid var(--bulma-border);
   background: var(--bulma-scheme-main-bis);
   padding-block-end: env(safe-area-inset-bottom);
@@ -392,19 +1235,118 @@
   font-size: var(--bulma-size-small);
 }
 
-.phone-tabs > a[aria-current='page'] {
+.phone-tabs-icon {
+  position: relative;
+  padding-inline: 0.875rem;
+  border-radius: var(--bulma-radius-rounded);
+}
+
+.phone-tabs-icon > .tag {
+  position: absolute;
+  inset-block-start: -0.375rem;
+  inset-inline-start: 1.875rem;
+  height: 1.25rem;
+  padding-inline: 0.4rem;
+}
+
+.phone-tabs > a.is-active {
   color: var(--bulma-primary-on-scheme);
   font-weight: var(--bulma-weight-semibold);
 }
 
+.phone-tabs > a.is-active > .phone-tabs-icon {
+  background: hsl(var(--bulma-primary-h) 32% var(--humbrook-tint-l));
+}
+
 @media screen and (max-width: 768px) {
+  /* The page viewer's tab sits at the edge, over where the time would be. */
+  .live-now-time {
+    display: none;
+  }
+
+  .form-dialog {
+    --bulma-modal-card-head-radius: 0;
+    --bulma-modal-card-foot-radius: 0;
+  }
+
+  .form-dialog .modal-card {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* Two even rows. */
+  .icon-choice .radios {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .icon-choice .radio-card-content {
+    justify-content: center;
+  }
+
+  .icon-choice .radio-card-body {
+    flex: none;
+  }
+
   .page-frame-room {
     padding: 1rem;
+  }
+
+  .team-page-room {
+    padding: 0.875rem;
+  }
+
+  .files-find {
+    flex: 1 1 8rem;
+  }
+
+  .files-heading + .button {
+    padding-inline: 0.75rem;
+  }
+
+  /* A thumb's size, and the row's whole width. */
+  .pills.buttons {
+    width: 100%;
+  }
+
+  .pills.buttons > .button {
+    flex: 1 1 auto;
+    padding-inline: 0.5rem;
+  }
+
+  .board-send {
+    row-gap: 0.5rem;
+  }
+
+  .board-seen {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+
+  .board-seen .board-faces {
+    display: none;
+  }
+
+  .board-send > .button {
+    width: 100%;
   }
 
   .conversation-head {
     gap: 0.5rem;
     padding-inline: 0.5rem;
+  }
+
+  /* A page with no way back in its head starts where its cards do. */
+  .conversation-head:not(:has(> .button:first-child)) {
+    padding-inline-start: 0.875rem;
+  }
+
+  .search .column + .column {
+    margin-block-start: 1rem;
   }
 
   .conversation-head > * {
@@ -420,7 +1362,7 @@
     display: none;
   }
 
-  .conversation-pause > .icon {
+  .button.conversation-pause > .icon:first-child:not(:last-child) {
     margin-inline: 0;
   }
 
@@ -448,6 +1390,11 @@
 @media screen and (max-width: 360px) {
   .conversation-head > .channel-list-picture {
     display: none;
+  }
+
+  /* Over the size the title's own class sets. */
+  .conversation-name > .title {
+    font-size: 1rem !important;
   }
 }
 
@@ -509,34 +1456,38 @@
   padding: 2rem;
 }
 
-.call-over-faces {
-  display: flex;
+.call-over > .call-faces {
   justify-content: center;
-  gap: 0.5rem;
 }
 
-.call-over-faces > span {
+/* Whoever was in a call, in their rooms. */
+.call-faces {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.call-faces > span {
   position: relative;
   overflow: hidden;
-  flex: 0 1 8rem;
+  flex: 0 1 4rem;
   aspect-ratio: 4 / 3;
-  border-radius: var(--bulma-radius-large);
+  border-radius: var(--bulma-radius);
 }
 
-@media screen and (max-width: 768px) {
-  .call-over-faces {
-    flex-wrap: wrap;
-  }
-
-  .call-over-faces > span {
-    flex-basis: 5rem;
-  }
+.call-over > .call-faces > span {
+  flex-basis: 8rem;
+  border-radius: var(--bulma-radius-large);
 }
 
 .call-backdrops {
   padding: 1.5rem;
   border-radius: var(--bulma-radius-large);
   background: var(--bulma-scheme-main);
+}
+
+/* Below the line that says a call is live, whose button it would cover. */
+body:has(.message-feed-strip) .live-call-knocks {
+  inset-block-start: 7.25rem;
 }
 
 .in-a-call {
@@ -601,4 +1552,508 @@
 /* A shared label lies on a sheet of its own color, which fills the stage. */
 .live-call-share > div {
   background: #e4d9c4;
+}
+
+.day-picker-over {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 1rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-scheme-main);
+}
+
+/* Jot's mark. What it stands beside is Jot's, until a person says so. */
+.jot-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--bulma-radius);
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.15
+  );
+  color: var(--bulma-primary-on-scheme);
+}
+
+.jot-mark.is-small {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.jot-mark > svg {
+  width: 68%;
+}
+
+/* Who has something to do, or was there: a picture and a name. */
+.person-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.125rem;
+  border-radius: 999px;
+  background: var(--bulma-background);
+  font-size: var(--bulma-size-small);
+  white-space: nowrap;
+}
+
+.person-pill.is-plain {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.person-pill-face {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.to-the-sentence {
+  color: var(--bulma-link-on-scheme);
+  font-size: var(--bulma-size-small);
+}
+
+/* With no sentence after it, the arrow stays with the name. */
+.to-the-sentence:not(:has(q)),
+.record-replies li .is-quiet {
+  white-space: nowrap;
+}
+
+.to-the-sentence-who {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.to-the-sentence q {
+  margin-inline-start: 0.375rem;
+  color: var(--bulma-text-weak);
+  font-family: var(--humbrook-voice);
+  font-size: 1rem;
+}
+
+/* What was decided: in the record, and in short on the call's entry. */
+.call-decided > li,
+.decision {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.call-decided > li + li {
+  margin-block-start: 0.75rem;
+}
+
+.call-decided + .call-waiting {
+  margin-block-start: 0.75rem;
+}
+
+.call-waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.decision-words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.decision-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  font-size: var(--bulma-size-small);
+}
+
+.decision-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.decision-owner,
+.decision-words .person-pill {
+  margin-inline-start: auto;
+}
+
+.decision-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+}
+
+.decisions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.decision {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
+
+.decision .decision-mark {
+  margin-inline: 0.125rem;
+}
+
+/* Jot's alone so far, and dashed wherever it stands. */
+.decision.is-waiting,
+.record-missed,
+.record-made.is-waiting {
+  border: 1px dashed var(--bulma-text-weak);
+}
+
+.record-missed {
+  margin-block-start: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--bulma-radius-large);
+}
+
+.record-missed li {
+  margin-block-start: 0.375rem;
+}
+
+.decisions-aside > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+}
+
+/* The record scrolls with the page, under its own head, since the list of
+   moments follows the page. */
+:root:has(.record) {
+  scroll-padding-block-start: 5rem;
+}
+
+.record {
+  --record-head: 3.75rem;
+}
+
+.record-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  background: var(--bulma-scheme-main);
+}
+
+.record-room {
+  display: grid;
+  grid-template-areas:
+    'toc notes about'
+    'toc words about';
+  grid-template-columns: 12rem minmax(0, 1fr) 17rem;
+  grid-template-rows: auto 1fr;
+  gap: 2rem;
+  max-width: 78rem;
+  margin-inline: auto;
+  /* Room under the words for the last moment to come up to the head. */
+  padding: 1.5rem 1.5rem max(5rem, calc(100dvh - 30rem));
+}
+
+.record-toc {
+  grid-area: toc;
+}
+
+.record-toc .table-of-contents {
+  --bulma-table-of-contents-sticky-top: calc(var(--record-head) + 1.5rem);
+}
+
+.record-toc-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.record-toc-item > :last-child {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.record-notes {
+  grid-area: notes;
+}
+
+.record-all {
+  grid-area: words;
+  min-width: 0;
+}
+
+.record-about {
+  grid-area: about;
+}
+
+/* Beside the words as they scroll, where the window is tall enough for it. */
+@media screen and (min-width: 1216px) and (min-height: 700px) {
+  .record-about {
+    position: sticky;
+    inset-block-start: calc(var(--record-head) + 1.5rem);
+    align-self: start;
+  }
+}
+
+.record.has-no-moments .record-room {
+  grid-template-areas: 'notes about' 'words about';
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  max-width: 64rem;
+}
+
+.record.has-no-moments:not(:has(.record-notes)) .record-room {
+  grid-template-areas: 'words about';
+  grid-template-rows: auto;
+}
+
+.record-facts {
+  margin-block: 1rem;
+  font-size: var(--bulma-size-small);
+}
+
+.record-facts .record-people {
+  margin-block: -0.25rem;
+}
+
+.record-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.record-rate {
+  padding: 0.75rem 1rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-background);
+}
+
+/* The words, beside the wave of a call. */
+.record-words ol {
+  position: relative;
+  list-style: none;
+}
+
+.record-moment {
+  padding-block-start: 1.25rem;
+  padding-inline-start: calc(2.5rem + 2px);
+}
+
+.record-words {
+  position: relative;
+}
+
+/* The call's wave runs beside its words, behind the pictures. */
+.record-words > .message-feed-wave {
+  inset-inline-start: calc(0.375rem + 2px);
+  opacity: 0.35;
+}
+
+.record-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-inline: -0.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 2px solid transparent;
+  border-radius: var(--bulma-radius-large);
+}
+
+.record-line:focus {
+  outline: none;
+}
+
+/* The sentence they came for. Its edge says so without the color. */
+.record-line.is-marked > .record-row {
+  --record-tint: hsla(
+    var(--bulma-warning-h),
+    var(--bulma-warning-s),
+    var(--bulma-warning-l),
+    0.15
+  );
+
+  border-color: var(--bulma-warning);
+  background: linear-gradient(var(--record-tint), var(--record-tint))
+    var(--bulma-scheme-main);
+}
+
+/* Under its sentence, in line with the words. */
+.record-hanging {
+  margin-inline: calc(2.5rem + 2px) 2rem;
+}
+
+.record-side {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--bulma-scheme-main);
+  box-shadow: 0 0 0 0.25rem var(--bulma-scheme-main);
+}
+
+.record-line.is-marked .record-side {
+  background: none;
+  box-shadow: none;
+}
+
+.record-said {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.record-who {
+  font-size: var(--bulma-size-small);
+}
+
+.record-voice {
+  font-family: var(--humbrook-voice);
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.record-share {
+  max-width: 24rem;
+}
+
+.record-share > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--bulma-radius-large);
+}
+
+.record-made {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--bulma-radius);
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.15
+  );
+}
+
+.record-made.is-waiting {
+  background: none;
+}
+
+.record-replies {
+  margin-block: 0.5rem 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-scheme-main);
+}
+
+.record-replies li {
+  display: flex;
+  gap: 0.625rem;
+  margin-block-end: 0.5rem;
+}
+
+.record-replies .content {
+  margin-block-end: 0;
+}
+
+.record-moments {
+  margin-block-end: 1.5rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+  padding: 0.625rem 1rem;
+}
+
+.record-moments > summary {
+  cursor: pointer;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+@media screen and (max-width: 1215px) {
+  .record-room {
+    grid-template-areas:
+      'toc notes'
+      'toc about'
+      'toc words';
+    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .record.has-no-moments .record-room {
+    grid-template-areas: 'notes' 'about' 'words';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .record.has-no-moments:not(:has(.record-notes)) .record-room {
+    grid-template-areas: 'about' 'words';
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .record-room,
+  .record.has-no-moments .record-room {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1rem 1rem max(3rem, calc(100dvh - 30rem));
+  }
+
+  .record-notes > .call-faces {
+    margin-block-end: 1rem;
+  }
+
+  .call-faces > span {
+    flex: 1 1 0;
+  }
+
+  .decision {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  /* A see-through edge is drawn here, and only the marked one has any. */
+  .record-row {
+    border-color: Canvas;
+  }
+
+  .record-line.is-marked > .record-row {
+    border-color: Highlight;
+  }
+}
+
+/* Quiet, as the buttons beside it are. */
+.conversation-more .dropdown-trigger > .button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--bulma-link-on-scheme);
+}
+
+/* The moment on the page takes the open channel's look. */
+.record .table-of-contents {
+  --bulma-menu-item-selected-s: 32%;
+  --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+}
+
+/* With nothing decided above it. */
+.record-missed:first-child {
+  margin-block-start: 0;
 }

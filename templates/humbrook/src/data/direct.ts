@@ -70,7 +70,10 @@ export const DIRECT: EarlierMessage[] = [
     'proof',
     'perrin',
     corrow(11, 15, 45),
-    'Label’s with the printer. They’ll send a proof overnight.'
+    'Label’s with the printer. They’ll send a proof overnight.',
+    {
+      attachments: [{ kind: 'file', name: 'label-as-sent.pdf', size: 640_000 }],
+    }
   ),
   message(
     'perrin',

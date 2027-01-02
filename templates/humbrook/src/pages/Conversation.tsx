@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Link,
+  Navigate,
   useLocation,
   useNavigate,
   useParams,
@@ -9,6 +10,8 @@ import {
 } from 'react-router';
 import {
   Button,
+  Dropdown,
+  EmptyState,
   Flex,
   Icon,
   IconButton,
@@ -39,10 +42,18 @@ import {
   useTeamView,
 } from '../blocks/scripted-team';
 import { DayPicker } from '../composites/DayPicker';
+import {
+  CallFaces,
+  CallOutcome,
+  ToTheRecord,
+  talkersIn,
+} from '../composites/CallOutcome';
 import { PeopleColumn } from '../composites/PeopleColumn';
 import { RepliesColumn } from '../composites/RepliesColumn';
 import { dayOf, longDay } from '../composites/days';
-import { FrameDrawing, LabelsDrawing } from '../composites/drawings';
+import { LabelsDrawing } from '../composites/drawings';
+import { SentPicture } from '../composites/SentPicture';
+import { UnderMessage } from '../composites/UnderMessage';
 import { KnockSlips } from '../composites/KnockSlips';
 import { useFeedCalls } from '../composites/calls';
 import { addressOf, callAddress, useHumbrook } from '../composites/humbrook';
@@ -64,15 +75,18 @@ function FeedWithCalls({
       {...props}
       calls={useFeedCalls(channel)}
       callActions={(call: FeedCall) => <ToTheCall call={call} />}
+      callSummary={call => <CallOutcome call={call} />}
+      callPicture={call => <CallFaces who={talkersIn(call)} />}
       renderShare={() => <LabelsDrawing />}
     />
   );
 }
 
-/** The way into a live call, or back to it for someone in it. */
+/** The way into a live call, back to it for someone in it, or to its record. */
 function ToTheCall({ call }: { call: FeedCall }) {
   const { me } = useTeam();
-  if (!call.isLive || !call.id) return null;
+  if (!call.isLive) return <ToTheRecord call={call} />;
+  if (!call.id) return null;
   const isIn = call.people.some(
     ({ who, part }) => who === me && part !== 'reading'
   );
@@ -115,7 +129,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
   const width = useWidth();
   const userId = useSession()?.user.id ?? '';
   const team = useTeam();
-  const { script, me } = team;
+  const { me } = team;
   const view = useTeamView();
   const timeZone = useMyTimeZone();
   const {
@@ -130,7 +144,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     setIsPickingDay,
     knockOn,
   } = useHumbrook();
-  const channel = script.channels.find(one => one.id === id)!;
+  const channel = view.channels.find(one => one.id === id)!;
   const other = directWith(id);
   const base = addressOf(id);
 
@@ -165,17 +179,20 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
       ),
     [messages, timeZone]
   );
-  // A day or a message the address names, again each time it's asked for.
+  // A day, a message or something said that the address names, again each
+  // time it's asked for.
   const asked = search.get('day');
   // Anything but a day with messages here is left alone.
   const day = asked && days.has(asked) ? asked : undefined;
   const message = search.get('message');
-  const goTo = useMemo<FeedPlace | undefined>(
-    () => (message ? { message } : day ? { day } : undefined),
+  const line = search.get('line');
+  const goTo = useMemo<FeedPlace | undefined>(() => {
+    if (message) return { message };
+    if (line) return { line };
+    return day ? { day } : undefined;
     // The key changes when the same place is asked for twice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [day, message, location.key]
-  );
+  }, [day, line, message, location.key]);
   const today = dayOf(team.getTime(), timeZone);
 
   const headRef = useRef<HTMLDivElement>(null);
@@ -225,7 +242,8 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     timeZone,
     onReact: team.react,
     onEdit: team.edit,
-    renderPicture: ({ alt }) => <FrameDrawing alt={alt} />,
+    renderPicture: picture => <SentPicture {...picture} />,
+    renderUnder: ({ id }) => <UnderMessage id={id} />,
   };
   const members = people.filter(
     one => one.id !== me && channel.members.includes(one.id)
@@ -246,18 +264,24 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
   ) : null;
 
   const { box: columnBox, hold: holdColumn } = useColumnBox();
-  const feedPlace = useFeedPlace();
+  const { box: feedBox, openCalls, onCallToggle } = useFeedPlace();
 
   // On a phone the column covers the conversation, which stays where it was
   // underneath, out of reach.
   const isCovered = Boolean(column) && width === 'phone';
+  // A channel's name has little room there, so two of its buttons share one.
+  const hasMenu = width === 'phone' && !other;
 
   const talk = (
     <div
       className="conversation"
       inert={isCovered}
       onClickCapture={({ target }) => {
-        clickedRef.current = (target as Element).closest('a, button');
+        // The menu folds its items away, so its own button stands for them.
+        const at = target as Element;
+        clickedRef.current =
+          at.closest('.conversation-more')?.querySelector('button') ??
+          at.closest('a, button');
       }}
     >
       <Flex
@@ -314,13 +338,38 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           picked={day}
           isOpen={isPickingDay}
           onOpenChange={setIsPickingDay}
+          isOverPage={hasMenu}
           onPick={next => {
             setIsPickingDay(false);
             // The calendar hands the focus back first, then the day takes it.
             setTimeout(() => void navigate(`${base}?day=${next}`));
           }}
         />
-        {!other && (
+        {hasMenu && (
+          <Dropdown
+            label="More"
+            icon={<Icon name="ellipsis" />}
+            className="conversation-more"
+            right
+          >
+            {/* The menu hands the focus back as it closes, then these take it. */}
+            <Dropdown.Item
+              as="button"
+              onClick={() => setTimeout(() => setIsPickingDay(true))}
+            >
+              <Icon name="calendar-day" size="small" mr="2" />
+              Jump to a day
+            </Dropdown.Item>
+            <Dropdown.Item
+              as="button"
+              onClick={() => setTimeout(() => open(`${base}?people=1`))}
+            >
+              <Icon name="user-group" size="small" mr="2" />
+              People in this channel
+            </Dropdown.Item>
+          </Dropdown>
+        )}
+        {!other && !hasMenu && (
           <IconButton
             color="ghost"
             icon={<Icon name="user-group" />}
@@ -347,10 +396,12 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           </Button>
         </Flex>
       )}
-      <div className="conversation-feed" {...feedPlace}>
+      <div className="conversation-feed" {...feedBox}>
         <FeedWithCalls
           key={latest}
           channel={id}
+          openCalls={openCalls}
+          onCallToggle={onCallToggle}
           {...shared}
           label={other ? `Messages with ${channel.name}` : channel.name}
           readUpTo={readUpTo}
@@ -397,7 +448,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           onSend={({ text }) => {
             team.post(id, text);
             // The feed goes to its end for what you send, and so does the day.
-            if (day || message) void navigate(base, { replace: true });
+            if (day || line || message) void navigate(base, { replace: true });
           }}
         />
       </div>
@@ -447,6 +498,26 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
 
 export function ChannelPage() {
   const { channel = '', thread } = useParams();
+  const isHere = useTeamView().channels.some(({ id }) => id === channel);
+  // One a visitor made goes as the day starts again, in this window or another.
+  const [wasHere, setWasHere] = useState('');
+  if (isHere && wasHere !== channel) setWasHere(channel);
+  if (!isHere)
+    return wasHere === channel ? (
+      <Navigate to="/app" replace />
+    ) : (
+      <EmptyState
+        className="no-channel"
+        icon="hashtag"
+        title="No channel has this address"
+        titleAs="h1"
+        description="It may have gone as the day started again, or the address is mistyped."
+      >
+        <Button as={Link} to="/app" color="primary">
+          Back to the channels
+        </Button>
+      </EmptyState>
+    );
   // Each conversation is a page of its own, with its own place in the feed.
   return <Conversation key={channel} id={channel} thread={thread} />;
 }

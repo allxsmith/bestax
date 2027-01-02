@@ -4,7 +4,7 @@
  * the messages group by day and person, a reaction and a reply go through,
  * both pickers work from the keyboard, an emoji's focus ring shows whole, new
  * messages are read out and what is said in the call isn't until it's asked
- * for, a shared screen keeps its colors in the dark, and nothing pans on a
+ * for, a call that's over folds into one entry, a shared screen keeps its colors in the dark, and nothing pans on a
  * phone.
  *
  * The runner hands in Playwright and the build, so this imports nothing.
@@ -160,6 +160,7 @@ const SCENES = {
     for (const [query, words] of [
       ['?day=2027-01-11', 'Monday, January 11'],
       ['?message=pack', 'Dealers want the launch pack'],
+      ['?line=l4', 'Greer said'],
     ]) {
       const page = await open(1440, query);
       await page.waitForTimeout(400);
@@ -176,6 +177,35 @@ const SCENES = {
         held.text.slice(0, 60)
       );
     }
+    // The call hasn't got there, so it's the call itself, from its top. All of
+    // it is more than the window holds.
+    const call = await open(1440, '?line=l40');
+    await call.waitForTimeout(400);
+    const [holds, top] = await call.evaluate(() => [
+      document.activeElement.matches('.message-feed-call'),
+      document.activeElement.getBoundingClientRect().top,
+    ]);
+    expect(
+      'a line not said yet leads to the top of its call',
+      holds && top > 0 && top < 300,
+      String(top)
+    );
+    const second = await open(1440, '?line=l40&earlier');
+    await second.waitForTimeout(400);
+    const [calls, isOn] = await second.evaluate(() => [
+      document.querySelectorAll('.message-feed-call').length,
+      document.activeElement.matches('.message-feed-call.is-live'),
+    ]);
+    expect(
+      'and to the call that is on, where there was one before it',
+      calls === 2 && isOn,
+      String(calls)
+    );
+    const line = await open(1440, '?line=l4');
+    expect(
+      'a line someone asked for is marked',
+      (await line.locator('.is-spoken.is-shown').count()) === 1
+    );
     const page = await open(1440, '?day=2020-01-01');
     expect(
       'a day with nothing in it changes nothing',
@@ -501,6 +531,90 @@ const SCENES = {
       { timeout: 5000 }
     );
     expect('then each line is, once it is over', true);
+  },
+
+  async 'folds-an-ended-call'({ open, expect }) {
+    const page = await open(1440, '?call=over');
+    const call = page.getByRole('region', { name: 'Call: Label proof' });
+    const entry = (await call.innerText()).replace(/\s+/g, ' ');
+    expect(
+      'the entry says how long it took, who was there and what came of it',
+      entry.includes('It took 1:15 of 5 minutes, and ended at 1:17 PM.') &&
+        entry.includes('Perrin, Greer and Yusra talked.') &&
+        entry.includes('Edda, Ludo, Mabry and you followed along.') &&
+        entry.includes('goes to the printer.'),
+      entry
+    );
+    const words = call.locator('.message-feed-voice');
+    expect('and none of the words', (await words.count()) === 0);
+    const show = call.getByRole('button', { name: 'Show the words' });
+    await show.focus();
+    await page.keyboard.press('Enter');
+    expect('a button shows them', (await words.count()) === 8);
+    await call.getByRole('button', { name: 'Hide the words' }).last().click();
+    await page.waitForFunction(
+      () => document.activeElement?.textContent.trim() === 'Show the words'
+    );
+    expect('the end of them hides them', (await words.count()) === 0);
+  },
+
+  async 'opens-a-call-for-a-message'({ open, expect }) {
+    const plain = await open();
+    const typed = await plain
+      .locator('.message-feed-call [data-message]')
+      .first()
+      .getAttribute('data-message');
+    const page = await open(1440, `?call=over&message=${typed}`);
+    await page.waitForFunction(
+      id => document.activeElement?.dataset.message === id,
+      typed
+    );
+    expect('a message typed in the call opens it, with the focus', true);
+  },
+
+  /** What the channel types while a private call runs isn't part of it. */
+  async 'keeps-a-private-call-apart'({ open, expect }) {
+    for (const [query, isIn] of [
+      ['', true],
+      ['?call=private', false],
+    ]) {
+      const page = await open(1280, query);
+      await box(page).fill('The long jig is free.');
+      await page.keyboard.press('Enter');
+      const words = { hasText: 'The long jig is free.' };
+      await feed(page).locator('.content', words).waitFor();
+      const inCall = await feed(page)
+        .locator('.message-feed-call .content', words)
+        .count();
+      expect(
+        `a message typed beside ${isIn ? 'an open call is in it' : 'a private call is not in it'}`,
+        inCall > 0 === isIn
+      );
+    }
+  },
+
+  /** On a phone the way to the newest keeps off the buttons under it. */
+  async 'keeps-the-arrow-at-the-edge'({ open, expect }) {
+    const page = await open(390);
+    await feed(page).evaluate(node => {
+      node.closest('.scroll-area-viewport').scrollTop = 0;
+    });
+    const arrow = page.locator('.chat-thread-jump').first();
+    await arrow.waitFor();
+    const { x, width } = await arrow.boundingBox();
+    expect(
+      'the arrow is at the right edge',
+      x + width > 360 && x + width <= 390,
+      String(x)
+    );
+  },
+
+  async 'stays-open-for-a-reader'({ open, expect }) {
+    const page = await open();
+    const words = page.locator('.message-feed-voice');
+    await page.getByRole('button', { name: 'End the call' }).click();
+    await page.getByText('The call is over.').waitFor();
+    expect('the words stay as the call ends', (await words.count()) === 8);
   },
 
   async 'shares-keep-their-colors'({ open, expect }) {

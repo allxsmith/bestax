@@ -8,22 +8,17 @@ import {
   useTeamView,
 } from '../blocks/scripted-team';
 import { directId, directWith } from '../data/direct';
+import { PAGES, searchFor } from '../data/pages';
 import { TEAMMATES } from '../data/script';
 import { dayName } from './days';
-import { addressOf, useHumbrook } from './humbrook';
+import { addressOf, linkTo, useHumbrook } from './humbrook';
 import { useAbout } from './useConversations';
+import { useChannelName } from './useTeamData';
 import { useWidth } from './useWidth';
+import { plain } from './words';
 
 /** How many messages a search shows, the newest. */
 const MOST = 8;
-
-/** A message's words without their markdown, for one line of the menu. */
-const plain = (text: string) =>
-  text
-    .replace(/^\s*(?:[-*>]|\d+\.)\s+/gm, '')
-    .replace(/[*_`~]+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
 
 /** The words around what was searched for. */
 function around(text: string, query: string) {
@@ -44,11 +39,13 @@ export function CommandMenu({
   const submit = useSubmit();
   const { pathname, search: params } = useLocation();
   const width = useWidth();
-  const { script, pause, play } = useTeam();
-  const { isPaused, messages, people } = useTeamView();
-  const { person, picture, setIsPickingDay, knockOn } = useHumbrook();
+  const { pause, play } = useTeam();
+  const { isPaused, channels, messages, people } = useTeamView();
+  const { person, picture, setIsPickingDay, knockOn, openForm, canInvite } =
+    useHumbrook();
   const { scheme } = useColorMode();
   const about = useAbout();
+  const nameOf = useChannelName();
   const timeZone = useMyTimeZone();
   // Where the calendar shows: over a conversation, and anywhere but on a wide
   // window the replies or the people cover that.
@@ -59,7 +56,7 @@ export function CommandMenu({
   const nextScheme = scheme === 'dark' ? 'light' : 'dark';
 
   const actions: CommandAction[] = [
-    ...script.channels
+    ...channels
       .filter(({ id }) => !directWith(id))
       .map(({ id, name, icon, about }) => ({
         id: addressOf(id),
@@ -75,6 +72,34 @@ export function CommandMenu({
       group: 'People',
       icon: <span className="command-face">{picture(id)}</span>,
     })),
+    ...PAGES.map(({ to, name, icon, keywords }) => ({
+      id: to,
+      label: name,
+      keywords,
+      group: 'Pages',
+      icon: <Icon name={icon} size="small" />,
+    })),
+    {
+      id: 'make-channel',
+      label: 'Make a channel',
+      keywords: ['new', 'add', 'create'],
+      group: 'Do',
+      icon: <Icon name="hashtag" size="small" />,
+      // The menu hands the focus back as it closes, then the form takes it.
+      onSelect: () => setTimeout(() => openForm('channel')),
+    },
+    ...(canInvite
+      ? [
+          {
+            id: 'invite',
+            label: 'Invite people',
+            keywords: ['new', 'add', 'member', 'email'],
+            group: 'Do',
+            icon: <Icon name="user-plus" size="small" />,
+            onSelect: () => setTimeout(() => openForm('invite')),
+          },
+        ]
+      : []),
     {
       id: 'pause',
       label: isPaused ? 'Play the team' : 'Pause the team',
@@ -90,6 +115,20 @@ export function CommandMenu({
       icon: <Icon name="phone" size="small" />,
       // The menu hands the focus back as it closes, then the form takes it.
       onSelect: () => setTimeout(() => knockOn()),
+    },
+    {
+      id: '/app/agenda/plan',
+      label: 'Plan a call',
+      keywords: ['meeting', 'schedule', 'agenda', 'later'],
+      group: 'Do',
+      icon: <Icon name="calendar-plus" size="small" />,
+    },
+    {
+      id: '/app/agenda/ask',
+      label: 'Ask which day suits',
+      keywords: ['poll', 'days', 'agenda'],
+      group: 'Do',
+      icon: <Icon name="calendar-check" size="small" />,
     },
     ...(isTalking
       ? [
@@ -110,13 +149,6 @@ export function CommandMenu({
       group: 'Do',
       icon: <Icon name={nextScheme === 'dark' ? 'moon' : 'sun'} size="small" />,
       onSelect: () => setMode(nextScheme),
-    },
-    {
-      id: '/app/you',
-      label: 'You',
-      keywords: ['settings', 'account', 'profile'],
-      group: 'Do',
-      icon: <Icon name="user" size="small" />,
     },
     {
       id: 'sign-out',
@@ -142,23 +174,24 @@ export function CommandMenu({
       .filter(({ text, who }) => has(text) && known.has(who))
       .slice(-MOST)
       .reverse()
-      .map(({ id, channel, thread, who, at, text }): CommandAction => {
-        const other = directWith(channel);
-        const place = other
-          ? `your messages with ${person(other)?.first ?? 'someone'}`
-          : script.channels.find(one => one.id === channel)?.name;
-        return {
-          id: `${addressOf(channel)}${thread ? `/${thread}` : ''}?message=${encodeURIComponent(id)}`,
-          label: around(text, query),
-          description: `${person(who)?.first ?? 'Someone'} in ${place}, ${dayName(at, timeZone)} at ${timeIn(at, timeZone)}`,
-          group: 'Messages',
-          icon: <Icon name="comment" size="small" />,
-        };
-      });
+      .map(({ text, ...message }): CommandAction => ({
+        id: linkTo(message),
+        label: around(text, query),
+        description: `${person(message.who)?.first ?? 'Someone'} in ${nameOf(message.channel)}, ${dayName(message.at, timeZone)} at ${timeIn(message.at, timeZone)}`,
+        group: 'Messages',
+        icon: <Icon name="comment" size="small" />,
+      }));
     const isDoing = ({ group }: CommandAction) => group === 'Do';
     return [
       ...found.filter(action => !isDoing(action)),
       ...said,
+      {
+        id: searchFor(typed.trim()),
+        label: `Search everything for “${typed.trim()}”`,
+        description: 'Calls and files too, and in other words',
+        group: 'Search',
+        icon: <Icon name="magnifying-glass" size="small" />,
+      },
       ...found.filter(isDoing),
     ];
   };
@@ -176,7 +209,7 @@ export function CommandMenu({
       filter={search}
       empty="Nothing by that name, and nobody has said it."
       onSelect={id => {
-        if (id.startsWith('/')) void navigate(id);
+        if (id.startsWith('/')) void navigate(id, { state: { isAsked: true } });
       }}
     />
   );

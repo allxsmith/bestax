@@ -1,7 +1,7 @@
 // What a visitor's browser keeps of their visit: what they posted, edited and
-// reacted to, how far the day had got, and what they had read. It's written
-// at once, since the page may be about to close. A real app would keep all of
-// this on its server.
+// reacted to, the channels they made, how far the day had got, and what they
+// had read. It's written at once, since the page may be about to close. A real
+// app would keep all of this on its server.
 import type { SavedVisit } from '../blocks/scripted-team';
 
 /** How far each channel is read, by its id, in milliseconds since the epoch. */
@@ -87,9 +87,11 @@ export function openKeep(userId: string) {
     loadVisit,
     loadReads,
     saveReads,
+    /** Whether storage took the visit the last time it was written. */
+    isKept: () => unkept === undefined,
     saveVisit: (next: SavedVisit) => {
       try {
-        if (next.posts.length || next.marks.length) {
+        if (next.posts.length || next.marks.length || next.channels?.length) {
           localStorage.setItem(visitKey, JSON.stringify(next));
         } else {
           localStorage.removeItem(visitKey);
@@ -103,6 +105,55 @@ export function openKeep(userId: string) {
       saveReads(reads);
     },
   };
+}
+
+/**
+ * Whether this browser would keep `size` more characters. It tries, since a
+ * browser doesn't say how much room it has.
+ */
+export function hasRoomFor(size: number) {
+  const key = 'humbrook:room';
+  try {
+    localStorage.setItem(key, 'x'.repeat(size));
+    return true;
+  } catch {
+    return false;
+  } finally {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Storage is blocked, so there's nothing to take out.
+    }
+  }
+}
+
+/** What the visitor lets the team see of them. */
+export interface Seen {
+  state: 'here' | 'quiet' | 'away';
+  /** Whether it says what they're doing as well. */
+  saysWhat: boolean;
+}
+
+const seenKey = (userId: string) => `humbrook:seen:${userId}`;
+
+export function savedSeen(userId: string): Seen {
+  try {
+    const { state, saysWhat } = (load(seenKey(userId)) ?? {}) as Partial<Seen>;
+    if (state === 'here' || state === 'quiet' || state === 'away')
+      return { state, saysWhat: saysWhat === true };
+  } catch {
+    // Storage is blocked, so they're as they were to begin with.
+  }
+  // Nobody is shown beyond that they're around until they say so.
+  return { state: 'here', saysWhat: false };
+}
+
+export function saveSeen(userId: string, seen: Seen) {
+  try {
+    localStorage.setItem(seenKey(userId), JSON.stringify(seen));
+  } catch {
+    // Storage is blocked, so the choice lasts as long as the page.
+  }
 }
 
 const panesKey = (userId: string) => `humbrook:panes:${userId}`;

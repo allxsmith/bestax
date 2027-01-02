@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Avatar,
   Avatars,
@@ -26,7 +33,15 @@ import {
   Markdown,
   type MarkdownComponents,
 } from '@allxsmith/bestax-ai';
-import { Bars, CallCard, ClosedCall, clockTime, Wave } from './CallParts';
+import {
+  Bars,
+  CallCard,
+  ClosedCall,
+  clockTime,
+  EndedCall,
+  listed,
+  Wave,
+} from './CallParts';
 import { EditMessage } from './EditMessage';
 import { emojiName } from './emoji';
 import { EmojiPicker } from './EmojiPicker';
@@ -39,8 +54,13 @@ import type {
   FeedPerson,
 } from './types';
 
-/** A day, as `2027-01-08`, or a message by its id. */
-export type FeedPlace = { day: string } | { message: string };
+/**
+ * A day, as `2027-01-08`, a message by its id, or what was said in the call,
+ * by the spoken line's id. A line the call hasn't got to yet is the call
+ * itself.
+ */
+export type FeedPlace =
+  { day: string } | { message: string } | { line: string };
 
 export interface MessageFeedProps {
   /** Every message of the channel, its replies included, oldest first. */
@@ -61,6 +81,14 @@ export interface MessageFeedProps {
   isCallOnly?: boolean;
   /** What stands on a call's card, such as the ways into it. */
   callActions?: ReactNode | ((call: FeedCall) => ReactNode);
+  /** The ids of the calls that are over but show their words as the feed comes up. */
+  openCalls?: readonly string[];
+  /** Called as the words of a call that's over show or fold. */
+  onCallToggle?: (id: string, isOpen: boolean) => void;
+  /** What came of a call that's over, on its entry, such as what was decided. */
+  callSummary?: (call: FeedCall) => ReactNode;
+  /** Draws who was in a call that's over, beside their names. */
+  callPicture?: (call: FeedCall) => ReactNode;
   /** The time zone the days and times are written in. @defaultValue the browser's */
   timeZone?: string;
   /** The feed's name for a screen reader. @defaultValue 'Messages' */
@@ -72,8 +100,9 @@ export interface MessageFeedProps {
   /** Changes the words of a message of yours. Left out, nothing offers to. */
   onEdit?: (messageId: string, text: string) => void;
   /**
-   * Brings a day or a message into view and moves the focus there, each time
-   * it's given a new object. A place the feed doesn't have changes nothing.
+   * Brings a day, a message or a spoken line into view and moves the focus
+   * there, each time it's given a new object. A place the feed doesn't have
+   * changes nothing, and so does a line when the feed was given no call.
    */
   goTo?: FeedPlace;
   /** Opens a message's replies. Left out, nothing offers to. */
@@ -87,6 +116,11 @@ export interface MessageFeedProps {
   renderPicture?: (
     picture: Extract<FeedAttachment, { kind: 'picture' }>
   ) => ReactNode;
+  /**
+   * Draws what stands under a message's words, such as the call it planned or
+   * the question it put to the channel. Return nothing for any other message.
+   */
+  renderUnder?: (message: FeedMessage) => ReactNode;
   /**
    * Draws what was shown in the call. The feed never dims it: a screen
    * someone shares looks as it does on theirs, in either scheme.
@@ -185,6 +219,8 @@ interface Around {
   isThread: boolean;
   /** The id of the message the visitor asked to see. */
   shown?: string;
+  /** The id of the spoken line they asked to see. */
+  shownLine?: string;
   props: MessageFeedProps;
 }
 
@@ -359,6 +395,7 @@ function Typed({
           props={around.props}
         />
       ))}
+      {around.props.renderUnder?.(message)}
       <Reactions message={message} around={around} />
       {last && (
         <Flex alignItems="center" gap="2" mt="1" flexWrap="wrap">
@@ -455,17 +492,21 @@ function Typed({
 function Spoken({
   line,
   isFirst,
+  isShown,
   person,
 }: {
   line: FeedLine;
   isFirst: boolean;
+  /** Whether the visitor asked to see it. */
+  isShown: boolean;
   person: FeedPerson;
 }) {
   const isOver = line.isOver ?? true;
   const showName = isFirst || !isOver;
   return (
     <ChatEntry
-      className={`message-feed-entry is-spoken${showName ? ' is-first' : ''}`}
+      className={`message-feed-entry is-spoken${showName ? ' is-first' : ''}${isShown ? ' is-shown' : ''}`}
+      data-line={line.id}
       sender="assistant"
       nameAs="h4"
       name={
@@ -499,15 +540,15 @@ function Spoken({
   );
 }
 
+const youLast = (names: string[]) =>
+  [...names].sort((a, b) => Number(a === 'you') - Number(b === 'you'));
+
 /** Everyone who was in a call, by name: "Greer and you". */
 function namesOf(call: FeedCall, around: Around) {
   const names = (call.members ?? call.people.map(({ who }) => who)).map(who =>
     who === around.you ? 'you' : around.person(who).first
   );
-  names.sort((a, b) => Number(a === 'you') - Number(b === 'you'));
-  return names.length > 1
-    ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-    : names.join();
+  return listed(youLast(names));
 }
 
 /** A private call's place in the feed of someone who isn't in it. */
@@ -526,7 +567,11 @@ function Closed({ call, around }: { call: FeedCall; around: Around }) {
   );
 }
 
-/** A call: its card, what was said, what was shown, and what was typed meanwhile. */
+/**
+ * A call: its card, what was said, what was shown, and what was typed
+ * meanwhile. One that was over as the feed came up is folded into its entry.
+ * One that ends in front of a reader stays open until they fold it.
+ */
 function Call({
   call,
   typed,
@@ -541,7 +586,37 @@ function Call({
   newSince: string;
   around: Around;
 }) {
-  const { callActions, isCallOnly } = around.props;
+  const {
+    callActions,
+    callSummary,
+    callPicture,
+    isCallOnly,
+    goTo,
+    openCalls,
+    onCallToggle,
+  } = around.props;
+  const { id, isLive } = call;
+  const wordsId = useId();
+  const [isOpen, setIsOpen] = useState(
+    () => isLive || Boolean(id && openCalls?.includes(id))
+  );
+  if (isLive && !isOpen) setIsOpen(true);
+  useEffect(() => {
+    if (id && !isLive) onCallToggle?.(id, isOpen);
+  }, [id, isLive, isOpen, onCallToggle]);
+  // Going to something in it opens it, each time the visitor asks.
+  const [went, setWent] = useState<FeedPlace>();
+  if (goTo !== went) {
+    setWent(goTo);
+    if (
+      goTo &&
+      (('message' in goTo && typed.some(({ id }) => id === goTo.message)) ||
+        ('line' in goTo && call.lines.some(({ id }) => id === goTo.line)))
+    )
+      setIsOpen(true);
+  }
+  const isFolded = !isOpen && !isCallOnly;
+  const entryRef = useRef<HTMLDivElement>(null);
   const [isRead, setIsRead] = useState(false);
   // The lines over by the time the visitor asked, which aren't read again.
   const [before, setBefore] = useState<Set<string>>(new Set());
@@ -554,8 +629,13 @@ function Call({
           text: `${around.person(line.who).first} said: ${line.text}`,
         }))
     : [];
+  const actions =
+    typeof callActions === 'function' ? callActions(call) : callActions;
+  const nameOf = (who: string) =>
+    who === around.you ? 'you' : around.person(who).first;
+  const talkers = [...new Set(call.lines.map(({ who }) => who))];
   const items = [
-    ...(newFrom === undefined
+    ...(newFrom === undefined || isFolded
       ? []
       : [{ at: (newFrom - call.openedAt) / 1000, isNew: true }]),
     ...call.lines.map(line => ({ at: line.from, line })),
@@ -568,11 +648,54 @@ function Call({
 
   return (
     <section
-      className={`message-feed-call${call.isLive ? ' is-live' : ''}`}
+      className={`message-feed-call${call.isLive ? ' is-live' : ''}${isFolded ? ' is-folded' : ''}`}
       aria-label={`Call: ${call.title}`}
+      data-call=""
     >
       <Wave />
-      {!isCallOnly && (
+      {isFolded && newFrom !== undefined && <Divider isNew>{newSince}</Divider>}
+      {!isCallOnly && !call.isLive && (
+        <div
+          className="message-feed-entry is-first message-feed-row"
+          ref={entryRef}
+        >
+          <span className="message-feed-side">
+            <span className="message-feed-call-mark is-over" aria-hidden="true">
+              <Icon name="phone" size="small" />
+            </span>
+          </span>
+          <div className="message-feed-grow">
+            <EndedCall
+              call={call}
+              endedAt={around.time(call.openedAt + call.seconds * 1000)}
+              talked={youLast(talkers.map(nameOf))}
+              followed={youLast(
+                (call.members ?? [])
+                  .filter(who => !talkers.includes(who))
+                  .map(nameOf)
+              )}
+              picture={callPicture?.(call)}
+              summary={callSummary?.(call)}
+              actions={
+                <>
+                  {actions}
+                  <Button
+                    size="small"
+                    color="ghost"
+                    aria-expanded={isOpen}
+                    aria-controls={wordsId}
+                    onClick={() => setIsOpen(!isOpen)}
+                  >
+                    <Icon name="quote-left" size="small" />
+                    <span>{isOpen ? 'Hide the words' : 'Show the words'}</span>
+                  </Button>
+                </>
+              }
+            />
+          </div>
+        </div>
+      )}
+      {!isCallOnly && call.isLive && (
         <div className="message-feed-entry is-first message-feed-row">
           <span className="message-feed-side">
             <span className="message-feed-call-mark" aria-hidden="true">
@@ -585,88 +708,115 @@ function Call({
               openedBy={around.person(call.openedBy).name}
               openedAt={around.time(call.openedAt)}
               readers={namesOf(call, around)}
-              actions={
-                typeof callActions === 'function'
-                  ? callActions(call)
-                  : callActions
-              }
+              actions={actions}
             />
-            {call.isLive && (
-              <ToggleButton
-                size="small"
-                pressed={isRead}
-                onPressedChange={next => {
-                  setBefore(new Set(over.map(line => line.id)));
-                  setIsRead(next);
-                }}
-                className="message-feed-read-out"
-              >
-                Screen reader: read out what is said
-              </ToggleButton>
-            )}
+            <ToggleButton
+              size="small"
+              pressed={isRead}
+              onPressedChange={next => {
+                setBefore(new Set(over.map(line => line.id)));
+                setIsRead(next);
+              }}
+              className="message-feed-read-out"
+            >
+              Screen reader: read out what is said
+            </ToggleButton>
           </div>
         </div>
       )}
-      {items.map((item, index) => {
-        const previous = items[index - 1];
-        if ('isNew' in item) {
-          return (
-            <Divider key="new" isNew>
-              {newSince}
-            </Divider>
-          );
-        }
-        if ('line' in item) {
-          return (
-            <Spoken
-              key={`line-${item.line.id}`}
-              line={item.line}
-              isFirst={
-                !(
-                  previous &&
-                  'line' in previous &&
-                  previous.line.who === item.line.who
-                )
-              }
-              person={around.person(item.line.who)}
-            />
-          );
-        }
-        if ('share' in item) {
-          const { share } = item;
-          return (
-            <div
-              key={`share-${share.id}`}
-              className="message-feed-entry is-first message-feed-row"
-              aria-live="off"
-            >
-              <span className="message-feed-side">
-                <span className="message-feed-share-mark" aria-hidden="true">
-                  <Icon name="display" size="small" />
-                </span>
-              </span>
-              <div className="message-feed-grow">
-                <Paragraph textSize="7" mb="1">
-                  {around.person(share.who).first} showed {share.what}
-                </Paragraph>
-                {around.props.renderShare && (
-                  <div className="message-feed-share">
-                    {around.props.renderShare(share)}
+      <div id={wordsId} hidden={isFolded}>
+        {!isFolded &&
+          items.map((item, index) => {
+            const previous = items[index - 1];
+            if ('isNew' in item) {
+              return (
+                <Divider key="new" isNew>
+                  {newSince}
+                </Divider>
+              );
+            }
+            if ('line' in item) {
+              return (
+                <Spoken
+                  key={`line-${item.line.id}`}
+                  line={item.line}
+                  isShown={around.shownLine === item.line.id}
+                  isFirst={
+                    !(
+                      previous &&
+                      'line' in previous &&
+                      previous.line.who === item.line.who
+                    )
+                  }
+                  person={around.person(item.line.who)}
+                />
+              );
+            }
+            if ('share' in item) {
+              const { share } = item;
+              return (
+                <div
+                  key={`share-${share.id}`}
+                  className="message-feed-entry is-first message-feed-row"
+                  aria-live="off"
+                >
+                  <span className="message-feed-side">
+                    <span
+                      className="message-feed-share-mark"
+                      aria-hidden="true"
+                    >
+                      <Icon name="display" size="small" />
+                    </span>
+                  </span>
+                  <div className="message-feed-grow">
+                    <Paragraph textSize="7" mb="1">
+                      {around.person(share.who).first} showed {share.what}
+                    </Paragraph>
+                    {around.props.renderShare && (
+                      <div className="message-feed-share">
+                        {around.props.renderShare(share)}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            </div>
-          );
-        }
-        return (
-          <Typed
-            key={`message-${item.message.id}`}
-            message={item.message}
-            isFirst
-            around={around}
-          />
-        );
-      })}
+                </div>
+              );
+            }
+            return (
+              <Typed
+                key={`message-${item.message.id}`}
+                message={item.message}
+                isFirst
+                around={around}
+              />
+            );
+          })}
+        {!isCallOnly && !call.isLive && isOpen && items.length > 0 && (
+          <div className="message-feed-entry is-first message-feed-row">
+            <span className="message-feed-side" />
+            <Flex alignItems="center" flexWrap="wrap" gap="2">
+              <Span textWeight="semibold">The call is over.</Span>
+              {actions}
+              <Button
+                size="small"
+                color="ghost"
+                onClick={() => {
+                  setIsOpen(false);
+                  // What was pressed goes with the words, so the entry takes over.
+                  const entry = entryRef.current;
+                  requestAnimationFrame(() => {
+                    entry?.scrollIntoView({ block: 'nearest' });
+                    entry
+                      ?.querySelector<HTMLElement>('[aria-expanded]')
+                      ?.focus({ preventScroll: true });
+                  });
+                }}
+              >
+                Hide the words
+              </Button>
+            </Flex>
+          </div>
+        )}
+      </div>
       <StatusRegion items={spoken} describe={item => item.text} />
     </section>
   );
@@ -744,6 +894,7 @@ export function MessageFeed(props: MessageFeedProps) {
     replies,
     isThread: thread !== undefined,
     shown: goTo && 'message' in goTo ? goTo.message : undefined,
+    shownLine: goTo && 'line' in goTo ? goTo.line : undefined,
     props,
   };
 
@@ -765,7 +916,11 @@ export function MessageFeed(props: MessageFeedProps) {
         at >= one.openedAt &&
         (one.isLive || at < one.openedAt + one.seconds * 1000)
     );
-    return open.find(one => id !== undefined && one.id === id) ?? open.at(-1);
+    return (
+      open.find(one => id !== undefined && one.id === id) ??
+      // What is typed beside a private call is the channel's, and not in it.
+      open.findLast(one => !one.isPrivate)
+    );
   };
 
   const parts: ReactNode[] = [];
@@ -881,13 +1036,22 @@ export function MessageFeed(props: MessageFeedProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!goTo) return;
-    const [name, value] =
-      'day' in goTo ? ['day', goTo.day] : ['message', goTo.message];
-    const place = rootRef.current?.querySelector<HTMLElement>(
-      `[data-${name}="${CSS.escape(value)}"]`
-    );
+    const [[name, value]] = Object.entries(goTo) as [string, string][];
+    const find = (place: string) =>
+      rootRef.current?.querySelector<HTMLElement>(place);
+    const exact = find(`[data-${name}="${CSS.escape(value)}"]`);
+    // A line that isn't here yet will be said in the call that's on, or else it
+    // was in the newest one.
+    const calls =
+      rootRef.current?.querySelectorAll<HTMLElement>('[data-call]') ?? [];
+    const ofLine =
+      [...calls].findLast(call => call.matches('.is-live')) ??
+      [...calls].at(-1);
+    const place = exact ?? (name === 'line' ? ofLine : undefined);
     if (!place) return;
-    place.scrollIntoView({ block: name === 'day' ? 'start' : 'center' });
+    place.scrollIntoView({
+      block: name === 'day' || !exact ? 'start' : 'center',
+    });
     place.tabIndex = -1;
     place.focus({ preventScroll: true });
   }, [goTo]);

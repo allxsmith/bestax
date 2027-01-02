@@ -16,6 +16,7 @@ import {
 import { callAt } from '../templates/_blocks/scripted-team/src/call.ts';
 import { handClock } from '../templates/_blocks/scripted-team/src/clock.ts';
 import {
+  firstMade,
   laterMark,
   laterVisit,
 } from '../templates/_blocks/scripted-team/src/link.ts';
@@ -154,6 +155,104 @@ const post = (id, at, text, more = {}) => ({
   at,
   sent: at,
   ...more,
+});
+
+describe('a noticeboard', () => {
+  const board = {
+    ...marrowby,
+    replies: {
+      ...marrowby.replies,
+      board: {
+        topics: [],
+        asked: [],
+        told: [
+          { who: 'mabry', text: 'Lovely.' },
+          { who: 'joss', text: 'Seen it.' },
+        ],
+        inReplies: true,
+      },
+    },
+  };
+  const picture = { kind: 'picture', picture: 'page-one', alt: 'Page one' };
+
+  it('answers each post in its own replies', () => {
+    const clock = handClock();
+    const team = visit(clock, 'casey', 'casey', { script: board });
+    const one = team.post('board', 'Page one is done');
+    // Before anyone has begun to answer the first.
+    clock.advance(SECOND);
+    const two = team.post('board', 'And page two');
+    clock.advance(40 * SECOND);
+    const answers = team
+      .getView()
+      .messages.filter(
+        ({ channel, who }) => channel === 'board' && who !== 'casey'
+      );
+    assert.deepEqual(
+      answers.map(({ thread }) => thread).sort(),
+      [one, two].sort()
+    );
+  });
+
+  it('carries a picture to the other window and into what is kept', () => {
+    const clock = handClock();
+    let kept;
+    const onSave = saved => (kept = structuredClone(saved));
+    const one = visit(clock, 'casey', 'one', { script: board, onSave });
+    const two = visit(clock, 'casey', 'two', { script: board });
+    const id = one.post('board', '', { attachments: [picture] });
+    assert.ok(id, 'a picture can go without words');
+    assert.equal(one.post('board', ' ', { attachments: [] }), undefined);
+    const held = team =>
+      team.getView().messages.find(message => message.id === id)?.attachments;
+    assert.deepEqual(held(two), [picture]);
+    one.stop();
+    two.stop();
+    const later = visit(clock, 'casey', 'later', {
+      script: board,
+      saved: kept,
+    });
+    assert.deepEqual(held(later), [picture]);
+  });
+});
+
+describe('a topic of one message', () => {
+  const script = {
+    ...marrowby,
+    replies: {
+      orders: {
+        topics: [
+          {
+            hears: ['number'],
+            thread: 'names',
+            says: [{ who: 'perrin', text: 'Just the number, then.' }],
+          },
+        ],
+        asked: [],
+        told: [{ who: 'joss', text: 'Noted.' }],
+      },
+    },
+  };
+  const answerTo = options => {
+    const clock = handClock();
+    const team = visit(clock, 'casey', 'casey', { script });
+    team.post('orders', 'The number on order 1042', options);
+    clock.advance(40 * SECOND);
+    return team
+      .getView()
+      .messages.filter(({ id }) => id.endsWith('-answer'))
+      .map(({ text }) => text);
+  };
+
+  it('is heard in the replies to it', () =>
+    assert.deepEqual(answerTo({ thread: 'names' }), [
+      'Just the number, then.',
+    ]));
+
+  it('is not heard in the channel, or in the replies to another', () => {
+    assert.deepEqual(answerTo(), ['Noted.']);
+    assert.deepEqual(answerTo({ thread: 'other' }), ['Noted.']);
+  });
 });
 
 describe('one clock', () => {
@@ -1190,6 +1289,135 @@ describe('a visit that is kept', () => {
     for (const team of [casey, rowan, third])
       assert.equal(elapsed(team), 10 * SECOND);
     assert.equal(third.getRestarts(), 0);
+  });
+});
+
+describe('a channel a visitor makes', () => {
+  const SHOW = {
+    id: 'autumn-show',
+    name: 'Autumn show',
+    icon: 'tent',
+    about: 'One line',
+    members: ['casey', 'edda', 'mabry'],
+  };
+  const says = (who, ...texts) => texts.map(text => ({ who, text }));
+  const script = {
+    ...marrowby,
+    anywhere: {
+      edda: { asked: says('edda', 'E1', 'E2'), told: says('edda', 'E3') },
+      mabry: { asked: says('mabry', 'M1'), told: says('mabry', 'M2') },
+      joss: { asked: says('joss', 'J1'), told: says('joss', 'J2') },
+    },
+  };
+  const made = team => team.getView().channels.slice(marrowby.channels.length);
+  const ask = (team, clock) => {
+    team.post(SHOW.id, 'Where does the tent go?');
+    clock.advance(20 * SECOND);
+  };
+
+  it('stands after the script’s own, which stay as they were', () => {
+    const casey = visit(handClock());
+    assert.deepEqual(casey.getView().channels, marrowby.channels);
+    casey.addChannel(SHOW);
+    assert.deepEqual(made(casey), [SHOW]);
+    assert.ok(!marrowby.channels.some(({ id }) => id === SHOW.id));
+  });
+
+  it('is answered by whoever is in it, each in turn', () => {
+    const clock = handClock();
+    const casey = visit(clock, 'casey', 'casey', { script });
+    casey.addChannel(SHOW);
+    for (let time = 0; time < 3; time += 1) ask(casey, clock);
+    assert.deepEqual(
+      texts(casey, SHOW.id).filter(text => !text.startsWith('casey')),
+      ['edda: E1', 'mabry: M1', 'edda: E2']
+    );
+  });
+
+  it('stays quiet in a script that says nothing of it', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    casey.addChannel(SHOW);
+    ask(casey, clock);
+    assert.equal(texts(casey, SHOW.id).length, 1);
+  });
+
+  it('changes nothing under an id that is taken', () => {
+    const casey = visit(handClock());
+    casey.addChannel({ ...SHOW, id: 'orders' });
+    assert.deepEqual(made(casey), []);
+    casey.addChannel(SHOW);
+    casey.addChannel({ ...SHOW, name: 'Another' });
+    assert.deepEqual(made(casey), [SHOW]);
+  });
+
+  it('shows in every window, and goes from them all with a restart', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const second = visit(clock, 'casey', 'second');
+    second.addChannel(SHOW);
+    const third = visit(clock, 'casey', 'third');
+    for (const team of [casey, second, third])
+      assert.deepEqual(made(team), [SHOW]);
+    casey.restart();
+    for (const team of [casey, second, third]) assert.deepEqual(made(team), []);
+  });
+
+  it('comes along when it was made before the open visit answered', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    casey.stall();
+    const second = visit(clock, 'casey', 'second');
+    second.stall();
+    second.addChannel(SHOW);
+    casey.resume();
+    second.resume();
+    for (const team of [casey, second]) assert.deepEqual(made(team), [SHOW]);
+  });
+
+  it('is kept with the visit, and a visit kept without any still loads', () => {
+    const clock = handClock();
+    let saved;
+    const onSave = given => (saved = structuredClone(given));
+    const casey = visit(clock, 'casey', 'casey', { onSave });
+    casey.addChannel(SHOW);
+    casey.away();
+    const again = visit(clock, 'casey', 'reloaded', { saved });
+    assert.deepEqual(made(again), [SHOW]);
+    again.away();
+    const old = visit(clock, 'casey', 'old', {
+      saved: { at: 0, posts: [post('p', 0, 'Hello')], marks: [] },
+    });
+    assert.equal(last(old, 'orders'), 'casey: Hello');
+    assert.deepEqual(made(old), []);
+  });
+
+  it('joins a window that knows nothing of made channels', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const line = [...open].at(-1);
+    const hear = line.onmessage;
+    // As a page opened before this was written sends what it holds.
+    line.onmessage = ({ data }) => {
+      const held = data.held && { ...data.held };
+      delete held?.channels;
+      hear({ data: held ? { ...data, held } : data });
+    };
+    visit(clock, 'casey', 'second');
+    assert.deepEqual(made(casey), []);
+  });
+
+  it('keeps the one made first when two windows make it at once', () => {
+    const first = { ...SHOW, at: 5, by: 'b' };
+    const later = { ...SHOW, at: 9, by: 'a' };
+    const beside = { ...SHOW, at: 5, by: 'a' };
+    for (const [one, other, stands] of [
+      [first, later, first],
+      [first, beside, beside],
+    ]) {
+      assert.equal(firstMade(one, other), stands);
+      assert.equal(firstMade(other, one), stands);
+    }
   });
 });
 

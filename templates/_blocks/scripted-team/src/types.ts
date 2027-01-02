@@ -47,6 +47,13 @@ export interface TeamChannel {
   members: string[];
 }
 
+/** A channel a visitor made, and when, in milliseconds into the visit. */
+export interface MadeChannel extends TeamChannel {
+  at: number;
+  /** The window it was made in. */
+  by: string;
+}
+
 /** Something sent with a message, for the feed to draw. */
 export type TeamAttachment =
   | { kind: 'file'; name: string; size: number }
@@ -143,6 +150,11 @@ export interface TeamTopic {
    * ending, so `paint*` hears "painting" too.
    */
   hears: string[];
+  /**
+   * The message whose replies it listens in, for what only makes sense there,
+   * such as a question asked. Left out, it listens to the whole channel.
+   */
+  thread?: string;
   /** What it says: the first the first time, and the next one after that. */
   says: TeamAnswer[];
 }
@@ -153,6 +165,8 @@ export interface TeamReplies {
   asked: TeamAnswer[];
   /** For anything else. */
   told: TeamAnswer[];
+  /** Whether a post is answered in its own replies, as on a noticeboard. */
+  inReplies?: boolean;
 }
 
 /** One line someone says in the call, in seconds from the call's opening. */
@@ -213,6 +227,53 @@ export interface CallScript {
   afterCall?: boolean;
   /** Whether a knock opened it, so it ends as either of the two leaves. */
   isKnock?: boolean;
+  /** While everyone in it is somewhere else, and nothing is said. */
+  breaks?: CallBreak[];
+}
+
+/** A stretch of a call in which nobody speaks, in seconds from its opening. */
+export interface CallBreak {
+  /** How many groups it splits into, for an app that has them. */
+  into?: number;
+  from: number;
+  to: number;
+}
+
+/** Something an app keeps in a visit, by a name of its own. */
+export interface KeptThing {
+  key: string;
+  value: unknown;
+  /** The id of whoever's window kept it. */
+  who: string;
+  /** When it was kept, in milliseconds since the epoch. */
+  at: number;
+}
+
+/**
+ * What an app's own things do to the visit. Every window works the visit out
+ * for itself, so these depend on nothing but what they're handed, and change
+ * nothing they're given.
+ */
+export interface TeamRules {
+  /**
+   * Whether something is what the app keeps by that name, and whether its
+   * visitor may keep it. What isn't taken is as good as never kept: it may
+   * have come from the browser's storage, or from another window.
+   */
+  accepts: (thing: KeptThing) => boolean;
+  /**
+   * The calls and the messages that come of what was kept. `call` is the
+   * script's own as it goes on now. Each keeps its id for as long as it's there.
+   */
+  adds?: (
+    kept: readonly KeptThing[],
+    call: CallScript
+  ) => { calls?: CallScript[]; messages?: EarlierMessage[] };
+  /**
+   * A live call after something was kept `seconds` into it. What was said by
+   * then stays as it was. `push` and `putIn` move what comes after.
+   */
+  during?: (call: CallScript, thing: KeptThing, seconds: number) => CallScript;
 }
 
 export interface TeamScript {
@@ -229,6 +290,11 @@ export interface TeamScript {
   beats: TeamBeat[];
   /** How each channel answers, by the channel's id. */
   replies: Record<string, TeamReplies>;
+  /**
+   * How each person answers in a channel a visitor makes, by the person's id.
+   * Left out, nobody answers there.
+   */
+  anywhere?: Record<string, Pick<TeamReplies, 'asked' | 'told'>>;
   call: CallScript;
   /** Other calls written in advance. */
   calls?: CallScript[];
@@ -236,6 +302,8 @@ export interface TeamScript {
   knocks?: ScriptedKnock[];
   /** How each person answers a knock, by their id. */
   doors?: Record<string, TeamDoor>;
+  /** What the app keeps in the visit, and what comes of it. */
+  rules?: TeamRules;
 }
 
 /** The three ways to answer a knock. */
@@ -310,6 +378,8 @@ export interface TeamCall extends CallNow {
   canRead: boolean;
   /** What was shown so far, and how many seconds in. */
   shares: { who: string; what: string; from: number }[];
+  /** The breaks it has had, with when the last one ends. */
+  breaks: CallBreak[];
 }
 
 /** Someone as a page shows them now. */
@@ -325,11 +395,25 @@ export interface RaisedHand {
   at: number;
 }
 
+/** What people made of something a call may have decided, such as a helper's suggestion. */
+export interface TeamDecision {
+  /** The app's own id for it. */
+  id: string;
+  state: 'confirmed' | 'declined';
+  /** Who has it to do. */
+  owner?: string;
+  /** Who confirmed or declined it, and when, in milliseconds since the epoch. */
+  who: string;
+  at: number;
+}
+
 /** What a page shows, apart from the call and the time of day. */
 export interface TeamView {
   isPaused: boolean;
   /** Whether other windows of this browser can share the visit. */
   isShared: boolean;
+  /** The script's channels, then those visitors made, in the order they came. */
+  channels: TeamChannel[];
   /** Every message so far, thread replies included, oldest first. */
   messages: TeamMessage[];
   /** Who is typing in which channel. Someone writing in a thread isn't listed. */
@@ -338,6 +422,10 @@ export interface TeamView {
   people: TeamPresence[];
   /** Each knock so far that this window's person made or was there for. */
   knocks: TeamKnock[];
+  /** What was confirmed or declined so far, by any visitor. */
+  decisions: TeamDecision[];
+  /** What the app keeps in the visit, in the order it was kept. */
+  kept: KeptThing[];
 }
 
 /** Someone in the call, as a page shows them now. */

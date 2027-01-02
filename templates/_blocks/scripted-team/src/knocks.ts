@@ -159,6 +159,8 @@ export function planKnocks(
 ): KnockPlan {
   const plan: KnockPlan = { knocks: [], calls: [], messages: [] };
   const due: { at: number; run: () => void }[] = [];
+  /** Each knock on a visitor's door, with what takes it back to ask again after. */
+  const asking = new Map<PlannedKnock, (at: number, again: number) => void>();
   const then = (at: number, run: () => void) => {
     if (at < Infinity) due.push({ at, run });
   };
@@ -250,6 +252,15 @@ export function planKnocks(
       state: 'missed',
     };
     plan.knocks.push(planned);
+    asking.set(planned, (when, again) => {
+      planned.until = when;
+      planned.state = 'stopped';
+      const id = `${knock.id.replace(/~\d+$/, '')}~${round + 1}`;
+      // Once they're in the call, so the next knock waits for its end.
+      then(again, () =>
+        onVisitor({ ...knock, id }, again, waits, says, hello, round + 1)
+      );
+    });
     then(until, () => {
       // They found each other before it was answered.
       if (planned.state === 'stopped') return;
@@ -350,8 +361,17 @@ export function planKnocks(
       .filter(({ part }) => part === 'talking')
       .map(({ who }) => busyUntil(who, at, knocked) ?? 0);
     const until = Math.max(0, ...busy);
-    if (!until) open({ ...call, openedAt: script.start + at });
-    else then(until + TO_THE_DOOR, () => onCall(call, until + TO_THE_DOOR));
+    if (!until) {
+      open({ ...call, openedAt: script.start + at });
+      // Whoever it takes comes back to the door they stood at once it's over.
+      for (const [knock, askAgain] of [...asking])
+        if (knock.state !== 'stopped' && knock.at <= at && at < knock.until) {
+          const joins = call.moves
+            .filter(({ who, part }) => who === knock.from && part === 'talking')
+            .map(move => move.at);
+          if (joins.length) askAgain(at, at + Math.min(...joins) * 1000);
+        }
+    } else then(until + TO_THE_DOOR, () => onCall(call, until + TO_THE_DOOR));
   };
 
   for (const call of written) {

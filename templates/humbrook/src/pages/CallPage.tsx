@@ -26,7 +26,7 @@ import {
   type Part,
 } from '../blocks/live-call';
 import { focusIfLost } from '../blocks/lost-focus';
-import { MessageFeed, clockTime } from '../blocks/message-feed';
+import { MessageFeed } from '../blocks/message-feed';
 import {
   PauseTeam,
   PausedNotice,
@@ -36,6 +36,7 @@ import {
   useTeamView,
   type TeamCall,
 } from '../blocks/scripted-team';
+import { CallFaces } from '../composites/CallOutcome';
 import { TeamTile } from '../composites/TeamTile';
 import { feedCall } from '../composites/calls';
 import { LabelsDrawing } from '../composites/drawings';
@@ -43,9 +44,10 @@ import { addressOf, useHumbrook } from '../composites/humbrook';
 import { useWidth } from '../composites/useWidth';
 import { savedBackdrop, saveBackdrop } from '../data/backdrop';
 import { directWith } from '../data/direct';
+import { CallRecord } from './CallRecord';
 
 /** What was said and typed in the call, and the box to add to it. */
-function Words({
+export function Words({
   call,
   isTalking,
   takesFocus,
@@ -99,7 +101,7 @@ function Words({
           labels={{ send: isTalking ? 'Say it' : 'Send the question' }}
           onSubmit={({ text: words }) => {
             if (isTalking) team.say(call.id, words);
-            else team.post(call.channel, words);
+            else team.post(call.channel, words, { call: call.id });
           }}
           toolbar={
             <Span textSize="7" className="is-quiet">
@@ -119,26 +121,17 @@ function Words({
   );
 }
 
-/** Whoever was in a call, in their rooms, over the words that say it's shut. */
-const Faces = ({ who }: { who: string[] }) => (
-  <div className="call-over-faces" aria-hidden="true">
-    {who.slice(0, 5).map(id => (
-      <span key={id}>
-        <TeamTile who={id} />
-      </span>
-    ))}
-  </div>
-);
-
 function InCall({ call }: { call: TeamCall }) {
   const navigate = useNavigate();
   const team = useTeam();
-  const { me, script } = team;
+  const { me } = team;
+  const { channels } = useTeamView();
   const { people } = useHumbrook();
   const width = useWidth();
   const userId = useSession()?.user.id ?? '';
-  const channel = script.channels.find(({ id }) => id === call.channel);
+  const channel = channels.find(({ id }) => id === call.channel);
   const back = addressOf(call.channel);
+  const toBack = channel ? 'Back to the feed' : 'Back to the agenda';
   const mine = call.people.find(({ who }) => who === me);
   const part = mine?.part ?? 'reading';
   // Whoever talks or listens is in it already, in a knock's call from its start.
@@ -151,7 +144,7 @@ function InCall({ call }: { call: TeamCall }) {
   const [backdrop, setBackdrop] = useState(() => savedBackdrop(userId));
   const headRef = useRef<HTMLDivElement>(null);
   const heading = () => headRef.current?.querySelector('h1');
-  useEffect(() => focusIfLost(heading()), [hasJoined, call.isLive]);
+  useEffect(() => focusIfLost(heading()), [hasJoined]);
 
   const dress = (color: string | undefined) => {
     setBackdrop(color);
@@ -176,7 +169,7 @@ function InCall({ call }: { call: TeamCall }) {
   };
   const other = directWith(call.channel);
   const readers = call.isPrivate
-    ? 'Only the two of you can read it'
+    ? `Only ${other ? 'the two of you' : 'the people in it'} can read it`
     : `Everyone in ${channel?.name} can read it`;
   const draw = (id: string, doing: Doing) => (
     <TeamTile
@@ -199,8 +192,11 @@ function InCall({ call }: { call: TeamCall }) {
       titleRef={headRef}
       place={
         <>
-          <Icon name={channel?.icon ?? 'user'} size="small" />{' '}
-          {other ? `You and ${channel?.name}` : channel?.name}
+          <Icon
+            name={channel?.icon ?? (other ? 'user' : 'lock')}
+            size="small"
+          />{' '}
+          {other ? `You and ${channel?.name}` : (channel?.name ?? 'Private')}
         </>
       }
       readers={readers}
@@ -211,7 +207,7 @@ function InCall({ call }: { call: TeamCall }) {
             to={back}
             color="ghost"
             icon={<Icon name="chevron-down" />}
-            aria-label="Back to the feed"
+            aria-label={toBack}
           />
         )
       }
@@ -221,35 +217,13 @@ function InCall({ call }: { call: TeamCall }) {
           {!isPhone && (
             <Button as={Link} to={back} size="small">
               <Icon name="compress" size="small" />
-              <span>Back to the feed</span>
+              <span>{toBack}</span>
             </Button>
           )}
         </>
       }
     />
   );
-
-  if (!call.isLive)
-    return (
-      <div className="live-call">
-        {head}
-        <div className="call-over">
-          <Faces
-            who={call.members.filter(
-              who => call.isPrivate || call.lines.some(line => line.who === who)
-            )}
-          />
-          <EmptyState
-            title="The call is over"
-            description={`It took ${clockTime(call.seconds)}. What was said is in ${other ? `your messages with ${channel?.name}` : channel?.name}.`}
-          >
-            <Button as={Link} to={back} color="primary">
-              Read it there
-            </Button>
-          </EmptyState>
-        </div>
-      </div>
-    );
 
   if (!hasJoined)
     return (
@@ -273,8 +247,9 @@ function InCall({ call }: { call: TeamCall }) {
           }
           onJoin={next => {
             team.setPart(call.id, next);
-            // Reading along is done in the channel, where the words are.
-            if (next === 'reading') void navigate(back);
+            // Reading along is done in the channel, where the words are. A
+            // call with no channel is read here.
+            if (next === 'reading' && channel) void navigate(back);
             else setHasJoined(true);
           }}
           onLeave={() => void navigate(back)}
@@ -356,7 +331,7 @@ function InCall({ call }: { call: TeamCall }) {
   );
 }
 
-/** A call: its lobby, its stage, and what is left once it's over. */
+/** A call: its lobby, its stage, and its record once it's over. */
 export function CallPage() {
   const { call: id } = useParams();
   const { me, setPart } = useTeam();
@@ -380,13 +355,18 @@ export function CallPage() {
     if (isTaken && otherId) setPart(otherId, otherPart);
   }, [isTaken, otherId, otherPart, setPart]);
 
-  if (call?.canRead) return <InCall key={call.id} call={call} />;
+  if (call?.canRead)
+    return call.isLive ? (
+      <InCall key={call.id} call={call} />
+    ) : (
+      <CallRecord key={call.id} call={call} />
+    );
   const names = call?.members
     .map(who => people.find(person => person.id === who)?.first)
     .join(' and ');
   return (
     <div className="call-over">
-      {call && <Faces who={call.members} />}
+      {call && <CallFaces who={call.members} />}
       <EmptyState
         icon={<Icon name={call ? 'lock' : 'phone-slash'} />}
         title={call ? 'This call is private' : 'There’s no call here'}

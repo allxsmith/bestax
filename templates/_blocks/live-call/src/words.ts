@@ -12,7 +12,7 @@ export const WAYS: {
     part: 'reading',
     icon: 'book-open',
     name: 'Read',
-    about: 'The words, in the channel. No tile.',
+    about: 'Only the words. No tile.',
     join: 'Read along',
   },
   {

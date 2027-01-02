@@ -3,7 +3,13 @@
  * out from the posts alone, with no chance in it, so every window that holds
  * the same posts shows the same answers and none has to send them.
  */
-import type { TeamAnswer, TeamReplies, TeamScript } from './types';
+import type {
+  MadeChannel,
+  TeamAnswer,
+  TeamAttachment,
+  TeamReplies,
+  TeamScript,
+} from './types';
 
 /** Something a visitor posted. */
 export interface VisitorPost {
@@ -12,10 +18,15 @@ export interface VisitorPost {
   channel: string;
   text: string;
   thread?: string;
+  attachments?: TeamAttachment[];
+  /** The spoken line it answers, by the line's id. The team's answer goes there too. */
+  quotes?: string;
   /** Milliseconds into the visit. */
   at: number;
   /** The browser's own time, which orders posts made while the team is paused. */
   sent: number;
+  /** Set for something typed in a call, by the call's id. Only who can read that call sees it. */
+  call?: string;
   /** Set for something said in a call, by the call's id. */
   sayIn?: string;
 }
@@ -26,6 +37,7 @@ export interface TimedAnswer {
   who: string;
   channel: string;
   thread?: string;
+  quotes?: string;
   text: string;
   typingFrom: number;
   at: number;
@@ -94,12 +106,14 @@ function leastUsed(
 function choose(
   replies: TeamReplies,
   text: string,
+  thread: string | undefined,
   used: Map<TeamAnswer, number>,
   named: Set<string>
 ): TeamAnswer | undefined {
   const words = wordsOf(text);
   let best: { answer: TeamAnswer; score: number } | undefined;
   for (const topic of replies.topics) {
+    if (topic.thread !== undefined && topic.thread !== thread) continue;
     const answer = leastUsed(topic.says, used, named);
     // A topic that has said all it has to say leaves the next post to others.
     if (!answer || used.has(answer)) continue;
@@ -118,6 +132,21 @@ function choose(
   );
 }
 
+/** How a made channel answers: everyone in it once, then everyone again. */
+function madeReplies(
+  { anywhere = {} }: TeamScript,
+  { members }: MadeChannel
+): TeamReplies {
+  const inTurn = (kind: 'asked' | 'told') => {
+    const each = members.map(id => anywhere[id]?.[kind] ?? []);
+    const most = Math.max(0, ...each.map(says => says.length));
+    return Array.from({ length: most }, (_, turn) =>
+      each.flatMap(says => says.slice(turn, turn + 1))
+    ).flat();
+  };
+  return { topics: [], asked: inTurn('asked'), told: inTurn('told') };
+}
+
 /** Whether someone asks something. */
 export const isAsked = (text: string) => isQuestion(text, wordsOf(text));
 
@@ -127,7 +156,7 @@ export const answerFrom = (
   replies: TeamReplies,
   text: string,
   used: Map<TeamAnswer, number>
-) => choose(replies, text, used, namedIn(script, text));
+) => choose(replies, text, undefined, used, namedIn(script, text));
 
 /** A stretch someone spends typing, in milliseconds into the visit. */
 interface Spell {
@@ -158,8 +187,12 @@ function whenFree(spells: Spell[], who: string, wanted: number, takes: number) {
  */
 export function answersTo(
   script: TeamScript,
-  posts: readonly VisitorPost[]
+  posts: readonly VisitorPost[],
+  made: readonly MadeChannel[] = []
 ): TimedAnswer[] {
+  const repliesIn = new Map(Object.entries(script.replies));
+  for (const channel of made)
+    repliesIn.set(channel.id, madeReplies(script, channel));
   const people = new Map(script.people.map(person => [person.id, person]));
   const used = new Map<string, Map<TeamAnswer, number>>();
   const spells = new Set<Spell>(
@@ -184,9 +217,11 @@ export function answersTo(
   // Each post is read once, in order, and only an answer nobody has started to
   // type is ever taken back. That's what keeps one that has begun as it is.
   for (const post of [...posts].sort(byOrder)) {
-    const replies = script.replies[post.channel];
+    const replies = repliesIn.get(post.channel);
     if (!replies) continue;
-    const place = JSON.stringify([post.who, post.channel, post.thread]);
+    const thread = post.thread ?? (replies.inReplies ? post.id : undefined);
+    const { who, channel, quotes, call } = post;
+    const place = JSON.stringify([who, channel, thread, quotes, call]);
     const before = latest.get(place);
     const goesOn = before !== undefined && post.at < before.timed.typingFrom;
     if (goesOn) before.takeBack();
@@ -195,7 +230,7 @@ export function answersTo(
     const named = namedIn(script, text);
     const counts = used.get(post.channel) ?? new Map<TeamAnswer, number>();
     used.set(post.channel, counts);
-    const answer = choose(replies, text, counts, named);
+    const answer = choose(replies, text, thread, counts, named);
     if (!answer) continue;
     counts.set(answer, (counts.get(answer) ?? 0) + 1);
     const takes = typingTime(answer.text);
@@ -212,7 +247,8 @@ export function answersTo(
       id: `${post.id}-answer`,
       who: answer.who,
       channel: post.channel,
-      thread: post.thread,
+      thread,
+      quotes: post.quotes,
       text: answer.text,
       typingFrom,
       at,

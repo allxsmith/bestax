@@ -19,11 +19,19 @@ import { page } from './blocks/page-viewer';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout } from './AppLayout.tsx';
 import { PageFrame } from './composites/PageFrame.tsx';
-import { directId } from './data/direct.ts';
-import { isChannel } from './data/script.ts';
-import { CallPage } from './pages/CallPage.tsx';
+import { isTeammate } from './data/script.ts';
+import { HOME } from './data/pages.ts';
+import { Agenda } from './pages/Agenda.tsx';
+import { AskDays } from './pages/AskDays.tsx';
 import { ChannelPage, DirectPage } from './pages/Conversation.tsx';
+import { Files } from './pages/Files.tsx';
+import { NeedsYou } from './pages/NeedsYou.tsx';
 import { NewMessage } from './pages/NewMessage.tsx';
+import { Noticeboard } from './pages/Noticeboard.tsx';
+import { People } from './pages/People.tsx';
+import { PlanCall } from './pages/PlanCall.tsx';
+import { CallRoute } from './pages/PlannedCall.tsx';
+import { Search } from './pages/Search.tsx';
 import { Talk } from './pages/Talk.tsx';
 import { You } from './pages/You.tsx';
 
@@ -40,15 +48,14 @@ function Root() {
   );
 }
 
-/** Answers an address no channel or person has with the not found page. */
-const known =
-  (name: 'channel' | 'person') =>
-  ({ params }: LoaderFunctionArgs) => {
-    const id = params[name] ?? '';
-    if (!isChannel(name === 'person' ? directId(id) : id))
-      throw new Response(null, { status: 404 });
-    return null;
-  };
+/**
+ * Answers an address nobody has with the not found page. A channel's page
+ * looks for its own, since a visitor can have made it.
+ */
+const known = ({ params }: LoaderFunctionArgs) => {
+  if (!isTeammate(params.person)) throw new Response(null, { status: 404 });
+  return null;
+};
 
 // Humbrook is its routes: the auth kit's sign-in pages, and the signed-in app
 // under /app, whose layout runs the team's day for every page in it. main.tsx
@@ -57,7 +64,7 @@ export function createAppRouter() {
   const routes: RouteObject[] = [
     authRoot(
       [
-        { index: true, loader: () => redirect('/app') },
+        { index: true, loader: () => redirect(HOME) },
         ...authRoutes,
         {
           path: 'app',
@@ -68,18 +75,45 @@ export function createAppRouter() {
           children: [
             { index: true, Component: Talk, ...page('Talk', 'App') },
             {
+              path: 'needs-you',
+              Component: NeedsYou,
+              ...page('Needs you', 'App'),
+            },
+            { path: 'agenda', Component: Agenda, ...page('Agenda', 'App') },
+            {
+              path: 'agenda/plan',
+              Component: PlanCall,
+              ...page('Plan a call', 'App'),
+            },
+            {
+              path: 'agenda/ask/:poll?',
+              Component: AskDays,
+              ...page('Ask which day suits', 'App'),
+            },
+            {
+              path: 'noticeboard',
+              Component: Noticeboard,
+              ...page('Noticeboard', 'App'),
+            },
+            { path: 'search', Component: Search, ...page('Search', 'App') },
+            { path: 'files', Component: Files, ...page('Files', 'App') },
+            { path: 'people', Component: People, ...page('People', 'App') },
+            {
               path: 'c/:channel/:thread?',
-              loader: known('channel'),
               Component: ChannelPage,
               ...page('Channel', 'App'),
             },
             {
               path: 'd/:person/:thread?',
-              loader: known('person'),
+              loader: known,
               Component: DirectPage,
               ...page('Direct message', 'App'),
             },
-            { path: 'call/:call', Component: CallPage, ...page('Call', 'App') },
+            {
+              path: 'call/:call',
+              Component: CallRoute,
+              ...page('Call', 'App'),
+            },
             {
               path: 'new',
               Component: NewMessage,

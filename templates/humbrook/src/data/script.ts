@@ -3,12 +3,19 @@
 // in sitting where Casey does.
 import {
   marrowby,
+  push,
+  putIn,
+  speakingTime,
   type ScriptedKnock,
   type TeamChannel,
   type TeamScript,
 } from '../blocks/scripted-team';
 import { DIRECT, DIRECT_REPLIES, directId } from './direct';
 import { EARLIER, corrow } from './earlier';
+import { BOARD, BOARD_BEATS, BOARD_POSTS, BOARD_REPLIES } from './board';
+import { ASKED, ASKED_TOPICS } from './needs';
+import { PAST_CALLS } from './pastCalls';
+import { rulesFor } from './rules';
 
 /** The seat the visitor takes. */
 export const ME = 'casey';
@@ -35,6 +42,10 @@ const DIRECT_CHANNELS: TeamChannel[] = TEAMMATES.map(person => ({
   about: person.role,
   members: [ME, person.id],
 }));
+
+/** Whether someone you can write to goes by that id. */
+export const isTeammate = (id?: string) =>
+  TEAMMATES.some(person => person.id === id);
 
 /** Mabry, on the visitor's door a little way into the visit. */
 const KNOCKS: ScriptedKnock[] = [
@@ -63,9 +74,14 @@ const KNOCKS: ScriptedKnock[] = [
   },
 ];
 
-/** Whether there's a channel by that id, a direct message's included. */
-export const isChannel = (id: string) =>
-  [...marrowby.channels, ...DIRECT_CHANNELS].some(channel => channel.id === id);
+/** The replies, with what each person says once they have their answer. */
+const withTopics = (replies: TeamScript['replies']) =>
+  Object.fromEntries(
+    Object.entries(replies).map(([channel, one]) => [
+      channel,
+      { ...one, topics: [...(ASKED_TOPICS[channel] ?? []), ...one.topics] },
+    ])
+  );
 
 export function scriptFor(user: { id: string; name: string }): TeamScript {
   const name = user.name.trim() || SEAT;
@@ -77,7 +93,7 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
     ),
   });
   const channels = [...marrowby.channels, ...DIRECT_CHANNELS];
-  return {
+  const script: TeamScript = {
     ...marrowby,
     // Windows signed in to one account share a visit.
     id: `humbrook-${user.id}`,
@@ -85,8 +101,25 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
       person.id === ME ? { ...person, name, first } : person
     ),
     channels,
-    earlier: [...EARLIER, ...marrowby.earlier, ...DIRECT].map(naming),
-    replies: { ...marrowby.replies, ...DIRECT_REPLIES },
+    calls: [...(marrowby.calls ?? []), ...PAST_CALLS],
+    earlier: [
+      ...EARLIER,
+      ...marrowby.earlier,
+      ...DIRECT,
+      ...ASKED,
+      ...BOARD_POSTS,
+    ].map(naming),
+    beats: [...marrowby.beats, ...BOARD_BEATS],
+    replies: {
+      ...withTopics({ ...marrowby.replies, ...DIRECT_REPLIES }),
+      [BOARD]: BOARD_REPLIES,
+    },
+    // In a channel you made, people answer as they do when you write to them.
+    anywhere: Object.fromEntries(
+      TEAMMATES.map(({ id }) => [id, DIRECT_REPLIES[directId(id)]])
+    ),
     knocks: KNOCKS,
   };
+  const rules = rulesFor(script, ME, { push, putIn, speakingTime });
+  return { ...script, rules };
 }
