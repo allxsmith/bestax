@@ -1,0 +1,62 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Company portal",
+  "description": "A company's own site for the people who work there: a live floor to find a person, a desk or a room, with a handbook, requests, time off, pay and news.",
+  "kind": "dashboard/admin",
+  "industries": ["business"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/people", "title": "People" },
+    { "path": "/people/org", "title": "Who works with whom" },
+    { "path": "/handbook", "title": "Handbook" },
+    { "path": "/requests", "title": "Requests" },
+    { "path": "/time-off", "title": "Time off" },
+    { "path": "/spaces", "title": "Rooms and desks" },
+    { "path": "/pay", "title": "Pay and benefits" },
+    { "path": "/learning", "title": "Learning" },
+    { "path": "/news", "title": "News" },
+    { "path": "/news/kiln-hall", "title": "A news post" },
+    { "path": "/news/post", "title": "Post news" },
+    { "path": "/search", "title": "Search" }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory"],
+  "scenes": [
+    "building-site",
+    "creek-grove",
+    "fair-tent",
+    "scene-kit",
+    "team-face"
+  ],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-hook-form": "^7.93.0",
+    "react-router": "^8.5.4",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "intranet",
+    "company-portal",
+    "employee-portal",
+    "floor-plan",
+    "directory",
+    "org-chart",
+    "handbook",
+    "room-booking",
+    "desk-booking",
+    "time-off",
+    "pay-slip",
+    "news",
+    "theme-toggle"
+  ],
+  "origin": { "type": "original", "author": { "name": "bestax" } },
+  "license": "MIT",
+  "added": "2027-01-01"
+}

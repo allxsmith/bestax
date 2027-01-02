@@ -1,0 +1,15 @@
+{
+  "template": "company-portal",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "7fadb9d662ef52a6d87da0fe513687b59e8c58ab9c321bebe817334703952e54",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: four rounded squares and the arcs that cross them, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Four glazed tiles in plum, green, amber and blue, whose curves meet in a star: the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
