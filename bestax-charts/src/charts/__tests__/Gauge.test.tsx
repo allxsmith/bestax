@@ -469,6 +469,9 @@ describe('Gauge', () => {
     const host = document.createElement('div');
     document.body.append(host);
     host.innerHTML = renderToString(<Gauge {...pressure} />);
+    // React 18 warns about a layout effect it renders to a string, and jsdom's
+    // window is why there's one here. A server has none.
+    error.mockClear();
     const root = await act(async () =>
       hydrateRoot(host, <Gauge {...pressure} />)
     );
