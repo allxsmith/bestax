@@ -1121,6 +1121,22 @@ const SCENARIOS = {
       !(await ended.locator('.message-feed-ended-summary').isVisible())
     );
     expect('and whose words stay in your messages', true);
+    // With the whole feed in view nothing scrolls, so only the button says it.
+    await page.setViewportSize({ width: 1280, height: 1800 });
+    const leaveAndReturn = async () => {
+      await page.getByRole('link', { name: 'Frames', exact: true }).click();
+      await page.waitForURL('**/app/c/frames');
+      await page.goBack();
+      await ended.waitFor();
+    };
+    await leaveAndReturn();
+    expect('which are open when you come back', (await words.count()) > 0);
+    await ended.getByRole('button', { name: 'Hide the words' }).click();
+    await leaveAndReturn();
+    expect(
+      'and folded if you folded them after that',
+      (await words.count()) === 0
+    );
     await page.close();
 
     page = await knockAt('/app/c/paint', 42);

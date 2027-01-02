@@ -34,7 +34,8 @@ export function useFeedPlace() {
     // The feed opens at its end, unless the visitor is on their way back.
     if (!hasOpenedRef.current && isReturn && place !== undefined)
       scroller.scrollTo({ top: place.top, behavior: 'instant' });
-    else places.set(key, { top: scroller.scrollTop, open: openRef.current });
+    // Even on a return, so that what is folded before any scroll is kept.
+    places.set(key, { top: scroller.scrollTop, open: openRef.current });
     hasOpenedRef.current = true;
   }, [key, isReturn]);
   return {
