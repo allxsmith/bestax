@@ -1,0 +1,55 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Hiring and HR",
+  "description": "A small bakery's people office: the whole company at one long table, a yellow chair for each empty job, and everybody who'd like it on the path up to it.",
+  "kind": "dashboard/admin",
+  "industries": ["business/recruiting"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "The table" },
+    { "path": "/hiring/night-baker", "title": "Hiring" },
+    {
+      "path": "/hiring/night-baker/hester-quaye",
+      "title": "Somebody who applied"
+    },
+    {
+      "path": "/hiring/night-baker/hester-quaye/notes/cormac-fell",
+      "title": "Notes"
+    },
+    { "path": "/people", "title": "People" },
+    { "path": "/people/wendeline-park", "title": "One person" },
+    { "path": "/people/joss-ibarra/first-week", "title": "First week" },
+    { "path": "/time-off", "title": "Time off" },
+    { "path": "/numbers", "title": "Numbers" }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/albert-sans": "^5.3.1",
+    "@fontsource-variable/gabarito": "^5.2.8",
+    "react-hook-form": "^7.93.0",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "hr",
+    "hiring",
+    "applicant-tracking",
+    "onboarding",
+    "time-off",
+    "people",
+    "drag-and-drop",
+    "charts",
+    "forms",
+    "theme-toggle"
+  ],
+  "origin": { "type": "original", "author": { "name": "bestax" } },
+  "license": "MIT",
+  "added": "2027-01-02"
+}

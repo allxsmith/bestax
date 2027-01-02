@@ -1,0 +1,15 @@
+{
+  "template": "trestleby",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "f2b7ad7159b86de568936f696e1a8e06407053b5a80726cdb9974e60d11512db",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a wooden table and its chairs as rounded rectangles, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Trestleby's mark: a wooden table seen from above with blue chairs along it and one yellow one.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
