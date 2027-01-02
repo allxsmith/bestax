@@ -24,8 +24,16 @@ const at = (from: number, to: number) => {
     width: `${(Math.max(0, end - start) / LENGTH) * 100}%`,
   } satisfies CSSProperties;
 };
-/** "12 PM", from "12:00 PM". */
-const hour = (time: string) => time.replace(':00', '');
+/** "12 PM", from "12:00 PM", and "12" on the narrowest phones. */
+function Hour({ time }: { time: string }) {
+  const [hour, half] = time.replace(':00', '').split(' ');
+  return (
+    <>
+      {hour}
+      <span className="free-time-half"> {half}</span>
+    </>
+  );
+}
 
 export function FreeTime({
   day,
@@ -59,9 +67,9 @@ export function FreeTime({
         <div>
           {HOURS.map(time => (
             <span key={time} style={at(time, time + 60)}>
-              {hour(inCorrow(moment(time)))}
+              <Hour time={inCorrow(moment(time))} />
               <br />
-              {hour(inSaltern(moment(time)))}
+              <Hour time={inSaltern(moment(time))} />
             </span>
           ))}
         </div>

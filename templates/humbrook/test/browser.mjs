@@ -744,7 +744,8 @@ const SCENARIOS = {
     const calls = page.getByRole('radio', { name: /^Said in calls/ });
     const count = async () => Number((await calls.innerText()).match(/\d+/)[0]);
     const before = await count();
-    expect('the call is searched as far as it has gone', before === 2, before);
+    // Two in the live call, and one in Monday's.
+    expect('the call is searched as far as it has gone', before === 3, before);
     expect(
       'and again as more is said',
       await comes(async () => (await count()) > before, 45)
@@ -1317,7 +1318,8 @@ const SCENARIOS = {
     await page.clock.runFor(245_000);
     await page.clock.resume();
     await page.getByRole('link', { name: /^Haywain launch/ }).click();
-    const entry = page.locator('.message-feed-ended');
+    // Monday's call is above it.
+    const entry = page.locator('.message-feed-ended').last();
     await entry.getByText('Nobody has confirmed them yet.').waitFor();
     expect(
       'a call that ended is one entry, with none of its words',
@@ -1600,9 +1602,7 @@ const SCENARIOS = {
       (await planned(/The price/).count()) === 1
     );
     await planned(/The price/).click();
-    await page
-      .getByRole('button', { name: /^Play/ })
-      .click();
+    await page.getByRole('button', { name: /^Play/ }).click();
     await page.getByRole('button', { name: 'Start it now' }).click();
     await page.getByText('You see the call, and your name').waitFor();
     await page.getByText('Read along', { exact: true }).first().click();

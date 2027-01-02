@@ -1092,6 +1092,10 @@
 
 /* The narrowest phones: the day whole, before its icon. */
 @media screen and (max-width: 360px) {
+  .free-time-half {
+    display: none;
+  }
+
   .plan-day .icon.is-left {
     display: none;
   }

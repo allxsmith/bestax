@@ -437,6 +437,7 @@ function Room({
   );
   const sit = isHost ? (
     <Button
+      aria-label="Sit in the audience"
       size={isPhone ? 'small' : undefined}
       onClick={() => {
         setOver(undefined);
@@ -444,7 +445,7 @@ function Room({
       }}
     >
       <Icon name="chair" size="small" />
-      <span>Sit in the audience</span>
+      <span>{isWide || isPhone ? 'Sit in the audience' : 'Audience'}</span>
     </Button>
   ) : (
     <Button
