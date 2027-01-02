@@ -82,8 +82,13 @@ const PresetDemo = () => {
   const all = Object.values(themes);
   const [id, setId] = useState('fennel');
   const preset = all.find(theme => theme.id === id);
+  const [scheme, setScheme] = useState('');
   return (
-    <Theme isRoot preset={preset}>
+    <Theme
+      isRoot
+      preset={preset}
+      colorMode={(scheme || undefined) as ThemeProps['colorMode']}
+    >
       <Box>
         <Title size="3">{preset?.name ?? 'No theme'}</Title>
         <Paragraph mb="4">
@@ -106,6 +111,19 @@ const PresetDemo = () => {
             </Select>
           </Control>
         </Field>
+        <Field label="Scheme" labelProps={{ htmlFor: 'scheme' }}>
+          <Control>
+            <Select
+              id="scheme"
+              value={scheme}
+              onChange={event => setScheme(event.target.value)}
+            >
+              <option value="">As the page has it</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </Select>
+          </Control>
+        </Field>
         <Buttons>
           <Button color="primary">Primary</Button>
           <Button color="link">Link</Button>
@@ -120,13 +138,13 @@ const PresetDemo = () => {
 
 /**
  * A ready-made theme, imported from `@allxsmith/bestax-bulma/themes` and
- * handed to `preset`. Pick another to see the page change. The fonts aren't
- * part of a theme, so this shows each in the fonts this page has.
+ * handed to `preset`. Pick another, or a scheme, to see the page change. The
+ * fonts aren't part of a theme, so this shows each in the fonts this page has.
  */
 export const ReadyMadeTheme: Story = {
   parameters: {
     docs: {
-      ...ownFrame(460).docs,
+      ...ownFrame(540).docs,
       source: {
         language: 'tsx',
         code: `import { Theme } from '@allxsmith/bestax-bulma';
