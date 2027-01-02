@@ -11,13 +11,14 @@ export const handsIn = (
 ): RaisedHand[] =>
   marks
     .filter(
-      ({ isOn, reaction, edit, part, knock, door, hand }) =>
+      ({ isOn, reaction, edit, part, knock, door, decision, hand }) =>
         isOn &&
         !reaction &&
         !edit &&
         !part &&
         !knock &&
         !door &&
+        !decision &&
         (hand ?? script.call.id) === call
     )
     .map(({ who, at }) => ({ who, at: script.start + at }));

@@ -674,6 +674,27 @@ describe('what a call leaves behind', () => {
     assert.equal(again.getView().decisions[0].owner, 'perrin');
   });
 
+  it('puts nobody’s hand up as they settle a decision', () => {
+    const { team: casey } = at(60);
+    casey.setPart('talking');
+    casey.setDecision('ten-back', { state: 'confirmed' });
+    assert.deepEqual(callOf(casey).hands, []);
+  });
+
+  it('answers a reply to one sentence in writing while a call is live', () => {
+    const { clock, team: casey } = at(60);
+    casey.post(LAUNCH, 'How many boxes is that?', { quotes: 'said-7' });
+    clock.advance(40 * SECOND);
+    const [mine] = casey
+      .getView()
+      .messages.filter(({ who, quotes }) => who === 'casey' && quotes);
+    assert.ok(!callOf(casey).lines.some(({ id }) => id === `${mine.id}-aloud`));
+    const answer = casey
+      .getView()
+      .messages.find(({ id }) => id === `${mine.id}-answer`);
+    assert.equal(answer.quotes, 'said-7');
+  });
+
   it('leaves alone what was never decided', () => {
     const saves = [];
     const casey = visit(handClock(), 'casey', {
