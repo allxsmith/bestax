@@ -528,6 +528,7 @@ Bulma's `success` and `danger` unless you set them, so they follow your theme's 
 - In the gallery, Markets and Investing: [Price with Volume](../../guides/library/charts/gallery/markets.md#price-with-volume)
 - In the gallery, Economics: [Exchange Rate](../../guides/library/charts/gallery/economics.md#exchange-rate)
 - In the gallery, Blockchain: [Token Price](../../guides/library/charts/gallery/blockchain.md#token-price)
+- In the gallery, Manufacturing and Quality: [Tool Wear Against the Tolerance](../../guides/library/charts/gallery/manufacturing.md#tool-wear-against-the-tolerance)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Recharts: Bar](https://recharts.github.io/en-US/api/Bar/)
 - [Storybook: CandlestickChart Stories](https://bestax.io/storybook/?path=/docs/charts-candlestickchart--docs)
