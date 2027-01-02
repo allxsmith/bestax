@@ -552,7 +552,9 @@ const SCENARIOS = {
     await page.goto(`${app}/app/c/autumn-show`);
     expect(
       'and its address is not found',
-      await comes(() => page.getByText('Page not found').first().isVisible())
+      await comes(() =>
+        page.getByText('No channel has this address').first().isVisible()
+      )
     );
     await context.close();
   },
@@ -586,9 +588,14 @@ const SCENARIOS = {
         (await emails.inputValue()) === 'mateo.ferreira@example.com',
         { left: await emails.inputValue() }
       );
+      expect(
+        `the email that went shows already at ${width}px`,
+        (await dialog.getByText('“Tea at ten”').count()) === 1 &&
+          (await dialog.getByRole('button', { name: 'Done' }).count()) === 1
+      );
       await emails.fill('tomas@example.com');
       await dialog.getByRole('button', { name: 'Send 1 invitation' }).click();
-      await dialog.getByText('Demo inbox').waitFor();
+      await dialog.getByText('Invitations sent').waitFor();
       expect(
         `the emails show, with the note, at ${width}px`,
         (await dialog.getByText('“Tea at ten”').count()) === 2

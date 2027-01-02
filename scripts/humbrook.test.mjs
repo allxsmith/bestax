@@ -95,7 +95,11 @@ describe('a made channel’s address', () => {
 
   it('never reads as a direct message', () => {
     assert.equal(channelIdFor('DM Greer', CHANNELS), 'channel-dm-greer');
-    assert.equal(channelIdFor('dm', CHANNELS), 'dm');
+    assert.equal(channelIdFor('dm', CHANNELS), 'channel-dm');
+  });
+
+  it('is never a word every object answers to', () => {
+    assert.equal(channelIdFor('Constructor', CHANNELS), 'channel-constructor');
   });
 
   it('knows a name in any case', () => {

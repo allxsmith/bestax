@@ -10,6 +10,7 @@ import {
 } from 'react-router';
 import {
   Button,
+  EmptyState,
   Flex,
   Icon,
   IconButton,
@@ -19,7 +20,7 @@ import {
   Splitter,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { NotFound, useSession } from '../blocks/auth-kit';
+import { useSession } from '../blocks/auth-kit';
 import { PersonPicture } from '../blocks/channel-list';
 import { focusIfLost } from '../blocks/lost-focus';
 import {
@@ -445,7 +446,21 @@ export function ChannelPage() {
   const [wasHere, setWasHere] = useState('');
   if (isHere && wasHere !== channel) setWasHere(channel);
   if (!isHere)
-    return wasHere === channel ? <Navigate to="/app" replace /> : <NotFound />;
+    return wasHere === channel ? (
+      <Navigate to="/app" replace />
+    ) : (
+      <EmptyState
+        className="no-channel"
+        icon="hashtag"
+        title="No channel has this address"
+        titleAs="h1"
+        description="It may have gone as the day started again, or the address is mistyped."
+      >
+        <Button as={Link} to="/app" color="primary">
+          Back to the channels
+        </Button>
+      </EmptyState>
+    );
   // Each conversation is a page of its own, with its own place in the feed.
   return <Conversation key={channel} id={channel} thread={thread} />;
 }

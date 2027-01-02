@@ -278,6 +278,8 @@ export const invitationHandlers = [
         // Whoever sends it again answers for it from here on.
         invitedBy: actor.id,
         invitedByName: actor.name,
+        // A note is its writer's, so it isn't sent in anyone else's name.
+        note: latest.invitedBy === actor.id ? latest.note : undefined,
         tokenHash,
         sentAt: now,
         expiresAt: now + INVITATION_TTL_MS,

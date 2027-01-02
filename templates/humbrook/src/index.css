@@ -369,6 +369,11 @@
   height: 1.25rem;
 }
 
+/* An address no channel has. */
+.no-channel {
+  padding: 25vh 1.25rem 3rem;
+}
+
 .invite-done {
   margin-block: 0.75rem 1rem;
 }

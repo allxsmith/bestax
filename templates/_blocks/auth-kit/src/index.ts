@@ -42,7 +42,6 @@ export {
   type Tone,
   breakable,
 } from './components/AuthLayout.tsx';
-export { NotFound } from './pages/ErrorPages.tsx';
 export { DemoInbox } from './components/DemoInbox.tsx';
 export { CardTitle, PageHeading } from './components/PageHeading.tsx';
 export { PageResult } from './components/PageResult.tsx';

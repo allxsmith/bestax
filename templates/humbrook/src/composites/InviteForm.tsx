@@ -65,14 +65,18 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
     useWatch({ control: form.control, name: 'emails' })
   );
   const [sent, setSent] = useState<string[]>([]);
-  // The demo's inbox once all of them have gone, null where there's none.
-  const [inbox, setInbox] = useState<OutboxMessage[] | null>();
-  const isDone = inbox !== undefined;
+  // The emails that went, from the demo's inbox, null where there's none.
+  const [inbox, setInbox] = useState<OutboxMessage[] | null>(null);
+  const [isDone, setIsDone] = useState(false);
   const doneRef = useRef<HTMLDivElement>(null);
   // The button that sent them is gone.
   useEffect(() => {
     if (isDone) doneRef.current?.focus();
   }, [isDone]);
+
+  const emailsSent = sent.length > 0 && (
+    <DemoInbox messages={inbox} limit={sent.length} />
+  );
 
   return (
     <FormDialog
@@ -82,7 +86,7 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
           ? undefined
           : 'Each gets an email with a link that works once, for seven days.'
       }
-      cancel={isDone ? 'Done' : undefined}
+      cancel={sent.length ? 'Done' : undefined}
       isBusy={isSubmitting}
       focusFirst={() => form.setFocus('emails')}
       onClose={onClose}
@@ -102,86 +106,90 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
               {countOf(sent)} on the way to {sent.join(', ')}.
             </Paragraph>
           </div>
-          <DemoInbox messages={inbox} limit={MOST} />
+          {emailsSent}
         </>
       ) : (
-        <Form
-          id={formId}
-          form={form}
-          aria-label="Invite people"
-          onSubmit={async ({ emails, role, note }) => {
-            const gone: string[] = [];
-            const problems: { email: string; text: string }[] = [];
-            for (const email of addressesIn(emails)) {
-              try {
-                await teamApi.invite(email, role, note || undefined);
-                gone.push(email);
-              } catch (problem) {
-                problems.push({ email, text: reasonFor(email, problem) });
+        <>
+          <Form
+            id={formId}
+            form={form}
+            aria-label="Invite people"
+            onSubmit={async ({ emails, role, note }) => {
+              const gone: string[] = [];
+              const problems: { email: string; text: string }[] = [];
+              for (const email of addressesIn(emails)) {
+                try {
+                  await teamApi.invite(email, role, note || undefined);
+                  gone.push(email);
+                } catch (problem) {
+                  problems.push({ email, text: reasonFor(email, problem) });
+                }
               }
-            }
-            const all = [...sent, ...gone];
-            setSent(all);
-            if (problems.length) {
-              // Those that went leave the field, so a second try is for the rest.
-              form.setValue(
-                'emails',
-                problems.map(({ email }) => email).join(', ')
+              const all = [...sent, ...gone];
+              setSent(all);
+              const messages = await Promise.all(
+                all.map(email => demoApi.outbox(email))
+              ).catch(() => null);
+              setInbox(
+                messages?.every(each => each !== null)
+                  ? messages.flatMap(each => each.slice(0, 1))
+                  : null
               );
-              form.setError(
-                'emails',
-                {
-                  message: [
-                    ...(gone.length ? [`${countOf(gone)} sent.`] : []),
-                    ...new Set(problems.map(({ text }) => text)),
-                  ].join(' '),
-                },
-                { shouldFocus: true }
-              );
-              return;
-            }
-            const messages = await Promise.all(
-              all.map(email => demoApi.outbox(email))
-            ).catch(() => null);
-            setInbox(
-              messages?.every(each => each !== null)
-                ? messages.flatMap(each => each.slice(0, 1))
-                : null
-            );
-          }}
-        >
-          <Input
-            bind={form.field('emails')}
-            label="Emails"
-            iconLeftName="envelope"
-            message="Up to ten, with a comma between."
-            inputMode="email"
-            autoCapitalize="none"
-            autoComplete="off"
-            spellCheck={false}
-            required
-          />
-          <Radios bind={form.field('role')} label="They join as">
-            <RadioCard
-              value="member"
-              color="primary"
-              title="Member"
-              description="Reads and writes in the channels they’re in"
+              if (problems.length) {
+                // Those that went leave the field, so a second try is for the rest.
+                form.setValue(
+                  'emails',
+                  problems.map(({ email }) => email).join(', ')
+                );
+                form.setError(
+                  'emails',
+                  {
+                    message: [
+                      ...(gone.length ? [`${countOf(gone)} sent.`] : []),
+                      ...new Set(problems.map(({ text }) => text)),
+                    ].join(' '),
+                  },
+                  { shouldFocus: true }
+                );
+                return;
+              }
+              setIsDone(true);
+            }}
+          >
+            <Input
+              bind={form.field('emails')}
+              label="Emails"
+              iconLeftName="envelope"
+              message="Up to ten, with a comma between."
+              inputMode="email"
+              autoCapitalize="none"
+              autoComplete="off"
+              spellCheck={false}
+              required
             />
-            <RadioCard
-              value="admin"
-              color="primary"
-              title="Admin"
-              description="Can also invite people"
+            <Radios bind={form.field('role')} label="They join as">
+              <RadioCard
+                value="member"
+                color="primary"
+                title="Member"
+                description="Reads and writes in the channels they’re in"
+              />
+              <RadioCard
+                value="admin"
+                color="primary"
+                title="Admin"
+                description="Can also invite people"
+              />
+            </Radios>
+            <TextArea
+              bind={form.field('note')}
+              label="A note"
+              placeholder="Optional"
+              rows={2}
             />
-          </Radios>
-          <TextArea
-            bind={form.field('note')}
-            label="A note"
-            placeholder="Optional"
-            rows={2}
-          />
-        </Form>
+          </Form>
+          {emailsSent}
+        </>
       )}
     </FormDialog>
   );

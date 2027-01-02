@@ -32,8 +32,12 @@ export function channelIdFor(name: string, channels: readonly TeamChannel[]) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  const base = !words || words.startsWith('dm-') ? `channel-${words}` : words;
-  const wanted = base.replace(/-$/, '');
+  // `dm` too, which a number after it would make one, and `constructor`,
+  // which a plain object answers to whether or not it holds one.
+  const isOurs = !words || /^dm(-|$)/.test(words) || words in {};
+  const wanted = [...(isOurs ? ['channel'] : []), words]
+    .filter(Boolean)
+    .join('-');
   const taken = new Set(channels.map(({ id }) => id));
   let id = wanted;
   for (let next = 2; taken.has(id); next += 1) id = `${wanted}-${next}`;
