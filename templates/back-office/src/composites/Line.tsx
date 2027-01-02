@@ -106,8 +106,12 @@ function WideLine({ line, ghost }: { line: LineDay[]; ghost?: LineDay[] }) {
       ...days.map(({ left }, at) => [middle(at), y(left)] as [number, number]),
       [end, y(days.at(-1)!.left)],
     ]);
-  const low = lowestOf(line);
-  const lowAt = line.indexOf(low);
+  const lowAt = line.indexOf(lowestOf(line));
+  const firstAt = line.findIndex(({ left }) => left < 0);
+  // The first short day and the lowest have a flag each, where both fit.
+  const flagsAt = [firstAt, lowAt].filter(
+    (at, index) => firstAt >= 0 && (index === 1 || lowAt - at > 2)
+  );
 
   // Papers keep to the right of their day when a pole stands in it, and a
   // pole's words move up until nothing is under them.
@@ -202,18 +206,18 @@ function WideLine({ line, ghost }: { line: LineDay[]; ghost?: LineDay[] }) {
           width={width + 4000}
           height={HEIGHT - GROUND}
         />
-        {low.left < 0 ? (
-          <>
+        {flagsAt.map(at => (
+          <g key={at}>
             <path
               className="line-mud"
-              d={`M${middle(lowAt) - 62} ${GROUND}q12-9 30-5 14-8 32-2 22-6 34 2 20-2 26 5-10 22-60 22t-62-22z`}
+              d={`M${middle(at) - 62} ${GROUND}q12-9 30-5 14-8 32-2 22-6 34 2 20-2 26 5-10 22-60 22t-62-22z`}
             />
             <path
               className="line-short-tip"
-              d={`M${middle(lowAt)} ${GROUND + 40}l8 12h-16z`}
+              d={`M${middle(at)} ${GROUND + 40}l8 12h-16z`}
             />
-          </>
-        ) : null}
+          </g>
+        ))}
         {late.slice(0, 2).map((invoice, at) => {
           const x = 30 + at * 300;
           const w = at ? 150 : 250;
@@ -282,21 +286,22 @@ function WideLine({ line, ghost }: { line: LineDay[]; ghost?: LineDay[] }) {
         {line.map(({ day }, at) => (
           <span
             key={day}
-            className={`line-day${day === today || (low.left < 0 && at === lowAt) ? ' is-on' : ''}`}
+            className={`line-day${day === today || flagsAt.includes(at) ? ' is-on' : ''}`}
             style={{ left: middle(at), top: GROUND + 14 }}
           >
             {day === today ? 'Today' : axisDay(day)}
           </span>
         ))}
       </div>
-      {low.left < 0 ? (
+      {flagsAt.map(at => (
         <strong
+          key={at}
           className="line-short"
-          style={{ left: middle(lowAt), top: GROUND + 50 }}
+          style={{ left: middle(at), top: GROUND + 50 }}
         >
-          {leftWords(low.left)}
+          {leftWords(line[at]!.left)}
         </strong>
-      ) : null}
+      ))}
       {late.slice(0, 2).map((invoice, at) => (
         <p
           key={invoice.n}
@@ -357,7 +362,6 @@ function TallLine({ line }: { line: LineDay[] }) {
     (left, at) => [x(left), 30 + at * ROW] as const
   );
   const height = points.at(-1)![1] + 36;
-  const low = lowestOf(line);
   return (
     <div
       className="tall-line"
@@ -401,7 +405,7 @@ function TallLine({ line }: { line: LineDay[] }) {
       </p>
       <ol aria-label="What’s coming in and going out">
         {rows.map(({ day, left, coming, bills }, at) => {
-          const isShort = left < 0 && day === low.day;
+          const isShort = left < 0;
           const words = (
             <>
               <span className="tall-what">

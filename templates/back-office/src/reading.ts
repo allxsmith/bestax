@@ -192,6 +192,10 @@ export function lineOf(office: Office, what: What = {}): LineDay[] {
   });
 }
 
+/** The first day there isn't enough, which needn't be the lowest. */
+export const firstShortOf = (line: LineDay[]) =>
+  line.find(({ left }) => left < 0);
+
 export const lowestOf = (line: LineDay[]) =>
   line.reduce((low, each) => (each.left < low.left ? each : low));
 export const leftOn = (line: LineDay[], day: Day) =>

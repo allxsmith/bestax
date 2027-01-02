@@ -16,6 +16,7 @@ import {
   lateOnes,
   leftWords,
   lineOf,
+  firstShortOf,
   lowestOf,
   personOf,
   ruleBroken,
@@ -320,6 +321,7 @@ export function Home() {
   useTitle('The line');
   const line = lineOf(office);
   const low = lowestOf(line);
+  const short = firstShortOf(line);
   const late: ReactNode = lateOnes(office).length
     ? ` ${money(amountOf(lateOnes(office)))} is already late.`
     : '';
@@ -328,15 +330,18 @@ export function Home() {
     <>
       <Sky
         title={
-          low.left < 0
-            ? `The line touches the ground on ${dayThe(low.day)}`
+          short
+            ? `The line touches the ground on ${dayThe(short.day)}`
             : 'The line stays off the ground all month'
         }
         lead={
-          low.left < 0 ? (
+          short ? (
             <>
-              You’d be {leftWords(low.left)} that day, if everyone pays when
-              they should.{late}
+              You’d be {leftWords(short.left)} that day
+              {short.day === low.day
+                ? ''
+                : ` and ${leftWords(low.left)} on ${dayThe(low.day)}`}
+              , if everyone pays when they should.{late}
             </>
           ) : (
             <>

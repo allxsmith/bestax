@@ -506,6 +506,27 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'the-first-short-day-is-named'({ browser, url, expect }) {
+    const page = await open(browser, url, '/order/boot');
+    await label(page, 'How many boot brushes').fill('300');
+    await main(page)
+      .getByText(/October 25/)
+      .click();
+    await button(main(page), 'Send the order').click();
+    await until(async () => (await title(page)) === 'Boot brush');
+    await go(page, 'The line');
+    expect(
+      'a later day that’s lower doesn’t take the headline',
+      (await shows(
+        main(page).getByText(
+          /^You’d be \$517 short that day and \$[\d,]+ short on Monday the 25th, if/
+        )
+      )) &&
+        (await title(page)) === 'The line touches the ground on Monday the 18th'
+    );
+    await page.context().close();
+  },
+
   async 'the-shelves-are-counted'({ browser, url, expect }) {
     const page = await open(browser, url, '/count', {
       viewport: { width: 390, height: 844 },
