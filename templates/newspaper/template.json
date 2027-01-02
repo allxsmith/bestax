@@ -1,0 +1,126 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Newspaper",
+  "description": "A town newspaper's site for news that changes through the day: a front page you can slide back, a story that marks what's new, a live page and charts.",
+  "kind": "blog/magazine",
+  "industries": ["creative/writing"],
+  "style": ["editorial"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Front page"
+    },
+    {
+      "path": "/stories/swing-bridge-reopens",
+      "title": "A story"
+    },
+    {
+      "path": "/live/bridge-day",
+      "title": "A live story"
+    },
+    {
+      "path": "/charts/two-years-without-a-bridge",
+      "title": "A story in charts"
+    },
+    {
+      "path": "/sections/harbor",
+      "title": "A section"
+    },
+    {
+      "path": "/opinion",
+      "title": "Opinion"
+    },
+    {
+      "path": "/opinion/letters",
+      "title": "Write to us"
+    },
+    {
+      "path": "/writers/nerys-ablewhite",
+      "title": "A writer"
+    },
+    {
+      "path": "/search",
+      "title": "Search"
+    },
+    {
+      "path": "/subscribe",
+      "title": "Subscribe"
+    },
+    {
+      "path": "/subscribe/join",
+      "title": "Join"
+    },
+    {
+      "path": "/saved",
+      "title": "Saved and alerts"
+    },
+    {
+      "path": "/corrections",
+      "title": "Corrections"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "lost-focus",
+    "newsletter",
+    "saved-items",
+    "scroll-memory"
+  ],
+  "scenes": [
+    "bridge-gears",
+    "building-site",
+    "cafe-counter",
+    "council-chamber",
+    "creek-grove",
+    "fair-tent",
+    "ferry-crossing",
+    "front-desk",
+    "home-street",
+    "reading-room",
+    "school-story",
+    "swing-bridge",
+    "team-face",
+    "town-map",
+    "training-floor",
+    "weathervane",
+    "wild-places"
+  ],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-hook-form": "^7.93.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "newspaper",
+    "news",
+    "live-blog",
+    "front-page",
+    "charts",
+    "opinion",
+    "poll",
+    "search",
+    "subscribe",
+    "saved",
+    "alerts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-01"
+}

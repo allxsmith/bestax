@@ -1,0 +1,442 @@
+/*
+ * What no helper prop gives the board: tiles that take one or two columns and
+ * rows of a grid that follows the board's own width, the tools over a tile, and
+ * the mark where a dragged one would land. The classes are unprefixed, as in the
+ * stylesheet every template loads.
+ */
+.widget-board {
+  --widget-gap: 1rem;
+  --widget-row: 176px;
+  container: widget-board / inline-size;
+}
+
+.widget-board:focus {
+  outline: none;
+}
+
+.widget-tiles {
+  --widget-tools-inset: 0.75rem;
+
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--widget-row), auto);
+  gap: var(--widget-gap);
+  margin: 0;
+  list-style: none;
+}
+
+.widget-tile {
+  position: relative;
+  min-width: 0;
+  container: widget-tile / inline-size;
+  /* Brought into view, it stops under the bar. */
+  scroll-margin-block: calc(var(--widget-bar-top, 0px) + 6rem) 1rem;
+}
+
+.widget-tile:focus {
+  outline: none;
+}
+
+.widget-tile[data-size='wide'],
+.widget-tile[data-size='large'] {
+  grid-column: span 2;
+}
+
+.widget-tile[data-size='tall'],
+.widget-tile[data-size='large'] {
+  grid-row: span 2;
+}
+
+/* Two columns, where a tall one takes both: half a phone is too narrow for a list. */
+@container widget-board (width < 54rem) {
+  .widget-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .widget-tile[data-size='tall'] {
+    grid-column: span 2;
+    grid-row: auto;
+  }
+}
+
+@container widget-board (width < 36rem) {
+  .widget-tiles {
+    --widget-gap: 0.75rem;
+    --widget-tools-inset: 0.5rem;
+  }
+}
+
+@container widget-board (width < 19rem) {
+  .widget-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .widget-tile[data-size] {
+    grid-column: auto;
+  }
+}
+
+.widget-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding: 1.25rem;
+}
+
+@container widget-board (width < 36rem) {
+  .widget-box {
+    padding: 1rem;
+  }
+}
+
+.widget-heading {
+  min-height: 1.75rem;
+  color: var(--bulma-text-weak);
+}
+
+.widget-heading .icon {
+  flex-shrink: 0;
+}
+
+.widget-heading .widget-title {
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-medium);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.widget-corner {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+/* What a widget draws sits at the foot of its tile, and fills it with a list. */
+.widget-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.widget-full {
+  position: absolute;
+  inset: 0;
+}
+
+.widget-trouble {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+
+.widget-trouble .button {
+  margin-top: 0.5rem;
+}
+
+.widget-tile.is-gone .widget-box {
+  outline: 2px dashed var(--bulma-border);
+  outline-offset: -2px;
+  background: none;
+  box-shadow: none;
+}
+
+/* Arranging */
+.widget-board.is-arranging .widget-box {
+  outline: 2px solid var(--bulma-border);
+}
+
+.widget-board.is-arranging .widget-corner {
+  display: none;
+}
+
+/* A heading stops short of the tools over it. */
+.widget-board.is-arranging .widget-heading {
+  padding-inline-end: 4.25rem;
+}
+
+.widget-board.is-arranging
+  :is([data-size='wide'], [data-size='large'])
+  .widget-heading {
+  padding-inline-end: 8.5rem;
+}
+
+/* Beside them it has less room, so a longer name takes a second line. */
+.widget-board.is-arranging .widget-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.widget-tile:is(:focus-within, .is-dragged, .is-sized) .widget-box[inert] {
+  outline: 3px solid var(--bulma-text-strong);
+}
+
+.widget-tile:is(.is-dragged, .is-sized, :has(.dropdown.is-active)) {
+  z-index: 5;
+}
+
+.widget-tile.is-dragged .widget-box {
+  box-shadow: 0 1rem 2.5rem hsl(0deg 0% 0% / 28%);
+}
+
+.widget-tools {
+  position: absolute;
+  /* Level with the heading. */
+  inset-block-start: var(--widget-tools-inset);
+  inset-inline-end: var(--widget-tools-inset);
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+  background-color: var(--bulma-scheme-main);
+  box-shadow: 0 2px 6px hsl(0deg 0% 0% / 14%);
+}
+
+.widget-tools .button {
+  width: 2rem;
+  height: 2.25rem;
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.widget-tools .button:hover {
+  background-color: var(--bulma-background);
+}
+
+.widget-tools .dropdown-menu {
+  min-width: 11rem;
+}
+
+/* A finger on a handle moves the tile, not the page. */
+.widget-tools .widget-handle,
+.widget-grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.widget-tile.is-dragged .widget-handle {
+  cursor: grabbing;
+}
+
+.widget-grip {
+  position: absolute;
+  inset-block-end: -0.875rem;
+  inset-inline-end: -0.875rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  cursor: nwse-resize;
+}
+
+[dir='rtl'] .widget-grip {
+  cursor: nesw-resize;
+}
+
+.widget-grip::after {
+  position: absolute;
+  inset: 0.5rem;
+  border: 3px solid var(--bulma-scheme-main);
+  border-radius: 50%;
+  background-color: var(--bulma-text-strong);
+  content: '';
+}
+
+/* A narrow tile has no room for a heading beside both tools, so the handle takes
+   the place of its icon. */
+@container widget-tile (width < 15rem) {
+  :is([data-size='small'], [data-size='tall']) > .widget-tools {
+    inset-inline: var(--widget-tools-inset);
+    justify-content: space-between;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  :is([data-size='small'], [data-size='tall']) > .widget-tools .button {
+    border-color: var(--bulma-border);
+    background-color: var(--bulma-scheme-main);
+  }
+
+  :is([data-size='small'], [data-size='tall']) > .widget-tools > * {
+    pointer-events: auto;
+  }
+
+  .widget-board.is-arranging
+    :is([data-size='small'], [data-size='tall'])
+    .widget-heading {
+    padding-inline: 1.875rem;
+  }
+
+  .widget-board.is-arranging
+    :is([data-size='small'], [data-size='tall'])
+    .widget-title {
+    font-size: 0.8125rem;
+  }
+
+  .widget-board.is-arranging
+    :is([data-size='small'], [data-size='tall'])
+    .widget-heading
+    .icon {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .widget-tile:not(:hover, :focus-within, .is-sized) .widget-grip::after {
+    opacity: 0;
+  }
+}
+
+/* Where the dragged tile would land, in the gap beside this one. */
+.widget-tile:is(.is-before, .is-after)::before {
+  position: absolute;
+  z-index: 4;
+  inset-block: 0;
+  width: 4px;
+  border-radius: 2px;
+  background-color: var(--bulma-text-strong);
+  content: '';
+}
+
+.widget-tile.is-before::before {
+  inset-inline-start: calc(var(--widget-gap) / -2 - 2px);
+}
+
+.widget-tile.is-after::before {
+  inset-inline-end: calc(var(--widget-gap) / -2 - 2px);
+}
+
+.widget-tile.is-row:is(.is-before, .is-after)::before {
+  inset: auto 0;
+  width: auto;
+  height: 4px;
+}
+
+.widget-tile.is-row.is-before::before {
+  inset-block-start: calc(var(--widget-gap) / -2 - 2px);
+}
+
+.widget-tile.is-row.is-after::before {
+  inset-block-end: calc(var(--widget-gap) / -2 - 2px);
+}
+
+.widget-bar {
+  position: sticky;
+  z-index: 20;
+  inset-block-start: var(--widget-bar-top, 0);
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--bulma-border);
+  background-color: var(--widget-bar-background, var(--bulma-scheme-main-ter));
+}
+
+.widget-bar:focus {
+  outline: none;
+}
+
+.widget-bar-words {
+  flex: 1;
+  min-width: 0;
+}
+
+/* On a phone it's under the board, by the button that adds to it. */
+@media screen and (width < 769px) {
+  .widget-bar-over,
+  .widget-bar-name {
+    display: none;
+  }
+}
+
+@media screen and (width >= 769px) {
+  .widget-picker-over {
+    display: none;
+  }
+}
+
+.widget-bar-hint {
+  display: none;
+}
+
+@media screen and (width >= 1024px) {
+  .widget-bar-hint {
+    display: inline;
+  }
+}
+
+.widget-picker-list {
+  display: grid;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+  list-style: none;
+}
+
+.widget-picker-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.widget-picker-list .widget-picker-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--bulma-radius-large);
+  background-color: var(--bulma-background);
+}
+
+.widget-picker-list p {
+  line-height: 1.35;
+}
+
+.widget-picker-note {
+  color: var(--bulma-text-weak);
+}
+
+/* Bulma rounds a dialog's foot, and these have none. */
+.widget-dialog .modal-card-body:last-child {
+  border-end-start-radius: var(--bulma-modal-card-foot-radius, 0.75rem);
+  border-end-end-radius: var(--bulma-modal-card-foot-radius, 0.75rem);
+}
+
+/* A setting's label at one end of a row and its control at the other. */
+.widget-settings .modal-card {
+  max-width: 28rem;
+}
+
+.widget-settings .field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.widget-settings .field .label {
+  margin: 0;
+}
+
+.widget-settings .field .help {
+  width: 100%;
+  margin: 0;
+}
+
+.widget-settings .switch {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.widget-settings-end > [type='submit'] {
+  flex: 1;
+}
