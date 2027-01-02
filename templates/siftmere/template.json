@@ -3,6 +3,7 @@
   "title": "Package alerts",
   "description": "A scanner's 168 package alerts, sifted by four plain questions down to the eight that need a fix, with why each of the others was caught.",
   "kind": "dashboard/analytics",
+  "industries": ["technology/cybersecurity"],
   "style": ["minimal", "playful"],
   "scheme": "both",
   "layout": ["top-navbar"],
