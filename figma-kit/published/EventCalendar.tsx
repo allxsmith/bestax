@@ -16,7 +16,10 @@ const one = (v: Record<string, string>) => <EventCalendar aria-label="Calendar" 
 // a fixed height for each week and for the all day row, so they stay as tall in Figma as in the browser
 const rows = (h: HTMLElement) => { for (const w of h.querySelectorAll<HTMLElement>('.event-calendar-week, .event-calendar-all-day')) w.style.height = `${w.offsetHeight}px`;
   // a block leaves out the time when there is no whole line for it
-  for (const e of h.querySelectorAll('.is-event-block')) { const t = e.querySelector('.event-calendar-event-time'), c = e.querySelector('.event-calendar-event-content')!; if (t && t.getBoundingClientRect().top > c.getBoundingClientRect().bottom - 3) t.remove(); } };
+  for (const e of h.querySelectorAll('.is-event-block')) { const t = e.querySelector('.event-calendar-event-time'), c = e.querySelector('.event-calendar-event-content')!; if (t && t.getBoundingClientRect().top > c.getBoundingClientRect().bottom - 3) t.remove(); }
+  // the days of the time grid share its width, with the same lines and gaps, and events side by side keep their part of a day
+  for (const c of h.querySelectorAll<HTMLElement>('.event-calendar-columns')) { c.style.cssText += ';display:flex;column-gap:9px;padding-inline:1px 8px'; for (const k of c.children) (k as HTMLElement).style.cssText += ';flex:1 1 0;min-width:0;margin:0'; }
+  for (const e of h.querySelectorAll<HTMLElement>('.is-event-block')) if (parseFloat(e.style.width) < 99) e.dataset.kitPin = 'SCALE MIN'; };
 // does the text of a block take more than one line?
 const narrow = (e: Element) => { const t = e.querySelector('.event-calendar-event-title')?.getClientRects(), m = e.querySelector('.event-calendar-event-time')?.getClientRects(); return !!t?.length && (t.length > 1 || !!m?.length && m[0].top > t[0].top + 3); };
 // one event without its calendar, with a fixed height: its see-through edge is not drawn in Figma, and the box would be smaller

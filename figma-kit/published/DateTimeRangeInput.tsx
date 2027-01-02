@@ -25,7 +25,9 @@ const fade = (h: Element) => h.querySelectorAll<HTMLElement>('.timeinput-wheel')
 const lift = (h: HTMLElement) => { const p = h.querySelector<HTMLElement>('.picker-popover'), w = h.querySelector<HTMLElement>('[data-open]'); if (!p || !w) return; const a = p.getBoundingClientRect(), b = w.getBoundingClientRect(); w.style.position = 'relative'; w.append(p); Object.assign(p.style, { position: 'absolute', left: a.left - b.left + 'px', top: a.top - b.top + 'px', right: 'auto', bottom: 'auto', margin: '0', width: a.width + 'px' }); };
 // The open time card lies on a scrim that also blurs the calendar. Figma draws the scrim without the blur.
 const clear = (h: Element) => h.querySelectorAll<HTMLElement>('.datetimeinput-time-overlay').forEach(o => { o.style.setProperty('backdrop-filter', 'none'); o.style.animation = 'none'; });
-const open = async (h: HTMLElement, row?: number) => { (h.querySelector('.datetimeinput-trigger') as HTMLElement | null)?.click(); await wait(60); if (row !== undefined) { h.querySelectorAll<HTMLElement>('.datetimeinput-footer-time')[row]?.click(); await wait(60); } (document.activeElement as HTMLElement | null)?.blur(); even(h); fade(h); clear(h); named(h); };
+// a long label wraps beside its time
+const left = (h: Element) => h.querySelectorAll<HTMLElement>('.datetimeinput-footer-time > :first-child').forEach(l => { l.style.textAlign = 'start'; });
+const open = async (h: HTMLElement, row?: number) => { (h.querySelector('.datetimeinput-trigger') as HTMLElement | null)?.click(); await wait(60); if (row !== undefined) { h.querySelectorAll<HTMLElement>('.datetimeinput-footer-time')[row]?.click(); await wait(60); } (document.activeElement as HTMLElement | null)?.blur(); even(h); fade(h); clear(h); named(h); left(h); };
 const wheelsOf = (el: Element) => el.querySelectorAll('.timeinput-wheel').length;
 const TRIP: [Date, Date] = [d(21, 10, 30), d(24, 10, 30)];
 const WHEEL = ['none', 'start', 'end'];
