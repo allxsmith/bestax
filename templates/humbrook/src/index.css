@@ -129,6 +129,10 @@
   inset-block-start: 0;
 }
 
+.app-frame.is-nav-collapsed > .app-frame-main > .live-call {
+  height: 100dvh;
+}
+
 /* The open channel's tint, softer than the color itself makes it. */
 .app-frame .channel-list .menu-list {
   --bulma-menu-item-selected-s: 32%;
