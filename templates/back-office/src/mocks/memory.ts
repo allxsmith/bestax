@@ -5,6 +5,9 @@ import { demoReceipt, hazelmoor } from './hazelmoor';
 
 /** As a server would, it takes a moment and can't be reached without a network. */
 async function reach(after = 0) {
+  // A test gives this, to hold an answer back for as long as it likes.
+  const { holdService } = globalThis as { holdService?: () => Promise<void> };
+  await holdService?.();
   if (after) await new Promise(done => setTimeout(done, after));
   if (!navigator.onLine) throw new Error('There’s no network');
 }
@@ -19,7 +22,7 @@ export function inMemory(): OfficeService {
   let isFirst = true;
   const watchers = new Set<(office: Office) => void>();
   const change = (next: Partial<Office>) => {
-    office = { ...office, ...next };
+    office = { ...office, ...next, revision: office.revision + 1 };
     for (const watcher of watchers) watcher(office);
   };
   const entry = (what: string): Entry => ({

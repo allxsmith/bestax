@@ -74,6 +74,9 @@ export const service: OfficeService = {
 };
 ```
 
+The server raises the office's `revision` with each change, and the pages keep
+the higher one.
+
 A change that throws shows a message, and the page stays as it was. Turn the
 network off to see it, since the office in memory does the same. What's left in
 the bank, what runs out and which rule a claim breaks are worked out from the

@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -18,7 +19,7 @@ interface Work {
   say: (text: string) => void;
   /**
    * Sends a change, then says `done`. Gives back whether it went, and shows a
-   * problem when it didn't.
+   * problem when it didn't. One that's still on its way isn't sent again.
    */
   send: (
     change: (to: OfficeService) => Promise<unknown>,
@@ -34,6 +35,63 @@ export function useWork() {
   return value;
 }
 
+/** The office as the service last gave it. */
+function useOffice() {
+  const [office, setOffice] = useState<Office>();
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+  const show = useCallback(
+    (next: Office) =>
+      setOffice(was => (was && was.revision > next.revision ? was : next)),
+    []
+  );
+
+  useEffect(() => {
+    let isOn = true;
+    const stop = service.watch(show);
+    service.read().then(
+      first => isOn && show(first),
+      () => isOn && setFailed(true)
+    );
+    return () => {
+      isOn = false;
+      stop();
+    };
+  }, [show, tries]);
+
+  // Who waits for an office to be on the page, and for which.
+  const [drawn, setDrawn] = useState(0);
+  const drawsRef = useRef(0);
+  const waitingRef = useRef<{ at: number; done: () => void }[]>([]);
+  useEffect(() => {
+    const were = waitingRef.current;
+    waitingRef.current = were.filter(({ at }) => at > drawn);
+    for (const { at, done } of were) if (at <= drawn) done();
+  }, [drawn]);
+
+  return {
+    office,
+    failed,
+    again: useCallback(() => {
+      setFailed(false);
+      setTries(was => was + 1);
+    }, []),
+    /** Reads it again, and settles once the page shows it, so the focus can go to what's new. */
+    refresh: useCallback(async () => {
+      const now = await service.read();
+      await new Promise<void>(done => {
+        const at = (drawsRef.current += 1);
+        waitingRef.current.push({ at, done });
+        show(now);
+        setDrawn(at);
+      });
+    }, [show]),
+  };
+}
+
+/** What's on its way, by what it says once it's done. */
+const going = new Set<string>();
+
 /** Draws the page once there's an office to draw, and keeps it up with the service. */
 export function WorkProvider({
   children,
@@ -42,27 +100,8 @@ export function WorkProvider({
   children: ReactNode;
   waiting: (state: { failed: boolean; again: () => void }) => ReactNode;
 }) {
-  const [office, setOffice] = useState<Office>();
-  const [failed, setFailed] = useState(false);
-  const [tries, setTries] = useState(0);
+  const { office, failed, again, refresh } = useOffice();
   const [said, setSaid] = useState<{ id: string; text: string }[]>([]);
-
-  useEffect(() => {
-    let isOn = true;
-    const stop = service.watch(setOffice);
-    service.read().then(
-      first => isOn && setOffice(was => was ?? first),
-      () => isOn && setFailed(true)
-    );
-    return () => {
-      isOn = false;
-      stop();
-    };
-  }, [tries]);
-
-  // Tells `send` its change is on the page, so the focus can go to what's new.
-  const [drawn, setDrawn] = useState<() => void>();
-  useEffect(() => drawn?.(), [drawn]);
 
   const say = useCallback(
     (text: string) =>
@@ -71,6 +110,9 @@ export function WorkProvider({
   );
   const send = useCallback<Work['send']>(
     async (change, done) => {
+      // Pressed twice, it goes once.
+      if (done && going.has(done)) return false;
+      going.add(done);
       try {
         await change(service);
       } catch {
@@ -79,22 +121,20 @@ export function WorkProvider({
           { duration: 0, closable: true }
         );
         return false;
+      } finally {
+        going.delete(done);
       }
       // The pages show it before anything says it's done. The change went
       // even when this doesn't, and the watcher brings it later.
       try {
-        const now = await service.read();
-        await new Promise<void>(done => {
-          setOffice(now);
-          setDrawn(() => done);
-        });
+        await refresh();
       } catch {
         // As above.
       }
       say(done);
       return true;
     },
-    [say]
+    [refresh, say]
   );
 
   const value = useMemo(
@@ -108,13 +148,7 @@ export function WorkProvider({
       {value ? (
         <Context.Provider value={value}>{children}</Context.Provider>
       ) : (
-        waiting({
-          failed,
-          again: () => {
-            setFailed(false);
-            setTries(was => was + 1);
-          },
-        })
+        waiting({ failed, again })
       )}
     </>
   );

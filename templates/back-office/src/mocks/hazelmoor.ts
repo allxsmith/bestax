@@ -620,6 +620,7 @@ const bill = (
 ) => ({ id, short, full, amount, day, latest: day });
 
 export const hazelmoor = (): Office => ({
+  revision: 1,
   company: { name: 'Hazelmoor Brush Works', address: '14 Kiln Row, Hazelmoor' },
   now: { date: TODAY, time: 8 * 60 + 50 },
   you: SIGNED_IN,

@@ -21,16 +21,23 @@ function dayOf(typed: string) {
   ).map(Number);
   if (!month || !date || !year) return null;
   const day = new Date(year, month - 1, date);
-  return day.getMonth() === month - 1 && day.getDate() === date ? day : null;
+  // A year under 100 would be read as one of the 1900s.
+  return day.getFullYear() === year &&
+    day.getMonth() === month - 1 &&
+    day.getDate() === date
+    ? day
+    : null;
 }
 
 /**
  * A date field that doesn't swallow what was typed. Left with a day it can't
  * take, a `DateInput` goes back to the one it had without a word, so `onLeave`
- * gets the day the text reads as, or null when it isn't one.
+ * gets the day the text reads as, or null when it isn't one. A day picked from
+ * the calendar goes to it too.
  */
 export function DayField({
   onLeave,
+  onChange,
   ...props
 }: ComponentProps<typeof DateInput> & {
   onLeave: (day: Date | null) => void;
@@ -51,6 +58,10 @@ export function DayField({
         placeholder="MM/DD/YYYY"
         openOnFocus={false}
         {...props}
+        onChange={day => {
+          onChange?.(day);
+          if (day) onLeave(day);
+        }}
       />
     </div>
   );

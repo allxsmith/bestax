@@ -672,6 +672,7 @@ const SCENARIOS = {
     for (const [day, why] of [
       ['10052027', 'That day hasn’t come yet'],
       ['09312027', 'Type the day on the receipt, like 10/04/2027'],
+      ['09/30/0099', 'Type the day on the receipt, like 10/04/2027'],
     ]) {
       await retype(page, when, day);
       await page.keyboard.press('Tab');
@@ -684,6 +685,15 @@ const SCENARIOS = {
       await button(main(page), 'Send it to Casey').click();
       expect('and the claim doesn’t go', await focused(when));
     }
+    await button(main(page), 'Choose date').click();
+    await page
+      .getByRole('gridcell', { name: '27', exact: true })
+      .first()
+      .click();
+    expect(
+      'a day picked from the calendar clears that',
+      await until(async () => !(await when.getAttribute('aria-invalid')))
+    );
     await retype(page, when, '09302027');
     await page.keyboard.press('Tab');
     await button(main(page), 'Send it to Casey').click();
@@ -787,6 +797,33 @@ const SCENARIOS = {
     expect(
       'a name finds an invoice',
       await until(async () => /^Osmund Hotels owes/.test(await title(page)))
+    );
+    await page.context().close();
+  },
+
+  async 'a-slow-server'({ browser, url, expect }) {
+    const page = await open(browser, url, '/invoices/1042');
+    // Holds back every answer, until they're all let go.
+    await page.evaluate(() => {
+      window.held = [];
+      window.holdService = () =>
+        new Promise(resolve => window.held.push(resolve));
+    });
+    const call = button(main(page), 'Send it');
+    await call.click();
+    await call.click();
+    await page.waitForTimeout(300);
+    expect(
+      'a reminder pressed twice goes once',
+      (await page.evaluate(() => window.held.length)) === 1
+    );
+    await page.evaluate(() => {
+      window.holdService = undefined;
+      for (const go of window.held) go();
+    });
+    expect(
+      'and is there once it lands',
+      await shows(main(page).getByText('Reminded today'))
     );
     await page.context().close();
   },

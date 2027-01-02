@@ -165,6 +165,11 @@ export interface Count {
 }
 
 export interface Office {
+  /**
+   * Goes up with each change, so an office that comes late never takes the
+   * place of a newer one.
+   */
+  revision: number;
   company: { name: string; address: string };
   /** The moment the office is read at. `time` is minutes after midnight. */
   now: { date: Day; time: number };
