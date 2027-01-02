@@ -395,6 +395,31 @@ export async function run({
       await button(page, 'Arrange').click();
       await button(page, 'Settings of Squash bed').click();
       const dialog = page.getByRole('dialog', { name: 'Squash bed settings' });
+      const isOnFirst = () =>
+        until(() =>
+          dialog
+            .getByLabel('Bed')
+            .evaluate(field => field === document.activeElement)
+        );
+      check('the dialog opens on its first field', await isOnFirst());
+      const cancel = dialog.getByRole('button', { name: 'Cancel' });
+      check(
+        'Cancel submits nothing',
+        (await cancel.getAttribute('type')) === 'button'
+      );
+      await cancel.click();
+      check(
+        'and takes the focus back to the tile',
+        await until(() =>
+          page.evaluate(
+            () =>
+              document.activeElement?.closest('[data-tile]') ===
+              document.querySelector('[data-tile]')
+          )
+        )
+      );
+      await button(page, 'Settings of Squash bed').click();
+      await isOnFirst();
       await dialog.getByLabel('Bed').selectOption('beans');
       await dialog.getByRole('spinbutton', { name: 'Minutes' }).fill('90');
       await dialog.getByRole('button', { name: 'Save' }).click();

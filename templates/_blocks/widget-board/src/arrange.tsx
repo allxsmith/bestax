@@ -65,7 +65,9 @@ export function ArrangeBar({
       <Container>
         <Flex alignItems="center" gap="1">
           <Paragraph className="widget-bar-words" mb="0">
-            <Strong>Arranging {name}.</Strong>{' '}
+            <Strong>
+              Arranging<Span className="widget-bar-name"> {name}</Span>.
+            </Strong>{' '}
             <Span className="widget-bar-hint">
               Drag a handle, or focus it and use the <Kbd>arrow keys</Kbd> to
               move and <Kbd>Shift</Kbd> with them to resize.
