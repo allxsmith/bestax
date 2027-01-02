@@ -14,7 +14,7 @@ for (const [name, P] of Object.entries(PAGES)) {
   if (Date.now() - T0 > 50e3) { (out.left ??= []).push(name); continue; }
   const page = figma.root.children.find((p, i) => p.name === name && (P.rows || i > TPL)); if (!page) { out[name] = 'no page'; continue; }
   await figma.setCurrentPageAsync(page);
-  const frames = page.children.filter(c => c.type === 'FRAME' && !/^(About|Label) \//.test(c.name)), base = f => f.name.replace(/ \/ (Dark|Phone)$/, '');
+  const frames = page.children.filter(c => c.type === 'FRAME' && !/^(Head|About|Label) \//.test(c.name)), base = f => f.name.replace(/ \/ (Dark|Phone)$/, '');
   const rows = [...new Set(frames.map(base))].map(b => frames.filter(f => base(f) === b)).sort((a, b) => Math.min(...a.map(f => f.y)) - Math.min(...b.map(f => f.y)));
   let y = 0;
   for (const row of rows) {
@@ -30,11 +30,11 @@ for (const [name, P] of Object.entries(PAGES)) {
     for (const f of row.slice(1)) { const nm = 'Label / ' + f.name, t = page.findChild(c => c.name === nm) ?? figma.createText(); if (t.parent !== page) page.appendChild(t); await write(t, nm, f.name.split(' / ').pop(), 'Text/size-4/semibold', 'text/text-weak'); t.x = f.x; t.y = y - LIFT - t.height; }
     y += Math.max(...row.map(f => f.height)) + ROW;
   }
-  const nm = 'About / ' + P.title, old = page.findChild(c => c.name === nm && c.y < -200), head = old ?? figma.createAutoLayout('VERTICAL', { name: nm, itemSpacing: 12 });
+  const nm = 'Head / ' + P.title, head = page.findChild(c => c.name === nm) ?? figma.createAutoLayout('VERTICAL', { name: nm, itemSpacing: 12 });
   if (head.parent !== page) page.appendChild(head); head.fills = []; for (const c of [...head.children]) c.remove();
   head.resize(960, 100); head.layoutSizingHorizontal = 'FIXED'; head.layoutSizingVertical = 'HUG';
   for (const [n, chars, style, color, url] of [['kind', P.kind, 'Text/size-6/semibold', 'primary/on-scheme'], ['title', P.title, 'Text/size-1/semibold', 'text/text-strong'], ['text', P.text, 'Text/size-5/normal', 'text/text'], ['link', P.link, 'Text/size-6/normal', 'link/text', P.url]]) { const t = figma.createText(); head.appendChild(t); await write(t, n, chars, style, color, url); t.textAutoResize = 'HEIGHT'; t.layoutSizingHorizontal = 'FILL'; }
-  head.x = 0; head.y = Math.min(...page.children.filter(c => /^(About|Label) \//.test(c.name) && c !== head).map(c => c.y)) - 96 - head.height;
+  head.x = 0; head.y = Math.min(...page.children.filter(c => /^(About|Label) \//.test(c.name)).map(c => c.y)) - 96 - head.height;
   page.insertChild(page.children.length, head); out[name] = [rows.length, Math.round(y)];
 }
 return out;

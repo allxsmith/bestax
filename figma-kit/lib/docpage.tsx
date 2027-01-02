@@ -6,13 +6,13 @@ const C = { page: { width: 1200, padding: 64, display: 'flex', flexDirection: 'c
 const H = ({ children }: { children: React.ReactNode }) => <p data-kit-name="heading" style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.125, color: 'var(--bulma-text-strong)' }}>{children}</p>;
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => <section data-kit-name={title} style={C.col}><H>{title}</H>{children}</section>;
 const strip = (s: string) => s.replace(/`/g, '').replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
-/** Prop names and values stand in code type: what the spec puts in backticks, names in camel case and prop=value, and a name that opens a sentence. */
+/** Prop names and values stand in code type: what the spec puts in backticks, names in camel case and prop=value, and a name that opens a sentence, unless it is the first of a list. */
 function say(s: string, names: Set<string>): React.ReactNode {
   const t = s.replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
   const out: React.ReactNode[] = [];
-  const code = (c: string) => <span key={out.length} style={{ fontFamily: 'var(--bulma-family-code)', color: 'var(--bulma-text-strong)' }}>{c}</span>;
+  const code = (c: string) => <span key={out.length} style={{ fontFamily: 'var(--bulma-family-code)', lineHeight: 1, color: 'var(--bulma-text-strong)' }}>{c}</span>;
   let at = 0;
-  for (const m of t.matchAll(/`([^`]+)`|(?<![\w./-])([a-z]+[A-Z]\w*|[a-z][\w-]*=(?:"[^"]*"|\{[^}]*\}|[\w-]+))(?![\w/-])|(?<=^|[.:] )([a-z][\w-]*)(?= |:|,)/g)) {
+  for (const m of t.matchAll(/`([^`]+)`|(?<![\w./-])([a-z]+[A-Z]\w*|[a-z][\w-]*=(?:"[^"]*"|\{[^}]*\}|[\w-]+))(?![\w/-])|(?<=^|\. )([a-z][\w-]*)(?= (?!and\b|or\b)|:)/g)) {
     const c = m[1] ?? m[2] ?? (names.has(m[3]) ? m[3] : null); if (!c) continue;
     if (m.index! > at) out.push(t.slice(at, m.index)); out.push(code(c)); at = m.index! + m[0].length;
   }
@@ -21,7 +21,7 @@ function say(s: string, names: Set<string>): React.ReactNode {
 /** Cut at a boundary, never inside a word. */
 const short = (s: string, n: number, at: string) => s.length <= n ? s : s.slice(0, s.lastIndexOf(at, n)) + (at === ', ' ? '.' : at + '…');
 const List = ({ items, mark, names }: { items: string[]; mark?: string; names: Set<string> }) => <div data-kit-name="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{items.map((t, i) => <div key={i} data-kit-name="item" style={{ display: 'flex', gap: 12 }}><span data-kit-name="mark" style={{ width: 16, flexShrink: 0, fontWeight: 600, ...(mark ? { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 24 } : {}), color: mark === 'check' ? 'var(--bulma-success-on-scheme)' : mark ? 'var(--bulma-danger-on-scheme)' : 'var(--bulma-text-weak)' }}>{mark ? <i className={`fas fa-${mark}`} style={{ fontSize: 16 }} /> : '•'}</span><p style={{ flex: 1 }}>{say(t, names)}</p></div>)}</div>;
-const Row = ({ cells, head }: { cells: string[]; head?: boolean }) => <div data-kit-name="row" style={{ display: 'flex', gap: 24, padding: '8px 0', borderBottom: '1px solid var(--bulma-border-weak)' }}>{cells.map((c, i) => <p key={i} data-kit-name="cell" style={{ width: i === 0 ? 190 : i === 1 ? 300 : undefined, flex: i === 2 ? 1 : undefined, flexShrink: 0, minWidth: 0, fontSize: i === 1 && !head ? 14 : 16, fontWeight: head || i === 0 ? 600 : 400, fontFamily: i === 1 && !head ? 'var(--bulma-family-code)' : undefined, color: head || i === 0 ? 'var(--bulma-text-strong)' : undefined, overflowWrap: 'anywhere', whiteSpace: i === 0 ? 'pre-line' : undefined }}>{c || ' '}</p>)}</div>;
+const Row = ({ cells, head }: { cells: string[]; head?: boolean }) => <div data-kit-name="row" style={{ display: 'flex', gap: 24, padding: '8px 0', borderBottom: '1px solid var(--bulma-border-weak)' }}>{cells.map((c, i) => <p key={i} data-kit-name="cell" style={{ width: i === 0 ? 190 : i === 1 ? 300 : undefined, flex: i === 2 ? 1 : undefined, flexShrink: 0, minWidth: 0, fontSize: i === 1 && !head ? 14 : 16, fontWeight: head || i === 0 ? 600 : 400, fontFamily: i === 1 && !head ? 'var(--bulma-family-code)' : undefined, color: head || i === 0 ? 'var(--bulma-text-strong)' : undefined, lineHeight: i === 1 && !head ? '24px' : undefined, overflowWrap: 'anywhere', whiteSpace: i === 0 ? 'pre-line' : undefined }}>{c || ' '}</p>)}</div>;
 const Panel = ({ dark, i, ex, beside }: { dark?: boolean; beside?: boolean; i: number; ex: NonNullable<KitSpec['examples']>[number] }) => <div data-kit-mode={dark ? 'Dark' : 'Light'} data-kit-name={dark ? 'Dark' : 'Light'} data-example={i} style={{ flex: beside ? '1 1 50%' : 1, minWidth: 0, padding: 32, borderRadius: 12, border: '1px solid var(--bulma-border)', background: 'var(--bulma-scheme-main)' }}>{ex.render()}</div>;
 export function DocPage({ spec, record }: { spec: KitSpec; record: any }) {
   const d = spec.docs ?? {}; const part = record?.parts?.[0]; const shown = new Set(d.props ?? []);
