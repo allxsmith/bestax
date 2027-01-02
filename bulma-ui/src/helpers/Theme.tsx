@@ -981,7 +981,7 @@ const presetCss = (css: string, classPrefix: string): string => {
         for (let at = start; at < i; at += 2) {
           parts[at] = parts[at]
             .replace(/\.(?=[A-Za-z_-])/g, `.${prefix}`)
-            .replaceAll('[data-theme', `[data-${prefix}theme`);
+            .replace(/\[data-theme/g, `[data-${prefix}theme`);
         }
       }
     }
