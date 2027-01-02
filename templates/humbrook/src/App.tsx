@@ -19,8 +19,7 @@ import { page } from './blocks/page-viewer';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout } from './AppLayout.tsx';
 import { PageFrame } from './composites/PageFrame.tsx';
-import { directId } from './data/direct.ts';
-import { isChannel } from './data/script.ts';
+import { isTeammate } from './data/script.ts';
 import { CallPage } from './pages/CallPage.tsx';
 import { ChannelPage, DirectPage } from './pages/Conversation.tsx';
 import { NewMessage } from './pages/NewMessage.tsx';
@@ -40,15 +39,14 @@ function Root() {
   );
 }
 
-/** Answers an address no channel or person has with the not found page. */
-const known =
-  (name: 'channel' | 'person') =>
-  ({ params }: LoaderFunctionArgs) => {
-    const id = params[name] ?? '';
-    if (!isChannel(name === 'person' ? directId(id) : id))
-      throw new Response(null, { status: 404 });
-    return null;
-  };
+/**
+ * Answers an address nobody has with the not found page. A channel's page
+ * looks for its own, since a visitor can have made it.
+ */
+const known = ({ params }: LoaderFunctionArgs) => {
+  if (!isTeammate(params.person)) throw new Response(null, { status: 404 });
+  return null;
+};
 
 // Humbrook is its routes: the auth kit's sign-in pages, and the signed-in app
 // under /app, whose layout runs the team's day for every page in it. main.tsx
@@ -69,13 +67,12 @@ export function createAppRouter() {
             { index: true, Component: Talk, ...page('Talk', 'App') },
             {
               path: 'c/:channel/:thread?',
-              loader: known('channel'),
               Component: ChannelPage,
               ...page('Channel', 'App'),
             },
             {
               path: 'd/:person/:thread?',
-              loader: known('person'),
+              loader: known,
               Component: DirectPage,
               ...page('Direct message', 'App'),
             },

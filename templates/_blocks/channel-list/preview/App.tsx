@@ -120,6 +120,7 @@ function Frame() {
   const { pathname } = useLocation();
   const open = ALL.find(item => item.to === pathname) ?? CHANNELS[0];
   const [found, setFound] = useState(0);
+  const [asked, setAsked] = useState('');
   const [isDark, setIsDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches
   );
@@ -155,6 +156,8 @@ function Frame() {
             { name: 'Saltern Bay', time: '10:17 AM' },
           ]}
           onFind={() => setFound(count => count + 1)}
+          onAddChannel={() => setAsked('a channel')}
+          onAddPerson={() => setAsked('someone to invite')}
         />
       </ChannelNav>
       <AppFrame.Main>
@@ -169,6 +172,7 @@ function Frame() {
           <Paragraph role="status">
             {found > 0 && `Find was pressed, ${found} so far.`}
           </Paragraph>
+          <Paragraph role="status">{asked && `Asked for ${asked}.`}</Paragraph>
           <Button
             onClick={() => {
               document.documentElement.dataset.theme = isDark

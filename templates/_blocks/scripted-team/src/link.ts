@@ -4,6 +4,7 @@
  * never passes on what it heard, so nothing goes round twice.
  */
 import type { VisitorPost } from './answers';
+import type { MadeChannel } from './types';
 import type { VisitorMark } from './view';
 
 /** The visit's clock, which every window shares. */
@@ -28,6 +29,8 @@ export interface Held {
   visit: Visit;
   posts: VisitorPost[];
   marks: VisitorMark[];
+  /** The channels visitors made. */
+  channels?: MadeChannel[];
   /** The channel its visitor is typing in. */
   typing: string | null;
 }
@@ -44,6 +47,7 @@ export type Note = {
   /** What was done, and the visit it was done in. */
   | { kind: 'post'; visitId: string; post: VisitorPost }
   | { kind: 'mark'; visitId: string; mark: VisitorMark }
+  | { kind: 'channel'; visitId: string; channel: MadeChannel }
   | { kind: 'typing'; channel: string | null }
   | { kind: 'visit'; visit: Visit }
   /** Asks which windows are still there. */
@@ -70,6 +74,12 @@ export function laterVisit(a: Visit, b: Visit): Visit {
 export function laterMark(a: VisitorMark, b: VisitorMark): VisitorMark {
   if (a.rev !== b.rev) return a.rev > b.rev ? a : b;
   return a.by >= b.by ? a : b;
+}
+
+/** Which of two channels made under one id stands, whichever is heard first. */
+export function firstMade(a: MadeChannel, b: MadeChannel): MadeChannel {
+  if (a.at !== b.at) return a.at < b.at ? a : b;
+  return a.by <= b.by ? a : b;
 }
 
 export interface Link {

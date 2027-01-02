@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Link,
+  Navigate,
   useLocation,
   useNavigate,
   useParams,
@@ -10,6 +11,7 @@ import {
 import {
   Button,
   Dropdown,
+  EmptyState,
   Flex,
   Icon,
   IconButton,
@@ -125,7 +127,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
   const width = useWidth();
   const userId = useSession()?.user.id ?? '';
   const team = useTeam();
-  const { script, me } = team;
+  const { me } = team;
   const view = useTeamView();
   const timeZone = useMyTimeZone();
   const {
@@ -140,7 +142,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     setIsPickingDay,
     knockOn,
   } = useHumbrook();
-  const channel = script.channels.find(one => one.id === id)!;
+  const channel = view.channels.find(one => one.id === id)!;
   const other = directWith(id);
   const base = addressOf(id);
 
@@ -490,6 +492,26 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
 
 export function ChannelPage() {
   const { channel = '', thread } = useParams();
+  const isHere = useTeamView().channels.some(({ id }) => id === channel);
+  // One a visitor made goes as the day starts again, in this window or another.
+  const [wasHere, setWasHere] = useState('');
+  if (isHere && wasHere !== channel) setWasHere(channel);
+  if (!isHere)
+    return wasHere === channel ? (
+      <Navigate to="/app" replace />
+    ) : (
+      <EmptyState
+        className="no-channel"
+        icon="hashtag"
+        title="No channel has this address"
+        titleAs="h1"
+        description="It may have gone as the day started again, or the address is mistyped."
+      >
+        <Button as={Link} to="/app" color="primary">
+          Back to the channels
+        </Button>
+      </EmptyState>
+    );
   // Each conversation is a page of its own, with its own place in the feed.
   return <Conversation key={channel} id={channel} thread={thread} />;
 }

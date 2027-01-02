@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { usePrefersReducedMotion } from '@allxsmith/bestax-bulma';
 import type { FeedCall } from '../blocks/message-feed';
-import { useTeam, type TeamCall } from '../blocks/scripted-team';
+import { useTeam, useTeamView, type TeamCall } from '../blocks/scripted-team';
 
 const NONE: TeamCall[] = [];
 
@@ -10,14 +10,15 @@ const NONE: TeamCall[] = [];
  * drawn again for a call somewhere else.
  */
 export function useFeedCalls(channel: string): FeedCall[] {
-  const { subscribe, getCalls, script } = useTeam();
+  const { subscribe, getCalls } = useTeam();
+  const { channels } = useTeamView();
   const isStill = usePrefersReducedMotion();
   const read = () => {
     const calls = getCalls(isStill);
     return calls.some(call => call.channel === channel) ? calls : NONE;
   };
   const calls = useSyncExternalStore(subscribe, read, read);
-  const name = script.channels.find(({ id }) => id === channel)?.name;
+  const name = channels.find(({ id }) => id === channel)?.name;
   return useMemo(
     () =>
       calls

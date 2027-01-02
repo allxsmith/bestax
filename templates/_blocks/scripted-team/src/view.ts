@@ -12,6 +12,7 @@ import type {
   CallScript,
   KnockAnswer,
   KnockAsk,
+  MadeChannel,
   PresenceState,
   TeamDecision,
   TeamMessage,
@@ -70,7 +71,8 @@ export interface Timeline {
 export function timelineOf(
   script: TeamScript,
   posts: readonly VisitorPost[],
-  marks: readonly VisitorMark[] = []
+  marks: readonly VisitorMark[] = [],
+  made: readonly MadeChannel[] = []
 ): Timeline {
   const { start } = script;
   const hands = marks.flatMap(({ who, hand, firstAt }) =>
@@ -165,7 +167,7 @@ export function timelineOf(
       !heard.some(({ answered }) => answered.has(post.id)) &&
       !(post.call && typedIn.get(post.id)?.isPrivate)
   );
-  for (const answer of answersTo(script, unanswered)) {
+  for (const answer of answersTo(script, unanswered, made)) {
     const { id, channel, who, at, text, thread, quotes, react, typingFrom } =
       answer;
     messages.push({ id, channel, who, at: start + at, text, thread, quotes });
@@ -229,6 +231,8 @@ export interface Around {
   me: string;
   isPaused: boolean;
   isShared: boolean;
+  /** The channels visitors made, in the order they came. */
+  made: readonly MadeChannel[];
   marks: readonly VisitorMark[];
   /** Other windows' visitors who are typing. */
   typing: { who: string; channel: string }[];
@@ -353,7 +357,7 @@ export function viewAt(
   script: TeamScript,
   timeline: Timeline,
   at: number,
-  { me, isPaused, isShared, marks, typing, guests }: Around
+  { me, isPaused, isShared, made, marks, typing, guests }: Around
 ): TeamView {
   const chosen = new Map<string, Map<string, Set<string>>>();
   const reactionsTo = (message: string, emoji: string) => {
@@ -406,6 +410,16 @@ export function viewAt(
   return {
     isPaused,
     isShared,
+    channels: [
+      ...script.channels,
+      ...made.map(({ id, name, icon, about, members }) => ({
+        id,
+        name,
+        icon,
+        about,
+        members,
+      })),
+    ],
     messages: timeline.messages
       .filter(message => message.at <= script.start + at && isOpen(message))
       .map(message => ({

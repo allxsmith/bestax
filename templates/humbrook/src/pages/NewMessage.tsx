@@ -8,7 +8,7 @@ import {
   Title,
   type CommandAction,
 } from '@allxsmith/bestax-bulma';
-import { useTeam } from '../blocks/scripted-team';
+import { useTeamView } from '../blocks/scripted-team';
 import { addressOf, useHumbrook } from '../composites/humbrook';
 import { useAbout } from '../composites/useConversations';
 import { directId, directWith } from '../data/direct';
@@ -17,7 +17,7 @@ import { TEAMMATES } from '../data/script';
 /** Picks who a new message is for, and goes there with the box ready. */
 export function NewMessage() {
   const navigate = useNavigate();
-  const { script } = useTeam();
+  const { channels } = useTeamView();
   const { picture } = useHumbrook();
   const about = useAbout();
   const [query, setQuery] = useState('');
@@ -32,7 +32,7 @@ export function NewMessage() {
       group: 'People',
       icon: <span className="command-face">{picture(id)}</span>,
     })),
-    ...script.channels
+    ...channels
       .filter(({ id }) => !directWith(id))
       .map(({ id, name, icon, about }) => ({
         id: addressOf(id),

@@ -20,6 +20,7 @@ import {
   timeIn,
   useMyTimeZone,
   useTeam,
+  useTeamView,
   type TeamCall,
 } from '../blocks/scripted-team';
 import { CallDecisions } from '../composites/CallDecisions';
@@ -173,12 +174,13 @@ function Moments({
  */
 export function CallRecord({ call: ended }: { call: TeamCall }) {
   const { script, me } = useTeam();
+  const { channels } = useTeamView();
   const width = useWidth();
   const timeZone = useMyTimeZone();
   const { key, hash } = useLocation();
   const notes = useCallNotes(ended);
   const headRef = useRef<HTMLDivElement>(null);
-  const channel = script.channels.find(({ id }) => id === ended.channel);
+  const channel = channels.find(({ id }) => id === ended.channel);
   const other = directWith(ended.channel);
   const back = addressOf(ended.channel);
   const call = feedCall(ended, channel?.name ?? '');

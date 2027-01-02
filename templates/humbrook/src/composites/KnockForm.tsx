@@ -43,11 +43,11 @@ export function KnockForm({
 }) {
   const navigate = useNavigate();
   const team = useTeam();
-  const { people } = useTeamView();
+  const { people, channels: every } = useTeamView();
   const { person } = useHumbrook();
   const first = to ?? TEAMMATES[0].id;
   const common = (id: string) =>
-    team.script.channels.filter(
+    every.filter(
       ({ id: channel, members }) =>
         !directWith(channel) && members.includes(ME) && members.includes(id)
     );

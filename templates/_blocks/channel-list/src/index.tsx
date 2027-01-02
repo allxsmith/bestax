@@ -18,6 +18,7 @@ import {
   Button,
   Flex,
   Icon,
+  IconButton,
   Menu,
   Span,
   Strong,
@@ -84,6 +85,8 @@ export interface ChannelListLabels {
   channels?: string;
   people?: string;
   helpers?: string;
+  addChannel?: string;
+  addPerson?: string;
   unread?: string;
   quiet?: string;
   live?: string;
@@ -105,6 +108,8 @@ const LABELS = {
   channels: 'Channels',
   people: 'People',
   helpers: 'Helpers',
+  addChannel: 'Make a channel',
+  addPerson: 'Invite people',
   unread: 'unread',
   quiet: 'quiet',
   live: 'Live',
@@ -130,6 +135,10 @@ export interface ChannelListProps {
   clocks?: { name: string; time: string }[];
   /** Opens the search. Left out, the list has no Find button. */
   onFind?: () => void;
+  /** Makes a channel, from a button by their heading. Left out, there's none. */
+  onAddChannel?: () => void;
+  /** Adds someone to the team, from a button by the people's heading. */
+  onAddPerson?: () => void;
   labels?: ChannelListLabels;
 }
 
@@ -257,6 +266,33 @@ function Row({
   );
 }
 
+/** A heading in the list, with the button that adds to what's under it. */
+function Heading({
+  children,
+  add,
+  onAdd,
+}: {
+  children: ReactNode;
+  add: string;
+  onAdd?: () => void;
+}) {
+  const frame = useAppFrame();
+  const isRail = Boolean(frame?.navCollapsed && !frame.isDrawer);
+  if (!onAdd || isRail) return <Menu.Label>{children}</Menu.Label>;
+  return (
+    <div className="channel-list-heading">
+      <Menu.Label>{children}</Menu.Label>
+      <IconButton
+        size="small"
+        color="ghost"
+        icon={<Icon name="plus" />}
+        aria-label={add}
+        onClick={onAdd}
+      />
+    </div>
+  );
+}
+
 /** The list. Put it in a `ChannelNav`, or in any `AppFrame.Nav rail`. */
 export function ChannelList({
   team,
@@ -267,6 +303,8 @@ export function ChannelList({
   activeId,
   clocks = [],
   onFind,
+  onAddChannel,
+  onAddPerson,
   labels: labelsProp,
 }: ChannelListProps) {
   const labels: Labels = {
@@ -335,7 +373,9 @@ export function ChannelList({
             ))}
           </Menu.List>
         )}
-        <Menu.Label>{labels.channels}</Menu.Label>
+        <Heading add={labels.addChannel} onAdd={onAddChannel}>
+          {labels.channels}
+        </Heading>
         <Menu.List>
           {channels.map(channel => {
             const count = channel.mentions ? (
@@ -390,7 +430,9 @@ export function ChannelList({
         </Menu.List>
         {people.length > 0 && (
           <>
-            <Menu.Label>{labels.people}</Menu.Label>
+            <Heading add={labels.addPerson} onAdd={onAddPerson}>
+              {labels.people}
+            </Heading>
             <Menu.List>
               {people.map(person => (
                 <Row

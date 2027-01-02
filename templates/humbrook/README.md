@@ -27,6 +27,8 @@ when you write.
   and a page of its own on a phone. The width you drag it to is kept.
 - **Getting around:** a command menu (Ctrl or Cmd with K) over channels, people, what was said
   and what you can do, and a calendar that jumps to any day with messages.
+- **Making it yours:** make a channel, with an icon and whoever is on it, who answer there too, and
+  invite people by email. Nothing is really sent: the demo shows the emails it would have sent.
 - **A phone:** the list as a page, tabs along the bottom, and buttons for a new message and a new call.
   A call fills the screen.
 - **Accounts:** sign up, sign in with a password or a passkey, two-step sign-in and the error
@@ -52,7 +54,7 @@ button on the right edge, lists every page and the demo accounts.
 
 ## What is kept
 
-What you post, edit, react to, say, answer and confirm is kept in your browser, by account, with how far the day had
+What you post, edit, react to, say, answer and confirm, and the channels you make, are kept in your browser, by account, with how far the day had
 got and what you had read, so a reload goes on from there. The widths you drag and your backdrop are kept too.
 A visit in which you wrote nothing isn't kept: the day starts at its start again. "Start the day
 again", on the You page, takes away everything you wrote.
@@ -69,9 +71,11 @@ page reads. To put a real team behind it:
 2. Load the channels and people from your API in place of `src/data/script.ts`, which adds the
    week before the visit (`earlier.ts`) and the direct messages (`direct.ts`) to the block's
    script.
-3. Save how far each channel is read, `saveReads` in `src/data/keep.ts`, on the server, so a
+3. Have `addChannel` make the channel on your server, which says who is in it. The invitations go
+   through the auth kit, whose README says how to move them to a real backend.
+4. Save how far each channel is read, `saveReads` in `src/data/keep.ts`, on the server, so a
    phone and a laptop agree.
-4. Check on the server who may read a channel and who may change a message. The app hides what
+5. Check on the server who may read a channel and who may change a message. The app hides what
    isn't yours, and that isn't a check.
 
 Jot's notes are in `src/data/jot.ts`. Have your own service write them in that shape, each with the

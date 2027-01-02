@@ -1,7 +1,8 @@
 /**
  * The channel list in Chromium, against a build of its preview, by
  * docs/scripts/part-browser-test.mjs (`browser-test block:channel-list`):
- * each row says in words what its marks mean, the column drags, takes the
+ * each row says in words what its marks mean, a heading's button asks for
+ * another, the column drags, takes the
  * arrow keys and keeps its width, it folds to a rail of named icons at a
  * tablet's width, and on a phone it's a drawer that never pans the page.
  *
@@ -39,6 +40,24 @@ const SCENES = {
     expect(
       'a row opens its channel',
       (await current.innerText()).includes('Frames')
+    );
+  },
+
+  async 'headings-add'({ open, expect }) {
+    const page = await open(1440);
+    const nav = page.getByRole('navigation', { name: 'Channels' });
+    const asked = page.getByRole('status').last();
+    for (const [name, words] of [
+      ['Make a channel', 'Asked for a channel.'],
+      ['Invite people', 'Asked for someone to invite.'],
+    ]) {
+      await nav.getByRole('button', { name }).click();
+      expect(`"${name}" asks for it`, (await asked.innerText()) === words);
+    }
+    const rail = await open(820);
+    expect(
+      'the rail leaves them out',
+      (await rail.getByRole('button', { name: 'Make a channel' }).count()) === 0
     );
   },
 
