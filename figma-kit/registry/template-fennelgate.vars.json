@@ -1,0 +1,560 @@
+[
+ {
+  "c": "Templates",
+  "n": "fennelgate/scheme/main",
+  "of": "scheme/main",
+  "l": "#ffffffff",
+  "d": "#1f182aff",
+  "role": null,
+  "css": "--bulma-scheme-main",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/scheme/main-bis",
+  "of": "scheme/main-bis",
+  "l": "#f4f2f8ff",
+  "d": "#15111dff",
+  "role": null,
+  "css": "--bulma-scheme-main-bis",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/scheme/invert-ter",
+  "of": "scheme/invert-ter",
+  "l": "#21192eff",
+  "d": "#211a2eff",
+  "role": null,
+  "css": "--bulma-scheme-invert-ter",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/surface/background",
+  "of": "surface/background",
+  "l": "#f4f2f8ff",
+  "d": "#211a2eff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#d9d1e6ff",
+  "d": "#392c4eff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/border/border",
+  "of": "border/border",
+  "l": "#e1dbebff",
+  "d": "#342848ff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#e6e1efff",
+  "d": "#302541ff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#c6b9daff",
+  "d": "#4c3b68ff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/text/text",
+  "of": "text/text",
+  "l": "#322c3aff",
+  "d": "#dfdae7ff",
+  "role": null,
+  "css": "--bulma-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/text/text-weak",
+  "of": "text/text-weak",
+  "l": "#615671ff",
+  "d": "#ab9dbeff",
+  "role": null,
+  "css": "--bulma-text-weak",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/text/text-strong",
+  "of": "text/text-strong",
+  "l": "#231f29ff",
+  "d": "#f2f0f5ff",
+  "role": null,
+  "css": "--bulma-text-strong",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/link/text",
+  "of": "link/text",
+  "l": "#65419bff",
+  "d": "#b79ee5ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/surface/arrow",
+  "of": "surface/arrow",
+  "l": "#65419bff",
+  "d": "#a88ae0ff",
+  "role": null,
+  "css": "--bulma-arrow-color",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/primary/base",
+  "of": "primary/base",
+  "l": "#65419bff",
+  "d": "#a88ae0ff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/primary/invert",
+  "of": "primary/invert",
+  "l": "#ffffffff",
+  "d": "#150b28ff",
+  "role": null,
+  "css": "--bulma-primary-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#31204cff",
+  "d": "#2c1655ff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/primary/soft",
+  "of": "primary/soft",
+  "l": "#e3dbf0ff",
+  "d": "#2a1551ff",
+  "role": null,
+  "css": "--bulma-primary-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#65419bff",
+  "d": "#b79ee5ff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/link/base",
+  "of": "link/base",
+  "l": "#65419bff",
+  "d": "#a88ae0ff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/link/invert",
+  "of": "link/invert",
+  "l": "#ffffffff",
+  "d": "#150b28ff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#4d3277ff",
+  "d": "#462385ff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/link/soft",
+  "of": "link/soft",
+  "l": "#e3dbf0ff",
+  "d": "#2a1551ff",
+  "role": null,
+  "css": "--bulma-link-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/warning/base",
+  "of": "warning/base",
+  "l": "#c77f0aff",
+  "d": "#ce8c22ff",
+  "role": null,
+  "css": "--bulma-warning-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/warning/invert",
+  "of": "warning/invert",
+  "l": "#271902ff",
+  "d": "#231806ff",
+  "role": null,
+  "css": "--bulma-warning-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/warning/light-invert",
+  "of": "warning/light-invert",
+  "l": "#3f2803ff",
+  "d": "#392709ff",
+  "role": null,
+  "css": "--bulma-warning-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/warning/soft",
+  "of": "warning/soft",
+  "l": "#fcebcfff",
+  "d": "#583c0eff",
+  "role": null,
+  "css": "--bulma-warning-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/warning/on-scheme",
+  "of": "warning/on-scheme",
+  "l": "#835307ff",
+  "d": "#e7b76aff",
+  "role": null,
+  "css": "--bulma-warning-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/text-color/base",
+  "of": "text-color/base",
+  "l": "#322c3aff",
+  "d": "#dfdae7ff",
+  "role": null,
+  "css": "--bulma-text-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/text-color/light",
+  "of": "text-color/light",
+  "l": "#e2dfe7ff",
+  "d": "#e2dde9ff",
+  "role": null,
+  "css": "--bulma-text-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "fennelgate/text-color/soft",
+  "of": "text-color/soft",
+  "l": "#e5e2e9ff",
+  "d": "#31293dff",
+  "role": null,
+  "css": "--bulma-text-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#e9e4f1ff#241c30ffbg",
+  "n": "fennelgate/page/navbar-item-background",
+  "l": "#e9e4f1ff",
+  "d": "#241c30ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffff#3f3252ffbg",
+  "n": "fennelgate/page/page-name-background",
+  "l": "#ffffffff",
+  "d": "#3f3252ff",
+  "al": "danger/100",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#241b322e#241b322eshadow",
+  "n": "fennelgate/page/page-name-shadow",
+  "l": "#241b322e",
+  "d": "#241b322e",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#f1eff6ff#f1eff6fficon",
+  "n": "fennelgate/page/icon-icon",
+  "l": "#f1eff6ff",
+  "d": "#f1eff6ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#3f2803ff#f6e3c6fftext",
+  "n": "fennelgate/page/warning-text",
+  "l": "#3f2803ff",
+  "d": "#f6e3c6ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#241b3212#241b3212shadow",
+  "n": "fennelgate/page/box-shadow",
+  "l": "#241b3212",
+  "d": "#241b3212",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#a080d0ff#775cb2ffbg",
+  "n": "fennelgate/page/graphic-background",
+  "l": "#a080d0ff",
+  "d": "#775cb2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a080d0ff#775cb2ffborder",
+  "n": "fennelgate/page/graphic-border",
+  "l": "#a080d0ff",
+  "d": "#775cb2ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#eee7f9ff#342848ffbg",
+  "n": "fennelgate/page/room-background",
+  "l": "#eee7f9ff",
+  "d": "#342848ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#9baab5ff#677783ffbg",
+  "n": "fennelgate/page/graphic-background-2",
+  "l": "#9baab5ff",
+  "d": "#677783ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#e7e2eeff#332a41ffbg",
+  "n": "fennelgate/page/graphic-background-3",
+  "l": "#e7e2eeff",
+  "d": "#332a41ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#9baab5ff#677783ffborder",
+  "n": "fennelgate/page/text-border",
+  "l": "#9baab5ff",
+  "d": "#677783ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#e7e2eeff#332a41ffborder",
+  "n": "fennelgate/page/text-border-2",
+  "l": "#e7e2eeff",
+  "d": "#332a41ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#21192eff#f1eff6fftext",
+  "n": "fennelgate/page/segment-text",
+  "l": "#21192eff",
+  "d": "#f1eff6ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ }
+]

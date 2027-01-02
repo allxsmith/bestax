@@ -1,0 +1,10 @@
+{
+ "component": "template-law-firm",
+ "page": "Law firm",
+ "sets": {},
+ "frames": {
+  "Home": "75:8603",
+  "Home / Dark": "75:9427",
+  "Home / Phone": "75:9893"
+ }
+}

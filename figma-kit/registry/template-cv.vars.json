@@ -1,0 +1,82 @@
+[
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "cv/page/subtitle-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ff470fff#ff470fffbg",
+  "n": "cv/page/cv-rule-background",
+  "l": "#ff470fff",
+  "d": "#ff470fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#000000ff#000000ffbg",
+  "n": "cv/page/button-background",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "cv/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#0a66c2ff#0a66c2ffbg",
+  "n": "cv/page/button-background-2",
+  "l": "#0a66c2ff",
+  "d": "#0a66c2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#24292eff#24292effbg",
+  "n": "cv/page/button-background-3",
+  "l": "#24292eff",
+  "d": "#24292eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffa500ff#ffa500fficon",
+  "n": "cv/page/glyph-icon",
+  "l": "#ffa500ff",
+  "d": "#ffa500ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#000000ff#000000fficon",
+  "n": "cv/page/glyph-icon-2",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "icon"
+ }
+]

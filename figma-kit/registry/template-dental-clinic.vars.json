@@ -1,0 +1,42 @@
+[
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "dental-clinic/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#1e6c99ff#2e98d6fftext",
+  "n": "dental-clinic/page/primary-text",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#1e6c99ff#2e98d6fficon",
+  "n": "dental-clinic/page/primary-icon",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "dental-clinic/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ }
+]

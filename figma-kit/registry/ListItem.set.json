@@ -1,0 +1,15 @@
+{
+ "component": "ListItem",
+ "page": "ListItem",
+ "docs": "257:131366",
+ "sets": {
+  "Elements/ListItem": "35:106026"
+ },
+ "frames": {
+  "redrawn": {
+   "Elements/ListItem": [
+    "20 text t text"
+   ]
+  }
+ }
+}

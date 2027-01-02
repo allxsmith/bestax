@@ -1,0 +1,22 @@
+[
+ {
+  "k": "#40405914#a6b3bf14bg",
+  "n": "component/kbd/default-background",
+  "l": "#40405914",
+  "d": "#a6b3bf14",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "33264014 1a262614 33261a14 26334014 26404014 40333314 33404d14 4d334014 33333314 33333314 26334d14 00000014 d9d9e614 d9e6e614 e6e6cc14 d9d9e614 d9d9d914 e6d9cc14 bfccd914 e6d9d914 cccccc14 ccd9cc14 ccd9e614 ffffff14"
+ },
+ {
+  "k": "#3f455359#acb2c059border",
+  "n": "component/kbd/default-border",
+  "l": "#3f455359",
+  "d": "#acb2c059",
+  "al": null,
+  "ad": null,
+  "role": "border",
+  "th": "312b3959 1d2b2559 2e251a59 22313c59 28393f59 42342e59 39394d59 4d394559 34343459 34392e59 2b365059 00000059 dfdae859 dde5e259 ebe2ce59 d4dde259 d7ddd759 e5dad159 c6c6d459 e2d4da59 cbcbcb59 d1d4ce59 c9d4e259 ffffff59"
+ }
+]

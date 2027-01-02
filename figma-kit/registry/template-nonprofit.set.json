@@ -1,0 +1,10 @@
+{
+ "component": "template-nonprofit",
+ "page": "Nonprofit",
+ "sets": {},
+ "frames": {
+  "Home": "60:45504",
+  "Home / Dark": "60:46984",
+  "Home / Phone": "60:47582"
+ }
+}

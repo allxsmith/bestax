@@ -1,0 +1,10 @@
+{
+ "component": "template-docs-site",
+ "page": "Docs site",
+ "sets": {},
+ "frames": {
+  "Home": "64:16993",
+  "Home / Dark": "64:17653",
+  "Home / Phone": "64:17930"
+ }
+}

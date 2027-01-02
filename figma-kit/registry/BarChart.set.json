@@ -1,0 +1,10 @@
+{
+ "component": "BarChart",
+ "page": "BarChart",
+ "docs": "304:6252",
+ "sets": {
+  "Charts/BarChart": "46:50352",
+  "Charts/BarChart/FromZero": "46:50769",
+  "Charts/BarChart/Features": "46:51111"
+ }
+}

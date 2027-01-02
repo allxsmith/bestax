@@ -1,0 +1,10 @@
+{
+ "component": "template-server-metrics",
+ "page": "Server metrics",
+ "sets": {},
+ "frames": {
+  "Server metrics": "91:81623",
+  "Server metrics / Dark": "91:86746",
+  "Server metrics / Phone": "91:88778"
+ }
+}

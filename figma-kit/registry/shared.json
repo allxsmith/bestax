@@ -1,0 +1,7 @@
+[
+ {"n":"text/control","l":"#2e333dff","d":"#ebecf0ff","al":"grey/grey-darker","ad":null,"role":"text","th":"21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"},
+ {"n":"text/item","l":"#404654ff","d":"#abb1bfff","al":"grey/grey-dark","ad":"grey/grey-light","role":"text","th":"2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff"},
+ {"n":"border/focus","l":"#4258ffff","d":"#4258ffff","al":"link/65","ad":"link/65","role":"border","th":"65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"},
+ {"n":"border/disabled","l":"#f3f4f6ff","d":"#1f2229ff","al":"grey/white-ter","ad":"grey/black-ter","role":"border","th":"efebf4 ebefed f8efd8 eef2f1 f5f0e5 f6efea f3f3f7 f7edf1 f2f2f2 eeefeb e8eff7 757575 2d233e 21312d 352d1c 22303f 192a34 37271f 21222c 382431 212121 242621 1a2847 757575"},
+ {"n":"border/focus-outer","l":"#00000000","d":"#00000000","al":null,"ad":null,"role":"shadow","th":"00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 990070 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 33f1ff"}
+]

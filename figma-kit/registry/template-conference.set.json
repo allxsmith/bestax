@@ -1,0 +1,10 @@
+{
+ "component": "template-conference",
+ "page": "Conference",
+ "sets": {},
+ "frames": {
+  "Home": "60:122945",
+  "Home / Dark": "60:125413",
+  "Home / Phone": "60:126354"
+ }
+}

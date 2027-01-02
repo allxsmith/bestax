@@ -1,0 +1,429 @@
+[
+ {
+  "k": "#e5e7ebff#121317ffbg",
+  "n": "component/dropzone/default-hovered-background",
+  "l": "#e5e7ebff",
+  "d": "#121317ff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "ded7ea d7e0db f4e4be d7e0dd eadfc8 ece0d5 dddee9 eed8e1 e3e3e3 dfe1db d1def0 e3e3e3 1d1627 141f1c 1e1910 17212b 111c22 241914 16161d 251821 141414 141613 11192d 0f0f0f"
+ },
+ {
+  "k": "#b9bfcaff#1f2229ffborder",
+  "n": "component/dropzone/default-hovered-border",
+  "l": "#b9bfcaff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "border",
+  "th": "c6b9da b5c5bd e8ca7d b8c7c3 d8c397 d9c0ab bfc0d4 e0b8c9 c2c2c2 bcc1b3 a7c0e2 000000 241c31 1b2824 282215 1d2835 16242d 31231c 1f1f29 32202c 242424 1c1e1a 17233f e6e6e6"
+ },
+ {
+  "k": "#23272fff#dcdfe5fficon",
+  "n": "component/dropzone/default-hovered-icon",
+  "l": "#23272fff",
+  "d": "#dcdfe5ff",
+  "al": null,
+  "ad": null,
+  "role": "icon",
+  "th": "15101e 0b0e0d 161104 121716 211b0d 20160e 0a0b0f 2e141f 050505 0b0b09 0d1826 000000 e4deed dde9e6 e8e1d4 dbe3eb dde8ee ede3de e5e5eb ebe0e7 ebebeb e8eae6 dde4f3 f2f2f2"
+ },
+ {
+  "k": "#23272fff#dcdfe5fftext",
+  "n": "component/dropzone/default-hovered-text",
+  "l": "#23272fff",
+  "d": "#dcdfe5ff",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "th": "15101e 0b0e0d 161104 121716 211b0d 20160e 0a0b0f 2e141f 050505 0b0b09 0d1826 000000 e4deed dde9e6 e8e1d4 dbe3eb dde8ee ede3de e5e5eb ebe0e7 ebebeb e8eae6 dde4f3 f2f2f2"
+ },
+ {
+  "k": "#1a5d84ff#1a5d84ffbg",
+  "n": "component/dropzone/primary-hovered-background",
+  "l": "#1a5d84ff",
+  "d": "#1a5d84ff",
+  "al": "primary/30",
+  "ad": "primary/30",
+  "role": "bg",
+  "th": "593989 0e5848 110d08 0d151b 0c5551 9f401e 253df4 a51d53 050505 9cd00b 184491 0f0094 9976db 3caa92 f0d175 d6e2eb 46beb4 e76c3c 6b7cff f06698 e8e8e8 c5f623 4ac0f7 f0d800"
+ },
+ {
+  "k": "#164e6fff#164e6fffborder",
+  "n": "component/dropzone/primary-hovered-border",
+  "l": "#164e6fff",
+  "d": "#164e6fff",
+  "al": "primary/25",
+  "ad": "primary/25",
+  "role": "border",
+  "th": "4d3277 0b4236 000000 05080a 093e3c 89381a 0d28f2 8f1948 000000 8ab80a 143a7b 0c007a 8a62d5 359782 edc95e c5d6e2 3daea4 e45b25 5266ff ee4f89 dbdbdb bef50a 31b8f6 d6c100"
+ },
+ {
+  "k": "#eaf5fbff#eaf5fbfficon",
+  "n": "component/dropzone/primary-hovered-icon",
+  "l": "#eaf5fbff",
+  "d": "#eaf5fbff",
+  "al": null,
+  "ad": null,
+  "role": "icon",
+  "th": "f1edf7 e9fbf7 f7f3ee eef3f7 e9fcfb fbeeea e7e9fe fbe9f0 f2f2f2 0b0f01 e9f0fb e8e6ff 06030c 040b0a 0e0b02 05080a 040b0b 0e0502 00020f 0e0106 080808 0b0f01 010a0f 000000"
+ },
+ {
+  "k": "#eaf5fbff#eaf5fbfftext",
+  "n": "component/dropzone/primary-hovered-text",
+  "l": "#eaf5fbff",
+  "d": "#eaf5fbff",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "th": "f1edf7 e9fbf7 f7f3ee eef3f7 e9fcfb fbeeea e7e9fe fbe9f0 f2f2f2 0b0f01 e9f0fb e8e6ff 06030c 040b0a 0e0b02 05080a 040b0b 0e0502 00020f 0e0106 080808 0b0f01 010a0f 000000"
+ },
+ {
+  "k": "#2942ffff#2942ffffbg",
+  "n": "component/dropzone/link-hovered-background",
+  "l": "#2942ffff",
+  "d": "#2942ffff",
+  "al": "link/60",
+  "ad": "link/60",
+  "role": "bg",
+  "th": "593989 0e5848 234b9a 006159 0c5551 9f401e 253df4 a51d53 050505 324e09 184491 0f0094 9976db 3caa92 7aa5f0 45c9bc 46beb4 e76c3c 6b7cff f06698 e8e8e8 c5f623 4ac0f7 1af0ff"
+ },
+ {
+  "k": "#0f2bffff#0f2bffffborder",
+  "n": "component/dropzone/link-hovered-border",
+  "l": "#0f2bffff",
+  "d": "#0f2bffff",
+  "al": "link/55",
+  "ad": "link/55",
+  "role": "border",
+  "th": "4d3277 0b4236 1e4085 004741 093e3c 89381a 0d28f2 8f1948 000000 233706 143a7b 0c007a 8a62d5 359782 6396ee 37beb0 3daea4 e45b25 5266ff ee4f89 dbdbdb bef50a 31b8f6 00eeff"
+ },
+ {
+  "k": "#dbdfffff#dbdffffficon",
+  "n": "component/dropzone/link-hovered-icon",
+  "l": "#dbdfffff",
+  "d": "#dbdfffff",
+  "al": "link/95",
+  "ad": "link/95",
+  "role": "icon",
+  "th": "f1edf7 e9fbf7 eaf0fa e6fffd e9fcfb fbeeea e7e9fe fbe9f0 f2f2f2 f4fce8 e9f0fb e8e6ff 06030c 040b0a 02060e 030c0b 040b0b 0e0502 00020f 0e0106 080808 0b0f01 010a0f 000000"
+ },
+ {
+  "k": "#dbdfffff#dbdffffftext",
+  "n": "component/dropzone/link-hovered-text",
+  "l": "#dbdfffff",
+  "d": "#dbdfffff",
+  "al": "link/95",
+  "ad": "link/95",
+  "role": "text",
+  "th": "f1edf7 e9fbf7 eaf0fa e6fffd e9fcfb fbeeea e7e9fe fbe9f0 f2f2f2 f4fce8 e9f0fb e8e6ff 06030c 040b0a 02060e 030c0b 040b0b 0e0502 00020f 0e0106 080808 0b0f01 010a0f 000000"
+ },
+ {
+  "k": "#4dc9ffff#4dc9ffffbg",
+  "n": "component/dropzone/info-hovered-background",
+  "l": "#4dc9ffff",
+  "d": "#4dc9ffff",
+  "al": "info/65",
+  "ad": "info/65",
+  "role": "bg",
+  "th": "2a6492 1c6582 2957b3 504691 245f7b 255b6f 086691 186386 1453b8 0d6273 0a6076 003a57 5298d1 3fa6cf 4d83e0 8577d4 4aa5cf 55a6c3 2eb8ea 4db1e0 4c95f6 3cc7dd 45c5d3 57bcff"
+ },
+ {
+  "k": "#00121aff#00121afficon",
+  "n": "component/dropzone/info-hovered-icon",
+  "l": "#00121aff",
+  "d": "#00121aff",
+  "al": "info/05",
+  "ad": "info/05",
+  "role": "icon",
+  "th": "ebf3f9 eaf6fb eaf0fa efeef7 ebf5f9 ecf5f9 e7f6fe e9f6fb e8f0fc e8f9fc e7f9fd e6f7ff 03080c 030a0c 02060d 05040c 03090c 04090b 010b0e 020a0d 01070f 020c0d 030b0c 000000"
+ },
+ {
+  "k": "#00121aff#00121afftext",
+  "n": "component/dropzone/info-hovered-text",
+  "l": "#00121aff",
+  "d": "#00121aff",
+  "al": "info/05",
+  "ad": "info/05",
+  "role": "text",
+  "th": "ebf3f9 eaf6fb eaf0fa efeef7 ebf5f9 ecf5f9 e7f6fe e9f6fb e8f0fc e8f9fc e7f9fd e6f7ff 03080c 030a0c 02060d 05040c 03090c 04090b 010b0e 020a0d 01070f 020c0d 030b0c 000000"
+ },
+ {
+  "k": "#3abb81ff#3abb81ffbg",
+  "n": "component/dropzone/success-hovered-background",
+  "l": "#3abb81ff",
+  "d": "#3abb81ff",
+  "al": "success/50",
+  "ad": "success/50",
+  "role": "bg",
+  "th": "21694e 24663a 1f5c3d 006b62 285d39 3c5426 126849 1f6140 165f35 12643b 105b48 00381c 46aa85 48b16b 48b17d 2fa295 4fb06f 7fad58 35bb8a 47b880 41b973 2fca7d 3dc29c 24ff6d"
+ },
+ {
+  "k": "#34a873ff#34a873ffborder",
+  "n": "component/dropzone/success-hovered-border",
+  "l": "#34a873ff",
+  "d": "#34a873ff",
+  "al": "success/45",
+  "ad": "success/45",
+  "role": "border",
+  "th": "1b5540 1d532f 184930 00524b 204b2e 2f431e 0f5239 184e33 114a29 0e4e2e 0c4537 001f0f 3e9877 419f60 419f70 298e83 479e64 739d4d 2fa77b 40a573 3aa667 2bb670 37ae8d 0aff5c"
+ },
+ {
+  "k": "#040c08ff#040c08fficon",
+  "n": "component/dropzone/success-hovered-icon",
+  "l": "#040c08ff",
+  "d": "#040c08ff",
+  "al": "success/05",
+  "ad": "success/05",
+  "role": "icon",
+  "th": "ecf9f4 ecf8f0 ecf9f2 e6fffd edf7f1 f2f7ed e9fbf5 ecf9f2 eafaf1 e9fbf2 e9fbf7 e6fff2 040b09 040b07 040b08 030c0b 050b07 070a05 030c09 040b08 040b07 030c08 040c09 000000"
+ },
+ {
+  "k": "#040c08ff#040c08fftext",
+  "n": "component/dropzone/success-hovered-text",
+  "l": "#040c08ff",
+  "d": "#040c08ff",
+  "al": "success/05",
+  "ad": "success/05",
+  "role": "text",
+  "th": "ecf9f4 ecf8f0 ecf9f2 e6fffd edf7f1 f2f7ed e9fbf5 ecf9f2 eafaf1 e9fbf2 e9fbf7 e6fff2 040b09 040b07 040b08 030c0b 050b07 070a05 030c09 040b08 040b07 030c08 040c09 000000"
+ },
+ {
+  "k": "#db9a00ff#db9a00ffborder",
+  "n": "component/dropzone/warning-hovered-border",
+  "l": "#db9a00ff",
+  "d": "#db9a00ff",
+  "al": "warning/45",
+  "ad": "warning/45",
+  "role": "border",
+  "th": "b8750a f5bc00 d28004 b87d00 d38b0d da8c07 e8a302 f0a905 dc9404 d68100 f0b905 4d2400 dc9118 f5bc00 eb910a da9710 f09d0f f5a70a fdb50d f8b312 faac0f ff9d0a fbc823 ff850a"
+ },
+ {
+  "k": "#0f0b00ff#0f0b00fficon",
+  "n": "component/dropzone/warning-hovered-icon",
+  "l": "#0f0b00ff",
+  "d": "#0f0b00ff",
+  "al": "warning/05",
+  "ad": "warning/05",
+  "role": "icon",
+  "th": "0f0901 0f0c00 0f0900 0f0a00 0e0901 0f0a00 0f0b00 0f0b00 0f0a00 0f0900 0f0c00 fff1e6 0e0902 0f0c00 0f0901 0e0a01 0e0901 0f0a01 0f0b00 0f0b00 0f0a00 0f0900 0f0c00 000000"
+ },
+ {
+  "k": "#0f0b00ff#0f0b00fftext",
+  "n": "component/dropzone/warning-hovered-text",
+  "l": "#0f0b00ff",
+  "d": "#0f0b00ff",
+  "al": "warning/05",
+  "ad": "warning/05",
+  "role": "text",
+  "th": "0f0901 0f0c00 0f0900 0f0a00 0e0901 0f0a00 0f0b00 0f0b00 0f0a00 0f0900 0f0c00 fff1e6 0e0902 0f0c00 0f0901 0e0a01 0e0901 0f0a01 0f0b00 0f0b00 0f0a00 0f0900 0f0c00 000000"
+ },
+ {
+  "k": "#ff4d70ff#ff4d70ffbg",
+  "n": "component/dropzone/danger-hovered-background",
+  "l": "#ff4d70ff",
+  "d": "#ff4d70ff",
+  "al": "danger/65",
+  "ad": "danger/65",
+  "role": "bg",
+  "th": "b22a49 af410e a82447 a8370b a13226 9c2131 c51633 aa3113 b11b1b b71a27 b21f42 8a0029 e55d7c f26e31 e75a80 f0783d e66556 e95d70 f65a74 f46f4e f35959 f85461 f46788 ff6b84"
+ },
+ {
+  "k": "#ff335cff#ff335cffborder",
+  "n": "component/dropzone/danger-hovered-border",
+  "l": "#ff335cff",
+  "d": "#ff335cff",
+  "al": "danger/60",
+  "ad": "danger/60",
+  "role": "border",
+  "th": "9d2541 97380c 931f3e 902f09 8c2c21 871d2b ae132d 932a10 9b1717 a11722 9c1c3a 700022 e1476b f05d19 e4446e ef6825 e25040 e6475c f54260 f25b36 f14141 f73b4b f25075 ff526f"
+ },
+ {
+  "k": "#000000ff#000000fficon",
+  "n": "component/dropzone/danger-hovered-icon",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "danger/00",
+  "ad": "danger/00",
+  "role": "icon",
+  "th": "faeaee fdeee7 fbeaee fdede7 faecea fbeaec fce8eb fcece8 fce9e9 fce9ea fbe9ed ffe6ed 0d0205 0e0501 0d0205 0e0501 0d0302 0d0203 0f0103 0e0401 0e0101 0f0102 0e0104 000000"
+ },
+ {
+  "k": "#000000ff#000000fftext",
+  "n": "component/dropzone/danger-hovered-text",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "danger/00",
+  "ad": "danger/00",
+  "role": "text",
+  "th": "faeaee fdeee7 fbeaee fdede7 faecea fbeaec fce8eb fcece8 fce9e9 fce9ea fbe9ed ffe6ed 0d0205 0e0501 0d0205 0e0501 0d0302 0d0203 0f0103 0e0401 0e0101 0f0102 0e0104 000000"
+ },
+ {
+  "k": "#000000ff#000000ffbg",
+  "n": "component/dropzone/black-hovered-background",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#000000ffborder",
+  "n": "component/dropzone/black-hovered-border",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "border"
+ },
+ {
+  "k": "#f0f2f4ff#f0f2f4fficon",
+  "n": "component/dropzone/black-hovered-icon",
+  "l": "#f0f2f4ff",
+  "d": "#f0f2f4ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#f0f2f4ff#f0f2f4fftext",
+  "n": "component/dropzone/black-hovered-text",
+  "l": "#f0f2f4ff",
+  "d": "#f0f2f4ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#23272fff#23272fffbg",
+  "n": "component/dropzone/dark-hovered-background",
+  "l": "#23272fff",
+  "d": "#23272fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#181b20ff#181b20ffborder",
+  "n": "component/dropzone/dark-hovered-border",
+  "l": "#181b20ff",
+  "d": "#181b20ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#e5e7ebff#e5e7ebfficon",
+  "n": "component/dropzone/dark-hovered-icon",
+  "l": "#e5e7ebff",
+  "d": "#e5e7ebff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#e5e7ebff#e5e7ebfftext",
+  "n": "component/dropzone/dark-hovered-text",
+  "l": "#e5e7ebff",
+  "d": "#e5e7ebff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#e5e7ebff#e5e7ebffbg",
+  "n": "component/dropzone/light-hovered-background",
+  "l": "#e5e7ebff",
+  "d": "#e5e7ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d6d9e0ff#d6d9e0ffborder",
+  "n": "component/dropzone/light-hovered-border",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "border"
+ },
+ {
+  "k": "#23272fff#23272ffficon",
+  "n": "component/dropzone/light-hovered-icon",
+  "l": "#23272fff",
+  "d": "#23272fff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "k": "#23272fff#23272ffftext",
+  "n": "component/dropzone/light-hovered-text",
+  "l": "#23272fff",
+  "d": "#23272fff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#f0f2f4ff#f0f2f4ffbg",
+  "n": "component/dropzone/white-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#f0f2f4ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#e2e4e9ff#e2e4e9ffborder",
+  "n": "component/dropzone/white-hovered-border",
+  "l": "#e2e4e9ff",
+  "d": "#e2e4e9ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff",
+  "css": "--bulma-dropzone-name-color"
+ },
+ {
+  "k": "#4258ffff#4258ffffshared",
+  "n": "border/focus",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "border",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#33c2ffff#33c2ffffborder",
+  "n": "component/dropzone/info-hovered-border",
+  "l": "#33c2ffff",
+  "d": "#33c2ffff",
+  "al": "info/60",
+  "ad": "info/60",
+  "role": "border",
+  "th": "25567e 17556d 244d9e 463d7f 1e5067 1f4b5c 065579 145371 1249a1 0a4e5c 084d5e 00293d 3e8ccc 319ac4 3874dc 7464ce 369bc9 429cbd 17b0e8 38a8dc 3487f4 26c1d9 30bfcf 3db1ff"
+ },
+ {
+  "k": "#f5ab00ff#f5ab00ffbg",
+  "n": "component/dropzone/warning-hovered-background",
+  "l": "#f5ab00ff",
+  "d": "#f5ab00ff",
+  "al": "warning/50",
+  "ad": "warning/50",
+  "role": "bg",
+  "th": "d0850b ffc70f eb8f05 d18f00 eb9a0f f29c07 fdb308 fab514 f5a505 f09000 fac514 663000 e79e27 ffc70f f59d19 eea617 f1a727 f6af23 fdbc26 f8bb2a fbb428 ffa724 fbce3c ff9124"
+ }
+]

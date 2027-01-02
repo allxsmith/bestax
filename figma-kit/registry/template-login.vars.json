@@ -1,0 +1,195 @@
+[
+ {
+  "c": "Templates",
+  "n": "login/surface/body",
+  "of": "surface/body",
+  "l": "#0b0b0bff",
+  "d": "#0b0b0bff",
+  "role": null,
+  "css": "--bulma-body-background-color",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#fffbf5bf#fffbf5bfbg",
+  "n": "login/page/box-background",
+  "l": "#fffbf5bf",
+  "d": "#fffbf5bf",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b4825033#b4825033border",
+  "n": "login/page/box-border",
+  "l": "#b4825033",
+  "d": "#b4825033",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#783c1426#783c1426shadow",
+  "n": "login/page/box-shadow",
+  "l": "#783c1426",
+  "d": "#783c1426",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#b4642814#b4642814shadow",
+  "n": "login/page/box-shadow-2",
+  "l": "#b4642814",
+  "d": "#b4642814",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#7c4a03ff#7c4a03fftext",
+  "n": "login/page/title-text",
+  "l": "#7c4a03ff",
+  "d": "#7c4a03ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#6b5a4aff#6b5a4afftext",
+  "n": "login/page/input-text",
+  "l": "#6b5a4aff",
+  "d": "#6b5a4aff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cffborder",
+  "n": "login/page/check-border",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#1877f2ff#1877f2ffbg",
+  "n": "login/page/button-background",
+  "l": "#1877f2ff",
+  "d": "#1877f2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "login/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#1da1f2ff#1da1f2ffbg",
+  "n": "login/page/button-background-2",
+  "l": "#1da1f2ff",
+  "d": "#1da1f2ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#24292eff#24292effbg",
+  "n": "login/page/button-background-3",
+  "l": "#24292eff",
+  "d": "#24292eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#4a3728ff#4a3728fftext",
+  "n": "login/page/select-text",
+  "l": "#4a3728ff",
+  "d": "#4a3728ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffd9#ffffffd9text",
+  "n": "login/page/text-text",
+  "l": "#ffffffd9",
+  "d": "#ffffffd9",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#fffbf5f2#fffbf5f2bg",
+  "n": "login/page/input-background",
+  "l": "#fffbf5f2",
+  "d": "#fffbf5f2",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b482504d#b482504dborder",
+  "n": "login/page/input-border",
+  "l": "#b482504d",
+  "d": "#b482504d",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#b06105ff#b06105ffgrad",
+  "n": "login/page/info-gradient",
+  "l": "#b06105ff",
+  "d": "#b06105ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#92400eff#92400effgrad",
+  "n": "login/page/info-gradient-2",
+  "l": "#92400eff",
+  "d": "#92400eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#00000099#00000099shadow",
+  "n": "login/page/on-scene-shadow",
+  "l": "#00000099",
+  "d": "#00000099",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

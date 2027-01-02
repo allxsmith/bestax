@@ -1,0 +1,10 @@
+{
+ "component": "Group",
+ "page": "Group",
+ "docs": "248:3436",
+ "sets": {
+  "Layout/Group/Row": "23:19429",
+  "Layout/Group/Wrapped": "23:19790",
+  "Layout/Group/Fullwidth": "23:19851"
+ }
+}

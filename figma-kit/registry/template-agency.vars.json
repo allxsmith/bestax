@@ -1,0 +1,176 @@
+[
+ {
+  "c": "Templates",
+  "n": "agency/primary/base",
+  "of": "primary/base",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/light",
+  "of": "primary/light",
+  "l": "#d1d6ffff",
+  "d": "#d1d6ffff",
+  "role": null,
+  "css": "--bulma-primary-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#000c6bff",
+  "d": "#000c6bff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/soft",
+  "of": "primary/soft",
+  "l": "#ccd2ffff",
+  "d": "#000c66ff",
+  "role": null,
+  "css": "--bulma-primary-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/soft-invert",
+  "of": "primary/soft-invert",
+  "l": "#000c66ff",
+  "d": "#ccd2ffff",
+  "role": null,
+  "css": "--bulma-primary-soft-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "agency/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#2942ffff",
+  "d": "#7585ffff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#4258ffff#7585fffftext",
+  "n": "agency/page/primary-text",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "agency/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "agency/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "agency/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#8f9cffff#8f9cfffficon",
+  "n": "agency/page/link-icon",
+  "l": "#8f9cffff",
+  "d": "#8f9cffff",
+  "al": "link/80",
+  "ad": "link/80",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#226d4bff#226d4bfficon",
+  "n": "agency/page/success-icon",
+  "l": "#226d4bff",
+  "d": "#226d4bff",
+  "al": "success/30",
+  "ad": "success/30",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#8f6400ff#8f6400fficon",
+  "n": "agency/page/warning-icon",
+  "l": "#8f6400ff",
+  "d": "#8f6400ff",
+  "al": "warning/30",
+  "ad": "warning/30",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#b30024ff#b30024fficon",
+  "n": "agency/page/danger-icon",
+  "l": "#b30024ff",
+  "d": "#b30024ff",
+  "al": "danger/35",
+  "ad": "danger/35",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#abb1bfff#abb1bffftext",
+  "n": "agency/page/title-text",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "text"
+ }
+]

@@ -1,0 +1,15 @@
+{
+ "component": "Avatars",
+ "page": "Avatars",
+ "docs": "240:198296",
+ "sets": {
+  "Components/Avatars": "42:57352"
+ },
+ "frames": {
+  "redrawn": {
+   "Components/Avatars": [
+    "12 instance with more k Initials"
+   ]
+  }
+ }
+}

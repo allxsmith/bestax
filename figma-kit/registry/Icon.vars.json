@@ -1,0 +1,32 @@
+[
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text",
+  "th": "65419b 126e5a 221b11 16232c 0f6b67 b44922 3d53f5 ba215e 121212 aee90c 1b4ea7 1100ad a88ae0 42bda2 f2d98c e7eef3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 ffe70a"
+ },
+ {
+  "k": "#4258ffff#7585ffffshared",
+  "n": "link/text-color",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "text",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 1100ad a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#66d1ffff#66d1ffffshared",
+  "n": "info/text-color",
+  "l": "#66d1ffff",
+  "d": "#66d1ffff",
+  "al": "info/70",
+  "ad": "info/70",
+  "role": "text",
+  "th": "3071a6 207697 2d61c8 594ea2 296e8e 2b6b82 0977aa 1c739c 175dcf 0f758a 0b748e 004b70 66a4d6 54b0d4 6c98e5 9a8fdc 5eafd4 68b0ca 45c0ed 63bbe3 64a4f7 52cde0 5accd8 70c6ff"
+ }
+]

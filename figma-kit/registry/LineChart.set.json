@@ -1,0 +1,18 @@
+{
+ "component": "LineChart",
+ "page": "LineChart",
+ "docs": "288:21000",
+ "sets": {
+  "Charts/Parts/AxisTick": "23:4862",
+  "Charts/Parts/LegendItem": "23:5122",
+  "Charts/Parts/LegendItem/Shape": "23:5543",
+  "Charts/Parts/TooltipRow": "23:5606",
+  "Charts/Parts/Tooltip": "23:5607",
+  "Charts/Parts/ScaleLegend/Sequential": "23:6232",
+  "Charts/Parts/ScaleLegend/Diverging": "23:6645",
+  "Charts/Parts/Frame": "23:6742",
+  "Charts/LineChart": "25:11161",
+  "Charts/LineChart/Curves": "25:11641",
+  "Charts/LineChart/Features": "25:11986"
+ }
+}

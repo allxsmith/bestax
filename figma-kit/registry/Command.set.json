@@ -1,0 +1,11 @@
+{
+ "component": "Command",
+ "page": "Command",
+ "docs": "293:8505",
+ "sets": {
+  "Components/Command/Item": "37:92508",
+  "Components/Command/Group": "37:92591",
+  "Components/Command": "37:93275",
+  "Components/Command/Dialog": "37:93661"
+ }
+}

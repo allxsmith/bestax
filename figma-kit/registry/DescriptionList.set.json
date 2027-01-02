@@ -1,0 +1,9 @@
+{
+ "component": "DescriptionList",
+ "page": "DescriptionList",
+ "docs": "248:955",
+ "sets": {
+  "Elements/DescriptionList/Item": "27:53947",
+  "Elements/DescriptionList": "27:54086"
+ }
+}

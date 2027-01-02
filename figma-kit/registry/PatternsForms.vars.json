@@ -1,0 +1,152 @@
+[
+ {
+  "k": "#69748cff#69748cfficon",
+  "n": "component/patternsforms/primary-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/patternsforms/default-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "component/patternsforms/default-text",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#8b94a7ff#dfe2e7fficon",
+  "n": "component/patternsforms/default-icon",
+  "l": "#8b94a7ff",
+  "d": "#dfe2e7ff",
+  "al": null,
+  "ad": "text/90",
+  "role": "icon"
+ },
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text",
+  "th": "69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c"
+ },
+ {
+  "k": "#545d70ff#9199acfftext",
+  "n": "component/patternsforms/primary-text",
+  "l": "#545d70ff",
+  "d": "#9199acff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#69748cff#69748cfftext",
+  "n": "component/patternsforms/primary-text-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#00364dff#d1f1fffftext",
+  "n": "component/patternsforms/info-text",
+  "l": "#00364dff",
+  "d": "#d1f1ffff",
+  "al": "info/15",
+  "ad": null,
+  "role": "text",
+  "th": "11283b 0d313f 0e1e3e 1c1934 112e3b 132f39 043349 0b3041 081f45 083b45 063a47 00334d cbe0f1 d2eaf4 d4e1f7 cec9ee d3e9f3 d2e7ef daf2fb c7e6f5 e2eefd d8f4f8 c9eef2 ffffff"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/patternsforms/default-button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#abb1bfff#abb1bfffbg",
+  "n": "component/patternsforms/primary-background",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "bg"
+ },
+ {
+  "k": "#abb1bfff#abb1bfffborder",
+  "n": "component/patternsforms/primary-border",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "border"
+ },
+ {
+  "k": "#abb1bfff#abb1bffftext",
+  "n": "component/patternsforms/primary-text-text-2",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "text"
+ },
+ {
+  "k": "#ebf9ffff#004766ffbg",
+  "n": "component/patternsforms/info-background",
+  "l": "#ebf9ffff",
+  "d": "#004766ff",
+  "al": null,
+  "ad": "info/20",
+  "role": "bg",
+  "th": "eff5fa eef8fb e8eefa f2f1f8 e7f3f8 f0f7fa ecf8fe eef7fc edf3fd edfafd ecfafd ebf8ff 153651 144052 0f2957 20184e 153e51 1b3e4b 09475d 0f4057 052d61 0f4d57 134c53 00253d"
+ },
+ {
+  "k": "#00364dff#d1f1fffficon",
+  "n": "component/patternsforms/info-icon",
+  "l": "#00364dff",
+  "d": "#d1f1ffff",
+  "al": "info/15",
+  "ad": null,
+  "role": "icon",
+  "th": "11283b 0d313f 0e1e3e 1c1934 112e3b 132f39 043349 0b3041 081f45 083b45 063a47 00334d cbe0f1 d2eaf4 d4e1f7 cec9ee d3e9f3 d2e7ef daf2fb c7e6f5 e2eefd d8f4f8 c9eef2 ffffff"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ },
+ {
+  "k": "#404654ff#abb1bfffshared",
+  "n": "text/item",
+  "l": "#404654ff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-dark",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "th": "2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff"
+ }
+]

@@ -1,0 +1,10 @@
+{
+ "component": "template-restaurant",
+ "page": "Restaurant",
+ "sets": {},
+ "frames": {
+  "Home": "100:1834",
+  "Home / Dark": "100:3217",
+  "Home / Phone": "100:3769"
+ }
+}

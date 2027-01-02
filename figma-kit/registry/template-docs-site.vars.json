@@ -1,0 +1,52 @@
+[
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "docs-site/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#33334014#e6f2f214bg",
+  "n": "docs-site/page/kbd-background",
+  "l": "#33334014",
+  "d": "#e6f2f214",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e343c59#ebebf159border",
+  "n": "docs-site/page/kbd-border",
+  "l": "#2e343c59",
+  "d": "#ebebf159",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#05121aff#05121affbg",
+  "n": "docs-site/page/dark-background",
+  "l": "#05121aff",
+  "d": "#05121aff",
+  "al": "primary/05",
+  "ad": "primary/05",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "docs-site/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ }
+]

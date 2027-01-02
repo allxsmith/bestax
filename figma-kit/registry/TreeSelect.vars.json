@@ -1,0 +1,391 @@
+[
+ {
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "component/treeselect/default-text",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "th": "231f294d 151e1b4d 211b124d 18232a4d 1b292c4d 2a221d4d 16161d4d 3527304d 1212124d 1819154d 1b22324d 2e2e2e f2f0f54d eef2f04d f3eee24d edf0f24d f1f3f14d f6f2ef4d f3f4f64d f5f0f24d f7f7f74d f5f6f44d f2f4f84d dbdbdb"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/treeselect/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "65419b40 126e5a40 2855af40 007a7040 0f6b6740 b4492240 3d53f540 ba215e40 12121240 41650b40 1b4ea740 ffffff a88ae040 42bda240 91b5f340 59cfc340 59c5bc40 ea7d5340 8593ff40 f27da840 f5f5f540 cbf73b40 62c9f840 000000"
+ },
+ {
+  "k": "#69748c4d#7681984dtext",
+  "n": "component/treeselect/default-disabled-text",
+  "l": "#69748c4d",
+  "d": "#7681984d",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "th": "5f536e4d 47665c4d 5f4e354d 405f724d 43636b4d 725b4f4d 5c5e7a4d 76566b4d 6666664d 6168554d 465a814d 2e2e2e4d ada0c04d a4b7b14d cbb6864d 9fafbc4d a7b4a74d c5af9b4d 9c9eb44d c0a5b34d a3a3a34d a6ab9c4d 9aafcb4d dbdbdb4d"
+ },
+ {
+  "k": "#ffffffff#081b26ffbg",
+  "n": "component/treeselect/primary-background",
+  "l": "#ffffffff",
+  "d": "#081b26ff",
+  "al": "primary/100",
+  "ad": null,
+  "role": "bg",
+  "th": "ffffff ffffff fdfbfa ffffff f6fefd ffffff ffffff ffffff ffffff ffffff ffffff ffffff 1b0e34 0f2a24 2e2405 182530 0f2a27 361407 000529 3c061a 0f0f0f 222c02 032c40 000000"
+ },
+ {
+  "k": "#164e6fff#278ac4ffborder",
+  "n": "component/treeselect/primary-hovered-border",
+  "l": "#164e6fff",
+  "d": "#278ac4ff",
+  "al": "primary/25",
+  "ad": "primary/45",
+  "role": "border",
+  "th": "4d3277 0b4236 000000 05080a 093e3c 89381a 0d28f2 8f1948 000000 8ab80a 143a7b 0c007a c6b2eb 68cab5 f7e8ba ffffff 7fd2cb ef9f80 b8c0ff f7abc7 ffffff d8f96c 93dafb ffec3d"
+ },
+ {
+  "k": "#1e6c9940#1e6c9940shadow",
+  "n": "component/treeselect/primary-focused-shadow",
+  "l": "#1e6c9940",
+  "d": "#1e6c9940",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "65419b40 126e5a40 221b1140 16232c40 0f6b6740 b4492240 3d53f540 ba215e40 12121240 aee90c40 1b4ea740 ffffff a88ae040 42bda240 f2d98c40 e7eef340 59c5bc40 ea7d5340 8593ff40 f27da840 f5f5f540 cbf73b40 62c9f840 000000"
+ },
+ {
+  "k": "#123f59ff#e1f0f9fftext",
+  "n": "component/treeselect/primary-filled-text",
+  "l": "#123f59ff",
+  "d": "#e1f0f9ff",
+  "al": "primary/20",
+  "ad": null,
+  "role": "text",
+  "th": "211532 072c24 221b11 16232c 093e3c 3c180b 030830 4e0e27 121212 212c02 0b1f42 000000 f0ebfa e8f7f4 fbf3da eaf0f5 ecf8f7 fceee8 ebedff fde8ef f7f7f7 fafeeb ebf8fe ffffff"
+ },
+ {
+  "k": "#ffffffff#00052effbg",
+  "n": "component/treeselect/link-background",
+  "l": "#ffffffff",
+  "d": "#00052eff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg",
+  "th": "ffffff ffffff f9fafe ffffff f6fefd ffffff ffffff ffffff ffffff ffffff ffffff ffffff 1b0e34 0f2a24 05142e 103733 0f2a27 361407 000529 3c061a 0f0f0f 222c02 032c40 000000"
+ },
+ {
+  "k": "#0f2bffff#7585ffffborder",
+  "n": "component/treeselect/link-hovered-border",
+  "l": "#0f2bffff",
+  "d": "#7585ffff",
+  "al": "link/55",
+  "ad": "link/75",
+  "role": "border",
+  "th": "4d3277 0b4236 1e4085 004741 093e3c 89381a 0d28f2 8f1948 000000 233706 143a7b 0c007a c6b2eb 68cab5 bfd4f8 81dad1 7fd2cb ef9f80 b8c0ff f7abc7 ffffff d8f96c 93dafb 66f5ff"
+ },
+ {
+  "k": "#000c6bff#dbdffffftext",
+  "n": "component/treeselect/link-filled-text",
+  "l": "#000c6bff",
+  "d": "#dbdfffff",
+  "al": null,
+  "ad": "link/95",
+  "role": "text",
+  "th": "211532 072c24 09142a 00423d 093e3c 3c180b 030830 4e0e27 121212 1b2905 0b1f42 000000 f0ebfa e8f7f4 dae6fb e7f8f6 ecf8f7 fceee8 ebedff fde8ef f7f7f7 fafeeb ebf8fe ffffff"
+ },
+ {
+  "k": "#ffffffff#00202effbg",
+  "n": "component/treeselect/info-background",
+  "l": "#ffffffff",
+  "d": "#00202eff",
+  "al": "info/100",
+  "ad": null,
+  "role": "bg",
+  "th": "ffffff ffffff f9fafe ffffff f7fbfd ffffff ffffff ffffff ffffff ffffff ffffff ffffff 0e2334 0b232d 08152b 171136 0c222c 10252d 041c25 0a2a38 020d1d 072327 0d3236 000000"
+ },
+ {
+  "k": "#33c2ffff#99e0ffffborder",
+  "n": "component/treeselect/info-hovered-border",
+  "l": "#33c2ffff",
+  "d": "#99e0ffff",
+  "al": "info/60",
+  "ad": "info/80",
+  "role": "border",
+  "th": "25567e 17556d 244d9e 463d7f 1e5067 1f4b5c 065579 145371 1249a1 0a4e5c 084d5e 00293d 8ebce1 7cc3de 8eb0eb b9b1e7 86c3df 8ec4d7 74d0f1 8eceeb 94c0f9 7ddae8 83d8e2 a3daff"
+ },
+ {
+  "k": "#66d1ff40#66d1ff40shadow",
+  "n": "component/treeselect/info-focused-shadow",
+  "l": "#66d1ff40",
+  "d": "#66d1ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "3071a640 20769740 2d61c840 594ea240 296e8e40 2b6b8240 0977aa40 1c739c40 175dcf40 0f758a40 0b748e40 ffffff 66a4d640 54b0d440 6392e340 978bda40 5eafd440 68b0ca40 45c0ed40 63bbe340 64a4f740 52cde040 5accd840 000000"
+ },
+ {
+  "k": "#004b6bff#dbf4fffftext",
+  "n": "component/treeselect/info-filled-text",
+  "l": "#004b6bff",
+  "d": "#dbf4ffff",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "th": "102637 09212a 09142a 19162d 102b37 122c36 032230 0e3a4e 040f20 052329 063a47 000000 ebf3fa e7f4f9 dce7f9 eae8f8 ebf5fa ecf5f8 ecf9fd e9f6fb f0f6fe eefafc eefafb ffffff"
+ },
+ {
+  "k": "#ffffffff#0b2318ffbg",
+  "n": "component/treeselect/success-background",
+  "l": "#ffffffff",
+  "d": "#0b2318ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg",
+  "th": "ffffff ffffff f9fdfb ffffff f8fcf9 ffffff ffffff ffffff ffffff ffffff ffffff ffffff 132f25 102818 0f241a 103733 112718 1e2914 092017 133021 08170e 092517 103229 000000"
+ },
+ {
+  "k": "#34a873ff#6fd3a6ffborder",
+  "n": "component/treeselect/success-hovered-border",
+  "l": "#34a873ff",
+  "d": "#6fd3a6ff",
+  "al": "success/45",
+  "ad": "success/65",
+  "role": "border",
+  "th": "1b5540 1d532f 184930 00524b 204b2e 2f431e 0f5239 184e33 114a29 0e4e2e 0c4537 001f0f 75c7a9 7dca96 7dcaa3 51cdbe 84c89a a6c68b 68d4ad 7ecda6 77cf9c 6adca3 77d4ba 70ffa0"
+ },
+ {
+  "k": "#48c78e40#48c78e40shadow",
+  "n": "component/treeselect/success-focused-shadow",
+  "l": "#48c78e40",
+  "d": "#48c78e40",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "277c5d40 2a794540 256f4a40 00857a40 2f6f4540 48662e40 167e5840 25744d40 1b744040 15794740 14715a40 ffffff 51b89240 58bb7940 58bb8a40 35b6a740 61b87e40 8cb56940 40c99740 5abf8c40 51c28040 41d28a40 51c8a640 000000"
+ },
+ {
+  "k": "#195238ff#e4f7eefftext",
+  "n": "component/treeselect/success-filled-text",
+  "l": "#195238ff",
+  "d": "#e4f7eeff",
+  "al": null,
+  "ad": "success/95",
+  "role": "text",
+  "th": "113629 0d2615 0d261a 00423d 15321f 233116 082b1e 16462e 071d10 072717 0b4134 000000 edf8f4 e9f6ee e2f3eb e7f8f6 edf7f1 f2f7ee effbf6 edf8f2 f4fbf7 eefbf5 effaf7 ffffff"
+ },
+ {
+  "k": "#ffffffff#2e2000ffbg",
+  "n": "component/treeselect/warning-background",
+  "l": "#ffffffff",
+  "d": "#2e2000ff",
+  "al": "grey/white",
+  "ad": null,
+  "role": "bg",
+  "th": "ffffff ffffff fffcf8 ffffff fefbf5 ffffff ffffff ffffff ffffff ffffff ffffff ffffff 3c2707 382b00 311e02 422e05 352303 3b2802 281c00 402e02 1e1401 2e1c00 413201 000000"
+ },
+ {
+  "k": "#db9a00ff#ffc642ffborder",
+  "n": "component/treeselect/warning-hovered-border",
+  "l": "#db9a00ff",
+  "d": "#ffc642ff",
+  "al": "warning/45",
+  "ad": "warning/65",
+  "role": "border",
+  "th": "b8750a f5bc00 d28004 b87d00 d38b0d da8c07 e8a302 f0a905 dc9404 d68100 f0b905 4d2400 efbd6c ffd95c f8bc62 f3c15e f6c46f f9ca6c fed472 fbd274 fcce73 ffc670 fde187 ffb870"
+ },
+ {
+  "k": "#ffb70f40#ffb70f40shadow",
+  "n": "component/treeselect/warning-focused-shadow",
+  "l": "#ffb70f40",
+  "d": "#ffb70f40",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "e9940c40 ffcd2940 fa9c0f40 eba00040 f1a52240 f8a71b40 fdbb2140 fbbd2d40 faaf1940 ff9d0a40 fbcb2d40 ffffff eaa83e40 ffcd2940 f6a83140 efaf2e40 f3b13f40 f7b83b40 fdc43f40 f9c34340 fbbd4140 ffb13d40 fcd55540 000000"
+ },
+ {
+  "k": "#6b4b00ff#fff4dbfftext",
+  "n": "component/treeselect/warning-filled-text",
+  "l": "#6b4b00ff",
+  "d": "#fff4dbff",
+  "al": null,
+  "ad": "warning/95",
+  "role": "text",
+  "th": "442b04 332700 321e01 422d00 432c04 452d02 322301 5a4002 231801 2e1c00 4b3a02 000000 fcf5e8 fff8e0 fdeed8 fdf4e3 fdf5e7 fef6e7 fff9eb fef7e6 fffaf0 fff7eb fffaeb ffffff"
+ },
+ {
+  "k": "#ffffffff#2e0009ffbg",
+  "n": "component/treeselect/danger-background",
+  "l": "#ffffffff",
+  "d": "#2e0009ff",
+  "al": "danger/100",
+  "ad": null,
+  "role": "bg",
+  "th": "ffffff ffffff fef9fa ffffff fdf7f7 ffffff ffffff ffffff ffffff ffffff ffffff ffffff 390914 351303 2d0611 421905 310b07 36070e 270208 3e1004 1c0202 2c0205 3e0512 000000"
+ },
+ {
+  "k": "#ff335cff#ff99adffborder",
+  "n": "component/treeselect/danger-hovered-border",
+  "l": "#ff335cff",
+  "d": "#ff99adff",
+  "al": "danger/60",
+  "ad": "danger/80",
+  "role": "border",
+  "th": "9d2541 97380c 931f3e 902f09 8c2c21 871d2b ae132d 932a10 9b1717 a11722 9c1c3a 700022 ef9fb1 f6a179 f19db3 f6aa84 f0a299 f2a1ac faa3b1 f8a996 f8a0a0 fb9da5 f9aec0 ffb8c4"
+ },
+ {
+  "k": "#ff668540#ff668540shadow",
+  "n": "component/treeselect/danger-focused-shadow",
+  "l": "#ff668540",
+  "d": "#ff668540",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "c62f5240 c64a1040 bd285040 c03f0c40 b6392b40 b1253840 dc183940 c1381540 c81e1e40 cd1d2c40 c7234a40 ffffff e8738e40 f37f4940 eb709140 f2895440 e9796d40 ec748440 f8728940 f5826640 f4717140 f96c7840 f57f9b40 000000"
+ },
+ {
+  "k": "#6b0015ff#ffdbe2fftext",
+  "n": "component/treeselect/danger-filled-text",
+  "l": "#6b0015ff",
+  "d": "#ffdbe2ff",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "th": "3a0e18 2f1204 2a0912 3e1504 3a120e 3b0c13 2e050c 531809 1f0505 280609 410b18 000000 fbe9ed fdebe2 fadbe3 fdebe3 fcebe9 fce9eb feecef fdece7 fef1f1 feebed feecf0 ffffff"
+ },
+ {
+  "k": "#0000002e#0000002eshadow",
+  "n": "component/treeselect/default-shadow",
+  "l": "#0000002e",
+  "d": "#0000002e",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/treeselect/default-input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "09070d0d 090b0a0d 110d030d 090b0b0d 0f0c060d 0e0a060d 08080c0d 0e060a0d 0a0a0a0d 0b0b090d 050a0f0d 0a0a0a0d 0a070d0d 080c0b0d 0d0b070d 070a0d0d 070b0e0d 0d09070d 09090c0d 0c080b0d 0a0a0a0d 0a0b090d 06080f0d 0a0a0a0d"
+ },
+ {
+  "k": "#4258ffff#4258ffffshared",
+  "n": "border/focus",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "border",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#00000000#00000000shared",
+  "n": "border/focus-outer",
+  "l": "#00000000",
+  "d": "#00000000",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 990070 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 33f1ff"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ },
+ {
+  "k": "#f3f4f6ff#1f2229ffshared",
+  "n": "border/disabled",
+  "l": "#f3f4f6ff",
+  "d": "#1f2229ff",
+  "al": "grey/white-ter",
+  "ad": "grey/black-ter",
+  "role": "border",
+  "th": "efebf4 ebefed f8efd8 eef2f1 f5f0e5 f6efea f3f3f7 f7edf1 f2f2f2 eeefeb e8eff7 757575 2d233e 21312d 352d1c 22303f 192a34 37271f 21222c 382431 212121 242621 1a2847 757575"
+ },
+ {
+  "k": "#00000000#00000000shadow",
+  "n": "component/treeselect/primary-focused-input-shadow",
+  "l": "#00000000",
+  "d": "#00000000",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 1100ad 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ffe70a"
+ },
+ {
+  "k": "#00000000#00000000shadow",
+  "n": "component/treeselect/link-focused-shadow",
+  "l": "#00000000",
+  "d": "#00000000",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 1100ad 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 33f1ff"
+ },
+ {
+  "k": "#00000000#00000000shadow",
+  "n": "component/treeselect/info-focused-input-shadow",
+  "l": "#00000000",
+  "d": "#00000000",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 004b70 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 70c6ff"
+ },
+ {
+  "k": "#00000000#00000000shadow",
+  "n": "component/treeselect/success-focused-input-shadow",
+  "l": "#00000000",
+  "d": "#00000000",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 005229 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 3dff7e"
+ },
+ {
+  "k": "#00000000#00000000shadow",
+  "n": "component/treeselect/warning-focused-input-shadow",
+  "l": "#00000000",
+  "d": "#00000000",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 803c00 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ff9e3d"
+ },
+ {
+  "k": "#00000000#00000000shadow",
+  "n": "component/treeselect/danger-focused-input-shadow",
+  "l": "#00000000",
+  "d": "#00000000",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 a30031 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 ff8599"
+ },
+ {
+  "k": "#404654ff#abb1bfffshared",
+  "n": "text/item",
+  "l": "#404654ff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-dark",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "th": "2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff"
+ }
+]

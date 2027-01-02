@@ -1,0 +1,10 @@
+{
+ "component": "Avatar",
+ "page": "Avatar",
+ "docs": "304:571",
+ "sets": {
+  "Components/Avatar/Initials": "21:34856",
+  "Components/Avatar/Image": "21:34962",
+  "Components/Avatar/Icon": "21:35110"
+ }
+}

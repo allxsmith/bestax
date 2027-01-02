@@ -1,0 +1,10 @@
+{
+ "component": "DateTimeRangeInput",
+ "page": "DateTimeRangeInput",
+ "docs": "295:65022",
+ "sets": {
+  "Form/DateTimeRangeInput/Footer": "59:79947",
+  "Form/DateTimeRangeInput": "59:82244",
+  "Form/DateTimeRangeInput/Panel": "59:101493"
+ }
+}

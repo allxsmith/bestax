@@ -1,0 +1,107 @@
+[
+ {
+  "k": "#0000001a#0000001ashadow",
+  "n": "component/slider/default-shadow",
+  "l": "#0000001a",
+  "d": "#0000001a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#2a96d54d#2a96d54dshadow",
+  "n": "component/slider/default-focused-shadow",
+  "l": "#2a96d54d",
+  "d": "#2a96d54d",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "754bb44d 24dbb44d ac87534d 5485ab4d 20dfd64d d657294d 0d28f24d d9266e4d 8080804d b5f20d4d 2467db4d 1a00ff4d 6936c94d 42bda24d e6b31a4d 5485ab4d 42bdb34d e3541c4d 001eff4d e817644d 8080804d bef50a4d 0aabf54d ffe6004d"
+ },
+ {
+  "k": "#abb1bfff#abb1bfffbg",
+  "n": "component/slider/default-background",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "bg",
+  "th": "abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575 abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575"
+ },
+ {
+  "k": "#d6d9e0ff#353a46ffgrad",
+  "n": "component/slider/default-gradient",
+  "l": "#d6d9e0ff",
+  "d": "#353a46ff",
+  "al": "grey/grey-lighter",
+  "ad": "text/25",
+  "role": "grad",
+  "th": "e1dbeb d1dbd6 f0dba8 d4dddb e6d9bc e9dace dddee9 f0dbe4 dbdbdb d5d8cf cddcee 757575 3c2e52 2f4640 493e27 2e4256 26404f 523a2e 353646 513447 3d3d3d 363932 253865 757575"
+ },
+ {
+  "k": "#ffffffff#14161afftext",
+  "n": "component/slider/default-text",
+  "l": "#ffffffff",
+  "d": "#14161aff",
+  "al": "grey/white",
+  "ad": "grey/black-bis",
+  "role": "text",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 1d2702 ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000",
+  "css": "--bulma-slider-thumb-color"
+ },
+ {
+  "k": "#ffffffff#14161afftext",
+  "n": "component/slider/link-text",
+  "l": "#ffffffff",
+  "d": "#14161aff",
+  "al": "grey/white",
+  "ad": "grey/black-bis",
+  "role": "text",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000",
+  "css": "--bulma-slider-thumb-color"
+ },
+ {
+  "k": "#ffffffff#14161afftext",
+  "n": "component/slider/info-text",
+  "l": "#ffffffff",
+  "d": "#14161aff",
+  "al": "info/100",
+  "ad": "grey/black-bis",
+  "role": "text",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 061f23 021b27 000000",
+  "css": "--bulma-slider-thumb-color"
+ },
+ {
+  "k": "#ffffffff#14161afftext",
+  "n": "component/slider/success-text",
+  "l": "#ffffffff",
+  "d": "#14161aff",
+  "al": "grey/white",
+  "ad": "grey/black-bis",
+  "role": "text",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 082114 021b27 000000",
+  "css": "--bulma-slider-thumb-color"
+ },
+ {
+  "k": "#ffffffff#14161afftext",
+  "n": "component/slider/warning-text",
+  "l": "#ffffffff",
+  "d": "#14161aff",
+  "al": "grey/white",
+  "ad": "grey/black-bis",
+  "role": "text",
+  "th": "271902 291f00 281801 291c00 261902 281a01 281c00 281c01 281b01 1d2702 281f01 ffffff 251804 291f00 271802 261a03 261902 271b02 281c00 281c01 281b01 1e2702 281f01 000000",
+  "css": "--bulma-slider-thumb-color"
+ },
+ {
+  "k": "#ffffffff#14161afftext",
+  "n": "component/slider/danger-text",
+  "l": "#ffffffff",
+  "d": "#14161aff",
+  "al": "danger/100",
+  "ad": "grey/black-bis",
+  "role": "text",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 270205 021b27 000000",
+  "css": "--bulma-slider-thumb-color"
+ }
+]

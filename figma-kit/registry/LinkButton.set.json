@@ -1,0 +1,10 @@
+{
+ "component": "LinkButton",
+ "page": "LinkButton",
+ "docs": "294:3319",
+ "sets": {
+  "Elements/LinkButton/Text": "37:36146",
+  "Elements/LinkButton/Ghost": "37:38479",
+  "Elements/LinkButton/Underline": "37:49462"
+ }
+}

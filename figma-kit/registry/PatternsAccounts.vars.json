@@ -1,0 +1,236 @@
+[
+ {
+  "k": "#060a1eff#060a1effbg",
+  "n": "component/patternsaccounts/primary-background",
+  "l": "#060a1eff",
+  "d": "#060a1eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#97a1d3ff#97a1d3fftext",
+  "n": "component/patternsaccounts/primary-text",
+  "l": "#97a1d3ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "text",
+  "th": "d4d8ed d4d8ed cdd2ea cdd2ea cdd2ea cdd2ea b8bee0 cdd2ea b8bee0 bfc5e3 c6cbe7 ffffff d4d8ed d4d8ed cdd2ea cdd2ea cdd2ea cdd2ea b8bee0 cdd2ea b8bee0 bfc5e3 c6cbe7 ffffff"
+ },
+ {
+  "k": "#000000ff#000000ffbg",
+  "n": "component/patternsaccounts/primary-graphic-background",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "bg"
+ },
+ {
+  "k": "#ffcf6eff#ffcf6effbg",
+  "n": "component/patternsaccounts/primary-graphic-background-2",
+  "l": "#ffcf6eff",
+  "d": "#ffcf6eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#f2f5ffff#f2f5ffffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-3",
+  "l": "#f2f5ffff",
+  "d": "#f2f5ffff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6ee7d8ff#6ee7d8ffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-4",
+  "l": "#6ee7d8ff",
+  "d": "#6ee7d8ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#090d24ff#090d24ffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-5",
+  "l": "#090d24ff",
+  "d": "#090d24ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6ee7d8ff#6ee7d8ffborder",
+  "n": "component/patternsaccounts/primary-border",
+  "l": "#6ee7d8ff",
+  "d": "#6ee7d8ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#f2f5ffff#f2f5ffffborder",
+  "n": "component/patternsaccounts/primary-graphic-border",
+  "l": "#f2f5ffff",
+  "d": "#f2f5ffff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ff9a81ff#ff9a81ffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-6",
+  "l": "#ff9a81ff",
+  "d": "#ff9a81ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#090d24ff#090d24ffborder",
+  "n": "component/patternsaccounts/primary-graphic-border-2",
+  "l": "#090d24ff",
+  "d": "#090d24ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#4374cfff#4374cfffborder",
+  "n": "component/patternsaccounts/primary-graphic-border-3",
+  "l": "#4374cfff",
+  "d": "#4374cfff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#806837ff#806837ffborder",
+  "n": "component/patternsaccounts/primary-graphic-border-4",
+  "l": "#806837ff",
+  "d": "#806837ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#ffd98bff#ffd98bffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-7",
+  "l": "#ffd98bff",
+  "d": "#ffd98bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#4374cfff#4374cfffbg",
+  "n": "component/patternsaccounts/primary-graphic-background-8",
+  "l": "#4374cfff",
+  "d": "#4374cfff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#d6d9e0ff#d6d9e0fftext",
+  "n": "component/patternsaccounts/primary-paragraph-text",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "text"
+ },
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text",
+  "th": "69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c"
+ },
+ {
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "component/patternsaccounts/default-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#d6d9e080#353a4680border",
+  "n": "component/patternsaccounts/default-border",
+  "l": "#d6d9e080",
+  "d": "#353a4680",
+  "al": null,
+  "ad": null,
+  "role": "border",
+  "th": "e1dbeb80 d1dbd680 f0dba880 d4dddb80 e6d9bc80 e9dace80 dddee980 f0dbe480 dbdbdb80 d5d8cf80 cddcee80 00000080 3c2e5280 2f464080 493e2780 2e425680 26404f80 523a2e80 35364680 51344780 3d3d3d80 36393280 25386580 ffffff80"
+ },
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text",
+  "th": "65419b 126e5a 221b11 16232c 0f6b67 b44922 3d53f5 ba215e 121212 aee90c 1b4ea7 1100ad a88ae0 42bda2 f2d98c e7eef3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 ffe70a"
+ },
+ {
+  "k": "#151a32ff#151a32ffbg",
+  "n": "component/patternsaccounts/primary-tag-background",
+  "l": "#151a32ff",
+  "d": "#151a32ff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "1d2444 181e39 181e39 1d2444 171c36 1a203d 171c36 1c2240 14182e 151a32 1d2444 0f1324 1d2444 181e39 181e39 1d2444 171c36 1a203d 171c36 1c2240 14182e 151a32 1d2444 0f1324"
+ },
+ {
+  "k": "#97a1d3ff#97a1d3fficon",
+  "n": "component/patternsaccounts/primary-icon",
+  "l": "#97a1d3ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "icon",
+  "th": "d4d8ed d4d8ed cdd2ea cdd2ea cdd2ea cdd2ea b8bee0 cdd2ea b8bee0 bfc5e3 c6cbe7 ffffff d4d8ed d4d8ed cdd2ea cdd2ea cdd2ea cdd2ea b8bee0 cdd2ea b8bee0 bfc5e3 c6cbe7 ffffff"
+ },
+ {
+  "k": "#090a0c1a#090a0c1ashadow",
+  "n": "component/patternsaccounts/default-card-header-shadow",
+  "l": "#090a0c1a",
+  "d": "#090a0c1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "09070d1a 090b0a1a 110d031a 090b0b1a 0f0c061a 0e0a061a 08080c1a 0e060a1a 0a0a0a1a 0b0b091a 050a0f1a 0a0a0a1a 0a070d1a 080c0b1a 0d0b071a 070a0d1a 070b0e1a 0d09071a 09090c1a 0c080b1a 0a0a0a1a 0a0b091a 06080f1a 0a0a0a1a"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ },
+ {
+  "k": "#404654ff#abb1bfffshared",
+  "n": "text/item",
+  "l": "#404654ff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-dark",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "th": "2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff"
+ }
+]

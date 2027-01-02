@@ -1,0 +1,447 @@
+[
+ {
+  "c": "Templates",
+  "n": "rent/scheme/main-ter",
+  "of": "scheme/main-ter",
+  "l": "#f5f5f5ff",
+  "d": "#f5f5f5ff",
+  "role": null,
+  "css": "--bulma-scheme-main-ter",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/surface/background",
+  "of": "surface/background",
+  "l": "#f5f5f5ff",
+  "d": "#f5f5f5ff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/surface/background-hover",
+  "of": "surface/background-hover",
+  "l": "#e8e8e8ff",
+  "d": "#e8e8e8ff",
+  "role": null,
+  "css": "--bulma-background-hover",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#dbdbdbff",
+  "d": "#dbdbdbff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/border/border",
+  "of": "border/border",
+  "l": "#dbdbdbff",
+  "d": "#dbdbdbff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#edededff",
+  "d": "#edededff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#c2c2c2ff",
+  "d": "#c2c2c2ff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/border/border-active",
+  "of": "border/border-active",
+  "l": "#a8a8a8ff",
+  "d": "#a8a8a8ff",
+  "role": null,
+  "css": "--bulma-border-active",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/text/text",
+  "of": "text/text",
+  "l": "#4a4a4aff",
+  "d": "#4a4a4aff",
+  "role": null,
+  "css": "--bulma-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/text/text-weak",
+  "of": "text/text-weak",
+  "l": "#7a7a7aff",
+  "d": "#7a7a7aff",
+  "role": null,
+  "css": "--bulma-text-weak",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/text/text-strong",
+  "of": "text/text-strong",
+  "l": "#363636ff",
+  "d": "#363636ff",
+  "role": null,
+  "css": "--bulma-text-strong",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/link/text",
+  "of": "link/text",
+  "l": "#3273dcff",
+  "d": "#3273dcff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/primary/base",
+  "of": "primary/base",
+  "l": "#00d1b2ff",
+  "d": "#00d1b2ff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/primary/invert",
+  "of": "primary/invert",
+  "l": "#001f1aff",
+  "d": "#001f1aff",
+  "role": null,
+  "css": "--bulma-primary-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#006b5bff",
+  "d": "#006b5bff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#006b5bff",
+  "d": "#006b5bff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/link/base",
+  "of": "link/base",
+  "l": "#3273dcff",
+  "d": "#3273dcff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/link/invert",
+  "of": "link/invert",
+  "l": "#f6f9feff",
+  "d": "#f6f9feff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#184690ff",
+  "d": "#184690ff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/success/base",
+  "of": "success/base",
+  "l": "#48c774ff",
+  "d": "#48c774ff",
+  "role": null,
+  "css": "--bulma-success-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/success/invert",
+  "of": "success/invert",
+  "l": "#0a1f11ff",
+  "d": "#0a1f11ff",
+  "role": null,
+  "css": "--bulma-success-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/success/light-invert",
+  "of": "success/light-invert",
+  "l": "#10331cff",
+  "d": "#10331cff",
+  "role": null,
+  "css": "--bulma-success-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/success/on-scheme",
+  "of": "success/on-scheme",
+  "l": "#1c5a31ff",
+  "d": "#1c5a31ff",
+  "role": null,
+  "css": "--bulma-success-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/text-color/base",
+  "of": "text-color/base",
+  "l": "#4a4a4aff",
+  "d": "#4a4a4aff",
+  "role": null,
+  "css": "--bulma-text-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/text-color/invert",
+  "of": "text-color/invert",
+  "l": "#fcfcfcff",
+  "d": "#fcfcfcff",
+  "role": null,
+  "css": "--bulma-text-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/text-color/light",
+  "of": "text-color/light",
+  "l": "#e3e3e3ff",
+  "d": "#e3e3e3ff",
+  "role": null,
+  "css": "--bulma-text-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "rent/light/base",
+  "of": "light/base",
+  "l": "#f5f5f5ff",
+  "d": "#f5f5f5ff",
+  "role": null,
+  "css": "--bulma-light-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#99a6b3ff#99a6b3fftext",
+  "n": "rent/page/light-text",
+  "l": "#99a6b3ff",
+  "d": "#99a6b3ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#9ca0ab40#9ca0ab40shadow",
+  "n": "rent/page/light-shadow",
+  "l": "#9ca0ab40",
+  "d": "#9ca0ab40",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#3636364d#3636364dtext",
+  "n": "rent/page/light-text-2",
+  "l": "#3636364d",
+  "d": "#3636364d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#00000021#00000021shadow",
+  "n": "rent/page/card-shadow",
+  "l": "#00000021",
+  "d": "#00000021",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#515f6aff#515f6afftext",
+  "n": "rent/page/title-text",
+  "l": "#515f6aff",
+  "d": "#515f6aff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#abb1bfff#abb1bffftext",
+  "n": "rent/page/light-text-3",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#e2e8efff#e2e8efffborder",
+  "n": "rent/page/light-border",
+  "l": "#e2e8efff",
+  "d": "#e2e8efff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ }
+]

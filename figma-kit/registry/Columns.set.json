@@ -1,0 +1,10 @@
+{
+ "component": "Columns",
+ "page": "Columns",
+ "docs": "258:148092",
+ "sets": {
+  "Columns/Columns/Split": "36:71700",
+  "Columns/Columns/Custom": "36:74741",
+  "Columns/Columns/Mobile": "36:74942"
+ }
+}

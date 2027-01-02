@@ -1,0 +1,9 @@
+{
+ "component": "Badge",
+ "page": "Badge",
+ "docs": "305:793",
+ "sets": {
+  "Components/Badge": "35:119964",
+  "Components/Badge/Overlay": "35:120713"
+ }
+}

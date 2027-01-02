@@ -1,0 +1,10 @@
+{
+ "component": "Hero",
+ "page": "Hero",
+ "docs": "292:10884",
+ "sets": {
+  "Layout/Hero/Default": "36:76350",
+  "Layout/Hero/Fullheight": "36:76637",
+  "Layout/Hero/Mobile": "36:121023"
+ }
+}

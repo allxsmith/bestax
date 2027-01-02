@@ -1,0 +1,9 @@
+{
+ "component": "template-wedding-planner",
+ "page": "Wedding planner",
+ "sets": {},
+ "frames": {
+  "Home": "236:159220",
+  "Home / Phone": "236:160113"
+ }
+}

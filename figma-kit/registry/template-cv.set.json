@@ -1,0 +1,10 @@
+{
+ "component": "template-cv",
+ "page": "CV",
+ "sets": {},
+ "frames": {
+  "CV": "82:77917",
+  "CV / Dark": "82:77998",
+  "CV / Phone": "82:78067"
+ }
+}

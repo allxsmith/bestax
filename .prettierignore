@@ -28,6 +28,11 @@ bestax-migrate/.e2e-tmp/
 # harness's own scripts (eval/agent-loop/bin, lib) are ours and stay formatted.
 eval/agent-loop/runs-*/*/app-src/
 
+# The Figma kit's working files: what it measured and the scripts it pasted. Git
+# ignores them too, but prettier reads only the .gitignore at the root.
+figma-kit/cache/
+figma-kit/out/
+
 # Local agent worktrees: full checkouts of other branches that agent sessions
 # leave under .claude/. Each branch is format-checked by its own PR's CI; seen
 # from here they only re-trip root-anchored patterns above (a worktree's

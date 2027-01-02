@@ -1,0 +1,19 @@
+{
+ "component": "PatternsSports",
+ "page": "Sports",
+ "sets": {},
+ "frames": {
+  "Bracket": "179:2976",
+  "Bracket / Dark": "179:3578",
+  "Fixtures": "255:179206",
+  "Fixtures / Dark": "255:179698",
+  "Scoreboard": "162:5167",
+  "Scoreboard / Dark": "162:5803",
+  "Standings": "163:2978",
+  "Standings / Dark": "163:4046",
+  "Team header": "163:5086",
+  "Team header / Dark": "163:5348",
+  "League kit": "163:5588",
+  "League kit / Dark": "164:2976"
+ }
+}

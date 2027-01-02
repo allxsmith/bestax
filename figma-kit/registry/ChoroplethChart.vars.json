@@ -1,0 +1,42 @@
+[
+ {
+  "k": "#3779a3ff#1f648dffbg",
+  "n": "component/choroplethchart/hovered-region",
+  "l": "#3779a3ff",
+  "d": "#1f648dff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "7152a4 317a67 332b21 27333d 2f7772 bc5a39 4a66f8 c33d6b 232323 b5eb42 305eb0 192fb7 9b7fce 3fad95 ddc680 d2dae0 52b4ad d6744d 7986e8 de739b dddddd b9e03b 5bb8e5 e1cc08"
+ },
+ {
+  "k": "#3779a3ff#1f648dffborder",
+  "n": "component/choroplethchart/hovered-region",
+  "l": "#3779a3ff",
+  "d": "#1f648dff",
+  "al": null,
+  "ad": null,
+  "role": "border",
+  "th": "7152a4 317a67 332b21 27333d 2f7772 bc5a39 4a66f8 c33d6b 232323 b5eb42 305eb0 192fb7 9b7fce 3fad95 ddc680 d2dae0 52b4ad d6744d 7986e8 de739b dddddd b9e03b 5bb8e5 e1cc08"
+ },
+ {
+  "k": "#ff889cff#cb566effbg",
+  "n": "component/choroplethchart/hovered-region-low",
+  "l": "#ff889cff",
+  "d": "#cb566eff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "d76072 d6714c cf5b6f d16a49 c86354 c5595d ea5b60 d2654c d95a4f dd5a57 d85b6c bb4a57 bc6079 c36c42 be5f75 c37450 ba675f c1616c c45e70 c86c59 c15c5b c75b62 c36b85 be6170"
+ },
+ {
+  "k": "#ff889cff#cb566effborder",
+  "n": "component/choroplethchart/hovered-region-low",
+  "l": "#ff889cff",
+  "d": "#cb566eff",
+  "al": null,
+  "ad": null,
+  "role": "border",
+  "th": "d76072 d6714c cf5b6f d16a49 c86354 c5595d ea5b60 d2654c d95a4f dd5a57 d85b6c bb4a57 bc6079 c36c42 be5f75 c37450 ba675f c1616c c45e70 c86c59 c15c5b c75b62 c36b85 be6170"
+ }
+]

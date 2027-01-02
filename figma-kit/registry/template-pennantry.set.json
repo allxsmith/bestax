@@ -1,0 +1,10 @@
+{
+ "component": "template-pennantry",
+ "page": "Campaign spending",
+ "sets": {},
+ "frames": {
+  "Overview": "68:99928",
+  "Overview / Dark": "68:101171",
+  "Overview / Phone": "68:101951"
+ }
+}

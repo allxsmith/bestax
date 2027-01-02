@@ -1,0 +1,81 @@
+[
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text",
+  "th": "69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c"
+ },
+ {
+  "k": "#ffffffb3#14161ab3shadow",
+  "n": "component/patternssports/info-shadow",
+  "l": "#ffffffb3",
+  "d": "#14161ab3",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "ffffffb3 ffffffb3 fefcf8b3 ffffffb3 fcfbf8b3 ffffffb3 ffffffb3 ffffffb3 ffffffb3 ffffffb3 ffffffb3 ffffffb3 1f182ab3 16221fb3 211c12b3 19232eb3 121f26b3 271c16b3 121217b3 281a24b3 0f0f0fb3 171915b3 121b30b3 000000b3"
+ },
+ {
+  "k": "#1a5d8499#2e98d699border",
+  "n": "component/patternssports/default-border",
+  "l": "#1a5d8499",
+  "d": "#2e98d699",
+  "al": null,
+  "ad": null,
+  "role": "border",
+  "th": "65419b99 126e5a99 221b1199 16232c99 0f6b6799 b4492299 3d53f599 ba215e99 12121299 57740699 1b4ea799 1100ad99 a88ae099 42bda299 f2d98c99 e7eef399 59c5bc99 ea7d5399 8593ff99 f27da899 f5f5f599 cbf73b99 62c9f899 ffe70a99"
+ },
+ {
+  "k": "#422e00ff#fff1d1fftext",
+  "n": "component/patternssports/warning-text",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text",
+  "th": "3f2803 423300 412801 422d00 3e2904 402902 422e01 412e01 412c01 422800 413201 421f00 f8e4c3 fff2c7 fdeace fae6bd fceaca fdeac4 fff3d7 fdeabf fef5e1 ffedd1 feefbe ffffff"
+ },
+ {
+  "k": "#123f59ff#d9ecf7fftext",
+  "n": "component/patternssports/primary-text",
+  "l": "#123f59ff",
+  "d": "#d9ecf7ff",
+  "al": "primary/20",
+  "ad": "primary/90",
+  "role": "text",
+  "th": "31204c 0f5c4b 483923 233848 0d5e5a 5a2511 051166 5b102e 363636 4c6605 0f2b5c 0b006b d8cbf1 d5f0eb faf0d1 cfdde7 d5f0ee f8d6c9 d6dbff f9c3d7 f0f0f0 f3fdd3 bfe9fc ffffff"
+ },
+ {
+  "k": "#69748cff#69748cfftext",
+  "n": "component/patternssports/info-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "k": "#404654ff#abb1bfffshared",
+  "n": "text/item",
+  "l": "#404654ff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-dark",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "th": "2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ }
+]

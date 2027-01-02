@@ -1,0 +1,9 @@
+{
+ "component": "SegmentedControl",
+ "page": "SegmentedControl",
+ "docs": "294:5299",
+ "sets": {
+  "Components/SegmentedControl/Segment": "35:19509",
+  "Components/SegmentedControl": "35:19918"
+ }
+}

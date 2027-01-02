@@ -1,0 +1,162 @@
+[
+ {
+  "c": "Templates",
+  "k": "#060a1eff#060a1effbg",
+  "n": "ai-chat-app/page/primary-background",
+  "l": "#060a1eff",
+  "d": "#060a1eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#f1f2f9ff#151a32ffbg",
+  "n": "ai-chat-app/page/primary-background-2",
+  "l": "#f1f2f9ff",
+  "d": "#151a32ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c3668ff#97a1d3fficon",
+  "n": "ai-chat-app/page/primary-icon",
+  "l": "#2c3668ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c3668ff#97a1d3fftext",
+  "n": "ai-chat-app/page/primary-text",
+  "l": "#2c3668ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0fftext",
+  "n": "ai-chat-app/page/primary-text-2",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "ai-chat-app/page/paragraph-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "ai-chat-app/page/input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "ai-chat-app/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "ai-chat-app/page/composer-text",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "ai-chat-app/page/glyph-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#d9e6e614#d9e6e614bg",
+  "n": "ai-chat-app/page/kbd-background",
+  "l": "#d9e6e614",
+  "d": "#d9e6e614",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#dfe2e859#dfe2e859border",
+  "n": "ai-chat-app/page/kbd-border",
+  "l": "#dfe2e859",
+  "d": "#dfe2e859",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#fff9ebff#fff9ebffbg",
+  "n": "ai-chat-app/page/warning-background",
+  "l": "#fff9ebff",
+  "d": "#fff9ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#66738c14#66738c14bg",
+  "n": "ai-chat-app/page/kbd-background-2",
+  "l": "#66738c14",
+  "d": "#66738c14",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6a738c59#6a738c59border",
+  "n": "ai-chat-app/page/kbd-border-2",
+  "l": "#6a738c59",
+  "d": "#6a738c59",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#effaf5ff#effaf5ffbg",
+  "n": "ai-chat-app/page/success-background",
+  "l": "#effaf5ff",
+  "d": "#effaf5ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ }
+]

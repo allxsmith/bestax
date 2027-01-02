@@ -1,0 +1,26 @@
+{
+ "component": "PatternsChat",
+ "page": "Chat and messaging",
+ "sets": {},
+ "frames": {
+  "Chat demo": "164:5699",
+  "Chat demo / Dark": "164:6155",
+  "Chat panel": "164:6546",
+  "Chat panel / Dark": "164:6891",
+  "Chat sidebar": "179:6409",
+  "Chat sidebar / Dark": "179:6850",
+  "Channel list": "164:8076",
+  "Channel list / Dark": "164:8612",
+  "Message feed": "257:7699",
+  "Message feed / Dark": "257:9143",
+  "Humbrook mark": "165:5148",
+  "Live call": "231:181053",
+  "Live call / Dark": "231:181193",
+  "Live call, knock": "231:181333",
+  "Live call, knock / Dark": "231:181501",
+  "Live call, shared screen": "231:181669",
+  "Live call, shared screen / Dark": "231:181828",
+  "Live call, lobby": "236:155710",
+  "Live call, lobby / Dark": "236:156021"
+ }
+}

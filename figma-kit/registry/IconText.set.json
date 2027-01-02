@@ -1,0 +1,9 @@
+{
+ "component": "IconText",
+ "page": "IconText",
+ "docs": "257:11114",
+ "sets": {
+  "Elements/IconText": "21:144",
+  "Elements/IconText/Items": "21:236"
+ }
+}

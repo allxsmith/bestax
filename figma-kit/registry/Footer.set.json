@@ -1,0 +1,8 @@
+{
+ "component": "Footer",
+ "page": "Footer",
+ "docs": "257:132957",
+ "sets": {
+  "Layout/Footer": "41:128927"
+ }
+}

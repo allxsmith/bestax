@@ -1,0 +1,108 @@
+[
+ {
+  "k": "#69748cff#69748cffshared",
+  "n": "text-color/grey-grey",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text",
+  "th": "69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c"
+ },
+ {
+  "k": "#00364dff#d1f1fffftext",
+  "n": "component/patternsevents/info-text",
+  "l": "#00364dff",
+  "d": "#d1f1ffff",
+  "al": "info/15",
+  "ad": null,
+  "role": "text",
+  "th": "11283b 0d313f 0e1e3e 1c1934 112e3b 132f39 043349 0b3041 081f45 083b45 063a47 00334d cbe0f1 d2eaf4 d4e1f7 cec9ee d3e9f3 d2e7ef daf2fb c7e6f5 e2eefd d8f4f8 c9eef2 ffffff"
+ },
+ {
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "component/patternsevents/success-text",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text",
+  "th": "103226 11311c 113221 00423d 142e1d 202e15 0a3827 103221 0d361e 0a3821 0a382d 004221 d0ece2 d7efdf dbf0e6 c8efea d8eedf e0ebd6 dff6ee cfecde e8f7ee daf6e8 cdefe5 ffffff"
+ },
+ {
+  "k": "#422e00ff#fff1d1fftext",
+  "n": "component/patternsevents/warning-text",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text",
+  "th": "3f2803 423300 412801 422d00 3e2904 402902 422e01 412e01 412c01 422800 413201 421f00 f8e4c3 fff2c7 fdeace fae6bd fceaca fdeac4 fff3d7 fdeabf fef5e1 ffedd1 feefbe ffffff"
+ },
+ {
+  "k": "#2e333dff#e5e7ebfftext",
+  "n": "component/patternsevents/light-text",
+  "l": "#2e333dff",
+  "d": "#e5e7ebff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d d9dce2 dfe2e7 e2e4e9 d6d9e0 dfe2e7 dcdfe5 e8eaed d9dce2 eeeff2 e5e7eb d9dce2 ffffff"
+ },
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/patternsevents/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#69748cff#69748cffbg",
+  "n": "component/patternsevents/default-background",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "bg"
+ },
+ {
+  "k": "#123f59ff#d9ecf7fftext",
+  "n": "component/patternsevents/primary-text",
+  "l": "#123f59ff",
+  "d": "#d9ecf7ff",
+  "al": "primary/20",
+  "ad": "primary/90",
+  "role": "text"
+ },
+ {
+  "k": "#eef7fcff#040f15ffbg",
+  "n": "component/patternsevents/primary-background",
+  "l": "#eef7fcff",
+  "d": "#040f15ff",
+  "al": "primary/95",
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ },
+ {
+  "k": "#ebecf0ff#2e333dffbg",
+  "n": "component/patternsevents/default-progress-background",
+  "l": "#ebecf0ff",
+  "d": "#2e333dff",
+  "al": null,
+  "ad": "grey/grey-darker",
+  "role": "bg",
+  "th": "e6e1ef dde4e0 f4e4be dde4e2 ede3cf efe5dc eaeaf1 f4e6ec e8e8e8 e1e3dd dde7f4 ffffff 322745 273a35 3c3320 253546 1f3541 412e25 2a2b37 412a39 2e2e2e 2b2e28 1e2e52 000000"
+ }
+]

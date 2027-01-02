@@ -1,0 +1,9 @@
+{
+ "component": "RingProgress",
+ "page": "RingProgress",
+ "docs": "257:131060",
+ "sets": {
+  "Elements/RingProgress": "27:61134",
+  "Elements/RingProgress/Sections": "28:4631"
+ }
+}

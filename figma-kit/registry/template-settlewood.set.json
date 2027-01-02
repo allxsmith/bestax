@@ -1,0 +1,10 @@
+{
+ "component": "template-settlewood",
+ "page": "Settlewood",
+ "sets": {},
+ "frames": {
+  "The sofa": "110:17855",
+  "The sofa / Dark": "110:19943",
+  "The sofa / Phone": "110:20822"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "component": "template-kubernetes-cluster",
+ "page": "Kubernetes cluster",
+ "sets": {},
+ "frames": {
+  "Kubernetes cluster": "70:51377",
+  "Kubernetes cluster / Dark": "70:55984",
+  "Kubernetes cluster / Phone": "70:57913"
+ }
+}

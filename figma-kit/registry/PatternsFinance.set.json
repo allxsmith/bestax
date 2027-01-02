@@ -1,0 +1,23 @@
+{
+ "component": "PatternsFinance",
+ "page": "Finance",
+ "sets": {},
+ "frames": {
+  "Fintech kit": "257:37377",
+  "Fintech kit / Dark": "257:37526",
+  "Card dialogs": "209:10066",
+  "Card dialogs / Dark": "209:10190",
+  "Card dialogs, limits": "209:10302",
+  "Card dialogs, limits / Dark": "209:10637",
+  "Card dialogs, replace the card": "209:10956",
+  "Card dialogs, replace the card / Dark": "209:11275",
+  "Card dialogs, travel": "209:11585",
+  "Card dialogs, travel / Dark": "209:11810",
+  "Price history": "209:12034",
+  "Price history / Dark": "209:13154",
+  "Order book": "209:14257",
+  "Order book / Dark": "209:14574",
+  "Order ticket": "209:14891",
+  "Order ticket / Dark": "209:15244"
+ }
+}

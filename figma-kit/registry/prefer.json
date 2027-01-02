@@ -1,0 +1,624 @@
+{
+  "icons": [
+    "house",
+    "user",
+    "users",
+    "magnifying-glass",
+    "gear",
+    "bell",
+    "envelope",
+    "phone",
+    "calendar",
+    "clock",
+    "check",
+    "xmark",
+    "plus",
+    "minus",
+    "pen",
+    "trash",
+    "copy",
+    "download",
+    "upload",
+    "link",
+    "arrow-right",
+    "arrow-left",
+    "chevron-down",
+    "chevron-right",
+    "ellipsis",
+    "filter",
+    "file",
+    "folder",
+    "image",
+    "star",
+    "heart",
+    "lock",
+    "circle-info",
+    "circle-check",
+    "triangle-exclamation"
+  ],
+  "slots": {
+    "Charts/Parts/Frame|table": [
+      "Elements/Table"
+    ],
+    "Columns/Columns/Split|column1": [
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Elements/Image",
+      "Components/Card",
+      "Elements/Box",
+      "Form/Field",
+      "Elements/Buttons",
+      "Components/Menu"
+    ],
+    "Columns/Columns/Split|column2": [
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Elements/Image",
+      "Components/Card",
+      "Elements/Box",
+      "Form/Field",
+      "Elements/Buttons",
+      "Components/Menu"
+    ],
+    "Columns/Columns/Split|column3": [
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Elements/Image",
+      "Components/Card",
+      "Elements/Box",
+      "Form/Field",
+      "Elements/Buttons",
+      "Components/Menu"
+    ],
+    "Columns/Columns/Split|column4": [
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Elements/Image",
+      "Components/Card",
+      "Elements/Box",
+      "Form/Field",
+      "Elements/Buttons",
+      "Components/Menu"
+    ],
+    "Columns/Column|children": [
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Elements/Image",
+      "Components/Card",
+      "Elements/Box",
+      "Form/Field",
+      "Elements/Buttons",
+      "Components/Menu"
+    ],
+    "Components/Affix|children": [
+      "Elements/Button/Solid",
+      "Elements/IconButton/Solid",
+      "Elements/Box",
+      "Components/Card",
+      "Elements/Notification"
+    ],
+    "Components/Avatars|children": [
+      "Components/Avatar/Initials",
+      "Components/Avatar/Image",
+      "Components/Avatar/Icon"
+    ],
+    "Components/Badge/Overlay|children": [
+      "Elements/Button/Solid",
+      "Elements/IconButton/Solid",
+      "Elements/Icon",
+      "Components/Avatar/Initials",
+      "Components/Avatar/Image",
+      "Components/FloatButton"
+    ],
+    "Components/Card|children": [
+      "Elements/Title",
+      "Elements/SubTitle",
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Elements/Tags",
+      "Elements/Image",
+      "Elements/Buttons",
+      "Elements/DescriptionList",
+      "Layout/Media"
+    ],
+    "Components/Card|footer": [
+      "Elements/LinkButton/Text",
+      "Elements/Button/Text",
+      "Elements/Link"
+    ],
+    "Components/Carousel|children": [
+      "Elements/Image",
+      "Components/Card",
+      "Elements/Box"
+    ],
+    "Components/Collapses/Seamless item|children": [
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Form/Field"
+    ],
+    "Components/Collapse|children": [
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Form/Field",
+      "Form/Checkbox"
+    ],
+    "Components/Command/Item|hint": [
+      "Elements/Kbd",
+      "Elements/Kbd/Group",
+      "Elements/Tag"
+    ],
+    "Components/DataTable|toolbar": [
+      "Elements/Button/Solid",
+      "Elements/Button/Outlined",
+      "Components/Dropdown"
+    ],
+    "Components/EmptyState|actions": [
+      "Elements/Button/Solid",
+      "Elements/Button/Outlined",
+      "Elements/Button/Text"
+    ],
+    "Components/EventCalendar|header": [
+      "Elements/Buttons",
+      "Elements/Button/Solid",
+      "Components/SegmentedControl"
+    ],
+    "Components/HoverCard|children": [
+      "Components/Avatar/Initials",
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Tags"
+    ],
+    "Components/HoverCard|trigger": [
+      "Elements/Link",
+      "Elements/Button/Solid",
+      "Components/Avatar/Initials"
+    ],
+    "Components/Lightbox/Trigger|children": [
+      "Elements/Image"
+    ],
+    "Components/Lightbox|picture": [
+      "Elements/Image",
+      "Elements/Loader"
+    ],
+    "Components/Message|children": [
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Elements/Buttons",
+      "Elements/Link"
+    ],
+    "Components/Modal|children": [
+      "Form/Field",
+      "Forms/Form",
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Elements/Table",
+      "Elements/Image"
+    ],
+    "Components/Modal|modalCardFoot": [
+      "Elements/Buttons"
+    ],
+    "Components/Navbar|end": [
+      "Elements/Buttons",
+      "Components/Navbar/Item",
+      "Form/Field",
+      "Components/Dropdown",
+      "Components/ColorModeToggle"
+    ],
+    "Components/Popover/Body|children": [
+      "Form/Field",
+      "Form/Checkbox",
+      "Elements/Paragraph",
+      "Elements/Content"
+    ],
+    "Components/Popover/Footer|children": [
+      "Elements/Button/Solid",
+      "Elements/Button/Text"
+    ],
+    "Components/Popover|trigger": [
+      "Elements/Button/Solid",
+      "Elements/IconButton/Solid",
+      "Elements/Link"
+    ],
+    "Components/Reveal|children": [
+      "Elements/Box",
+      "Components/Card",
+      "Elements/Image",
+      "Elements/Title",
+      "Layout/Section"
+    ],
+    "Components/ScrollArea|children": [
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Components/Menu",
+      "Elements/Table"
+    ],
+    "Components/Sidebar/Panel|children": [
+      "Components/Menu",
+      "Form/Field",
+      "Components/TreeView"
+    ],
+    "Components/Sidebar/Panel|footer": [
+      "Elements/Buttons"
+    ],
+    "Components/TableOfContents|items": [
+      "Components/Menu/Item"
+    ],
+    "Components/Tooltip|trigger": [
+      "Elements/IconButton/Solid",
+      "Elements/Button/Solid",
+      "Elements/Span",
+      "Elements/Icon"
+    ],
+    "Components/Tour/Step|cover": [
+      "Elements/Image"
+    ],
+    "Elements/Block|children": [
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Notification",
+      "Elements/Progress",
+      "Elements/Buttons"
+    ],
+    "Elements/Box|children": [
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Content",
+      "Form/Field",
+      "Elements/Table",
+      "Elements/Divider",
+      "Elements/Buttons",
+      "Layout/Media"
+    ],
+    "Elements/Buttons|children": [
+      "Elements/Button/Solid",
+      "Elements/Button/Outlined",
+      "Elements/Button/Light",
+      "Elements/Button/Text",
+      "Elements/IconButton/Solid",
+      "Elements/ToggleButton/Text",
+      "Elements/ToggleButton/Icon",
+      "Elements/CopyButton/Label",
+      "Elements/LinkButton/Text"
+    ],
+    "Elements/Content|children": [
+      "Elements/Content/Heading",
+      "Elements/Paragraph",
+      "Elements/UnorderedList",
+      "Elements/OrderedList",
+      "Elements/Content/Quote",
+      "Elements/Code",
+      "Elements/Pre",
+      "Elements/Figure"
+    ],
+    "Elements/DescriptionList/Item|value": [
+      "Elements/Span",
+      "Elements/Tag",
+      "Elements/Link",
+      "Elements/Kbd",
+      "Elements/Progress"
+    ],
+    "Elements/Figure|children": [
+      "Elements/Image",
+      "Elements/Table",
+      "Elements/Pre"
+    ],
+    "Elements/Image|children": [
+      "Elements/Skeleton/Block"
+    ],
+    "Elements/Notification|children": [
+      "Elements/Paragraph",
+      "Elements/Buttons",
+      "Elements/IconText",
+      "Elements/Link"
+    ],
+    "Elements/OrderedList|children": [
+      "Elements/ListItem",
+      "Elements/UnorderedList"
+    ],
+    "Elements/RingProgress/Sections|children": [
+      "Elements/Span",
+      "Elements/Icon",
+      "Elements/Title"
+    ],
+    "Elements/RingProgress|children": [
+      "Elements/Span",
+      "Elements/Icon",
+      "Elements/Title"
+    ],
+    "Elements/Table|children": [
+      "Elements/Table/Cell"
+    ],
+    "Elements/Table|thead": [
+      "Elements/Table/Cell"
+    ],
+    "Elements/UnorderedList|children": [
+      "Elements/ListItem",
+      "Elements/OrderedList",
+      "Elements/IconText"
+    ],
+    "Form/CheckboxCard|children": [
+      "Elements/Paragraph",
+      "Elements/Strong",
+      "Elements/Tag"
+    ],
+    "Form/Control|children": [
+      "Form/Input",
+      "Form/Select",
+      "Form/TextArea",
+      "Elements/Button/Solid"
+    ],
+    "Form/Field/Addons|children": [
+      "Form/Input",
+      "Form/Select",
+      "Elements/Button/Solid",
+      "Elements/IconButton/Solid",
+      "Components/Dropdown"
+    ],
+    "Form/Field/Grouped|children": [
+      "Form/Input",
+      "Elements/Button/Solid",
+      "Elements/Button/Light",
+      "Elements/Button/Text"
+    ],
+    "Form/Field/Horizontal|children": [
+      "Form/Field",
+      "Form/Input"
+    ],
+    "Form/Fieldset|children": [
+      "Form/Field",
+      "Form/Checkbox",
+      "Form/Radio",
+      "Form/Switch/Solid",
+      "Form/Checkboxes",
+      "Form/Radios"
+    ],
+    "Form/Field|children": [
+      "Form/Input",
+      "Form/TextArea",
+      "Form/Select",
+      "Form/Checkbox",
+      "Form/Checkboxes",
+      "Form/Radios",
+      "Form/Switch/Solid",
+      "Form/DateInput",
+      "Form/Autocomplete",
+      "Form/Combobox",
+      "Form/Numberinput",
+      "Form/File",
+      "Form/Slider",
+      "Form/PasswordInput"
+    ],
+    "Form/RadioCard|children": [
+      "Elements/Paragraph",
+      "Elements/Strong",
+      "Elements/Tag"
+    ],
+    "Forms/FormField|children": [
+      "Components/SegmentedControl",
+      "Form/Rate",
+      "Form/Slider",
+      "Form/ColorPicker"
+    ],
+    "Forms/Form|children": [
+      "Form/Field",
+      "Forms/FormField",
+      "Forms/FormSubmit",
+      "Form/Fieldset",
+      "Elements/Notification",
+      "Elements/Buttons"
+    ],
+    "Grid/Cell|children": [
+      "Elements/Box",
+      "Components/Card",
+      "Elements/Stat",
+      "Elements/Image"
+    ],
+    "Layout/AppFrame/Desktop|aside": [
+      "Components/Panel",
+      "Components/TableOfContents",
+      "Elements/Box"
+    ],
+    "Layout/AppFrame/Desktop|footer": [
+      "Layout/Footer"
+    ],
+    "Layout/AppFrame/Mobile|aside": [
+      "Components/Panel",
+      "Components/TableOfContents",
+      "Elements/Box"
+    ],
+    "Layout/AppFrame/Mobile|footer": [
+      "Layout/Footer"
+    ],
+    "Layout/Center|children": [
+      "Elements/Loader",
+      "Components/EmptyState",
+      "Elements/Title",
+      "Elements/Button/Solid"
+    ],
+    "Layout/Container|children": [
+      "Elements/Title",
+      "Elements/SubTitle",
+      "Columns/Columns/Split",
+      "Grid/Grid",
+      "Elements/Content",
+      "Elements/Buttons"
+    ],
+    "Layout/Flex/Column|children": [
+      "Form/Field",
+      "Elements/Notification",
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Box",
+      "Components/Card",
+      "Elements/Divider",
+      "Elements/Button/Solid"
+    ],
+    "Layout/Flex/Row|children": [
+      "Elements/Button/Solid",
+      "Elements/IconButton/Solid",
+      "Elements/Tag",
+      "Elements/Title",
+      "Components/Avatar/Initials",
+      "Elements/Icon",
+      "Form/Field",
+      "AI/FileCard"
+    ],
+    "Layout/Flex/Wrap|children": [
+      "Elements/Button/Solid",
+      "Elements/IconButton/Solid",
+      "Elements/Tag",
+      "Elements/Title",
+      "Components/Avatar/Initials",
+      "Elements/Icon",
+      "Form/Field",
+      "AI/FileCard"
+    ],
+    "Layout/Footer|children": [
+      "Layout/Container",
+      "Columns/Columns/Split",
+      "Elements/Content"
+    ],
+    "Layout/Group/Fullwidth|children": [
+      "Elements/Button/Solid",
+      "Elements/IconButton/Solid",
+      "Elements/Tag",
+      "Elements/Title",
+      "Components/Avatar/Initials",
+      "Elements/Icon",
+      "Form/Field",
+      "AI/FileCard"
+    ],
+    "Layout/Group/Row|children": [
+      "Elements/Button/Solid",
+      "Elements/IconButton/Solid",
+      "Elements/Tag",
+      "Elements/Title",
+      "Components/Avatar/Initials",
+      "Elements/Icon",
+      "Form/Field",
+      "AI/FileCard"
+    ],
+    "Layout/Group/Wrapped|children": [
+      "Elements/Button/Solid",
+      "Elements/IconButton/Solid",
+      "Elements/Tag",
+      "Elements/Title",
+      "Components/Avatar/Initials",
+      "Elements/Icon",
+      "Form/Field",
+      "AI/FileCard"
+    ],
+    "Layout/Hero/Default|body": [
+      "Elements/Title",
+      "Elements/SubTitle",
+      "Elements/Buttons",
+      "Layout/Container"
+    ],
+    "Layout/Hero/Default|foot": [
+      "Components/Tabs"
+    ],
+    "Layout/Hero/Default|head": [
+      "Components/Navbar"
+    ],
+    "Layout/Hero/Fullheight|body": [
+      "Elements/Title",
+      "Elements/SubTitle",
+      "Elements/Buttons",
+      "Layout/Container"
+    ],
+    "Layout/Hero/Fullheight|foot": [
+      "Components/Tabs"
+    ],
+    "Layout/Hero/Fullheight|head": [
+      "Components/Navbar"
+    ],
+    "Layout/Hero/Mobile|body": [
+      "Elements/Title",
+      "Elements/SubTitle",
+      "Elements/Buttons",
+      "Layout/Container"
+    ],
+    "Layout/Hero/Mobile|foot": [
+      "Components/Tabs"
+    ],
+    "Layout/Hero/Mobile|head": [
+      "Components/Navbar/Mobile"
+    ],
+    "Layout/Level/Items|children": [
+      "Elements/Stat",
+      "Elements/Title",
+      "Elements/Button/Solid",
+      "Elements/Link"
+    ],
+    "Layout/Level/Sides|left": [
+      "Elements/Title",
+      "Elements/Tag",
+      "Elements/Button/Solid"
+    ],
+    "Layout/Level/Sides|right": [
+      "Elements/Button/Solid",
+      "Elements/Buttons",
+      "Form/Field"
+    ],
+    "Layout/Media|content": [
+      "Elements/Content",
+      "Elements/Paragraph",
+      "Form/Field",
+      "Elements/Buttons"
+    ],
+    "Layout/Media|left": [
+      "Components/Avatar/Initials",
+      "Components/Avatar/Image",
+      "Elements/Image"
+    ],
+    "Layout/Media|right": [
+      "Elements/Delete",
+      "Elements/Tag",
+      "Components/Dropdown"
+    ],
+    "Layout/Section|children": [
+      "Layout/Container",
+      "Elements/Title",
+      "Elements/SubTitle",
+      "Columns/Columns/Split",
+      "Grid/Grid",
+      "Elements/Box"
+    ],
+    "Layout/Splitter/Collapsed|pane2": [
+      "Elements/Title",
+      "Elements/Content",
+      "Components/Menu",
+      "Components/TreeView",
+      "Layout/Splitter/Open"
+    ],
+    "Layout/Splitter/Open|pane1": [
+      "Elements/Title",
+      "Elements/Content",
+      "Components/Menu",
+      "Components/TreeView",
+      "Layout/Splitter/Open"
+    ],
+    "Layout/Splitter/Open|pane2": [
+      "Elements/Title",
+      "Elements/Content",
+      "Components/Menu",
+      "Components/TreeView",
+      "Layout/Splitter/Open"
+    ],
+    "Layout/Stack|children": [
+      "Form/Field",
+      "Elements/Notification",
+      "Elements/Title",
+      "Elements/Paragraph",
+      "Elements/Box",
+      "Components/Card",
+      "Elements/Divider",
+      "Elements/Button/Solid"
+    ]
+  }
+}

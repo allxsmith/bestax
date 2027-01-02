@@ -1,0 +1,15 @@
+{
+ "component": "Buttons",
+ "page": "Buttons",
+ "docs": "244:5327",
+ "sets": {
+  "Elements/Buttons": "35:81364"
+ },
+ "frames": {
+  "redrawn": {
+   "Elements/Buttons": [
+    "24 instance with more k Solid"
+   ]
+  }
+ }
+}

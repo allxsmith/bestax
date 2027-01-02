@@ -1,0 +1,603 @@
+[
+ {
+  "k": "#3333330d#3333330dshadow",
+  "n": "component/button/default-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "k": "#f0f2f4ff#1f2229ffbg",
+  "n": "component/button/default-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "bg",
+  "th": "f1eef6 f1f4f2 faf3e3 f1f4f3 f5f0e5 f7f2ed f0f0f5 f7edf1 f2f2f2 f3f4f1 ecf1f9 f2f2f2 2b213b 21312d 322a1a 22303f 1b2d37 37271f 1d1d26 382431 1c1c1c 242621 192543 0d0d0d"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/button/default-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "65419b40 126e5a40 2855af40 007a7040 0f6b6740 b4492240 3d53f540 ba215e40 12121240 41650b40 1b4ea740 ffffff a88ae040 42bda240 91b5f340 59cfc340 59c5bc40 ea7d5340 8593ff40 f27da840 f5f5f540 cbf73b40 62c9f840 000000"
+ },
+ {
+  "k": "#e2e4e9ff#2a2e37ffbg",
+  "n": "component/button/default-active-background",
+  "l": "#e2e4e9ff",
+  "d": "#2a2e37ff",
+  "al": null,
+  "ad": "text/20",
+  "role": "bg",
+  "th": "e4deed e2e9e6 f6ebcd e2e9e7 eee5d3 efe5dc e0e1eb f0dbe4 e6e6e6 e6e8e3 d9e4f2 e6e6e6 372a4b 2b403b 433823 2b3d50 233b48 483328 272834 482e3f 292929 30342d 203056 1a1a1a"
+ },
+ {
+  "k": "#1a5d84ff#237bafffbg",
+  "n": "component/button/primary-hovered-background",
+  "l": "#1a5d84ff",
+  "d": "#237bafff",
+  "al": "primary/30",
+  "ad": "primary/40",
+  "role": "bg",
+  "th": "593989 0e5848 110d08 0d151b 0c5551 9f401e 253df4 a51d53 050505 9cd00b 184491 0f0094 b79ee5 55c3ab f5e0a3 f8fafc 6ccbc3 ec8e69 9ea9ff f494b8 ffffff d2f854 7bd1f9 ffe924"
+ },
+ {
+  "k": "#164e6fff#278ac4ffbg",
+  "n": "component/button/primary-active-background",
+  "l": "#164e6fff",
+  "d": "#278ac4ff",
+  "al": "primary/25",
+  "ad": "primary/45",
+  "role": "bg",
+  "th": "4d3277 0b4236 000000 05080a 093e3c 89381a 0d28f2 8f1948 000000 8ab80a 143a7b 0c007a c6b2eb 68cab5 f7e8ba ffffff 7fd2cb ef9f80 b8c0ff f7abc7 ffffff d8f96c 93dafb ffec3d"
+ },
+ {
+  "k": "#2942ffff#5c6fffffbg",
+  "n": "component/button/link-hovered-background",
+  "l": "#2942ffff",
+  "d": "#5c6fffff",
+  "al": "link/60",
+  "ad": "link/70",
+  "role": "bg",
+  "th": "593989 0e5848 234b9a 006159 0c5551 9f401e 253df4 a51d53 050505 324e09 184491 0f0094 b79ee5 55c3ab a8c4f5 6dd5ca 6ccbc3 ec8e69 9ea9ff f494b8 ffffff d2f854 7bd1f9 4df3ff"
+ },
+ {
+  "k": "#0f2bffff#7585ffffbg",
+  "n": "component/button/link-active-background",
+  "l": "#0f2bffff",
+  "d": "#7585ffff",
+  "al": "link/55",
+  "ad": "link/75",
+  "role": "bg",
+  "th": "4d3277 0b4236 1e4085 004741 093e3c 89381a 0d28f2 8f1948 000000 233706 143a7b 0c007a c6b2eb 68cab5 bfd4f8 81dad1 7fd2cb ef9f80 b8c0ff f7abc7 ffffff d8f96c 93dafb 66f5ff"
+ },
+ {
+  "k": "#4dc9ffff#80d9ffffbg",
+  "n": "component/button/info-hovered-background",
+  "l": "#4dc9ffff",
+  "d": "#80d9ffff",
+  "al": "info/65",
+  "ad": "info/75",
+  "role": "bg",
+  "th": "2a6492 1c6582 2957b3 504691 245f7b 255b6f 086691 186386 1453b8 0d6273 0a6076 003a57 7ab0dc 68b9d9 79a1e7 a89ee0 72b9da 7bbad1 5dc8ef 79c4e7 7cb2f8 67d4e4 6ed2dd 8ad0ff"
+ },
+ {
+  "k": "#33c2ffff#99e0ffffbg",
+  "n": "component/button/info-active-background",
+  "l": "#33c2ffff",
+  "d": "#99e0ffff",
+  "al": "info/60",
+  "ad": "info/80",
+  "role": "bg",
+  "th": "25567e 17556d 244d9e 463d7f 1e5067 1f4b5c 065579 145371 1249a1 0a4e5c 084d5e 00293d 8ebce1 7cc3de 8eb0eb b9b1e7 86c3df 8ec4d7 74d0f1 8eceeb 94c0f9 7ddae8 83d8e2 a3daff"
+ },
+ {
+  "k": "#3abb81ff#5bcd9affbg",
+  "n": "component/button/success-hovered-background",
+  "l": "#3abb81ff",
+  "d": "#5bcd9aff",
+  "al": "success/50",
+  "ad": "success/60",
+  "role": "bg",
+  "th": "21694e 24663a 1f5c3d 006b62 285d39 3c5426 126849 1f6140 165f35 12643b 105b48 00381c 63bf9e 6bc288 6bc296 3dc7b7 72c08c 99bd7a 54cfa2 6cc699 64c98e 56d796 64ceb0 57ff8f"
+ },
+ {
+  "k": "#34a873ff#6fd3a6ffbg",
+  "n": "component/button/success-active-background",
+  "l": "#34a873ff",
+  "d": "#6fd3a6ff",
+  "al": "success/45",
+  "ad": "success/65",
+  "role": "bg",
+  "th": "1b5540 1d532f 184930 00524b 204b2e 2f431e 0f5239 184e33 114a29 0e4e2e 0c4537 001f0f 75c7a9 7dca96 7dcaa3 51cdbe 84c89a a6c68b 68d4ad 7ecda6 77cf9c 6adca3 77d4ba 70ffa0"
+ },
+ {
+  "k": "#f5ab00ff#ffbf29ffbg",
+  "n": "component/button/warning-hovered-background",
+  "l": "#f5ab00ff",
+  "d": "#ffbf29ff",
+  "al": "warning/50",
+  "ad": "warning/60",
+  "role": "bg",
+  "th": "d0850b ffc70f eb8f05 d18f00 eb9a0f f29c07 fdb308 fab514 f5a505 f09000 fac514 663000 ecb255 ffd342 f7b24a f1b846 f4bb57 f8c154 fdcc58 faca5c fcc65a ffbc57 fcdb6e ffab57"
+ },
+ {
+  "k": "#db9a00ff#ffc642ffbg",
+  "n": "component/button/warning-active-background",
+  "l": "#db9a00ff",
+  "d": "#ffc642ff",
+  "al": "warning/45",
+  "ad": "warning/65",
+  "role": "bg",
+  "th": "b8750a f5bc00 d28004 b87d00 d38b0d da8c07 e8a302 f0a905 dc9404 d68100 f0b905 4d2400 efbd6c ffd95c f8bc62 f3c15e f6c46f f9ca6c fed472 fbd274 fcce73 ffc670 fde187 ffb870"
+ },
+ {
+  "k": "#ff4d70ff#ff8099ffbg",
+  "n": "component/button/danger-hovered-background",
+  "l": "#ff4d70ff",
+  "d": "#ff8099ff",
+  "al": "danger/65",
+  "ad": "danger/75",
+  "role": "bg",
+  "th": "b22a49 af410e a82447 a8370b a13226 9c2131 c51633 aa3113 b11b1b b71a27 b21f42 8a0029 ec89a0 f59061 ee87a2 f4996c ec8d83 ef8a98 f98b9d f7967e f68888 fa858e f797ad ff9eae"
+ },
+ {
+  "k": "#ff335cff#ff99adffbg",
+  "n": "component/button/danger-active-background",
+  "l": "#ff335cff",
+  "d": "#ff99adff",
+  "al": "danger/60",
+  "ad": "danger/80",
+  "role": "bg",
+  "th": "9d2541 97380c 931f3e 902f09 8c2c21 871d2b ae132d 932a10 9b1717 a11722 9c1c3a 700022 ef9fb1 f6a179 f19db3 f6aa84 f0a299 f2a1ac faa3b1 f8a996 f8a0a0 fb9da5 f9aec0 ffb8c4"
+ },
+ {
+  "k": "#f0f2f4ff#ffffffffbg",
+  "n": "component/button/white-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#e2e4e9ff#ffffffffbg",
+  "n": "component/button/white-active-background",
+  "l": "#e2e4e9ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#e5e7ebff#ffffffffbg",
+  "n": "component/button/light-hovered-background",
+  "l": "#e5e7ebff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#d6d9e0ff#ffffffffbg",
+  "n": "component/button/light-active-background",
+  "l": "#d6d9e0ff",
+  "d": "#ffffffff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/white",
+  "role": "bg"
+ },
+ {
+  "k": "#23272fff#393f4cffbg",
+  "n": "component/button/dark-hovered-background",
+  "l": "#23272fff",
+  "d": "#393f4cff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#181b20ff#444b5affbg",
+  "n": "component/button/dark-active-background",
+  "l": "#181b20ff",
+  "d": "#444b5aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#14161affbg",
+  "n": "component/button/black-hovered-background",
+  "l": "#000000ff",
+  "d": "#14161aff",
+  "al": "text/00",
+  "ad": "grey/black-bis",
+  "role": "bg"
+ },
+ {
+  "k": "#000000ff#1f2229ffbg",
+  "n": "component/button/black-active-background",
+  "l": "#000000ff",
+  "d": "#1f2229ff",
+  "al": "text/00",
+  "ad": "grey/black-ter",
+  "role": "bg"
+ },
+ {
+  "k": "#eef7fcff#eef7fcffbg",
+  "n": "component/button/primary-background",
+  "l": "#eef7fcff",
+  "d": "#eef7fcff",
+  "al": "primary/95",
+  "ad": "primary/95",
+  "role": "bg",
+  "th": "f4f1f9 edfcf9 f8f5f1 f1f5f8 edfcfc fcf2ee eceefe fceef3 f5f5f5 f9feec edf3fc edebff f3effb f0faf8 fdf9ed f1f5f8 f0faf9 fdf1ed ebedff fdecf3 f5f5f5 fafeeb ebf8fe fffdeb"
+ },
+ {
+  "k": "#d9ecf7ff#ffffffffbg",
+  "n": "component/button/primary-hovered-button-background",
+  "l": "#d9ecf7ff",
+  "d": "#ffffffff",
+  "al": "primary/90",
+  "ad": "primary/100",
+  "role": "bg",
+  "th": "e6dff1 d8f9f1 f0e9e0 e0e9f0 d7f9f8 f8e1d8 d3d8fd f8d8e5 e8e8e8 f2fdd3 d8e4f9 d6d1ff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#c3e2f3ff#ffffffffbg",
+  "n": "component/button/primary-active-button-background",
+  "l": "#c3e2f3ff",
+  "d": "#ffffffff",
+  "al": "primary/85",
+  "ad": "primary/100",
+  "role": "bg",
+  "th": "d8cdea c2f5ea e8ddcf cfdde7 c1f6f3 f4d0c3 bbc3fb f4c2d6 dbdbdb eafbbb c2d4f5 bfb8ff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#ebedffff#ebedffffbg",
+  "n": "component/button/link-background",
+  "l": "#ebedffff",
+  "d": "#ebedffff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "f4f1f9 edfcf9 eef3fb ebfffd edfcfc fcf2ee eceefe fceef3 f5f5f5 f6fded edf3fc edebff f3effb f0faf8 edf3fd effaf9 f0faf9 fdf1ed ebedff fdecf3 f5f5f5 fafeeb ebf8fe ebfeff"
+ },
+ {
+  "k": "#d1d6ffff#ffffffffbg",
+  "n": "component/button/link-hovered-button-background",
+  "l": "#d1d6ffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg",
+  "th": "e6dff1 d8f9f1 dae3f7 d1fffb d7f9f8 f8e1d8 d3d8fd f8d8e5 e8e8e8 ecfad6 d8e4f9 d6d1ff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#b8c0ffff#ffffffffbg",
+  "n": "component/button/link-active-button-background",
+  "l": "#b8c0ffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg",
+  "th": "d8cdea c2f5ea c5d4f2 b8fff9 c1f6f3 f4d0c3 bbc3fb f4c2d6 dbdbdb e1f8bf c2d4f5 bfb8ff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#ebf9ffff#ebf9ffffbg",
+  "n": "component/button/info-background",
+  "l": "#ebf9ffff",
+  "d": "#ebf9ffff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "eff5fa eef8fb eef3fb f2f1f8 eff7fa f0f7fa ecf8fe eef7fc edf3fd edfafd ecfafd ebf8ff eff5fb eff7fb eef3fc f1effa eff7fb f0f7fa ecf9fd eef7fc ecf4fe eefafc eefafb ebf7ff"
+ },
+ {
+  "k": "#d1f1ffff#ffffffffbg",
+  "n": "component/button/info-hovered-button-background",
+  "l": "#d1f1ffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "info/100",
+  "role": "bg",
+  "th": "dbe9f5 d9eff7 dae3f7 e2e0f0 dbedf5 ddedf4 d3f0fd d8eef8 d6e4fa d6f4fa d5f4fc d1f0ff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#b8eaffff#ffffffffbg",
+  "n": "component/button/info-active-button-background",
+  "l": "#b8eaffff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "info/100",
+  "role": "bg",
+  "th": "c8ddef c4e5f3 c5d4f2 d2cfe8 c8e2ef c9e4ed bbe7fb c2e4f4 bfd5f8 bfeef8 bdeefa b8e7ff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#effaf5ff#effaf5ffbg",
+  "n": "component/button/success-background",
+  "l": "#effaf5ff",
+  "d": "#effaf5ff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "effaf6 f0faf3 f0faf5 ebfffd f1f9f3 f5f9f1 eefcf7 effaf5 eefbf4 eefcf5 eefcf8 ebfff5 f1f9f6 f1f9f3 f1f9f5 effaf9 f1f9f4 f5f8f1 effbf6 f0f9f5 f0faf4 eefbf5 effaf7 ebfff1"
+ },
+ {
+  "k": "#dcf4e9ff#ffffffffbg",
+  "n": "component/button/success-hovered-button-background",
+  "l": "#dcf4e9ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg",
+  "th": "dcf4eb ddf3e4 ddf4e8 d1fffb dff1e5 e7f1df d8f8ec dcf4e8 daf6e6 d8f8e8 d8f8f0 d1ffe8 ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#c8eeddff#ffffffffbg",
+  "n": "component/button/success-active-button-background",
+  "l": "#c8eeddff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg",
+  "th": "c9eee0 caecd6 c9eddb b8fff9 cdead7 dae9ce c2f4e2 c9eedb c5f1d8 c2f4db c2f4e8 b8ffdb ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#fff9ebff#fff9ebffbg",
+  "n": "component/button/warning-background",
+  "l": "#fff9ebff",
+  "d": "#fff9ebff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "fef7ec fffaeb fff7eb fff9eb fef7ec fef7eb fff9eb fff9eb fff8eb fff7eb fffaeb fff4eb fdf7ed fffaeb fef7eb fef8ec fef7ec fef8eb fff9eb fef9eb fff8eb fff7eb fffaeb fff5eb"
+ },
+ {
+  "k": "#fff1d1ff#ffffffffbg",
+  "n": "component/button/warning-hovered-button-background",
+  "l": "#fff1d1ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg",
+  "th": "fdedd3 fff4d1 feecd2 fff0d1 fcedd4 feeed2 fff1d2 fef1d2 feefd2 ffedd1 fef4d2 ffe7d1 ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#ffeab8ff#ffffffffbg",
+  "n": "component/button/warning-active-button-background",
+  "l": "#ffeab8ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "grey/white",
+  "role": "bg",
+  "th": "fbe3bb ffeeb8 fee2b9 ffe8b8 fbe4bc fde4ba fee9b8 fee9b9 fee7b9 ffe2b8 feeeb9 ffd9b8 ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#ffebefff#ffebefffbg",
+  "n": "component/button/danger-background",
+  "l": "#ffebefff",
+  "d": "#ffebefff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "fbeef1 fdf2ec fbeef2 fef1ec fbf0ee fbeef0 fdedef fdf0ed fceded fcedee fceef1 ffebf1 fcedf1 fef2ec fcedf1 fef2ec fcefed fdedef feecef feefec feecec feebed feecf0 ffebee"
+ },
+ {
+  "k": "#ffd1daff#ffffffffbg",
+  "n": "component/button/danger-hovered-button-background",
+  "l": "#ffd1daff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "danger/100",
+  "role": "bg",
+  "th": "f6dae0 fce1d5 f7d9e1 fcdfd4 f6ddda f7d9dd fad6dc faddd6 f9d7d7 f9d7da f8d8df ffd1df ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#ffb8c6ff#ffffffffbg",
+  "n": "component/button/danger-active-button-background",
+  "l": "#ffb8c6ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "danger/100",
+  "role": "bg",
+  "th": "f1c5cf fad0bd f3c4d0 fbcebc f1cac5 f3c4ca f8bfc8 f8cabf f6c1c1 f6c1c5 f4c2ce ffb8cd ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff"
+ },
+ {
+  "k": "#1e6c99ff#2e98d6ffshared",
+  "n": "primary/text-color",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text",
+  "th": "65419b 126e5a 221b11 16232c 0f6b67 b44922 3d53f5 ba215e 121212 aee90c 1b4ea7 1100ad a88ae0 42bda2 f2d98c e7eef3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 ffe70a"
+ },
+ {
+  "k": "#4258ffff#7585ffffshared",
+  "n": "link/text-color",
+  "l": "#4258ffff",
+  "d": "#7585ffff",
+  "al": "link/65",
+  "ad": "link/75",
+  "role": "text",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 1100ad a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#eaf5fbff#ffffffffbg",
+  "n": "component/button/primary-hovered-button-background-2",
+  "l": "#eaf5fbff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "primary/100",
+  "role": "bg",
+  "th": "f1edf7 e9fbf7 f7f3ee eef3f7 e9fcfb fbeeea e7e9fe fbe9f0 f2f2f2 0b0f01 e9f0fb e8e6ff 1b0e34 11312a 3c2e07 16232c 11312e 3b1607 000842 3c061a 212121 314003 032c40 1a1700"
+ },
+ {
+  "k": "#d4eaf7ff#ffffffffbg",
+  "n": "component/button/primary-active-button-background-2",
+  "l": "#d4eaf7ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "primary/100",
+  "role": "bg",
+  "th": "e3dbf0 d3f8f0 eee7dd dde7ee d2f9f7 f7ddd4 cfd4fc f7d4e2 e6e6e6 000000 d3e1f8 d1ccff 261349 18443a 534009 1e303e 184440 521e0a 000b5c 540824 2e2e2e 445804 043d58 332e00"
+ },
+ {
+  "k": "#dbdfffff#ffffffffbg",
+  "n": "component/button/link-hovered-button-background-2",
+  "l": "#dbdfffff",
+  "d": "#ffffffff",
+  "al": "link/95",
+  "ad": "grey/white",
+  "role": "bg",
+  "th": "f1edf7 e9fbf7 eaf0fa e6fffd e9fcfb fbeeea e7e9fe fbe9f0 f2f2f2 f4fce8 e9f0fb e8e6ff 1b0e34 11312a 071a3c 0f3330 11312e 3b1607 000842 3c061a 212121 314003 032c40 00181a"
+ },
+ {
+  "k": "#c2c9ffff#ffffffffbg",
+  "n": "component/button/link-active-button-background-2",
+  "l": "#c2c9ffff",
+  "d": "#ffffffff",
+  "al": "link/90",
+  "ad": "grey/white",
+  "role": "bg",
+  "th": "e3dbf0 d3f8f0 d5e0f6 ccfffb d2f9f7 f7ddd4 cfd4fc f7d4e2 e6e6e6 eafad1 d3e1f8 d1ccff 261349 18443a 092453 154742 184440 521e0a 000b5c 540824 2e2e2e 445804 043d58 003033"
+ },
+ {
+  "k": "#00121aff#00364dffbg",
+  "n": "component/button/info-hovered-button-background-2",
+  "l": "#00121aff",
+  "d": "#00364dff",
+  "al": "info/05",
+  "ad": "info/15",
+  "role": "bg",
+  "th": "ebf3f9 eaf6fb eaf0fa efeef7 ebf5f9 ecf5f9 e7f6fe e9f6fb e8f0fc e8f9fc e7f9fd e6f7ff 0e2334 0d2a35 0a1b38 151032 0e2834 112931 062e3c 0a2a38 031d3f 0a3238 0d3236 000f1a"
+ },
+ {
+  "k": "#000000ff#004766ffbg",
+  "n": "component/button/info-active-button-background-2",
+  "l": "#000000ff",
+  "d": "#004766ff",
+  "al": "info/00",
+  "ad": "info/20",
+  "role": "bg",
+  "th": "d7e7f4 d5edf6 d5e0f6 dfddee d7ebf4 d9ebf2 cfeefc d4ecf7 d1e1fa d1f3fa d0f3fb cceeff 133149 123a49 0e254e 1d1646 133849 183844 083f54 0e3a4e 052857 0e454e 11454a 001f33"
+ },
+ {
+  "k": "#040c08ff#103323ffbg",
+  "n": "component/button/success-hovered-button-background-2",
+  "l": "#040c08ff",
+  "d": "#103323ff",
+  "al": "success/05",
+  "ad": "success/15",
+  "role": "bg",
+  "th": "ecf9f4 ecf8f0 ecf9f2 e6fffd edf7f1 f2f7ed e9fbf5 ecf9f2 eafaf1 e9fbf2 e9fbf7 e6fff2 132f25 132f1d 132f21 0f332f 152e1d 202c16 0f3426 133021 11311e 0d3621 103229 001a09"
+ },
+ {
+  "k": "#000000ff#164630ffbg",
+  "n": "component/button/success-active-button-background-2",
+  "l": "#000000ff",
+  "d": "#164630ff",
+  "al": "success/00",
+  "ad": "success/20",
+  "role": "bg",
+  "th": "d8f3e9 d9f2e1 d9f2e6 ccfffb dbf0e2 e5efdc d4f7ea d8f3e6 d6f5e3 d4f7e6 d4f7ee ccffe6 1b4133 1b4127 1b412e 154741 1c3f28 2d3e1e 144835 1a422e 18442a 114a2e 164638 003311"
+ },
+ {
+  "k": "#0f0b00ff#422e00ffbg",
+  "n": "component/button/warning-hovered-button-background-2",
+  "l": "#0f0b00ff",
+  "d": "#422e00ff",
+  "al": "warning/05",
+  "ad": "warning/15",
+  "role": "bg",
+  "th": "0f0901 0f0c00 0f0900 0f0a00 0e0901 0f0a00 0f0b00 0f0b00 0f0a00 0f0900 0f0c00 fff1e6 3c2707 423300 402703 3e2b05 3e2904 402b03 422e01 402e02 412c01 422800 413201 1a0d00"
+ },
+ {
+  "k": "#000000ff#5c4000ffbg",
+  "n": "component/button/warning-active-button-background-2",
+  "l": "#000000ff",
+  "d": "#5c4000ff",
+  "al": "warning/00",
+  "ad": "warning/20",
+  "role": "bg",
+  "th": "000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 000000 ffe4cc 533609 5c4600 583604 553b06 563906 583c04 5b4001 593f03 5a3d02 5c3700 5a4502 331a00"
+ },
+ {
+  "k": "#000000ff#33000affbg",
+  "n": "component/button/danger-hovered-button-background-2",
+  "l": "#000000ff",
+  "d": "#33000aff",
+  "al": "danger/00",
+  "ad": "danger/10",
+  "role": "bg",
+  "th": "faeaee fdeee7 fbeaee fdede7 faecea fbeaec fce8eb fcece8 fce9e9 fce9ea fbe9ed ffe6ed 390914 3e1604 3a0816 3e1805 3a0e09 3a080f 3f030d 3e1004 3e0505 400308 3e0512 1a0004"
+ },
+ {
+  "k": "#000000ff#4d000fffbg",
+  "n": "component/button/danger-active-button-background-2",
+  "l": "#000000ff",
+  "d": "#4d000fff",
+  "al": "danger/00",
+  "ad": "danger/15",
+  "role": "bg",
+  "th": "f5d6dd fbded0 f6d5de fcdccf f5d9d6 f6d5d9 fad1d8 fad9d1 f8d3d3 f9d2d6 f7d4dc ffccdb 4f0d1c 561f06 500b1e 552106 50130c 510b14 570512 561606 550606 58040b 550619 330009"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ },
+ {
+  "k": "#4258ffff#4258ffffshared",
+  "n": "border/focus",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "border",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#00000000#00000000shared",
+  "n": "border/focus-outer",
+  "l": "#00000000",
+  "d": "#00000000",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 990070 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 33f1ff"
+ },
+ {
+  "k": "#4258ff40#4258ff40shadow",
+  "n": "component/iconbutton/primary-focused-shadow",
+  "l": "#4258ff40",
+  "d": "#4258ff40",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "65419b40 126e5a40 2855af40 007a7040 0f6b6740 b4492240 3d53f540 ba215e40 12121240 41650b40 1b4ea740 990070 a88ae040 42bda240 91b5f340 59cfc340 59c5bc40 ea7d5340 8593ff40 f27da840 f5f5f540 cbf73b40 62c9f840 33f1ff"
+ },
+ {
+  "k": "#66d1ffff#66d1ffffshared",
+  "n": "info/text-color",
+  "l": "#66d1ffff",
+  "d": "#66d1ffff",
+  "al": "info/70",
+  "ad": "info/70",
+  "role": "text",
+  "th": "3071a6 207697 2d61c8 594ea2 296e8e 2b6b82 0977aa 1c739c 175dcf 0f758a 0b748e 004b70 66a4d6 54b0d4 6c98e5 9a8fdc 5eafd4 68b0ca 45c0ed 63bbe3 64a4f7 52cde0 5accd8 70c6ff"
+ }
+]

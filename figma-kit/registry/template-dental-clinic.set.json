@@ -1,0 +1,10 @@
+{
+ "component": "template-dental-clinic",
+ "page": "Dental clinic",
+ "sets": {},
+ "frames": {
+  "Home": "73:12029",
+  "Home / Dark": "73:13470",
+  "Home / Phone": "73:14026"
+ }
+}

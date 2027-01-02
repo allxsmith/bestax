@@ -1,0 +1,10 @@
+{
+ "component": "Tag",
+ "page": "Tag",
+ "docs": "240:197659",
+ "sets": {
+  "Elements/Tag": "9:759",
+  "Elements/Tag/Delete": "9:778",
+  "Elements/Tag/Hoverable": "21:59981"
+ }
+}

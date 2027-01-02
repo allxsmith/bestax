@@ -1,0 +1,13 @@
+{
+ "component": "PatternsEvents",
+ "page": "Events and schedules",
+ "sets": {},
+ "frames": {
+  "Event list": "159:6469",
+  "Event list / Dark": "159:7076",
+  "Month calendar": "142:2740",
+  "Month calendar / Dark": "142:3493",
+  "Timetable": "255:183388",
+  "Timetable / Dark": "256:19946"
+ }
+}

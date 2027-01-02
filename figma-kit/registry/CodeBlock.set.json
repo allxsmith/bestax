@@ -1,0 +1,10 @@
+{
+ "component": "CodeBlock",
+ "page": "CodeBlock",
+ "docs": "258:257795",
+ "sets": {
+  "Components/CodeBlock": "28:40380",
+  "Components/CodeBlock/Collapsible": "28:41589",
+  "Components/CodeBlock/Line": "28:41734"
+ }
+}

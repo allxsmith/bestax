@@ -1,0 +1,10 @@
+{
+ "component": "template-error-pages",
+ "page": "Error and status pages",
+ "sets": {},
+ "frames": {
+  "Status, during an incident": "70:103712",
+  "Status, during an incident / Dark": "72:20996",
+  "Status, during an incident / Phone": "73:3550"
+ }
+}

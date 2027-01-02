@@ -1,0 +1,10 @@
+{
+ "component": "template-oakfurrow",
+ "page": "Oakfurrow",
+ "sets": {},
+ "frames": {
+  "Home": "57:542",
+  "Home / Dark": "57:1436",
+  "Home / Phone": "57:2173"
+ }
+}

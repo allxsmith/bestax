@@ -1,0 +1,269 @@
+[
+ {
+  "c": "Templates",
+  "n": "event-participation/link/text",
+  "of": "link/text",
+  "l": "#7a5c10ff",
+  "d": "#c9a84cff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "event-participation/surface/body",
+  "of": "surface/body",
+  "l": "#f0ede8ff",
+  "d": "#0f0f13ff",
+  "role": null,
+  "css": "--bulma-body-background-color",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#111118ff#fffffffftext",
+  "n": "event-participation/page/title-text",
+  "l": "#111118ff",
+  "d": "#ffffffff",
+  "al": null,
+  "ad": "danger/100",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#111118d1#ffffffd1text",
+  "n": "event-participation/page/block-text",
+  "l": "#111118d1",
+  "d": "#ffffffd1",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#7a5c1047#c9a84c40border",
+  "n": "event-participation/page/panel-border",
+  "l": "#7a5c1047",
+  "d": "#c9a84c40",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#0000004d#0000004dshadow",
+  "n": "event-participation/page/panel-shadow",
+  "l": "#0000004d",
+  "d": "#0000004d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffff0a#ffffff0ashadow",
+  "n": "event-participation/page/panel-shadow-2",
+  "l": "#ffffff0a",
+  "d": "#ffffff0a",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#80808008#80808008bg",
+  "n": "event-participation/page/tr-background",
+  "l": "#80808008",
+  "d": "#80808008",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#0d0d1a14#ffffff14border",
+  "n": "event-participation/page/td-border",
+  "l": "#0d0d1a14",
+  "d": "#ffffff14",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#f1cf62ff#c9a84cffgrad",
+  "n": "event-participation/page/button-gradient",
+  "l": "#f1cf62ff",
+  "d": "#c9a84cff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#e2b93fff#a58a3effgrad",
+  "n": "event-participation/page/button-gradient-2",
+  "l": "#e2b93fff",
+  "d": "#a58a3eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#f1cf6257#c9a84c4dshadow",
+  "n": "event-participation/page/button-shadow",
+  "l": "#f1cf6257",
+  "d": "#c9a84c4d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#70520f33#00000066shadow",
+  "n": "event-participation/page/button-shadow-2",
+  "l": "#70520f33",
+  "d": "#00000066",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#3a2a06ff#0f0f13fficon",
+  "n": "event-participation/page/glyph-icon",
+  "l": "#3a2a06ff",
+  "d": "#0f0f13ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#3a2a06ff#0f0f13fftext",
+  "n": "event-participation/page/span-text",
+  "l": "#3a2a06ff",
+  "d": "#0f0f13ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d7263dff#d7263dfficon",
+  "n": "event-participation/page/glyph-icon-2",
+  "l": "#d7263dff",
+  "d": "#d7263dff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffa500ff#ffa500fficon",
+  "n": "event-participation/page/glyph-icon-3",
+  "l": "#ffa500ff",
+  "d": "#ffa500ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#000000ff#000000fficon",
+  "n": "event-participation/page/glyph-icon-4",
+  "l": "#000000ff",
+  "d": "#000000ff",
+  "al": "text/00",
+  "ad": "text/00",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffd1#ffffffd1text",
+  "n": "event-participation/page/block-text-2",
+  "l": "#ffffffd1",
+  "d": "#ffffffd1",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#c9a84c40#c9a84c40border",
+  "n": "event-participation/page/panel-border-2",
+  "l": "#c9a84c40",
+  "d": "#c9a84c40",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffff14#ffffff14border",
+  "n": "event-participation/page/td-border-2",
+  "l": "#ffffff14",
+  "d": "#ffffff14",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#a58a3eff#a58a3effgrad",
+  "n": "event-participation/page/button-gradient-3",
+  "l": "#a58a3eff",
+  "d": "#a58a3eff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#c9a84c4d#c9a84c4dshadow",
+  "n": "event-participation/page/button-shadow-3",
+  "l": "#c9a84c4d",
+  "d": "#c9a84c4d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#00000066#00000066shadow",
+  "n": "event-participation/page/button-shadow-4",
+  "l": "#00000066",
+  "d": "#00000066",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#fff8eba6#ffffff0dbg",
+  "n": "event-participation/page/panel-background",
+  "l": "#fff8eba6",
+  "d": "#ffffff0d",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#00000080#00000080shadow",
+  "n": "event-participation/page/title-shadow",
+  "l": "#00000080",
+  "d": "#00000080",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

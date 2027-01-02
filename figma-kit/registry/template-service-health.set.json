@@ -1,0 +1,10 @@
+{
+ "component": "template-service-health",
+ "page": "Service health",
+ "sets": {},
+ "frames": {
+  "Service health": "70:112421",
+  "Service health / Dark": "70:117423",
+  "Service health / Phone": "70:119609"
+ }
+}

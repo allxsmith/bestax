@@ -1,0 +1,10 @@
+{
+ "component": "template-cornhole-league",
+ "page": "Clovermead Cornhole",
+ "sets": {},
+ "frames": {
+  "Home": "92:50116",
+  "Home / Dark": "93:56674",
+  "Home / Phone": "93:58276"
+ }
+}

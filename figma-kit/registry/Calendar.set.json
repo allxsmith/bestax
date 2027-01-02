@@ -1,0 +1,13 @@
+{
+ "component": "Calendar",
+ "page": "Calendar",
+ "docs": "262:37675",
+ "sets": {
+  "Form/Calendar/Day": "21:16990",
+  "Form/Calendar/Cell": "41:18739",
+  "Form/Calendar/Month": "41:33284",
+  "Form/Calendar": "41:47973",
+  "Form/Calendar/Granularity": "41:51838",
+  "Form/Calendar/Options": "42:75581"
+ }
+}

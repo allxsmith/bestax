@@ -1,0 +1,20 @@
+{
+ "component": "Rate",
+ "page": "Rate",
+ "docs": "244:2486",
+ "sets": {
+  "Form/Rate": "35:5507",
+  "Form/Rate/Half": "35:73080",
+  "Form/Rate/States": "35:73508",
+  "Form/Rate/Spaced": "35:74342",
+  "Form/Rate/Icon": "35:75386"
+ },
+ "frames": {
+  "redrawn": {
+   "Form/Rate/States": [
+    "35 other v graphic",
+    "7 text t rate-text"
+   ]
+  }
+ }
+}

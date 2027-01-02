@@ -1,0 +1,10 @@
+{
+ "component": "template-wainmoor",
+ "page": "Delivery vans",
+ "sets": {},
+ "frames": {
+  "Board": "68:106980",
+  "Board / Dark": "70:19969",
+  "Board / Phone": "70:23173"
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "component": "Navbar",
+ "page": "Navbar",
+ "docs": "295:5255",
+ "sets": {
+  "Components/Navbar/Item": "28:72505",
+  "Components/Navbar/Link": "28:72836",
+  "Components/Navbar/DropdownItem": "28:72925",
+  "Components/Navbar/DropdownMenu": "28:73410",
+  "Components/Navbar/Burger": "28:73435",
+  "Components/Navbar/Mobile/Item": "28:73524",
+  "Components/Navbar/Mobile/Link": "28:73624",
+  "Components/Navbar/Mobile/DropdownItem": "28:73713",
+  "Components/Navbar": "28:75434",
+  "Components/Navbar/Mobile": "28:76117"
+ }
+}

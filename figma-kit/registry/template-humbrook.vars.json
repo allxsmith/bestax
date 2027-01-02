@@ -1,0 +1,753 @@
+[
+ {
+  "c": "Templates",
+  "n": "humbrook/scheme/main",
+  "of": "scheme/main",
+  "l": "#fbf9f4ff",
+  "d": "#111c22ff",
+  "role": null,
+  "css": "--bulma-scheme-main",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/scheme/main-bis",
+  "of": "scheme/main-bis",
+  "l": "#f4eee1ff",
+  "d": "#0c1418ff",
+  "role": null,
+  "css": "--bulma-scheme-main-bis",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/surface/background",
+  "of": "surface/background",
+  "l": "#f5f0e5ff",
+  "d": "#172730ff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/surface/background-hover",
+  "of": "surface/background-hover",
+  "l": "#eee5d3ff",
+  "d": "#1f3541ff",
+  "role": null,
+  "css": "--bulma-background-hover",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/surface/background-active",
+  "of": "surface/background-active",
+  "l": "#e7dbc0ff",
+  "d": "#284353ff",
+  "role": null,
+  "css": "--bulma-background-active",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/border/border",
+  "of": "border/border",
+  "l": "#e6d9bcff",
+  "d": "#243d4cff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#ede3cfff",
+  "d": "#1e323eff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#d8c397ff",
+  "d": "#35596eff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/border/border-active",
+  "of": "border/border-active",
+  "l": "#caae72ff",
+  "d": "#467591ff",
+  "role": null,
+  "css": "--bulma-border-active",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/text/text",
+  "of": "text/text",
+  "l": "#273a3fff",
+  "d": "#d8ded8ff",
+  "role": null,
+  "css": "--bulma-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/text/text-weak",
+  "of": "text/text-weak",
+  "l": "#476971ff",
+  "d": "#a7b4a7ff",
+  "role": null,
+  "css": "--bulma-text-weak",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/text/text-strong",
+  "of": "text/text-strong",
+  "l": "#1b292cff",
+  "d": "#f1f3f1ff",
+  "role": null,
+  "css": "--bulma-text-strong",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/link/text",
+  "of": "link/text",
+  "l": "#0f6b67ff",
+  "d": "#55e7e0ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/code/code",
+  "of": "code/code",
+  "l": "#a13b2bff",
+  "d": "#df9286ff",
+  "role": null,
+  "css": "--bulma-code",
+  "s": [
+   "TEXT_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/surface/arrow",
+  "of": "surface/arrow",
+  "l": "#0f6b67ff",
+  "d": "#12817cff",
+  "role": null,
+  "css": "--bulma-arrow-color",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/primary/base",
+  "of": "primary/base",
+  "l": "#0f6b67ff",
+  "d": "#12817cff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#0d5e5aff",
+  "d": "#0d5e5aff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#0f6b67ff",
+  "d": "#55e7e0ff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/link/base",
+  "of": "link/base",
+  "l": "#0f6b67ff",
+  "d": "#12817cff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/link/invert",
+  "of": "link/invert",
+  "l": "#f6fefdff",
+  "d": "#f6fefdff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#15938dff",
+  "d": "#15938dff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/info/base",
+  "of": "info/base",
+  "l": "#90d5d1ff",
+  "d": "#90d5d1ff",
+  "role": null,
+  "css": "--bulma-info-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/info/invert",
+  "of": "info/invert",
+  "l": "#0e2524ff",
+  "d": "#0e2524ff",
+  "role": null,
+  "css": "--bulma-info-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/info/light-invert",
+  "of": "info/light-invert",
+  "l": "#153736ff",
+  "d": "#153736ff",
+  "role": null,
+  "css": "--bulma-info-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/info/soft",
+  "of": "info/soft",
+  "l": "#daf1f0ff",
+  "d": "#1c4a48ff",
+  "role": null,
+  "css": "--bulma-info-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/info/soft-invert",
+  "of": "info/soft-invert",
+  "l": "#1c4a48ff",
+  "d": "#daf1f0ff",
+  "role": null,
+  "css": "--bulma-info-soft-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/info/on-scheme",
+  "of": "info/on-scheme",
+  "l": "#235c5aff",
+  "d": "#90d5d1ff",
+  "role": null,
+  "css": "--bulma-info-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/warning/base",
+  "of": "warning/base",
+  "l": "#eda426ff",
+  "d": "#eda426ff",
+  "role": null,
+  "css": "--bulma-warning-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/warning/invert",
+  "of": "warning/invert",
+  "l": "#261903ff",
+  "d": "#261903ff",
+  "role": null,
+  "css": "--bulma-warning-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/warning/light-invert",
+  "of": "warning/light-invert",
+  "l": "#3d2905ff",
+  "d": "#3d2905ff",
+  "role": null,
+  "css": "--bulma-warning-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/warning/on-scheme",
+  "of": "warning/on-scheme",
+  "l": "#6d4809ff",
+  "d": "#eda221ff",
+  "role": null,
+  "css": "--bulma-warning-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/danger/base",
+  "of": "danger/base",
+  "l": "#b1402fff",
+  "d": "#b1402fff",
+  "role": null,
+  "css": "--bulma-danger-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/danger/invert",
+  "of": "danger/invert",
+  "l": "#ffffffff",
+  "d": "#ffffffff",
+  "role": null,
+  "css": "--bulma-danger-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/danger/light-invert",
+  "of": "danger/light-invert",
+  "l": "#65251bff",
+  "d": "#65251bff",
+  "role": null,
+  "css": "--bulma-danger-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/danger/on-scheme",
+  "of": "danger/on-scheme",
+  "l": "#a13b2bff",
+  "d": "#df9286ff",
+  "role": null,
+  "css": "--bulma-danger-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/text-color/base",
+  "of": "text-color/base",
+  "l": "#273a3fff",
+  "d": "#d8ded8ff",
+  "role": null,
+  "css": "--bulma-text-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/text-color/invert",
+  "of": "text-color/invert",
+  "l": "#fcfdfdff",
+  "d": "#fcfdfcff",
+  "role": null,
+  "css": "--bulma-text-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/text-color/light",
+  "of": "text-color/light",
+  "l": "#dce7e9ff",
+  "d": "#e1e5e1ff",
+  "role": null,
+  "css": "--bulma-text-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/text-color/dark-invert",
+  "of": "text-color/dark-invert",
+  "l": "#9ebbc2ff",
+  "d": "#aab6aaff",
+  "role": null,
+  "css": "--bulma-text-dark-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#0c1418ff#0c1418ffbg",
+  "n": "humbrook/page/primary-background",
+  "l": "#0c1418ff",
+  "d": "#0c1418ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#172730ff#172730ffbg",
+  "n": "humbrook/page/primary-background-2",
+  "l": "#172730ff",
+  "d": "#172730ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#d8ded8ff#d8ded8fficon",
+  "n": "humbrook/page/primary-icon",
+  "l": "#d8ded8ff",
+  "d": "#d8ded8ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#d8ded8ff#d8ded8fftext",
+  "n": "humbrook/page/primary-text",
+  "l": "#d8ded8ff",
+  "d": "#d8ded8ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0fftext",
+  "n": "humbrook/page/primary-text-2",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "humbrook/page/p-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#342a14ff#eef3f7fftext",
+  "n": "humbrook/page/solid-text",
+  "l": "#342a14ff",
+  "d": "#eef3f7ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#0f0c060d#070b0e0dshadow",
+  "n": "humbrook/page/input-shadow",
+  "l": "#0f0c060d",
+  "d": "#070b0e0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#342a14ff#eef3f7fficon",
+  "n": "humbrook/page/solid-icon",
+  "l": "#342a14ff",
+  "d": "#eef3f7ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#4a3b1cff#cfdfe8fftext",
+  "n": "humbrook/page/item-text",
+  "l": "#4a3b1cff",
+  "d": "#cfdfe8ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#4a3b1cff#cfdfe8fficon",
+  "n": "humbrook/page/item-icon",
+  "l": "#4a3b1cff",
+  "d": "#cfdfe8ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "humbrook/page/glyph-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ddeeedff#234342ffbg",
+  "n": "humbrook/page/tooltip-background",
+  "l": "#ddeeedff",
+  "d": "#234342ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#234342ff#ddeeedfficon",
+  "n": "humbrook/page/icon-icon",
+  "l": "#234342ff",
+  "d": "#ddeeedff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#234342ff#ddeeedfftext",
+  "n": "humbrook/page/text-text",
+  "l": "#234342ff",
+  "d": "#ddeeedff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#234342ff#ddeeedffbg",
+  "n": "humbrook/page/span-background",
+  "l": "#234342ff",
+  "d": "#ddeeedff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#0f6b6726#12817c26bg",
+  "n": "humbrook/page/conversation-icon-background",
+  "l": "#0f6b6726",
+  "d": "#12817c26",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#eda42626#eda42626bg",
+  "n": "humbrook/page/block-background",
+  "l": "#eda42626",
+  "d": "#eda42626",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#fcf1deff#422c05ffbg",
+  "n": "humbrook/page/warning-background",
+  "l": "#fcf1deff",
+  "d": "#422c05ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#a06a0dff#a06a0dffborder",
+  "n": "humbrook/page/warning-border",
+  "l": "#a06a0dff",
+  "d": "#a06a0dff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "humbrook/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

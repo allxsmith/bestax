@@ -1,0 +1,6 @@
+[
+ {"c":"Dimensions","n":"component/patternsstore/shadow","kind":"shadow","v":[6,6,6,6,6,6,6,6,6,0,0,6,4],"s":["STROKE_FLOAT"]},
+ {"c":"Dimensions","n":"component/patternsstore/shadow-2","kind":"shadow","v":[12,12,12,12,12,12,12,12,12,0,0,12,0],"s":["STROKE_FLOAT"]},
+ {"c":"Dimensions","n":"component/patternsstore/shadow-3","kind":"shadow","v":[-1.5,-1.5,-1.5,-1.5,-1.5,-1.5,-1.5,-1.5,-1.5,1,1,-1.5,0],"s":["STROKE_FLOAT"]},
+ {"c":"Dimensions","n":"component/patternsstore/ring","kind":"ring","v":[1,1,1,1,1,1,1,1,1,0,0,1,0],"s":["EFFECT_FLOAT"]}
+]

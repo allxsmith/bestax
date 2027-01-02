@@ -1,0 +1,22 @@
+[
+ {
+  "k": "#090a0c1a#090a0c1ashadow",
+  "n": "component/collapse/default-shadow",
+  "l": "#090a0c1a",
+  "d": "#090a0c1a",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "09070d1a 090b0a1a 110d031a 090b0b1a 0f0c061a 0e0a061a 08080c1a 0e060a1a 0a0a0a1a 0b0b091a 050a0f1a 0a0a0a1a 0a070d1a 080c0b1a 0d0b071a 070a0d1a 070b0e1a 0d09071a 09090c1a 0c080b1a 0a0a0a1a 0a0b091a 06080f1a 0a0a0a1a"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ }
+]

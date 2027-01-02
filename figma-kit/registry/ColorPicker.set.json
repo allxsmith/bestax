@@ -1,0 +1,14 @@
+{
+ "component": "ColorPicker",
+ "page": "ColorPicker",
+ "docs": "304:13648",
+ "sets": {
+  "Form/ColorPicker/Area": "37:51518",
+  "Form/ColorPicker/HueSlider": "37:51535",
+  "Form/ColorPicker/AlphaSlider": "37:51564",
+  "Form/ColorPicker/Swatch": "37:51637",
+  "Form/ColorPicker/Swatches": "37:51940",
+  "Form/ColorPicker/Input": "37:52061",
+  "Form/ColorPicker": "37:52578"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "component": "Switch",
+ "page": "Switch",
+ "docs": "244:3650",
+ "sets": {
+  "Form/Switch/Solid": "21:53673",
+  "Form/Switch/Outlined": "21:54178",
+  "Form/Switch/Thin": "21:54683",
+  "Form/Switch/Rtl": "21:55188"
+ },
+ "frames": {
+  "redrawn": {
+   "Form/Switch/Solid": [
+    "56 tree f check"
+   ]
+  }
+ }
+}

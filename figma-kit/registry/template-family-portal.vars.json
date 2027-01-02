@@ -1,0 +1,112 @@
+[
+ {
+  "c": "Templates",
+  "k": "#060a1eff#060a1effbg",
+  "n": "family-portal/page/primary-background",
+  "l": "#060a1eff",
+  "d": "#060a1eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#f1f2f9ff#151a32ffbg",
+  "n": "family-portal/page/primary-background-2",
+  "l": "#f1f2f9ff",
+  "d": "#151a32ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c3668ff#97a1d3fficon",
+  "n": "family-portal/page/primary-icon",
+  "l": "#2c3668ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c3668ff#97a1d3fftext",
+  "n": "family-portal/page/primary-text",
+  "l": "#2c3668ff",
+  "d": "#97a1d3ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0fftext",
+  "n": "family-portal/page/primary-text-2",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "family-portal/page/paragraph-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "family-portal/page/input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "family-portal/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "family-portal/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#66738c14#66738c14bg",
+  "n": "family-portal/page/kbd-background",
+  "l": "#66738c14",
+  "d": "#66738c14",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#6a738c59#6a738c59border",
+  "n": "family-portal/page/kbd-border",
+  "l": "#6a738c59",
+  "d": "#6a738c59",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ }
+]

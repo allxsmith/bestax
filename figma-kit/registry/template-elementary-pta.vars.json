@@ -1,0 +1,148 @@
+[
+ {
+  "c": "Templates",
+  "n": "elementary-pta/link/text",
+  "of": "link/text",
+  "l": "#86182eff",
+  "d": "#e7748bff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "elementary-pta/primary/base",
+  "of": "primary/base",
+  "l": "#c32243ff",
+  "d": "#c32243ff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "elementary-pta/primary/light-invert",
+  "of": "primary/light-invert",
+  "l": "#5b101fff",
+  "d": "#5b101fff",
+  "role": null,
+  "css": "--bulma-primary-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "elementary-pta/primary/soft",
+  "of": "primary/soft",
+  "l": "#f7d4dbff",
+  "d": "#570f1eff",
+  "role": null,
+  "css": "--bulma-primary-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "elementary-pta/primary/soft-invert",
+  "of": "primary/soft-invert",
+  "l": "#570f1eff",
+  "d": "#f7d4dbff",
+  "role": null,
+  "css": "--bulma-primary-soft-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "elementary-pta/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#86182eff",
+  "d": "#e7748bff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "elementary-pta/link/base",
+  "of": "link/base",
+  "l": "#c32243ff",
+  "d": "#c32243ff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "elementary-pta/link/invert",
+  "of": "link/invert",
+  "l": "#fdf6f8ff",
+  "d": "#fdf6f8ff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "elementary-pta/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#8f1931ff",
+  "d": "#8f1931ff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "elementary-pta/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "elementary-pta/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ }
+]

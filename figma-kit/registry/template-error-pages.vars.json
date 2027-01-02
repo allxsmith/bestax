@@ -1,0 +1,32 @@
+[
+ {
+  "c": "Templates",
+  "k": "#05121aff#05121affbg",
+  "n": "error-pages/page/dark-background",
+  "l": "#05121aff",
+  "d": "#05121aff",
+  "al": "primary/05",
+  "ad": "primary/05",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "error-pages/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "error-pages/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ }
+]

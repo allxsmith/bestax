@@ -1,0 +1,10 @@
+{
+ "component": "template-sales-analytics",
+ "page": "Sales analytics",
+ "sets": {},
+ "frames": {
+  "Overview": "59:1405",
+  "Overview / Dark": "59:3008",
+  "Overview / Phone": "59:3715"
+ }
+}

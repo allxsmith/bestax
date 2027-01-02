@@ -1,0 +1,10 @@
+{
+ "component": "template-database",
+ "page": "Database",
+ "sets": {},
+ "frames": {
+  "Database": "90:4128",
+  "Database / Dark": "90:7791",
+  "Database / Phone": "90:9027"
+ }
+}

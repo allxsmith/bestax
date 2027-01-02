@@ -1,0 +1,40 @@
+[
+ {
+  "k": "#363636ff#363636ffbg",
+  "n": "component/tooltip/default-background",
+  "l": "#363636ff",
+  "d": "#363636ff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "css": "--bulma-tooltip-background"
+ },
+ {
+  "k": "#363636ff#363636ffborder",
+  "n": "component/tooltip/default-border",
+  "l": "#363636ff",
+  "d": "#363636ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#999999ff#999999ffborder",
+  "n": "component/tooltip/default-tooltip-border",
+  "l": "#999999ff",
+  "d": "#999999ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ }
+]

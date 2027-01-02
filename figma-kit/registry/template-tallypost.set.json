@@ -1,0 +1,10 @@
+{
+ "component": "template-tallypost",
+ "page": "Tallypost",
+ "sets": {},
+ "frames": {
+  "Inbox": "100:6493",
+  "Inbox / Dark": "100:7776",
+  "Inbox / Phone": "100:8277"
+ }
+}

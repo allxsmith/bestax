@@ -1,0 +1,23 @@
+{
+ "component": "PatternsAccounts",
+ "page": "Accounts",
+ "sets": {},
+ "frames": {
+  "Auth kit, sign in": "257:126090",
+  "Auth kit, sign in / Dark": "257:126334",
+  "Auth kit, sign up": "258:263901",
+  "Auth kit, sign up / Dark": "258:264127",
+  "Auth kit, forgot password": "258:264353",
+  "Auth kit, forgot password / Dark": "258:264536",
+  "Auth kit, access denied": "258:264719",
+  "Auth kit, access denied / Dark": "258:264867",
+  "Auth kit, page not found": "258:265015",
+  "Auth kit, page not found / Dark": "258:265163",
+  "Auth kit, dashboard": "258:265311",
+  "Auth kit, dashboard / Dark": "258:265498",
+  "Auth kit, team": "258:265685",
+  "Auth kit, team / Dark": "258:266032",
+  "Auth kit, security center": "257:126578",
+  "Auth kit, security center / Dark": "257:126941"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "component": "template-business-kpis",
+ "page": "Business KPIs",
+ "sets": {},
+ "frames": {
+  "Business KPIs": "96:13170",
+  "Business KPIs / Dark": "98:82675",
+  "Business KPIs / Phone": "98:84846"
+ }
+}

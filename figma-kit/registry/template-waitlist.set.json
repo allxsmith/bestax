@@ -1,0 +1,10 @@
+{
+ "component": "template-waitlist",
+ "page": "Waitlist",
+ "sets": {},
+ "frames": {
+  "Home": "82:79219",
+  "Home / Dark": "82:80271",
+  "Home / Phone": "82:80678"
+ }
+}

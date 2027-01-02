@@ -1,0 +1,10 @@
+{
+ "component": "AreaChart",
+ "page": "AreaChart",
+ "docs": "288:24367",
+ "sets": {
+  "Charts/AreaChart": "49:147716",
+  "Charts/AreaChart/Curves": "49:148088",
+  "Charts/AreaChart/Features": "49:148381"
+ }
+}

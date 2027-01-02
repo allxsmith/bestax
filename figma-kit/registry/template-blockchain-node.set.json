@@ -1,0 +1,10 @@
+{
+ "component": "template-blockchain-node",
+ "page": "Blockchain node",
+ "sets": {},
+ "frames": {
+  "Blockchain node": "83:34650",
+  "Blockchain node / Dark": "83:38159",
+  "Blockchain node / Phone": "83:39424"
+ }
+}

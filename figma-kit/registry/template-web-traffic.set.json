@@ -1,0 +1,10 @@
+{
+ "component": "template-web-traffic",
+ "page": "Web traffic and CDN",
+ "sets": {},
+ "frames": {
+  "Web traffic and CDN": "92:36641",
+  "Web traffic and CDN / Dark": "92:41633",
+  "Web traffic and CDN / Phone": "92:43676"
+ }
+}

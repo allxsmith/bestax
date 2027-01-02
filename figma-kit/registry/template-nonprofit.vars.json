@@ -1,0 +1,52 @@
+[
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "nonprofit/page/glyph-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#1e6c99ff#2e98d6fftext",
+  "n": "nonprofit/page/primary-text",
+  "l": "#1e6c99ff",
+  "d": "#2e98d6ff",
+  "al": "primary/35",
+  "ad": "primary/50",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "nonprofit/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#164e6fff#164e6fffbg",
+  "n": "nonprofit/page/white-background",
+  "l": "#164e6fff",
+  "d": "#164e6fff",
+  "al": "primary/25",
+  "ad": "primary/25",
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "nonprofit/page/primary-text-2",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ }
+]

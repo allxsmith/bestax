@@ -1,0 +1,11 @@
+{
+ "component": "FloatButton",
+ "page": "FloatButton",
+ "docs": "294:973",
+ "sets": {
+  "Components/FloatButton": "21:10102",
+  "Components/FloatButton/Label": "21:11127",
+  "Components/FloatButton/BackToTop": "21:11228",
+  "Components/FloatButton/SpeedDial": "21:11757"
+ }
+}

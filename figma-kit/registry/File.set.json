@@ -1,0 +1,12 @@
+{
+ "component": "File",
+ "page": "File",
+ "docs": "274:2211",
+ "sets": {
+  "Form/File": "28:106343",
+  "Form/File/Boxed": "28:107935",
+  "Form/File/Right": "28:108882",
+  "Form/File/Fullwidth": "35:1158",
+  "Form/File/States": "35:1665"
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "component": "Pagination",
+ "page": "Pagination",
+ "docs": "277:6813",
+ "sets": {
+  "Components/Pagination/Link": "46:82733",
+  "Components/Pagination/Previous": "46:82822",
+  "Components/Pagination/Next": "46:82911",
+  "Components/Pagination/Ellipsis": "46:82920",
+  "Components/Pagination": "46:83569",
+  "Components/Pagination/Mobile": "46:83656"
+ }
+}

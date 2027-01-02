@@ -1,0 +1,10 @@
+{
+ "component": "template-fennelgate",
+ "page": "Clinic day",
+ "sets": {},
+ "frames": {
+  "Today": "70:13292",
+  "Today / Dark": "70:14630",
+  "Today / Phone": "70:15348"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "component": "template-salon",
+ "page": "Ribbonfern",
+ "sets": {},
+ "frames": {
+  "Home": "94:124804",
+  "Home / Dark": "96:7052",
+  "Home / Phone": "96:7960"
+ }
+}

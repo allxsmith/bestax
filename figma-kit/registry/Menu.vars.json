@@ -1,0 +1,43 @@
+[
+ {
+  "k": "#f0f2f4ff#1f2229ffbg",
+  "n": "component/menu/default-hovered-background",
+  "l": "#f0f2f4ff",
+  "d": "#1f2229ff",
+  "al": null,
+  "ad": "grey/black-ter",
+  "role": "bg",
+  "th": "f1eef6 f1f4f2 faf3e3 f1f4f3 f5f0e5 f7f2ed f0f0f5 f7edf1 f2f2f2 f3f4f1 ecf1f9 f2f2f2 2b213b 21312d 322a1a 22303f 1b2d37 37271f 1d1d26 382431 1c1c1c 242621 192543 0d0d0d"
+ },
+ {
+  "k": "#e2e4e9ff#2a2e37ffbg",
+  "n": "component/menu/default-pressed-background",
+  "l": "#e2e4e9ff",
+  "d": "#2a2e37ff",
+  "al": null,
+  "ad": "text/20",
+  "role": "bg",
+  "th": "e4deed e2e9e6 f6ebcd e2e9e7 eee5d3 efe5dc e0e1eb f0dbe4 e6e6e6 e6e8e3 d9e4f2 e6e6e6 372a4b 2b403b 433823 2b3d50 233b48 483328 272834 482e3f 292929 30342d 203056 1a1a1a"
+ },
+ {
+  "k": "#404654ff#abb1bfffshared",
+  "n": "text/item",
+  "l": "#404654ff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-dark",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "th": "2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff",
+  "css": "--bulma-menu-section-chevron-color"
+ },
+ {
+  "k": "#4258ffff#4258ffffshared",
+  "n": "border/focus",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "border",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ }
+]

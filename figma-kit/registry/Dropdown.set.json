@@ -1,0 +1,22 @@
+{
+ "component": "Dropdown",
+ "page": "Dropdown",
+ "docs": "288:22694",
+ "sets": {
+  "Components/Dropdown/Item": "23:6979",
+  "Components/Dropdown/Divider": "23:6980",
+  "Components/Dropdown/Menu": "23:6981",
+  "Components/Dropdown": "23:7402"
+ },
+ "frames": {
+  "redrawn": {
+   "Components/Dropdown/Menu": [
+    "4 instance with more k Item",
+    "1 instance with more k Divider"
+   ],
+   "Components/Dropdown": [
+    "8 instance with more k Menu"
+   ]
+  }
+ }
+}

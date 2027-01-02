@@ -1,0 +1,8 @@
+{
+ "component": "ColorModeToggle",
+ "page": "ColorModeToggle",
+ "docs": "293:6010",
+ "sets": {
+  "Components/ColorModeToggle": "41:121389"
+ }
+}

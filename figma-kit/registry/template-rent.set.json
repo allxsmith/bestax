@@ -1,0 +1,9 @@
+{
+ "component": "template-rent",
+ "page": "Rent",
+ "sets": {},
+ "frames": {
+  "Home": "96:10145",
+  "Home / Phone": "96:10634"
+ }
+}

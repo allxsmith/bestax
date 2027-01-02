@@ -1,0 +1,9 @@
+{
+ "component": "Level",
+ "page": "Level",
+ "docs": "246:579",
+ "sets": {
+  "Layout/Level/Sides": "28:46327",
+  "Layout/Level/Items": "28:46372"
+ }
+}

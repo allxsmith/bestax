@@ -1,0 +1,10 @@
+{
+ "component": "template-agency",
+ "page": "Agency",
+ "sets": {},
+ "frames": {
+  "Home": "75:5916",
+  "Home / Dark": "75:6751",
+  "Home / Phone": "75:7195"
+ }
+}

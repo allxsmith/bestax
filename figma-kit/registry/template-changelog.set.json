@@ -1,0 +1,10 @@
+{
+ "component": "template-changelog",
+ "page": "Changelog",
+ "sets": {},
+ "frames": {
+  "Changelog": "59:139522",
+  "Changelog / Dark": "59:140716",
+  "Changelog / Phone": "59:141081"
+ }
+}

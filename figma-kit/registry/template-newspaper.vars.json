@@ -1,0 +1,431 @@
+[
+ {
+  "c": "Templates",
+  "n": "newspaper/scheme/main",
+  "of": "scheme/main",
+  "l": "#ffffffff",
+  "d": "#15140fff",
+  "role": null,
+  "css": "--bulma-scheme-main",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/surface/background",
+  "of": "surface/background",
+  "l": "#f2f1edff",
+  "d": "#23221aff",
+  "role": null,
+  "css": "--bulma-background",
+  "s": [
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/border/border",
+  "of": "border/border",
+  "l": "#dddad0ff",
+  "d": "#3e3b2dff",
+  "role": null,
+  "css": "--bulma-border",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/border/border-weak",
+  "of": "border/border-weak",
+  "l": "#e5e4dcff",
+  "d": "#323024ff",
+  "role": null,
+  "css": "--bulma-border-weak",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/border/border-hover",
+  "of": "border/border-hover",
+  "l": "#c7c3b2ff",
+  "d": "#5c5742ff",
+  "role": null,
+  "css": "--bulma-border-hover",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/text/text",
+  "of": "text/text",
+  "l": "#24231eff",
+  "d": "#eae8e1ff",
+  "role": null,
+  "css": "--bulma-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/text/text-weak",
+  "of": "text/text-weak",
+  "l": "#615e51ff",
+  "d": "#b8b39dff",
+  "role": null,
+  "css": "--bulma-text-weak",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/text/text-strong",
+  "of": "text/text-strong",
+  "l": "#191815ff",
+  "d": "#f4f3f0ff",
+  "role": null,
+  "css": "--bulma-text-strong",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/link/text",
+  "of": "link/text",
+  "l": "#191814ff",
+  "d": "#ffc72eff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/surface/arrow",
+  "of": "surface/arrow",
+  "l": "#191814ff",
+  "d": "#ffc72eff",
+  "role": null,
+  "css": "--bulma-arrow-color",
+  "s": [
+   "STROKE_COLOR",
+   "FRAME_FILL",
+   "SHAPE_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/primary/base",
+  "of": "primary/base",
+  "l": "#191814ff",
+  "d": "#ffc72eff",
+  "role": null,
+  "css": "--bulma-primary-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/primary/invert",
+  "of": "primary/invert",
+  "l": "#ffffffff",
+  "d": "#2e2200ff",
+  "role": null,
+  "css": "--bulma-primary-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/primary/soft",
+  "of": "primary/soft",
+  "l": "#e8e7e3ff",
+  "d": "#664b00ff",
+  "role": null,
+  "css": "--bulma-primary-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/primary/soft-invert",
+  "of": "primary/soft-invert",
+  "l": "#39362dff",
+  "d": "#fff1ccff",
+  "role": null,
+  "css": "--bulma-primary-soft-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/primary/on-scheme",
+  "of": "primary/on-scheme",
+  "l": "#191814ff",
+  "d": "#ffc72eff",
+  "role": null,
+  "css": "--bulma-primary-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/link/base",
+  "of": "link/base",
+  "l": "#191814ff",
+  "d": "#ffc72eff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/link/invert",
+  "of": "link/invert",
+  "l": "#ffffffff",
+  "d": "#2e2200ff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/link/soft",
+  "of": "link/soft",
+  "l": "#e8e7e3ff",
+  "d": "#664b00ff",
+  "role": null,
+  "css": "--bulma-link-soft",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/link/soft-invert",
+  "of": "link/soft-invert",
+  "l": "#39362dff",
+  "d": "#fff1ccff",
+  "role": null,
+  "css": "--bulma-link-soft-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "newspaper/text-color/light",
+  "of": "text-color/light",
+  "l": "#e5e4e0ff",
+  "d": "#e7e6deff",
+  "role": null,
+  "css": "--bulma-text-light",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#ffc62eff#1e1d18ffbg",
+  "n": "newspaper/page/band-background",
+  "l": "#ffc62eff",
+  "d": "#1e1d18ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#191814ff#ffc62effbg",
+  "n": "newspaper/page/graphic-background",
+  "l": "#191814ff",
+  "d": "#ffc62eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#191814ff#ffc62efftext",
+  "n": "newspaper/page/word-text",
+  "l": "#191814ff",
+  "d": "#ffc62eff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#191814ff#ffc62efficon",
+  "n": "newspaper/page/icon-icon",
+  "l": "#191814ff",
+  "d": "#ffc62eff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffc62eff#ffc62efficon",
+  "n": "newspaper/page/icon-icon-2",
+  "l": "#ffc62eff",
+  "d": "#ffc62eff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffff#191814fftext",
+  "n": "newspaper/page/text-text",
+  "l": "#ffffffff",
+  "d": "#191814ff",
+  "al": "danger/100",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffc62eff#ffc62effbg",
+  "n": "newspaper/page/check-background",
+  "l": "#ffc62eff",
+  "d": "#ffc62eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffc52f73#ffc52f73border",
+  "n": "newspaper/page/check-border",
+  "l": "#ffc52f73",
+  "d": "#ffc52f73",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#17171738#f6f1f138bg",
+  "n": "newspaper/page/before-background",
+  "l": "#17171738",
+  "d": "#f6f1f138",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#b8341cff#ff8a6bffbg",
+  "n": "newspaper/page/tag-background",
+  "l": "#b8341cff",
+  "d": "#ff8a6bff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffff#191814fficon",
+  "n": "newspaper/page/glyph-icon",
+  "l": "#ffffffff",
+  "d": "#191814ff",
+  "al": "danger/100",
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#cbcac6ff#403e37ffborder",
+  "n": "newspaper/page/before-border",
+  "l": "#cbcac6ff",
+  "d": "#403e37ff",
+  "al": null,
+  "ad": null,
+  "role": "border"
+ },
+ {
+  "c": "Templates",
+  "k": "#0c0b090d#0c0b090dshadow",
+  "n": "newspaper/page/input-shadow",
+  "l": "#0c0b090d",
+  "d": "#0c0b090d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#1918154d#f4f3f04dtext",
+  "n": "newspaper/page/placeholder-text",
+  "l": "#1918154d",
+  "d": "#f4f3f04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#1b1913ff#f4f4f0fficon",
+  "n": "newspaper/page/icon-icon-3",
+  "l": "#1b1913ff",
+  "d": "#f4f4f0ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ }
+]

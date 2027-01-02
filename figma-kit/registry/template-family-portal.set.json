@@ -1,0 +1,10 @@
+{
+ "component": "template-family-portal",
+ "page": "Family portal",
+ "sets": {},
+ "frames": {
+  "Today": "73:6685",
+  "Today / Dark": "73:7680",
+  "Today / Phone": "73:8076"
+ }
+}

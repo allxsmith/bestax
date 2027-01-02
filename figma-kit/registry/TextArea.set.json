@@ -1,0 +1,8 @@
+{
+ "component": "TextArea",
+ "page": "TextArea",
+ "docs": "275:9294",
+ "sets": {
+  "Form/TextArea": "23:40128"
+ }
+}

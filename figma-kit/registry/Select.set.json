@@ -1,0 +1,8 @@
+{
+ "component": "Select",
+ "page": "Select",
+ "docs": "274:3147",
+ "sets": {
+  "Form/Select": "10:1045"
+ }
+}

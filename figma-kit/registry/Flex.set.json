@@ -1,0 +1,10 @@
+{
+ "component": "Flex",
+ "page": "Flex",
+ "docs": "304:2165",
+ "sets": {
+  "Layout/Flex/Row": "36:124652",
+  "Layout/Flex/Column": "36:124973",
+  "Layout/Flex/Wrap": "36:125334"
+ }
+}

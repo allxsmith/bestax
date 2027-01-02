@@ -1,0 +1,11 @@
+{
+ "component": "Carousel",
+ "page": "Carousel",
+ "docs": "258:261413",
+ "sets": {
+  "Components/Carousel/Arrow": "36:104993",
+  "Components/Carousel/Rotation button": "36:105170",
+  "Components/Carousel/Indicator": "36:105220",
+  "Components/Carousel": "36:105701"
+ }
+}

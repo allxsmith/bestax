@@ -1,0 +1,238 @@
+[
+ {
+  "c": "Templates",
+  "n": "hemlark/link/text",
+  "of": "link/text",
+  "l": "#1a5d84ff",
+  "d": "#2e98d6ff",
+  "role": null,
+  "css": "--bulma-link-text",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "hemlark/link/base",
+  "of": "link/base",
+  "l": "#1e6c99ff",
+  "d": "#1e6c99ff",
+  "role": null,
+  "css": "--bulma-link-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "hemlark/link/invert",
+  "of": "link/invert",
+  "l": "#ffffffff",
+  "d": "#ffffffff",
+  "role": null,
+  "css": "--bulma-link-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "hemlark/link/light-invert",
+  "of": "link/light-invert",
+  "l": "#1c638dff",
+  "d": "#1c638dff",
+  "role": null,
+  "css": "--bulma-link-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "hemlark/page/success-text",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#cdbd9fff#cdbd9fffgrad",
+  "n": "hemlark/page/color-swatch-gradient",
+  "l": "#cdbd9fff",
+  "d": "#cdbd9fff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#40465433#abb1bf33shadow",
+  "n": "hemlark/page/color-swatch-shadow",
+  "l": "#40465433",
+  "d": "#abb1bf33",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#4a4d55ff#4a4d55ffgrad",
+  "n": "hemlark/page/color-swatch-gradient-2",
+  "l": "#4a4d55ff",
+  "d": "#4a4d55ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#a4502fff#a4502fffgrad",
+  "n": "hemlark/page/color-swatch-gradient-3",
+  "l": "#a4502fff",
+  "d": "#a4502fff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "hemlark/page/span-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#8fb0ccff#8fb0ccffgrad",
+  "n": "hemlark/page/color-swatch-gradient-4",
+  "l": "#8fb0ccff",
+  "d": "#8fb0ccff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#b5654aff#b5654affgrad",
+  "n": "hemlark/page/color-swatch-gradient-5",
+  "l": "#b5654aff",
+  "d": "#b5654aff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#e6dfceff#e6dfceffgrad",
+  "n": "hemlark/page/color-swatch-gradient-6",
+  "l": "#e6dfceff",
+  "d": "#e6dfceff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#5f7a5aff#5f7a5affgrad",
+  "n": "hemlark/page/color-swatch-gradient-7",
+  "l": "#5f7a5aff",
+  "d": "#5f7a5aff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#6d4560ff#6d4560ffgrad",
+  "n": "hemlark/page/color-swatch-gradient-8",
+  "l": "#6d4560ff",
+  "d": "#6d4560ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#422e00ff#fff1d1fftext",
+  "n": "hemlark/page/warning-text",
+  "l": "#422e00ff",
+  "d": "#fff1d1ff",
+  "al": "warning/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#2f3d57ff#2f3d57ffgrad",
+  "n": "hemlark/page/color-swatch-gradient-9",
+  "l": "#2f3d57ff",
+  "d": "#2f3d57ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#123f59ff#d9ecf7fftext",
+  "n": "hemlark/page/primary-text",
+  "l": "#123f59ff",
+  "d": "#d9ecf7ff",
+  "al": "primary/20",
+  "ad": "primary/90",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#a8a59cff#a8a59cffgrad",
+  "n": "hemlark/page/color-swatch-gradient-10",
+  "l": "#a8a59cff",
+  "d": "#a8a59cff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "hemlark/page/primary-text-2",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ffffffcc#14161accbg",
+  "n": "hemlark/page/button-background",
+  "l": "#ffffffcc",
+  "d": "#14161acc",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "hemlark/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ }
+]

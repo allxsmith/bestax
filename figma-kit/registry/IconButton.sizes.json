@@ -1,0 +1,5 @@
+[
+ {"c":"Dimensions","n":"component/iconbutton/ring","kind":"ring","v":[2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,2.25,5],"s":["EFFECT_FLOAT"]},
+ {"c":"Dimensions","n":"component/iconbutton/ring-2","kind":"ring","v":[3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,3.75,5],"s":["EFFECT_FLOAT"]},
+ {"c":"Dimensions","n":"component/iconbutton/ring-3","kind":"ring","v":[4.5,4.5,4.5,4.5,4.5,4.5,4.5,4.5,4.5,4.5,4.5,4.5,5],"s":["EFFECT_FLOAT"]}
+]

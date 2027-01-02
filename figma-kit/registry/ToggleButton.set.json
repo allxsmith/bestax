@@ -1,0 +1,9 @@
+{
+ "component": "ToggleButton",
+ "page": "ToggleButton",
+ "docs": "274:1424",
+ "sets": {
+  "Elements/ToggleButton/Text": "35:86939",
+  "Elements/ToggleButton/Icon": "37:33470"
+ }
+}

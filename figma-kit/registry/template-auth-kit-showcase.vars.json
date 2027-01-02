@@ -1,0 +1,62 @@
+[
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0fftext",
+  "n": "auth-kit-showcase/page/dark-text",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d6d9e0ff#d6d9e0fficon",
+  "n": "auth-kit-showcase/page/dark-icon",
+  "l": "#d6d9e0ff",
+  "d": "#d6d9e0ff",
+  "al": "grey/grey-lighter",
+  "ad": "grey/grey-lighter",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#060a1eff#060a1effbg",
+  "n": "auth-kit-showcase/page/primary-background",
+  "l": "#060a1eff",
+  "d": "#060a1eff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "auth-kit-showcase/page/p-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "auth-kit-showcase/page/icon-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#d9def7ff#d9def7fftext",
+  "n": "auth-kit-showcase/page/primary-text",
+  "l": "#d9def7ff",
+  "d": "#d9def7ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ }
+]

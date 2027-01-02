@@ -1,0 +1,10 @@
+{
+ "component": "template-ai-assistant",
+ "page": "AI assistant",
+ "sets": {},
+ "frames": {
+  "Home": "93:63726",
+  "Home / Dark": "93:65625",
+  "Home / Phone": "93:66243"
+ }
+}

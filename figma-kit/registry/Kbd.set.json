@@ -1,0 +1,9 @@
+{
+ "component": "Kbd",
+ "page": "Kbd",
+ "docs": "240:199431",
+ "sets": {
+  "Elements/Kbd": "27:53371",
+  "Elements/Kbd/Group": "27:53372"
+ }
+}

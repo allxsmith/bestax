@@ -1,0 +1,20 @@
+{
+ "component": "Stat",
+ "page": "Stat",
+ "docs": "253:14884",
+ "sets": {
+  "Elements/Stat": "27:55568",
+  "Elements/Stat/Loading": "27:55589"
+ },
+ "frames": {
+  "redrawn": {
+   "Elements/Stat": [
+    "56 other v graphic",
+    "84 text t data"
+   ],
+   "Elements/Stat/Loading": [
+    "4 instance k Block"
+   ]
+  }
+ }
+}

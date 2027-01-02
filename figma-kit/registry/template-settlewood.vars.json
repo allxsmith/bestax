@@ -1,0 +1,302 @@
+[
+ {
+  "c": "Templates",
+  "k": "#3333330d#3333330dshadow",
+  "n": "settlewood/page/button-shadow",
+  "l": "#3333330d",
+  "d": "#3333330d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfftext",
+  "n": "settlewood/page/paragraph-text",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#ebe6dcff#ebe6dcffgrad",
+  "n": "settlewood/page/color-swatch-gradient",
+  "l": "#ebe6dcff",
+  "d": "#ebe6dcff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#abb1bf33#abb1bf33shadow",
+  "n": "settlewood/page/color-swatch-shadow",
+  "l": "#abb1bf33",
+  "d": "#abb1bf33",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#d8ccb6ff#d8ccb6ffgrad",
+  "n": "settlewood/page/color-swatch-gradient-2",
+  "l": "#d8ccb6ff",
+  "d": "#d8ccb6ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#cbb79aff#cbb79affgrad",
+  "n": "settlewood/page/color-swatch-gradient-3",
+  "l": "#cbb79aff",
+  "d": "#cbb79aff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#9fae95ff#9fae95ffgrad",
+  "n": "settlewood/page/color-swatch-gradient-4",
+  "l": "#9fae95ff",
+  "d": "#9fae95ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#6c7785ff#6c7785ffgrad",
+  "n": "settlewood/page/color-swatch-gradient-5",
+  "l": "#6c7785ff",
+  "d": "#6c7785ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#3f5a46ff#3f5a46ffgrad",
+  "n": "settlewood/page/color-swatch-gradient-6",
+  "l": "#3f5a46ff",
+  "d": "#3f5a46ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#9c4f2fff#9c4f2fffgrad",
+  "n": "settlewood/page/color-swatch-gradient-7",
+  "l": "#9c4f2fff",
+  "d": "#9c4f2fff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#2c3550ff#2c3550ffgrad",
+  "n": "settlewood/page/color-swatch-gradient-8",
+  "l": "#2c3550ff",
+  "d": "#2c3550ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#090a0c0d#090a0c0dshadow",
+  "n": "settlewood/page/input-shadow",
+  "l": "#090a0c0d",
+  "d": "#090a0c0d",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#ebecf04d#ebecf04dtext",
+  "n": "settlewood/page/placeholder-text",
+  "l": "#ebecf04d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#d1f1ffff#d1f1fffftext",
+  "n": "settlewood/page/info-text",
+  "l": "#d1f1ffff",
+  "d": "#d1f1ffff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#dcf4e9ff#dcf4e9fficon",
+  "n": "settlewood/page/success-icon",
+  "l": "#dcf4e9ff",
+  "d": "#dcf4e9ff",
+  "al": null,
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#dcf4e9ff#dcf4e9fftext",
+  "n": "settlewood/page/success-text",
+  "l": "#dcf4e9ff",
+  "d": "#dcf4e9ff",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#69748cff#69748cfficon",
+  "n": "settlewood/page/glyph-icon",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#40465433#40465433shadow",
+  "n": "settlewood/page/color-swatch-shadow-2",
+  "l": "#40465433",
+  "d": "#40465433",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e333d4d#2e333d4dtext",
+  "n": "settlewood/page/placeholder-text-2",
+  "l": "#2e333d4d",
+  "d": "#2e333d4d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#effaf5ff#effaf5ffbg",
+  "n": "settlewood/page/success-background",
+  "l": "#effaf5ff",
+  "d": "#effaf5ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#abb1bfff#abb1bffficon",
+  "n": "settlewood/page/glyph-icon-2",
+  "l": "#abb1bfff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-light",
+  "ad": "grey/grey-light",
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#40465433#abb1bf33shadow",
+  "n": "settlewood/page/color-swatch-shadow-3",
+  "l": "#40465433",
+  "d": "#abb1bf33",
+  "al": null,
+  "ad": null,
+  "role": "shadow"
+ },
+ {
+  "c": "Templates",
+  "k": "#2e333d4d#ebecf04dtext",
+  "n": "settlewood/page/placeholder-text-3",
+  "l": "#2e333d4d",
+  "d": "#ebecf04d",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#00364dff#d1f1fffftext",
+  "n": "settlewood/page/info-text-2",
+  "l": "#00364dff",
+  "d": "#d1f1ffff",
+  "al": "info/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#effaf5ff#184e36ffbg",
+  "n": "settlewood/page/success-background-2",
+  "l": "#effaf5ff",
+  "d": "#184e36ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fficon",
+  "n": "settlewood/page/success-icon-2",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "icon"
+ },
+ {
+  "c": "Templates",
+  "k": "#103323ff#dcf4e9fftext",
+  "n": "settlewood/page/success-text-2",
+  "l": "#103323ff",
+  "d": "#dcf4e9ff",
+  "al": "success/15",
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "c": "Templates",
+  "k": "#c99a63ff#c99a63ffgrad",
+  "n": "settlewood/page/primary-gradient",
+  "l": "#c99a63ff",
+  "d": "#c99a63ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#6e4a33ff#6e4a33ffgrad",
+  "n": "settlewood/page/primary-gradient-2",
+  "l": "#6e4a33ff",
+  "d": "#6e4a33ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "c": "Templates",
+  "k": "#2d2b2aff#2d2b2affgrad",
+  "n": "settlewood/page/primary-gradient-3",
+  "l": "#2d2b2aff",
+  "d": "#2d2b2aff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ }
+]

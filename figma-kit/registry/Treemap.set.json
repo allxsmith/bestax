@@ -1,0 +1,10 @@
+{
+ "component": "Treemap",
+ "page": "Treemap",
+ "docs": "292:1523",
+ "sets": {
+  "Charts/Treemap": "46:52014",
+  "Charts/Treemap/Nest": "46:52174",
+  "Charts/Treemap/Features": "46:52249"
+ }
+}

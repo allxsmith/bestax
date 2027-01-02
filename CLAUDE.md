@@ -28,6 +28,8 @@ React component library for **Bulma v1** in TypeScript. pnpm monorepo orchestrat
   production immediately)
 - `demos-worker/`: Cloudflare Worker serving the templates' demos, which Pages holds, at the
   subdomains of templates.bestax.io the gallery linked before, deployed the same way
+- `figma-kit/`: the generator of the bestax Figma design system. It draws from the real components and is not a
+  workspace package (its `README.md` is the guide)
 - `eval/agent-loop/` — cold-start eval harness: does an unassisted agent build correctly when
   given one of our guidance channels (the skills, the MCP server, both)? Frozen rubric, its
   own README
