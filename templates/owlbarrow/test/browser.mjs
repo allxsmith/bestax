@@ -273,6 +273,13 @@ const SCENARIOS = {
         await says(page, 'Two sources are silent')
       );
       expect('the build took the second silence', isCut);
+      const lead = async () =>
+        (await page.locator('.page-lead').innerText()).replace(/\s+/g, ' ');
+      expect(
+        'and the time given is the longest',
+        (await lead()).endsWith('The longest silence is 6 hours 50 minutes.'),
+        await lead()
+      );
       const night = card(page, 'What nobody could have seen');
       expect(
         'each can be taken by itself',
@@ -309,6 +316,148 @@ const SCENARIOS = {
       );
       await context.close();
     }
+  },
+
+  async 'a-day-unlike-the-demo'({ browser, url, expect }) {
+    const at = path => `${url.replace(/\/$/, '')}${path}`;
+    // The build is handed another day: the doors came back at 3:20 AM, the
+    // freight desk sent one count late and nothing since 8:00 AM, which isn't
+    // long enough to be a silence, and the last ten minutes have begun.
+    for (const width of [1440, 820, 390]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        reducedMotion: 'reduce',
+      });
+      let found = 0;
+      await context.route('**/*.js', async route => {
+        const response = await route.fetch();
+        const code = (await response.text())
+          .replace(
+            /\{source:(["'`])doors\1,from:([\w$]+)\(12,2,10\),to:([\w$]+),late:!1\}/,
+            (_, quote, moment, now) => {
+              found += 1;
+              return `{source:"doors",from:${moment}(12,2,10),to:${moment}(12,3,20),late:!1},{source:"freight",from:${moment}(11,14,20),to:${moment}(11,14,30),late:!0},{source:"freight",from:${moment}(12,8,0),to:${now},late:!1}`;
+            }
+          )
+          .replace(
+            /async counts\(([\w$]+)\)\{return ([^}]*)\}/,
+            (_, id, all) => {
+              found += 1;
+              return `async counts(${id}){const all=${all};return [...all,{...all.at(-1),time:new Date(+all.at(-1).time+6e5)}]}`;
+            }
+          );
+        await route.fulfill({ response, body: code });
+      });
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto(url);
+      expect(
+        `a day with one more count is drawn, at ${width}`,
+        await says(page, 'Talking again, with a hole')
+      );
+      expect('the build took the other day', found === 2, found);
+      await page.locator('.hills-hour').first().waitFor();
+      const hours = await page.locator('.hills-hour').allTextContents();
+      expect(
+        'with its hours',
+        hours.length === (width === 1440 ? 9 : width === 820 ? 5 : 4) &&
+          new Set(hours).size === hours.length,
+        hours
+      );
+      await page.goto(at('/alerts/L-88'));
+      expect(
+        'an alert says when a silence ended',
+        await until(() =>
+          page.getByText('Nothing from the doors until 3:20 AM').isVisible()
+        )
+      );
+      expect(
+        'and what isn’t known',
+        /from 2:10 AM to 3:20 AM\.$/.test(
+          (await page.locator('.hole p').innerText()).replace(/\s+/g, ' ')
+        )
+      );
+      await page.goto(at('/sources'));
+      const sources = page.getByRole(width > 1000 ? 'row' : 'listitem');
+      expect(
+        'a source that stopped says when, silent or not',
+        await until(async () =>
+          (
+            await sources.filter({ hasText: 'Freight desk' }).innerText()
+          ).includes('8:00 AM')
+        )
+      );
+      await page.goto(at('/sources/freight'));
+      expect(
+        'one late count by itself is drawn',
+        await until(async () => (await page.locator('.lone-dot').count()) === 1)
+      );
+      const marks = await page.locator('.chart-hour').evaluateAll(all =>
+        all.map(one => {
+          const { left, right } = one.getBoundingClientRect();
+          return { text: one.textContent, left, right };
+        })
+      );
+      expect(
+        'and no hour under the chart is over another',
+        marks.length > 3 &&
+          marks.at(-1).text === 'Now' &&
+          marks.every((one, at) => at === 0 || one.left > marks[at - 1].right),
+        marks
+      );
+      // Silenced while they still talk, then silent for real on the demo's day.
+      await page.goto(at('/cover'));
+      const doors = page
+        .locator('main')
+        .getByRole('button', { name: 'Door badges' });
+      await doors.click();
+      expect(
+        'the doors can be silenced',
+        await says(page, '3 of 12 watches go blind')
+      );
+      await context.unroute('**/*.js');
+      await page.reload();
+      expect(
+        'and stay so once they really are',
+        (await says(page, '3 of 12 watches go blind')) &&
+          (await doors.getAttribute('aria-pressed')) === 'true'
+      );
+      expect('with no error', errors.length === 0, errors);
+      await context.close();
+    }
+  },
+
+  async 'two-tries-at-once'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    // The first read fails. The second is held up after it has read the
+    // alerts, until `letGo`.
+    await page.route('**/assets/*.js', async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        /async sources\(\)\s*\{/,
+        start =>
+          `${start}window.asked=(window.asked??0)+1;if(window.asked===1)throw new Error('down');if(window.asked===2)await new Promise(done=>{window.letGo=done});`
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.goto(`${url.replace(/\/$/, '')}/alerts`);
+    const again = button(page, 'Try again');
+    await again.click();
+    await again.click();
+    const take = page.getByRole('button', { name: /^Take it/ }).first();
+    await take.waitFor();
+    const taken = page.getByRole('button', { name: /^Give it back/ });
+    await take.click();
+    await until(async () => (await taken.count()) === 1);
+    expect(
+      'three reads were asked for',
+      (await page.evaluate(() => window.asked)) === 3
+    );
+    await page.evaluate(() => window.letGo());
+    await page.waitForTimeout(300);
+    expect('an older read takes nothing back', (await taken.count()) === 1);
+    await page.context().close();
   },
 
   async 'what-covers-what'({ browser, url, expect }) {

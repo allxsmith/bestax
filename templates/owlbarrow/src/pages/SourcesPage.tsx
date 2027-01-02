@@ -15,8 +15,8 @@ import { SmallHill } from '../composites/Hills';
 import { useIsDesktop, useTitle } from '../composites/hooks';
 import { useWatching } from '../composites/watching';
 import {
-  clock,
   figure,
+  heard,
   sourcesInWords,
   span,
   type SourceDay,
@@ -44,14 +44,8 @@ export function SourcesPage() {
   );
 }
 
-const Heard = ({ day: { silence } }: { day: SourceDay }) =>
-  silence ? (
-    <span className="night-tag">
-      {silence.isOlder ? 'Over a day ago' : clock(silence.start)}
-    </span>
-  ) : (
-    'Just now'
-  );
+const Heard = ({ day }: { day: SourceDay }) =>
+  day.silence ? <span className="night-tag">{heard(day)}</span> : heard(day);
 
 const Rows = ({ rows }: { rows: SourceDay[] }) => (
   <Table isFullwidth className="sources-table" aria-label="Sources">

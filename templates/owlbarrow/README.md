@@ -42,7 +42,7 @@ Write one over your own service and hand it to `WatchProvider` in `src/Layout.ts
 import type { Alert, Count, LogStore, PastSilence } from './data/store';
 
 /** A field that JSON carries as text and the app reads as a date. */
-const DATES = new Set(['time', 'day']);
+const DATES = new Set(['time', 'day', 'due']);
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const answer = await fetch(`/api/${path}`, {

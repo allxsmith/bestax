@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -39,13 +40,20 @@ export function WatchProvider({
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<WatchValue['said']>([]);
 
+  // Only the last read asked for counts, as one from before a change would
+  // take it back.
+  const asked = useRef(0);
   const load = useCallback(() => {
+    const turn = (asked.current += 1);
     readAll(store).then(
       next => {
+        if (turn !== asked.current) return;
         setRead(next);
         setFailed(false);
       },
-      () => setFailed(true)
+      () => {
+        if (turn === asked.current) setFailed(true);
+      }
     );
   }, [store]);
   useEffect(load, [load]);

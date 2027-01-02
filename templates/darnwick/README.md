@@ -48,7 +48,8 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
     signal: AbortSignal.timeout(10_000),
   });
   if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
-  return (answer.status === 204 ? undefined : await answer.json()) as T;
+  const text = await answer.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export const tracker: Tracker = {

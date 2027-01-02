@@ -226,10 +226,13 @@ const Hole = ({ day, silence }: { day: SourceDay; silence: Silence }) => (
   <li className="hole">
     <Owl size={44} />
     <div>
-      <strong>Nothing from {day.called} after this</strong>
+      <strong>
+        Nothing from {day.called}{' '}
+        {silence.isOver ? `until ${clock(silence.end)}` : 'after this'}
+      </strong>
       <p>
         {day.tells ?? 'What it would have said'} isn’t known from{' '}
-        {since(silence)} on.
+        {since(silence)} {silence.isOver ? `to ${clock(silence.end)}` : 'on'}.
       </p>
     </div>
   </li>
