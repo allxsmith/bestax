@@ -1,7 +1,7 @@
 /**
  * The ready-made themes of the Themes section, in the order the page shows
- * them. A theme is one stylesheet, static/themes/<id>.css, which the site
- * also serves as it is at /themes/<id>.css, and its entry here:
+ * them. bestax-bulma ships each, from the stylesheet bulma-ui/src/themes/<id>.css,
+ * and this is what its page says about it:
  *
  * - `line`: what it looks like, in a sentence.
  * - `bestFor`: what it suits, as the end of "Good for".
@@ -14,14 +14,18 @@
  * it is. scripts/themes.test.mjs says what each theme has to hold to.
  */
 
-/** The section's home, and the root of every page and file under it. */
+/** The section's home, and the root of every page under it. */
 export const THEMES_PATH = '/themes';
 
 /** A theme's own page. */
 export const themePath = id => `${THEMES_PATH}/${id}`;
 
-/** A theme's stylesheet, as the site serves it. */
-export const themeCssPath = id => `${themePath(id)}.css`;
+/** A theme's stylesheet, from the repo's root. */
+export const themeSource = id => `bulma-ui/src/themes/${id}.css`;
+
+/** What `@allxsmith/bestax-bulma/themes` exports a theme as. */
+export const themeExport = id =>
+  id.replace(/-(\w)/g, (_, letter) => letter.toUpperCase());
 
 export const THEMES = [
   {
@@ -187,10 +191,31 @@ export const THEMES = [
   },
 ];
 
-/** What an app imports for `theme`, in the order it has to. */
-export const themeImports = theme =>
+/** The imports both ways share: the library's stylesheet, then the fonts. */
+const baseImports = theme => [
+  "import '@allxsmith/bestax-bulma/bestax.css';",
+  ...theme.fonts.map(font => `import '${font}';`),
+];
+
+/** An app's imports with `theme` on it through its stylesheet. */
+export const themeCssCode = theme =>
   [
-    "import '@allxsmith/bestax-bulma/bestax.css';",
-    ...theme.fonts.map(font => `import '${font}';`),
-    `import './${theme.id}.css';`,
+    ...baseImports(theme),
+    `import '@allxsmith/bestax-bulma/themes/${theme.id}.css';`,
+  ].join('\n');
+
+/** An app's entry file with `theme` on it through Theme's `preset`. */
+export const themePresetCode = theme =>
+  [
+    ...baseImports(theme),
+    "import { createRoot } from 'react-dom/client';",
+    "import { Theme } from '@allxsmith/bestax-bulma';",
+    `import { ${themeExport(theme.id)} } from '@allxsmith/bestax-bulma/themes';`,
+    "import App from './App';",
+    '',
+    "createRoot(document.getElementById('root')!).render(",
+    `  <Theme isRoot preset={${themeExport(theme.id)}}>`,
+    '    <App />',
+    '  </Theme>',
+    ');',
   ].join('\n');

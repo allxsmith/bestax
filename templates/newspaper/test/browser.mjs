@@ -44,6 +44,20 @@ const focused = page =>
     const at = document.activeElement;
     return at?.getAttribute('aria-label') || at?.id || at?.className || '';
   });
+/**
+ * Whether the list of what to fix has the focus, with so many in it. It asks
+ * for the list itself, since Safari's engine gives the focus to the page's
+ * main when a button is clicked, and the list is inside that.
+ */
+const onProblems = (page, count) =>
+  settles(() =>
+    page.evaluate(
+      wanted =>
+        document.activeElement?.matches('[role="alert"]') &&
+        document.activeElement.querySelectorAll('li').length === wanted,
+      count
+    )
+  );
 /** Waits for `read` to give a true value, and gives back the last it gave. */
 async function settles(read, wait = 4000) {
   const end = Date.now() + wait;
@@ -273,14 +287,7 @@ const SCENARIOS = {
     });
     const send = page.getByRole('button', { name: 'Send the letter' });
     await send.click();
-    expect(
-      'lists what to fix, and goes there',
-      await settles(() =>
-        page.evaluate(
-          () => document.activeElement?.querySelectorAll('li').length === 5
-        )
-      )
-    );
+    expect('lists what to fix, and goes there', await onProblems(page, 5));
     await page.getByRole('link', { name: 'Write your letter' }).click();
     expect(
       'each a link to its field',
@@ -304,6 +311,9 @@ const SCENARIOS = {
         page.getByRole('link', { name: /200 words/ }).isVisible()
       )
     );
+    // The list takes the focus a frame after it shows, and the letter would
+    // lose what is typed in that frame.
+    expect('and goes to the list again', await onProblems(page, 1));
     await page.locator('#letter-letter').fill('Bring back the boat.');
     await send.click();
     expect(

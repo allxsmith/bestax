@@ -1,0 +1,1635 @@
+/* The resume's colors, in Bulma's own variables where it has one: orange ink
+   on striped paper, out of a navy printer. */
+:root,
+[data-theme='light'] {
+  --bulma-primary-h: 15deg;
+  --bulma-primary-s: 83%;
+  --bulma-primary-l: 42%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 42%;
+  --bulma-link-h: 15deg;
+  --bulma-link-s: 83%;
+  --bulma-link-l: 42%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 42%;
+  --bulma-scheme-h: 220deg;
+  --bulma-scheme-s: 40%;
+  --bulma-text-h: 219deg;
+  --bulma-text-s: 46%;
+  --bulma-text-l: 16%;
+  --bulma-text-strong-l: 16%;
+  --bulma-text-weak-l: 40%;
+
+  --resume-page: #b9cce3;
+  --resume-paper: #fdfdfb;
+  --resume-stripe: #e6eff9;
+  --resume-line: #c3d1e2;
+  --resume-ink: #16233b;
+  --resume-quiet: #51607a;
+  --resume-accent: #c23d12;
+  --resume-accent-ink: #ffffff;
+  --resume-machine: #2a3d63;
+  --resume-machine-deep: #1c2c4b;
+  --resume-machine-quiet: #b4c3dc;
+  --resume-hit: #ffe08a;
+  --resume-hit-here: #ffb52e;
+  --resume-bar: #2a3d63;
+  --resume-bar-past: #51607a;
+  --resume-side: #2c5da8;
+  --resume-school: #2c7a4b;
+  --resume-word: #1f6a42;
+}
+
+:root {
+  --bulma-family-primary: 'Instrument Sans Variable', system-ui, sans-serif;
+  --bulma-body-background-color: var(--resume-page);
+  --bulma-radius: 0.375rem;
+  --resume-mono: 'Martian Mono Variable', ui-monospace, monospace;
+  --resume-machine-ink: #f2f6fc;
+  --resume-flag: #ffb08e;
+  --resume-display: #cfe8b9;
+  --resume-display-ink: #1d3312;
+  /* The size everything on the paper is a multiple of. Print makes it smaller. */
+  --u: 1px;
+  --line: calc(26 * var(--u));
+  color-scheme: light dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 17deg;
+  --bulma-primary-s: 100%;
+  --bulma-primary-l: 69%;
+  --bulma-primary-invert-l: 9%;
+  --bulma-primary-on-scheme-l: 69%;
+  --bulma-link-h: 17deg;
+  --bulma-link-s: 100%;
+  --bulma-link-l: 69%;
+  --bulma-link-invert-l: 9%;
+  --bulma-link-on-scheme-l: 69%;
+  --bulma-scheme-main-l: 13%;
+  --bulma-text-l: 95%;
+  --bulma-text-strong-l: 95%;
+  --bulma-text-weak-l: 74%;
+
+  --resume-page: #0b111d;
+  --resume-paper: #141d2f;
+  --resume-stripe: #1a263c;
+  --resume-line: #33425f;
+  --resume-ink: #edf2fa;
+  --resume-quiet: #a9b7cf;
+  --resume-accent: #ff8f63;
+  --resume-accent-ink: #2b0f04;
+  --resume-machine: #324671;
+  --resume-machine-deep: #25365a;
+  --resume-machine-quiet: #bccae2;
+  --resume-hit: #6b5212;
+  --resume-hit-here: #d9a72b;
+  --resume-bar: #8fb0e6;
+  --resume-bar-past: #a9b7cf;
+  --resume-side: #8fb0e6;
+  --resume-school: #7fc79a;
+  --resume-word: #9ecbae;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 17deg;
+    --bulma-primary-s: 100%;
+    --bulma-primary-l: 69%;
+    --bulma-primary-invert-l: 9%;
+    --bulma-primary-on-scheme-l: 69%;
+    --bulma-link-h: 17deg;
+    --bulma-link-s: 100%;
+    --bulma-link-l: 69%;
+    --bulma-link-invert-l: 9%;
+    --bulma-link-on-scheme-l: 69%;
+    --bulma-scheme-main-l: 13%;
+    --bulma-text-l: 95%;
+    --bulma-text-strong-l: 95%;
+    --bulma-text-weak-l: 74%;
+
+    --resume-page: #0b111d;
+    --resume-paper: #141d2f;
+    --resume-stripe: #1a263c;
+    --resume-line: #33425f;
+    --resume-ink: #edf2fa;
+    --resume-quiet: #a9b7cf;
+    --resume-accent: #ff8f63;
+    --resume-accent-ink: #2b0f04;
+    --resume-machine: #324671;
+    --resume-machine-deep: #25365a;
+    --resume-machine-quiet: #bccae2;
+    --resume-hit: #6b5212;
+    --resume-hit-here: #d9a72b;
+    --resume-bar: #8fb0e6;
+    --resume-bar-past: #a9b7cf;
+    --resume-side: #8fb0e6;
+    --resume-school: #7fc79a;
+    --resume-word: #9ecbae;
+  }
+}
+
+body {
+  color: var(--resume-ink);
+  overflow-x: clip;
+}
+
+ol {
+  list-style: none;
+}
+
+.sr-only {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.is-quiet {
+  color: var(--resume-quiet);
+}
+
+/* ---- The printer ---- */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 2rem 2rem 0;
+}
+
+.printer {
+  color: var(--resume-machine-ink);
+  margin-inline: auto;
+  max-width: 1120px;
+  position: relative;
+  width: 100%;
+  z-index: 2;
+}
+
+.printer-top {
+  background-color: var(--resume-machine);
+  border-radius: 1rem 1rem 0 0;
+  padding: 1.25rem 1.75rem;
+}
+
+/* Where the paper comes out. */
+.printer-slot {
+  background-color: var(--resume-machine-deep);
+  border-radius: 0 0 0.75rem 0.75rem;
+  box-shadow: 0 10px 18px -6px rgb(10 20 45 / 45%);
+  height: 20px;
+  position: relative;
+}
+
+.printer-slot::after {
+  background-color: #070d19;
+  border-radius: 6px 6px 0 0;
+  content: '';
+  height: 8px;
+  inset: auto 20px 0;
+  position: absolute;
+}
+
+.printer-first {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.command-line {
+  flex: 1;
+  min-width: 0;
+}
+
+.command-box {
+  --command-size: 1rem;
+
+  align-items: center;
+  background-color: var(--resume-machine-deep);
+  border-radius: 0.375rem;
+  display: flex;
+  height: 3rem;
+  padding-inline: 1rem;
+  position: relative;
+}
+
+.command-box:focus-within {
+  outline: 2px solid var(--resume-flag);
+  outline-offset: 2px;
+}
+
+.command-sign,
+.command-ink,
+.command-box .input {
+  font-family: var(--resume-mono);
+  font-size: var(--command-size);
+  font-stretch: 87%;
+  letter-spacing: 0;
+  line-height: 1.5rem;
+}
+
+.command-sign {
+  color: var(--resume-machine-quiet);
+  flex: none;
+  margin-inline-end: 0.625rem;
+}
+
+/* The letters, and over them the field they're typed in. */
+.command-ink {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: pre;
+}
+
+.command-ink i {
+  color: var(--resume-flag);
+  font-style: normal;
+}
+
+.command-cursor {
+  background-color: var(--resume-machine-ink);
+  display: inline-block;
+  height: 1.25rem;
+  margin-inline-start: 0.375rem;
+  vertical-align: -0.25rem;
+  width: 0.625rem;
+}
+
+.command-line:focus-within .command-cursor {
+  visibility: hidden;
+}
+
+.command-box .field,
+.command-box .control {
+  position: static;
+}
+
+.command-box .input.input {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  caret-color: var(--resume-machine-ink);
+  color: transparent;
+  font-weight: 400;
+  -webkit-text-fill-color: transparent;
+  height: 100%;
+  inset: 0 1rem 0 calc(1.625rem + 1ch);
+  outline: none;
+  padding: 0;
+  position: absolute;
+  width: auto;
+}
+
+.command-line .help.help {
+  color: var(--resume-flag);
+  font-size: 0.9375rem;
+  inset: calc(100% + 0.5rem) 0 auto;
+  line-height: 1.25rem;
+  margin: 0;
+  position: absolute;
+}
+
+/* Room for what was wrong with the command. */
+.command-box:has(.help) {
+  margin-block-end: 2rem;
+}
+
+/* The printer's own little display. */
+.display {
+  background-color: var(--resume-display);
+  border-radius: 0.375rem;
+  color: var(--resume-display-ink);
+  flex: none;
+  font-family: var(--resume-mono);
+  font-size: 0.78125rem;
+  font-stretch: 87%;
+  height: 3rem;
+  line-height: 1.125rem;
+  padding: 0.375rem 0.875rem;
+  width: 12.5rem;
+}
+
+.display.is-over {
+  background-color: #ffd0bd;
+  color: #5c1a05;
+}
+
+.display > * {
+  display: block;
+  white-space: nowrap;
+}
+
+.display b {
+  color: inherit;
+  font-weight: 700;
+}
+
+.printer-knobs {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-block-start: 1rem;
+}
+
+.knob > p {
+  color: var(--resume-machine-quiet);
+  font-family: var(--resume-mono);
+  font-size: 0.78125rem;
+  font-stretch: 87%;
+  line-height: 1.625rem;
+  margin-block-end: 0.375rem;
+}
+
+.knob .buttons {
+  background-color: var(--resume-machine-deep);
+  border-radius: 0.375rem;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin: 0;
+  padding: 0.25rem;
+}
+
+.printer .button,
+.key-bar .button {
+  background-color: var(--resume-machine-deep);
+  border: 0;
+  border-radius: 0.25rem;
+  box-shadow: none;
+  color: var(--resume-machine-ink);
+}
+
+.printer .button {
+  font-family: var(--resume-mono);
+  font-size: 0.8125rem;
+  font-stretch: 87%;
+  font-weight: 500;
+}
+
+.printer .button:hover,
+.key-bar .button:hover {
+  background-color: color-mix(
+    in srgb,
+    var(--resume-machine-ink) 14%,
+    var(--resume-machine-deep)
+  );
+}
+
+.printer .button:focus-visible,
+.key-bar .button:focus-visible {
+  outline: 2px solid var(--resume-flag);
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+.printer .knob .buttons .button.button {
+  border-radius: 0.25rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0 0.75rem;
+}
+
+.knob .button.is-selected {
+  background-color: var(--resume-accent);
+  color: var(--resume-accent-ink);
+  font-weight: 700;
+}
+
+.printer-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.printer-buttons .button {
+  border-radius: 0.375rem;
+  font-weight: 600;
+  height: 2.5rem;
+  padding-inline: 0.875rem;
+}
+
+/* Font Awesome's outlined moon. */
+.screen .fa-moon {
+  font-weight: 400;
+}
+
+/* ---- The paper ---- */
+
+.paper,
+.print-copy {
+  font-size: calc(16.5 * var(--u));
+  line-height: var(--line);
+}
+
+/* Two lines white and two lines blue, with holes down both sides. */
+.paper {
+  --hole: radial-gradient(
+    circle at 50% 50%,
+    var(--resume-page) 0 6.5px,
+    transparent 7.2px
+  );
+
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--line) * 2),
+      var(--resume-stripe) calc(var(--line) * 2) calc(var(--line) * 4)
+    ),
+    var(--resume-paper);
+  margin-inline: auto;
+  max-width: 1040px;
+  outline: none;
+  padding-inline: 92px;
+  position: relative;
+  width: calc(100% - 28px);
+}
+
+.paper::before,
+.paper::after {
+  background-image: var(--hole);
+  background-position: 0 6px;
+  background-size: 100% 39px;
+  content: '';
+  inset-block: 0;
+  position: absolute;
+  width: 48px;
+}
+
+.paper::before {
+  border-inline-end: 1px dashed var(--resume-line);
+  inset-inline-start: 0;
+}
+
+.paper::after {
+  border-inline-start: 1px dashed var(--resume-line);
+  inset-inline-end: 0;
+}
+
+.paper-text {
+  padding-block: calc(var(--line) * 2);
+}
+
+.paper a,
+.print-copy a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.paper a:hover {
+  color: var(--resume-accent);
+}
+
+.paper a:focus-visible,
+.paper button:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--resume-accent);
+  outline-offset: 2px;
+}
+
+.paper b,
+.print-copy b {
+  color: inherit;
+  font-weight: 700;
+}
+
+.paper mark {
+  background-color: var(--resume-hit);
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--resume-hit);
+  color: inherit;
+}
+
+.paper mark.is-here {
+  background-color: var(--resume-hit-here);
+  box-shadow: 0 0 0 2px var(--resume-hit-here);
+  color: #16233b;
+}
+
+.paper h1,
+.print-copy h1 {
+  font-family: var(--resume-mono);
+  font-stretch: 112%;
+  font-weight: 760;
+  letter-spacing: -0.045em;
+}
+
+.name h1 {
+  font-size: calc(62 * var(--u));
+  line-height: calc(var(--line) * 3);
+}
+
+.name-role,
+.name-about {
+  font-size: calc(19 * var(--u));
+}
+
+.name-about {
+  margin-block-start: var(--line);
+  max-width: 60ch;
+}
+
+.name-ways {
+  color: var(--resume-quiet);
+  column-gap: calc(20 * var(--u));
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.name-ways,
+.when,
+.projects-in,
+.bars-years {
+  font-family: var(--resume-mono);
+  font-size: calc(13 * var(--u));
+  font-stretch: 87%;
+}
+
+.name-ways a {
+  color: var(--resume-ink);
+}
+
+.part {
+  display: grid;
+  grid-template-columns: calc(132 * var(--u)) minmax(0, 1fr);
+  padding-block-start: calc(var(--line) * 2);
+}
+
+.part > h2,
+.projects b {
+  font-family: var(--resume-mono);
+  font-size: calc(14 * var(--u));
+  font-stretch: 87%;
+  font-weight: 700;
+}
+
+.part > h2 {
+  color: var(--resume-accent);
+}
+
+/* The entry you've got to with j and k has a line around it. */
+[data-entry] {
+  outline: none;
+  scroll-margin-block: 2rem 5rem;
+}
+
+.job {
+  border-radius: 6px;
+  margin-inline: calc(-16 * var(--u));
+  padding-inline: calc(16 * var(--u));
+}
+
+.job + .job {
+  margin-block-start: var(--line);
+}
+
+.paper [data-here] {
+  border-radius: 6px;
+  outline: 2px solid var(--resume-accent);
+}
+
+.job-head,
+.row {
+  column-gap: 1rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.job-head h3 {
+  font-size: calc(19 * var(--u));
+  font-weight: 700;
+}
+
+.job-head h3 span {
+  color: var(--resume-quiet);
+  font-weight: 500;
+  margin-inline-start: calc(6 * var(--u));
+}
+
+.job-head h3 mark {
+  color: var(--resume-ink);
+}
+
+.when {
+  flex: none;
+  white-space: nowrap;
+}
+
+.dashes li {
+  padding-inline-start: calc(20 * var(--u));
+  position: relative;
+}
+
+.dashes li::before {
+  color: var(--resume-accent);
+  content: '-' / '';
+  inset-inline-start: 0;
+  position: absolute;
+}
+
+.projects li {
+  display: grid;
+  grid-template-columns: calc(130 * var(--u)) minmax(0, 1fr) calc(60 * var(--u));
+}
+
+.projects-in {
+  color: var(--resume-quiet);
+  text-align: end;
+}
+
+/* ---- Languages ---- */
+
+.bars-years {
+  color: var(--resume-quiet);
+  height: var(--line);
+  margin-inline-start: calc(104 * var(--u));
+  position: relative;
+}
+
+.bars-years span {
+  position: absolute;
+}
+
+.bars li {
+  display: flex;
+  height: var(--line);
+}
+
+.bars li b {
+  font-weight: 600;
+  width: calc(104 * var(--u));
+}
+
+.bars-track {
+  flex: 1;
+  position: relative;
+}
+
+.bar {
+  background-color: var(--resume-bar);
+  border-radius: 0 calc(4 * var(--u)) calc(4 * var(--u)) 0;
+  height: calc(12 * var(--u));
+  inset-block-start: calc(7 * var(--u));
+  position: absolute;
+}
+
+.bar.is-most {
+  background-color: var(--resume-accent);
+}
+
+.bar.is-past {
+  background-color: var(--resume-bar-past);
+}
+
+.bars-note {
+  color: var(--resume-quiet);
+  font-size: calc(14.5 * var(--u));
+  padding-inline-start: calc(10 * var(--u));
+  position: absolute;
+  white-space: nowrap;
+}
+
+.bars-note.is-before {
+  padding-inline: 0 calc(10 * var(--u));
+}
+
+.bars-key {
+  color: var(--resume-quiet);
+  font-size: calc(14.5 * var(--u));
+}
+
+.bars-key .bar {
+  border-radius: calc(3 * var(--u));
+  display: inline-block;
+  margin-inline-end: calc(6 * var(--u));
+  position: static;
+  width: calc(12 * var(--u));
+}
+
+/* ---- Where page two starts ---- */
+
+.tear {
+  height: calc(var(--line) * 2);
+  margin-inline: -92px;
+  position: relative;
+  z-index: 1;
+}
+
+.tear::before {
+  border-block-start: 2px dashed var(--resume-quiet);
+  content: '';
+  inset: calc(var(--line) * 1.75) 0 auto;
+  position: absolute;
+}
+
+.tear span {
+  background-color: var(--resume-accent);
+  border-radius: 4px;
+  color: var(--resume-accent-ink);
+  font-family: var(--resume-mono);
+  font-size: 12.5px;
+  font-stretch: 87%;
+  inset-block-start: calc(var(--line) * 1.75);
+  inset-inline-end: 64px;
+  line-height: 22px;
+  padding-inline: 8px;
+  position: absolute;
+  transform: translateY(-50%);
+}
+
+.left-out {
+  color: var(--resume-quiet);
+  font-size: 15px;
+  padding-block-start: calc(var(--line) * 2);
+}
+
+.paper .left-out a,
+.jam a {
+  color: var(--resume-accent);
+  font-weight: 600;
+}
+
+/* ---- As a manual page ---- */
+
+.paper.is-man .paper-text {
+  padding-block-start: var(--line);
+}
+
+.man {
+  font-family: var(--resume-mono);
+  font-size: 14.5px;
+  font-stretch: 82%;
+}
+
+.man h1.man-head {
+  display: flex;
+  font-stretch: inherit;
+  font-weight: 400;
+  justify-content: space-between;
+  letter-spacing: 0;
+}
+
+.man section {
+  margin-block-start: var(--line);
+}
+
+.paper .man [data-here] {
+  outline-offset: 6px;
+}
+
+.man h2,
+.man dt {
+  font-weight: 700;
+}
+
+.man dt {
+  color: var(--resume-accent);
+}
+
+.man-in {
+  padding-inline-start: 56px;
+}
+
+.man dl > * + * {
+  margin-block-start: var(--line);
+}
+
+.man-history li,
+.man li {
+  display: flex;
+}
+
+.man-when {
+  color: var(--resume-quiet);
+  flex: none;
+  width: 144px;
+}
+
+/* ---- As a log ---- */
+
+.log h1,
+.jam h1 {
+  font-size: 38px;
+  line-height: calc(var(--line) * 2);
+}
+
+.log-graph {
+  margin-block-start: var(--line);
+  position: relative;
+}
+
+.log-lines {
+  inset: 0 auto auto 0;
+  position: absolute;
+}
+
+.log-lines .is-lane-0 {
+  stroke: var(--resume-accent);
+}
+
+.log-lines .is-lane-1 {
+  stroke: var(--resume-side);
+}
+
+.log-lines .is-lane-2 {
+  stroke: var(--resume-school);
+}
+
+.log-lines circle {
+  fill: var(--resume-paper);
+}
+
+.log-graph li {
+  height: 78px;
+  margin-inline-start: 84px;
+  padding-block-start: 13px;
+}
+
+.paper .log-graph [data-here] {
+  outline-offset: -4px;
+  padding-inline-start: 0;
+  position: relative;
+}
+
+.paper .log-graph [data-here] {
+  outline: none;
+}
+
+.paper .log-graph [data-here]::after {
+  border: 2px solid var(--resume-accent);
+  border-radius: 6px;
+  content: '';
+  inset: 5px -4px 5px -12px;
+  pointer-events: none;
+  position: absolute;
+}
+
+.log-text {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sticker {
+  background-color: var(--resume-accent);
+  border-radius: 4px;
+  display: inline-block;
+  font-family: var(--resume-mono);
+  font-size: 12.5px;
+  font-stretch: 87%;
+  line-height: 19px;
+  margin-inline-start: 12px;
+  padding-inline: 8px;
+}
+
+.paper .sticker {
+  color: var(--resume-accent-ink);
+}
+
+.log-when {
+  color: var(--resume-quiet);
+  font-family: var(--resume-mono);
+  font-size: 13px;
+  font-stretch: 87%;
+}
+
+.log-when span {
+  color: var(--resume-accent);
+  margin-inline-end: 16px;
+}
+
+/* ---- As JSON ---- */
+
+.paper.is-json {
+  padding-inline: 72px;
+}
+
+.paper.is-json .paper-text {
+  padding-block-start: var(--line);
+}
+
+.json-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+  margin-block-end: var(--line);
+  min-height: 40px;
+}
+
+.json-head h1 {
+  font-size: 15px;
+  font-stretch: 87%;
+  letter-spacing: 0;
+}
+
+.json-head .button {
+  background-color: var(--resume-paper);
+  border-color: color-mix(in srgb, var(--resume-quiet) 60%, transparent);
+  box-shadow: none;
+  color: var(--resume-ink);
+  font-size: 15px;
+  font-weight: 600;
+  height: 40px;
+}
+
+.json-rows {
+  counter-reset: row;
+  font-family: var(--resume-mono);
+  font-size: 14px;
+  font-stretch: 87%;
+}
+
+.json-rows li {
+  counter-increment: row;
+  padding-inline-start: 60px;
+  position: relative;
+}
+
+.json-rows li::before {
+  color: var(--resume-quiet);
+  content: counter(row) / '';
+  inset-inline-start: 0;
+  position: absolute;
+  text-align: end;
+  width: 28px;
+}
+
+.json-rows li.is-picked {
+  box-shadow: inset 3px 0 var(--resume-accent);
+}
+
+.json-text {
+  display: block;
+  overflow-wrap: anywhere;
+  /* What wraps starts a little further in. */
+  padding-inline-start: calc(var(--depth) * var(--step, 22px) + 22px);
+  text-indent: -22px;
+}
+
+.json-rows button {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: 0;
+  position: relative;
+  text-align: start;
+  width: 100%;
+}
+
+.json-rows button:hover .json-text {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.json-rows button > .icon {
+  color: var(--resume-quiet);
+  font-size: 11px;
+  height: var(--line);
+  inset: 0 100% auto auto;
+  position: absolute;
+  width: 20px;
+}
+
+.json-rows .is-key {
+  color: var(--resume-accent);
+}
+
+.json-rows .is-word {
+  color: var(--resume-word);
+}
+
+.json-rows .is-number {
+  color: var(--resume-side);
+}
+
+.json-prints {
+  background-color: var(--resume-paper);
+  border: 1px solid var(--resume-line);
+  border-radius: 8px;
+  font-size: 18px;
+  margin-block-start: var(--line);
+  padding: 15px 16px;
+}
+
+.json-prints .is-quiet {
+  font-size: 16.5px;
+}
+
+/* ---- The keys ---- */
+
+/* What just happened, over whatever the bar is showing. */
+.key-said {
+  background-color: var(--resume-machine-deep);
+  border-radius: 0.5rem;
+  color: var(--resume-machine-ink);
+  font-size: 0.90625rem;
+  inset-block-end: calc(100% + 0.75rem);
+  inset-inline-end: 0;
+  max-width: 100%;
+  padding: 0.5rem 1rem;
+  position: absolute;
+}
+
+.foot {
+  display: contents;
+}
+
+.made-up {
+  font-size: 0.90625rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+[data-theme='dark'] .made-up {
+  color: var(--resume-quiet);
+}
+
+.key-bar {
+  align-items: center;
+  background-color: var(--resume-machine-deep);
+  border-radius: 0.5rem 0.5rem 0 0;
+  color: var(--resume-machine-ink);
+  display: flex;
+  font-size: 0.90625rem;
+  gap: 0.5rem;
+  inset-block-end: 0;
+  margin-block-start: auto;
+  margin-inline: auto;
+  max-width: 1120px;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  position: sticky;
+  width: 100%;
+  z-index: 4;
+}
+
+.key-list {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.key-list.is-last {
+  margin-inline-start: auto;
+}
+
+.key-note ~ .key-list.is-wide-only,
+.key-found ~ .key-list.is-wide-only {
+  margin-inline-start: 0;
+}
+
+.key-bar .button {
+  font-size: inherit;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding-inline: 0.5rem;
+}
+
+.key-bar .button .icon.icon {
+  margin: 0;
+}
+
+.key-bar kbd {
+  background-color: var(--resume-machine);
+  border-radius: 0.25rem;
+  font-family: var(--resume-mono);
+  font-size: 0.78125rem;
+  font-stretch: 87%;
+  font-weight: 700;
+  line-height: 1.375rem;
+  padding-inline: 0.375rem;
+}
+
+.key-note,
+.key-found p {
+  color: var(--resume-machine-quiet);
+  font-family: var(--resume-mono);
+  font-size: 0.8125rem;
+  font-stretch: 87%;
+  white-space: nowrap;
+}
+
+.key-note,
+.key-found {
+  margin-inline-start: auto;
+}
+
+.key-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.key-found {
+  align-items: center;
+  display: flex;
+  min-width: 0;
+}
+
+.key-found p {
+  margin-inline-end: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.key-find {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.key-find .field,
+.key-find .control {
+  flex: 1;
+  margin: 0;
+}
+
+.key-find .input.input {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+  font-size: 1rem;
+  height: 2.5rem;
+  outline: none;
+  padding-inline: 0.25rem;
+}
+
+.key-find input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.key-find .input.input::placeholder {
+  color: var(--resume-machine-quiet);
+}
+
+.key-bar:has(.key-find :focus-visible) {
+  outline: 2px solid var(--resume-flag);
+  outline-offset: -2px;
+}
+
+.key-find p {
+  color: var(--resume-machine-quiet);
+  flex: none;
+}
+
+/* ---- Every key ---- */
+
+.keys .modal-background {
+  background-color: rgb(8 14 28 / 62%);
+}
+
+/* A plain cross, in place of Bulma's gray disc. */
+.keys .delete {
+  background: none;
+}
+
+.keys .delete::before,
+.keys .delete::after {
+  background-color: var(--resume-ink);
+}
+
+.keys .delete:hover {
+  background-color: var(--resume-stripe);
+}
+
+.keys .modal-card {
+  max-width: calc(100vw - 2rem);
+  width: 640px;
+}
+
+.keys .modal-card-head {
+  background-color: var(--resume-paper);
+  box-shadow: none;
+  padding: 2rem 2rem 0;
+}
+
+.keys .modal-card-title {
+  color: var(--resume-ink);
+  font-family: var(--resume-mono);
+  font-size: 28px;
+  font-stretch: 112%;
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 39px;
+}
+
+.keys .modal-card-body {
+  background-color: var(--resume-paper);
+  border-radius: 0 0 var(--bulma-modal-card-head-radius)
+    var(--bulma-modal-card-head-radius);
+  padding: 0 2rem 2rem;
+}
+
+.keys dl {
+  display: grid;
+  gap: 0.625rem 2.5rem;
+  grid-template-columns: 1fr 1fr;
+  margin-block-start: 1rem;
+}
+
+.keys dl > div {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.keys dl.is-off {
+  opacity: 0.5;
+}
+
+.keys dt {
+  flex: none;
+  width: 3rem;
+}
+
+.keys kbd {
+  background-color: var(--resume-stripe);
+  border: 1px solid var(--resume-line);
+  border-radius: 0.25rem;
+  font-family: var(--resume-mono);
+  font-size: 0.8125rem;
+  font-stretch: 87%;
+  font-weight: 700;
+  padding: 0.25rem 0.5rem;
+  white-space: nowrap;
+}
+
+.keys dd {
+  line-height: 1.25;
+  margin: 0;
+}
+
+.keys-switch {
+  align-items: center;
+  border-block-start: 1px solid var(--resume-line);
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-block-start: 1.5rem;
+  padding-block-start: 1.25rem;
+}
+
+.keys-switch b {
+  color: inherit;
+  display: block;
+  font-weight: 600;
+}
+
+.keys-switch span {
+  color: var(--resume-quiet);
+  font-size: 0.9375rem;
+}
+
+/* ---- Small screens ---- */
+
+.is-narrow-only {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+  .key-list.is-wide-only,
+  .key-note {
+    display: none;
+  }
+
+  .key-list.is-narrow-only {
+    display: flex;
+  }
+
+  .key-found {
+    margin-inline: 0.5rem auto;
+  }
+}
+
+@media (max-width: 920px) {
+  .printer-knobs {
+    column-gap: 1rem;
+  }
+
+  .printer-buttons .button:last-child {
+    display: none;
+  }
+
+  .paper {
+    padding-inline: 64px;
+  }
+
+  .paper.is-json {
+    padding-inline: 56px;
+  }
+
+  .tear {
+    margin-inline: -64px;
+  }
+
+  .paper .name h1 {
+    font-size: 52px;
+  }
+
+  .paper .part {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+}
+
+/* The copy that prints stays as wide as its paper, so what's on both is named
+   by the paper on screen. */
+@media (max-width: 768px) {
+  .screen {
+    padding: 1rem 0.75rem 0;
+  }
+
+  .printer-top {
+    padding: 1rem;
+  }
+
+  .command-box {
+    --command-size: 0.84375rem;
+  }
+
+  .display,
+  .printer-buttons {
+    display: none;
+  }
+
+  .knob.is-for {
+    width: 100%;
+  }
+
+  .knob.is-for .button {
+    flex: 1;
+  }
+
+  .printer .knob .buttons .button.button {
+    padding-inline: 0.5rem;
+  }
+
+  .paper,
+  .paper.is-json {
+    padding-inline: 44px 16px;
+  }
+
+  .paper::before {
+    width: 28px;
+  }
+
+  .paper::after {
+    display: none;
+  }
+
+  /* A command that's longer than the line fades out at its end. */
+  .command-ink {
+    margin-inline-end: -1rem;
+    mask-image: linear-gradient(to right, #000 calc(100% - 1rem), transparent);
+  }
+
+  .command-line:focus-within .command-ink {
+    margin-inline-end: 0;
+    mask-image: none;
+  }
+
+  .paper .name h1 {
+    font-size: 34px;
+    line-height: calc(var(--line) * 1.5);
+  }
+
+  .paper .part {
+    display: block;
+  }
+
+  .paper .job {
+    margin-inline: -8px;
+    padding-inline: 8px;
+  }
+
+  .paper .job-head {
+    flex-wrap: wrap;
+  }
+
+  .paper .job-head h3 span {
+    display: block;
+    font-size: 16.5px;
+    margin: 0;
+  }
+
+  .paper .row {
+    flex-wrap: wrap;
+  }
+
+  .paper .projects li {
+    display: block;
+  }
+
+  .paper .projects b {
+    display: block;
+  }
+
+  .paper .projects-in,
+  .paper .bars-years .is-wide-only,
+  .man-head .is-wide-only {
+    display: none;
+  }
+
+  .tear {
+    margin-inline: -44px -16px;
+  }
+
+  .tear span {
+    inset-inline-end: 12px;
+  }
+
+  .man {
+    font-size: 13px;
+  }
+
+  .man-in {
+    padding-inline-start: 24px;
+  }
+
+  .man li {
+    display: block;
+  }
+
+  .log h1,
+  .jam h1 {
+    font-size: 26px;
+    line-height: calc(var(--line) * 1.5);
+  }
+
+  .log-graph li {
+    height: 104px;
+    margin-inline-start: 62px;
+  }
+
+  .log-text {
+    font-size: 16.5px;
+  }
+
+  .json-rows {
+    --step: 10px;
+
+    font-size: 12.5px;
+  }
+
+  .json-rows li {
+    padding-inline-start: 20px;
+  }
+
+  .json-rows li::before {
+    content: none;
+  }
+
+  .keys .modal-card-head {
+    padding: 1.5rem 1.5rem 0;
+  }
+
+  .keys .modal-card-body {
+    padding: 0 1.5rem 1.5rem;
+  }
+
+  .keys dl {
+    column-gap: 0.75rem;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .printer .button {
+    font-size: 0.75rem;
+  }
+
+  .printer .knob .buttons .button.button {
+    padding-inline: 0.375rem;
+  }
+
+  .printer-knobs {
+    column-gap: 0.5rem;
+  }
+
+  .paper .name h1 {
+    font-size: 29px;
+  }
+
+  .log h1 {
+    font-size: 22px;
+  }
+
+  .log-when {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .log-when span {
+    margin-inline-end: 8px;
+  }
+
+  .paper .bars {
+    --u: 0.85px;
+  }
+
+  .paper .bars-note {
+    padding-inline-start: 4px;
+  }
+
+  .json-head .button {
+    font-size: 14px;
+    padding-inline: 0.625rem;
+  }
+
+  .key-bar {
+    gap: 0;
+    padding-inline: 0.25rem;
+  }
+
+  .key-bar .button {
+    gap: 0.375rem;
+  }
+
+  .log-graph li {
+    margin-inline-start: 52px;
+  }
+
+  .log-text {
+    font-size: 15.5px;
+  }
+}
+
+/* ---- What comes out ---- */
+
+/* On screen the copy is only measured: as wide as the paper, and unseen. */
+.print-copy {
+  --u: 0.79px;
+  --line: calc(26 * var(--u));
+  --resume-paper: #ffffff;
+  --resume-ink: #111111;
+  --resume-quiet: #444444;
+  --resume-accent: #111111;
+  --resume-line: #c4c4c4;
+  --resume-bar: #777777;
+  --resume-bar-past: #c4c4c4;
+
+  color: var(--resume-ink);
+  height: 0;
+  inset: 0 auto auto 0;
+  overflow: hidden;
+  position: absolute;
+  visibility: hidden;
+  width: 678px;
+}
+
+/* Lined up with the top of the page, and no part starts with a gap. */
+.print-copy .sheet > .part:first-child {
+  padding-block-start: 0;
+}
+
+@page {
+  margin: 0.55in 0.6in;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff;
+  }
+
+  .screen,
+  [data-page-viewer-root] {
+    display: none;
+  }
+
+  .print-copy {
+    height: auto;
+    overflow: visible;
+    position: static;
+    visibility: visible;
+    width: 100%;
+  }
+
+  .sheet + .sheet {
+    break-before: page;
+  }
+
+  .job,
+  .part:not(:first-of-type) {
+    break-inside: avoid;
+  }
+
+  .bar {
+    print-color-adjust: exact;
+  }
+}

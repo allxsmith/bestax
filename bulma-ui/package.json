@@ -1,6 +1,6 @@
 {
   "name": "@allxsmith/bestax-bulma",
-  "version": "5.104.2",
+  "version": "5.105.0",
   "description": "Component library based on React, Bulma, with Agent Skills and MCP",
   "main": "dist/index.cjs",
   "module": "dist/index.esm.js",
@@ -135,6 +135,9 @@
     "*": {
       "constants": [
         "./dist/types/helpers/bulmaClassHelpers.d.ts"
+      ],
+      "themes": [
+        "./dist/types/themes/index.d.ts"
       ]
     }
   },
@@ -158,6 +161,22 @@
         "types": "./dist/constants.d.cts",
         "default": "./dist/constants.cjs"
       }
+    },
+    "./themes": {
+      "import": {
+        "types": "./dist/types/themes/index.d.ts",
+        "default": "./dist/themes.esm.js"
+      },
+      "require": {
+        "types": "./dist/themes.d.cts",
+        "default": "./dist/themes.cjs"
+      }
+    },
+    "./themes/*.css": {
+      "default": "./dist/themes/*.css"
+    },
+    "./dist/themes/*.css": {
+      "default": "./dist/themes/*.css"
     },
     "./dist/extras.css": {
       "default": "./dist/extras.css"

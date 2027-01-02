@@ -1,0 +1,68 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Crypto wallet",
+  "description": "A wallet and its browser extension from one build: who can take your coins without asking, and a slip that says what will happen before you press.",
+  "kind": "dashboard/finance",
+  "industries": ["technology/web3", "finance/fintech"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "In reach" },
+    { "path": "/send/juno/120/OATM", "title": "Send" },
+    {
+      "path": "/send/lw-p3ra-7ngs-8zqc-v9xe-m4th/120/OATM",
+      "title": "Send, to a near copy"
+    },
+    { "path": "/receive", "title": "Receive" },
+    { "path": "/ask", "title": "A site asking" },
+    { "path": "/activity", "title": "Activity" },
+    { "path": "/addresses", "title": "Addresses" },
+    { "path": "/networks", "title": "Networks" },
+    { "path": "/recovery", "title": "Recovery" },
+    { "path": "/extension", "title": "Extension" },
+    { "path": "/unlock", "title": "Unlock" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "lost-focus",
+    "pale-tones",
+    "scroll-memory",
+    "toolbar-window"
+  ],
+  "scenes": ["clasp-purse", "scene-kit"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.103.0",
+    "@allxsmith/bestax-charts": "^1.10.0",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-hook-form": "^7.93.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "crypto",
+    "wallet",
+    "browser-extension",
+    "blockchain",
+    "coins",
+    "permissions",
+    "pluggable",
+    "mascot"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-01"
+}

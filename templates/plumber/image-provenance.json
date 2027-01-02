@@ -1,0 +1,15 @@
+{
+  "template": "plumber",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "ae5ba51605fd62069677045b497443a9b010211a8de015c965506b9f14be809d",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: two paths and two rectangles. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Spannerwick's mark: the end of a copper pipe with a drop under it.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

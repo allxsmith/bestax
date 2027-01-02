@@ -10,8 +10,8 @@ sidebar_position: 3
 
 The `Theme` component provides a powerful way to customize Bulma's appearance using CSS custom properties (CSS variables). It allows you to override Bulma's design tokens like colors, spacing, typography, and other visual properties either globally or locally within specific component trees. The Theme component supports both CSS variable injection via props and direct CSS variable objects.
 
-For a whole look rather than a color or two, start from one of the [ready-made themes](/themes). Each is a
-stylesheet to copy into your app, for light and dark, and a `Theme` still works on top of it.
+For a whole look rather than a color or two, use one of the [ready-made themes](/themes), which come
+with the library for light and dark. Import its stylesheet, or hand it to [`preset`](#ready-made-themes).
 
 ---
 
@@ -69,6 +69,33 @@ A root theme writes its variables before the browser paints what it rendered, so
 in the browser shows them from its first frame of content. A server render doesn't include them,
 so a page rendered on the server paints with the stylesheet's values until it hydrates. Put the
 values that page needs from its first paint in your CSS, on `:root`.
+
+### Ready-Made Themes
+
+`preset` puts one of the [ready-made themes](/themes) on the whole page, in light and dark. Import the
+one you want from `@allxsmith/bestax-bulma/themes`, and your app carries no other:
+
+```tsx
+import { Theme } from '@allxsmith/bestax-bulma';
+import { fennel } from '@allxsmith/bestax-bulma/themes';
+
+<Theme isRoot preset={fennel}>
+  <App />
+</Theme>;
+```
+
+- **Fonts:** a theme names its fonts but doesn't carry them. Its page says which packages to install.
+- **On top of it:** the variables you set on this `Theme`, or on any other, win over the theme's. So
+  `<Theme isRoot preset={fennel} bulmaVars={{ '--bulma-family-primary': 'Georgia, serif' }}>` is
+  Fennel set in Georgia.
+- **Changing it:** pass another theme and the page changes with it. Where several `Theme`s have a
+  `preset`, the page wears the inner or later-mounted one's.
+- **Rendered on a server:** the theme isn't in the HTML, so the first paint lacks it. Import its
+  stylesheet there instead, `@allxsmith/bestax-bulma/themes/fennel.css`.
+- **Under a Content-Security-Policy:** one that blocks inline styles blocks what `Theme` writes to the
+  page, `preset` included. The theme's stylesheet is a file, so it still works there.
+
+The [themes guide](../../guides/features/themes.md) covers both ways, and making a theme of your own.
 
 ### Dark Mode
 

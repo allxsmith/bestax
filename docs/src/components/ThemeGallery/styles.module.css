@@ -131,11 +131,8 @@
   }
 }
 
-.steps > li {
-  margin-bottom: 1.25rem;
-}
-.steps p {
-  margin-bottom: 0.5rem;
+.install {
+  margin-bottom: 1rem;
 }
 .code pre {
   max-height: 26rem;

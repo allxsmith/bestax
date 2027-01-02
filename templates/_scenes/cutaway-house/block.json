@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Cutaway house",
+  "description": "A house with its front wall off, among trees and low hills: a study in the attic, three rooms upstairs, three below and a garage beside them.",
+  "scenes": ["scene-kit"]
+}

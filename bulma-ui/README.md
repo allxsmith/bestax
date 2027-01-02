@@ -58,6 +58,8 @@ import '@allxsmith/bestax-bulma/extras.css';
 
 More flavors are shipped as subpath exports — prefixed classes (`versions/bestax-prefixed.css` + `<ConfigProvider classPrefix="bestax-">`), no-helpers, no-dark-mode, and raw SCSS at `@allxsmith/bestax-bulma/scss/*`. See the [installation guide](https://bestax.io/docs/guides/getting-started/installation).
 
+Ready-made [themes](https://bestax.io/themes) ship too, for light and dark. Import one's stylesheet after `bestax.css`, such as `@allxsmith/bestax-bulma/themes/fennel.css`, or hand it to `Theme`: `<Theme isRoot preset={fennel}>`, with `fennel` from `@allxsmith/bestax-bulma/themes`.
+
 ### 3. (Optional) Add an Icon Library
 
 Five icon libraries are supported as optional peer dependencies: [Font Awesome](https://fontawesome.com/) (`@fortawesome/fontawesome-free`), Material Design Icons (`@mdi/font`), `ionicons`, `material-icons`, and `material-symbols`.

@@ -1,6 +1,6 @@
 ---
 name: bestax-theming
-description: Customize colors, branding, dark mode, and visual tokens of an app built with @allxsmith/bestax-bulma. Use when changing the primary/brand color, recoloring components, overriding Bulma --bulma-* CSS variables, setting fonts/radius/spacing tokens, adding light/dark mode, or configuring the app-wide icon library / class prefix via ConfigProvider.
+description: Customize colors, branding, dark mode, and visual tokens of an app built with @allxsmith/bestax-bulma. Use when changing the primary/brand color, recoloring components, overriding Bulma --bulma-* CSS variables, setting fonts/radius/spacing tokens, adding light/dark mode, picking a ready-made theme, or configuring the app-wide icon library / class prefix via ConfigProvider.
 license: MIT
 ---
 
@@ -23,6 +23,16 @@ well, or labels and text lose their contrast. `Theme`'s `bulmaVars` takes both, 
 
 Choose an override path:
 
+- **A ready-made theme, for a whole look.** They ship with the library, each with colors, type,
+  corners and shadows for light and dark. Import one's stylesheet after `bestax.css`:
+  `@allxsmith/bestax-bulma/themes/fennel.css`. An app that sets its look in code hands the theme to
+  `Theme` instead: `import { fennel } from '@allxsmith/bestax-bulma/themes'`, then
+  `<Theme isRoot preset={fennel}>`. That one applies once the script runs, so a page rendered on a
+  server takes the stylesheet. The others are `depot`, `butter`, `daylight`,
+  `brook`, `ember`, `studio`, `berry`, `mono`, `volt`, `nightfall` and `highContrast`
+  (`high-contrast.css`). A theme doesn't carry its fonts: its page, `https://bestax.io/themes/<id>.md`,
+  lists the packages to install. Variables set on a `Theme` apply on top. For a look of their own,
+  write one CSS file the way <https://bestax.io/docs/guides/features/themes> does.
 - **`Theme` component (runtime, preferred).** Exported from the package. Pass named HSL props
   (`primaryH`, `primaryS`, `primaryL`, …) and/or `bulmaVars={{ '--bulma-*': '…' }}` for everything
   else. Add `isRoot` to inject the variables globally at `:root` (once, at the app root); omit it to
@@ -124,7 +134,8 @@ import { ConfigProvider } from '@allxsmith/bestax-bulma';
   (`library || iconLibrary || 'fa'`), so set it here instead of on each `<Icon>`.
 - `classPrefix` — namespaces every Bulma class (e.g. `bulma-`) to avoid collisions with other CSS.
 
-Nest `Theme` and `ConfigProvider` together at the root (order doesn't matter).
+Nest `Theme` and `ConfigProvider` together at the root. With a `classPrefix`, `ConfigProvider` goes on
+the outside, since `Theme` reads the prefix for `preset`, `colorMode` and values given per scheme.
 
 ## References
 

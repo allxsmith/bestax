@@ -381,6 +381,7 @@ variables the charts draw with.
 - In the gallery, Sports: [Where the Goals Come From](../../guides/library/charts/gallery/sports.md#where-the-goals-come-from)
 - In the gallery, Marketing: [Where the Budget Goes](../../guides/library/charts/gallery/marketing.md#where-the-budget-goes)
 - In the gallery, Manufacturing and Quality: [What Scrap Costs](../../guides/library/charts/gallery/manufacturing.md#what-scrap-costs)
+- In the gallery, Science and Lab: [What Lives in the Pond](../../guides/library/charts/gallery/science-lab.md#what-lives-in-the-pond)
 - [Recharts: SunburstChart](https://recharts.github.io/en-US/api/SunburstChart/)
 - [Storybook: SunburstChart Stories](https://bestax.io/storybook/?path=/docs/charts-sunburstchart--docs)
 

@@ -76,7 +76,7 @@ export interface FeedCall {
    * long, and nothing of what it's about or what is said. @defaultValue true
    */
   canRead?: boolean;
-  /** Everyone who was in it, for a private call, whoever is in it now. */
+  /** Everyone who was in it, whoever is in it now. */
   members?: string[];
   /** What was shown, and how many seconds in. */
   shares?: { id: string; who: string; what: string; from: number }[];

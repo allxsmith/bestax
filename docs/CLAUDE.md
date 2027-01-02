@@ -321,13 +321,13 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
 
 ## The Themes section
 
-`/themes` and a page for each theme, `/themes/<id>`, show ready-made looks that people copy into
-their apps. A theme is one stylesheet, `static/themes/<id>.css`, which the site also serves as it is,
-and an entry in `src/components/ThemeGallery/themes.mjs`, in the order the page shows them.
+`/themes` and a page for each theme, `/themes/<id>`, show the ready-made looks that bestax-bulma
+ships. A theme is one stylesheet, `bulma-ui/src/themes/<id>.css`, which the library publishes on its
+own and as the object `Theme`'s `preset` takes, and an entry in `src/components/ThemeGallery/themes.mjs`, in the order the page shows them.
 `plugins/themes.js` adds the pages and writes each theme's `.md` twin, and `plugins/llms.js` lists the
 themes in `llms.txt`, both through `plugins/theme-gallery.mjs`.
 
-- **Adding one:** write the stylesheet and the entry, add its Fontsource packages to
+- **Adding one:** write the stylesheet and the entry, export it from `bulma-ui/src/themes/index.ts`, add its Fontsource packages to
   `package.json` and its fonts to `fonts.js`. `scripts/themes.test.mjs` holds the list, the files
   and the fonts to each other.
 - **The shape of a stylesheet** is the one `theme-css.mjs` reads: a
@@ -336,8 +336,10 @@ themes in `llms.txt`, both through `plugins/theme-gallery.mjs`.
   such as `--bulma-shadow`, and the same dark values again under
   `prefers-color-scheme: dark` for `:root:where(:not([data-theme='light'], .theme-light))`, whose
   `:where` lets a root `Theme` change a color on top of it. Those are the selectors `Theme` writes.
-  Rules on a component come after, for what no variable on `:root` reaches. A theme is CSS and not a `Theme`, because a `Theme` can't hold the scheme's own
-  lightnesses for light and dark at once.
+  Rules on a component come after, for what no variable on `:root` reaches.
+- **How people use one:** the pages and the guide (`docs/guides/features/themes.md`) show the shipped
+  stylesheet first and then the `preset` prop, and never ask anyone to save a file to get a ready-made theme. Only
+  the guide's "Roll your own" has the reader write one.
 - **Contrast:** the test measures each theme's text, button labels, checkbox ticks and slider values on what they sit on,
   4.5:1 at least, and 7:1 for High Contrast, whose edges, fills and focus ring are held to 7:1 too.
 - **The previews** run the real components (`ThemePreview.js`) in a shadow root that stands for a

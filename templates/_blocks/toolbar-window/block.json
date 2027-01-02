@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Toolbar window",
+  "description": "The small window a browser extension opens from the toolbar, full size on its own page or in a drawn toolbar, and the build that makes that page.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.103.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

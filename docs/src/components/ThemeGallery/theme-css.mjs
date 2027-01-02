@@ -1,6 +1,6 @@
 /**
- * Reads a theme's stylesheet, static/themes/<id>.css, without a browser: what
- * each scheme's variables come to, and the colors they make. The plugin takes
+ * Reads a theme's stylesheet, bulma-ui/src/themes/<id>.css, without a browser:
+ * what each scheme's variables come to, and the colors they make. The plugin takes
  * the swatches on the Themes page from it, and scripts/themes.test.mjs the
  * contrast it holds each theme to.
  *
