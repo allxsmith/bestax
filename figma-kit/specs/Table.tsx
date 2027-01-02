@@ -12,7 +12,9 @@ const look = (_: any, el: Element) => { const t = el.closest('table')!.classList
 const aligned = (p: any) => p.isAligned ?? 'left';
 const cell = (v: V, row: any, td: any) => <Table isFullwidth isNarrow={on(v, 'isNarrow')} isBordered={on(v, 'isBordered')}>{v.kind === 'th' ? <T.Thead><T.Tr {...row}><T.Th {...td}>Ana Ruiz</T.Th></T.Tr></T.Thead> : <T.Tbody><T.Tr {...row}><T.Td {...td}>Ana Ruiz</T.Td></T.Tr><T.Tr><T.Td>Next</T.Td></T.Tr></T.Tbody>}</Table>;
 const body = (v: V) => <Table isFullwidth isStriped={on(v, 'isStriped')} isBordered={on(v, 'isBordered')} isNarrow={on(v, 'isNarrow')}><T.Thead><T.Tr><T.Th>Name</T.Th><T.Th>Role</T.Th><T.Th isAligned="right">Logins</T.Th></T.Tr></T.Thead><T.Tbody>{people.map(r => <T.Tr key={r[0]}><T.Td>{r[0]}</T.Td><T.Td>{r[1]}</T.Td><T.Td isAligned="right">{r[2]}</T.Td></T.Tr>)}</T.Tbody></Table>;
-const common = { width: 180, root: (h: HTMLElement) => h.querySelector('th,td'), text: { children: ':root' } };
+/** The left line of a bordered table is the table's own. */
+const wide = (v: V) => on(v, 'isBordered') ? 181 : 180;
+const common = { width: wide, root: (h: HTMLElement) => h.querySelector('th,td'), text: { children: ':root' } };
 export default kit({
   name: 'Table', group: 'Elements',
   sets: [
@@ -20,7 +22,7 @@ export default kit({
       code: (v, p) => { const C = v.kind === 'th' ? T.Th : T.Td; return <C isAligned={v.isAligned === 'left' ? undefined : v.isAligned}>{p.text('children')}</C>; },
       of: [T.Td, T.Th], act: (h: HTMLElement) => h.querySelectorAll<HTMLElement>('tr.is-selected > *').forEach(c => { c.style.backgroundColor = 'var(--bulma-table-row-active-background-color)'; }), /* the row's color, which a cell on its own needs for its white text */ when: (p, el) => textOnly(p, el) && !p.color, description: 'One cell, Table.Td or Table.Th. Tables are built from copies of it.', axes: { kind: ['td', 'th'], isAligned: ['left', 'centered', 'right'], isNarrow: ['false', 'true'], isBordered: ['false', 'true'], isSelected: ['false', 'true'] }, cols: 'isAligned', render: v => cell(v, { isSelected: on(v, 'isSelected') }, { isAligned: v.isAligned === 'left' ? undefined : v.isAligned }), toVariant: (p, el) => ({ ...look(p, el), isAligned: aligned(p) }) },
     { ...common, name: 'Elements/Table/Cell/Color', of: T.Td, when: (p, el) => textOnly(p, el) && !!p.color, description: 'A colored cell, the `color` prop of Table.Td.', axes: { color: [...COLORS, 'white', 'light', 'dark', 'black'], isAligned: ['left', 'centered', 'right'] }, render: v => cell({ kind: 'td' }, {}, { color: v.color, isAligned: v.isAligned === 'left' ? undefined : v.isAligned }), toVariant: p => ({ isAligned: aligned(p) }) },
-    { name: 'Elements/Table/Cell/Content', width: 180, root: h => h.querySelector('td'),
+    { name: 'Elements/Table/Cell/Content', width: wide, root: h => h.querySelector('td'),
       code: (v, p) => <T.Td isAligned={v.isAligned === 'left' ? undefined : v.isAligned}>{p.slot('children')}</T.Td>,
       of: T.Td, act: (h: HTMLElement) => h.querySelectorAll<HTMLElement>('tr.is-selected > *').forEach(c => { c.style.backgroundColor = 'var(--bulma-table-row-active-background-color)'; }), when: partsOnly, description: 'A cell that holds components in place of text: a tag, buttons, a menu. Put them in the `children` slot.', axes: { isAligned: ['left', 'centered', 'right'], isNarrow: ['false', 'true'], isBordered: ['false', 'true'], isSelected: ['false', 'true'] }, cols: 'isAligned',
       render: v => <Table isFullwidth isNarrow={on(v, 'isNarrow')} isBordered={on(v, 'isBordered')}><T.Tbody><T.Tr isSelected={on(v, 'isSelected')}><T.Td isAligned={v.isAligned === 'left' ? undefined : v.isAligned}><Tag color="success" isLight>Paid</Tag></T.Td></T.Tr><T.Tr><T.Td>Next</T.Td></T.Tr></T.Tbody></Table>,
@@ -36,7 +38,7 @@ export default kit({
   docs: {
     summary: 'Rows and columns of related facts.',
     anatomy: [['thead', 'The `thead` slot. It holds the header row, made of cells with `kind` set to th.'], ['tbody', 'The `children` slot. It holds the rows.'], ['tr', 'A row: a horizontal frame that fills the width. Copy one to add a row.'], ['cell', 'Elements/Table/Cell, with its text in the `children` property, or Elements/Table/Cell/Content, with a tag, a button or a menu in its `children` slot.']],
-    usage: ['Set a column width by resizing the cells of that column.', 'To add a row, copy the first one and keep the last where it is: the last row has no line under it.', 'For a tag, a button or a menu in a cell, use Table/Cell/Content and change what is in its `children` slot.', 'For sorting, filters and pages, use DataTable.'],
+    usage: ['Set a column width by resizing the cells of that column.', 'To add a row, copy the first one and keep the last where it is: the last row has no line under it.', 'For a tag, a button or a menu in a cell, use Table/Cell/Content and change what is in its `children` slot.', 'With `isBordered` the table draws the line at the top and on the left, and each cell the other two.', 'For sorting, filters and pages, use DataTable.'],
     dos: ['Align numbers to the right, with their header.', 'Keep headers to one or two words.'],
     donts: ["Don't use a table to lay out a page. Use Columns or Grid.", "Don't stripe and border the same table. One is enough to guide the eye."],
     states: ['`isSelected` marks the cells of a picked row.', '`isHoverable` tints the row under the pointer in the browser.'],
