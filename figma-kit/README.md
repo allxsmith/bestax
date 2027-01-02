@@ -72,10 +72,10 @@ node kit.mjs about                    # the head of each pattern and template pa
 every variant that came out different. It fails when one did.
 
 ```bash
-pnpm -C .. exec vitest run --root figma-kit kit.test.mjs
+pnpm -C .. exec vitest run --root figma-kit
 ```
 
-tests what would otherwise go wrong in silence: a change that is not seen, and a script that undoes another one's work.
+runs the kit's tests. `kit.test.mjs` covers what would otherwise go wrong in silence: a change that is not seen, and a script that undoes another one's work.
 
 ## The spec
 

@@ -1,5 +1,5 @@
 // What can go wrong without anyone noticing: a change that is not seen, and a script that undoes another one's work.
-// pnpm -C .. exec vitest run --root figma-kit kit.test.mjs
+// pnpm -C .. exec vitest run --root figma-kit
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
