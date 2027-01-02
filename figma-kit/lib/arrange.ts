@@ -94,7 +94,7 @@ export function arrange(
   if (!q || how === 'start') return 'start';
   if (how !== 'center' && q.r - q.l > (R - L) * 0.92) return 'start';
   const w = q.r - q.l;
-  if (panel.children.length === 1 && near(q.l, L)) {
+  if (panel.children.length === 1) {
     const root = panel.firstElementChild as HTMLElement,
       was = [
         panel.style.display,
@@ -115,6 +115,13 @@ export function arrange(
       );
     };
     if (same()) return 'center';
+    // what sticks out on one side, or room that an example keeps there, moves the middle: the panel's own padding evens it out
+    const b = ink(panel, color)!,
+      off = (b.l + b.r) / 2 - (p.left + p.right) / 2,
+      side = off > 0 ? 'paddingRight' : 'paddingLeft';
+    panel.style[side] = pad + Math.round(2 * Math.abs(off)) + 'px';
+    if (same()) return 'center, offset';
+    panel.style[side] = pad + 'px';
     const width = root.style.width;
     root.style.width = Math.ceil(w) + 'px';
     if (same()) return 'center, width';
