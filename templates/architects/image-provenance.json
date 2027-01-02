@@ -1,0 +1,15 @@
+{
+  "template": "architects",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "8c5e25c6c8598a6987873b0b41ed1a3a04d33bbab27904efb8becbae35e8de7d",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: a rectangle and three paths. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Eavesholt's mark: two sloping roofs on a line of ground, with a light on in one.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

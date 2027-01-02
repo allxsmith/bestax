@@ -660,7 +660,8 @@
         {
           "id": "construction",
           "label": "Construction",
-          "description": "Builders and contractors."
+          "description": "Builders and contractors.",
+          "intro": "Builders, contractors and the architects who draw for them. Visitors are about to spend more than they ever have on something that does not exist yet, so they look for what was built before, how long it took and a rough cost for a job their size. The finished work leads, the steps and the prices are plain, and a short form starts the conversation."
         },
         {
           "id": "home-services",
