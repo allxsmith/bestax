@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { StatusRegion } from '@allxsmith/bestax-bulma';
+import { now } from './clock.ts';
 import { fittings } from './fittings';
 import { isMoving } from './format.ts';
 import {
@@ -56,6 +57,20 @@ export function useFaucet() {
 
 const refusalOf = (error: unknown) =>
   error instanceof Refusal ? error : new Refusal('not-answering');
+
+/**
+ * An account whose sign-in stops giving its next claim's time once that has
+ * come keeps the time, or now if it's sooner, so the wait is seen to be over.
+ */
+const readAgain = (who: Account | null, before: Account | null) =>
+  who && !who.nextClaimAt && before?.nextClaimAt && before.name === who.name
+    ? {
+        ...who,
+        nextClaimAt: new Date(
+          Math.min(before.nextClaimAt.getTime(), now().getTime())
+        ),
+      }
+    : who;
 
 const textOf = ({ text }: { text: string }) => text;
 
@@ -106,7 +121,7 @@ export function FaucetProvider({ children }: { children: ReactNode }) {
       .then(([who, stands, day]) => {
         if (mine !== lookRef.current) return;
         hasReadRef.current = true;
-        setAccount(who);
+        setAccount(before => readAgain(who, before));
         setLevel(stands);
         setActivity(day);
         const miss = missRef.current;
@@ -152,11 +167,11 @@ export function FaucetProvider({ children }: { children: ReactNode }) {
     let timer: ReturnType<typeof setTimeout>;
     const ask = async () => {
       // A miss says nothing about the payout, so it's asked again.
-      const now = await fittings.payout.claim(id).catch(() => null);
+      const next = await fittings.payout.claim(id).catch(() => null);
       if (isOver) return;
-      if (now) setClaim(now);
+      if (next) setClaim(next);
       // The day's figures take in the claim once it has settled.
-      if (now?.state === 'settled' || now?.state === 'failed') void look();
+      if (next?.state === 'settled' || next?.state === 'failed') void look();
       timer = setTimeout(ask, POLL);
     };
     timer = setTimeout(ask, POLL);
@@ -213,8 +228,9 @@ export function FaucetProvider({ children }: { children: ReactNode }) {
       },
       pass(given) {
         setRefused(null);
-        // One that failed has been read by now.
-        setClaim(null);
+        // One that failed has been read by now. One that arrived keeps its link
+        // until the next is made.
+        setClaim(old => (old?.state === 'failed' ? null : old));
         setProof(given);
       },
       async send(to) {
