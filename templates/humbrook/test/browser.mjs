@@ -563,7 +563,10 @@ const SCENARIOS = {
         10
       )
     );
-    await page.getByRole('link', { name: 'Go to the call' }).press('Enter');
+    await page
+      .locator('.message-feed-strip')
+      .getByRole('link', { name: /to the call$/ })
+      .press('Enter');
     await page.getByRole('button', { name: 'End the call' }).press('Enter');
     await page.waitForURL('**/app/c/autumn-show');
     await page.goto(call);
