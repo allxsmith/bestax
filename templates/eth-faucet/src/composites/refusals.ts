@@ -69,7 +69,12 @@ const PART_NAMES: Record<Part, string> = {
   payout: 'The payout',
 };
 
-function refusedBy(part: Part, { reason, until }: Refusal, now: Date): Notice {
+function refusedBy(
+  part: Part,
+  { reason, until }: Refusal,
+  now: Date,
+  hasAsked: boolean
+): Notice {
   switch (reason) {
     case 'already-claimed':
       return claimed(until, now);
@@ -138,9 +143,10 @@ function refusedBy(part: Part, { reason, until }: Refusal, now: Date): Notice {
         icon: 'triangle-exclamation',
         title: `${PART_NAMES[part]} isn’t answering`,
         text:
-          part === 'signIn'
-            ? 'That’s on our side. Wait a minute, then try again.'
-            : 'That’s on our side. Nothing was claimed. Wait a minute, then try again.',
+          // A payout asked for a claim may have sent it and lost the answer.
+          part === 'payout' && hasAsked
+            ? 'That’s on our side. Wait a minute, then look for your address in Claims before you try again.'
+            : 'That’s on our side. Wait a minute, then try again.',
         act: TRY_AGAIN,
       };
   }
@@ -168,7 +174,10 @@ export function noticeOf(
   },
   now: Date
 ): Notice | null {
-  const no = refused && refusedBy(refused.part, refused.refusal, now);
+  const no =
+    refused &&
+    // Nothing can be asked for until the level has been read.
+    refusedBy(refused.part, refused.refusal, now, level !== null);
   if (claim?.state === 'failed' && !no)
     return {
       tone: 'danger',

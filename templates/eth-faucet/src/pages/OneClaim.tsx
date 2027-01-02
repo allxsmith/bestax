@@ -58,7 +58,10 @@ function stepsOf(claim: Claim) {
     {
       title: 'Sent',
       at: sentAt,
-      isDone: Boolean(claim.reference),
+      isDone:
+        claim.state === 'in-a-block' ||
+        claim.state === 'settled' ||
+        Boolean(claim.reference ?? sentAt),
       text: 'The faucet’s server signed it and handed it to the network.',
     },
     {

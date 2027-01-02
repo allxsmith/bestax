@@ -8,7 +8,7 @@ import {
   DROP,
   RESERVOIR,
 } from './mock-records.ts';
-import { mock, wait } from './mock-state.ts';
+import { answerIn, mock, wait } from './mock-state.ts';
 import { Refusal, type Claim, type Payout } from './types.ts';
 
 const SECOND = 1000;
@@ -64,7 +64,7 @@ export const mockPayout: Payout = {
     };
   },
   async send({ to }) {
-    await wait(700);
+    await answerIn(700);
     const { payout } = mock.behavior;
     if (!mock.signedInBy) throw new Refusal('signed-out');
     if (payout === 'address-refused')

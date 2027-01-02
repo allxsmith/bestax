@@ -145,6 +145,12 @@ export async function run({
             (await field.evaluate(input => input === document.activeElement)),
           await page.locator('.step .help').innerText()
         );
+        // Longer than the mock takes to answer a claim.
+        await page.waitForTimeout(1000);
+        record(
+          'and no claim was made of it',
+          (await openValves(page)) === 2 && (await field.isVisible())
+        );
 
         await field.fill(own);
         await field.press('Enter');
@@ -186,7 +192,8 @@ export async function run({
           'its page has each step’s time and when the next may be',
           told.includes('14:20:28 UTC') &&
             told.includes('It took 24 seconds') &&
-            told.includes('From 14:20 tomorrow')
+            told.includes('From 14:20 tomorrow') &&
+            told.includes(own.slice(-4))
         );
         await page
           .getByRole('link', { name: 'Claim', exact: true })

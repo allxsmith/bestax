@@ -195,7 +195,17 @@ export function ClaimSteps() {
   const { account, level, claim, isHuman, busy, refused, tries, say } = faucet;
   const now = useNow();
   const [way, setWay] = useState('');
-  const inHand = claim && claim.state !== 'failed' ? claim : null;
+  // A claim that arrived is let go of once the account may claim again.
+  const freeAt = account?.nextClaimAt;
+  const mayAgain = Boolean(
+    claim && freeAt && freeAt > claim.askedAt && freeAt <= now
+  );
+  const inHand =
+    claim &&
+    claim.state !== 'failed' &&
+    !(claim.state === 'settled' && mayAgain)
+      ? claim
+      : null;
   const shut = !inHand && level !== null && isShut(level);
   const claimed = !inHand && account !== null && hasClaimed(account, now);
   const isIn = account !== null && !shut;

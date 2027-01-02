@@ -1,5 +1,5 @@
 import { addressOf } from './mock-records.ts';
-import { mock, wait } from './mock-state.ts';
+import { answerIn, mock } from './mock-state.ts';
 import { Refusal, type Account, type SignIn } from './types.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -31,7 +31,7 @@ export const mockSignIn: SignIn = {
   ],
   current: async () => (mock.signedInBy ? account(mock.signedInBy) : null),
   async start(way) {
-    await wait(500);
+    await answerIn(500);
     const { signIn } = mock.behavior;
     if (signIn === 'too-new')
       throw new Refusal('account-too-new', new Date(Date.UTC(2027, 0, 15)));

@@ -33,9 +33,11 @@ export function Claims() {
   const find = params.get('find') ?? '';
   const period =
     PERIODS.find(({ id }) => id === params.get('days')) ?? PERIODS[0];
-  const [found, setFound] = useState<{ claims: Claim[]; total: number } | null>(
-    null
-  );
+  const [found, setFound] = useState<{
+    claims: Claim[];
+    total: number;
+    page: number;
+  } | null>(null);
   const [isDown, setDown] = useState(false);
   const pages = Math.max(1, Math.ceil((found?.total ?? 0) / PAGE));
   const asked = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
@@ -50,7 +52,7 @@ export function Claims() {
       .claims({ find, days, from: (page - 1) * PAGE, count: PAGE })
       .then(next => {
         if (isOver) return;
-        setFound(next);
+        setFound({ ...next, page });
         setDown(false);
       })
       .catch(() => !isOver && setDown(true));
@@ -74,7 +76,8 @@ export function Claims() {
     );
 
   const month = activity?.days.reduce((sum, one) => sum + one.claims, 0);
-  const first = (page - 1) * PAGE + 1;
+  // The page the rows are from, which the one asked for replaces once it's read.
+  const first = ((found?.page ?? 1) - 1) * PAGE + 1;
   const shown = found
     ? found.total === 0
       ? 'No claims'

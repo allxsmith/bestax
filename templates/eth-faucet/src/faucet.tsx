@@ -80,6 +80,8 @@ export function FaucetProvider({ children }: { children: ReactNode }) {
   // Only the newest look counts, so a slow one can't undo a sign-in.
   const lookRef = useRef(0);
   const hasReadRef = useRef(false);
+  // What a first look that failed told, so the look that succeeds takes it back.
+  const missRef = useRef<Refusal | null>(null);
 
   const say = useCallback(
     (text: string) =>
@@ -107,11 +109,15 @@ export function FaucetProvider({ children }: { children: ReactNode }) {
         setAccount(who);
         setLevel(stands);
         setActivity(day);
+        const miss = missRef.current;
+        missRef.current = null;
+        if (miss) setRefused(old => (old?.refusal === miss ? null : old));
       })
       .catch((error: unknown) => {
         // What was read before still stands, so only a first miss is told.
-        if (mine === lookRef.current && !hasReadRef.current)
-          refuse('payout', refusalOf(error));
+        if (mine !== lookRef.current || hasReadRef.current) return;
+        missRef.current = refusalOf(error);
+        refuse('payout', missRef.current);
       });
   }, [refuse]);
 
@@ -149,8 +155,6 @@ export function FaucetProvider({ children }: { children: ReactNode }) {
       const now = await fittings.payout.claim(id).catch(() => null);
       if (isOver) return;
       if (now) setClaim(now);
-      // A check is good for one claim, so the next one starts with a new one.
-      if (now?.state === 'failed') setProof(null);
       // The day's figures take in the claim once it has settled.
       if (now?.state === 'settled' || now?.state === 'failed') void look();
       timer = setTimeout(ask, POLL);
@@ -203,6 +207,7 @@ export function FaucetProvider({ children }: { children: ReactNode }) {
           refuse('signIn', refusalOf(error));
           return;
         }
+        setAccount(null);
         await reload();
         say('Signed out');
       },
@@ -221,6 +226,8 @@ export function FaucetProvider({ children }: { children: ReactNode }) {
           const sent = await fittings.payout.send({ to, proof });
           if (mine !== visitRef.current) return;
           setClaim(sent);
+          // A check is good for one claim, so the next one starts with a new one.
+          setProof(null);
           void look();
         } catch (error) {
           if (mine !== visitRef.current) return;

@@ -338,6 +338,12 @@ html {
   box-shadow: none;
 }
 
+/* Bulma marks the focus with the shadow taken away above, so it's a ring. */
+:is(.site, .try) .button:focus-visible {
+  outline: 2px solid var(--bulma-link-text);
+  outline-offset: 2px;
+}
+
 .box.board {
   --bulma-box-padding: 1.5rem;
 
