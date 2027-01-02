@@ -58,10 +58,10 @@ export function Hills({
     };
   });
   const counts = days.find(day => day.counts.length > 0)?.counts ?? [];
-  const every = counts.length / (isPhone ? 3 : isNarrow ? 4 : 8);
-  const ticks = Array.from(
-    { length: Math.round(counts.length / every) || 0 },
-    (_, place) => place * every
+  const hours = isPhone ? 3 : isNarrow ? 4 : 8;
+  // Each on a count, also where they don't divide evenly.
+  const ticks = [...new Array(Math.min(hours, counts.length)).keys()].map(
+    (place, _, { length }) => Math.floor((place * counts.length) / length)
   );
   const x = rows[0]?.x ?? (() => 0);
 

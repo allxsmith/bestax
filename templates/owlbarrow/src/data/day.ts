@@ -37,6 +37,14 @@ export interface SourceDay extends LogSource {
   lastHour: number;
 }
 
+/** `Just now`, or when its lines stopped, long enough to be a silence or not. */
+export function heard({ counts }: SourceDay) {
+  if (counts.length === 0) return 'Never';
+  const next = counts.findLastIndex(count => count.came > 0) + 1;
+  if (next === 0) return 'Over a day ago';
+  return next === counts.length ? 'Just now' : clock(counts[next]!.time);
+}
+
 /** The silences in a day of counts, oldest first. */
 function silencesIn(counts: Count[], quiet: number): Silence[] {
   const found: Silence[] = [];

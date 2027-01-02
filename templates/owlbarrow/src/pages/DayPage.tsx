@@ -197,9 +197,10 @@ function Lead({
     const longest = silent
       .map(day => day.silence!)
       .reduce((one, other) => (other.start < one.start ? other : one));
+    const isOne = silent.length === 1;
     return isWhole
-      ? `No alert about ${called} since, and nobody could have seen one. That’s ${forHowLong(longest)}.`
-      : `Nothing about ${called} since ${since(longest)}. It looks like calm.`;
+      ? `No alert about ${called} since, and nobody could have seen one. ${isOne ? 'That’s' : 'The longest silence is'} ${forHowLong(longest)}.`
+      : `Nothing about ${called}${isOne ? '' : ', the longest'} since ${since(longest)}. It looks like calm.`;
   }
   if (holes.length > 0) {
     const missing = sum(

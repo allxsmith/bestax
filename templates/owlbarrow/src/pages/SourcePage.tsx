@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router';
+import type { DotItemDotProps } from 'recharts';
 import {
   Container,
   DescriptionList,
@@ -25,6 +26,7 @@ import {
   span,
   type SourceDay,
 } from '../data/day';
+import type { Count } from '../data/store';
 import { NotFound } from './NotFound';
 
 export function SourcePage() {
@@ -157,9 +159,19 @@ function HourTick({
       className="chart-hour"
     >
       {isFirst && first && `${first} `}
-      {isLast ? 'Now' : payload?.value.replace(':00', '')}
+      {isLast ? 'Now' : payload?.value.replace(/^\S+ |:00/g, '')}
     </text>
   );
+}
+
+/** `Sunday 9:00 AM`, as a day ends at the hour it began. */
+const moment = ({ time }: Count) => `${wd(time)} ${clock(time)}`;
+
+/** A dot for a count by itself, which has no neighbor to draw a line to. */
+function LoneDot({ cx, cy, index, points, stroke }: DotItemDotProps) {
+  const isDrawn = (at: number) => typeof points[at]?.y === 'number';
+  if (!isDrawn(index) || isDrawn(index - 1) || isDrawn(index + 1)) return null;
+  return <circle cx={cx} cy={cy} r="3" fill={stroke} className="lone-dot" />;
 }
 
 /** The lines that came over the day, the usual ones, and what's missing. */
@@ -170,9 +182,9 @@ function CameAndUsual({ day }: { day: SourceDay }) {
   // Every 3, 6 or 8 hours, and now.
   const every = isPhone ? 48 : isDesktop ? 18 : 36;
   const hours = day.counts
-    .filter((_, at) => at % every === 0)
+    .filter((_, at, { length }) => at % every === 0 && at < length - every / 2)
     .concat(day.counts.slice(-1))
-    .map(count => clock(count.time));
+    .map(moment);
   const weekday = day.counts[0] ? wd(day.counts[0].time) : '';
   const gone = day.silences.filter(one => !one.isLate);
   const late = day.counts.some(count => count.late > 0);
@@ -180,7 +192,7 @@ function CameAndUsual({ day }: { day: SourceDay }) {
   const isGone = (at: number) =>
     gone.some(one => at >= one.from && at < one.to);
   const rows = day.counts.map((count, at) => ({
-    time: clock(count.time),
+    time: moment(count),
     came: count.came || (isGone(at) || count.late ? null : 0),
     late: count.late || null,
     usual: count.usual,
@@ -226,7 +238,7 @@ function CameAndUsual({ day }: { day: SourceDay }) {
               ]
             : []),
         ]}
-        hasDots={false}
+        lineProps={{ dot: LoneDot }}
         connectNulls={false}
         fillOpacity={1}
         curveType="linear"
