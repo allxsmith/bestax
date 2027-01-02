@@ -81,7 +81,9 @@
 // typed in, so each of them draws it too.
 @media (forced-colors: active) {
   .#{iv.$class-prefix}input[readonly],
-  .#{iv.$class-prefix}textarea[readonly] {
+  .#{iv.$class-prefix}input[aria-readonly="true"],
+  .#{iv.$class-prefix}textarea[readonly],
+  .#{iv.$class-prefix}textarea[aria-readonly="true"] {
     &:focus-visible,
     &.#{iv.$class-prefix}is-focused {
       outline-color: hsl(
@@ -99,7 +101,8 @@
   // field's focus, and turns its own outline off. It's read-only with
   // `readonly` or at its tag limit, and keeps the outline off then too,
   // whichever partial loads first, since the box draws one around it.
-  .#{iv.$class-prefix}taginput .#{iv.$class-prefix}input[readonly] {
+  .#{iv.$class-prefix}taginput .#{iv.$class-prefix}input[readonly],
+  .#{iv.$class-prefix}taginput .#{iv.$class-prefix}input[aria-readonly="true"] {
     &:focus-visible,
     &.#{iv.$class-prefix}is-focused {
       outline: none;
