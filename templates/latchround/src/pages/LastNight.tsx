@@ -8,7 +8,7 @@ import { headline, starting } from '../composites/words.ts';
 import { useLatchround } from '../latchround.tsx';
 import { Plan } from '../plan/Plan.tsx';
 import { PlanKey } from '../plan/PlanKey.tsx';
-import { behind, lastLook, reached, total } from '../reach.ts';
+import { behind, lastLook, reached, stops, total } from '../reach.ts';
 import type { Key } from '../scanner.ts';
 
 /** What kept the scan from some pages, and a switch that gives it that. */
@@ -59,7 +59,7 @@ export function LastNight() {
 
   const before = new Set(scans.slice(1).flatMap(({ saw }) => saw));
   const news = lastNight.saw.filter(id => !before.has(id)).length;
-  const stopped = keys.filter(key => !lastNight.keys.includes(key.id));
+  const stopped = stops(rooms, keys, lastNight.keys).map(({ key }) => key);
   const unseen = findings.filter(
     finding => lastLook(rooms, finding, scans) !== lastNight
   );

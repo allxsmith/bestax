@@ -187,7 +187,7 @@ const SCANS: Scan[] = [
 /**
  * A word under this key in the browser's storage shows how the app copes with
  * a scanner that is `down` or `slow`, one so `new` it has no scan yet, or a
- * website that `moved` a page a finding is on.
+ * website that `moved` a page a finding is on, and those that need the hour.
  */
 const MOOD = 'latchround-scanner';
 const SLOW = 700;
@@ -214,7 +214,9 @@ async function answer<T>(give: () => T): Promise<T> {
 const MOVED = '/trips/one';
 const withoutMoved = (one: Room): Room => ({
   ...one,
-  pages: one.pages.filter(({ address }) => address !== MOVED),
+  pages: one.pages.filter(
+    ({ address, needs }) => address !== MOVED && !needs.includes('hour')
+  ),
 });
 
 const asked = kept('latchround-asked');

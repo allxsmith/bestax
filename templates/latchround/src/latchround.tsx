@@ -14,6 +14,7 @@ import {
 } from 'react-router';
 import { kept, withId } from './data/kept.ts';
 import { NoScans } from './pages/Loading.tsx';
+import { stops } from './reach.ts';
 import {
   scanner,
   type Finding,
@@ -114,7 +115,7 @@ function Provider({
   children: ReactNode;
 }) {
   const { revalidate } = useRevalidator();
-  const { keys, next } = loaded;
+  const { rooms, keys, next } = loaded;
   const [givenIds, setGivenIds] = useState(view.read);
   const [failures, setFailures] = useState(0);
   // What failed on one page isn't told again on the next.
@@ -126,10 +127,10 @@ function Provider({
   }
   const given = useMemo(
     () =>
-      keys
-        .map(({ id }) => id)
-        .filter(id => givenIds.includes(id) && !lastNight.keys.includes(id)),
-    [keys, givenIds, lastNight]
+      stops(rooms, keys, lastNight.keys)
+        .map(({ key: { id } }) => id)
+        .filter(id => givenIds.includes(id)),
+    [rooms, keys, givenIds, lastNight]
   );
   const tried = useMemo(
     () => [...lastNight.keys, ...given],

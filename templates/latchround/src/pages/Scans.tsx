@@ -20,10 +20,8 @@ export function Scans() {
   const counts = scans.map(scan => reached(rooms, scan.keys));
   const most = Math.max(...counts);
   const best = scans[counts.indexOf(most)]!;
-  const lost = keys.filter(
-    ({ id }) => best.keys.includes(id) && !lastNight.keys.includes(id)
-  );
   const stopped = stops(rooms, keys, lastNight.keys);
+  const lost = stopped.filter(({ key }) => best.keys.includes(key.id));
   const help = stopped
     .map(({ key }) => ({ key, more: gain(rooms, key, lastNight.keys) }))
     .toSorted((one, two) => two.more - one.more)[0];
@@ -36,7 +34,7 @@ export function Scans() {
       </Title>
       <Paragraph className="lead is-quiet" mb="0">
         <Whole>
-          {`${md(best.on)} got the furthest.${lost.length ? ` Last night went without ${listed(lost.map(({ give }) => lower(give)))}, and the scan still said it finished.` : ''}`}
+          {`${md(best.on)} got the furthest.${lost.length ? ` Last night went without ${listed(lost.map(({ key }) => lower(key.give)))}, and the scan still said it finished.` : ''}`}
         </Whole>
       </Paragraph>
       <ul className="scans">

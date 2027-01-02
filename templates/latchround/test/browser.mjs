@@ -471,6 +471,35 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /** A website drops every page a key was for, and the key goes too. */
+  async 'drops-a-key-that-stops-nothing'({ browser, app, expect }) {
+    const page = await open(browser, `${app}/`);
+    const stop = page.locator('.stop', { hasText: 'Out of time' });
+    await stop.getByRole('switch').press('Space');
+    expect(
+      'the hour is given',
+      await comes(async () => /^With one more hour/.test(await heading(page))),
+      { heading: await heading(page) }
+    );
+    await turn(page, 'moved');
+    await page.reload();
+    await page.locator('.stop').first().waitFor();
+    const counts = await page.locator('.stop-count strong').allInnerTexts();
+    expect(
+      'nothing that stops no page is listed',
+      (await stop.count()) === 0 &&
+        counts.length === 3 &&
+        !counts.includes('0'),
+      { counts }
+    );
+    expect(
+      'and the plan is back to last night’s',
+      /^Last night’s scan never reached/.test(await heading(page)),
+      { heading: await heading(page) }
+    );
+    await page.close();
+  },
+
   /** Undoing a change made after "Show it on the plan" leaves the plan alone. */
   async 'undoes-without-a-jump'({ browser, app, expect }) {
     const page = await open(browser, `${app}/scans`);
