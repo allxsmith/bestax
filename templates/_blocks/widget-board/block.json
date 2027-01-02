@@ -1,0 +1,13 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Widget board",
+  "description": "A board of widgets people move, resize, set and add by mouse, touch or keyboard. A widget is one file, with its settings form drawn for it.",
+  "blocks": ["lost-focus"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.103.0",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-hook-form": "^7.93.0",
+    "zod": "^4.6.7"
+  }
+}
