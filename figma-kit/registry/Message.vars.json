@@ -15,7 +15,8 @@
   "d": "#0c2a3cff",
   "al": "primary/95",
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "eee9f6 e0faf4 f0e9e0 eaf0f5 e0fbf9 faebe5 eceefe fbe9f0 f2f2f2 f5fddd e5edfb e8e6ff 28144d 153c34 493908 203341 143936 4d1d0a 00094d 540824 212121 354503 04415d 332e00"
  },
  {
   "k": "#0d3044ff#0d3044ffborder",
@@ -24,7 +25,8 @@
   "d": "#0d3044ff",
   "al": "primary/15",
   "ad": "primary/15",
-  "role": "border"
+  "role": "border",
+  "th": "362353 041612 000000 000000 031211 5e2612 0a20c2 641232 000000 658807 0d254f 070047 6c3acb 287161 e8ba30 a3bdd2 308881 bf4718 1f39ff e9206a c2c2c2 98c408 0aa4eb a39300"
  },
  {
   "k": "#ebedffff#000847ffbg",
@@ -33,7 +35,8 @@
   "d": "#000847ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "eee9f6 e0faf4 dae3f7 e0fffc e0fbf9 faebe5 eceefe fbe9f0 f2f2f2 f0fbdf e5edfb e8e6ff 28144d 153c34 082049 164b46 143936 4d1d0a 00094d 540824 212121 354503 04415d 003033"
  },
  {
   "k": "#001adbff#001adbffborder",
@@ -42,7 +45,8 @@
   "d": "#001adbff",
   "al": "link/45",
   "ad": "link/45",
-  "role": "border"
+  "role": "border",
+  "th": "362353 041612 152c5b 001413 031211 5e2612 0a20c2 641232 000000 060901 0d254f 070047 6c3acb 287161 3577e9 2c968c 308881 bf4718 1f39ff e9206a c2c2c2 98c408 0aa4eb 00becc"
  },
  {
   "k": "#ebf9ffff#003247ffbg",
@@ -51,7 +55,8 @@
   "d": "#003247ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "e7f1f8 e2f2f9 dae3f7 eceaf5 e3f1f7 e8f3f7 ecf8fe e9f6fb e8f0fc dff7fb e3f8fd e6f7ff 14334d 103341 0c2145 1f174a 102e3c 173540 073546 0e3a4e 031d3f 0b363d 12484e 001f33"
  },
  {
   "k": "#00b2ffff#00b2ffffborder",
@@ -60,7 +65,8 @@
   "d": "#00b2ffff",
   "al": "info/50",
   "ad": "info/50",
-  "role": "border"
+  "role": "border",
+  "th": "193b57 0e3443 1a3874 332d5d 12313f 122c36 043349 0c3345 0d3473 05272e 04272f 00070a 2d71a9 277a9b 225bbf 513dc2 2b7ca1 357d97 128dba 228dbf 0c6ce9 1f9aad 2799a5 0a9dff"
  },
  {
   "k": "#effaf5ff#113726ffbg",
@@ -69,7 +75,8 @@
   "d": "#113726ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "e8f8f2 e5f6ea ddf4e8 e0fffc e6f4eb eff6ea eefcf7 ecf9f2 eafaf1 e1faed e5faf5 e6fff2 1c4536 183a23 183a29 164b45 183521 2a3a1d 113c2c 1a422e 11311e 0e3a24 174a3b 003311"
  },
  {
   "k": "#288159ff#288159ffborder",
@@ -78,7 +85,8 @@
   "d": "#288159ff",
   "al": "success/35",
   "ad": "success/35",
-  "role": "border"
+  "role": "border",
+  "th": "0f2f23 102d1a 0b2217 001f1c 112718 16200e 07271b 0c271a 082112 062314 051a15 000000 2f745b 327b4b 327b57 1e675e 377b4e 5a7b3d 247f5e 328159 2d8050 218c57 2b886d 00d647"
  },
  {
   "k": "#fff9ebff#473200ffbg",
@@ -87,7 +95,8 @@
   "d": "#473200ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "fdf3e2 fff7db feecd2 fff5e0 fdf1dd fef4e1 fff9eb fef7e6 fef6e6 fff1db fef8e1 fff1e6 57390a 523f00 4e3003 5a3e07 482f05 533903 4c3501 593f03 412c01 472b00 5f4902 331a00"
  },
  {
   "k": "#a87600ff#a87600ffborder",
@@ -96,7 +105,8 @@
   "d": "#a87600ff",
   "al": "warning/35",
   "ad": "warning/35",
-  "role": "border"
+  "role": "border",
+  "th": "885607 c29500 a06103 855b00 a36b0a a86c05 b68002 be8604 aa7203 a36200 be9304 1a0c00 ae7313 c29500 ba7308 ab760d c07e0c c48508 d49502 d09306 d28d04 d68100 e6b105 d66b00"
  },
  {
   "k": "#ffebefff#47000effbg",
@@ -105,7 +115,8 @@
   "d": "#47000eff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "f9e6eb fce8de f7d9e1 fdeae2 f8e4e2 fae6e8 fdedef fcece8 fce9e9 fbe0e2 fae5ea ffe6ed 530e1e 4d1c05 470a1b 5a2307 43100a 4c0a13 49040f 561606 3e0505 450308 5a071a 330009"
  },
  {
   "k": "#ff0033ff#ff0033ffborder",
@@ -114,6 +125,48 @@
   "d": "#ff0033ff",
   "al": "danger/50",
   "ad": "danger/50",
-  "role": "border"
+  "role": "border",
+  "th": "741b30 682708 69162c 602006 631f17 5d141d 810e21 651d0b 6f1111 741119 71142a 3d0012 d3224b c9490d d61f50 d15010 d1311f dc1e37 f31237 e63a0f ed1212 f50a1e ee2050 ff1f44"
+ },
+ {
+  "k": "#2e333dff#2e333dffbg",
+  "n": "component/message/default-message-header-background",
+  "l": "#2e333dff",
+  "d": "#2e333dff",
+  "al": "grey/grey-darker",
+  "ad": "grey/grey-darker",
+  "role": "bg",
+  "th": "322546 2f3c36 5b4610 2f3c39 4e3e1d 4a3421 2b2c40 4b2032 363636 373b30 1b3250 363636 322745 2b403b 463b25 253546 233b48 453127 2e2f3d 412a39 363636 363932 1d2c4e 363636"
+ },
+ {
+  "k": "#a5acbbff#a5acbbfftext",
+  "n": "component/message/default-text",
+  "l": "#a5acbbff",
+  "d": "#a5acbbff",
+  "al": "text/70",
+  "ad": "text/70",
+  "role": "text",
+  "th": "aa98c8 a6b9b0 e7c879 a6b9b5 d4bd8c ceae92 a0a2c0 d090ab b0b0b0 b3b8a8 88abd7 b0b0b0 ab9ac6 a0c0b7 c8b897 98afc8 94b7cc c6a99a a5a6bb c19fb6 b0b0b0 b0b5aa 8ca1d4 b0b0b0"
+ },
+ {
+  "k": "#404654ff#abb1bfffshared",
+  "n": "text/item",
+  "l": "#404654ff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-dark",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "th": "2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff",
+  "css": "--bulma-message-body-color"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
  }
 ]

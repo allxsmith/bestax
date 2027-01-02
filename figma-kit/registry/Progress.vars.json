@@ -1,1 +1,12 @@
-[]
+[
+ {
+  "k": "#ebecf0ff#2e333dffbg",
+  "n": "component/progress/default-background",
+  "l": "#ebecf0ff",
+  "d": "#2e333dff",
+  "al": null,
+  "ad": "grey/grey-darker",
+  "role": "bg",
+  "th": "e6e1ef dde4e0 f4e4be dde4e2 ede3cf efe5dc eaeaf1 f4e6ec e8e8e8 e1e3dd dde7f4 ffffff 322745 273a35 3c3320 253546 1f3541 412e25 2a2b37 412a39 2e2e2e 2b2e28 1e2e52 000000"
+ }
+]

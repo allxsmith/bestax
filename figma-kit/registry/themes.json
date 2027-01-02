@@ -1,0 +1,168 @@
+{
+ "from": "5ba61e3ceadb5d5c27e02b7912fdc4ad4a14c5a6",
+ "themes": [
+  {
+   "id": "fennel",
+   "name": "Fennel",
+   "line": "Violet on a pale lavender page, and plum at night.",
+   "bestFor": "health, booking and back-office apps",
+   "packages": [
+    "@fontsource-variable/figtree"
+   ],
+   "fonts": [
+    "@fontsource-variable/figtree"
+   ]
+  },
+  {
+   "id": "depot",
+   "name": "Depot",
+   "line": "Railway green with signal yellow, and tall, narrow headings.",
+   "bestFor": "dashboards and internal tools",
+   "packages": [
+    "@fontsource/barlow",
+    "@fontsource/barlow-condensed"
+   ],
+   "fonts": [
+    "@fontsource/barlow/400.css",
+    "@fontsource/barlow/500.css",
+    "@fontsource/barlow/600.css",
+    "@fontsource/barlow/700.css",
+    "@fontsource/barlow-condensed/700.css"
+   ]
+  },
+  {
+   "id": "butter",
+   "name": "Butter",
+   "line": "Black ink on butter yellow, and gold on brown-black at night.",
+   "bestFor": "brands that want to be remembered",
+   "packages": [
+    "@fontsource-variable/schibsted-grotesk",
+    "@fontsource-variable/rethink-sans"
+   ],
+   "fonts": [
+    "@fontsource-variable/schibsted-grotesk",
+    "@fontsource-variable/rethink-sans"
+   ]
+  },
+  {
+   "id": "daylight",
+   "name": "Daylight",
+   "line": "Ink-blue buttons, teal links and a low sun for warnings.",
+   "bestFor": "charts and tables that carry their own color",
+   "packages": [
+    "@fontsource-variable/instrument-sans",
+    "@fontsource-variable/bricolage-grotesque"
+   ],
+   "fonts": [
+    "@fontsource-variable/instrument-sans",
+    "@fontsource-variable/bricolage-grotesque"
+   ]
+  },
+  {
+   "id": "brook",
+   "name": "Brook",
+   "line": "Deep teal on cream paper, with a bookish serif for headings.",
+   "bestFor": "reading, docs and communities",
+   "packages": [
+    "@fontsource-variable/hanken-grotesk",
+    "@fontsource-variable/newsreader"
+   ],
+   "fonts": [
+    "@fontsource-variable/hanken-grotesk",
+    "@fontsource-variable/newsreader"
+   ]
+  },
+  {
+   "id": "ember",
+   "name": "Ember",
+   "line": "Terracotta and soft serif headings, lit like a wood oven.",
+   "bestFor": "food, travel and shops",
+   "packages": [
+    "@fontsource-variable/inter",
+    "@fontsource-variable/fraunces"
+   ],
+   "fonts": [
+    "@fontsource-variable/inter",
+    "@fontsource-variable/fraunces/soft.css"
+   ]
+  },
+  {
+   "id": "studio",
+   "name": "Studio",
+   "line": "Electric indigo on clean white, pill buttons and big, tight headings.",
+   "bestFor": "launch pages and agencies",
+   "packages": [
+    "@fontsource-variable/inter",
+    "@fontsource-variable/bricolage-grotesque"
+   ],
+   "fonts": [
+    "@fontsource-variable/inter",
+    "@fontsource-variable/bricolage-grotesque"
+   ]
+  },
+  {
+   "id": "berry",
+   "name": "Berry",
+   "line": "Raspberry, rounded type and soft corners.",
+   "bestFor": "schools, clubs and anything for families",
+   "packages": [
+    "@fontsource-variable/nunito"
+   ],
+   "fonts": [
+    "@fontsource-variable/nunito"
+   ]
+  },
+  {
+   "id": "mono",
+   "name": "Mono",
+   "line": "Black, white and hairlines. No shadows and no round corners.",
+   "bestFor": "a neutral start for any brand",
+   "packages": [
+    "@fontsource-variable/geist"
+   ],
+   "fonts": [
+    "@fontsource-variable/geist"
+   ]
+  },
+  {
+   "id": "volt",
+   "name": "Volt",
+   "line": "Acid lime on near-black, with monospaced headings.",
+   "bestFor": "developer tools, in the dark first",
+   "packages": [
+    "@fontsource-variable/geist",
+    "@fontsource-variable/jetbrains-mono"
+   ],
+   "fonts": [
+    "@fontsource-variable/geist",
+    "@fontsource-variable/jetbrains-mono"
+   ]
+  },
+  {
+   "id": "nightfall",
+   "name": "Nightfall",
+   "line": "Ice blue on deep navy, with a moon-yellow accent.",
+   "bestFor": "night scenes, music and space",
+   "packages": [
+    "@fontsource-variable/plus-jakarta-sans",
+    "@fontsource-variable/outfit"
+   ],
+   "fonts": [
+    "@fontsource-variable/plus-jakarta-sans",
+    "@fontsource-variable/outfit"
+   ]
+  },
+  {
+   "id": "high-contrast",
+   "name": "High Contrast",
+   "line": "Black and white with thick edges and hard shadows, ultramarine by day and electric yellow by night.",
+   "bestFor": "readers who need strong contrast, and anything bold",
+   "packages": [
+    "@fontsource-variable/atkinson-hyperlegible-next"
+   ],
+   "fonts": [
+    "@fontsource-variable/atkinson-hyperlegible-next"
+   ]
+  }
+ ]
+}

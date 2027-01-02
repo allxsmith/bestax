@@ -15,6 +15,18 @@
   "d": "#1414140d",
   "al": null,
   "ad": null,
-  "role": "grad"
+  "role": "grad",
+  "th": "ffffff0d ffffff0d ffffff0d ffffff0d ffffff0d ffffff0d ffffff0d ffffff0d ffffff0d ffffff0d ffffff0d ffffff0d 2714270d 1427270d 2714140d 1427270d 1427270d 2714140d 1414140d 2714270d 1414140d 1414140d 1414270d 0000000d"
+ },
+ {
+  "k": "#404654ff#abb1bfffshared",
+  "n": "text/item",
+  "l": "#404654ff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-dark",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "th": "2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff",
+  "css": "--bulma-scroll-area-thumb-hover-color"
  }
 ]

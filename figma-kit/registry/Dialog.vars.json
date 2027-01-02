@@ -24,6 +24,18 @@
   "d": "#090a0cdb",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "09070ddb 090b0adb 110d03db 090b0bdb 0f0c06db 0e0a06db 08080cdb 0e060adb 0a0a0adb 0b0b09db 050a0fdb 0a0a0adb 0a070ddb 080c0bdb 0d0b07db 070a0ddb 070b0edb 0d0907db 09090cdb 0c080bdb 0a0a0adb 0a0b09db 06080fdb 0a0a0adb"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff",
+  "css": "--bulma-dialog-title-color"
  }
 ]

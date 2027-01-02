@@ -1,0 +1,5 @@
+[
+ {"c":"Dimensions","n":"component/timegrid/radius","kind":"radius","v":[4,4,2,4,4,4,6,9999,8,0,2,6,4],"s":["CORNER_RADIUS"]},
+ {"c":"Dimensions","n":"component/timegrid/radius-2","kind":"radius","v":[10,10,4,10,8,10,8,9999,12,0,3,10,8],"s":["CORNER_RADIUS"]},
+ {"c":"Dimensions","n":"component/timegrid/radius-3","kind":"radius","v":[12,12,6,12,10,12,16,9999,20,0,4,16,12],"s":["CORNER_RADIUS"]}
+]

@@ -15,7 +15,8 @@
   "d": "#d4eaf7ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "e3dbf0 d3f8f0 eee7dd dde7ee d2f9f7 f7ddd4 cfd4fc f7d4e2 e6e6e6 f0fccf d3e1f8 d1ccff e1d7f4 d9f2ec faf0d1 dde7ee d9f2f0 f9ddd2 ccd2ff fad1e0 e6e6e6 f2fdce ceeefd fffacc"
  },
  {
   "k": "#ccd2ffff#ccd2ffffbg",
@@ -24,7 +25,8 @@
   "d": "#ccd2ffff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "e3dbf0 d3f8f0 d5e0f6 ccfffb d2f9f7 f7ddd4 cfd4fc f7d4e2 e6e6e6 eafad1 d3e1f8 d1ccff e1d7f4 d9f2ec d1e0fa d7f4f1 d9f2f0 f9ddd2 ccd2ff fad1e0 e6e6e6 f2fdce ceeefd ccfcff"
  },
  {
   "k": "#d8f3e7ff#d8f3e7ffbg",
@@ -33,7 +35,8 @@
   "d": "#d8f3e7ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "d8f3e9 d9f2e1 d9f2e6 ccfffb dbf0e2 e5efdc d4f7ea d8f3e6 d6f5e3 d4f7e6 d4f7ee ccffe6 dbf0e8 dbf0e2 dbf0e6 d7f4f0 dcefe2 e5eedd d7f4e9 daf1e6 d9f2e3 d6f5e6 d8f3eb ccffdd"
  },
  {
   "k": "#fff0ccff#fff0ccffbg",
@@ -42,7 +45,8 @@
   "d": "#fff0ccff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "fcebcf fff3cc feeacd ffefcc fcebcf fdecce feefcd feefcd feeecd ffebcc fef3cd ffe4cc faead1 fff3cc fdeace fbedd0 fcebcf fdedce feefcd fdefce feeecd ffebcc fef3cd ffe6cc"
  },
  {
   "k": "#e2e4e9ff#e2e4e9ffbg",
@@ -60,7 +64,8 @@
   "d": "#2c303aff",
   "al": "grey/white-ter",
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 1a1d23"
  },
  {
   "k": "#2e333dff#e2e4e9fftext",
@@ -69,7 +74,8 @@
   "d": "#e2e4e9ff",
   "al": "grey/grey-darker",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 d3d7de"
  },
  {
   "k": "#123f59ff#d4eaf7fftext",
@@ -78,7 +84,8 @@
   "d": "#d4eaf7ff",
   "al": "primary/20",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "31204c 0f5c4b 483923 233848 0d5e5a 5a2511 051166 5b102e 363636 4c6605 0f2b5c 0b006b e1d7f4 d9f2ec faf0d1 dde7ee d9f2f0 f9ddd2 ccd2ff fad1e0 e6e6e6 f2fdce ceeefd fff7b3"
  },
  {
   "k": "#0014a8ff#ccd2fffftext",
@@ -87,7 +94,8 @@
   "d": "#ccd2ffff",
   "al": "link/35",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "4d3277 189176 1f4289 00a89a 15938d 8d391b 081aa0 8f1948 545454 629711 184491 1100a8 e1d7f4 d9f2ec d1e0fa d7f4f1 d9f2f0 f9ddd2 ccd2ff fad1e0 e6e6e6 f2fdce ceeefd b3faff"
  },
  {
   "k": "#00364dff#ccf0fffftext",
@@ -96,7 +104,8 @@
   "d": "#ccf0ffff",
   "al": "info/15",
   "ad": "info/90",
-  "role": "text"
+  "role": "text",
+  "th": "11283b 0d313f 0e1e3e 1c1934 112e3b 132f39 043349 0b3041 081f45 083b45 063a47 00334d d7e7f4 d6ecf5 d4e1f7 dcd8f3 d7ebf4 d9ebf2 d1effa d4ecf7 cfe2fc d4f3f7 d6f2f5 b3e0ff"
  },
  {
   "k": "#103323ff#d8f3e7fftext",
@@ -105,7 +114,8 @@
   "d": "#d8f3e7ff",
   "al": "success/15",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "103226 11311c 113221 00423d 142e1d 202e15 0a3827 103221 0d361e 0a3821 0a382d 004221 dbf0e8 dbf0e2 dbf0e6 d7f4f0 dcefe2 e5eedd d7f4e9 daf1e6 d9f2e3 d6f5e6 d8f3eb b3ffcc"
  },
  {
   "k": "#422e00ff#fff0ccfftext",
@@ -114,7 +124,8 @@
   "d": "#fff0ccff",
   "al": "warning/15",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "3f2803 423300 412801 422d00 3e2904 402902 422e01 412e01 412c01 422800 413201 421f00 faead1 fff3cc fdeace fbedd0 fcebcf fdedce feefcd fdefce feeecd ffebcc fef3cd ffd9b3"
  },
  {
   "k": "#80001aff#ffccd6fftext",
@@ -123,7 +134,8 @@
   "d": "#ffccd6ff",
   "al": "danger/25",
   "ad": "danger/90",
-  "role": "text"
+  "role": "text",
+  "th": "67182b 762c0a 69162c 782708 672018 691621 730d1e 73210d 6f1111 701018 6c1328 800026 f8d3dc fcddcf f9d2dd fbded0 f8d6d3 f9d2d7 fccfd6 fcd8cf fbd0d0 fdced2 fbd0da ffb3bf"
  },
  {
   "k": "#2e333dff#2c303affbg",
@@ -132,6 +144,27 @@
   "d": "#2c303aff",
   "al": "grey/grey-darker",
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 1a1d23"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ },
+ {
+  "k": "#e2e4e9ff#2c303affbg",
+  "n": "component/notification/white-notification-background",
+  "l": "#e2e4e9ff",
+  "d": "#2c303aff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 e2e4e9 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 2c303a 1a1d23"
  }
 ]

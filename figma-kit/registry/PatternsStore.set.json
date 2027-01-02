@@ -3,19 +3,19 @@
  "page": "Store",
  "sets": {},
  "frames": {
-  "Product card": "158:8674",
-  "Product card / Dark": "158:8836",
-  "Variant picker": "161:2471",
-  "Variant picker / Dark": "161:2882",
-  "Media gallery": "141:76819",
-  "Media gallery / Dark": "141:77373",
-  "Cart": "159:2471",
-  "Cart / Dark": "159:2839",
-  "Cart, just added": "159:3188",
-  "Cart, just added / Dark": "159:3889",
-  "Checkout": "141:224779",
-  "Checkout / Dark": "141:225587",
-  "Reviews": "141:226395",
-  "Reviews / Dark": "141:226872"
+  "Product card": "210:8252",
+  "Product card / Dark": "210:8414",
+  "Variant picker": "210:8576",
+  "Variant picker / Dark": "210:8981",
+  "Media gallery": "210:9379",
+  "Media gallery / Dark": "210:9931",
+  "Cart": "210:10483",
+  "Cart / Dark": "210:10834",
+  "Cart, just added": "210:11183",
+  "Cart, just added / Dark": "210:11860",
+  "Checkout": "211:2471",
+  "Checkout / Dark": "211:3309",
+  "Reviews": "211:4117",
+  "Reviews / Dark": "211:4596"
  }
 }

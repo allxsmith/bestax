@@ -42,7 +42,8 @@
   "d": "#1f668fff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "6e4ea2 2b7764 2f281e 233039 2a7570 bb5734 4762f7 c13869 1f1f1f b3eb3b 2c5bae 1628b5 9e81d2 40b198 e2ca83 d7dee4 54b8b0 db764e 7c89ed e2759e e2e2e2 bde53b 5cbbe9 e8d108"
  },
  {
   "k": "#3376a1ff#1f668fffborder",
@@ -51,7 +52,8 @@
   "d": "#1f668fff",
   "al": null,
   "ad": null,
-  "role": "border"
+  "role": "border",
+  "th": "6e4ea2 2b7764 2f281e 233039 2a7570 bb5734 4762f7 c13869 1f1f1f b3eb3b 2c5bae 1628b5 9e81d2 40b198 e2ca83 d7dee4 54b8b0 db764e 7c89ed e2759e e2e2e2 bde53b 5cbbe9 e8d108"
  },
  {
   "k": "#7da6c2ff#204863ffbg",
@@ -60,7 +62,8 @@
   "d": "#204863ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "9e8cc5 7aa698 726c63 6a727a 78a39e d7937c 829fff de839b 666666 cef392 7495cd 5c7dd5 6d5992 337a6a 978657 8d969e 3c7d7b 96543a 535b99 9b536f 8f8f8f 7c9535 417da2 807302"
  },
  {
   "k": "#7da6c2ff#204863ffborder",
@@ -69,6 +72,7 @@
   "d": "#204863ff",
   "al": null,
   "ad": null,
-  "role": "border"
+  "role": "border",
+  "th": "9e8cc5 7aa698 726c63 6a727a 78a39e d7937c 829fff de839b 666666 cef392 7495cd 5c7dd5 6d5992 337a6a 978657 8d969e 3c7d7b 96543a 535b99 9b536f 8f8f8f 7c9535 417da2 807302"
  }
 ]

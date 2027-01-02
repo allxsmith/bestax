@@ -7,7 +7,8 @@
   "al": "grey/grey-light",
   "ad": "grey/grey-light",
   "role": "bg",
-  "css": "--bulma-switch-background"
+  "css": "--bulma-switch-background",
+  "th": "abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575 abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575"
  },
  {
   "k": "#f3f4f6ff#14161affbg",
@@ -16,7 +17,8 @@
   "d": "#14161aff",
   "al": "grey/white-ter",
   "ad": "grey/black-bis",
-  "role": "bg"
+  "role": "bg",
+  "th": "f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 f3f4f6 1f182a 16221f 211c12 19232e 121f26 271c16 121217 281a24 0f0f0f 171915 121b30 000000"
  },
  {
   "k": "#0a0a0a1a#0a0a0a1ashadow",
@@ -43,7 +45,8 @@
   "d": "#abb1bfff",
   "al": "grey/grey-light",
   "ad": "grey/grey-light",
-  "role": "border"
+  "role": "border",
+  "th": "abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575 abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575"
  },
  {
   "k": "#abb1bf80#abb1bf80bg",
@@ -52,7 +55,8 @@
   "d": "#abb1bf80",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 76767680 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 abb1bf80 76767680"
  },
  {
   "k": "#0000004d#0000004dshadow",
@@ -70,7 +74,8 @@
   "d": "#1e6c9980",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "66429b80 126e5a80 221c1280 16242c80 106c6880 b34a2280 3e54f580 b9225e80 12121280 ade90c80 1c4ea780 1200ad80 a789df80 42bda180 f1d98b80 e7edf380 5ac5bb80 e97e5480 8593ff80 f17ea780 f5f5f580 cbf73c80 62c9f780 ffe70a80"
  },
  {
   "k": "#4258ff80#4258ff80bg",
@@ -79,7 +84,8 @@
   "d": "#4258ff80",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "66429b80 126e5a80 2856af80 007a7080 106c6880 b34a2280 3e54f580 b9225e80 12121280 42660c80 1c4ea780 1200ad80 a789df80 42bda180 91b5f380 5acfc380 5ac5bb80 e97e5480 8593ff80 f17ea780 f5f5f580 cbf73c80 62c9f780 34f1ff80"
  },
  {
   "k": "#66d1ff80#66d1ff80bg",
@@ -88,7 +94,8 @@
   "d": "#66d1ff80",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "3072a580 20769780 2e62c780 5a4ea180 2a6e8d80 2c6c8180 0a78a980 1c749b80 185ecf80 10768980 0c748d80 004c7080 66a3d580 54afd380 6491e380 978bd980 5eafd380 68afc980 46bfed80 64bbe380 64a3f780 52cddf80 5acbd780 70c5ff80"
  },
  {
   "k": "#48c78d80#48c78d80bg",
@@ -97,7 +104,8 @@
   "d": "#48c78d80",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "287c5e80 2a7a4680 26704a80 00857a80 30704680 48662e80 167e5880 26744e80 1c744080 167a4880 14725a80 00522a80 52b79180 58bb7a80 58bb8980 36b5a780 62b77e80 8bb56a80 40c99780 5abf8b80 52c18080 42d18980 52c7a580 3eff7e80"
  },
  {
   "k": "#ffb71080#ffb71080bg",
@@ -106,7 +114,8 @@
   "d": "#ffb71080",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "e9930c80 ffcd2a80 f99b1080 eb9f0080 f1a52280 f7a71c80 fdbb2280 fbbd2e80 f9af1a80 ff9d0a80 fbcb2e80 803c0080 e9a73e80 ffcd2a80 f5a73280 efaf2e80 f3b14080 f7b73c80 fdc34080 f9c34480 fbbd4280 ffb13e80 fbd55680 ff9d3e80"
  },
  {
   "k": "#ff668580#ff668580bg",
@@ -115,6 +124,67 @@
   "d": "#ff668580",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "c5305280 c54a1080 bd285080 bf400c80 b53a2c80 b1263880 db183a80 c1381680 c71e1e80 cd1e2c80 c7244a80 a3003280 e7748d80 f3804a80 eb709180 f1895480 e97a6e80 eb748380 f7728980 f5816680 f3727280 f96c7880 f5809b80 ff859980"
+ },
+ {
+  "k": "#1e6c99ff#1e6c99ffborder",
+  "n": "component/switch/default-focused-border",
+  "l": "#1e6c99ff",
+  "d": "#1e6c99ff",
+  "al": "primary/35",
+  "ad": "primary/35",
+  "role": "border",
+  "th": "65419b 126e5a 221b11 16232c 0f6b67 b44922 3d53f5 ba215e 121212 aee90c 1b4ea7 990070 a88ae0 42bda2 f2d98c e7eef3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#4258ffff#4258ffffshared",
+  "n": "border/focus",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "border",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#66d1ffff#66d1ffffborder",
+  "n": "component/switch/info-focused-border",
+  "l": "#66d1ffff",
+  "d": "#66d1ffff",
+  "al": "info/70",
+  "ad": "info/70",
+  "role": "border",
+  "th": "3071a6 207697 2d61c8 594ea2 296e8e 2b6b82 0977aa 1c739c 175dcf 0f758a 0b748e 990070 66a4d6 54b0d4 6392e3 978bda 5eafd4 68b0ca 45c0ed 63bbe3 64a4f7 52cde0 5accd8 33f1ff"
+ },
+ {
+  "k": "#48c78eff#48c78effborder",
+  "n": "component/switch/success-focused-border",
+  "l": "#48c78eff",
+  "d": "#48c78eff",
+  "al": "success/55",
+  "ad": "success/55",
+  "role": "border",
+  "th": "277c5d 2a7945 256f4a 00857a 2f6f45 48662e 167e58 25744d 1b7440 157947 14715a 990070 51b892 58bb79 58bb8a 35b6a7 61b87e 8cb569 40c997 5abf8c 51c280 41d28a 51c8a6 33f1ff"
+ },
+ {
+  "k": "#ffb70fff#ffb70fffborder",
+  "n": "component/switch/warning-focused-border",
+  "l": "#ffb70fff",
+  "d": "#ffb70fff",
+  "al": "warning/55",
+  "ad": "warning/55",
+  "role": "border",
+  "th": "e9940c ffcd29 fa9c0f eba000 f1a522 f8a71b fdbb21 fbbd2d faaf19 ff9d0a fbcb2d 990070 eaa83e ffcd29 f6a831 efaf2e f3b13f f7b83b fdc43f f9c343 fbbd41 ffb13d fcd555 33f1ff"
+ },
+ {
+  "k": "#ff6685ff#ff6685ffborder",
+  "n": "component/switch/danger-focused-border",
+  "l": "#ff6685ff",
+  "d": "#ff6685ff",
+  "al": "danger/70",
+  "ad": "danger/70",
+  "role": "border",
+  "th": "c62f52 c64a10 bd2850 c03f0c b6392b b12538 dc1839 c13815 c81e1e cd1d2c c7234a 990070 e8738e f37f49 eb7091 f28954 e9796d ec7484 f87289 f58266 f47171 f96c78 f57f9b 33f1ff"
  }
 ]

@@ -6,7 +6,8 @@
   "d": "#ffcc00ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 000000 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffffff"
  },
  {
   "k": "#ffcc00ff#ffcc00ffborder",
@@ -15,7 +16,8 @@
   "d": "#ffcc00ff",
   "al": null,
   "ad": null,
-  "role": "border"
+  "role": "border",
+  "th": "ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 000000 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffffff"
  },
  {
   "k": "#abb1bfff#abb1bfffborder",
@@ -24,7 +26,8 @@
   "d": "#abb1bfff",
   "al": "grey/grey-light",
   "ad": "grey/grey-light",
-  "role": "border"
+  "role": "border",
+  "th": "abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575 abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575"
  },
  {
   "k": "#000000ff#000000ffbg",
@@ -60,7 +63,8 @@
   "d": "#ffcc00ff",
   "al": null,
   "ad": null,
-  "role": "icon"
+  "role": "icon",
+  "th": "ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 000000 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffcc00 ffffff"
  },
  {
   "k": "#abb1bfff#abb1bfffshared",
@@ -78,6 +82,7 @@
   "d": "#abb1bfff",
   "al": "grey/grey-light",
   "ad": "grey/grey-light",
-  "role": "icon"
+  "role": "icon",
+  "th": "abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575 abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf abb1bf 757575"
  }
 ]

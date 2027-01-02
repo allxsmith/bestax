@@ -33,7 +33,8 @@
   "d": "#b9bfcaff",
   "al": "text/25",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "25212c 131b18 1d1811 18232a 1d2c2f 332924 2e2f3d 3e2d38 262626 282a22 222c3f 000000 edeaf1 ebefee f1ecdf e4e9ec e6eae6 eee8e2 d3d4de ece4e8 d9d9d9 dfe1db dae2ec ffffff"
  },
  {
   "k": "#69748cff#69748cffshared",
@@ -42,6 +43,17 @@
   "d": "#69748cff",
   "al": "grey/grey",
   "ad": "grey/grey",
-  "role": "text"
+  "role": "text",
+  "th": "69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c"
+ },
+ {
+  "k": "#4258ffff#4258ffffshared",
+  "n": "border/focus",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "border",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
  }
 ]

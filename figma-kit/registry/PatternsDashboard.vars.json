@@ -6,7 +6,8 @@
   "d": "#69748cff",
   "al": "grey/grey",
   "ad": "grey/grey",
-  "role": "text"
+  "role": "text",
+  "th": "69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c"
  },
  {
   "k": "#103323ff#dcf4e9fftext",
@@ -15,7 +16,8 @@
   "d": "#dcf4e9ff",
   "al": "success/15",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "103226 11311c 113221 00423d 142e1d 202e15 0a3827 103221 0d361e 0a3821 0a382d 004221 d0ece2 d7efdf dbf0e6 c8efea d8eedf e0ebd6 dff6ee cfecde e8f7ee daf6e8 cdefe5 ffffff"
  },
  {
   "k": "#4258ffff#7585ffffshared",
@@ -24,7 +26,8 @@
   "d": "#7585ffff",
   "al": "link/65",
   "ad": "link/75",
-  "role": "text"
+  "role": "text",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 1100ad a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
  },
  {
   "k": "#3333330d#3333330dshadow",
@@ -51,7 +54,8 @@
   "d": "#fff1d1ff",
   "al": "warning/15",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "3f2803 423300 412801 422d00 3e2904 402902 422e01 412e01 412c01 422800 413201 421f00 f8e4c3 fff2c7 fdeace fae6bd fceaca fdeac4 fff3d7 fdeabf fef5e1 ffedd1 feefbe ffffff"
  },
  {
   "k": "#ffebefff#350d18ffbg",
@@ -60,7 +64,8 @@
   "d": "#350d18ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "fbeef1 fdf2ec fbedee fef1ec f9edea fbeef0 fdedef fdf0ed fceded fcedee fceef1 ffebf1 361426 342215 381618 35241f 2e1b1c 3b1616 310d16 3f1918 2f0c0c 351012 311328 180004"
  },
  {
   "k": "#000000ff#000000ffbg",
@@ -78,7 +83,8 @@
   "d": "#1b2c3aff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "d1c9e5 c0d5ce bab7b0 b7bbbf bed1cd eecdc1 c3d3ff f3c6d0 b5b5b5 e8facf bdcde9 b0c3ee 413458 254840 544a30 4b5560 25484c 583526 2e324f 5b3345 454545 434e27 274662 282300"
  },
  {
   "k": "#c4d6e4ff#1b2b39ffbg",
@@ -87,7 +93,8 @@
   "d": "#1b2b39ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "d2cae5 c2d6d0 bdb9b3 b9bec1 c0d3ce efcec3 c5d5ff f3c7d1 b7b7b7 e9fad0 bfcfea b3c5ef 403356 25473e 53492f 49545e 25464a 563426 2d314d 593244 444444 414c27 264461 262100"
  },
  {
   "k": "#cbdbe7ff#1a2835ffbg",
@@ -96,7 +103,8 @@
   "d": "#1a2835ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "d8d1e9 cadcd6 c5c1bb c2c6c9 c8d8d4 f1d4cb ccdaff f5ced7 c0c0c0 ecfbd6 c7d5ec bcccf1 3c3050 23423a 4c432b 434d58 224145 503124 292d46 522f40 3c3c3c 3b4625 243f5a 1e1a00"
  },
  {
   "k": "#d1dfeaff#192632ffbg",
@@ -105,7 +113,8 @@
   "d": "#192632ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "dcd6eb d0dfda cbc7c2 c8ccce cddbd7 f3d9d0 d1deff f6d4db c6c6c6 eefcdb cdd9ee c3d1f3 392d4c 223e37 473e28 3e4853 213d42 4b2f22 272a41 4e2d3c 373737 374023 223b56 181500"
  },
  {
   "k": "#d6e3edff#19242fffbg",
@@ -114,7 +123,8 @@
   "d": "#19242fff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "e0dbee d5e3de d1cec8 cfd2d4 d3dfdb f4ded6 d7e2ff f8d9df cdcdcd f0fcdf d3def1 cbd7f4 352a48 203b34 423a25 39444e 1f393e 472c21 24273b 492a39 323232 333b22 203751 120f00"
  },
  {
   "k": "#d4e2ecff#192530ffbg",
@@ -123,7 +133,8 @@
   "d": "#192530ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "dfd9ed d3e2dd cfccc6 ccd0d2 d1deda f4dcd4 d5e1ff f7d7de cbcbcb effcde d1dcf0 c8d5f4 362b49 213c35 443b26 3b4550 1f3b40 482d21 25283d 4b2b3a 343434 353d22 213852 141100"
  },
  {
   "k": "#d3e1ebff#192631ffbg",
@@ -132,7 +143,8 @@
   "d": "#192631ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "ded7ec d2e1db cdcac4 caced0 cfddd9 f3dad2 d3dfff f7d5dd c9c9c9 eefcdc cfdbef c6d3f3 372c4b 213d36 463d27 3d4751 203c41 4a2e22 26293f 4c2c3b 353535 363f23 213954 161300"
  },
  {
   "k": "#a8c3d7ff#1d3649ffbg",
@@ -141,7 +153,8 @@
   "d": "#1d3649ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "beb2d9 a6c3ba 9f9a93 99a0a5 a4c0bb e6b7a8 aac0ff ecadbc 979797 def8b9 a1b8df 90a9e5 51426c 2b5a4f 6c603e 636c76 2d5b5d 6e402e 3b4169 723f54 606060 57682d 305a79 473f01"
  },
  {
   "k": "#aac5d8ff#1d3548ffbg",
@@ -150,7 +163,8 @@
   "d": "#1d3548ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "bfb4da a8c5bb a19c95 9ca2a7 a6c1bd e7b9aa acc2ff edafbd 999999 dff8bb a4bae0 93abe6 50416b 2a594e 6a5e3d 616b74 2d595b 6c3f2d 3a4067 703e53 5d5d5d 56662d 305878 443d01"
  },
  {
   "k": "#b2cadbff#1c3243ffbg",
@@ -159,7 +173,8 @@
   "d": "#1c3243ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "c5badd b0cac1 a9a49d a4aaae aec6c2 e9bfb1 b3c7ff efb6c3 a1a1a1 e2f9c1 abc0e3 9cb2e9 4b3d65 295449 645839 5a646e 2a5456 663c2b 363b60 693b4f 565656 505e2b 2d5271 3b3500"
  },
  {
   "k": "#b7cedeff#1c3040ffbg",
@@ -168,7 +183,8 @@
   "d": "#1c3040ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "c9bfe0 b5cec6 afaba4 aab0b4 b3cac6 ebc4b7 b8cbff f0bbc7 a8a8a8 e4f9c6 b1c5e5 a3b8ea 483a60 275046 5e5336 555f69 295053 613a29 33385a 64384b 505050 4b592a 2b4e6c 352f00"
  },
  {
   "k": "#bdd1e1ff#1b2e3dffbg",
@@ -177,7 +193,8 @@
   "d": "#1b2e3dff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "cdc4e2 bbd1ca b5b1aa b1b6b9 b9cec9 edc8bc becfff f2c0cb aeaeae e6faca b7c9e7 aabdec 45375c 264c43 594f33 505a64 274c4f 5c3728 313555 5f3648 4b4b4b 475428 294a67 2e2900"
  },
  {
   "k": "#bbd0e0ff#1c2f3effbg",
@@ -186,7 +203,8 @@
   "d": "#1c2f3eff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "cbc2e1 b9d0c8 b3aea8 aeb3b7 b7ccc8 ecc7ba bcceff f1bfca acacac e5fac8 b5c7e6 a7bbec 46385e 274d44 5b5034 525c66 284d50 5e3828 323656 613749 4d4d4d 485529 2a4b69 312b00"
  },
  {
   "k": "#b9cfdfff#1c2f3fffbg",
@@ -195,7 +213,8 @@
   "d": "#1c2f3fff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "cac1e0 b7cfc7 b1ada6 acb2b6 b5cbc7 ecc5b8 baccff f1bdc9 aaaaaa e5f9c7 b3c6e5 a5baeb 47395f 274f45 5d5235 535d68 284e52 5f3929 323758 63374a 4e4e4e 4a5729 2a4d6a 332d00"
  },
  {
   "k": "#8fb2cbff#1f4058ffbg",
@@ -204,7 +223,8 @@
   "d": "#1f4058ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "ab9bcd 8cb2a6 847f76 7d858b 8aafaa dea28e 92adff e495a9 797979 d5f5a2 87a4d4 718fdc 614f82 306d5e 85764c 7b848e 366e6f 854c35 495085 8a4b64 7b7b7b 6d8232 3a6e91 685d01"
  },
  {
   "k": "#91b3ccff#1f3f57ffbg",
@@ -213,7 +233,8 @@
   "d": "#1f3f57ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "ad9dce 8eb3a7 868179 7f878d 8cb0ab dea490 94aeff e597aa 7c7c7c d5f5a4 89a5d5 7491dd 604e80 306b5d 83744b 79838c 356d6d 834b34 484f83 884a63 797979 6b8032 396d8f 655b01"
  },
  {
   "k": "#98b8cfff#1e3c52ffbg",
@@ -222,7 +243,8 @@
   "d": "#1e3c52ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "b2a3d1 95b8ad 8e8881 878e94 94b5b0 e1aa97 9bb4ff e79eaf 848484 d8f6ab 90abd8 7c99df 5b4a7a 2e6659 7c6e47 727c85 336768 7d4832 444b7b 81465e 717171 657830 366788 5c5201"
  },
  {
   "k": "#9dbcd2ff#1e3a4fffbg",
@@ -231,7 +253,8 @@
   "d": "#1e3a4fff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "b6a8d4 9bbcb1 938e87 8d949a 99b8b4 e3ae9d a0b8ff e9a3b4 8a8a8a daf7af 96b0da 839ee1 584776 2d6255 776944 6d7780 316364 784531 414775 7c445b 6b6b6b 60732f 346283 554c01"
  },
  {
   "k": "#a3c0d4ff#1e384cffbg",
@@ -240,7 +263,8 @@
   "d": "#1e384cff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "baadd6 a1c0b6 99948d 939a9f 9fbcb8 e4b3a2 a5bcff eaa8b8 909090 dcf7b4 9cb4dd 8aa4e3 544471 2c5e52 716441 68717b 2f5f60 73432f 3e446f 774157 656565 5c6d2e 325e7e 4d4501"
  },
  {
   "k": "#a1bed4ff#1e394dffbg",
@@ -249,7 +273,8 @@
   "d": "#1e394dff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "b8abd6 9fbfb4 97928b 91989d 9dbbb6 e4b1a0 a3bbff eaa6b6 8e8e8e dbf7b3 9ab3dc 87a2e3 564573 2c5f53 736642 6a737d 306062 744430 3f4571 784259 676767 5d6f2f 336080 504701"
  },
  {
   "k": "#9fbdd3ff#1e3a4effbg",
@@ -258,7 +283,8 @@
   "d": "#1e3a4eff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "b7aad5 9dbdb3 959089 8f969c 9bbab5 e3b09f a2b9ff e9a5b5 8c8c8c dbf7b1 98b1db 85a0e2 574674 2d6154 756843 6b757e 306263 764430 404673 7a435a 696969 5f712f 346182 524901"
  },
  {
   "k": "#75a1bfff#204b67ffbg",
@@ -267,7 +293,8 @@
   "d": "#204b67ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "9985c1 72a192 6a645b 626b72 709e99 d48d75 7b99fe db7c96 5e5e5e cbf28a 6c8fca 5475d2 725d98 357f6e 9f8d5c 959da6 3e8381 9d583c 5760a2 a25774 979797 839d36 4484a9 8a7d03"
  },
  {
   "k": "#77a2c0ff#204a66ffbg",
@@ -276,7 +303,8 @@
   "d": "#204a66ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "9a87c2 74a294 6c665d 646d74 729f9a d58e77 7d9afe dc7e97 606060 ccf38c 6e90cb 5677d2 715c96 357e6d 9d8c5a 939ba4 3e817f 9b573b 565f9f a05673 959595 819b36 4382a8 887a03"
  },
  {
   "k": "#7fa7c3ff#1f4762ffbg",
@@ -285,7 +313,8 @@
   "d": "#1f4762ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "a08dc5 7ba799 746e65 6b747b 7aa49f d8947e 83a0ff df859c 676767 cef393 7696ce 5e7fd5 6c5890 337969 958556 8b949d 3b7b7a 945339 525a97 99526e 8d8d8d 7b9335 407ca1 7e7102"
  },
  {
   "k": "#84aac6ff#1f455effbg",
@@ -294,7 +323,8 @@
   "d": "#1f455eff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "a392c8 81ab9e 79736b 717a80 7fa7a3 da9983 88a4ff e08aa0 6d6d6d d0f498 7b9bd0 6584d7 68558b 327565 908053 868f98 397776 8f5138 4f5791 94506b 878787 768e34 3e779b 766a02"
  },
  {
   "k": "#89aec8ff#1f425bffbg",
@@ -303,7 +333,8 @@
   "d": "#1f425bff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "a797cb 87aea2 7f7971 777f86 85aba6 dc9e89 8da8ff e290a5 737373 d3f59d 819fd2 6b8ada 655287 317062 8a7b50 808a93 387372 8a4e36 4c538b 8f4d67 818181 718833 3c7396 6f6302"
  },
  {
   "k": "#88adc7ff#1f435cffbg",
@@ -312,7 +343,8 @@
   "d": "#1f435cff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "a695ca 85ada0 7d776f 757d84 83aaa5 db9c87 8ba7ff e28ea3 717171 d2f49c 7f9ed1 6988d9 665388 317263 8c7d51 828b94 387474 8c4f37 4d558d 914e68 838383 738a33 3d7498 716602"
  },
  {
   "k": "#86acc7ff#1f445dffbg",
@@ -321,7 +353,8 @@
   "d": "#1f445dff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "a593c9 83ac9f 7b756d 737c82 81a9a4 da9b85 8aa6ff e18ca2 6f6f6f d1f49a 7d9cd1 6786d8 67548a 327364 8e7e52 848d96 397675 8d5037 4e568f 924f6a 858585 748c34 3d769a 746802"
  },
  {
   "k": "#80001aff#ffd1dafftext",
@@ -330,7 +363,8 @@
   "d": "#ffd1daff",
   "al": "danger/25",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "67182b 762c0a 69162c 782708 672018 691621 730d1e 73210d 6f1111 701018 6c1328 800026 f6c6d1 fcdaca f9d2dd fad1bd f8d2ce f8c9cf fdd8de fbccc1 fde3e3 fdd3d6 fac1cf ffffff"
  },
  {
   "k": "#00364dff#d1f1fffftext",
@@ -339,7 +373,8 @@
   "d": "#d1f1ffff",
   "al": "info/15",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "11283b 0d313f 0e1e3e 1c1934 112e3b 132f39 043349 0b3041 081f45 083b45 063a47 00334d cbe0f1 d2eaf4 d4e1f7 cec9ee d3e9f3 d2e7ef daf2fb c7e6f5 e2eefd d8f4f8 c9eef2 ffffff"
  },
  {
   "k": "#ffccd773#66001473bg",
@@ -348,7 +383,8 @@
   "d": "#66001473",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "f4d7de73 fbded073 f6d5de73 fddcce73 f4d9d773 f6d5d973 fbd0d773 fbd9d073 f8d3d373 f8d3d773 f6d5dc73 ffccdc73 590d1f73 5f230773 590d2173 5f230773 59140d73 5b0b1673 62041473 5f180773 5f070773 62040b73 5f071d73 3e000b73"
  },
  {
   "k": "#2e333dff#e5e7ebfftext",
@@ -357,7 +393,8 @@
   "d": "#e5e7ebff",
   "al": "grey/grey-darker",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d 2e333d d9dce2 dfe2e7 e2e4e9 d6d9e0 dfe2e7 dcdfe5 e8eaed d9dce2 eeeff2 e5e7eb d9dce2 ffffff"
  },
  {
   "k": "#66738c14#66738c14bg",
@@ -384,7 +421,8 @@
   "d": "#660014ff",
   "al": null,
   "ad": "danger/20",
-  "role": "bg"
+  "role": "bg",
+  "th": "fbeef1 fdf2ec fae8ed fef1ec f9e8e6 fbeef0 fdedef fdf0ed fceded fcedee fceef1 ffebf1 580e1f 602306 590d21 5f2407 59150d 5a0c17 610514 601806 5f0707 62040c 5f071c 3d000a"
  },
  {
   "k": "#80001aff#ffd1dafficon",
@@ -393,7 +431,8 @@
   "d": "#ffd1daff",
   "al": "danger/25",
   "ad": null,
-  "role": "icon"
+  "role": "icon",
+  "th": "67182b 762c0a 69162c 782708 672018 691621 730d1e 73210d 6f1111 701018 6c1328 800026 f6c6d1 fcdaca f9d2dd fad1bd f8d2ce f8c9cf fdd8de fbccc1 fde3e3 fdd3d6 fac1cf ffffff"
  },
  {
   "k": "#fff9ebff#664700ffbg",
@@ -402,7 +441,8 @@
   "d": "#664700ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "fef7ec fffaeb fef4e4 fff9eb fdf3e2 fef7eb fff9eb fff9eb fff8eb fff7eb fffaeb fff4eb 5c3d0a 664e00 623c04 5f4207 603f06 624304 654701 634603 644302 663d00 644d02 3d1f00"
  },
  {
   "k": "#422e00ff#fff1d1fficon",
@@ -411,7 +451,8 @@
   "d": "#fff1d1ff",
   "al": "warning/15",
   "ad": null,
-  "role": "icon"
+  "role": "icon",
+  "th": "3f2803 423300 412801 422d00 3e2904 402902 422e01 412e01 412c01 422800 413201 421f00 f8e4c3 fff2c7 fdeace fae6bd fceaca fdeac4 fff3d7 fdeabf fef5e1 ffedd1 feefbe ffffff"
  },
  {
   "k": "#dbe7efff#18222cffbg",
@@ -420,7 +461,8 @@
   "d": "#18222cff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "e4dff0 dbe7e2 d6d3ce d5d7da d8e3df f6e2db dce6ff f9dee3 d3d3d3 f2fce3 d8e2f2 d1dcf6 322844 1f3831 3e3623 353f4a 1d363b 432a20 212437 452837 2d2d2d 2f3720 1e334d 0d0b00"
  },
  {
   "k": "#d7e3edff#19242fffbg",
@@ -429,7 +471,8 @@
   "d": "#19242fff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "e1dbee d6e3df d1cec9 cfd2d5 d3dfdc f4ded6 d7e2ff f8d9e0 cecece f0fcdf d3def1 cbd8f4 352a47 203a34 423a25 39434e 1f393e 462c21 24273b 492a39 323232 333b22 203650 120f00"
  },
  {
   "k": "#d2e0ebff#192631ffbg",
@@ -438,7 +481,8 @@
   "d": "#192631ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "ddd7ec d1e0db ccc9c3 cacdd0 cfdcd8 f3dad2 d3dfff f7d5dc c8c8c8 eefcdc cedbef c5d3f3 382c4b 213d36 463d27 3d4752 203c41 4a2e22 26293f 4c2c3c 363636 363f23 213a54 171300"
  },
  {
   "k": "#cedde8ff#1a2834ffbg",
@@ -447,7 +491,8 @@
   "d": "#1a2834ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "dad3ea ccddd7 c7c4be c5c8cb cad9d5 f2d6cd cedcff f6d1d9 c3c3c3 ecfbd8 cad7ed bfcef2 3a2f4e 224039 4a412a 414b56 213f44 4e3023 282c44 502e3e 3a3a3a 3a4324 233d58 1b1800"
  },
  {
   "k": "#c9dae6ff#1a2936ffbg",
@@ -456,7 +501,8 @@
   "d": "#1a2936ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "d6cfe8 c8dad4 c2beb8 bfc3c6 c5d6d2 f0d2c8 cad8ff f5ccd5 bdbdbd ebfbd4 c4d3ec b9caf0 3d3152 23443c 4e452c 454f5a 234347 523225 2a2e48 553041 3f3f3f 3d4825 25415c 211c00"
  },
  {
   "k": "#c4d7e4ff#1b2b39ffbg",
@@ -465,7 +511,8 @@
   "d": "#1b2b39ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "d3cbe6 c3d7d0 bdb9b3 babec1 c1d3cf efcfc4 c5d5ff f3c8d1 b8b8b8 e9fad0 bfcfea b4c5ef 403356 24473e 52482f 49535e 24464a 563426 2d314d 583244 434343 414c27 264460 262100"
  },
  {
   "k": "#c0d4e2ff#1b2d3bffbg",
@@ -474,7 +521,8 @@
   "d": "#1b2d3bff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "cfc7e4 bed4cc b8b4ae b4b9bd bcd0cc eecbbf c1d2ff f2c4ce b2b2b2 e7facd bbcce8 aec1ed 433659 254a41 564c31 4d5762 26494d 5a3627 2f3351 5c3446 484848 445028 284764 2b2600"
  },
  {
   "k": "#b6cddeff#1c3041ffbg",
@@ -483,7 +531,8 @@
   "d": "#1c3041ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "c8bedf b5cdc5 aeaaa3 aaafb3 b3cac5 ebc3b6 b8cbff f0bbc7 a7a7a7 e4f9c5 b1c4e4 a2b7ea 483a61 285046 5f5436 565f6a 295053 613a2a 34395b 65384c 515151 4c592a 2b4f6c 362f00"
  },
  {
   "k": "#b2cadcff#1c3243ffbg",
@@ -492,7 +541,8 @@
   "d": "#1c3243ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "c5badd b0cac1 a9a59e a4aaaf aec6c2 e9bfb1 b3c7ff efb6c3 a2a2a2 e2f9c1 acc0e3 9cb3e9 4b3d64 295349 635739 5a646e 2a5356 653c2b 363b5f 693a4e 555555 4f5e2b 2d5271 3b3400"
  },
  {
   "k": "#adc7d9ff#1d3446ffbg",
@@ -501,7 +551,8 @@
   "d": "#1d3446ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "c2b6db abc7be a4a099 9fa5aa a9c3bf e8bcad afc4ff edb2c0 9d9d9d e0f8bd a7bde1 97aee7 4e3f68 2a564c 675b3b 5e6872 2c5759 693e2c 383e64 6d3c51 5a5a5a 53622c 2f5675 403901"
  },
  {
   "k": "#a9c4d7ff#1d3648ffbg",
@@ -510,7 +561,8 @@
   "d": "#1d3648ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "beb2d9 a7c4ba a09b94 9aa0a5 a5c0bc e6b8a8 abc1ff ecaebc 979797 def8b9 a2b9df 91aae5 51416c 2a5a4e 6c5f3e 626c76 2d5a5c 6d402d 3b4069 713e54 5f5f5f 57672d 305979 463e01"
  },
  {
   "k": "#a4c1d5ff#1d384bffbg",
@@ -519,7 +571,8 @@
   "d": "#1d384bff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "bbaed7 a2c1b7 9b968e 959ba1 a0bdb9 e5b4a4 a6bdff eba9b9 929292 ddf7b5 9db5dd 8ba5e4 544470 2b5d51 706340 67707a 2f5e60 72422f 3d436e 754157 646464 5a6c2e 325d7d 4c4401"
  },
  {
   "k": "#a0bdd3ff#1e394effbg",
@@ -528,7 +581,8 @@
   "d": "#1e394eff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "b8aad5 9dbeb3 969189 90979c 9bbab5 e3b09f a2baff e9a5b5 8d8d8d dbf7b1 98b1db 86a1e2 564674 2c6054 756743 6b747e 306163 764430 404673 7a4359 696969 5e702f 346181 524901"
  },
  {
   "k": "#9bbad1ff#1e3b50ffbg",
@@ -537,7 +591,8 @@
   "d": "#1e3b50ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "b4a6d3 99bbb0 918c84 8b9298 97b7b2 e2ac9b 9eb6ff e8a1b2 888888 d9f7ad 94aeda 809ce1 594877 2d6357 796b45 6f7982 326566 7a4631 424977 7e455c 6d6d6d 627530 356485 574e01"
  },
  {
   "k": "#97b7cfff#1e3d53ffbg",
@@ -546,7 +601,8 @@
   "d": "#1e3d53ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "b1a2d1 94b7ac 8c877f 868d93 92b4af e0a996 9ab3ff e79caf 828282 d8f6a9 8faad8 7b97df 5c4b7b 2e6759 7d6f48 737d86 336869 7e4832 444b7c 82475f 727272 667a31 37688a 5d5301"
  },
  {
   "k": "#92b4ccff#1f3f56ffbg",
@@ -555,7 +611,8 @@
   "d": "#1f3f56ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "ae9ecf 8fb4a8 87827a 81888e 8db1ac dfa591 95afff e598ab 7d7d7d d6f6a5 8aa6d6 7593dd 5f4d7f 2f6a5c 82734b 78818b 356c6c 824a34 474e81 874962 777777 6a7f32 396c8e 635901"
  },
  {
   "k": "#8eb1caff#1f4159ffbg",
@@ -564,7 +621,8 @@
   "d": "#1f4159ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "aa9acc 8bb1a5 837d75 7c848a 89aea9 dda18d 91acff e494a8 787878 d4f5a1 85a3d4 708edb 625083 306d5f 86774d 7c868f 366f6f 864c35 495186 8b4b65 7c7c7c 6e8332 3a6f92 695e01"
  },
  {
   "k": "#89aec8ff#1f435bffbg",
@@ -573,7 +631,8 @@
   "d": "#1f435bff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "a796ca 86aea1 7e7970 777f85 84aba6 db9d89 8da8ff e28fa4 737373 d2f59d 819fd2 6b89da 655287 317162 8b7b50 818a93 387373 8a4e36 4c548b 8f4d68 818181 718833 3c7397 6f6402"
  },
  {
   "k": "#85abc6ff#1f445effbg",
@@ -582,7 +641,8 @@
   "d": "#1f445eff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "a492c8 82ab9e 7a746b 727a81 80a8a3 da9984 89a5ff e18ba1 6e6e6e d1f499 7c9bd0 6585d8 68558b 327465 8f7f52 858e97 397776 8f5138 4e5690 934f6a 868686 758d34 3e779b 756902"
  },
  {
   "k": "#80a8c4ff#1f4661ffbg",
@@ -591,7 +651,8 @@
   "d": "#1f4661ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "a08ec6 7da89a 756f66 6d757c 7ba5a0 d8967f 84a1ff df869d 696969 cff494 7797ce 6080d6 6b578f 337868 948455 8a939c 3b7a79 935339 515996 98526d 8c8c8c 799235 407b9f 7c6f02"
  },
  {
   "k": "#7ba5c2ff#204864ffbg",
@@ -600,7 +661,8 @@
   "d": "#204864ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "9d8ac4 78a597 706a62 687178 76a29d d6927b 809dff dd829a 646464 cdf390 7294cc 5b7bd4 6e5a93 347b6b 998858 8e97a0 3c7e7c 97553a 535c9b 9c5470 919191 7d9735 417fa4 827502"
  },
  {
   "k": "#729fbdff#204c69ffbg",
@@ -609,7 +671,8 @@
   "d": "#204c69ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "9782c0 6f9f90 676158 5e6870 6d9c97 d38a72 7896fe da7993 5a5a5a caf287 698cc8 5072d0 745f9b 358270 a2905d 98a0a8 3f8583 a0593d 5862a5 a55876 9b9b9b 85a136 4586ac 8f8003"
  },
  {
   "k": "#6e9bbbff#204e6cffbg",
@@ -618,7 +681,8 @@
   "d": "#204e6cff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "947ebd 6a9c8d 635c53 5a636b 689994 d1866d 7492fe d87490 555555 c8f283 6489c6 4b6dce 77619f 368573 a79560 9ca5ad 418986 a45b3e 5b65aa aa5a79 a0a0a0 8aa637 478ab1 958603"
  },
  {
   "k": "#6998b9ff#20506fffbg",
@@ -627,7 +691,8 @@
   "d": "#20506fff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "907abb 659989 5e584f 555f67 649691 d08369 708ffd d7708d 515151 c6f17e 6085c4 4668cc 7a64a3 378976 ab9963 a1aab1 428d8a a85d3f 5e68b0 ae5c7c a5a5a5 8eab38 488eb5 9c8c03"
  },
  {
   "k": "#6595b7ff#205272ffbg",
@@ -636,7 +701,8 @@
   "d": "#205272ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "8d77b9 619686 5a534a 505b63 5f938e ce7f64 6c8bfd d56b89 4c4c4c c5f079 5b81c3 4163ca 7d66a7 388c79 b09d66 a6aeb6 44908d ad6041 606ab5 b35f7f ababab 92b038 4a92ba a29204"
  },
  {
   "k": "#6092b5ff#205474ffbg",
@@ -645,7 +711,8 @@
   "d": "#205474ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "8a73b7 5c9383 564f45 4c565e 5a908b cc7b60 6887fc d36786 474747 c3f074 577ec1 3c5ec8 8069ab 39907c b5a168 aab3ba 459490 b16242 636dba b76182 b0b0b0 96b539 4c96be a99804"
  },
  {
   "k": "#5b8fb2ff#205677ffbg",
@@ -654,7 +721,8 @@
   "d": "#205677ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "876fb5 57907f 514a41 47525a 558d88 ca775b 6483fc d16283 434343 c1ef6f 527abe 3759c6 846caf 3a937f baa66b afb7bf 479894 b66443 6670c0 bc6385 b5b5b5 9aba39 4e9ac3 b09e04"
  },
  {
   "k": "#578cb0ff#20577affbg",
@@ -663,7 +731,8 @@
   "d": "#20577aff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "846bb2 528d7c 4d463c 434d56 508a85 c87357 6180fb cf5d80 3e3e3e c0ef6a 4d76bd 3354c4 876eb3 3a9782 beaa6e b4bcc3 499c97 ba6645 6873c5 c16588 bbbbbb 9ebf39 4f9ec8 b6a405"
  },
  {
   "k": "#5289aeff#20597dffbg",
@@ -672,7 +741,8 @@
   "d": "#20597dff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "8167b0 4d8a79 494238 3e4952 4c8782 c76f52 5d7cfb ce597c 3a3a3a beee65 4972bb 2e4fc2 8a71b8 3b9a85 c3ae71 b9c1c8 4aa09b be6846 6b76ca c5678b c0c0c0 a2c43a 51a2cc bdaa05"
  },
  {
   "k": "#4d86acff#205b80ffbg",
@@ -681,7 +751,8 @@
   "d": "#205b80ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "7e63ae 488775 453e34 3a454e 47847f c56c4e 5978fa cc5479 353535 bcee5f 446fb8 2a49c0 8d73bc 3c9e88 c8b374 bdc5cc 4ca39e c36a47 6d79d0 ca6a8e c5c5c5 a6ca3a 53a6d1 c4b106"
  },
  {
   "k": "#4883aaff#205d83ffbg",
@@ -690,7 +761,8 @@
   "d": "#205d83ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "7b5fac 438472 40392f 35414a 41817c c36849 5674fa ca4f76 313131 baed59 3f6bb6 2543be 9076c0 3da18b cdb777 c2cad1 4da7a2 c86d49 707cd5 cf6c91 cbcbcb abcf3a 55aad5 cbb706"
  },
  {
   "k": "#4380a8ff#205f86ffbg",
@@ -699,7 +771,8 @@
   "d": "#205f86ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "785ba9 3e816f 3c352b 313d46 3c7e79 c16444 5270f9 c84973 2c2c2c b9ec53 3b67b4 213ebc 9379c4 3ea58e d2bc79 c7cfd5 4faba5 cc6f4a 737fdb d36e94 d1d1d1 afd43b 57aeda d1bd07"
  },
  {
   "k": "#3e7da5ff#206189ffbg",
@@ -708,7 +781,8 @@
   "d": "#206189ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "7557a7 387e6b 383127 2d3842 377b76 bf603f 4f6bf8 c64470 282828 b7ec4c 3663b2 1d38ba 967bc8 3ea991 d7c07c ccd3da 50afa8 d0714b 7682e0 d87097 d6d6d6 b3d93b 58b2df d8c307"
  },
  {
   "k": "#397aa3ff#20638cffbg",
@@ -717,7 +791,8 @@
   "d": "#20638cff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "7253a5 337b68 342d23 28343e 317873 bd5c3b 4b67f8 c43f6c 242424 b5eb45 3160b0 1a31b8 9a7ecd 3fac94 dcc47f d1d8de 52b3ac d5734d 7885e6 dd739a dbdbdb b7df3b 5ab6e3 dfca08"
  },
  {
   "k": "#3477a1ff#1f658fffbg",
@@ -726,7 +801,8 @@
   "d": "#1f658fff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "6f4fa3 2c7865 30291e 24303a 2b7570 bb5835 4863f7 c23969 202020 b4eb3c 2d5cae 172ab5 9d81d1 40b097 e1c982 d6dde3 53b7af da764e 7b88eb e1759d e1e1e1 bce43b 5cbae8 e6d008"
  },
  {
   "k": "#2e749fff#1f6792ffbg",
@@ -735,7 +811,8 @@
   "d": "#1f6792ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "6c4ba0 267562 2c251a 202c36 24726e b95430 455ef6 c03366 1c1c1c b2ea33 2858ac 1422b3 a083d5 41b49a e6cd85 dbe2e8 55bbb3 de784f 7e8bf1 e677a0 e7e7e7 c0e93b 5ebfed edd609"
  },
  {
   "k": "#28719dff#1f6995ffbg",
@@ -744,7 +821,8 @@
   "d": "#1f6995ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "69479e 1f725f 282116 1c2832 1d6f6b b74f2b 425af6 be2c63 181818 b0e928 2354aa 1318b1 a386d9 41b79d ebd288 e0e7ec 57bfb6 e37a51 808ef7 eb7aa3 ececec c4ef3b 60c3f1 f4dd09"
  },
  {
   "k": "#226e9aff#1e6b98ffbg",
@@ -753,7 +831,8 @@
   "d": "#1e6b98ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "66439c 176f5b 241d13 18252e 156d68 b54b25 3f55f5 bc2560 141414 afe919 1e50a8 120aaf a689de 42bba1 f0d68b e4ebf1 58c3ba e77c52 8391fc f07ca6 f2f2f2 c9f43b 61c7f6 fbe30a"
  },
  {
   "k": "#353a46ff#353a46ffborder",
@@ -780,7 +859,8 @@
   "d": "#d6d9e0ff",
   "al": "grey/grey-lighter",
   "ad": "grey/grey-lighter",
-  "role": "border"
+  "role": "border",
+  "th": "e1dbeb d1dbd6 f0dba8 d4dddb e6d9bc e9dace dddee9 f0dbe4 dbdbdb d5d8cf cddcee 000000 3c2e52 2f4640 493e27 2e4256 26404f 523a2e 353646 513447 3d3d3d 363932 253865 ffffff"
  },
  {
   "k": "#ebecf0ff#ebecf0fftext",
@@ -798,7 +878,8 @@
   "d": "#69748cff",
   "al": "grey/grey",
   "ad": "grey/grey",
-  "role": "text"
+  "role": "text",
+  "th": "5f536e 47665c 5f4e35 405f72 43636b 725b4f 5c5e7a 76566b 666666 616855 465a81 2e2e2e ada0c0 a4b7b1 cbb686 9fafbc a7b4a7 c5af9b 9c9eb4 c0a5b3 a3a3a3 a6ab9c 9aafcb dbdbdb"
  },
  {
   "k": "#effaf5ff#184e36ffbg",
@@ -807,7 +888,8 @@
   "d": "#184e36ff",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "effaf6 f0faf3 eaf8f1 ebfffd eaf6ee f5f9f1 eefcf7 effaf5 eefbf4 eefcf5 eefcf8 ebfff5 1e4839 1e482c 1e4833 174f49 20462d 324422 16503b 1d4933 1b4b2f 135333 184e3e 003d14"
  },
  {
   "k": "#1b2c3aff#1b2c3affbg",
@@ -1312,5 +1394,75 @@
   "al": null,
   "ad": null,
   "role": "bg"
+ },
+ {
+  "k": "#404654ff#abb1bfffshared",
+  "n": "text/item",
+  "l": "#404654ff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-dark",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "th": "2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ },
+ {
+  "k": "#090a0c05#ffffff05shadow",
+  "n": "component/patternsdashboard/default-box-shadow",
+  "l": "#090a0c05",
+  "d": "#ffffff05",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "090a0c05 090a0c05 090a0c05 090a0c05 090a0c05 090a0c05 090a0c05 090a0c05 c81e1e cd1d2c 090a0c05 a30031 ffffff05 ffffff05 ffffff05 ffffff05 ffffff05 ffffff05 ffffff05 ffffff05 f47171 f96c78 ffffff05 ff8599"
+ },
+ {
+  "k": "#ff6685ff#ff6685ffshadow",
+  "n": "component/patternsdashboard/default-box-shadow-2",
+  "l": "#ff6685ff",
+  "d": "#ff6685ff",
+  "al": "danger/70",
+  "ad": "danger/70",
+  "role": "shadow",
+  "th": "c62f52 c64a10 bd2850 c03f0c b6392b b12538 dc1839 c13815 00000000 00000000 c7234a 00000000 e8738e f37f49 eb7091 f28954 e9796d ec7484 f87289 f58266 00000000 00000000 f57f9b 00000000"
+ },
+ {
+  "k": "#bbd0e0ff#1c2f3effbg",
+  "n": "component/patternsdashboard/default-graphic-background-124",
+  "l": "#bbd0e0ff",
+  "d": "#1c2f3eff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "ccc3e2 bad0c9 b3afa9 afb4b8 b7cdc8 ecc7bb bcceff f1bfca adadad e5fac9 b6c8e6 a8bcec 45385d 264d43 5b5033 515b65 274d50 5d3828 313656 613649 4c4c4c 485529 2a4b68 302a00"
+ },
+ {
+  "k": "#77a2c0ff#204a66ffbg",
+  "n": "component/patternsdashboard/default-graphic-background-125",
+  "l": "#77a2c0ff",
+  "d": "#204a66ff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "9a86c2 73a294 6c665d 636c74 729f9a d58e76 7c9afe dc7d97 5f5f5f cbf38c 6e90ca 5577d2 715c97 357e6d 9d8c5b 939ca4 3e8280 9b573c 565fa0 a15673 969696 819c36 4382a8 887b03"
+ },
+ {
+  "k": "#ebecf0ff#2e333dffbg",
+  "n": "component/patternsdashboard/default-progress-background",
+  "l": "#ebecf0ff",
+  "d": "#2e333dff",
+  "al": null,
+  "ad": "grey/grey-darker",
+  "role": "bg",
+  "th": "e6e1ef dde4e0 f4e4be dde4e2 ede3cf efe5dc eaeaf1 f4e6ec e8e8e8 e1e3dd dde7f4 ffffff 322745 273a35 3c3320 253546 1f3541 412e25 2a2b37 412a39 2e2e2e 2b2e28 1e2e52 000000"
  }
 ]

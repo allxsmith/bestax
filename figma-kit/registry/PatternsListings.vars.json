@@ -6,7 +6,8 @@
   "d": "#69748cff",
   "al": "grey/grey",
   "ad": "grey/grey",
-  "role": "text"
+  "role": "text",
+  "th": "69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c 69748c"
  },
  {
   "k": "#1e6c99ff#2e98d6ffshared",
@@ -15,7 +16,8 @@
   "d": "#2e98d6ff",
   "al": "primary/35",
   "ad": "primary/50",
-  "role": "text"
+  "role": "text",
+  "th": "65419b 126e5a 221b11 16232c 0f6b67 b44922 3d53f5 ba215e 121212 aee90c 1b4ea7 1100ad a88ae0 42bda2 f2d98c e7eef3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 ffe70a"
  },
  {
   "k": "#103323ff#dcf4e9fftext",
@@ -24,7 +26,8 @@
   "d": "#dcf4e9ff",
   "al": "success/15",
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "103226 11311c 113221 00423d 142e1d 202e15 0a3827 103221 0d361e 0a3821 0a382d 004221 d0ece2 d7efdf dbf0e6 c8efea d8eedf e0ebd6 dff6ee cfecde e8f7ee daf6e8 cdefe5 ffffff"
  },
  {
   "k": "#3333330d#3333330dshadow",
@@ -376,5 +379,35 @@
   "al": null,
   "ad": null,
   "role": "border"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff"
+ },
+ {
+  "k": "#404654ff#abb1bfffshared",
+  "n": "text/item",
+  "l": "#404654ff",
+  "d": "#abb1bfff",
+  "al": "grey/grey-dark",
+  "ad": "grey/grey-light",
+  "role": "text",
+  "th": "2f2442 1f2824 3d2f0b 283331 4a3b1c 4d3723 353750 5d283e 333333 35382e 1f395c 000000 ded8e9 dae7e3 e6dfd0 d1dbe6 cfdfe8 e5d8d1 c5c6d3 e3d3de cccccc d1d4ce c3cfe9 ffffff"
+ },
+ {
+  "k": "#d6d9e0ff#353a46ffbg",
+  "n": "component/patternslistings/default-pagination-previous-background",
+  "l": "#d6d9e0ff",
+  "d": "#353a46ff",
+  "al": "grey/grey-lighter",
+  "ad": "text/25",
+  "role": "bg",
+  "th": "e1dbeb d1dbd6 f0dba8 d4dddb e6d9bc e9dace dddee9 f0dbe4 dbdbdb d5d8cf cddcee f2f2f2 3c2e52 2f4640 493e27 2e4256 26404f 523a2e 353646 513447 3d3d3d 363932 253865 1a1a1a"
  }
 ]

@@ -6,7 +6,8 @@
   "d": "#73809914",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "59597314 4d665914 594d3314 40597314 40666614 73594d14 59598014 73596614 66666614 66665914 40598014 33333314 b3a6bf14 a6b3b314 ccb38c14 99b3bf14 a6b3a614 bfb39914 9999b314 bfa6b314 a6a6a614 a6a69914 99b3cc14 d9d9d914"
  },
  {
   "k": "#6a738c59#75819859border",
@@ -15,7 +16,8 @@
   "d": "#75819859",
   "al": null,
   "ad": null,
-  "role": "border"
+  "role": "border",
+  "th": "5f536d59 48675c59 5f4d3459 3f5f7359 42646a59 735c5059 5c5f7b59 75566a59 67676759 61675659 45598159 2e2e2e59 aca0c059 a3b7b259 cbb78759 9eafbd59 a6b5a659 c6af9b59 9b9eb559 c0a6b259 a3a3a359 a6ac9b59 9bafcb59 dadada59"
  },
  {
   "k": "#f0f2f4ff#1f2229ffbg",
@@ -25,7 +27,8 @@
   "al": null,
   "ad": "grey/black-ter",
   "role": "bg",
-  "css": "--bulma-command-item-hover-background"
+  "css": "--bulma-command-item-hover-background",
+  "th": "f1eef6 f1f4f2 faf3e3 f1f4f3 f5f0e5 f7f2ed f0f0f5 f7edf1 f2f2f2 f3f4f1 ecf1f9 f2f2f2 2b213b 21312d 322a1a 22303f 1b2d37 37271f 1d1d26 382431 1c1c1c 242621 192543 0d0d0d"
  },
  {
   "k": "#f2f2ff14#f2f2ff14bg",
@@ -34,7 +37,8 @@
   "d": "#f2f2ff14",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "ffffff14 ffffff14 ffffff14 ffffff14 ffffff14 ffffff14 ffffff14 ffffff14 ffffff14 ffffff14 ffffff14 ffffff14 0d0d2614 0d1a1a14 000d2614 0d261a14 0d1a1a14 260d0014 00002614 26000d14 1a1a1a14 1a260014 001a2614 00000014"
  },
  {
   "k": "#f6f6ff59#f6f6ff59border",
@@ -43,7 +47,8 @@
   "d": "#f6f6ff59",
   "al": null,
   "ad": null,
-  "role": "border"
+  "role": "border",
+  "th": "ffffff59 ffffff59 ffffff59 ffffff59 ffffff59 ffffff59 ffffff59 ffffff59 ffffff59 ffffff59 ffffff59 ffffff59 11092059 0b1d1a59 03112559 09201d59 0b1d1d59 250e0359 00062859 25031159 14141459 1d280359 031a2859 00000059"
  },
  {
   "k": "#090a0cdb#090a0cdbbg",
@@ -52,6 +57,18 @@
   "d": "#090a0cdb",
   "al": null,
   "ad": null,
-  "role": "bg"
+  "role": "bg",
+  "th": "09070ddb 090b0adb 110d03db 090b0bdb 0f0c06db 0e0a06db 08080cdb 0e060adb 0a0a0adb 0b0b09db 050a0fdb 0a0a0adb 0a070ddb 080c0bdb 0d0b07db 070a0ddb 070b0edb 0d0907db 09090cdb 0c080bdb 0a0a0adb 0a0b09db 06080fdb 0a0a0adb"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff",
+  "css": "--bulma-command-item-color"
  }
 ]

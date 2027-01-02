@@ -6,7 +6,8 @@
   "d": "#ebecf04d",
   "al": null,
   "ad": null,
-  "role": "text"
+  "role": "text",
+  "th": "231f294d 151e1b4d 211b124d 18232a4d 1b292c4d 2a221d4d 16161d4d 3527304d 1212124d 1819154d 1b22324d 2e2e2e f2f0f54d eef2f04d f3eee24d edf0f24d f1f3f14d f6f2ef4d f3f4f64d f5f0f24d f7f7f74d f5f6f44d f2f4f84d dbdbdb"
  },
  {
   "k": "#3333330d#3333330dshadow",
@@ -24,7 +25,8 @@
   "d": "#4258ff40",
   "al": null,
   "ad": null,
-  "role": "shadow"
+  "role": "shadow",
+  "th": "65419b40 126e5a40 2855af40 007a7040 0f6b6740 b4492240 3d53f540 ba215e40 12121240 41650b40 1b4ea740 ffffff a88ae040 42bda240 91b5f340 59cfc340 59c5bc40 ea7d5340 8593ff40 f27da840 f5f5f540 cbf73b40 62c9f840 000000"
  },
  {
   "k": "#ffffffe6#14161ae6bg",
@@ -34,7 +36,8 @@
   "al": null,
   "ad": null,
   "role": "bg",
-  "css": "--bulma-composer-drop-background"
+  "css": "--bulma-composer-drop-background",
+  "th": "ffffffe6 ffffffe6 fefcf8e6 ffffffe6 fcfbf8e6 ffffffe6 ffffffe6 ffffffe6 ffffffe6 ffffffe6 ffffffe6 ffffffe6 1f182ae6 16221fe6 211c12e6 19232ee6 121f26e6 271c16e6 121217e6 281a24e6 0f0f0fe6 171915e6 121b30e6 000000e6"
  },
  {
   "k": "#f3f4f6ff#14161affbg",
@@ -53,5 +56,37 @@
   "al": null,
   "ad": null,
   "role": "shadow"
+ },
+ {
+  "k": "#2e333dff#ebecf0ffshared",
+  "n": "text/control",
+  "l": "#2e333dff",
+  "d": "#ebecf0ff",
+  "al": "grey/grey-darker",
+  "ad": null,
+  "role": "text",
+  "th": "21192e 161d1a 2b2108 1d2523 342a14 312316 14151f 401c2b 121212 181915 132439 000000 f1eff6 edf3f1 f1ede4 ebf0f4 eef3f7 f6f1ef f3f4f6 f5eff3 f7f7f7 f5f6f4 f0f3f9 ffffff",
+  "css": "--bulma-composer-drop-color"
+ },
+ {
+  "k": "#4258ffff#4258ffffshared",
+  "n": "border/focus",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "border",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff",
+  "css": "--bulma-composer-focus-border-color"
+ },
+ {
+  "k": "#00000000#00000000shared",
+  "n": "border/focus-outer",
+  "l": "#00000000",
+  "d": "#00000000",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 990070 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 33f1ff"
  }
 ]

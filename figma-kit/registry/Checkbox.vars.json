@@ -1,1 +1,188 @@
-[]
+[
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkbox/default-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 1d2702 ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000",
+  "css": "--bulma-checkbox-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkbox/default-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 1d2702 ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000"
+ },
+ {
+  "k": "#1e6c99ff#1e6c99ffborder",
+  "n": "component/checkbox/default-focused-border",
+  "l": "#1e6c99ff",
+  "d": "#1e6c99ff",
+  "al": "primary/35",
+  "ad": "primary/35",
+  "role": "border",
+  "th": "65419b 126e5a 221b11 16232c 0f6b67 b44922 3d53f5 ba215e 121212 aee90c 1b4ea7 990070 a88ae0 42bda2 f2d98c e7eef3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkbox/link-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000",
+  "css": "--bulma-checkbox-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkbox/link-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000"
+ },
+ {
+  "k": "#4258ffff#4258ffffshared",
+  "n": "border/focus",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "border",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkbox/info-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 061f23 021b27 000000",
+  "css": "--bulma-checkbox-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkbox/info-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 061f23 021b27 000000"
+ },
+ {
+  "k": "#66d1ffff#66d1ffffborder",
+  "n": "component/checkbox/info-focused-border",
+  "l": "#66d1ffff",
+  "d": "#66d1ffff",
+  "al": "info/70",
+  "ad": "info/70",
+  "role": "border",
+  "th": "3071a6 207697 2d61c8 594ea2 296e8e 2b6b82 0977aa 1c739c 175dcf 0f758a 0b748e 990070 66a4d6 54b0d4 6392e3 978bda 5eafd4 68b0ca 45c0ed 63bbe3 64a4f7 52cde0 5accd8 33f1ff"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkbox/success-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 082114 021b27 000000",
+  "css": "--bulma-checkbox-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkbox/success-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 082114 021b27 000000"
+ },
+ {
+  "k": "#48c78eff#48c78effborder",
+  "n": "component/checkbox/success-focused-border",
+  "l": "#48c78eff",
+  "d": "#48c78eff",
+  "al": "success/55",
+  "ad": "success/55",
+  "role": "border",
+  "th": "277c5d 2a7945 256f4a 00857a 2f6f45 48662e 167e58 25744d 1b7440 157947 14715a 990070 51b892 58bb79 58bb8a 35b6a7 61b87e 8cb569 40c997 5abf8c 51c280 41d28a 51c8a6 33f1ff"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkbox/warning-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "271902 291f00 281801 291c00 261902 281a01 281c00 281c01 281b01 1d2702 281f01 ffffff 251804 291f00 271802 261a03 261902 271b02 281c00 281c01 281b01 1e2702 281f01 000000",
+  "css": "--bulma-checkbox-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkbox/warning-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "271902 291f00 281801 291c00 261902 281a01 281c00 281c01 281b01 1d2702 281f01 ffffff 251804 291f00 271802 261a03 261902 271b02 281c00 281c01 281b01 1e2702 281f01 000000"
+ },
+ {
+  "k": "#ffb70fff#ffb70fffborder",
+  "n": "component/checkbox/warning-focused-border",
+  "l": "#ffb70fff",
+  "d": "#ffb70fff",
+  "al": "warning/55",
+  "ad": "warning/55",
+  "role": "border",
+  "th": "e9940c ffcd29 fa9c0f eba000 f1a522 f8a71b fdbb21 fbbd2d faaf19 ff9d0a fbcb2d 990070 eaa83e ffcd29 f6a831 efaf2e f3b13f f7b83b fdc43f f9c343 fbbd41 ffb13d fcd555 33f1ff"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkbox/danger-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 270205 021b27 000000",
+  "css": "--bulma-checkbox-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkbox/danger-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 270205 021b27 000000"
+ },
+ {
+  "k": "#ff6685ff#ff6685ffborder",
+  "n": "component/checkbox/danger-focused-border",
+  "l": "#ff6685ff",
+  "d": "#ff6685ff",
+  "al": "danger/70",
+  "ad": "danger/70",
+  "role": "border",
+  "th": "c62f52 c64a10 bd2850 c03f0c b6392b b12538 dc1839 c13815 c81e1e cd1d2c c7234a 990070 e8738e f37f49 eb7091 f28954 e9796d ec7484 f87289 f58266 f47171 f96c78 f57f9b 33f1ff"
+ }
+]

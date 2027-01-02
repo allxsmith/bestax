@@ -1,1 +1,138 @@
-[]
+[
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkboxcard/default-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 1d2702 ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000",
+  "css": "--bulma-checkbox-card-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkboxcard/default-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 1d2702 ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000"
+ },
+ {
+  "k": "#4258ffff#4258ffffshared",
+  "n": "border/focus",
+  "l": "#4258ffff",
+  "d": "#4258ffff",
+  "al": "link/65",
+  "ad": "link/65",
+  "role": "border",
+  "th": "65419b 126e5a 2855af 007a70 0f6b67 b44922 3d53f5 ba215e 121212 41650b 1b4ea7 990070 a88ae0 42bda2 91b5f3 59cfc3 59c5bc ea7d53 8593ff f27da8 f5f5f5 cbf73b 62c9f8 33f1ff"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkboxcard/link-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000",
+  "css": "--bulma-checkbox-card-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkboxcard/link-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 1e2702 021b27 000000"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkboxcard/info-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 061f23 021b27 000000",
+  "css": "--bulma-checkbox-card-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkboxcard/info-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 061f23 021b27 000000"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkboxcard/success-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 082114 021b27 000000",
+  "css": "--bulma-checkbox-card-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkboxcard/success-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 082114 021b27 000000"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkboxcard/warning-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "271902 291f00 281801 291c00 261902 281a01 281c00 281c01 281b01 1d2702 281f01 ffffff 251804 291f00 271802 261a03 261902 271b02 281c00 281c01 281b01 1e2702 281f01 000000",
+  "css": "--bulma-checkbox-card-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkboxcard/warning-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "271902 291f00 281801 291c00 261902 281a01 281c00 281c01 281b01 1d2702 281f01 ffffff 251804 291f00 271802 261a03 261902 271b02 281c00 281c01 281b01 1e2702 281f01 000000"
+ },
+ {
+  "k": "#090a0cff#090a0cfficon",
+  "n": "component/checkboxcard/danger-icon",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "icon",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 270205 021b27 000000",
+  "css": "--bulma-checkbox-card-check-color"
+ },
+ {
+  "k": "#090a0cff#090a0cffbg",
+  "n": "component/checkboxcard/danger-background",
+  "l": "#090a0cff",
+  "d": "#090a0cff",
+  "al": "grey/black",
+  "ad": "grey/black",
+  "role": "bg",
+  "th": "ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff ffffff 110920 0b1e1a 251d04 0d151b 0b1e1d 240e04 000529 250410 141414 270205 021b27 000000"
+ }
+]
