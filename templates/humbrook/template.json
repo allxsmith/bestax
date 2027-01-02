@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Team chat",
-  "description": "A team's chat as a web app: channels, direct messages, replies and calls you can read, with a record of what they decided, with a scripted team that answers, behind a sign-in.",
+  "description": "A team's chat as a web app: channels, direct messages, and calls you can read, with a record of what they decided, and a scripted team that answers.",
   "kind": "app-screens/inbox",
   "industries": ["technology/saas"],
   "style": ["minimal"],
