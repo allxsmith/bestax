@@ -1,0 +1,63 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Thawmark",
+  "description": "A thermostat's app: a target with up and down, holds, a weekly schedule, each room, what the heat costs and why, and the house's week drawn on a roll of paper.",
+  "kind": "dashboard",
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Now"
+    },
+    {
+      "path": "/roll",
+      "title": "The roll"
+    },
+    {
+      "path": "/energy",
+      "title": "Energy"
+    },
+    {
+      "path": "/schedule",
+      "title": "Schedule"
+    },
+    {
+      "path": "/settings",
+      "title": "Settings"
+    }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory", "widget-board"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/familjen-grotesk": "^5.3.0",
+    "@fontsource-variable/martian-mono": "^5.3.0",
+    "react-hook-form": "^7.93.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "thermostat",
+    "smart-home",
+    "heating",
+    "schedule",
+    "energy",
+    "widgets",
+    "drag-and-drop",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-01"
+}

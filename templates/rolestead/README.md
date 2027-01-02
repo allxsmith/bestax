@@ -15,7 +15,7 @@ Inside the bestax repository, the folder doesn't run on its own: run
 `pnpm --filter @allxsmith/bestax-docs template dev rolestead`, which writes the project out with
 its blocks and scenes, installs it and starts it.
 
-The page viewer, the button in the corner, lists every page, the demo accounts, and the emails the
+The page viewer, the tab on the right edge, lists every page, the demo accounts, and the emails the
 board would have sent.
 
 ## Pages

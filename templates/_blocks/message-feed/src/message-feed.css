@@ -12,6 +12,16 @@
   min-height: 0;
 }
 
+/* On a phone, in the free end of the typing line, off the buttons a call's entry ends in. */
+@media screen and (max-width: 768px) {
+  .message-feed-thread .button.chat-thread-jump {
+    bottom: -1.75rem;
+    left: auto;
+    inset-inline-end: 0.75rem;
+    transform: none;
+  }
+}
+
 .message-feed-thread {
   flex: 1 1 0;
 }
@@ -317,6 +327,63 @@
   height: 1.75rem;
   background: var(--bulma-background);
   color: var(--bulma-text);
+}
+
+.message-feed-call-mark.is-over {
+  border: 1px solid var(--bulma-border);
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text);
+}
+
+/* A call that's over: one entry, on the feed's own line once it's folded. */
+.message-feed-call.is-folded > .message-feed-wave {
+  display: none;
+}
+
+.message-feed-call.is-folded .message-feed-entry::before {
+  display: block;
+}
+
+.message-feed-ended {
+  overflow: hidden;
+  margin-block: 0.25rem 0.5rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
+
+.message-feed-ended-head,
+.message-feed-ended-summary,
+.message-feed-ended-actions {
+  padding: 0.75rem 1rem;
+}
+
+.message-feed-ended-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.message-feed-ended-head > :first-child {
+  flex: 1 1 16rem;
+}
+
+.message-feed-ended-summary {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+/* A call nothing came of. */
+.message-feed-ended-summary:empty {
+  display: none;
+}
+
+.message-feed-ended-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  border-block-start: 1px solid var(--bulma-border);
+  background: var(--bulma-background);
 }
 
 .message-feed-call-head {

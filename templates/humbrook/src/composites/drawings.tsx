@@ -44,6 +44,21 @@ export function faceOf(id: string): ReactNode {
   return kind && <TeamFace kind={kind} label="" className="face" />;
 }
 
+/** Jot's mark: a line being written. Its name is always beside it. */
+export const JotMark = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.6"
+    strokeLinecap="round"
+    aria-hidden="true"
+  >
+    <path d="M4 18C8 18 7 11 11 11S14 18 20 15" />
+    <circle cx="17" cy="6.5" r="2" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 export function FrameDrawing({ alt }: { alt: string }) {
   const wheel = (x: number) => (
     <g fill="none">

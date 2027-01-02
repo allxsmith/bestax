@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -25,7 +26,6 @@ import {
   Tabs,
   Tag,
   Tooltip,
-  classNames,
 } from '@allxsmith/bestax-bulma';
 import { AccountsTab } from './AccountsTab.tsx';
 import { CREDIT, onLiveDemo, REPOSITORY } from './credit.ts';
@@ -38,6 +38,7 @@ import { template } from './template.ts';
 import { useDemo } from './useDemo.ts';
 import { useSchemeOnScreen } from './useSchemeOnScreen.ts';
 import { useSite } from './useSite.ts';
+import { useTabRoom } from './useTabRoom.ts';
 import './page-viewer.css';
 
 export interface PageViewerProps {
@@ -59,17 +60,6 @@ function usePhone() {
     () => window.matchMedia(PHONE).matches
   );
 }
-
-// Where the button floats: tight against the right edge, a quarter of the way
-// down. A corner belongs to the template, whose chat keeps Send in one and
-// whose panels keep their buttons in the others, none of which scroll out
-// from under it. Here it sits mostly in the page's margin, over what scrolls.
-// A phone's margin is too narrow for that, so there it's a tab on the edge,
-// placed by page-viewer.css.
-const BUTTON_PLACE = {
-  '--bulma-affix-offset-vertical': '25%',
-  '--bulma-affix-offset-horizontal': '0.25rem',
-} as CSSProperties;
 
 // The file each template's pages are drawn in when no route names one.
 const APP_FILE = 'src/App.tsx';
@@ -108,6 +98,8 @@ function Viewer({
   const site = useSite(router, given);
   const demo = useDemo(site.settled);
   const phone = usePhone();
+  const place = useRef<HTMLDivElement>(null);
+  const { clear, reach } = useTabRoom(place, site.settled);
   // A demo with an inbox may sign no one in, as a store without accounts
   // does. One whose accounts were all deleted keeps the tab while someone is
   // signed in, and its reset, on the inbox then, puts them back.
@@ -173,24 +165,24 @@ function Viewer({
   return (
     <>
       <FloatButtons
+        ref={place}
         position="top-right"
-        className={phone ? 'page-viewer-tab-place' : undefined}
-        style={phone ? undefined : BUTTON_PLACE}
+        className="page-viewer-tab-place"
+        style={
+          {
+            '--page-viewer-clear': `${clear}px`,
+            '--page-viewer-reach': `${reach}px`,
+          } as CSSProperties
+        }
       >
         {/* The tab has no room for a number, so it has a dot, and its name
             says how many. */}
-        <Badge
-          {...(phone
-            ? { dot: true, position: 'top-left' }
-            : { content: unread, overlap: 'circle' })}
-          color="danger"
-          invisible={unread === 0}
-        >
+        <Badge dot position="top-left" color="danger" invisible={unread === 0}>
           <FloatButton
             aria-label={name}
             icon={<Icon name="compass" variant="regular" />}
             color={neutral}
-            className={phone ? 'page-viewer-tab' : undefined}
+            className="page-viewer-tab"
             aria-expanded={open}
             aria-haspopup="dialog"
             onClick={() => {
@@ -219,10 +211,7 @@ function Viewer({
             aria-label={CREDIT}
             showLabel
             color={neutral}
-            className={classNames(
-              'page-viewer-credit',
-              phone && 'page-viewer-tab'
-            )}
+            className="page-viewer-tab page-viewer-credit"
           />
         )}
       </FloatButtons>

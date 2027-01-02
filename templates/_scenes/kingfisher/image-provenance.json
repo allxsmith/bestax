@@ -1,0 +1,15 @@
+{
+  "scene": "kingfisher",
+  "images": [
+    {
+      "path": "test/kingfisher.svg",
+      "sha256": "f6a82ff67f31b1cf66a6b3bf099ca80b31379388afec0f7d718646827a765d37",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/kingfisher/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A kingfisher with a long bill, perched on a garden tap at the end of a pipe.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
