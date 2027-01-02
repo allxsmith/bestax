@@ -1,0 +1,15 @@
+{
+  "template": "project-tracker",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "97d6a00ea3d252bebc3dfd0448326ea708b108a9b19e789c824e3cc1d68c30ce",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, four rectangles and a tilted one, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Tallshelf's mark: three books on a wooden shelf.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
