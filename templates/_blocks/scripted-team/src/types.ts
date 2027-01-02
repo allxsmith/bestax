@@ -77,6 +77,8 @@ export interface TeamMessage {
   quotes?: string;
   /** Whether it was typed in the call's channel while the call was live. */
   duringCall?: boolean;
+  /** The id of the call it was typed in. */
+  call?: string;
   /** Whether its writer has changed the words since. */
   isEdited?: boolean;
 }
@@ -107,8 +109,17 @@ export type TeamBeat =
       typing?: number;
       thread?: string;
       quotes?: string;
+      /** Whether it waits for the call, when that runs longer than written. */
+      afterCall?: boolean;
     }
-  | { kind: 'react'; at: number; message: string; who: string; emoji: string }
+  | {
+      kind: 'react';
+      at: number;
+      message: string;
+      who: string;
+      emoji: string;
+      afterCall?: boolean;
+    }
   | {
       kind: 'presence';
       at: number;
@@ -153,6 +164,10 @@ export interface SpokenLine {
   text: string;
   /** How loud the voice is, from 0 to 1. Left out, it's 1. */
   loud?: number;
+  /** What they say in its place once the call has used up its minutes. */
+  late?: string;
+  /** Whether it's said at its own time or not at all, whatever is added. */
+  isFixed?: boolean;
 }
 
 /** How someone is in the call. */
@@ -185,6 +200,19 @@ export interface CallScript {
   hands: { who: string; from: number; to: number }[];
   /** While someone's connection carries their voice and not their picture. */
   soundOnly: { who: string; from: number; to: number }[];
+  /** Whether only the people in it can read it. */
+  isPrivate?: boolean;
+  /**
+   * What the people in it say out loud to a question, or to what a visitor
+   * says in it. `{name}` is whoever asked.
+   */
+  answers?: TeamReplies;
+  /** Who calls on a raised hand, and with what. `{name}` is whose hand it is. */
+  callsOn?: { who: string; text: string };
+  /** Whether it opens later when the script's `call` runs long. */
+  afterCall?: boolean;
+  /** Whether a knock opened it, so it ends as either of the two leaves. */
+  isKnock?: boolean;
 }
 
 export interface TeamScript {
@@ -202,6 +230,86 @@ export interface TeamScript {
   /** How each channel answers, by the channel's id. */
   replies: Record<string, TeamReplies>;
   call: CallScript;
+  /** Other calls written in advance. */
+  calls?: CallScript[];
+  /** Who knocks on a visitor's door during the visit. */
+  knocks?: ScriptedKnock[];
+  /** How each person answers a knock, by their id. */
+  doors?: Record<string, TeamDoor>;
+}
+
+/** The three ways to answer a knock. */
+export type KnockAnswer = 'now' | 'soon' | 'writing';
+
+/** What a knock asks for. */
+export interface KnockAsk {
+  /** The id of whoever it's for. */
+  to: string;
+  reason: string;
+  minutes: number;
+  /** The channel the call would be in. */
+  channel: string;
+  /** Whether only the two of them could read it. */
+  isPrivate: boolean;
+  /** The channel an answer in writing goes to. */
+  writeIn: string;
+}
+
+/** Someone who knocks on a visitor's door, `at` seconds into the visit. */
+export interface ScriptedKnock extends KnockAsk {
+  id: string;
+  from: string;
+  at: number;
+  /** Seconds they wait for an answer. */
+  waits: number;
+  /** What they write for each answer, and when there was none. */
+  says: { soon: string; writing: string; missed: string };
+  /** What they say as the call opens. */
+  lines: string[];
+}
+
+/** What someone answers a knock with. */
+export interface TeamDoor {
+  /** Said out loud, as the call opens. */
+  now: string;
+  /** Written, before they knock back in ten minutes. */
+  soon: string;
+  writing: string;
+  /** Said as the call's time runs out. */
+  bye: string;
+}
+
+/** A knock as a page shows it now. */
+export interface TeamKnock extends KnockAsk {
+  id: string;
+  from: string;
+  /** When it came, in milliseconds since the epoch. */
+  at: number;
+  /** One that's held waits without asking, for as long as it's held. */
+  state: 'waiting' | 'held' | KnockAnswer | 'missed' | 'stopped';
+  answeredAt?: number;
+  /** When whoever said "in ten minutes" knocks back. */
+  againAt?: number;
+}
+
+/** A call as a page shows it now, with what was fixed as it opened. */
+export interface TeamCall extends CallNow {
+  id: string;
+  /** What it's about, for whoever can read it. */
+  title?: string;
+  minutes: number;
+  channel: string;
+  openedBy: string;
+  openedAt: number;
+  isPrivate: boolean;
+  /** Everyone who was in it so far. */
+  members: string[];
+  /** Whether a knock opened it, so it ends as either of the two leaves. */
+  isKnock: boolean;
+  /** Whether whoever's window this is can read it. If not, it has no lines. */
+  canRead: boolean;
+  /** What was shown so far, and how many seconds in. */
+  shares: { who: string; what: string; from: number }[];
 }
 
 /** Someone as a page shows them now. */
@@ -228,6 +336,8 @@ export interface TeamView {
   typing: { who: string; channel: string }[];
   /** The team, and a guest while a window of theirs is open. */
   people: TeamPresence[];
+  /** Each knock so far that this window's person made or was there for. */
+  knocks: TeamKnock[];
 }
 
 /** Someone in the call, as a page shows them now. */
@@ -236,6 +346,8 @@ export interface CallPerson {
   part: CallPart;
   /** Whether only their voice is getting through. */
   isSoundOnly: boolean;
+  /** How many seconds into the call their hand went up, while it's up. */
+  handAt?: number;
 }
 
 /** A line as far as it has been said. */

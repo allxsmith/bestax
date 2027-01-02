@@ -61,12 +61,15 @@ export function CallCard({
   call,
   openedBy,
   openedAt,
+  readers,
   actions,
 }: {
   call: FeedCall;
   openedBy: string;
   /** The time it opened, as the feed writes times. */
   openedAt: string;
+  /** The names of those who can read a private one. */
+  readers?: string;
   actions?: ReactNode;
 }) {
   return (
@@ -75,7 +78,8 @@ export function CallCard({
         <div className="message-feed-call-head">
           <div>
             <Title as="h3" textSize="6" mb="0">
-              {call.title}, {call.minutes}{' '}
+              {call.title}
+              {/[.?!]$/.test(call.title) ? '' : ','} {call.minutes}{' '}
               {call.minutes === 1 ? 'minute' : 'minutes'}
             </Title>
             <Paragraph textSize="6" mb="0">
@@ -88,13 +92,34 @@ export function CallCard({
           {actions}
         </div>
         <Paragraph aria-live="off" textSize="7" mt="2" mb="0">
-          <Icon name="eye" size="small" mr="1" />
-          {call.isLive && call.people.length > 0
-            ? `${countsText(call.people)}. Everyone in ${call.channel} can read this call.`
-            : `Everyone in ${call.channel} can read what was said.`}
+          <Icon name={call.isPrivate ? 'lock' : 'eye'} size="small" mr="1" />
+          {call.isPrivate
+            ? `Only ${readers} can read this call.`
+            : call.isLive && call.people.length > 0
+              ? `${countsText(call.people)}. Everyone in ${call.channel} can read this call.`
+              : `Everyone in ${call.channel} can read what was said.`}
         </Paragraph>
       </Message.Body>
     </Message>
+  );
+}
+
+/** A private call as anyone else sees it: who, and for how long. */
+export function ClosedCall({ call, names }: { call: FeedCall; names: string }) {
+  return (
+    <div className="message-feed-closed">
+      <Paragraph textWeight="semibold" mb="0">
+        {names} {call.isLive ? 'are' : 'were'} in a private call
+      </Paragraph>
+      <Paragraph textSize="7" mb="0">
+        <Span aria-live="off">
+          {call.isLive
+            ? `${clockTime(call.seconds)} so far.`
+            : `It took ${clockTime(call.seconds)}.`}
+        </Span>{' '}
+        Only they can read it.
+      </Paragraph>
+    </div>
   );
 }
 

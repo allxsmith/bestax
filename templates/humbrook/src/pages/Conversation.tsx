@@ -33,7 +33,6 @@ import {
   PauseTeam,
   PausedNotice,
   timeIn,
-  useCall,
   useMyTimeZone,
   useTeam,
   useTeamTime,
@@ -44,7 +43,9 @@ import { PeopleColumn } from '../composites/PeopleColumn';
 import { RepliesColumn } from '../composites/RepliesColumn';
 import { dayOf, longDay } from '../composites/days';
 import { FrameDrawing, LabelsDrawing } from '../composites/drawings';
-import { addressOf, useHumbrook } from '../composites/humbrook';
+import { KnockSlips } from '../composites/KnockSlips';
+import { useFeedCalls } from '../composites/calls';
+import { addressOf, callAddress, useHumbrook } from '../composites/humbrook';
 import { useAbout } from '../composites/useConversations';
 import { useColumnBox } from '../composites/useColumnBox';
 import { useFeedPlace } from '../composites/useFeedPlace';
@@ -53,44 +54,40 @@ import { directId, directWith } from '../data/direct';
 import { savePanes, savedPanes } from '../data/keep';
 import { LAST_LOOK } from '../data/script';
 
-/** The call as the feed takes it. It renders several times a second. */
-function useFeedCall(): FeedCall {
-  const { script } = useTeam();
-  const call = useCall();
-  const { title, minutes, channel, openedBy, openedAt, shares } = script.call;
-  return {
-    title,
-    minutes,
-    channel: script.channels.find(({ id }) => id === channel)?.name ?? channel,
-    openedBy,
-    openedAt,
-    isLive: call.isLive,
-    seconds: call.seconds,
-    people: call.people,
-    lines: call.lines,
-    shares: shares
-      .filter(({ from }) => from <= call.seconds)
-      .map(({ who, what, from }) => ({
-        id: `${who}-${from}`,
-        who,
-        what: what.toLowerCase(),
-        from,
-      })),
-  };
-}
-
-/** The feed of the channel the call is in. */
-function FeedWithCall(props: MessageFeedProps) {
+/** The feed of a channel, with the calls it held. */
+function FeedWithCalls({
+  channel,
+  ...props
+}: MessageFeedProps & { channel: string }) {
   return (
     <MessageFeed
       {...props}
-      call={useFeedCall()}
+      calls={useFeedCalls(channel)}
+      callActions={(call: FeedCall) => <ToTheCall call={call} />}
       renderShare={() => <LabelsDrawing />}
     />
   );
 }
 
-const LiveCall = () => <CallStrip call={useFeedCall()} />;
+/** The way into a live call, or back to it for someone in it. */
+function ToTheCall({ call }: { call: FeedCall }) {
+  const { me } = useTeam();
+  if (!call.isLive || !call.id) return null;
+  const isIn = call.people.some(
+    ({ who, part }) => who === me && part !== 'reading'
+  );
+  return (
+    <Button as={Link} to={callAddress(call.id)} color="primary" size="small">
+      <Icon name="phone" size="small" />
+      <span>{isIn ? 'Back to the call' : 'Go to the call'}</span>
+    </Button>
+  );
+}
+
+function LiveCall({ channel }: { channel: string }) {
+  const call = useFeedCalls(channel).findLast(one => one.isLive && one.canRead);
+  return call && <CallStrip call={call} actions={<ToTheCall call={call} />} />;
+}
 
 /** What someone is doing, and the time there when it isn't the time here. */
 function PersonLine({ id }: { id: string }) {
@@ -131,11 +128,11 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     setDraft,
     isPickingDay,
     setIsPickingDay,
+    knockOn,
   } = useHumbrook();
   const channel = script.channels.find(one => one.id === id)!;
   const other = directWith(id);
   const base = addressOf(id);
-  const hasCall = id === script.call.channel;
 
   const messages = useMemo(
     () => view.messages.filter(message => message.channel === id),
@@ -233,7 +230,6 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
   const members = people.filter(
     one => one.id !== me && channel.members.includes(one.id)
   );
-  const Feed = hasCall ? FeedWithCall : MessageFeed;
 
   const column: ReactNode = topic ? (
     <RepliesColumn
@@ -301,6 +297,16 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
             {other ? <PersonLine id={other} /> : channel.about}
           </Paragraph>
         </div>
+        {other && (
+          <Button
+            size="small"
+            className="conversation-pause"
+            onClick={() => knockOn(other)}
+          >
+            <Icon name="phone" size="small" />
+            <span>Call</span>
+          </Button>
+        )}
         <PauseTeam className="conversation-pause" />
         <DayPicker
           days={days}
@@ -324,7 +330,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           />
         )}
       </Flex>
-      {hasCall && <LiveCall />}
+      <LiveCall channel={id} />
       {day && (
         <Flex className="conversation-day" alignItems="center" gap="2">
           <Icon name="calendar-day" size="small" />
@@ -342,8 +348,9 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
         </Flex>
       )}
       <div className="conversation-feed" {...feedPlace}>
-        <Feed
+        <FeedWithCalls
           key={latest}
+          channel={id}
           {...shared}
           label={other ? `Messages with ${channel.name}` : channel.name}
           readUpTo={readUpTo}
@@ -377,6 +384,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
       </div>
       <div className="conversation-write" ref={boxRef}>
         <PausedNotice mb="2" />
+        {other && <KnockSlips with={other} />}
         <WritingBox
           to={other ? (person(other)?.first ?? channel.name) : channel.name}
           people={members}
