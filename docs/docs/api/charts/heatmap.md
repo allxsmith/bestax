@@ -502,6 +502,7 @@ variables the charts draw with.
 - In the gallery, Logistics: [Volume by Lane](../../guides/library/charts/gallery/logistics.md#volume-by-lane)
 - In the gallery, Retail: [Bought Together](../../guides/library/charts/gallery/retail.md#bought-together)
 - In the gallery, Travel and Hotels: [Rooms Sold by Night](../../guides/library/charts/gallery/travel-hotels.md#rooms-sold-by-night)
+- In the gallery, Science and Lab: [A Plate of Wells](../../guides/library/charts/gallery/science-lab.md#a-plate-of-wells)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: Heatmap Stories](https://bestax.io/storybook/?path=/docs/charts-heatmap--docs)
 

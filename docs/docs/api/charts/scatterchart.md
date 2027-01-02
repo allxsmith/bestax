@@ -532,6 +532,7 @@ in the package; [BarChart's Theming section](./barchart.md#theming) lists them.
 - In the gallery, Energy and Climate: [Heating Against the Cold](../../guides/library/charts/gallery/energy-climate.md#heating-against-the-cold)
 - In the gallery, Marketing: [Spend and Return by Channel](../../guides/library/charts/gallery/marketing.md#spend-and-return-by-channel)
 - In the gallery, Logistics: [Weight or Room](../../guides/library/charts/gallery/logistics.md#weight-or-room)
+- In the gallery, Science and Lab: [A Standard Curve](../../guides/library/charts/gallery/science-lab.md#a-standard-curve)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: ScatterChart Stories](https://bestax.io/storybook/?path=/docs/charts-scatterchart--docs)
 
