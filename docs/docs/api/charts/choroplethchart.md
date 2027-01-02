@@ -652,6 +652,7 @@ with.
 - In the gallery, Census and Demographics: [Share over 65 by Region](../../guides/library/charts/gallery/census-demographics.md#share-over-65-by-region)
 - In the gallery, Health: [Vaccine Uptake by District](../../guides/library/charts/gallery/health.md#vaccine-uptake-by-district)
 - In the gallery, Logistics: [Late Deliveries by Zone](../../guides/library/charts/gallery/logistics.md#late-deliveries-by-zone)
+- In the gallery, Retail: [Sales Across the Shop Floor](../../guides/library/charts/gallery/retail.md#sales-across-the-shop-floor)
 - [d3-geo](https://d3js.org/d3-geo), which lays the map flat
 - [Natural Earth](https://www.naturalearthdata.com), the public-domain outlines the examples use
 - [Storybook: ChoroplethChart Stories](https://bestax.io/storybook/?path=/docs/charts-choroplethchart--docs)

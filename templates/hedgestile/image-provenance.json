@@ -1,0 +1,15 @@
+{
+  "template": "hedgestile",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "02e05aa3161a544ae6c965859d72a37c95a2ef4aa218f1115f97f8429e2edc6d",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a curve and five lines, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Hedgestile's mark: a stile standing on a hill.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

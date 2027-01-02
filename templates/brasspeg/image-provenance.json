@@ -1,0 +1,15 @@
+{
+  "template": "brasspeg",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "beb30e94ca56a3a0c5c29d3771432ca5d9d61c755951e28a247fbfca64a91716",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a line, a circle and the outline of a key, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Brasspeg's mark: a brass key hanging from its peg on a rail.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

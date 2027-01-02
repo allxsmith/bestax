@@ -371,6 +371,7 @@ variables the charts draw with.
 - In the gallery, Blockchain: [Where the Tokens Sit](../../guides/library/charts/gallery/blockchain.md#where-the-tokens-sit)
 - In the gallery, Education: [What Students Choose](../../guides/library/charts/gallery/education.md#what-students-choose)
 - In the gallery, Customer Support: [What People Ask About](../../guides/library/charts/gallery/customer-support.md#what-people-ask-about)
+- In the gallery, Retail: [Sales by Category](../../guides/library/charts/gallery/retail.md#sales-by-category)
 - [Recharts: Treemap](https://recharts.github.io/en-US/api/Treemap/)
 - [Storybook: Treemap Stories](https://bestax.io/storybook/?path=/docs/charts-treemap--docs)
 

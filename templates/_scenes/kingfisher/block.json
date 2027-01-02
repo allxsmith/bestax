@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Kingfisher",
+  "description": "A kingfisher with a long bill, perched on a garden tap at the end of a pipe.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Say hello to the kingfisher",
+    "says": "The kingfisher hops, and a drop falls from the tap"
+  }
+}

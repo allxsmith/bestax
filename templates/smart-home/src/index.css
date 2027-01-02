@@ -1,0 +1,2215 @@
+/* Candlewren's colors, in Bulma's own variables: a dusk lavender by day, an
+   indigo night, ink for what you can press, and one yellow, which is always a
+   lamp: something lit, or the press that puts it right. */
+:root {
+  --bulma-family-primary: 'Albert Sans Variable', system-ui, sans-serif;
+  --wren-heading: 'Gabarito Variable', system-ui, sans-serif;
+
+  --bulma-primary-h: 250deg;
+  --bulma-primary-s: 42%;
+  --bulma-primary-l: 19%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 19%;
+  --bulma-link-h: 250deg;
+  --bulma-link-s: 42%;
+  --bulma-link-l: 19%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 19%;
+
+  --bulma-scheme-h: 232deg;
+  --bulma-scheme-s: 36%;
+  --bulma-scheme-main-l: 100%;
+  --bulma-scheme-main-bis-l: 97%;
+  --bulma-scheme-main-ter-l: 96%;
+  --bulma-background-l: 96%;
+  --bulma-border-l: 87%;
+  --bulma-border-weak-l: 91%;
+  --bulma-text-h: 250deg;
+  --bulma-text-s: 35%;
+  --bulma-text-l: 23%;
+  --bulma-text-strong-l: 19%;
+  --bulma-text-weak-l: 40%;
+  --bulma-radius: 0.625rem;
+  --bulma-radius-large: 1rem;
+  --bulma-size-7: 0.875rem;
+  --bulma-weight-semibold: 600;
+
+  --wren-page: #e7e9f5;
+  --wren-lamp: #ffd058;
+  --wren-on-lamp: #241c45;
+  --wren-lamp-soft: #fff2cc;
+  --wren-good: #1f7358;
+  --wren-amiss: #b93a17;
+  --wren-night: #17132e;
+  --wren-focus: #4a5fc1;
+  --chart-1: #4a5fc1;
+  --chart-2: #e4572e;
+  --chart-3: #2f9a86;
+  --chart-4: #b87d0c;
+  --chart-5: #8d86a8;
+
+  --head-height: 4rem;
+  --widget-bar-top: var(--head-height);
+  --widget-bar-background: var(--wren-lamp-soft);
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-l: 96%;
+  --bulma-primary-invert-l: 11%;
+  --bulma-primary-on-scheme-l: 96%;
+  --bulma-link-l: 96%;
+  --bulma-link-invert-l: 11%;
+  --bulma-link-on-scheme-l: 96%;
+  --bulma-scheme-h: 249deg;
+  --bulma-scheme-s: 38%;
+  --bulma-scheme-main-l: 16%;
+  --bulma-scheme-main-bis-l: 19%;
+  --bulma-scheme-main-ter-l: 21%;
+  --bulma-background-l: 21%;
+  --bulma-border-l: 30%;
+  --bulma-border-weak-l: 25%;
+  --bulma-text-h: 250deg;
+  --bulma-text-s: 30%;
+  --bulma-text-l: 90%;
+  --bulma-text-strong-l: 96%;
+  --bulma-text-weak-l: 74%;
+  --bulma-shadow-l: 0%;
+
+  --wren-page: #110e26;
+  --wren-lamp-soft: #453a24;
+  --wren-good: #7fd6b5;
+  --wren-amiss: #ff9f7f;
+  --wren-focus: #ffd058;
+  --chart-1: #7f90ea;
+  --chart-2: #ec6c45;
+  --chart-3: #2f9a86;
+  --chart-4: #c98a12;
+  --chart-5: #8d86a8;
+}
+
+/* The same again for a visitor whose system is dark and who picked nothing. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-l: 96%;
+    --bulma-primary-invert-l: 11%;
+    --bulma-primary-on-scheme-l: 96%;
+    --bulma-link-l: 96%;
+    --bulma-link-invert-l: 11%;
+    --bulma-link-on-scheme-l: 96%;
+    --bulma-scheme-h: 249deg;
+    --bulma-scheme-s: 38%;
+    --bulma-scheme-main-l: 16%;
+    --bulma-scheme-main-bis-l: 19%;
+    --bulma-scheme-main-ter-l: 21%;
+    --bulma-background-l: 21%;
+    --bulma-border-l: 30%;
+    --bulma-border-weak-l: 25%;
+    --bulma-text-h: 250deg;
+    --bulma-text-s: 30%;
+    --bulma-text-l: 90%;
+    --bulma-text-strong-l: 96%;
+    --bulma-text-weak-l: 74%;
+    --bulma-shadow-l: 0%;
+
+    --wren-page: #110e26;
+    --wren-lamp-soft: #453a24;
+    --wren-good: #7fd6b5;
+    --wren-amiss: #ff9f7f;
+    --wren-focus: #ffd058;
+    --chart-1: #7f90ea;
+    --chart-2: #ec6c45;
+    --chart-3: #2f9a86;
+    --chart-4: #c98a12;
+    --chart-5: #8d86a8;
+  }
+}
+
+html,
+body {
+  background-color: var(--wren-page);
+}
+
+/* A tick that reads on a primary this dark, and on the pale one at night. */
+.styled-checkbox {
+  --bulma-checkbox-check-color: var(--bulma-primary-invert);
+}
+
+/* On a phone the tabs stand over the page's foot. */
+@media screen and (max-width: 1023px) {
+  html.has-tabs {
+    --head-height: 3.5rem;
+
+    scroll-padding-block-end: 5rem;
+  }
+
+  html.has-tabs body {
+    padding-block-end: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Sheets lie flat on the page. */
+.box {
+  --bulma-box-shadow: none;
+  --bulma-box-padding: 1.5rem;
+}
+
+.title,
+.brand,
+.hero-line,
+.reading,
+.big-clock,
+.day-title,
+.then-title,
+.wall h1,
+.wall-alert-title,
+.stat-value {
+  font-family: var(--wren-heading);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.title {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.quiet {
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+}
+
+.is-amiss {
+  color: var(--wren-amiss);
+}
+
+.is-well {
+  color: var(--wren-good);
+}
+
+.text-link {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bulma-text-strong);
+  font-size: var(--bulma-size-7);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* What puts a thing right, in the lamp's yellow. */
+.button.lamp-button {
+  border-color: transparent;
+  background-color: var(--wren-lamp);
+  color: var(--wren-on-lamp);
+}
+
+.button.lamp-button:hover {
+  background-color: color-mix(in oklab, var(--wren-lamp) 85%, white);
+}
+
+.tag.is-lit {
+  background-color: var(--wren-lamp);
+  color: var(--wren-on-lamp);
+  font-weight: 600;
+}
+
+main:focus {
+  outline: none;
+}
+
+main:focus-visible,
+:is(
+  .chip,
+  .clip,
+  .entry-press,
+  .site-nav a,
+  .tab,
+  .routine-list a,
+  .color
+):focus-visible {
+  outline: 3px solid var(--wren-focus);
+  outline-offset: 2px;
+}
+
+/* The mark. */
+.mark {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+}
+
+.mark-night {
+  fill: var(--wren-on-lamp);
+}
+
+.mark-lamp {
+  fill: var(--wren-lamp);
+}
+
+/* The bar at the top, and the tabs a phone has at the bottom. */
+.site-head {
+  position: sticky;
+  z-index: 30;
+  inset-block-start: 0;
+  height: var(--head-height);
+  border-block-end: 1px solid var(--bulma-border);
+  background: var(--bulma-scheme-main);
+}
+
+.site-row {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  padding-inline: 1rem;
+  gap: 1.25rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  color: var(--bulma-text-strong);
+  font-size: 1.25rem;
+  gap: 0.625rem;
+}
+
+.site-nav {
+  display: none;
+  gap: 0.125rem;
+}
+
+.site-nav a {
+  display: flex;
+  height: 2.375rem;
+  align-items: center;
+  padding-inline: 0.75rem;
+  border-radius: var(--bulma-radius);
+  color: var(--bulma-text-weak);
+  font-weight: 500;
+}
+
+.site-nav a:hover {
+  color: var(--bulma-text-strong);
+}
+
+.site-nav a[aria-current='page'] {
+  background: var(--bulma-background);
+  color: var(--bulma-text-strong);
+}
+
+.site-tools {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  gap: 0.5rem;
+}
+
+/* Clear of the bar, which is the menu's own white. */
+.account .dropdown-menu {
+  padding-block-start: 1rem;
+}
+
+.account .dropdown-trigger .button {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}
+
+.button.scheme {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.button.ask {
+  min-width: 13rem;
+  justify-content: flex-start;
+  color: var(--bulma-text-weak);
+  font-weight: 400;
+}
+
+.ask .kbd {
+  margin-inline-start: auto;
+}
+
+.item-icon {
+  margin-inline-end: 0.5rem;
+}
+
+/* The narrowest phones. */
+@media screen and (max-width: 374px) {
+  .day-head:has(.button:not(.play)) .quiet {
+    display: none;
+  }
+
+  .day-head .day-title {
+    font-size: 1rem;
+  }
+
+  .site-row {
+    gap: 0.5rem;
+  }
+
+  .site-tools {
+    gap: 0;
+  }
+
+  .moods.is-under .button.mood {
+    font-size: 0.75rem;
+    padding-inline: 0;
+  }
+
+  .moods.is-under .mood-words {
+    font-size: 0.75rem;
+  }
+
+  .page-head .buttons.has-addons .button {
+    padding-inline: 0.625rem;
+  }
+
+  /* A field goes under words that would have no room beside it. */
+  .row:has(> .field) {
+    flex-wrap: wrap;
+  }
+
+  .row:has(> .field) .row-words {
+    min-width: 9rem;
+    flex-basis: 9rem;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .site-nav {
+    display: flex;
+  }
+}
+
+.navbar.tabs-bar {
+  display: flex;
+  min-height: 0;
+  justify-content: space-around;
+  padding-block: 0.25rem max(0.25rem, env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--bulma-border);
+  background: var(--bulma-scheme-main);
+}
+
+@media screen and (min-width: 1024px) {
+  .navbar.tabs-bar {
+    display: none;
+  }
+}
+
+.tab,
+.tab-more .button {
+  display: flex;
+  min-width: 4rem;
+  height: 3.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bulma-text-weak);
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 0.125rem;
+}
+
+.tab-more .button {
+  box-shadow: none;
+}
+
+.tab-more .button > span {
+  display: flex;
+}
+
+.tab .icon {
+  height: 1.5rem;
+}
+
+.tab-more .dropdown-trigger .icon:not(.tab .icon) {
+  display: none;
+}
+
+:is(.tab[aria-current='page'], .tab-more.is-here .tab) {
+  color: var(--bulma-text-strong);
+}
+
+:is(.tab[aria-current='page'], .tab-more.is-here .tab) .icon {
+  width: 2.75rem;
+  border-radius: 1rem;
+  background: var(--wren-lamp);
+  color: var(--wren-on-lamp);
+}
+
+/* The arranging bar runs the window's width, and its words start where the page does. */
+@media screen and (min-width: 769px) {
+  main .widget-bar {
+    padding-inline: calc(max(0px, (100% - 84rem) / 2) + 2rem);
+  }
+}
+
+/* The dot stands on the bell's shoulder. */
+.site-tools .badge {
+  --bulma-badge-inset-circle: 0.3125rem;
+}
+
+.bell-card {
+  width: min(25rem, calc(100vw - 2rem));
+}
+
+/* A page under the bar. */
+.page {
+  padding: 1.5rem 0 3rem;
+}
+
+.page-head {
+  margin-block-end: 2rem;
+}
+
+.page-head > div:first-child {
+  max-width: 46rem;
+  flex: 1 1 20rem;
+}
+
+.lead {
+  margin-block-start: 0.5rem;
+  color: var(--bulma-text-weak);
+}
+
+.page > .container {
+  padding-inline: 1rem;
+}
+
+/* Bulma's containers step down with the window. These fill it up to one width. */
+:is(
+  .site-row,
+  .board-wrap,
+  .under-house,
+  .hero-over,
+  .page > .container
+).container {
+  width: 100%;
+  max-width: 84rem;
+}
+
+.page .title.is-1 {
+  font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+}
+
+@media screen and (min-width: 769px) {
+  .site-row,
+  .page > .container {
+    padding-inline: 2rem;
+  }
+
+  .page {
+    padding-block: 2.75rem 4rem;
+  }
+}
+
+.sheet-head {
+  margin-block-end: 1rem;
+}
+
+/* Sheets side by side reach the same foot. */
+.sheets > .column {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.sheets > .column > .box {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.sheets.is-loose > .column > .box {
+  flex: none;
+}
+
+@media screen and (max-width: 1023px) {
+  .sheets > .column {
+    padding-block: 0.625rem;
+    gap: 1.25rem;
+  }
+
+  .page .sheets .box {
+    padding: 1.125rem;
+  }
+}
+
+/* Lists, ruled between. */
+.rows,
+.entries,
+.checks,
+.agenda,
+.running,
+.clips,
+.week,
+.steps-list {
+  margin: 0;
+  list-style: none;
+}
+
+.row,
+.checks li,
+.agenda li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.row {
+  border-block-start: 1px solid var(--bulma-border-weak);
+  min-height: 4rem;
+  padding-block: 0.625rem;
+}
+
+.rows > :first-child {
+  border-block-start: 0;
+}
+
+.row-icon {
+  flex: none;
+  color: var(--bulma-text-weak);
+}
+
+.tile-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-background);
+  color: var(--bulma-text);
+}
+
+.tile-icon.is-amiss {
+  color: var(--wren-amiss);
+}
+
+.tile-icon.is-lit {
+  background: var(--wren-lamp);
+  color: var(--wren-on-lamp);
+}
+
+.row-words {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.row
+  > :is(.button, .buttons, .field, .heat-set, .segmented-control, .dropdown) {
+  flex: none;
+}
+
+.row .field.is-plain,
+.sheet-head .field.is-plain {
+  margin: 0;
+}
+
+.row-hold {
+  width: 9rem;
+  flex: none;
+}
+
+.row .dropdown-trigger .icon-button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.row .price {
+  width: 9rem;
+}
+
+/* A room's lamps on one slider, lit as far as they are. */
+.lamp-slider {
+  --bulma-slider-track-height: 2.75rem;
+  --bulma-slider-track-color: var(--bulma-background);
+  --bulma-slider-fill-color: var(--wren-lamp);
+  --bulma-slider-radius: var(--bulma-radius);
+  --bar: 0.25rem 1.5rem;
+  --bar-color: var(--wren-on-lamp);
+
+  padding: 0;
+}
+
+/* The day's strip is the slider: no track of its own, and a hand as tall as the sky. */
+.day-plot .field {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  inset-block-start: 0;
+  inset-inline: -0.5rem;
+}
+
+.day-plot .slider {
+  --bulma-slider-track-height: 3.25rem;
+  --bulma-slider-track-color: transparent;
+  --bulma-slider-fill-color: transparent;
+  --bar: 0.1875rem 100%;
+  --bar-color: var(--chart-2);
+
+  padding: 0;
+}
+
+/* A bar for a thumb, which no variable of Slider's draws. Each engine has a name
+   for the thumb, and drops a rule that holds the other's. */
+:is(.lamp-slider, .day-plot) .slider-input::-webkit-slider-thumb {
+  width: 1rem;
+  height: 100%;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: linear-gradient(var(--bar-color), var(--bar-color)) center /
+    var(--bar) no-repeat;
+  box-shadow: none;
+}
+
+:is(.lamp-slider, .day-plot) .slider-input::-moz-range-thumb {
+  width: 1rem;
+  height: 100%;
+  border: 0;
+  border-radius: 0.25rem;
+  background: linear-gradient(var(--bar-color), var(--bar-color)) center /
+    var(--bar) no-repeat;
+  box-shadow: none;
+}
+
+.day-plot .slider-input::-webkit-slider-thumb {
+  height: 3.75rem;
+}
+
+:is(.lamp-slider, .day-plot) .slider-input:focus-visible {
+  outline: 3px solid var(--wren-focus);
+  outline-offset: 2px;
+}
+
+:is(.lamp-slider, .day-plot) .slider-input {
+  display: block;
+  margin: 0;
+}
+
+.lamp-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-block: 1rem 0.5rem;
+}
+
+.lamp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: 0.75rem;
+  gap: 0.5rem;
+}
+
+.lamp-foot .quiet {
+  white-space: nowrap;
+}
+
+.colors {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.color {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  place-items: center;
+}
+
+.color[aria-pressed='true'] {
+  border-color: var(--bulma-text-strong);
+}
+
+.heat-set {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.heat-set .quiet {
+  white-space: nowrap;
+}
+
+.heat-set .buttons {
+  flex-wrap: nowrap;
+  gap: 0.375rem;
+}
+
+@media screen and (width < 769px) {
+  .heat-set .button {
+    width: 2rem;
+    height: 2.25rem;
+  }
+}
+
+/* The house. */
+.stage {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* As large as covers the stage, so a label keeps to its room at any shape. */
+.stage-fit {
+  position: absolute;
+  width: max(100cqw, calc(100cqh * var(--stage-ratio)));
+  aspect-ratio: var(--stage-ratio);
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+}
+
+.stage-fit > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.room-place,
+span.room-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.room-label,
+.button.room-label {
+  height: auto;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.625rem;
+  border: 0;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--wren-night) 82%, transparent);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.room-label span {
+  margin-inline-start: 0.25rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.button.room-label:hover {
+  background: var(--wren-night);
+}
+
+.room-card {
+  width: 17rem;
+}
+
+.room-card .text-link {
+  display: inline-block;
+  margin-block-start: 0.75rem;
+}
+
+.hero-house {
+  position: relative;
+  background: var(--wren-night);
+}
+
+.hero-house .is-land {
+  display: none;
+}
+
+.hero-house .stage {
+  height: clamp(27.25rem, 78vw, 40rem);
+}
+
+.hero-house .is-tall :is(.room-place, span.room-label) {
+  display: none;
+}
+
+.hero-over {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 1.25rem 1rem;
+  inset: 0;
+  pointer-events: none;
+}
+
+@media screen and (min-width: 769px) {
+  .hero-over {
+    padding-inline: 2rem;
+  }
+}
+
+.hero-words {
+  max-width: 28rem;
+  color: #fff;
+  text-shadow: 0 0 1rem rgb(23 19 46 / 55%);
+}
+
+.hero-time {
+  font-weight: 500;
+}
+
+.hero-line {
+  margin-block: 0.25rem 0.5rem;
+  color: #fff;
+  font-size: 1.75rem;
+  line-height: 1.12;
+}
+
+.hero-line span {
+  display: block;
+}
+
+.hero-over :is(.button, .moods) {
+  pointer-events: auto;
+}
+
+/* Four presses that set the whole house. */
+.moods {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.moods.is-over {
+  display: none;
+}
+
+.button.mood {
+  height: auto;
+  flex-direction: column;
+  padding: 0.75rem 0.25rem;
+  border-color: transparent;
+  box-shadow: none;
+  gap: 0.375rem;
+  white-space: normal;
+}
+
+.mood .icon {
+  margin: 0;
+}
+
+.mood-words {
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.mood-words strong {
+  display: block;
+  color: inherit;
+}
+
+.moods.is-under {
+  margin-block-end: 0.75rem;
+}
+
+.moods.is-under .mood-words > span {
+  display: none;
+}
+
+.moods:not(.is-under) .mood {
+  flex-direction: row;
+  justify-content: flex-start;
+  background: color-mix(in srgb, var(--wren-night) 88%, transparent);
+  color: #fff;
+  gap: 0.875rem;
+  text-align: start;
+}
+
+.moods:not(.is-under) .mood:hover {
+  background: color-mix(in srgb, var(--wren-night) 88%, white);
+}
+
+.moods:not(.is-under) .icon {
+  color: var(--wren-lamp);
+}
+
+.moods:not(.is-under) .mood-words > span {
+  display: block;
+  opacity: 0.8;
+}
+
+@media screen and (min-width: 1024px) {
+  .hero-house .is-land {
+    display: block;
+    height: 37.5rem;
+  }
+
+  .hero-house .is-tall,
+  .moods.is-under {
+    display: none;
+  }
+
+  .hero-over {
+    padding: 3rem 2rem;
+  }
+
+  .hero-words {
+    max-width: 21rem;
+  }
+
+  .hero-line {
+    font-size: clamp(2rem, 0.4rem + 2.5vw, 2.625rem);
+  }
+
+  .hero-words .button {
+    margin-block-start: 1rem;
+  }
+
+  .moods.is-over {
+    display: grid;
+    width: 15.75rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .moods.is-over .mood {
+    padding: 0.625rem 1rem;
+  }
+
+  .moods.is-over strong {
+    font-size: 1rem;
+  }
+}
+
+/* The rooms in a row. */
+.chips {
+  /* Holds the words for a screen reader inside the row that scrolls. */
+  position: relative;
+  display: flex;
+  padding: 0.25rem;
+  margin: -0.25rem -0.25rem 1rem;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip {
+  display: inline-flex;
+  min-height: 2.5rem;
+  flex: none;
+  align-items: center;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: 1.25rem;
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text);
+  font-weight: 600;
+  gap: 0.5rem;
+}
+
+.chip:hover {
+  color: var(--bulma-text-strong);
+}
+
+.chip > span:not(.is-sr-only) {
+  font-weight: 400;
+}
+
+.chip.is-lit {
+  border-color: transparent;
+  background: var(--wren-lamp);
+  color: var(--wren-on-lamp);
+}
+
+.chip[aria-current='page'] {
+  border-color: transparent;
+  background: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+}
+
+.lit-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--wren-lamp);
+  box-shadow: 0 0 0 1px var(--chart-4);
+}
+
+.under-house {
+  padding: 0.75rem 1rem 0;
+}
+
+.board-wrap {
+  padding: 1.75rem 1rem 3rem;
+}
+
+@media screen and (min-width: 769px) {
+  .under-house,
+  .board-wrap {
+    padding-inline: 2rem;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .under-house {
+    position: relative;
+    z-index: 1;
+    margin-block-start: -2.25rem;
+  }
+
+  .under-house .chips {
+    display: none;
+  }
+
+  .picker-side {
+    width: 21rem;
+  }
+}
+
+/* The day on a strip. */
+.day-strip {
+  padding: 1rem 1.25rem 0.75rem;
+}
+
+.day-head {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  margin-block-end: 0.75rem;
+  gap: 0.75rem;
+}
+
+.day-words {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.day-title {
+  color: var(--bulma-text-strong);
+  font-size: 1.125rem;
+  line-height: 1.25;
+}
+
+.button.play {
+  flex: none;
+  border-color: transparent;
+  background: var(--wren-lamp);
+  box-shadow: none;
+  color: var(--wren-on-lamp);
+}
+
+.day-plot {
+  position: relative;
+  padding-block-end: 1.5rem;
+}
+
+.day-plot > svg {
+  display: block;
+  width: 100%;
+  height: 3.25rem;
+  border-radius: var(--bulma-radius);
+}
+
+.sky-night {
+  stop-color: #2a2658;
+}
+
+.sky-dawn {
+  stop-color: #f6b79a;
+}
+
+.sky-day {
+  stop-color: #dcedf7;
+}
+
+.sky-gold {
+  stop-color: #ffd6a3;
+}
+
+.sky-dusk {
+  stop-color: #ff9f7d;
+}
+
+.sky-evening {
+  stop-color: #56488a;
+}
+
+.day-light {
+  fill: var(--wren-lamp);
+  opacity: 0.85;
+}
+
+.day-hatch {
+  fill: #fff;
+  opacity: 0.16;
+}
+
+.day-dot {
+  position: absolute;
+  z-index: 1;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--wren-on-lamp);
+  inset-block-start: 0.375rem;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.day-dot.is-planned {
+  background: var(--wren-night);
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.day-hours {
+  position: absolute;
+  color: var(--bulma-text-weak);
+  font-size: 0.75rem;
+  inset-block-end: 0;
+  inset-inline: 0;
+}
+
+.day-hours span {
+  position: absolute;
+  inset-block-end: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.day-hours span:first-child {
+  transform: none;
+}
+
+:is(.day-strip, .sheet-head) .is-wide {
+  display: none;
+}
+
+@media screen and (min-width: 769px) {
+  :is(.day-strip, .sheet-head) .is-wide {
+    display: inline;
+  }
+
+  .day-strip .is-narrow {
+    display: none;
+  }
+}
+
+/* What the board's widgets draw. */
+.reading {
+  color: var(--bulma-text-strong);
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+.reading span {
+  font-size: 1.125rem;
+}
+
+.big-clock {
+  color: var(--bulma-text-strong);
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.list-tile {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+.list-tile > .checks,
+.list-tile > .agenda {
+  flex: 1 1 auto;
+  margin-block-end: 0.75rem;
+}
+
+.checks li {
+  min-height: 2rem;
+}
+
+.checks .quiet {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.agenda li {
+  min-height: 2.25rem;
+}
+
+.agenda:not(.is-stacked) li > .quiet {
+  min-width: 4rem;
+}
+
+.agenda.is-stacked li {
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: 0.5rem;
+  gap: 0;
+}
+
+.power-tile {
+  display: grid;
+  align-items: end;
+  gap: 1.25rem;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.power-tile .quiet {
+  max-width: 9rem;
+  line-height: 1.3;
+}
+
+.note-line {
+  overflow-wrap: anywhere;
+}
+
+.skip-card .popover-body {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.skip-card hr {
+  margin: 0;
+}
+
+.button.hold {
+  position: relative;
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Fills while it's held. The words stay over it. */
+.button.hold::before {
+  position: absolute;
+  z-index: -1;
+  background: var(--wren-lamp);
+  content: '';
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.button.hold.is-held {
+  z-index: 0;
+  color: var(--wren-on-lamp);
+}
+
+.button.hold.is-held::before {
+  transform: none;
+  transition: transform 0.9s linear;
+}
+
+/* A camera's picture, with its name over the foot. */
+.camera,
+.camera-tile {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  background: var(--wren-night);
+}
+
+.camera {
+  border-radius: var(--bulma-radius-large);
+}
+
+.camera-tile {
+  height: 100%;
+  border-radius: inherit;
+}
+
+:is(.camera, .camera-tile) > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+
+.camera figcaption,
+.camera-name {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: #fff;
+  gap: 0.125rem 0.625rem;
+}
+
+.camera figcaption {
+  min-height: 2.75rem;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  padding: 0.625rem 1.25rem;
+  background: color-mix(in srgb, var(--wren-night) 92%, transparent);
+  inset: auto 0 0;
+}
+
+.camera figcaption strong,
+.camera-name strong {
+  color: inherit;
+}
+
+.camera figcaption .button {
+  flex: none;
+}
+
+.camera figcaption span:not(:last-child) {
+  margin-inline-end: auto;
+}
+
+.camera figcaption span {
+  font-size: var(--bulma-size-7);
+  text-wrap: balance;
+}
+
+.camera-name {
+  max-width: calc(100% - 1.5rem);
+  padding: 0.375rem 0.75rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--wren-night) 82%, transparent);
+  font-size: var(--bulma-size-7);
+  inset-block-end: 0.75rem;
+  inset-inline-start: 0.75rem;
+}
+
+.camera-name:hover {
+  color: #fff;
+}
+
+.cameras {
+  display: grid;
+  margin-block-end: 1.5rem;
+  gap: 1rem;
+}
+
+.cameras .camera {
+  aspect-ratio: 16 / 9;
+}
+
+@media screen and (min-width: 769px) {
+  .cameras {
+    grid-template-columns: 1.9fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .cameras .camera.is-drive {
+    aspect-ratio: auto;
+    grid-row: span 2;
+  }
+}
+
+.is-lens {
+  display: flex;
+  flex-direction: column;
+}
+
+.lens {
+  display: grid;
+  min-height: 9rem;
+  flex: 1 1 auto;
+  margin-block-end: 1rem;
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-background);
+  color: var(--bulma-text-weak);
+  font-size: 2rem;
+  place-items: center;
+}
+
+.clips {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+}
+
+.clip {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+
+.clip > strong,
+.clip > .quiet {
+  display: block;
+}
+
+.clip-picture {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  margin-block-end: 0.5rem;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--bulma-radius);
+}
+
+.clip-picture > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.clip-play {
+  position: absolute;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--wren-night) 82%, transparent);
+  color: #fff;
+  inset-block-end: 0.5rem;
+  inset-inline-start: 0.5rem;
+}
+
+.clip:hover .clip-play {
+  background: var(--wren-lamp);
+  color: var(--wren-on-lamp);
+}
+
+.sheet-foot {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--bulma-border-weak);
+  margin-block-start: 1.25rem;
+}
+
+.clip-modal .camera {
+  aspect-ratio: 16 / 10;
+}
+
+/* On a phone the words go under the picture, which needs all its height. */
+@media screen and (max-width: 768px) {
+  .clip-modal .camera {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: auto;
+  }
+
+  .clip-modal .camera > svg {
+    position: static;
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+
+  .clip-modal .camera figcaption {
+    position: static;
+  }
+}
+
+/* A room. */
+.room-picture {
+  overflow: hidden;
+  flex: 1 1 auto;
+  border-radius: var(--bulma-radius-large);
+}
+
+.room-picture > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media screen and (min-width: 1024px) {
+  .room-picture {
+    position: relative;
+    min-height: 15rem;
+  }
+
+  .room-picture > svg {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.page .colors {
+  margin-block: 0.75rem 1rem;
+}
+
+/* What happened. */
+.entry {
+  display: flex;
+  padding: 0.75rem 0.5rem;
+  margin-inline: -0.5rem;
+  gap: 0.75rem;
+}
+
+.entry.is-picked {
+  border-radius: var(--bulma-radius);
+  background: var(--wren-lamp-soft);
+}
+
+.entry-words {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.entry-line {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.entry-line .quiet {
+  flex: none;
+}
+
+.entry-press {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+
+.entry-press:hover strong {
+  text-decoration: underline;
+}
+
+.then-and-list {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.then {
+  overflow: hidden;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-scheme-main);
+}
+
+.then .stage {
+  aspect-ratio: 16 / 10;
+}
+
+.then .room-label {
+  min-height: 1.25rem;
+  padding: 0 0.375rem;
+  font-size: 0.625rem;
+}
+
+.then-words {
+  padding: 1.25rem;
+}
+
+.then-title {
+  color: var(--bulma-text-strong);
+  font-size: 1.25rem;
+}
+
+@media screen and (max-width: 768px) {
+  .then .stage {
+    aspect-ratio: 2 / 1;
+  }
+
+  .then-words {
+    padding: 0.75rem 1.25rem;
+  }
+}
+
+@media screen and (max-width: 1023px) {
+  .then .room-place,
+  .then span.room-label {
+    display: none;
+  }
+}
+
+/* The picture stays in sight over the list, so a press of a line shows. */
+@media screen and (max-width: 768px) and (min-height: 600px) {
+  .then {
+    position: sticky;
+    z-index: 2;
+    box-shadow: 0 0.5rem 1rem var(--wren-page);
+    inset-block-start: calc(var(--head-height) + 0.5rem);
+  }
+
+  .entry-press {
+    scroll-margin-block: 24rem 6rem;
+  }
+}
+
+@media screen and (min-width: 769px) {
+  .then-and-list {
+    align-items: start;
+    grid-template-columns: 1.27fr 1fr;
+  }
+
+  /* Nothing in the picture takes the focus, so it can sit on either side. */
+  .then {
+    order: 1;
+  }
+
+  .then {
+    position: sticky;
+    inset-block-start: calc(var(--head-height) + 1rem);
+  }
+}
+
+/* What's running, longest first. */
+.running li {
+  margin-block-end: 0.875rem;
+}
+
+.running li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.running-bar {
+  display: block;
+  height: 0.5rem;
+  margin-block-start: 0.25rem;
+  border-radius: 0 0.25rem 0.25rem 0;
+}
+
+.note-box {
+  padding: 0.875rem 1rem;
+  margin-block-start: 1rem;
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-background);
+}
+
+/* Routines. */
+.routine-list {
+  display: none;
+  flex-direction: column;
+  padding: 0.5rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-scheme-main);
+  gap: 0.25rem;
+}
+
+.routine-list a {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem;
+  border-radius: var(--bulma-radius);
+  color: var(--bulma-text);
+  gap: 0.75rem;
+}
+
+.routine-list a:hover {
+  background: var(--bulma-background);
+}
+
+.routine-list a[aria-current='page'] {
+  background: var(--bulma-background);
+}
+
+.routine-pick .dropdown,
+.routine-pick .dropdown-trigger,
+.routine-pick .dropdown-menu,
+.routine-pick .dropdown-trigger .button {
+  width: 100%;
+}
+
+.routine-pick .dropdown-trigger .button {
+  height: auto;
+  border-color: transparent;
+  border-radius: var(--bulma-radius-large);
+  box-shadow: none;
+  padding: 0.75rem 1rem;
+  text-align: start;
+}
+
+.routine-pick .button > span:first-child {
+  flex: 1;
+}
+
+.routine-now {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+@media screen and (min-width: 1024px) {
+  .routine-list {
+    display: flex;
+  }
+
+  .routine-pick {
+    display: none;
+  }
+}
+
+.word-end {
+  display: flex;
+  align-items: center;
+}
+
+.chart-note {
+  margin-block-start: 1rem;
+}
+
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--bulma-text-strong);
+  font-size: 1.125rem;
+  font-weight: 500;
+  gap: 0.5rem;
+}
+
+/* A choice in the sentence, lit. */
+.word .dropdown-trigger .button,
+.button.word-press {
+  height: auto;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--wren-lamp-soft);
+  box-shadow: inset 0 -2px 0
+    color-mix(in oklab, var(--bulma-text-weak) 70%, transparent);
+  color: var(--bulma-text-strong);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: normal;
+}
+
+:is(.word .dropdown-trigger .button, .button.word-press):hover {
+  background: color-mix(in oklab, var(--wren-lamp-soft) 80%, var(--wren-lamp));
+}
+
+.steps-list {
+  margin-block: 1.25rem 0.75rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.steps-list > li {
+  scroll-margin-block: calc(var(--head-height) + 0.5rem) 5rem;
+  position: relative;
+  display: flex;
+  min-height: 4rem;
+  align-items: center;
+  padding-block: 0.375rem;
+  border-block-end: 1px solid var(--bulma-border);
+  background: var(--bulma-scheme-main);
+  gap: 0.5rem;
+}
+
+.steps-list > li.is-dragged {
+  z-index: 2;
+  border-radius: var(--bulma-radius);
+  box-shadow: var(--bulma-shadow);
+  cursor: grabbing;
+}
+
+/* The handle holds still under a finger, and the rest of the row still scrolls. */
+.step-handle {
+  margin-inline-start: -0.5rem;
+  cursor: grab;
+  touch-action: none;
+}
+
+.step-handle .dropdown-trigger .button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--bulma-text-weak);
+  cursor: inherit;
+}
+
+.no-steps {
+  margin-block: 1rem;
+}
+
+.routine-foot,
+.routine-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.routine-end {
+  justify-content: space-between;
+  padding-block-start: 1rem;
+  margin-block-start: 1rem;
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.step-menu .dropdown-content {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.routine-name {
+  font-size: 1.625rem;
+}
+
+.pair {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pair svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--bulma-radius);
+}
+
+.pair figcaption {
+  margin-block-start: 0.5rem;
+  color: var(--bulma-text-strong);
+  font-size: var(--bulma-size-7);
+}
+
+.try-words {
+  margin-block-start: 1rem;
+}
+
+@media screen and (max-width: 560px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* People and their passes. */
+.person {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.person-may {
+  margin-block-start: 0.5rem;
+  font-size: var(--bulma-size-7);
+}
+
+.pass {
+  display: grid;
+  align-items: center;
+  padding-block: 0.75rem;
+  gap: 0.75rem 1.5rem;
+}
+
+.pass:first-child {
+  padding-block-start: 0;
+}
+
+.button.pass-name {
+  height: auto;
+  box-shadow: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.button.pass-name:hover,
+.button.pass-name[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-color: var(--chart-4);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+@media screen and (min-width: 769px) {
+  .pass {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  }
+}
+
+.week {
+  display: grid;
+  gap: 0.375rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.week li {
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.week .is-today {
+  color: var(--bulma-text-strong);
+  font-weight: 700;
+}
+
+.week-day {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 4.875rem;
+  margin-block-end: 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--bulma-background);
+}
+
+.week-day > span {
+  position: absolute;
+  border-radius: 0.1875rem;
+  inset-inline: 0;
+}
+
+/* A code keeps its white ground, which a phone's camera needs. */
+.code {
+  display: grid;
+  padding: 1.25rem;
+  margin-block: 1rem;
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-background);
+  place-items: center;
+}
+
+.code svg {
+  border-radius: 0.5rem;
+}
+
+.facts .description-list-item {
+  justify-content: space-between;
+}
+
+.facts .description-list-value {
+  text-align: end;
+}
+
+.visits.description-list {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+/* Three side by side, each a name over its line, where the list has rows. */
+.visits .description-list-item {
+  margin: 0;
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.visits :is(.description-list-label, .description-list-value) {
+  grid-column: 1;
+}
+
+.visits .description-list-label {
+  color: var(--bulma-text-strong);
+}
+
+.visits .description-list-value {
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+}
+
+.pass-actions {
+  display: grid;
+  margin-block-start: 1.25rem;
+  gap: 0.75rem;
+  grid-template-columns: 1.6fr 1fr;
+}
+
+.form-dialog .modal-card {
+  max-width: 30rem;
+  border-radius: var(--bulma-radius-large);
+}
+
+/* The wall. */
+.wall {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--wren-night);
+  color: #fff;
+  grid-template-rows: minmax(24rem, 1fr) auto;
+}
+
+.wall-time,
+.wall-side {
+  position: absolute;
+  inset-block-start: 2rem;
+}
+
+.wall-time {
+  inset-inline-start: 2.5rem;
+  text-shadow: 0 0 1.5rem rgb(23 19 46 / 45%);
+}
+
+.wall h1 {
+  color: #fff;
+  font-size: clamp(3.5rem, 8vw, 6rem);
+  line-height: 0.95;
+}
+
+.wall-time p {
+  margin-block-start: 0.5rem;
+  font-size: 1.25rem;
+}
+
+.wall-side {
+  display: flex;
+  width: 21rem;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 1rem;
+  inset-inline-end: 2.5rem;
+}
+
+.wall-out.button {
+  border: 0;
+  background: color-mix(in srgb, var(--wren-night) 82%, transparent);
+  color: #fff;
+}
+
+.wall-alert {
+  flex: 1;
+  padding: 1.25rem;
+  border-radius: var(--bulma-radius-large);
+  background: color-mix(in srgb, var(--wren-night) 90%, transparent);
+}
+
+.wall-alert-title {
+  display: flex;
+  align-items: center;
+  color: var(--wren-lamp);
+  font-size: 1.125rem;
+  gap: 0.5rem;
+}
+
+.wall-alert .button {
+  margin-block-start: 1rem;
+}
+
+.moods.is-wall {
+  padding: 1.25rem 2.5rem;
+  gap: 1rem;
+}
+
+.moods.is-wall .mood {
+  min-height: 5.25rem;
+  padding-inline: 1.25rem;
+  background: color-mix(in srgb, var(--wren-night) 88%, white);
+  font-size: 1.25rem;
+}
+
+.moods.is-wall strong {
+  font-size: 1.25rem;
+}
+
+@media screen and (max-width: 1023px) {
+  .moods.is-wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .wall-time {
+    inset-block-start: 1rem;
+    inset-inline-start: 1rem;
+  }
+
+  /* The way out keeps its corner, and what needs a look goes under the house. */
+  .wall {
+    grid-template-rows:
+      clamp(16rem, min(112vw, 100dvh - 22rem), 54rem)
+      1fr auto;
+  }
+
+  .wall-side {
+    position: static;
+    width: auto;
+    padding: 1rem 1rem 0;
+  }
+
+  .wall-out.button {
+    position: absolute;
+    inset-block-start: 1rem;
+    inset-inline-end: 1rem;
+  }
+
+  /* Each mood's name says enough where there's no room for the rest. */
+  .moods.is-wall .mood {
+    min-height: 4rem;
+    padding-inline: 1rem;
+    gap: 0.625rem;
+  }
+
+  .moods.is-wall .mood-words > span {
+    display: none;
+  }
+
+  .moods.is-wall strong {
+    font-size: 1.0625rem;
+  }
+
+  .moods.is-wall {
+    padding: 1rem;
+    gap: 0.5rem;
+  }
+
+  .wall .room-place {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 374px) {
+  .moods.is-wall .button.mood {
+    padding-inline: 0.625rem;
+    gap: 0.375rem;
+  }
+
+  .moods.is-wall strong {
+    font-size: 1rem;
+  }
+}
+
+/* A menu no wider than a phone, whose longest lines wrap. */
+.step-menu {
+  width: max-content;
+  max-width: calc(100vw - 4rem);
+}
+
+.step-menu .dropdown-item {
+  display: flex;
+  padding-inline-end: 1rem;
+  white-space: normal;
+}
+
+/* A message stands over the tabs, not on them. */
+@media screen and (max-width: 1023px) {
+  .toast-container {
+    padding: 1rem 1rem 5.5rem;
+  }
+}
