@@ -271,6 +271,26 @@ describe('rowsTooltip', () => {
       '0'
     );
   });
+
+  it('skips labelFormatter when label is null or undefined', () => {
+    let calls = 0;
+    const guarded = rowsTooltip(
+      [{ name: 'a', label: 'A' }],
+      ['red'],
+      [],
+      () => value => String(value),
+      [],
+      label => {
+        calls += 1;
+        return String(label);
+      }
+    );
+    const { container } = render(
+      <>{guarded(props({ payload: [{ payload: { a: 1 } }] as never }))}</>
+    );
+    expect(calls).toBe(0);
+    expect(container.querySelector('.chart-tooltip-title')).toBeNull();
+  });
 });
 
 describe('rowsTable', () => {

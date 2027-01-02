@@ -175,7 +175,9 @@ export const tooltipTitle = (
   labelFormatter?: TooltipProps['labelFormatter']
 ): React.ReactNode => {
   const { label, payload } = props;
-  if (labelFormatter) return labelFormatter(label, payload ?? []);
+  if (labelFormatter && label != null) {
+    return labelFormatter(label, payload ?? []);
+  }
   return label === undefined ? undefined : String(label);
 };
 
