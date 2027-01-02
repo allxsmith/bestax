@@ -1,0 +1,15 @@
+{
+  "template": "owlbarrow",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "3aaa7c01ca72ee8cf10bb6861f73b1f4748f545edda03d0eaff83dc8a2e86e5f",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a hill and an owl's head from curves and circles, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Owlbarrow's mark: an owl looking over a hill.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
