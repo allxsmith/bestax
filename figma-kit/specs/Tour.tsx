@@ -53,8 +53,8 @@ export default kit({
       of: Tour, at: '.tour-stage', solo: true, width: 1000, expose: false, description: 'A walk through a page, one step at a time.', axes: { look: ['overlay', 'last', 'noOverlay', 'beacon'] }, root: h => h.querySelector('.tour-stage'), render: (v: V) => <Screen height={480} {...LOOKS[v.look as 'last']} />, act },
   ],
   examples: [
-    { title: 'The first step of a welcome', note: 'The page is dimmed, and the part the step talks about stays clear.', width: 480, act, render: () => <Screen height={290} small at={0} /> },
-    { title: 'Beacons on a page people know', width: 480, act, render: () => <Screen height={320} small mode="beacon" /> },
+    { title: 'The first step of a welcome', place: 'fill', note: 'The page is dimmed, and the part the step talks about stays clear.', width: 480, act, render: () => <Screen height={290} small at={0} /> },
+    { title: 'Beacons on a page people know', place: 'fill', width: 480, act, render: () => <Screen height={320} small mode="beacon" /> },
   ],
   docs: {
     props: ['overlay', 'mode', 'value', 'titleAs', 'labels', 'footer', 'Step.target', 'Step.title', 'Step.children', 'Step.position', 'Step.overlay', 'Step.cover', 'Step.footer'],

@@ -8,7 +8,7 @@ const flat = (t: HTMLElement | null) => {
   if (!t || t.dataset.kitFlat) return t; t.dataset.kitFlat = '1'; const box = t.querySelector<HTMLElement>('.toast-actions'), del = t.querySelector<HTMLElement>(':scope > .delete'), pad = (e: HTMLElement | null) => { if (e) e.style.paddingRight = '8px'; };
   if (box) box.style.display = 'contents'; t.style.gap = '8px'; t.style.paddingRight = '12px'; pad(t.querySelector('.toast-message')); pad(t.querySelector('.toast-action')); if (del) { const w = document.createElement('span'); w.dataset.kitName = 'close'; w.style.cssText = 'display:flex;padding-right:8px'; del.replaceWith(w); w.append(del); } return t;
 };
-const Corner = ({ at, children }: any) => <div style={{ position: 'relative', height: 230, background: 'var(--bulma-background)', borderRadius: 6 }}><div style={{ position: 'absolute', right: 32, [at]: 32, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-end' }}>{children}</div></div>;
+const Corner = ({ at, children }: any) => <div data-kit-name="page" style={{ position: 'relative', height: 230, background: 'var(--bulma-background)', borderRadius: 6 }}><div style={{ position: 'absolute', right: 32, [at]: 32, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-end' }}>{children}</div></div>;
 export default kit({
   name: 'Toast', group: 'Components',
   sets: [{ name: 'Components/Toast',

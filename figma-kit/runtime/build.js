@@ -47,7 +47,7 @@ const fam = s => P.coll || !/^Incon|^Inter$/.test(s.f) ? null : ['family/' + (s.
 const pix = value => ({ unit: 'PIXELS', value });
 const under = (x, a, b, s) => { x.setRangeTextDecorationOffset(a, b, pix(s.uo ?? Math.max(1, Math.round(s.s / 16)))); x.setRangeTextDecorationThickness(a, b, pix(Math.max(1, Math.round(s.s * .078)))); };
 async function text(n, parent, ctx) {
-  const x = figma.createText(); count++; x.name = n.n; const g0 = n.g[0][1]; x.fontName = font(g0.f, g0.w, g0.i); x.characters = n.t; x.fontSize = g0.s; x.lineHeight = pix(P.scr && n.h < n.lh * 1.5 ? Math.round(n.lh) : n.lh); if (n.fx) x.effects = fxOf(n.fx);
+  const x = figma.createText(); count++; x.name = n.n; const url = n.n.match(/^link (https:.*)/); const g0 = n.g[0][1]; x.fontName = font(g0.f, g0.w, g0.i); x.characters = n.t; x.fontSize = g0.s; x.lineHeight = pix(P.scr && n.h < n.lh * 1.5 ? Math.round(n.lh) : n.lh); if (n.fx) x.effects = fxOf(n.fx);
   let i = 0; const one = n.g.length === 1, bare = n.g.some(g => g[1].d);
   for (const [len, s] of n.g) { const a = i, b = Math.min(n.t.length, i + len); i = b; if (b <= a) continue;
     if (!one) { x.setRangeFontName(a, b, font(s.f, s.w, s.i)); x.setRangeFontSize(a, b, s.s); }
@@ -56,7 +56,7 @@ async function text(n, parent, ctx) {
     if (s.d) x.setRangeTextDecoration(a, b, s.d === 'U' ? 'UNDERLINE' : 'STRIKETHROUGH'); if (s.d === 'U') under(x, a, b, s); if (s.dc >= 0) x.setRangeTextDecorationColor(a, b, { value: paint(s.dc) }); if (s.ls) x.setRangeLetterSpacing(a, b, pix(s.ls)); if (s.tc) x.setRangeTextCase(a, b, s.tc); }
   if (n.in && n.al === 'C') { x.insertCharacters(0, '\u00a0', 'AFTER'); x.setRangeLetterSpacing(0, 1, pix(n.in - g0.s * .28)); } else if (n.in) x.paragraphIndent = n.in; x.textAlignHorizontal = AL[n.al]; parent.appendChild(x);
   if (n.sh === 'H') x.textAutoResize = 'WIDTH_AND_HEIGHT'; else { x.textAutoResize = 'HEIGHT'; x.resize(Math.max(1, Math.ceil(n.w)), x.height); } if (n.tr) { x.textAutoResize = 'HEIGHT'; x.textTruncation = 'ENDING'; x.maxLines = n.tr; }
-  if (P.sys) space(x, n, n.sh !== 'H' ? .033 * g0.s : Math.max(0, x.width - n.w) / n.t.length); mark(x, n, ctx); return x;
+  if (url) x.hyperlink = { type: 'URL', value: url[1] }; if (P.sys) space(x, n, n.sh !== 'H' ? .033 * g0.s : Math.max(0, x.width - n.w) / n.t.length); mark(x, n, ctx); return x;
 }
 const space = (x, n, v) => { x.letterSpacing = pix((n.g[0][1].ls ?? 0) - v); };
 const hexOf = c => '#' + [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
@@ -199,7 +199,7 @@ if (SETS) for (const si of todo) { const s = P.sets[si]; if (Date.now() - T0 > B
   for (const k of Object.keys(d0)) if (d0[k].type !== 'VARIANT' && !used.has(k)) try { cs.deleteComponentProperty(k); } catch { }
   straight();
   if (s.expose !== false) for (const q of fresh.flatMap(c => c.findAllWithCriteria({ types: ['INSTANCE'] }))) if (q.name !== 'glyph' && q.parent && !q.id.includes(';') && !q.isExposedInstance) try { q.isExposedInstance = true; } catch { }
-  cs.description = s.desc.slice(0, 900); if (s.link) cs.documentationLinks = [{ uri: s.link }];
+  cs.descriptionMarkdown = s.desc; if (s.link) cs.documentationLinks = [{ uri: s.link }];
   if (!single) { if (comps.some(c => !had.includes(c))) { /* sheets.js lays out what is there already */ comps.forEach((c, i) => { put(c, 'x', s.pos[i][0]); put(c, 'y', s.pos[i][1]); }); cs.resizeWithoutConstraints(s.size[0], s.size[1]); out.sheets = true; } cs.fills = [solid(VAR['Semantic|' + s.board], 1)]; cs.cornerRadius = 12; }
   live[s.name] = cs; delete VM[cs.id]; out.sets[s.name] = cs.id; out.t.push([t1 - t0, t2 - t1, Date.now() - t2].join('/') + (writes ? ` ${writes} writes` : '')); const again = Object.entries(redrawn); if (again.length) (out.redrawn ??= {})[s.name] = again.slice(0, 6).map(e => e[1] + ' ' + e[0]);
 }

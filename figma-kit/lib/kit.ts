@@ -93,7 +93,7 @@ export interface KitSpec {
   /** Catalog name. */
   name: string; group: string; sets: KitSet[];
   /** Compositions of kit components, drawn once light and once dark on the page. */
-  examples?: { title: string; note?: string; width?: number; render: () => ReactNode; act?: KitSet['act'] }[];
+  examples?: { title: string; note?: string; width?: number; render: () => ReactNode; act?: KitSet['act']; /** where it stands in its panel, when lib/arrange.ts picks the wrong place */ place?: 'fill' | 'center' | 'start' }[];
   /** Whole frames for the page: foundations, patterns, template screens. Each is drawn light, and dark beside it. */
   screens?: { name: string; width: number; /** least height */ height?: number; /** its parts share the room when the frame gets another width */ fluid?: boolean; /** false draws light only */ dark?: boolean; render: () => ReactNode; act?: KitSet['act']; settle?: number; /** extra CSS for this screen */ css?: string }[];
   /** The Figma page, when it is not called like the spec. */
