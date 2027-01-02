@@ -191,6 +191,7 @@ export function callAt(said: number, isLive = true): FeedCall {
       { who: 'casey', part: 'reading' },
       { who: 'mabry', part: 'reading' },
     ],
+    members: ['perrin', 'greer', 'yusra', 'edda', 'ludo', 'casey', 'mabry'],
     lines: [
       ...SPOKEN.slice(0, said),
       ...(next && isLive

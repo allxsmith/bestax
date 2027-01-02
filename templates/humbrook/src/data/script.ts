@@ -9,6 +9,7 @@ import {
 } from '../blocks/scripted-team';
 import { DIRECT, DIRECT_REPLIES, directId } from './direct';
 import { EARLIER, corrow } from './earlier';
+import { PAST_CALLS } from './pastCalls';
 
 /** The seat the visitor takes. */
 export const ME = 'casey';
@@ -85,6 +86,7 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
       person.id === ME ? { ...person, name, first } : person
     ),
     channels,
+    calls: [...(marrowby.calls ?? []), ...PAST_CALLS],
     earlier: [...EARLIER, ...marrowby.earlier, ...DIRECT].map(naming),
     replies: { ...marrowby.replies, ...DIRECT_REPLIES },
     knocks: KNOCKS,

@@ -159,9 +159,14 @@ export function callHearing(
   for (const post of [...posts].sort(byOrder)) {
     callOn(post.at);
     const at = since(post.at);
+    // What answers one sentence is answered there, in writing.
     const isHere = post.sayIn
       ? post.sayIn === call.id
-      : post.channel === call.channel && !post.thread && !call.isPrivate;
+      : post.channel === call.channel &&
+        !post.thread &&
+        !post.quotes &&
+        // A private call hears only what was typed in it, and no other does.
+        (post.call === call.id || (!post.call && !call.isPrivate));
     if (!isHere || at < 0 || at >= call.ends) continue;
 
     let from = at + READING;

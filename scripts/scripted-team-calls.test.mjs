@@ -499,6 +499,66 @@ describe('a private call', () => {
     assert.equal(callOf(rowan, id).title, REASON);
   });
 
+  it('keeps what is typed in it from everyone outside, in a shared channel', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const ludo = visit(clock, 'ludo');
+    const id = casey.knock(ask('mabry', { channel: LAUNCH, reason: REASON }));
+    clock.advance(6 * SECOND);
+    assert.equal(callOf(casey, id).channel, LAUNCH);
+    const typed = casey.post(LAUNCH, 'Is the secret crate too long?', {
+      call: id,
+    });
+    clock.advance(SECOND);
+    const [line] = callOf(casey, id).lines;
+    casey.post(LAUNCH, 'The secret drawing says so.', { quotes: line.id });
+    casey.post(LAUNCH, 'And a secret thread.', { thread: typed });
+    clock.advance(60 * SECOND);
+    const mine = casey.getView().messages;
+    assert.equal(mine.find(one => one.id === typed).call, id);
+    assert.equal(mine.filter(({ text }) => /secret/.test(text)).length, 3);
+    const secret = mine.filter(
+      one => one.quotes === line.id || one.thread === typed || one.id === typed
+    );
+    const seen = ludo.getView().messages;
+    for (const { id } of secret) assert.ok(!seen.some(one => one.id === id));
+    assert.ok(
+      !JSON.stringify([ludo.getView(), ludo.getCalls()]).match(/secret/)
+    );
+  });
+
+  it('keeps what was said in it too late to be heard', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const ludo = visit(clock, 'ludo');
+    const id = casey.knock(ask('mabry', { channel: LAUNCH, minutes: 3 }));
+    clock.advance(6 * SECOND);
+    while (callOf(casey, id).seconds < 177) clock.advance(SECOND);
+    // The second has to wait for the first, which is past the end.
+    casey.say(id, 'One more thing about the rack before we have to go.');
+    const said = casey.say(id, 'And one last secret.');
+    clock.advance(20 * SECOND);
+    assert.ok(casey.getView().messages.some(one => one.id === said));
+    assert.ok(!ludo.getView().messages.some(one => one.id === said));
+  });
+
+  it('holds nothing of what the channel writes meanwhile', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const ludo = visit(clock, 'ludo');
+    const id = casey.knock(ask('mabry', { channel: 'frames' }));
+    clock.advance(6 * SECOND);
+    const beside = ludo.post('frames', 'The long jig is free.');
+    const own = casey.post('frames', 'Thanks, I’ll take it.');
+    clock.advance(SECOND);
+    assert.equal(callOf(casey, id).isLive, true);
+    for (const team of [casey, ludo])
+      for (const post of [beside, own]) {
+        const message = team.getView().messages.find(one => one.id === post);
+        assert.equal(message.call, undefined);
+      }
+  });
+
   it('between two of the team is there after the label call', () => {
     const { clock, team } = at(200);
     assert.equal(callOf(team, 'between-two'), undefined);
@@ -624,5 +684,97 @@ describe('calls that would run into each other', () => {
     rowan.setPart(id, null);
     clock.advance(SECOND);
     assert.equal(callOf(casey, id).isLive, true);
+  });
+});
+
+describe('what a call leaves behind', () => {
+  it('hangs a reply and its answer on one spoken line', () => {
+    const { clock, team: casey } = at(200);
+    casey.post(LAUNCH, 'How many boxes is that?', { quotes: 'said-27' });
+    casey.post(LAUNCH, 'In the thread, then.', {
+      thread: 'printer-yes',
+      quotes: 'said-25',
+    });
+    clock.advance(40 * SECOND);
+    const hung = casey.getView().messages.filter(({ quotes }) => quotes);
+    const mine = hung.filter(({ who }) => who === 'casey');
+    assert.deepEqual(
+      mine.map(({ quotes, thread }) => [quotes, thread]),
+      [
+        ['said-27', undefined],
+        ['said-25', 'printer-yes'],
+      ]
+    );
+    const answer = id => hung.find(one => one.id === `${id}-answer`);
+    assert.equal(answer(mine[0].id).quotes, 'said-27');
+    assert.equal(answer(mine[1].id).quotes, 'said-25');
+  });
+
+  it('keeps a decision, changes it and takes it back, in every window', () => {
+    const saves = [];
+    const clock = handClock();
+    const casey = visit(clock, 'casey', { onSave: kept => saves.push(kept) });
+    const edda = visit(clock, 'edda');
+    casey.setDecision('ten-back', { state: 'confirmed', owner: 'perrin' });
+    const [decided] = edda.getView().decisions;
+    assert.equal(decided.state, 'confirmed');
+    assert.equal(decided.owner, 'perrin');
+    assert.equal(decided.who, 'casey');
+    const saved = structuredClone(saves.at(-1));
+    edda.setDecision('ten-back', { state: 'declined' });
+    assert.equal(casey.getView().decisions.length, 1);
+    assert.equal(casey.getView().decisions[0].state, 'declined');
+    casey.setDecision('ten-back', null);
+    assert.deepEqual(edda.getView().decisions, []);
+    casey.setDecision('ten-back', { state: 'confirmed' });
+    casey.restart();
+    assert.deepEqual(casey.getView().decisions, []);
+    open.clear();
+    const again = createTeam({ script, me: 'casey', clock, saved });
+    assert.equal(again.getView().decisions[0].owner, 'perrin');
+  });
+
+  it('puts nobody’s hand up as they settle a decision', () => {
+    const { team: casey } = at(60);
+    casey.setPart('talking');
+    casey.setDecision('ten-back', { state: 'confirmed' });
+    assert.deepEqual(callOf(casey).hands, []);
+  });
+
+  it('answers a reply to one sentence in writing while a call is live', () => {
+    const { clock, team: casey } = at(60);
+    casey.post(LAUNCH, 'How many boxes is that?', { quotes: 'said-7' });
+    clock.advance(40 * SECOND);
+    const [mine] = casey
+      .getView()
+      .messages.filter(({ who, quotes }) => who === 'casey' && quotes);
+    assert.ok(!callOf(casey).lines.some(({ id }) => id === `${mine.id}-aloud`));
+    const answer = casey
+      .getView()
+      .messages.find(({ id }) => id === `${mine.id}-answer`);
+    assert.equal(answer.quotes, 'said-7');
+  });
+
+  it('leaves alone what was never decided', () => {
+    const saves = [];
+    const casey = visit(handClock(), 'casey', {
+      onSave: kept => saves.push(kept),
+    });
+    casey.setDecision('ten-back', null);
+    assert.equal(saves.length, 0);
+  });
+
+  it('opens to a guest only the calls they were asked into', () => {
+    const other = { ...marrowby.call, id: 'dealer-call', channel: 'dealers' };
+    const clock = handClock();
+    const guest = marrowby.people.find(({ isGuest }) => isGuest).id;
+    const rowan = visit(clock, guest, {
+      script: { ...script, calls: [other] },
+    });
+    assert.equal(callOf(rowan).canRead, true);
+    const shut = callOf(rowan, 'dealer-call');
+    assert.equal(shut.canRead, false);
+    assert.equal(shut.title, undefined);
+    assert.deepEqual(shut.lines, []);
   });
 });
