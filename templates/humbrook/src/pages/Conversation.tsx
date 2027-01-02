@@ -9,6 +9,7 @@ import {
 } from 'react-router';
 import {
   Button,
+  Dropdown,
   Flex,
   Icon,
   IconButton,
@@ -39,6 +40,12 @@ import {
   useTeamView,
 } from '../blocks/scripted-team';
 import { DayPicker } from '../composites/DayPicker';
+import {
+  CallFaces,
+  CallOutcome,
+  ToTheRecord,
+  talkersIn,
+} from '../composites/CallOutcome';
 import { PeopleColumn } from '../composites/PeopleColumn';
 import { RepliesColumn } from '../composites/RepliesColumn';
 import { dayOf, longDay } from '../composites/days';
@@ -64,15 +71,18 @@ function FeedWithCalls({
       {...props}
       calls={useFeedCalls(channel)}
       callActions={(call: FeedCall) => <ToTheCall call={call} />}
+      callSummary={call => <CallOutcome call={call} />}
+      callPicture={call => <CallFaces who={talkersIn(call)} />}
       renderShare={() => <LabelsDrawing />}
     />
   );
 }
 
-/** The way into a live call, or back to it for someone in it. */
+/** The way into a live call, back to it for someone in it, or to its record. */
 function ToTheCall({ call }: { call: FeedCall }) {
   const { me } = useTeam();
-  if (!call.isLive || !call.id) return null;
+  if (!call.isLive) return <ToTheRecord call={call} />;
+  if (!call.id) return null;
   const isIn = call.people.some(
     ({ who, part }) => who === me && part !== 'reading'
   );
@@ -246,18 +256,24 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
   ) : null;
 
   const { box: columnBox, hold: holdColumn } = useColumnBox();
-  const feedPlace = useFeedPlace();
+  const { box: feedBox, openCalls, onCallToggle } = useFeedPlace();
 
   // On a phone the column covers the conversation, which stays where it was
   // underneath, out of reach.
   const isCovered = Boolean(column) && width === 'phone';
+  // A channel's name has little room there, so two of its buttons share one.
+  const hasMenu = width === 'phone' && !other;
 
   const talk = (
     <div
       className="conversation"
       inert={isCovered}
       onClickCapture={({ target }) => {
-        clickedRef.current = (target as Element).closest('a, button');
+        // The menu folds its items away, so its own button stands for them.
+        const at = target as Element;
+        clickedRef.current =
+          at.closest('.conversation-more')?.querySelector('button') ??
+          at.closest('a, button');
       }}
     >
       <Flex
@@ -314,13 +330,38 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           picked={day}
           isOpen={isPickingDay}
           onOpenChange={setIsPickingDay}
+          isOverPage={hasMenu}
           onPick={next => {
             setIsPickingDay(false);
             // The calendar hands the focus back first, then the day takes it.
             setTimeout(() => void navigate(`${base}?day=${next}`));
           }}
         />
-        {!other && (
+        {hasMenu && (
+          <Dropdown
+            label="More"
+            icon={<Icon name="ellipsis" />}
+            className="conversation-more"
+            right
+          >
+            {/* The menu hands the focus back as it closes, then these take it. */}
+            <Dropdown.Item
+              as="button"
+              onClick={() => setTimeout(() => setIsPickingDay(true))}
+            >
+              <Icon name="calendar-day" size="small" mr="2" />
+              Jump to a day
+            </Dropdown.Item>
+            <Dropdown.Item
+              as="button"
+              onClick={() => setTimeout(() => open(`${base}?people=1`))}
+            >
+              <Icon name="user-group" size="small" mr="2" />
+              People in this channel
+            </Dropdown.Item>
+          </Dropdown>
+        )}
+        {!other && !hasMenu && (
           <IconButton
             color="ghost"
             icon={<Icon name="user-group" />}
@@ -347,10 +388,12 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           </Button>
         </Flex>
       )}
-      <div className="conversation-feed" {...feedPlace}>
+      <div className="conversation-feed" {...feedBox}>
         <FeedWithCalls
           key={latest}
           channel={id}
+          openCalls={openCalls}
+          onCallToggle={onCallToggle}
           {...shared}
           label={other ? `Messages with ${channel.name}` : channel.name}
           readUpTo={readUpTo}

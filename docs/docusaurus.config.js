@@ -148,10 +148,14 @@ const config = {
     // Reads each template's manifest under templates/ at the repo root, with
     // the taxonomy, through scripts/lib/templates.mjs, for the Templates page.
     './plugins/templates.js',
+    // Adds the Themes section: each theme in
+    // src/components/ThemeGallery/themes.mjs, with its stylesheet in
+    // static/themes/.
+    './plugins/themes.js',
     [
       // docusaurus-plugin-llms, which takes these options, followed by a note
       // in what it writes on the live examples' site images, and the
-      // templates' section of llms.txt.
+      // templates' and the themes' sections of llms.txt.
       './plugins/llms.js',
       {
         // Generate both the curated index (/llms.txt) and the full
@@ -257,6 +261,7 @@ const config = {
             label: 'Skills',
           },
           { to: '/templates', label: 'Templates', position: 'left' },
+          { to: '/themes', label: 'Themes', position: 'left' },
           { to: '/blog', label: 'Blog', position: 'left' },
           {
             href: 'https://github.com/allxsmith/bestax',

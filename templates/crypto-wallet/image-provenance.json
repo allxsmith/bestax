@@ -1,0 +1,40 @@
+{
+  "template": "crypto-wallet",
+  "images": [
+    {
+      "path": "design/icon.svg",
+      "sha256": "d6b030cf8dcfc03396faa9a11e58e91045d26939e34486604b5d12c38827a21f",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: three paths and two circles. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Purslet's mark for the browser's toolbar: a small leather purse with a brass clasp.",
+      "license": "MIT, under this template's LICENSE"
+    },
+    {
+      "path": "public/favicon.svg",
+      "sha256": "a241281b5b6cce813d6ab82bb494160ad6f3168207e5c73b6884c34d97bd9b39",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: three paths and two circles. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Purslet's mark: a small leather purse with a brass clasp.",
+      "license": "MIT, under this template's LICENSE"
+    },
+    {
+      "path": "public/icon-128.png",
+      "sha256": "934bdcee82e1f8790f16539a5628920a101ee8c9fa093e876c602f7aa8aaced2",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Rendered to PNG from design/icon.svg at 1x in headless Chromium by docs/scripts/template-art/export.mjs. The source's entry says how it was drawn, and nothing else was an input.",
+      "depicts": "Purslet's mark for the browser's toolbar: a small leather purse with a brass clasp.",
+      "license": "MIT, under this template's LICENSE",
+      "exportOf": {
+        "path": "design/icon.svg",
+        "sha256": "d6b030cf8dcfc03396faa9a11e58e91045d26939e34486604b5d12c38827a21f",
+        "scale": 1
+      }
+    }
+  ]
+}

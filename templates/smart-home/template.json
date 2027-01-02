@@ -1,0 +1,80 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Candlewren",
+  "description": "A smart home on a drawing of the house: its lamps, heat, doors and cameras, routines tried before they run, a day to rewind, and a board of widgets to arrange.",
+  "kind": "dashboard",
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "House"
+    },
+    {
+      "path": "/rooms/kitchen",
+      "title": "A room"
+    },
+    {
+      "path": "/routines/lock-up",
+      "title": "Routines"
+    },
+    {
+      "path": "/cameras",
+      "title": "Cameras"
+    },
+    {
+      "path": "/energy",
+      "title": "Energy"
+    },
+    {
+      "path": "/history",
+      "title": "History"
+    },
+    {
+      "path": "/people",
+      "title": "People and keys"
+    },
+    {
+      "path": "/settings",
+      "title": "Settings"
+    },
+    {
+      "path": "/wall",
+      "title": "Wall tablet"
+    }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory", "widget-board"],
+  "scenes": ["cutaway-house", "home-cameras"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/albert-sans": "^5.3.0",
+    "@fontsource-variable/gabarito": "^5.3.0",
+    "react-hook-form": "^7.93.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "smart-home",
+    "home-automation",
+    "widgets",
+    "drag-and-drop",
+    "cameras",
+    "energy",
+    "routines",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-01"
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Clasp purse",
+  "description": "A small leather purse with its brass clasp shut.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Click the purse’s clasp",
+    "says": "The clasp clicks, and a coin looks out and ducks back in"
+  }
+}

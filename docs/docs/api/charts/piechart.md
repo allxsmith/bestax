@@ -436,6 +436,7 @@ it follows `Theme` and dark mode with nothing set. A pie uses these, and the
 - In the gallery, Census and Demographics: [Household Size](../../guides/library/charts/gallery/census-demographics.md#household-size)
 - In the gallery, Product Analytics: [Where Signups Come From](../../guides/library/charts/gallery/product-analytics.md#where-signups-come-from)
 - In the gallery, Customer Support: [How People Rate the Help](../../guides/library/charts/gallery/customer-support.md#how-people-rate-the-help)
+- In the gallery, Travel and Hotels: [Where Guests Come From](../../guides/library/charts/gallery/travel-hotels.md#where-guests-come-from)
 - [Recharts: PieChart](https://recharts.github.io/en-US/api/PieChart/)
 - [Recharts: Pie](https://recharts.github.io/en-US/api/Pie/)
 - [Storybook: PieChart Stories](https://bestax.io/storybook/?path=/docs/charts-piechart--docs)

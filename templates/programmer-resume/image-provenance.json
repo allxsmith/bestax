@@ -1,0 +1,15 @@
+{
+  "template": "programmer-resume",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "69e2c6d50ad2fc3494d21e7d32fe686417ee7cfdd49a070c5c28a311b9a6d8d7",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: rounded rectangles and two strokes, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A navy printer with a command prompt on it and striped paper coming out: the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
