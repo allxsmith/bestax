@@ -66,7 +66,10 @@ export function Book() {
   const [search] = useSearchParams();
   const asked = search.get('time');
   const { value: slots, hasFailed, failures, reload } = useLoaded(visits.times);
-  const [problem, setProblem] = useState<string>();
+  const [problem, setProblem] = useState<{ text: string; count: number }>();
+  /** Says what stopped a booking, again when it's the same as before. */
+  const tell = (text: string) =>
+    setProblem(before => ({ text, count: (before?.count ?? 0) + 1 }));
   const schema = useMemo(
     () => schemaFor(slots, picks.length > 0),
     [slots, picks.length]
@@ -75,7 +78,7 @@ export function Book() {
     schema,
     defaultValues: draft ?? EMPTY,
   });
-  const { isSubmitted, isSubmitSuccessful, errors } = form.formState;
+  const { isSubmitted, isSubmitSuccessful } = form.formState;
   const slotId = useWatch({ control: form.control, name: 'slotId' });
   const town = useWatch({ control: form.control, name: 'town' });
   const slot = slots?.find(({ id }) => id === slotId);
@@ -122,7 +125,7 @@ export function Book() {
     } catch (error) {
       const isGone = error instanceof TimeGone;
       const left = isGone ? await reload() : undefined;
-      setProblem(
+      tell(
         isGone
           ? left?.length
             ? 'Somebody has just taken that time. We’ve picked our next free one, so look at it before you book.'
@@ -134,33 +137,27 @@ export function Book() {
     }
   };
 
-  // Until the diary answers there may be a time to pick, and when it has one
-  // the soonest is picked next.
-  const noTime =
-    (slots ? !slots.length : hasFailed) &&
-    !slotId &&
-    errors.slotId &&
-    `We need a time before we can book it. Call ${PHONE}.`;
+  // Until the diary answers there may still be a time to pick.
+  const stop = () => {
+    if (slots ? !slots.length : hasFailed)
+      tell(`We need a time before we can book it. Call ${PHONE}.`);
+  };
 
   return (
     <Container className="plain">
       <PageHead title="When can we come?" />
-      <Form form={form} onSubmit={book} className="book">
+      <Form form={form} onSubmit={book} onInvalid={stop} className="book">
         <div>
           <Box>
-            {/* With no time to pick, each press of the button is told again.
-                Any other problem leaves the focus to the field that's wrong. */}
-            {(noTime || problem) && (
-              <Problem
-                key={noTime ? form.formState.submitCount : 'problem'}
-                text={noTime || problem || ''}
-              />
-            )}
+            {problem && <Problem key={problem.count} text={problem.text} />}
             <Times
               slots={slots}
               hasFailed={hasFailed}
               failures={failures}
-              onRetry={() => void reload()}
+              onRetry={() => {
+                setProblem(undefined);
+                void reload();
+              }}
               value={slotId}
               onChange={pickTime}
               label="When can we come?"

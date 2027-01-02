@@ -307,15 +307,18 @@ export async function run({
         record('once it answers, the focus goes to the times', true);
         await page.context().close();
 
+        /** Keeps the diary from answering until `window.answer` is called. */
+        const holdDiary = each =>
+          each.evaluate(() => {
+            const wait = window.setTimeout.bind(window);
+            window.setTimeout = (done, ms, ...rest) => {
+              if (ms !== 300) return wait(done, ms, ...rest);
+              window.answer = done;
+              return 0;
+            };
+          });
         const early = await open();
-        await early.evaluate(() => {
-          const wait = window.setTimeout.bind(window);
-          window.setTimeout = (done, ms, ...rest) => {
-            if (ms !== 300) return wait(done, ms, ...rest);
-            window.answer = done;
-            return 0;
-          };
-        });
+        await holdDiary(early);
         await early.getByRole('link', { name: 'Book a visit' }).first().click();
         await fillIn(early);
         await bookIt(early).focus();
@@ -329,6 +332,28 @@ export async function run({
           await focused(early)
         );
         await early.context().close();
+
+        const late = await open();
+        await holdDiary(late);
+        await late.getByRole('link', { name: 'Book a visit' }).first().click();
+        await bookIt(late).click();
+        await late.getByText('Tell us who to ask for').waitFor();
+        await late.keyboard.type('Posy');
+        await late.evaluate(() =>
+          window.answer(Promise.reject(new Error('No answer')))
+        );
+        await late
+          .getByRole('alert')
+          .filter({ hasText: 'We can’t see our diary' })
+          .waitFor();
+        await late.keyboard.type(' Marchbank');
+        record(
+          'and a diary that fails after that leaves somebody typing',
+          (await late.getByLabel('Your name').inputValue()) ===
+            'Posy Marchbank',
+          await late.getByLabel('Your name').inputValue()
+        );
+        await late.context().close();
       },
 
       async full() {
