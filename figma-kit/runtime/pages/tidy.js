@@ -1,5 +1,5 @@
 // use_figma: run once over the file when nobody else writes to it. Safe to run again.
-// Set the section first, its divider and the one after it: const FROM = '--- FORM ---', TO = '--- LAYOUT ---';  DRY = true only counts.
+// Set the section first, its divider and the one after it: const FROM = '--- FORM CONTROLS ---', TO = '--- LAYOUT ---';  DRY = true only counts.
 // (By section, because two pages are called Changelog.)
 //   layers with the name of an HTML tag get a word a designer knows (the same words as nameOf in lib/walk.js)
 //   an underline sits where a browser draws it (see runtime/NOTES.md)
