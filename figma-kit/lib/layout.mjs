@@ -389,7 +389,10 @@ export function makeLayout({ colors, warn, icons, deps, images, screen, fluid })
       }
       o.kids.push(d); if (after) o.kids.push({ k: 'f', n: 'spacer', sh: 'F', sv: 'L', w: 1, h: 1, kids: [] });
     });
-    if (fluid && H && !wrap && o.L.m === 'SPACE_BETWEEN' && gaps.length && gaps[0] > .8 && gaps.every(v => near(v, gaps[0], .5)) && o.kids.length === flow.length && o.kids.some(k => k.sh === 'L' && !k.mw) && near(lead, 0, .5) && near(trail, 0, .5)) { o.L.m = m = 'MIN'; o.L.g = g = r2(gaps[0]); }
+    if (H && !wrap && o.L.m === 'SPACE_BETWEEN' && gaps.length && gaps.every(v => v > .8) && o.kids.length === flow.length && near(lead, 0, .5) && near(trail, 0, .5)) { // a part that fills the row takes the room between the parts too, so the gap is written down
+      const fills = o.kids.filter(k => k.sh === 'L' && !k.mw), top = Math.max(...gaps), loose = gaps.reduce((a, v) => a + top - v, 0);
+      if (fills.length && (gaps.every(v => near(v, gaps[0], .5)) || fills.length === 1 && loose <= 8)) { o.L.m = m = 'MIN'; o.L.g = g = r2(top); if (fills.length === 1) fills[0].w = r2(fills[0].w - loose); }
+    }
     // a hugging column takes its width from a row only when that row's parts fill it; when every row fills and none does, it keeps its own width
     const packed = k => k.k === 'k' || k.k === 'f' && /space-between/.test(k.css?.justifyContent ?? '') && k.pd[1] + k.pd[3] + (k.kids ?? []).filter(q => !q.abs).reduce((a, q) => a + q.w, 0) > k.w - 1.5;
     if (n.most) for (const k of o.kids) if (k.k === 't' && k.sh === 'H') k.mw = r2(n.most); // words wrap where the box reaches the greatest width it has in the browser
