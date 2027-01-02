@@ -1,0 +1,15 @@
+{
+  "template": "gapmarsh",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "adb3814a30c96fa2f1d229cd2fdef38fd7eecc172fadaf70bdf9171a6dd7af42",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: a circle and four lines. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Gapmarsh's mark: a boardwalk over olive water, with a red gate in the middle.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
