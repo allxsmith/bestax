@@ -820,7 +820,9 @@ describe('librarySheetsIn', () => {
   it('knows every stylesheet the library exports, under each path it exports it as', () => {
     const paths = Object.keys(libraryPackage.exports)
       .filter(key => key.endsWith('.css'))
-      .map(key => key.slice(2));
+      .map(key => key.slice(2))
+      // A ready-made theme goes on top of a build, and no example imports one.
+      .filter(path => !/^(?:dist\/)?themes\//.test(path));
     assert.ok(paths.some(path => path.endsWith('-prefixed.css')));
     for (const path of paths) {
       const sheet = publishedSheet(path).slice('dist/'.length);

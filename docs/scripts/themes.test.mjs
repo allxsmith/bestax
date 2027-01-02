@@ -1,7 +1,7 @@
 /**
  * The Themes section: the list in src/components/ThemeGallery/themes.mjs, the
- * stylesheets in static/themes/ and what the plugin makes of the two. People
- * copy these files into their apps, so what a theme's page says about it has
+ * stylesheets bestax-bulma ships, in bulma-ui/src/themes/, and what the plugin
+ * makes of the two. Apps wear these files, so what a theme's page says about it has
  * to be true of the file: the fonts it asks for, the template it credits, and
  * text that reads on every ground the theme draws.
  *
@@ -29,7 +29,8 @@ import {
 } from '../src/components/ThemeGallery/theme-css.mjs';
 import {
   THEMES,
-  themeCssPath,
+  themeExport,
+  themeSource,
 } from '../src/components/ThemeGallery/themes.mjs';
 
 const DOCS = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,8 +40,7 @@ const SCHEMES = ['light', 'dark'];
 /** The least contrast its text has: WCAG's AA, or AAA for the one named for it. */
 const textFloor = id => (id === 'high-contrast' ? 7 : 4.5);
 
-const cssOf = id =>
-  readFileSync(join(DOCS, 'static', themeCssPath(id)), 'utf8');
+const cssOf = id => readFileSync(join(DOCS, '..', themeSource(id)), 'utf8');
 
 /** The controls that draw on their fill, and the variable each draws with. */
 const LABELLED = {
@@ -90,9 +90,20 @@ function libraryCss() {
 describe('the list of themes', () => {
   it('has a stylesheet for each theme, and no stylesheet without one', () => {
     assert.deepEqual(
-      readdirSync(join(DOCS, 'static', 'themes')).sort(),
+      readdirSync(join(DOCS, '..', dirname(themeSource(''))))
+        .filter(file => file.endsWith('.css'))
+        .sort(),
       THEMES.map(({ id }) => `${id}.css`).sort()
     );
+  });
+
+  it('names each theme as the library exports it', async () => {
+    const shipped = await import('@allxsmith/bestax-bulma/themes');
+    for (const { id, name } of THEMES) {
+      const theme = shipped[themeExport(id)];
+      assert.equal(theme?.id, id);
+      assert.equal(theme.name, name);
+    }
   });
 
   it('imports the fonts of every theme for the previews', () => {
@@ -269,6 +280,30 @@ describe('High Contrast', () => {
   });
 });
 
+describe('the theme the guide builds', () => {
+  const guide = readFileSync(
+    join(DOCS, 'docs/guides/features/themes.md'),
+    'utf8'
+  );
+  const css = [
+    ...guide.matchAll(/^```css title="theme\.css"\n([\s\S]*?)^```/gm),
+  ]
+    .map(match => match[1])
+    .join('\n');
+
+  it('is the same dark theme for the system setting', () => {
+    const { dark, systemDark } = themeBlocks(css);
+    assert.deepEqual(systemDark, dark);
+  });
+
+  it('sets only variables that the library reads', () => {
+    const library = libraryCss();
+    for (const [, name] of css.matchAll(/^\s+(--[\w-]+):/gm)) {
+      assert.ok(library.includes(name), name);
+    }
+  });
+});
+
 describe('what the plugin makes of them', () => {
   const themes = loadThemes(join(DOCS, '..'));
 
@@ -291,7 +326,9 @@ describe('what the plugin makes of them', () => {
     );
     for (const [i, [, text]] of texts.entries()) {
       assert.ok(text.includes(themes[i].css.trimEnd()));
-      assert.ok(text.includes(`import './${themes[i].id}.css';`));
+      const { id } = themes[i];
+      assert.ok(text.includes(`preset={${themeExport(id)}}`));
+      assert.ok(text.includes(`'@allxsmith/bestax-bulma/themes/${id}.css'`));
     }
   });
 

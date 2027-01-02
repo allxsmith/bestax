@@ -14,7 +14,7 @@ const ThemePreview = lazy(() => import('./ThemePreview'));
 
 const TITLE = 'Themes';
 const DESCRIPTION =
-  'Ready-made looks for bestax, each one stylesheet to copy into your app, in light and dark.';
+  'Ready-made looks that come with bestax, in light and dark. Put one on with a CSS import or a prop.';
 
 /** A theme's colors as a row of dots, in the reader's scheme. */
 function Dots({ swatch }) {
@@ -69,9 +69,12 @@ export default function ThemesPage({ themes }) {
           <p className={styles.lead}>{DESCRIPTION}</p>
           <p className={styles.muted}>
             The cards follow this site&rsquo;s light and dark switch. Many of
-            the looks come from the <Link to="/templates">templates</Link>, and{' '}
-            <Link to="/docs/api/helpers/theme">Theme</Link> changes a color or
-            two on top of any of them.
+            the looks come from the <Link to="/templates">templates</Link>. Want
+            one of your own?{' '}
+            <Link to="/docs/guides/features/themes#roll-your-own">
+              Roll your own theme
+            </Link>{' '}
+            shows how.
           </p>
         </header>
         <ul className={clsx('clean-list', styles.grid)}>
