@@ -43,6 +43,10 @@ const DIRECT_CHANNELS: TeamChannel[] = TEAMMATES.map(person => ({
   members: [ME, person.id],
 }));
 
+/** Whether someone you can write to goes by that id. */
+export const isTeammate = (id?: string) =>
+  TEAMMATES.some(person => person.id === id);
+
 /** Mabry, on the visitor's door a little way into the visit. */
 const KNOCKS: ScriptedKnock[] = [
   {
@@ -69,10 +73,6 @@ const KNOCKS: ScriptedKnock[] = [
     ],
   },
 ];
-
-/** Whether there's a channel by that id, a direct message's included. */
-export const isChannel = (id: string) =>
-  [...marrowby.channels, ...DIRECT_CHANNELS].some(channel => channel.id === id);
 
 /** The replies, with what each person says once they have their answer. */
 const withTopics = (replies: TeamScript['replies']) =>
@@ -114,6 +114,10 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
       ...withTopics({ ...marrowby.replies, ...DIRECT_REPLIES }),
       [BOARD]: BOARD_REPLIES,
     },
+    // In a channel you made, people answer as they do when you write to them.
+    anywhere: Object.fromEntries(
+      TEAMMATES.map(({ id }) => [id, DIRECT_REPLIES[directId(id)]])
+    ),
     knocks: KNOCKS,
   };
   const rules = rulesFor(script, ME, { push, putIn, speakingTime });

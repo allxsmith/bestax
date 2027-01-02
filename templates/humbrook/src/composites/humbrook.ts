@@ -18,6 +18,10 @@ export interface Humbrook {
   setDraft: (place: string, text: string) => void;
   /** Opens the command menu. */
   find: () => void;
+  /** Opens one of the app's forms, in a dialog over the page. */
+  openForm: (form: 'channel' | 'invite') => void;
+  /** Whether this account may invite people to the team. */
+  canInvite: boolean;
   /** Opens the form for a call, with who it's for if that's known. */
   knockOn: (person?: string) => void;
   /** Whether the calendar over the conversation is open. */

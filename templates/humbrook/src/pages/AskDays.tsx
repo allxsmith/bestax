@@ -319,9 +319,9 @@ function AskForm() {
 function Answers({ poll, rows }: { poll: Poll; rows: PollRow[] }) {
   const team = useTeam();
   const { person, people } = useHumbrook();
-  const { kept, people: now } = useTeamView();
+  const { kept, people: now, channels } = useTeamView();
   const noteRef = useRef<HTMLDivElement>(null);
-  const place = team.script.channels.find(({ id }) => id === poll.channel);
+  const place = channels.find(({ id }) => id === poll.channel);
   const first = (id: string) =>
     people.find(one => one.id === id)?.first ?? 'Someone';
   const said = rows.filter(({ says }) => says);

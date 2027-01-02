@@ -25,13 +25,15 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   them does. Its messages are every channel's, thread replies included, so filter by `channel` and
   `thread`. A guest leaves `people` when their window closes, so look a writer's name up in
   `useTeam().script.people`.
+- **Channels** come from `useTeamView().channels`, which holds the ones visitors made after the
+  script's own. Whoever is in a made one answers there as the script's `anywhere` says.
 - **`typing`** is for the channel's typing line, so nobody answering in a thread is in it.
 - **`decisions`** in the same view is what people confirmed or declined of what a call may have
   decided. The ids are the app's own, and `useTeam().setDecision(id, { state, owner })` settles one
   for every window, or with `null` leaves it undecided again.
 - **`useTeam()`** gives what a visitor can do: `post`, with any `attachments`, `edit` a message of their own, `setTyping` at
-  each key, `setHand`, `react`, `pause`, `play`, and `restart`, which takes the visit back to its
-  start in every window.
+  each key, `setHand`, `react`, `addChannel`, `pause`, `play`, and `restart`, which takes the visit
+  back to its start in every window.
 - **`post(channel, text, { quotes })`** answers one spoken line, by its id. It's a message of the
   channel like any other, its `quotes` says what it hangs on, and the team's answer to it hangs there
   too. It can be in a `thread` as well.
@@ -108,7 +110,7 @@ sees the same visit twice. Pass `clock: handClock()` to `createTeam` and move it
 ### Two windows
 
 Windows of one browser that run the same script share a visit: its clock and its pause, messages,
-typing, reactions and raised hands. The second joins the first where it is. Each sends only what its
+typing, reactions, raised hands and the channels they make. The second joins the first where it is. Each sends only what its
 own visitor did, and works out the team's answers for itself. A window that comes back, after Back or
 a route change, joins whichever visit is open. Where a browser blocks this,
 `useTeamView().isShared` is false and the window has the team to itself.

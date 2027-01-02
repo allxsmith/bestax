@@ -6,7 +6,7 @@
  * go where they say and take the focus along, a call can be asked in, joined
  * and knocked for, and leaves a record whose decisions a person confirms, a
  * call is planned for an hour that suits, the big room is run and sat in, and
- * no page runs past the window. All run in Chromium, and those in WEBKIT in
+ * no page runs past the window. All run in Chromium, and those in IN_WEBKIT in
  * WebKit too.
  *
  * The runner hands in Playwright and the build.
@@ -493,6 +493,203 @@ const SCENARIOS = {
       await comes(() => page.url().endsWith('/app'))
     );
     await page.close();
+  },
+
+  /**
+   * A channel made with the keyboard opens with its box ready, whoever is in
+   * it answers, it's kept, and it goes as the day starts again.
+   */
+  async 'makes-a-channel'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 844 },
+    });
+    const page = await signedIn(context, app, 1280);
+    await page.goto(`${app}${HAYWAIN}`);
+    const opener = page.getByRole('button', { name: 'Make a channel' });
+    await opener.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Make a channel' });
+    const name = dialog.getByRole('textbox', { name: 'Name' });
+    const isReady = field =>
+      comes(() => field.evaluate(held => held === document.activeElement));
+    expect('the name has the focus', await isReady(name));
+    await page.keyboard.press('Escape');
+    expect('Escape gives the focus back', await isReady(opener));
+    await opener.press('Enter');
+    await name.fill('orders');
+    await page.keyboard.press('Enter');
+    await dialog.getByText('There’s a channel by that name already').waitFor();
+    expect('a name that is taken is turned down', await isReady(name));
+    await name.fill('Autumn show');
+    const flag = dialog.getByRole('radio', { name: 'Flag' });
+    await flag.locator('..').click();
+    expect('an icon can be picked', await flag.isChecked());
+    const people = dialog.getByRole('combobox', { name: 'People' });
+    await people.click();
+    await page.keyboard.type('mab');
+    const option = dialog.getByRole('option', { name: 'Mabry Lowell' });
+    await option.waitFor();
+    const [names, body] = await Promise.all(
+      [option, dialog.locator('.modal-card-body')].map(part =>
+        part.boundingBox()
+      )
+    );
+    expect(
+      'the names show whole in the dialog',
+      names.y >= body.y && names.y + names.height <= body.y + body.height,
+      { names, body }
+    );
+    await dialog.getByRole('button', { name: 'Make the channel' }).click();
+    await dialog.getByText('Pick “mab” from the list, or clear it').waitFor();
+    expect('a name half typed is asked about', await isReady(people));
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type('b');
+    await option.waitFor();
+    await page.keyboard.press('Enter');
+    await dialog.getByRole('button', { name: 'Make the channel' }).click();
+    await page.waitForURL(`${app}/app/c/autumn-show`);
+    expect(
+      'the box has the focus',
+      await comes(async () => (await focused(page)) === 'Write to Autumn show'),
+      { focus: await focused(page) }
+    );
+    await page.keyboard.type('Where does the tent go?');
+    await page.keyboard.press('Enter');
+    const answer = page
+      .locator('.message-feed-entry')
+      .filter({ hasText: 'Mabry Lowell' });
+    expect(
+      'whoever is in it answers',
+      await comes(async () => (await answer.count()) > 0, 20)
+    );
+    const second = await context.newPage();
+    await second.goto(`${app}/app/c/autumn-show`);
+    await said(second, 'Where does the tent go?').waitFor();
+    expect('another window has it', true);
+    await second.close();
+    await page.goto(`${app}/app/d/mabry`);
+    await page.getByRole('button', { name: 'Call', exact: true }).click();
+    await page.getByLabel('What it’s about').fill('The tent');
+    await page.getByText('A channel you’re both in').click();
+    await page
+      .getByRole('combobox', { name: 'Channel' })
+      .selectOption('Autumn show');
+    await page.getByText('The call in Autumn show').waitFor();
+    await page.getByRole('button', { name: 'Knock', exact: true }).click();
+    await page.waitForURL('**/app/call/*', { timeout: 15000 });
+    const call = page.url();
+    await page.goto(`${app}/app/c/autumn-show`);
+    expect(
+      'it holds a call as any channel does',
+      await comes(
+        async () =>
+          (await page.locator('.message-feed-strip').innerText()).includes(
+            'The tent'
+          ),
+        10
+      )
+    );
+    await page
+      .locator('.message-feed-strip')
+      .getByRole('link', { name: /to the call$/ })
+      .press('Enter');
+    await page.getByRole('button', { name: 'End the call' }).press('Enter');
+    await page.waitForURL('**/app/c/autumn-show');
+    await page.goto(call);
+    await page.locator('.record').waitFor();
+    expect(
+      'and its record says where it was',
+      (await page.locator('.record').innerText()).includes('Autumn show'),
+      await page.locator('.record').innerText()
+    );
+    const title = 'Who brings the tent';
+    await page.goto(`${app}/app/agenda/plan`);
+    await page.getByLabel('What it’s about').fill(title);
+    await pickWho(page, ['Mabry']);
+    await page
+      .getByRole('combobox', { name: 'Channel' })
+      .selectOption('Autumn show');
+    await page.getByRole('button', { name: 'Put it on the agenda' }).click();
+    await page.getByRole('heading', { name: title, level: 1 }).waitFor();
+    await page.goto(`${app}/app/c/autumn-show`);
+    await said(page, title).waitFor();
+    expect('a call planned in it is told there', true);
+    await page.reload();
+    await said(page, 'Where does the tent go?').waitFor();
+    const row = page
+      .getByRole('navigation', { name: 'Channels' })
+      .getByRole('link', { name: /^Autumn show/ });
+    expect('it is kept', (await row.count()) === 1);
+    await page.goto(`${app}/app/you`);
+    await page.getByRole('button', { name: 'Start the day again' }).click();
+    expect(
+      'it goes as the day starts again',
+      await comes(async () => (await row.count()) === 0)
+    );
+    await page.goto(`${app}/app/c/autumn-show`);
+    expect(
+      'and its address is not found',
+      await comes(() =>
+        page.getByText('No channel has this address').first().isVisible()
+      )
+    );
+    await context.close();
+  },
+
+  /** Invitations go out together, and what can't be sent stays to be fixed. */
+  async 'invites-people'({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await page.goto(`${app}${width < 769 ? '/app' : HAYWAIN}`);
+      await page.getByRole('button', { name: 'Invite people' }).click();
+      const dialog = page.getByRole('dialog');
+      const emails = dialog.getByRole('textbox', { name: 'Emails' });
+      await emails.waitFor();
+      if (width < 769) {
+        const { height } = await dialog.locator('.modal-card').boundingBox();
+        expect('it covers a phone', height === 844, { height });
+      }
+      await emails.fill('nell@example.com, tomas');
+      await page.keyboard.press('Enter');
+      await dialog.getByText('tomas isn’t an email we can send to').waitFor();
+      expect(
+        'a slip is named',
+        (await dialog.getByText('Demo inbox').count()) === 0
+      );
+      await emails.fill('nell@example.com mateo.ferreira@example.com');
+      await dialog.getByRole('textbox', { name: 'A note' }).fill('Tea at ten');
+      await dialog.getByRole('button', { name: 'Send 2 invitations' }).click();
+      await dialog.getByText('1 invitation sent.').waitFor();
+      expect(
+        `only the one not sent is left at ${width}px`,
+        (await emails.inputValue()) === 'mateo.ferreira@example.com',
+        { left: await emails.inputValue() }
+      );
+      expect(
+        `the email that went shows already at ${width}px`,
+        (await dialog.getByText('“Tea at ten”').count()) === 1 &&
+          (await dialog.getByRole('button', { name: 'Done' }).count()) === 1
+      );
+      await emails.fill('tomas@example.com');
+      await dialog.getByRole('button', { name: 'Send 1 invitation' }).click();
+      await dialog.getByText('Invitations sent').waitFor();
+      expect(
+        `the emails show, with the note, at ${width}px`,
+        (await dialog.getByText('“Tea at ten”').count()) === 2
+      );
+      expect(
+        `the emails went at the app's own time at ${width}px`,
+        /0?1:1\d.PM/.test(await dialog.getByTestId('demo-inbox').innerText()),
+        await dialog.getByTestId('demo-inbox').innerText()
+      );
+      expect(
+        `what was sent has the focus at ${width}px`,
+        await comes(async () =>
+          (await focused(page))?.startsWith('2 invitations on the way')
+        ),
+        { focus: await focused(page) }
+      );
+      await page.close();
+    }
   },
 
   /** The time shows only for someone in the other workshop. */
@@ -2125,8 +2322,8 @@ const SCENARIOS = {
   },
 };
 
-/** The calls, and the pages beside the channels, which WebKit runs as well. */
-const WEBKIT = [
+/** The pages beside the channels, the forms and the calls, which WebKit runs too. */
+const IN_WEBKIT = [
   'plans-a-call',
   'plans-a-private-call',
   'waits-for-a-host',
@@ -2142,6 +2339,8 @@ const WEBKIT = [
   'browses-files',
   'opens-a-file-at-once',
   'shows-what-you-choose',
+  'makes-a-channel',
+  'invites-people',
   'hears-an-answer',
   'joins-with-a-drawing',
   'answers-the-door',
@@ -2167,7 +2366,7 @@ export async function run({
     const ran = Object.entries(SCENARIOS).filter(
       ([name]) =>
         (!scenarios.length || scenarios.includes(name)) &&
-        (engine === 'chromium' || WEBKIT.includes(name))
+        (engine === 'chromium' || IN_WEBKIT.includes(name))
     );
     if (!ran.length) continue;
     const browser = await playwright[engine].launch();

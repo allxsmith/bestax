@@ -34,3 +34,12 @@ export const dayName = (at: number, timeZone: string) =>
     day: 'numeric',
     timeZone,
   }).format(at);
+
+/**
+ * A moment as this browser's own clock would have it, were it on the wall of
+ * a place, for a part that only writes times where the browser is.
+ */
+export const asLocal = (at: number, timeZone: string) =>
+  new Date(
+    new Date(at).toLocaleString('en-US', { timeZone, hourCycle: 'h23' })
+  ).getTime();

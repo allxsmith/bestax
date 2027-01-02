@@ -124,11 +124,12 @@ export function Words({
 function InCall({ call }: { call: TeamCall }) {
   const navigate = useNavigate();
   const team = useTeam();
-  const { me, script } = team;
+  const { me } = team;
+  const { channels } = useTeamView();
   const { people } = useHumbrook();
   const width = useWidth();
   const userId = useSession()?.user.id ?? '';
-  const channel = script.channels.find(({ id }) => id === call.channel);
+  const channel = channels.find(({ id }) => id === call.channel);
   const back = addressOf(call.channel);
   const toBack = channel ? 'Back to the feed' : 'Back to the agenda';
   const mine = call.people.find(({ who }) => who === me);

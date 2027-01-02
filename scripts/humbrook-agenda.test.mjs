@@ -514,6 +514,27 @@ describe('a planned call', () => {
     assert.equal(part(call('plan-a'), 'casey'), undefined);
   });
 
+  it('can be in a channel the visitor made', () => {
+    const { team, wait, call } = visit();
+    wait(5);
+    const channel = 'autumn-show';
+    team.addChannel({
+      id: channel,
+      name: 'Autumn show',
+      icon: 'flag',
+      about: 'Two of you.',
+      members: ['casey', 'perrin'],
+    });
+    team.keep(planKey('plan-a'), plan({ channel }));
+    wait(1);
+    const about = team
+      .getView()
+      .messages.find(({ id }) => id === 'about-plan-a');
+    assert.equal(about?.channel, channel);
+    wait(13 * 60);
+    assert.equal(call('plan-a').channel, channel);
+  });
+
   it('can be started early, and whoever is busy comes after', () => {
     const { team, wait, call } = visit();
     team.keep(planKey('plan-a'), plan({ who: ['greer', 'joss', 'edda'] }));
@@ -668,7 +689,7 @@ describe('what the visit keeps', () => {
       mark(planKey('plan-a'), null),
       mark(planKey('plan-b'), { title: 'Half a plan' }),
       mark(planKey('plan-c'), plan({ who: ['nobody'] })),
-      mark(planKey('plan-d'), plan({ channel: 'nowhere' })),
+      mark(planKey('plan-d'), plan({ channel: 4 })),
       mark(planKey('plan-e'), plan({ at: 'noon' })),
       mark(pollKey('p'), { title: 'Days', days: 'all of them' }),
       mark(startKey('pack-last-look'), true),

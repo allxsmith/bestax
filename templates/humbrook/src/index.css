@@ -359,6 +359,204 @@
   background: currentColor;
 }
 
+/* A form's dialog, on the page's own paper, with room in its corners. */
+.form-dialog {
+  --bulma-modal-card-head-background-color: var(--bulma-scheme-main);
+  --bulma-modal-card-foot-background-color: var(--bulma-scheme-main);
+  --bulma-modal-card-head-padding: 1.25rem 1.25rem 0.25rem;
+  --bulma-modal-card-body-padding: 0 1.25rem 1.25rem;
+  --bulma-modal-card-title-size: var(--bulma-size-5);
+  --bulma-modal-content-width: 32.5rem;
+  /* The page stays in sight, in ink rather than in dark paper. */
+  --bulma-modal-background-background-color: rgb(16 27 33 / 50%);
+  /* What's chosen, tinted as the list's open channel is. */
+  --humbrook-chosen: color-mix(
+    in oklab,
+    var(--bulma-primary-on-scheme) 14%,
+    var(--bulma-scheme-main)
+  );
+}
+
+.form-dialog .modal-card {
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-modal-card-head-radius);
+}
+
+.form-dialog .modal-card-title {
+  font-weight: var(--bulma-weight-semibold);
+}
+
+/* A plain cross, in the color of the words beside it. */
+.form-dialog .delete,
+.form-dialog .delete:hover,
+.form-dialog .delete:active {
+  background-color: transparent;
+}
+
+.form-dialog .delete:hover {
+  background-color: var(--bulma-background);
+}
+
+.modal.form-dialog .delete {
+  --bulma-delete-dimensions: 1.5rem;
+}
+
+.form-dialog .tag .delete {
+  --bulma-delete-dimensions: 1.125rem;
+}
+
+.form-dialog .delete::before,
+.form-dialog .delete::after {
+  background-color: var(--bulma-text-weak);
+}
+
+.form-dialog .form-dialog-about {
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+/* One edge for every box you can fill or press. */
+.form-dialog .control > .input,
+.form-dialog .textarea {
+  --bulma-input-placeholder-color: var(--bulma-text-weak);
+
+  box-shadow: none;
+}
+
+.form-dialog .control > .input:focus,
+.form-dialog .textarea:focus {
+  box-shadow: 0 0 0 1px var(--bulma-primary-on-scheme);
+}
+
+.form-dialog .control > .input.is-danger {
+  background-color: var(--bulma-scheme-main);
+}
+
+.form-dialog .control > .input.is-danger:focus {
+  box-shadow: 0 0 0 1px var(--bulma-danger);
+}
+
+.form-dialog .modal-card-head {
+  box-shadow: none;
+}
+
+.form-dialog .modal-card-foot {
+  padding-block: 0.875rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+/* Flat cards, as the rest of the form is. */
+.form-dialog .radio-card {
+  --bulma-card-content-padding: 0.75rem 1rem;
+  --bulma-card-shadow: none;
+  --bulma-card-radius: var(--bulma-radius);
+}
+
+.form-dialog .radio-card:has(input:checked) {
+  --bulma-card-background-color: var(--humbrook-chosen);
+}
+
+.form-dialog .radio-card-description {
+  font-size: 0.875rem;
+}
+
+.form-dialog .join-as .radios {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+/* Each icon is a square to press. */
+.icon-choice .radios {
+  gap: 0.5rem;
+}
+
+.icon-choice .radio-card {
+  --bulma-card-content-padding: 0.5rem;
+}
+
+.icon-choice .radios > .radio-card.card {
+  flex: none;
+  min-width: 0;
+}
+
+/* The names open upward, since the dialog's body would cut them off below. */
+.people-picker .dropdown-menu {
+  inset-block: auto 100%;
+  padding-block: 0 4px;
+}
+
+/* The next name is typed beside the last one picked. */
+.people-picker .taginput-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.people-picker .tags {
+  display: contents;
+}
+
+.people-picker .input {
+  flex-basis: 2rem;
+  min-width: 2rem;
+}
+
+.people-picker .dropdown-content {
+  border: 1px solid var(--bulma-border);
+}
+
+.people-picker .tag {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.people-picker-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.people-picker-face {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* An address no channel has. */
+.no-channel {
+  padding: 25vh 1.25rem 3rem;
+}
+
+.invite-done {
+  display: flex;
+  gap: 0.5rem;
+  margin-block: 0.75rem 1rem;
+}
+
+.invite-done > .icon {
+  flex: none;
+  height: 1.5em;
+}
+
+/* The demo's inbox on the template's own paper, over its color helpers. */
+.invite-emails > .box {
+  background-color: var(--bulma-scheme-main-bis) !important;
+}
+
+.invite-emails .tag {
+  background-color: var(--bulma-scheme-main);
+}
+
+.invite-emails .has-text-grey {
+  color: var(--bulma-text-weak) !important;
+}
+
+.invite-done:focus {
+  outline: none;
+}
+
 /* The app's other pages. */
 .page-frame {
   display: flex;
@@ -1064,6 +1262,34 @@
   /* The page viewer's tab sits at the edge, over where the time would be. */
   .live-now-time {
     display: none;
+  }
+
+  .form-dialog {
+    --bulma-modal-card-head-radius: 0;
+    --bulma-modal-card-foot-radius: 0;
+  }
+
+  .form-dialog .modal-card {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* Two even rows. */
+  .icon-choice .radios {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .icon-choice .radio-card-content {
+    justify-content: center;
+  }
+
+  .icon-choice .radio-card-body {
+    flex: none;
   }
 
   .page-frame-room {

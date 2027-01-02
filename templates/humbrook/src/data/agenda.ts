@@ -203,10 +203,9 @@ export const isHost = (call: string, who: string) =>
  */
 export function accepts(
   { key, value, who }: KeptThing,
-  /** The people, the channels, and who is a guest. */
+  /** The people, and who is a guest. */
   known: {
     people: readonly string[];
-    channels: readonly string[];
     guests: readonly string[];
   }
 ): boolean {
@@ -216,7 +215,8 @@ export function accepts(
   const isAbout = () =>
     isText(it.title, 80) &&
     isNumber(it.minutes, 5, MINUTES_MAX) &&
-    (it.channel === '' || known.channels.includes(it.channel as string)) &&
+    // Any channel's id, since a visitor can have made the channel.
+    (it.channel === '' || isText(it.channel, 80)) &&
     isList(it.who, one => known.people.includes(one as string), 20);
   switch (kind) {
     case 'plan':

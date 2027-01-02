@@ -23,10 +23,7 @@ import { afterAct, bigRoom, type Tools } from './bigRoom';
 const SAYS_SO = 4000;
 
 export function rulesFor(
-  script: Pick<
-    TeamScript,
-    'people' | 'channels' | 'replies' | 'call' | 'calls'
-  >,
+  script: Pick<TeamScript, 'people' | 'replies' | 'call' | 'calls'>,
   me: string,
   tools: Tools
 ): TeamRules {
@@ -34,7 +31,6 @@ export function rulesFor(
     people: script.people
       .filter(({ id, isGuest }) => id !== me && !isGuest)
       .map(({ id }) => id),
-    channels: script.channels.map(({ id }) => id),
     guests: script.people.filter(one => one.isGuest).map(({ id }) => id),
   };
   const nameOf = (id: string) =>

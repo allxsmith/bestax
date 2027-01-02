@@ -7,6 +7,7 @@ import { type VisitorPost } from './answers';
 import { callAt } from './call';
 import { after, browserClock, type TeamClock } from './clock';
 import {
+  firstMade,
   laterMark,
   laterVisit,
   openLink,
@@ -22,8 +23,10 @@ import type {
   CallPart,
   KnockAnswer,
   KnockAsk,
+  MadeChannel,
   TeamAttachment,
   TeamCall,
+  TeamChannel,
   TeamDecision,
   TeamScript,
   TeamView,
@@ -52,6 +55,8 @@ export interface SavedVisit {
   at: number;
   posts: VisitorPost[];
   marks: VisitorMark[];
+  /** The channels visitors made. */
+  channels?: MadeChannel[];
 }
 
 export interface TeamOptions {
@@ -69,8 +74,8 @@ export interface TeamOptions {
   saved?: SavedVisit | (() => SavedVisit | undefined);
   /**
    * Hands over the visit to keep: at once when this window's visitor posts,
-   * edits, reacts or starts again, and as they leave the page. Keep it there
-   * and then, since the page may be about to close.
+   * edits, reacts, makes a channel or starts again, and as they leave the
+   * page. Keep it there and then, since the page may be about to close.
    */
   onSave?: (visit: SavedVisit) => void;
 }
@@ -106,6 +111,12 @@ export interface Team {
       call?: string;
     }
   ) => string | undefined;
+  /**
+   * Makes a channel, in every window. Whoever is in it answers there as the
+   * script's `anywhere` says. Give it an id no channel has: one that's taken
+   * changes nothing.
+   */
+  addChannel: (channel: TeamChannel) => void;
   /** Tells the other windows this visitor is typing. Call it at each key. */
   setTyping: (channel: string, isTyping: boolean) => void;
   /** Raises or lowers this visitor's hand in the call, or in another by its id. */
@@ -191,6 +202,7 @@ export function createTeam({
   const first = typeof saved === 'function' ? saved() : saved;
   const posts = new Map(first?.posts.map(post => [post.id, post]));
   const marks = new Map(first?.marks.map(mark => [mark.key, mark]));
+  const made = new Map(first?.channels?.map(one => [one.id, one]));
   /** The other windows. */
   const others = new Map<
     string,
@@ -220,10 +232,12 @@ export function createTeam({
   /** When this window last said hello. */
   let joined = 0;
   /** What its visitor did since, which goes along into the visit it joins. */
-  let early: { posts: VisitorPost[]; marks: VisitorMark[] } = {
+  const nothing = (): Required<Omit<SavedVisit, 'at'>> => ({
     posts: [],
     marks: [],
-  };
+    channels: [],
+  });
+  let early = nothing();
   let isVisible = false;
   let link: Link | null = null;
   let typing: string | null = null;
@@ -231,18 +245,22 @@ export function createTeam({
   let stopLooking: (() => void) | undefined;
   let stopAsking: (() => void) | undefined;
   let lastLook = 0;
-  let made = 0;
+  let madeIds = 0;
   /** How far the visit has got, in milliseconds, as the page shows it. */
   let at = visit.at;
 
+  /** The made channels, in the same order in every window. */
+  const channels = () =>
+    [...made.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
   const plan = () =>
-    timelineOf(script, [...posts.values()], [...marks.values()]);
+    timelineOf(script, [...posts.values()], [...marks.values()], channels());
   let timeline = plan();
   const draw = () =>
     viewAt(script, timeline, at, {
       me,
       isPaused: visit.isPaused,
       isShared: link !== null,
+      made: channels(),
       marks: [...marks.values()],
       typing: [...others.values()].flatMap(other =>
         other.typing && other.who !== me
@@ -275,6 +293,7 @@ export function createTeam({
       | { kind: 'welcome'; to: string; held: Held }
       | { kind: 'post'; visitId: string; post: VisitorPost }
       | { kind: 'mark'; visitId: string; mark: VisitorMark }
+      | { kind: 'channel'; visitId: string; channel: MadeChannel }
       | { kind: 'typing'; channel: string | null }
       | { kind: 'visit'; visit: Visit }
       | { kind: 'ask' }
@@ -293,11 +312,17 @@ export function createTeam({
     visit,
     posts: [...posts.values()],
     marks: [...marks.values()],
+    channels: channels(),
     typing,
   });
 
   const save = () =>
-    onSave?.({ at, posts: [...posts.values()], marks: [...marks.values()] });
+    onSave?.({
+      at,
+      posts: [...posts.values()],
+      marks: [...marks.values()],
+      ...(made.size > 0 && { channels: channels() }),
+    });
 
   /** Tells the page. `hasChanged` is for a change the clock didn't make. */
   const tell = (hasChanged: boolean) => {
@@ -375,6 +400,13 @@ export function createTeam({
     for (const post of given) posts.set(post.id, post);
     timeline = plan();
   };
+  const keepChannels = (given: readonly MadeChannel[] = []) => {
+    for (const channel of given) {
+      const known = made.get(channel.id);
+      made.set(channel.id, known ? firstMade(known, channel) : channel);
+    }
+    timeline = plan();
+  };
   const keepMark = (mark: VisitorMark) => {
     const known = marks.get(mark.key);
     marks.set(mark.key, known ? laterMark(known, mark) : mark);
@@ -387,9 +419,16 @@ export function createTeam({
    */
   const join = () => {
     joined = clock.now();
-    early = { posts: [], marks: [] };
+    early = nothing();
     visit = { ...visit, born: joined };
     send({ kind: 'hello', held: held() });
+  };
+
+  /** Lets go of all that visitors did. */
+  const forget = () => {
+    posts.clear();
+    marks.clear();
+    made.clear();
   };
 
   /** Takes in what another window holds, or leaves it for the other to do. */
@@ -397,10 +436,10 @@ export function createTeam({
     if (theirs.visit.id !== visit.id) {
       if (laterVisit(visit, theirs.visit) === visit) return;
       // What was posted in a visit goes with it.
-      posts.clear();
-      marks.clear();
+      forget();
     }
     visit = laterVisit(visit, theirs.visit);
+    keepChannels(theirs.channels);
     keepPosts(theirs.posts);
     theirs.marks.forEach(keepMark);
   };
@@ -412,6 +451,11 @@ export function createTeam({
   /** Does again, in the visit joined, what its visitor did while joining. */
   const bringAlong = () => {
     at = reached();
+    for (const channel of early.channels) {
+      const again = { ...channel, at };
+      keepChannels([again]);
+      send({ kind: 'channel', visitId: visit.id, channel: again });
+    }
     for (const post of early.posts) {
       const again = { ...post, at };
       keepPosts([again]);
@@ -432,8 +476,9 @@ export function createTeam({
       keepMark(again);
       send({ kind: 'mark', visitId: visit.id, mark: again });
     }
-    if (early.posts.length || early.marks.length) save();
-    early = { posts: [], marks: [] };
+    if (early.posts.length || early.marks.length || early.channels.length)
+      save();
+    early = nothing();
   };
 
   /**
@@ -475,6 +520,8 @@ export function createTeam({
     // One sent before its window heard of a restart goes with the old visit.
     if (note.kind === 'post' && note.visitId === visit.id)
       keepPosts([note.post]);
+    if (note.kind === 'channel' && note.visitId === visit.id)
+      keepChannels([note.channel]);
     if (note.kind === 'mark' && note.visitId === visit.id) keepMark(note.mark);
     if (note.kind === 'visit' && note.visit.id === visit.id)
       visit = laterVisit(visit, note.visit);
@@ -526,7 +573,7 @@ export function createTeam({
     look();
     setTypingIn(null);
     const post: VisitorPost = {
-      id: `${windowId}-${++made}`,
+      id: `${windowId}-${++madeIds}`,
       who: me,
       ...what,
       at,
@@ -606,18 +653,19 @@ export function createTeam({
   const catchUp = () => {
     if (!hasLeft || typeof saved !== 'function') return;
     const kept = saved();
-    if (!kept && (posts.size || marks.size)) restarts += 1;
+    const hasDone = posts.size + marks.size + made.size > 0;
+    if (!kept && hasDone) restarts += 1;
     // Nothing was ever kept, so the visit goes on as it was.
-    if (!kept && !posts.size && !marks.size) return;
-    posts.clear();
-    marks.clear();
+    if (!kept && !hasDone) return;
+    forget();
+    keepChannels(kept?.channels);
     keepPosts(kept?.posts ?? []);
     kept?.marks.forEach(keepMark);
     at = kept?.at ?? 0;
     // A visit of its own, so an open window's stands with its clock.
     visit = {
       ...visit,
-      id: `${windowId}-${++made}`,
+      id: `${windowId}-${++madeIds}`,
       at,
       since: clock.now(),
     };
@@ -733,6 +781,16 @@ export function createTeam({
         call,
       });
     },
+    addChannel: ({ id, name, icon, about, members }) => {
+      if (made.has(id) || script.channels.some(one => one.id === id)) return;
+      look();
+      const channel = { id, name, icon, about, members, at, by: windowId };
+      keepChannels([channel]);
+      early.channels.push(channel);
+      send({ kind: 'channel', visitId: visit.id, channel });
+      save();
+      tell(true);
+    },
     setTyping: (channel, isTyping) => setTypingIn(isTyping ? channel : null),
     setHand: (isUp, callId = script.call.id) => {
       look();
@@ -769,7 +827,7 @@ export function createTeam({
       });
     },
     knock: ask => {
-      const id = `${windowId}-${++made}`;
+      const id = `${windowId}-${++madeIds}`;
       setMark(`knock:${id}`, true, { knock: { ...ask, id } });
       return id;
     },
@@ -830,14 +888,13 @@ export function createTeam({
       if (thingIn(script, { who: me, at }, kept)) setMark(name, isOn, { kept });
     },
     restart: () => {
-      posts.clear();
-      marks.clear();
-      early = { posts: [], marks: [] };
+      forget();
+      early = nothing();
       restarts += 1;
       keepPosts([]);
       visit = {
         ...visit,
-        id: `${windowId}-${++made}`,
+        id: `${windowId}-${++madeIds}`,
         // Of two visits the older stands, so the new one counts as begun just
         // before the one it takes the place of, and every window takes it up.
         born: visit.born - 1,
