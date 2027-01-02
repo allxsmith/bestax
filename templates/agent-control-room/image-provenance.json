@@ -1,0 +1,15 @@
+{
+  "template": "agent-control-room",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "9982941be42246954aaa700029332408d4eab8e5dd011f450ed7059bae330060",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a post, an arm and two circles, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Clackbox's mark: a railway signal at stop.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
