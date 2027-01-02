@@ -35,6 +35,20 @@ import {
 const LABEL =
   'A house with its front wall off, among trees and low hills: a study in the attic, three rooms upstairs, three below and a garage beside them.';
 
+/** What a picture of one room shows. */
+const ROOM_LABELS = {
+  study:
+    'A study under the slopes of an attic, with a desk, a lamp and shelves.',
+  bedroom: 'A bedroom with a double bed between two lamps.',
+  bath: 'A bathroom with a bath, a basin and a mirror.',
+  kids: 'A child’s room with bunk beds, a ladder and a table to play at.',
+  living: 'A living room with a sofa, a tall lamp and a fireplace.',
+  kitchen: 'A kitchen with a counter, an oven and a fridge.',
+  hall: 'A hall with a flight of stairs and coats on a stand.',
+  garage: 'A garage with a washing machine at the back.',
+  porch: 'A porch with a lamp under its roof.',
+} as const satisfies Record<HouseRoom, string>;
+
 /** An x, a y, a width and a height on the land, which is 1440 by 560. */
 export type HouseBox = readonly [
   x: number,
@@ -43,7 +57,10 @@ export type HouseBox = readonly [
   height: number,
 ];
 
-/** Where each room stands. The study's is the box inside the attic's slopes. */
+/**
+ * Where each room stands. The study's is the box round its furniture, whose top
+ * corners pass the attic's slopes.
+ */
 export const ROOM_BOXES = {
   study: [510, 148, 340, 92],
   bedroom: [430, 244, 180, 124],
@@ -340,15 +357,28 @@ function Upstairs({
   );
 }
 
-function Downstairs({
-  glass,
+/** What gives its own light, drawn over the dark of a room with its lamps off. */
+function Burning({
   isOvenOn,
   isFireLit,
 }: {
-  glass: string;
   isOvenOn: boolean;
   isFireLit: boolean;
 }) {
+  return (
+    <g>
+      {isFireLit && (
+        <path className="cutaway-house-flame" d={FLAME} fill="#ffb347" />
+      )}
+      {isOvenOn && <R at={OVEN_GLASS} fill="#ffb347" round={2} />}
+    </g>
+  );
+}
+
+const FLAME = 'M613 480c6 6 6 14 0 18-6-4-6-12 0-18z';
+const OVEN_GLASS = [741, 474, 24, 13] as const;
+
+function Downstairs({ glass }: { glass: string }) {
   return (
     <g>
       <Window at={[490, 392, 56, 46]} glass={glass} />
@@ -360,11 +390,7 @@ function Downstairs({
       <R at={[455, 438, 4, 60]} fill="#5b4d6e" />
       <R at={[596, 436, 34, 64]} fill="#7a4f74" />
       <path d="M604 500v-24q9-14 18 0v24z" fill="#2b1f33" />
-      <path
-        className={isFireLit ? 'cutaway-house-flame' : undefined}
-        d="M613 480c6 6 6 14 0 18-6-4-6-12 0-18z"
-        fill={isFireLit ? '#ffb347' : '#4a3550'}
-      />
+      <path d={FLAME} fill="#4a3550" />
       <R at={[592, 430, 42, 7]} fill={WOOD} />
       <rect
         x="604"
@@ -388,11 +414,7 @@ function Downstairs({
       <R at={[648, 463, 126, 37]} fill="#6f9460" />
       <path d="M690 463v37M732 463v37" stroke="#587a4c" strokeWidth="2" />
       <R at={[737, 468, 32, 24]} fill="#2b2440" round={3} />
-      <R
-        at={[741, 474, 24, 13]}
-        fill={isOvenOn ? '#ffb347' : '#4b4566'}
-        round={2}
-      />
+      <R at={OVEN_GLASS} fill="#4b4566" round={2} />
       <path d="M658 456q0-12 14-12t14 12z" fill={RED} />
       <path
         d="M690 372v32M740 372v32M866 372v38"
@@ -543,6 +565,9 @@ function boxOf(view: HouseView | HouseRoom | HouseBox): HouseBox {
   return [x + 3, y + 3, width - 6, height - 6];
 }
 
+const labelOf = (view: HouseView | HouseRoom | HouseBox) =>
+  !isBox(view) && isRoom(view) ? ROOM_LABELS[view] : LABEL;
+
 export function CutawayHouse(props: CutawayHouseProps) {
   const {
     seed = 1,
@@ -583,8 +608,10 @@ export function CutawayHouse(props: CutawayHouseProps) {
           height: 260 - Math.min(0, top),
         })
       : [];
-  const isSunUp = palette ? day === 1 : hour > 7 && hour < 18.7;
+  const isSunUp = palette ? day === 1 : hour > 6.6 && hour < 19.1;
   const across = palette ? 0.2 : (hour - 7) / 11.7;
+  // Before 7 and after 18.7 it's on its way out from behind the hills, or in.
+  const climb = sin(across * 3.14159265);
   const porch = lamps.porch ?? 0;
 
   const outline = (room: HouseRoom): ReactNode => {
@@ -621,7 +648,7 @@ export function CutawayHouse(props: CutawayHouseProps) {
       name="cutaway-house"
       width={width}
       height={height}
-      label={props.label ?? LABEL}
+      label={props.label ?? labelOf(view)}
       motion={MOTION}
     >
       <defs>
@@ -640,6 +667,9 @@ export function CutawayHouse(props: CutawayHouseProps) {
             [1, '#ffc24d', 0],
           ]}
         />
+        <clipPath id={ids.id('outside')}>
+          <rect x="936" y="330" width="110" height="180" />
+        </clipPath>
         <clipPath id={ids.id('study')}>
           <path d="M444 240L680 112L916 240z" />
         </clipPath>
@@ -671,15 +701,17 @@ export function CutawayHouse(props: CutawayHouseProps) {
         {isSunUp ? (
           <circle
             cx={n(120 + across * 1200)}
-            cy={n(330 - sin(across * 3.14159265) * 260)}
+            cy={n(330 - climb * (climb > 0 ? 260 : 1100))}
             r="30"
             fill="#fff1c0"
             opacity="0.95"
           />
         ) : (
           <g opacity={day > 0.2 ? 0.5 : 1}>
-            <circle cx="1180" cy="96" r="26" fill="#f4ecd2" />
-            <circle cx="1170" cy="90" r="23" fill={sky.top} />
+            <path
+              d="M1181.42 70.05A26 26 0 1 1 1157.76 109.47A23 23 0 1 0 1181.42 70.05z"
+              fill="#f4ecd2"
+            />
           </g>
         )}
         <path
@@ -733,7 +765,7 @@ export function CutawayHouse(props: CutawayHouseProps) {
         })}
         <Study glass={glass} />
         <Upstairs glass={glass} areBlindsDown={areBlindsDown} />
-        <Downstairs glass={glass} isOvenOn={isOvenOn} isFireLit={isFireLit} />
+        <Downstairs glass={glass} />
         <Garage hasCar={hasCar} />
         {INDOORS.map(room => (
           <RoomLight
@@ -744,6 +776,7 @@ export function CutawayHouse(props: CutawayHouseProps) {
             ids={ids}
           />
         ))}
+        <Burning isOvenOn={isOvenOn} isFireLit={isFireLit} />
         <path
           d="M424 240h512M424 370h512M610 240v130M730 240v130M640 370v130M820 370v130M430 388v112M424 500h512M244 500h186"
           stroke={shell}
@@ -777,14 +810,16 @@ export function CutawayHouse(props: CutawayHouseProps) {
         )}
         <path d="M934 400h64l-8-12h-56z" fill={roof} />
         <path d="M990 400v100" stroke={shell} strokeWidth="5" />
-        <circle
-          className="cutaway-house-lit"
-          cx="956"
-          cy="416"
-          r="80"
-          fill={ids.url('lamp')}
-          opacity={n(clamp(porch, 0, 1))}
-        />
+        <g clipPath={ids.url('outside')}>
+          <circle
+            className="cutaway-house-lit"
+            cx="956"
+            cy="416"
+            r="80"
+            fill={ids.url('lamp')}
+            opacity={n(clamp(porch, 0, 1))}
+          />
+        </g>
         <path
           d="M950 402h12l4 12h-20z"
           fill={porch > 0 ? SHADE_LIT : SHADE_OFF}

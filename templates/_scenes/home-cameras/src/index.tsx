@@ -113,7 +113,7 @@ function Tree({
 }
 
 const PICKETS = Array.from({ length: 21 }, (_, at) => at)
-  .filter(at => at < 8 || at > 10)
+  .filter(at => at < 8 || at > 11)
   .map(at => `M${62 + at * 18} 140v-32`)
   .join('');
 
@@ -136,7 +136,7 @@ function Porch({
       <Tree x={52} y={66} r={34} foot={138} leaf={trees[0]} paints={paints} />
       <Tree x={424} y={60} r={42} foot={136} leaf={trees[1]} paints={paints} />
       <path
-        d="M56 124h138M254 124h174"
+        d="M56 124h138M275 124h153"
         stroke={at('#fff8ee')}
         strokeWidth="5"
       />
@@ -281,15 +281,16 @@ function Garden({ paints }: { paints: Paints }): ReactNode {
       />
       {BULBS.map(([x, y], index) => (
         <g key={x}>
-          <circle
-            className="bxs-twinkle"
-            style={{ animationDelay: `${n(index * 0.4)}s` }}
-            cx={x}
-            cy={y}
-            r="26"
-            fill={ids.url('light')}
-            opacity={isDay ? 0.35 : 0.8}
-          />
+          <g opacity={isDay ? 0.35 : 0.8}>
+            <circle
+              className="bxs-twinkle"
+              style={{ animationDelay: `${n(index * 0.4)}s` }}
+              cx={x}
+              cy={y}
+              r="26"
+              fill={ids.url('light')}
+            />
+          </g>
           <circle cx={x} cy={y} r="5" fill="#fff0b8" />
         </g>
       ))}
