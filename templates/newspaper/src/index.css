@@ -958,6 +958,7 @@ figcaption {
 }
 
 .most-read li {
+  text-wrap: balance;
   display: grid;
   grid-template-columns: 2.125rem minmax(0, 1fr);
   align-items: start;
