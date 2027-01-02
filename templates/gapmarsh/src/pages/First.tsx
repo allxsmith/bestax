@@ -48,21 +48,23 @@ export function First() {
       <ol className="steps">
         {steps.map(({ point, before, after }, at) => (
           <li key={point.id} className="step">
-            <span className="step-number" aria-hidden="true">
-              {at + 1}
-            </span>
-            <div>
-              <Title as="h2" className="heading-2">
-                {point.name}
-              </Title>
-              <p className="lead">{point.fix}</p>
-              <ByWhom point={point} />
-              <p className="step-count">
-                <strong>{before}</strong>
-                <Icon name="arrow-right" size="small" ariaLabel="to" />
-                <strong>{after}</strong>
-                <span>{s(after, 'way')} in left</span>
-              </p>
+            <div className="step-what">
+              <span className="step-number" aria-hidden="true">
+                {at + 1}
+              </span>
+              <div>
+                <Title as="h2" className="heading-2">
+                  {point.name}
+                </Title>
+                <p className="lead">{point.fix}</p>
+                <ByWhom point={point} />
+                <p className="step-count">
+                  <strong>{before}</strong>
+                  <Icon name="arrow-right" size="small" ariaLabel="to" />
+                  <strong>{after}</strong>
+                  <span>{s(after, 'way')} in left</span>
+                </p>
+              </div>
             </div>
             <div className="step-map">
               <Fen closed={chosen.slice(0, at + 1)} isSmall />
