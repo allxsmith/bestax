@@ -86,7 +86,7 @@ function Frame() {
       <SearchDialog open={isSearching} onOpenChange={setIsSearching} />
       <main id="main" tabIndex={-1} ref={mainRef}>
         {(hasFailed || isStale) && (
-          <div className="wrap">
+          <div className="wrap notice">
             <PaleNotice color="danger" role="alert" mb="0">
               {hasFailed &&
                 'The scanner didn’t take all of that. Try it again. '}
