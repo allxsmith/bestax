@@ -322,6 +322,23 @@ const SCENARIOS = {
         /Way back tried: stamped/.test(await first()),
       await first()
     );
+    await page.setViewportSize({ width: 320, height: 844 });
+    const broken = await page
+      .locator('.past-line h2')
+      .evaluateAll(heads =>
+        heads
+          .filter(
+            head =>
+              head.getBoundingClientRect().height >
+              1.5 * parseFloat(getComputedStyle(head).lineHeight)
+          )
+          .map(head => head.textContent)
+      );
+    expect(
+      'each name keeps one line on the smallest phone',
+      broken.length === 0,
+      broken
+    );
     await page.getByRole('link', { name: 'Fares 7.3' }).click();
     expect(
       'a past one opens its own evidence',

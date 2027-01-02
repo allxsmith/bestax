@@ -1107,6 +1107,22 @@ main .page-buttons {
   .waiver-head {
     grid-template-columns: minmax(0, 1fr) 7rem;
   }
+
+  /* The date goes under the number, so a name keeps its line. */
+  .past-line {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+
+  .past-line h2 {
+    font-size: 1.1875rem;
+  }
+
+  .past-day {
+    grid-row: 2;
+    grid-column: 2;
+    margin-block-start: -0.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

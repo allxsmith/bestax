@@ -13,7 +13,8 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { ME, NOW } from '../blocks/skelderby-world';
 import { headline, nameOf, nextOf } from '../data/passport';
-import { inTurn, readAll, type Read } from '../data/saves';
+import { inTurn } from '../data/inTurn';
+import { readAll, type Read } from '../data/saves';
 import type { Release, ReleaseStore, Stamp } from '../data/store';
 import { ReleasingContext, type ReleasingValue } from './releasing';
 
@@ -54,11 +55,14 @@ export function ReleaseProvider({
 
   const save = useMemo(
     () =>
-      inTurn(store, held => {
-        if (held) setRead(held);
-        setFresh(null);
-        setProblem(held ? UNSAVED : UNKNOWN);
-      }),
+      inTurn(
+        () => readAll(store),
+        held => {
+          if (held) setRead(held);
+          setFresh(null);
+          setProblem(held ? UNSAVED : UNKNOWN);
+        }
+      ),
     [store]
   );
 
