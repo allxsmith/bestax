@@ -68,6 +68,8 @@ export const canRead = (applicant: Applicant, kind: MeetKind, who = ME) =>
 /** Why somebody can't go to a stage, or nothing when they can. */
 export function whyNot(applicant: Applicant, stage: Stage) {
   if (!applicant.isRead) return 'Read it first';
+  // What they say to it is the only step left.
+  if (applicant.offer && stage !== 'Offer') return 'Already has an offer';
   if (stage === 'Offer' && notesOn(applicant, 'trial').length < NOTES_FOR_OFFER)
     return 'Needs two people’s notes';
   return undefined;
@@ -104,10 +106,12 @@ export const answer = (id: string, given: Answer) =>
     const heard = { past, waitingSince: undefined };
     if (given.kind === 'no')
       return { ...heard, ended: { on: TODAY, how: 'no' as const } };
+    // Nobody is asked in again, or sent a second offer, once they have one.
+    if (each.offer) return {};
     if (given.kind === 'offer') {
       if (whyNot(each, 'Offer')) return {};
       const { pay, start, by } = given;
-      // Nobody is still asked in once they have an offer.
+      // An offer calls off whatever was still to come.
       const meets = each.meets.filter(hasBeen);
       return { ...heard, meets, stage: 'Offer', offer: { pay, start, by } };
     }

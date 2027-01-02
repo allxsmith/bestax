@@ -121,6 +121,36 @@ describe('notes', () => {
   });
 });
 
+describe('an offer', () => {
+  const offer = {
+    kind: 'offer',
+    pay: 30,
+    start: '2027-03-01',
+    by: '2027-02-17',
+    what: 'Casey sent her an offer',
+  };
+  it.each([false, true])(
+    'keeps somebody at that step until it’s answered (said yes: %s)',
+    hasSaidYes => {
+      const office = after(
+        ...(hasSaidYes ? [rules.reply('patience-merrow', true)] : [])
+      );
+      const patience = find(office, 'patience-merrow');
+      for (const stage of ['New', 'Talk', 'Trial shift']) {
+        expect(rules.whyNot(patience, stage)).toBe('Already has an offer');
+        const moved = rules.move(patience.id, stage)(office);
+        expect(find(moved, patience.id)).toEqual(patience);
+      }
+      expect(rules.whyNot(patience, 'Offer')).toBeUndefined();
+      // Nor is she asked in again, or sent a second one.
+      for (const given of [talk(), offer])
+        expect(
+          find(rules.answer(patience.id, given)(office), patience.id)
+        ).toEqual(patience);
+    }
+  );
+});
+
 describe('meeting somebody', () => {
   const ivo = find(FIRST, 'ivo-tremlett');
   it('leaves out whoever is away that day', () => {

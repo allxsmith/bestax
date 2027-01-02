@@ -246,7 +246,7 @@ function Record({ one }: { one: Person }) {
         text={
           isHere
             ? `${one.job}, since ${longMonthYear(one.joined)}.${lead ? ` ${lead === 'You' ? 'You look' : `${lead} looks`} after ${isMe ? 'your' : their} week.` : ''}${away ? ` ${away}.` : ''}`
-            : `${one.job}. Starts ${onDay(one.joined).replace(/^on /, 'on ')}.`
+            : `${one.job}. Starts ${onDay(one.joined)}.`
         }
         face={<Face name={one.name} size="large" look={away ? 'soft' : 'in'} />}
       >

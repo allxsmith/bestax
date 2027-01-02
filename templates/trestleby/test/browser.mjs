@@ -169,6 +169,29 @@ const SCENARIOS = {
       await page.reload();
       return has(stage(page, 'Talk'), 'Amos Drury');
     });
+    await check.now('whoever has an offer stays at that step', async () => {
+      await page.locator('.job-tabs a[href$="/shop-lead"]').click();
+      await button(page, 'Move Patience Merrow').press('Enter');
+      const steps = page.getByRole('menuitem', { name: /^Move to/ });
+      await shows(steps.first());
+      const areOff = await steps.evaluateAll(
+        all => all.length === 3 && all.every(({ disabled }) => disabled)
+      );
+      await page.keyboard.press('Escape');
+      await page
+        .locator('.path-person')
+        .filter({ hasText: 'Patience Merrow' })
+        .dragTo(stage(page, 'Talk'));
+      return (
+        areOff &&
+        (await shows(
+          page.getByText(
+            'Patience Merrow can’t go there. Already has an offer.'
+          )
+        )) &&
+        has(stage(page, 'Offer'), 'Patience Merrow')
+      );
+    });
     await page.context().close();
   },
 
