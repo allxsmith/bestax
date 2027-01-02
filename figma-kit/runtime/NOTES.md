@@ -1,6 +1,6 @@
 # Notes on build.js
 
-Figma takes at most 50,000 characters in one call, and the whole script goes into each call. So its comments live here. Keep build.js under 49,000, which leaves room for the PAYLOADS line.
+Figma takes at most 50,000 characters in one call, and the whole script goes into each call. So its comments live here, and `node kit.mjs script build` writes a copy without spaces to `out/build.paste.js`. Keep that copy under 49,000, which leaves room for the PAYLOADS line.
 
 | Near | Note |
 | --- | --- |
@@ -36,6 +36,22 @@ Figma takes at most 50,000 characters in one call, and the whole script goes int
 | `draw` | an instance lower than in the browser gets a least height |
 | `patch` | a layer drawn again in the component takes its overrides with it, so `looks` runs again |
 | `behind` | kids marked `back` lie behind the others, in a slot too. Call it only right after the kids were drawn into an empty layer |
+| `tie` | corners, line widths and rings take the variable in `tv`. `-1` takes a variable off |
+| `fam` | a text without a style takes its font from Typography, so it follows the theme. Not on template pages |
+| `themed` | `n.tm` shows a part under a theme |
+| `spread` | Figma draws the spread of a shadow only on a layer that clips, and Mono and Volt draw a box's edge with it. Not where something sticks out of the layer, such as a focus ring |
+| `lined` | a line of no width stays on a copy: High Contrast gives it one |
+
+## The other scripts for themes
+
+- `links.js` ties what is already drawn to other variables, from the payload of `kit.mjs links`.
+- `copies.js` gives a copy of a component the color of the place it stands in. In `DRY` its `kinds` say what it would change.
+  `nothing there` means that the frame has another shape than the payload: draw it again.
+- `fonts.js` and `clip.js` do for older drawings what `fam` and `spread` do while drawing. Both open one page after another,
+  because Figma shows what is in the slots of a copy only on the open page. Keep `clip.js` to one section per call: Figma ends a
+  call without a reason when it reads too many layers.
+- Theme variables have the names of the ones they stand in for, so a script that looks a variable up by name has to look at its
+  collection as well.
 
 ## PAYLOADS
 

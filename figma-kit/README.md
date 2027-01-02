@@ -13,7 +13,8 @@ node kit.mjs props <Name>             # its props, parts and accessibility notes
 node kit.mjs extract <Name>           # renders, walks, lays out. Fix every warning or know why it is fine
 # look at out/<Name>/ref-0.png (each set) and out/<Name>/ref-doc-light.png, ref-doc-dark.png
 node kit.mjs upload <A,B,C> <url> …   # sends payloads to the Build page, prints the PAYLOADS line
-# run runtime/build.js through the plugin API with that PAYLOADS line on top; one call draws a whole batch
+node kit.mjs script build             # makes runtime/build.js small enough for one call: out/build.paste.js
+# run that through the plugin API with the PAYLOADS line on top; one call draws a whole batch
 node kit.mjs record '<json>'          # the JSON it returned: keeps the ids, lets other specs reuse the components
 node kit.mjs check <Name>:0=<screenshot url> <Name>:doc=<url> …   # compares Figma's picture with the browser's
 ```
@@ -65,6 +66,40 @@ shows optional icons, `specs/Card.tsx` shows slots.
 Colors are mirrored exactly as the library ships them. Every color is matched to a variable by its light and
 dark value together. One that matches nothing becomes `component/<name>/…` in the Semantic collection, and
 `registry/<Name>.vars.json` keeps its name stable. Never change a color here to fix contrast.
+
+## Themes
+
+The ready-made themes are modes of two collections, `Theme` and `More themes`, because one collection holds ten modes on the
+plan of this file. Semantic points to `Theme`, and its first mode, Bestax, points on to `More themes`, whose first mode, None,
+holds the stock value. Corners, line widths, focus rings, shadows and fonts go the same way from Dimensions and Typography. So a
+mode of either collection changes everything in a frame, and with neither set the kit looks as it does without themes.
+
+```bash
+node themes.mjs pull [commit]         # reads docs/static/themes, here or in a commit that is not merged
+node themes.mjs tokens                # measures every shared color, size and font in each theme
+node kit.mjs extract <Name>           # also reads the component under every theme, light and dark
+node themes.mjs payload               # the variables of both collections: upload it, then run runtime/themes.js with its node id
+node kit.mjs links <A,B,C> <url> …    # for what differs from the last push only in its variables
+node kit.mjs script links             # run out/links.paste.js with the LINKS line that printed on top
+node kit.mjs linked <A,B,C>           # when it returned no misses
+node kit.mjs copies <A,B,C> <url> …   # colors that copies take from where they stand; then out/copies.paste.js, first with DRY = true
+node kit.mjs picture <Name> <theme>   # the documentation frame in the browser under a theme, with its fonts
+```
+
+- After a change to a theme: `pull`, `tokens`, `extract` what it touches, `payload`, `runtime/themes.js`. The layers only need
+  `links` when a part got a variable it did not have.
+- `extract` matches a color to a shared variable when it is the same in light, in dark and in every theme. `registry/shared.json`
+  holds the shared ones that only differ inside a theme, such as the border of a focused field in High Contrast. What is left
+  becomes the component's own, with a value per theme in `th` of `registry/<Name>.vars.json`. Sizes do the same in
+  `registry/<Name>.sizes.json`.
+- Run `runtime/themes.js` before `links.js` or `build.js`: it creates the variables that they look for. `old` in its result lists
+  theme variables that nothing points to any more.
+- A copy of a component can take its color from the place it stands in, such as a label in a menu. `copies` lists every one of
+  those, and `runtime/copies.js` sets the ones that show another variable. Run it after `links` or a redraw of many components.
+- `node kit.mjs script frames` is `build.js` without the part that changes component sets. Use it for payloads that only have
+  pages or documentation frames (`#f0,f1…`).
+- `data-kit-theme="Theme/Fennel"` in a spec shows that part under a theme, as the Themes page does.
+- Templates keep their own colors and fonts.
 
 ## Code in Dev Mode
 

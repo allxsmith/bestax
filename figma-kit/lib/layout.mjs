@@ -3,6 +3,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KIT } from './css.mjs';
+import { Sizes } from './sizes.mjs';
+import { fits, join24, looks, pack, shared, unpack } from './themes.mjs';
 
 const near = (a, b, e = 0.8) => Math.abs(a - b) <= e;
 const r2 = v => Math.round(v * 100) / 100;
@@ -33,41 +35,54 @@ for (const v of tokens.vars) {
 }
 const val = (n, i) => full(tokens.vars.find(v => v.c === 'Semantic' && v.n === n)?.hex[i] ?? '#');
 const PREF = { text: ['text/', 'link/text', 'code/', 'scheme/'], icon: ['text/', 'link/text', 'scheme/'], bg: ['scheme/', 'surface/', 'border/', 'text/'], grad: ['scheme/', 'surface/'], border: ['border/', 'scheme/', 'surface/', 'text/'], shadow: ['shadow/'] };
+const LOOK = looks(), SHARED = shared(), FIXED = /^Color(Input|Picker|Swatch|ModeS)/; // these show a color somebody picked
 const AVOID = ['text/label', 'text/strong', 'surface/body', 'surface/arrow', 'surface/loading', 'code/pre', 'surface/skeleton'];
 export class Colors {
-  constructor(component) { this.comp = component; this.file = join(KIT, 'registry', component + '.vars.json'); this.own = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : []; this.used = new Map(); this.ctx = {}; this.list = []; }
+  constructor(component) { this.comp = component; this.file = join(KIT, 'registry', component + '.vars.json'); this.own = existsSync(this.file) ? JSON.parse(readFileSync(this.file, 'utf8')) : []; this.used = new Map(); this.ctx = {}; this.list = []; this.sizes = new Sizes(component); }
   /** index into the payload's variable table, or null for fully transparent */
   ref(c, node) {
-    if (!c) return null; const l = full(c.l), d = full(c.d); if (l.endsWith('00') && d.endsWith('00')) return null;
+    if (!c) return null; const l = full(c.l), d = full(c.d); if (l.endsWith('00') && d.endsWith('00') && !(c.more && c.th?.some(h => !/00$|^-$/.test(h)))) return null;
     return this.named(this.match(l, d, c, node));
   }
   /** The index of a variable in the payload's list. */
   named(name) { if (!this.used.has(name)) { this.used.set(name, this.list.length); this.list.push(name); } return this.used.get(name); }
+  /** What the color is in each theme, or null when nobody saw it. A spec that wrote the stock color into a style tells nothing either. */
+  seen(l, d, c, node) {
+    let th = c.th ?? node?.thd?.[c.l.slice(0, 7)]; if (!th || th.every(h => h === '-')) return null; if (/01$/.test(l) && /01$/.test(d)) th = th.map(h => h === '-' ? h : h.slice(0, 7) + '01');
+    return !FIXED.test(this.comp) && th.every((h, i) => h === '-' || h === (i < 12 ? l : d)) ? null : th;
+  }
+  /** A variable several components have, from registry/shared.json or made up of two tokens. */
+  common(l, d, n, th, al, ad, role) { if (!this.own.some(x => x.n === n)) this.own.push({ k: l + d + 'shared', n, l, d, al, ad, role, ...(th ? { th: pack(th) } : {}) }); else if (th) this.own.find(x => x.n === n).th = pack(th); return 'Semantic|' + n; }
   match(l, d, c, node) {
+    const th = this.seen(l, d, c, node);
     const hue = c.hue || this.ctx.hue || ''; const g = hue === 'text' ? 'text-color' : hue;
-    const cand = c.one ? [...SEM].filter(([k]) => k.split(',')[c.one === 'l' ? 0 : 1] === l).flatMap(x => x[1]) : SEM.get(l + ',' + d) ?? []; // a part seen in one scheme only
+    let cand = c.one ? [...SEM].filter(([k]) => k.split(',')[c.one === 'l' ? 0 : 1] === l).flatMap(x => x[1]) : (SEM.get(l + ',' + d) ?? []).filter(n => fits(th, LOOK[n])); // a part seen in one scheme only
+    const sh = !cand.length && SHARED.find(x => full(x.l) === l && full(x.d) === d && (!th || fits(th, unpack(x.th)))); if (sh) { const { th: t, ...o } = sh; if (!this.own.some(x => x.n === sh.n)) this.own.push({ k: l + d + 'shared', ...o, th: t }); return 'Semantic|' + sh.n; }
+    if (!cand.length && this.docs) cand = SEM.get(l + ',' + d) ?? []; // some looks of a documentation frame are another moment's
     if (cand.length) {
       const score = n => { let s = 0; if (g && n.startsWith(g + '/')) s -= 50; const p = (PREF[c.role] ?? []).findIndex(x => n.startsWith(x)); s += p < 0 ? 20 : p; if (AVOID.includes(n)) s += n === 'surface/arrow' ? 60 : 15; if (/^(primary|link|info|success|warning|danger)\//.test(n) && !n.startsWith(g + '/')) s += 8; return s; };
       return 'Semantic|' + [...cand].sort((a, b) => score(a) - score(b))[0];
     }
     // has-text-<color>: the base color on light, the lighter on-scheme one on dark. One shared variable per color.
-    const tc = ['primary', 'link', 'info', 'success', 'warning', 'danger'].find(h => val(h + '/base', 0) === l && val(h + '/on-scheme', 1) === d);
-    if (tc) { const n = tc + '/text-color'; if (!this.own.some(x => x.n === n)) this.own.push({ k: l + d + 'shared', n, l, d, al: PRIM.get(l)?.find(x => x.startsWith(tc + '/')) ?? null, ad: PRIM.get(d)?.find(x => x.startsWith(tc + '/')) ?? null, role: 'text' }); return 'Semantic|' + n; }
+    const tc = ['primary', 'link', 'info', 'success', 'warning', 'danger'].find(h => val(h + '/base', 0) === l && val(h + '/on-scheme', 1) === d && fits(th, both(h)));
+    if (tc) return this.common(l, d, tc + '/text-color', both(tc), PRIM.get(l)?.find(x => x.startsWith(tc + '/')) ?? null, PRIM.get(d)?.find(x => x.startsWith(tc + '/')) ?? null, 'text');
     // a grey that is the same in light and dark is one shared variable, like has-text-grey
-    const grey = l === d && /^(text|icon)$/.test(c.role) && !c.hue && PRIM.get(l)?.find(x => /^(grey|text)\//.test(x)); if (grey) { const n = 'text-color/' + grey.replace('/', '-'); if (!this.own.some(x => x.n === n)) this.own.push({ k: l + d + 'shared', n, l, d, al: grey, ad: grey, role: 'text' }); return 'Semantic|' + n; }
-    const key = l + d + c.role; const lent = this.lent(this.from).find(x => x.k === key); if (lent) return 'Semantic|' + lent.n;
-    let o = this.own.find(x => x.k === key); if (o) return 'Semantic|' + o.n;
+    const grey = l === d && (!th || th.every(h => h === '-' || h === l)) && /^(text|icon)$/.test(c.role) && !c.hue && PRIM.get(l)?.find(x => /^(grey|text)\//.test(x)); if (grey) return this.common(l, d, 'text-color/' + grey.replace('/', '-'), Array(24).fill(l), grey, grey, 'text');
+    const key = l + d + c.role; const mine = x => x.k === key && fits(th, x.th && unpack(x.th)); const lent = this.lent(this.from).find(mine); if (lent) return 'Semantic|' + lent.n;
+    let o = this.own.find(mine) ?? (this.docs ? this.own.find(x => x.k === key) : null); if (o && this.docs) { if (th && !o.th) o.th = pack(th); return 'Semantic|' + o.n; } if (o) { if (th) o.th = pack(join24(o.th && unpack(o.th), th)); return 'Semantic|' + o.n; }
     const st = this.ctx.state && this.ctx.state !== 'default' ? '-' + this.ctx.state : ''; const part = (node?.n ?? '').replace(/[^\w-]/g, '').toLowerCase();
     const role = { text: 'text', icon: 'icon', bg: 'background', border: 'border', shadow: 'shadow', grad: 'gradient' }[c.role] ?? c.role;
     const comp = this.comp.toLowerCase(); let base = `component/${comp}/${hue || 'default'}${st}-${role}`;
     if (this.own.some(x => x.n === base)) base = `component/${comp}/${hue || 'default'}${st}-${part || 'part'}-${role}`; let n = base, i = 2; while (this.own.some(x => x.n === n)) n = `${base}-${i++}`;
     const al = h => { const p = PRIM.get(h); return p ? p.find(x => hue && x.startsWith(hue + '/')) ?? p.find(x => /^(grey|text)\//.test(x)) ?? (hue ? null : p[0]) : null; };
-    o = { k: key, n, l, d, al: al(l), ad: al(d), role: c.role }; this.own.push(o); return 'Semantic|' + n;
+    o = { k: key, n, l, d, al: al(l), ad: al(d), role: c.role, ...(th ? { th: pack(th) } : {}) }; this.own.push(o); return 'Semantic|' + n;
   }
   /** The colors of a component used inside this one, by set name, so its instances keep its own variables. */
-  lent(set) { if (!set) return []; return (this.lends ??= {})[set] ??= (() => { const dir = join(KIT, 'registry'); const f = readdirSync(dir).find(x => x.endsWith('.set.json') && set in (JSON.parse(readFileSync(join(dir, x), 'utf8')).sets ?? {})); const v = f && join(dir, f.replace('.set.json', '.vars.json')); return v && existsSync(v) ? JSON.parse(readFileSync(v, 'utf8')) : []; })(); }
-  save() { writeFileSync(this.file, JSON.stringify(this.own, null, 1)); }
+  lent(set) { if (!set) return []; return (this.lends ??= {})[set] ??= (() => { const dir = join(KIT, 'registry'); const f = readdirSync(dir).find(x => x.endsWith('.set.json') && set in (JSON.parse(readFileSync(join(dir, x), 'utf8')).sets ?? {})); const v = f && join(dir, f.replace('.set.json', '.vars.json')); return v && v !== this.file && existsSync(v) ? JSON.parse(readFileSync(v, 'utf8')) : []; })(); }
+  save() { writeFileSync(this.file, JSON.stringify(this.own, null, 1)); this.sizes.save(); }
 }
+
+const both = h => LOOK[h + '/base'] && [...LOOK[h + '/base'].slice(0, 12), ...LOOK[h + '/on-scheme'].slice(12)];
 
 // ---------- text styles ----------
 const WN = { 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semi Bold', 700: 'Bold', 800: 'Extra Bold', 900: 'Black' };
@@ -125,7 +140,7 @@ const asks = k => k.sv !== 'L' || k.k !== 'f' || !k.L ? k.h : k.L.p[0] + k.L.p[2
 /** `screen` is a template's page: there a part keeps a height its content would not give it, also where a single word broke in two. */
 export function makeLayout({ colors, warn, icons, deps, images, screen, fluid }) {
   const col = (c, n) => colors.ref(c, n);
-  function refs(n, o) { if (n.mk?.length) o.mk = n.mk; if (n.mode) o.mode = n.mode; if (n.alt) o.alt = draw(n.alt, o.sh, o.sv); }
+  function refs(n, o) { if (n.mk?.length) o.mk = n.mk; if (n.mode) o.mode = n.mode; if (n.tm) o.tm = n.tm; if (n.alt) o.alt = draw(n.alt, o.sh, o.sv); }
   function deco(n, o) {
     if (n.bg) { const c = col(n.bg, n); if (c !== null) o.bg = c; }
     const clear = c => c.l.endsWith('00') && c.d.endsWith('00'); // a see-through stop has its neighbour's color: Figma would fade to white
@@ -134,11 +149,16 @@ export function makeLayout({ colors, warn, icons, deps, images, screen, fluid })
     if (n.st2) { const c = col(n.st2.c, n); if (c !== null) o.st2 = { c, w: n.st2.w.map(r2) }; }
     if (n.r) o.r = n.r; if (n.o) o.o = n.o; if (n.cl) o.cl = 1;
     if (screen && n.fx && n.st && n.st.w.every(v => v > 0 && v === n.st.w[0])) for (const x of n.fx) if (x.t === 'I' && x.s > 0 && !x.b && !x.in) { x.s += n.st.w[0]; x.in = 1; } // a ring inside a border starts where the border ends
-    if (n.fx) { const f = n.fx.map(x => x.t === 'B' ? { t: 'B', b: r2(x.b) } : ({ t: x.t, x: r2(x.x), y: r2(x.y), b: r2(x.b), s: r2(x.s), c: col(x.c, n) })).filter(x => x.c !== null); if (f.length) { const sh = colors.list; const dflt = f.length === 2 && sh[f[0].c] === 'Semantic|shadow/ambient' && sh[f[1].c] === 'Semantic|shadow/edge' && f[0].y === 8 && f[0].b === 16; if (dflt) o.fxs = 'Shadow/default'; else o.fx = f; } }
-    if (n.ol) { const c = col(n.ol.c, n); if (c !== null) o.ol = { w: n.ol.w, o: n.ol.o, c };
+    const g = colors.docs ? null : n.thg, S = colors.sizes, v = {}; if (colors.docs && n.fx) n.fx = n.fx.filter(f => !f.more); const tie = (k, i) => { if (i !== undefined) v[k] = i; };
+    const solid = n.bg || n.gr, outer = !solid && n.fx?.find(f => f.more); if (outer) { const f = n.fx[0]; if (f.c?.th && f.thn) { f.c.th = f.c.th.map((h, i) => outer.c.th[i] === '#00000000' ? h : outer.c.th[i]); f.thn.s = f.thn.s.map((s, i) => Math.max(s ?? 0, outer.thn.s[i] ?? 0)); } n.fx = n.fx.filter(f => !f.more); } // without a fill a ring is a line, and one line shows the outer ring
+    if (n.fx) { const f = n.fx.map(x => x.t === 'B' ? { t: 'B', b: r2(x.b) } : ({ t: x.t, x: r2(x.x), y: r2(x.y), b: r2(x.b), s: r2(x.s), c: col(x.c, n), ...layer(x, n) })).filter(x => x.c !== null); if (f.length) { const sh = colors.list; const dflt = f.length === 2 && sh[f[0].c] === 'Semantic|shadow/ambient' && sh[f[1].c] === 'Semantic|shadow/edge' && f[0].y === 8 && f[0].b === 16; if (dflt) o.fxs = 'Shadow/default'; else o.fx = f; } }
+    function layer(x, n) { const [f, e] = n.fx; if (n.fx.length === 2 && f.y === 8 && f.b === 16 && e.s === 1) return {}; /* the shadow style has them */ const ring = !x.x && !x.y && !x.b, q = Object.entries(colors.docs ? {} : x.thn ?? {}).map(([k, t]) => [k, S.of(ring ? 'ring' : 'shadow', x[k] ?? 0, t, n.n)]).filter(q => q[1] >= 0); return q.length ? { tv: Object.fromEntries(q) } : {}; }
+    if (g && !images?.template) { if (o.r !== undefined || g.r.some(x => x)) tie('r', S.four('radius', n.r ?? 0, g.r, n.n)); if (o.st) tie('w', S.four('line', n.st.w, g.st.map(s => s ? s.w : null), n.n)); else if (!n.st && g.st[11]?.w.some(Boolean) && !colors.from) { o.st = { c: edge(g.st, n), w: 0 }; tie('w', S.four('line', 0, g.st.map(s => s ? s.w : 0), n.n)); } }
+    function edge(st, n) { const at = i => st[i]?.c?.slice(1).split('|')[0]; const t = ['border/border', 'text/text', 'text/text-strong'].find(t => LOOK[t][11] === at(11) && LOOK[t][23] === at(23)) ?? 'border/border'; return n.T ? null : colors.named('Semantic|' + t); }
+    if (n.ol) { const c = col(n.ol.c, n); if (c !== null) { o.ol = { w: n.ol.w, o: n.ol.o, c }; if (g) { const w = S.of('line', n.ol.w, g.ol.map(q => q ? q.w : null), n.n), s = S.of('ring', n.ol.w + n.ol.o, g.ol.map(q => q ? q.w + q.o : null), n.n); if (w >= 0 || s >= 0) o.ol.tv = [w ?? -1, s ?? -1]; } }
       // build.js draws this outline as a shadow under the gap's. A shadow is not hollow as an outline is, so a see-through gap needs the page's color under it
       const at = o.ol && o.fx && (n.bg || n.gr) ? o.fx.findIndex((f, i) => f.t === 'D' && !f.b && f.s > 0 && f.s >= n.ol.o - 0.5 && !/ff$/.test(n.fx[i]?.c?.l ?? 'ff')) : -1; if (at >= 0) o.fx.splice(at + 1, 0, { t: 'D', x: 0, y: 0, b: 0, s: n.ol.o, c: colors.named('Semantic|surface/body') }); }
-    if (n.over) o.over = n.over; if (n.img) { o.img = n.img; images.add(n.img); } if (n.fitimg) o.fit = n.fitimg;
+    if (Object.keys(v).length) o.tv = v; if (n.over) o.over = n.over; if (n.img) { o.img = n.img; images.add(n.img); } if (n.fitimg) o.fit = n.fitimg;
   }
   function text(n, sh) {
     if (sh === 'H' && (n.T.ln > 1 && (screen || !n.abs) || screen && n.tw && n.w - n.tw > 1.5 && n.T.al !== 'L')) sh = 'F'; // wrapped text keeps its width, and so does a centered one in a wider box

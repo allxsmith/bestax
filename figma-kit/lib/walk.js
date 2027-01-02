@@ -56,13 +56,16 @@ export function defaultVariant(set, p) {
   }
   return v;
 }
+const spot = el => { let p = ''; for (let e = el; e?.parentElement; e = e.parentElement) p = [...e.parentElement.children].indexOf(e) + '.' + p; return p; }, been = {};
+/** Whether an element looks like the component it is. Under a theme it stays what it was without one, so that the same parts come back. */
+const isOne = (s, p, el) => { if (!s.when) return true; const key = s.name + ' ' + spot(el), worn = document.getElementById('kit-theme')?.textContent; if (worn && key in been) return been[key]; const ok = !!s.when(p, el); if (!worn) been[key] = ok; return ok; };
 /** The kit component an element stands for, or null. */
 function kitAt(el, ctx) {
   if (el.closest('[data-kit-raw]')) return null;
   const at = ctx.kits.filter(s => s.at && el.matches(s.at));
-  for (const s of at) { const f = ownerOf(el, s.of); if (f) { const p = f.memoizedProps ?? {}; if (!s.when || s.when(p, el)) return { s, p }; } }
+  for (const s of at) { const f = ownerOf(el, s.of); if (f) { const p = f.memoizedProps ?? {}; if (isOne(s, p, el)) return { s, p }; } }
   for (const f of componentsAt(el)) {
-    for (const s of ctx.kits) { if (s.at || !s.of) continue; if (f.type === s.of || f.elementType === s.of) { const p = f.memoizedProps ?? {}; if (!s.when || s.when(p, el)) return { s, p }; } }
+    for (const s of ctx.kits) { if (s.at || !s.of) continue; if (f.type === s.of || f.elementType === s.of) { const p = f.memoizedProps ?? {}; if (isOne(s, p, el)) return { s, p }; } }
   }
   return null;
 }
@@ -384,7 +387,7 @@ export function walk(el, root, ctx, top = false) {
   // a part hidden in place, such as a loading button's label, keeps its room
   const ghost = !top && !ctx.inGhost && hiddenBox(el, s); if (ghost && (s.position === 'absolute' || s.position === 'fixed' || el.offsetWidth <= 1)) return null; if (ghost) ctx = { ...ctx, inGhost: 1 };
   const mk = marksFor(el, ctx); const abs = s.position === 'absolute' || s.position === 'fixed';
-  const fin = n => { if (!n) return n; if (ghost) n.o = 0.0001; if (mk.length) n.mk = mk; n.css ??= pick(s); n.au ??= autos(el); n.mg = [s.marginTop, s.marginRight, s.marginBottom, s.marginLeft].map(v => parseFloat(v) || 0); if (abs) { n.abs = 1; } n.z = parseInt(s.zIndex) || 0; if (el.dataset?.kitMode) n.mode = el.dataset.kitMode; if (el.dataset?.kitPin) n.pin = el.dataset.kitPin.split(' '); return n; };
+  const fin = n => { if (!n) return n; if (ghost) n.o = 0.0001; if (mk.length) n.mk = mk; n.css ??= pick(s); n.au ??= autos(el); n.mg = [s.marginTop, s.marginRight, s.marginBottom, s.marginLeft].map(v => parseFloat(v) || 0); if (abs) { n.abs = 1; } n.z = parseInt(s.zIndex) || 0; if (el.dataset?.kitMode) n.mode = el.dataset.kitMode; if (el.dataset?.kitTheme) n.tm = el.dataset.kitTheme; if (el.dataset?.kitPin) n.pin = el.dataset.kitPin.split(' '); return n; };
   if (s.display === 'contents') { return [...el.childNodes].flatMap(c => c.nodeType === 1 ? walk(c, root, ctx) ?? [] : []); }
   if (!top || ctx.nestTop) { const undo = globalThis.__kitUndo, at = undo?.at(); const kit = marksFor(el, ctx).some(m => m.kind === 'text') ? null : kitAt(el, ctx); /* Figma links no property to a layer inside an instance */ const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
     if (kit && !open && !(top && kit.s.name === ctx.setName)) { const n = kitNode(el, kit, root, ctx, s); undo?.back(at); /* what a spec changed to measure would move the rest of the page */ if (n) return fin(n); } else undo?.back(at); }

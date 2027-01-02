@@ -1,4 +1,4 @@
-// use_figma: run after build.js has drawn a page from specs/Cover, StartHere, Changelog, Typography,
+// use_figma: run after build.js has drawn a page from specs/Cover, StartHere, Changelog, ThemeGuide, Typography,
 // SpacingRadius, Shadows, Icons or Deprecated. Safe to run again. Set PAGES first, to the pages just drawn:
 // const PAGES = ['Cover', 'Start here', 'Changelog', 'Typography', 'Spacing and radius', 'Shadows', 'Icons', '--- DEPRECATED ---'];
 // It does what a rendered screen can't say:
@@ -8,7 +8,7 @@
 //   on Icons, the frame moves above the icons
 // The file's thumbnail is set by hand, since the tool doesn't allow it: right-click the Cover frame, Set as thumbnail.
 const cols = await figma.variables.getLocalVariableCollectionsAsync(); const CN = Object.fromEntries(cols.map(c => [c.id, c.name])); const V = {}, B = {};
-for (const v of await figma.variables.getLocalVariablesAsync()) { const c = CN[v.variableCollectionId]; if (c !== 'Primitives') V[v.name] = v; if (c === 'Brand') { const q = Object.values(v.valuesByMode)[0]; B[hex(q)] = v; } if (c === 'Primitives' && v.name === 'grey/white') B['#ffffff'] = v; }
+for (const v of await figma.variables.getLocalVariablesAsync()) { const c = CN[v.variableCollectionId]; if (/^(Semantic|Dimensions|Typography|Brand)$/.test(c)) V[v.name] = v; /* the theme collections have the same names */ if (c === 'Brand') { const q = Object.values(v.valuesByMode)[0]; B[hex(q)] = v; } if (c === 'Primitives' && v.name === 'grey/white') B['#ffffff'] = v; }
 function hex(c) { return '#' + [c.r, c.g, c.b].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); }
 const ID = {}; for (const v of await figma.variables.getLocalVariablesAsync('COLOR')) ID[v.id] = v; const raw = v => { let q = Object.values(v.valuesByMode)[0]; while (q.type === 'VARIABLE_ALIAS') q = Object.values(ID[q.id].valuesByMode)[0]; return { r: q.r, g: q.g, b: q.b }; };
 const paint = v => figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: raw(v) }, 'color', v); // the value too, since a picture of the page shows that one
