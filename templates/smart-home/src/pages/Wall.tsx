@@ -3,6 +3,7 @@ import { Button, Icon, IconButton } from '@allxsmith/bestax-bulma';
 import { useTitle } from '../composites/Page';
 import { Moods } from '../composites/Moods';
 import { Stage, stageLabel } from '../composites/Stage';
+import { useMatches } from '../composites/useMatches';
 import { useDegrees } from '../data/settings';
 import { clock, temperatureOf, useAlerts, useHome, weekday } from '../home';
 
@@ -12,12 +13,15 @@ export function Wall() {
   const { home, now, run } = useHome();
   const degrees = useDegrees();
   const [alert] = useAlerts().filter(one => one.isUrgent);
+  const isUpright = useMatches('(max-aspect-ratio: 1/1)');
+  const isSquarish = useMatches('(max-aspect-ratio: 3/2)');
   const outside = temperatureOf(home, 'porch');
   return (
     <main className="wall" data-theme="dark">
       <Stage
         home={home}
-        view="land"
+        // The framing that gets the whole house in, whichever way the tablet hangs.
+        view={isUpright ? 'tall' : isSquarish ? 'house' : 'land'}
         hasLabels
         label={stageLabel(home)}
         className="is-wall"

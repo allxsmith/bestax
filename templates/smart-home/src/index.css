@@ -316,6 +316,11 @@ main:focus-visible,
   gap: 0.5rem;
 }
 
+/* Clear of the bar, which is the menu's own white. */
+.account .dropdown-menu {
+  padding-block-start: 1rem;
+}
+
 .account .dropdown-trigger .button {
   width: 2.25rem;
   height: 2.25rem;
@@ -2007,8 +2012,15 @@ span.room-label {
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 }
 
+/* Three side by side, each a name over its line, where the list has rows. */
 .visits .description-list-item {
   margin: 0;
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.visits :is(.description-list-label, .description-list-value) {
+  grid-column: 1;
 }
 
 .visits .description-list-label {
@@ -2130,7 +2142,9 @@ span.room-label {
 
   /* The way out keeps its corner, and what needs a look goes under the house. */
   .wall {
-    grid-template-rows: minmax(24rem, 1fr) auto auto;
+    grid-template-rows:
+      clamp(16rem, min(112vw, 100dvh - 22rem), 54rem)
+      1fr auto;
   }
 
   .wall-side {

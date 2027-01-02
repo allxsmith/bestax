@@ -428,6 +428,30 @@ const SCENARIOS = {
     }
   },
 
+  /** However the tablet hangs, the whole house is in the picture. */
+  async wall({ browser, app, expect }) {
+    for (const [width, height] of [
+      [820, 1180],
+      [1024, 768],
+      [1280, 800],
+    ]) {
+      const page = await open(browser, `${app}/wall`, {
+        viewport: { width, height },
+      });
+      const garage = await page
+        .getByRole('button', { name: /^Garage, / })
+        .boundingBox();
+      const tall = await page.evaluate(
+        () => document.documentElement.scrollHeight
+      );
+      expect(
+        `at ${width} by ${height} the garage is in sight, and nothing scrolls`,
+        garage?.x >= 0 && tall <= height,
+        { garage, tall }
+      );
+    }
+  },
+
   /** On a phone: the bar, what's under More, and a finger on a lamp. */
   async phone({ browser, app, expect }) {
     const page = await open(browser, `${app}/`, {

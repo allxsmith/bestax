@@ -128,7 +128,9 @@ function DeviceForm({
         </Select>
         <Buttons mt="5">
           <FormSubmit color="primary">{action}</FormSubmit>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={onClose}>
+            Cancel
+          </Button>
         </Buttons>
       </Form>
     </Modal>

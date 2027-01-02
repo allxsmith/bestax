@@ -190,7 +190,9 @@ function NewPass({
         </Columns>
         <Buttons mt="5">
           <FormSubmit color="primary">Make the pass</FormSubmit>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={onClose}>
+            Cancel
+          </Button>
         </Buttons>
       </Form>
     </Modal>

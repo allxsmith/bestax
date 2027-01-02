@@ -288,7 +288,9 @@ function NewRoutine({ onClose }: { onClose: () => void }) {
         </Select>
         <Buttons mt="5">
           <FormSubmit color="primary">Make it</FormSubmit>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={onClose}>
+            Cancel
+          </Button>
         </Buttons>
       </Form>
     </Modal>
