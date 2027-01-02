@@ -95,6 +95,8 @@ export interface Team {
       thread?: string;
       /** The spoken line it answers, by the line's id. */
       quotes?: string;
+      /** The call it's typed in, by its id. In a private one, only who is in it sees it. */
+      call?: string;
     }
   ) => string | undefined;
   /** Tells the other windows this visitor is typing. Call it at each key. */
@@ -488,7 +490,10 @@ export function createTeam({
 
   /** Keeps and sends what this visitor wrote, said or did in a call. */
   const addPost = (
-    what: Pick<VisitorPost, 'channel' | 'text' | 'thread' | 'quotes' | 'sayIn'>
+    what: Pick<
+      VisitorPost,
+      'channel' | 'text' | 'thread' | 'quotes' | 'call' | 'sayIn'
+    >
   ) => {
     look();
     setTypingIn(null);
@@ -689,9 +694,9 @@ export function createTeam({
       return all;
     },
     getTime: () => script.start + Math.floor(at / 1000) * 1000,
-    post: (channel, text, { thread, quotes } = {}) => {
+    post: (channel, text, { thread, quotes, call } = {}) => {
       if (!text.trim()) return undefined;
-      return addPost({ channel, text: text.trim(), thread, quotes });
+      return addPost({ channel, text: text.trim(), thread, quotes, call });
     },
     setTyping: (channel, isTyping) => setTypingIn(isTyping ? channel : null),
     setHand: (isUp, callId = script.call.id) => {

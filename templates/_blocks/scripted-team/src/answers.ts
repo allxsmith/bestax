@@ -18,6 +18,8 @@ export interface VisitorPost {
   at: number;
   /** The browser's own time, which orders posts made while the team is paused. */
   sent: number;
+  /** Set for something typed in a call, by the call's id. Only who is in a private one sees it. */
+  call?: string;
   /** Set for something said in a call, by the call's id. */
   sayIn?: string;
 }

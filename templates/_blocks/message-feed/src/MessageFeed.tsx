@@ -895,7 +895,11 @@ export function MessageFeed(props: MessageFeedProps) {
         at >= one.openedAt &&
         (one.isLive || at < one.openedAt + one.seconds * 1000)
     );
-    return open.find(one => id !== undefined && one.id === id) ?? open.at(-1);
+    return (
+      open.find(one => id !== undefined && one.id === id) ??
+      // What is typed beside a private call is the channel's, and not in it.
+      open.findLast(one => !one.isPrivate)
+    );
   };
 
   const parts: ReactNode[] = [];

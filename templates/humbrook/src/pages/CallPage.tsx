@@ -101,7 +101,7 @@ function Words({
           labels={{ send: isTalking ? 'Say it' : 'Send the question' }}
           onSubmit={({ text: words }) => {
             if (isTalking) team.say(call.id, words);
-            else team.post(call.channel, words);
+            else team.post(call.channel, words, { call: call.id });
           }}
           toolbar={
             <Span textSize="7" className="is-quiet">
