@@ -358,7 +358,10 @@ const SCENARIOS = {
     );
     await page.getByRole('link', { name: 'Staff network' }).press('Enter');
     await reads(page, 'Staff network');
-    await page.getByRole('link', { name: 'Build server' }).press('Enter');
+    await page
+      .locator('.touches')
+      .getByRole('link', { name: 'Build server' })
+      .press('Enter');
     expect(
       'coming back, it’s with Platform',
       await comes(
