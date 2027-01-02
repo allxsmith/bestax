@@ -86,7 +86,8 @@ import { fennel } from '@allxsmith/bestax-bulma/themes';
 
 - **Fonts:** a theme names its fonts but doesn't carry them. Its page says which packages to install.
 - **On top of it:** the variables you set on this `Theme`, or on any other, win over the theme's. So
-  `<Theme isRoot preset={fennel} bulmaVars={{ '--bulma-radius': '0' }}>` is Fennel with square corners.
+  `<Theme isRoot preset={fennel} bulmaVars={{ '--bulma-family-primary': 'Georgia, serif' }}>` is
+  Fennel set in Georgia.
 - **Changing it:** pass another theme and the page changes with it. Where several `Theme`s have a
   `preset`, the page wears the inner or later-mounted one's.
 - **Rendered on a server:** the theme isn't in the HTML, so the first paint lacks it. Import its

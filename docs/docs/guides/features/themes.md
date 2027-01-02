@@ -78,7 +78,11 @@ Either way, set a variable on `Theme` and it applies on top of the theme. With t
 `preset` out:
 
 ```tsx
-<Theme isRoot preset={fennel} bulmaVars={{ '--bulma-radius': '0' }}>
+<Theme
+  isRoot
+  preset={fennel}
+  bulmaVars={{ '--bulma-family-primary': 'Georgia, serif' }}
+>
   <App />
 </Theme>
 ```
