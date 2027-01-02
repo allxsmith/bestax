@@ -35,13 +35,15 @@ export function Times({
 }) {
   const nameId = useId();
   const daysRef = useRef<HTMLDivElement>(null);
-  // The button that tried again has gone, so the times take its focus.
+  const noneRef = useRef<HTMLDivElement>(null);
+  // The button that tried again has gone, so the times take its focus, or the
+  // words that say there are none.
   const isBack = Boolean(slots) && failures > 0;
   useEffect(() => {
     if (isBack)
       focusIfLost(
         daysRef.current?.querySelector<HTMLElement>('input:checked, input') ??
-          null
+          noneRef.current
       );
   }, [isBack]);
 
@@ -66,10 +68,12 @@ export function Times({
     );
   if (!slots.length)
     return (
-      <Paragraph>
-        Every time we have is taken. Call {PHONE}, and we’ll see what we can
-        move.
-      </Paragraph>
+      <div ref={noneRef} tabIndex={-1} className="none">
+        <Paragraph>
+          Every time we have is taken. Call {PHONE}, and we’ll see what we can
+          move.
+        </Paragraph>
+      </div>
     );
   return (
     <div ref={daysRef} role="radiogroup" aria-label={label} className="days">

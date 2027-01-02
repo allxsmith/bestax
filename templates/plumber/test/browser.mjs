@@ -9,7 +9,15 @@
 
 /* global document, window */
 
-export const SCENARIOS = ['price', 'book', 'diary', 'visit', 'widths'];
+export const SCENARIOS = [
+  'price',
+  'book',
+  'diary',
+  'full',
+  'lookup',
+  'visit',
+  'widths',
+];
 
 const PAGES = [
   '/',
@@ -297,6 +305,132 @@ export async function run({
           () => document.activeElement?.type === 'radio'
         );
         record('once it answers, the focus goes to the times', true);
+        await page.context().close();
+      },
+
+      async full() {
+        const record = recorder('full');
+        // The demo's diary never fills up, so the built code is made to say so.
+        const context = await browser.newContext({
+          viewport: { width: 1280, height: 900 },
+          reducedMotion: 'reduce',
+        });
+        const answer = /(times\(\)\{return await [\w$]+\(300\),)([\w$]+)/;
+        let isMade = false;
+        await context.route('**/*.js', async route => {
+          const response = await route.fetch();
+          const body = await response.text();
+          if (answer.test(body)) isMade = true;
+          await route.fulfill({
+            response,
+            body: body.replace(answer, '$1window.isFull?[]:$2'),
+          });
+        });
+        const page = await context.newPage();
+        page.on('pageerror', error => errors.push(`full: ${error.message}`));
+        await page.goto(`${root}/`);
+        await page.getByRole('link', { name: 'Book a visit' }).first().click();
+        await press(time(page, 'Monday', '10 to noon'));
+        if (!isMade) throw new Error('The diary isn’t in the build');
+        await fillIn(page);
+        await page.evaluate(() => {
+          window.isFull = true;
+        });
+        await bookIt(page).click();
+        const isAt = words =>
+          page.waitForFunction(
+            start => document.activeElement?.textContent.startsWith(start),
+            words
+          );
+        await isAt('Somebody has just taken that time, and we have no other');
+        record('the last time going is said where the focus is', true);
+        for (const times of ['once', 'twice']) {
+          await bookIt(page).focus();
+          await page.keyboard.press('Enter');
+          await isAt('We need a time');
+          record(`booking ${times} with none left is told`, true);
+        }
+
+        await page.evaluate(() => {
+          const wait = window.setTimeout.bind(window);
+          window.isDown = true;
+          window.setTimeout = (done, ms, ...rest) => {
+            if (window.isDown && ms === 300) throw new Error('No answer');
+            return wait(done, ms, ...rest);
+          };
+        });
+        await page.getByRole('link', { name: 'Who we are' }).first().click();
+        await page.getByRole('link', { name: 'Book a visit' }).first().click();
+        await tabTo(page, 'Try again');
+        await page.evaluate(() => {
+          window.isDown = false;
+        });
+        await page.keyboard.press('Enter');
+        await isAt('Every time we have is taken');
+        record('a retry that finds no times puts the focus on that', true);
+        await context.close();
+      },
+
+      async lookup() {
+        const record = recorder('lookup');
+        const page = await open('/who');
+        // The mock takes 200 ms to find a visit, so it fails where that does.
+        await page.evaluate(() => {
+          const wait = window.setTimeout.bind(window);
+          window.isDown = true;
+          window.setTimeout = (done, ms, ...rest) => {
+            if (window.isDown && ms === 200) throw new Error('No answer');
+            return wait(done, ms, ...rest);
+          };
+          // The router's own way to go to a page with no link to it here.
+          window.history.pushState(null, '', '/visit/posy');
+          window.dispatchEvent(new window.PopStateEvent('popstate'));
+        });
+        const words = 'We can’t see your visit right now.';
+        const told = page.getByRole('alert').filter({ hasText: words });
+        const isNew = async () => {
+          await page
+            .locator('[role="alert"]:not([data-told])', { hasText: words })
+            .waitFor({ state: 'attached' });
+          return (await told.count()) === 1;
+        };
+        record('a visit that can’t be found right now is told', await isNew());
+        await told.evaluate(one => one.setAttribute('data-told', ''));
+        await tabTo(page, 'Try again');
+        await page.keyboard.press('Enter');
+        record('and told again when it fails again', await isNew());
+        await page.evaluate(() => {
+          window.isDown = false;
+        });
+        await page.keyboard.press('Enter');
+        await page.getByRole('heading', { name: /two stops away/ }).waitFor();
+        await page.waitForFunction(
+          () => document.activeElement?.tagName === 'H1'
+        );
+        record('once it’s there, the focus goes to its heading', true);
+
+        await page.getByRole('link', { name: 'Who we are' }).first().click();
+        await page
+          .getByRole('heading', {
+            level: 1,
+            name: /Two plumbers and a van each/,
+          })
+          .waitFor();
+        await page.evaluate(() => {
+          window.isDown = true;
+          window.history.pushState(null, '', '/visit/nobody');
+          window.dispatchEvent(new window.PopStateEvent('popstate'));
+        });
+        await isNew();
+        await tabTo(page, 'Try again');
+        await page.evaluate(() => {
+          window.isDown = false;
+        });
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() =>
+          document.activeElement?.textContent.startsWith('We can’t find that')
+        );
+        record('and when there’s no such visit, to the words for that', true);
         await page.context().close();
       },
 

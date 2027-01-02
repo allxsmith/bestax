@@ -975,6 +975,10 @@ main .button.call {
   margin-block-end: 1.25rem;
 }
 
+.none {
+  outline: none;
+}
+
 /* A visit. */
 .site .round {
   --bulma-timeline-gap: 1.75rem;

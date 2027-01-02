@@ -145,11 +145,12 @@ export function Book() {
       <Form form={form} onSubmit={book} className="book">
         <div>
           <Box>
-            {/* With no time to pick, each press of the button is told again. */}
-            {(problem || noTime) && (
+            {/* With no time to pick, each press of the button is told again.
+                Any other problem leaves the focus to the field that's wrong. */}
+            {(noTime || problem) && (
               <Problem
-                key={problem ? 'problem' : form.formState.submitCount}
-                text={problem || noTime || ''}
+                key={noTime ? form.formState.submitCount : 'problem'}
+                text={noTime || problem || ''}
               />
             )}
             <Times

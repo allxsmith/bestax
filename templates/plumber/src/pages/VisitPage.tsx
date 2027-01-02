@@ -79,9 +79,10 @@ export function VisitPage() {
   const { value, hasFailed, failures, reload, put } = useLoaded(load);
   const [isChanging, setIsChanging] = useState(false);
 
-  // The button that booked it, or tried again, has gone, so the focus goes to the page's name.
+  // The button that booked it, or tried again, has gone, so the focus goes to
+  // the page's name, and that's so when there's no such visit too.
   const { state } = useLocation() as { state: { isNew?: boolean } | null };
-  const isHere = Boolean(value?.visit);
+  const isHere = Boolean(value);
   useEffect(() => {
     if (isHere && (state?.isNew || failures))
       focusIfLost(document.querySelector<HTMLElement>('main h1'));
