@@ -213,11 +213,14 @@ const SCENARIOS = {
     await more.scrollIntoViewIfNeeded();
     const before = (await more.boundingBox()).y;
     await more.click();
-    await until(() =>
-      page
-        .getByRole('group', { name: 'Crew tools, hours a week' })
-        .innerText()
-        .then(text => text.trim() !== '8h')
+    expect(
+      'the hours change',
+      await until(() =>
+        page
+          .getByRole('group', { name: 'Crew tools, hours a week' })
+          .innerText()
+          .then(text => text.trim() === '9h')
+      )
     );
     await page.waitForTimeout(200);
     const after = (await more.boundingBox()).y;
