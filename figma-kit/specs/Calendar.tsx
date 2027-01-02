@@ -22,6 +22,8 @@ const values = (mode: string, g?: string) => mode === 'range' ? (g === 'year' ? 
 // a month drawn with the kit's own dates becomes an instance of Form/Calendar/Month; any other dates stay single days. The pickers' months have another header (both arrows in a group), so they don't count
 const SHOWN: Record<string, string> = { '18': 'single', '16,18,22': 'multiple', '21,24': 'range' };
 const shown = (el: Element) => { const c = [...el.querySelectorAll('button.dateinput-cell')]; return c.length !== 42 || el.querySelector('.dateinput-nav-group') || (el.closest('.calendar-months')?.querySelectorAll('.dateinput').length ?? 1) > 1 || el.querySelector(':disabled, .is-disabled, .dateinput-cell-content, [role=rowheader]') || el.querySelector('.dateinput-month-label')?.textContent?.trim() !== 'December 2026' ? undefined : SHOWN[c.filter(e => e.classList.contains('is-selected')).map(e => e.textContent!.trim()).join()]; };
+// as wide as it is, and its month follows when it gets wider, as with isFullwidth
+const wide = (h: Element) => { const c = h.querySelector<HTMLElement>('.calendar')!; c.style.width = c.offsetWidth + 'px'; c.classList.add('is-fullwidth'); };
 const PRESETS = [{ label: 'Tomorrow', value: d(16) }, { label: 'Next Monday', value: d(21) }, { label: 'End of year', value: d(31) }];
 const sizes = ['normal', 'small', 'medium', 'large'];
 export default kit({
@@ -54,7 +56,7 @@ export default kit({
       code: v => ({ color: v.color === 'primary' ? undefined : v.color, defaultMonth: undefined }),
       of: Calendar, when: () => false, description: 'A month on the page, not behind an input, where a click picks a day, several days or a range.',
       axes: { color: COLORS, selectionMode: ['single', 'multiple', 'range'], size: sizes }, cols: 'size',
-      render: v => <Calendar defaultMonth={DEC} color={v.color as 'link'} size={size(v.size)} selectionMode={v.selectionMode as any} defaultValue={values(v.selectionMode) as any} /> },
+      render: v => <Calendar defaultMonth={DEC} color={v.color as 'link'} size={size(v.size)} selectionMode={v.selectionMode as any} defaultValue={values(v.selectionMode) as any} />, act: wide },
     { name: 'Form/Calendar/Granularity',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color, defaultMonth: undefined }),
       of: Calendar, expose: false, when: () => false, description: 'The calendar that picks a week, a month, a quarter or a year instead of a day.',

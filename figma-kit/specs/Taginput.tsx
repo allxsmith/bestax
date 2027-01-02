@@ -12,6 +12,8 @@ const type = async (h: Element, text?: string) => { hold(); const i = field(h); 
 const TOPICS = ['Budget', 'Hiring', 'Travel'];
 const DATA = ['Security', 'Sales', 'Shipping', 'Support'];
 const filled = (el: Element) => !!el.querySelector('.tag');
+// The tags wrap when the field is full. The empty input after them is left out, so a tag dropped into the slot lands behind the last one.
+const wraps = (h: Element) => { const t = h.querySelector<HTMLElement>('.taginput-container .tags'); if (t && filled(t)) { t.setAttribute('data-kit-wrap', ''); field(h).style.display = 'none'; } };
 const force = (s: string) => s === 'hovered' ? { '.taginput-container': ['hover'] } : s === 'focused' ? { '.taginput-container': ['focus-within'], 'input.input': ['focus', 'focus-visible'] } : undefined;
 export default kit({
   name: 'Taginput', group: 'Form',
@@ -33,7 +35,7 @@ export default kit({
       code: (v, p) => ({ ...(v.state === 'filled' ? { value: () => {}, onChange: () => {}, placeholder: undefined } : {}), defaultValue: undefined, ...p.none('value') }),
       of: Taginput, at: '.taginput-container', description: 'The field. Its words are in the `value` slot and its open list is Form/Taginput/Menu. `color` shows only while the field has focus: see Form/Taginput/Focused.',
       axes: { icon: [false, true], state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'], size: sizes }, width: 600,
-      render: v => <Taginput aria-label="Topics" placeholder="Add a topic" icon={v.icon === 'true' ? 'tag' : undefined} size={size(v.size)} disabled={v.state === 'disabled'} loading={v.state === 'loading'} defaultValue={v.state === 'filled' ? TOPICS.slice(0, v.size === 'large' ? 1 : 2) : undefined} />, root: h => h.querySelector('.taginput-container'),
+      render: v => <Taginput aria-label="Topics" placeholder="Add a topic" icon={v.icon === 'true' ? 'tag' : undefined} size={size(v.size)} disabled={v.state === 'disabled'} loading={v.state === 'loading'} defaultValue={v.state === 'filled' ? TOPICS.slice(0, v.size === 'large' ? 1 : 2) : undefined} />, root: h => h.querySelector('.taginput-container'), act: wraps,
       force: v => force(v.state), toVariant: (p, el) => ({ icon: String(!!p.icon), size: p.size ?? 'normal', state: filled(el) ? 'filled' : p.disabled ? 'disabled' : p.loading ? 'loading' : 'default' }),
       text: { placeholder: el => filled(el) ? null : el.querySelector('input.input') }, swap: { 'icon name': '.icon.is-left' }, slots: { value: el => filled(el) ? el.querySelector('.tags') : null } },
     { name: 'Form/Taginput/Focused', of: Taginput, when: () => false, at: '.taginput-container', description: 'The field while people type in it, in each `color`.',

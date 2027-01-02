@@ -16,7 +16,7 @@ const plain = (p: any, el: Element) => !p.bgColor && !/(^| )p[trblxy]?-/.test(el
 const axes = { viewport: ['desktop', 'mobile'], isMobile: ['false', 'true'] }; const width = (v: V) => v.viewport === 'mobile' ? 342 : 760;
 const toVariant = (_: any, el: Element) => ({ viewport: isPhone(el) ? 'mobile' : 'desktop' });
 const cls = (v: V) => v.viewport === 'mobile' ? 'kit-phone' : undefined;
-const stat = (label: string, value: string) => <Level.Item hasTextCentered><div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}><p style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase' }}>{label}</p><Title as="p" size="3">{value}</Title></div></Level.Item>;
+const stat = (label: string, value: string) => <Level.Item hasTextCentered><div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 90 }}><p style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase' }}>{label}</p><Title as="p" size="3">{value}</Title></div></Level.Item>;
 export default kit({
   name: 'Level', group: 'Layout',
   sets: [

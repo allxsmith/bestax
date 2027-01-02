@@ -167,6 +167,7 @@ function autos(el) {
   const o = {}; if (!el.computedStyleMap) return o; const m = el.computedStyleMap();
   const g = p => { try { return m.get(p)?.toString(); } catch { return undefined; } };
   for (const p of ['width', 'height', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom', 'left', 'right', 'top', 'bottom', 'max-width', 'min-width', 'min-height']) o[p] = g(p);
+  const t = g('grid-template-columns'), u = g('grid-auto-columns'); if (/fr\b/.test(t + u)) { o.cols = t; if (/fr\b/.test(u)) o.more = u; } // as written, so a share of the room can be told from a fixed column
   return o;
 }
 function radii(s, w, h) {
@@ -401,6 +402,7 @@ export function walk(el, root, ctx, top = false) {
     }
   }
   const b = boxOf(el, s); const node = { k: 'f', n: nameOf(el, ctx), ...b, css: pick(s), au: autos(el), pd: pads(s), kids: [] };
+  if (el.dataset?.kitWrap !== undefined) node.kw = 1; if (el.dataset?.kitFill !== undefined) node.kf = 1; // a spec asks for it: this slot wraps, this row follows the width of the others
   if (el.tagName === 'IMG' && globalThis.__kitFits && node.pd.some(v => v > 0.5)) { paint(node, s, el, root, ctx); const [t, r, q, l] = node.pd.map((v, i) => v + (node.bw?.[i] ?? 0)); node.kids = [{ k: 'g', n: 'picture', x: node.x + l, y: node.y + t, w: node.w - l - r, h: node.h - t - q, img: el.currentSrc || el.src, fitimg: s.objectFit, css: {}, au: {}, mg: [0, 0, 0, 0] }]; return fin(node); } // a picture in a frame of its own
   if (el.tagName === 'IMG') { node.k = 'g'; node.img = el.currentSrc || el.src; node.fitimg = s.objectFit; paint(node, s, el, root, ctx); delete node.kids; return fin(node); }
   if (el.tagName === 'INPUT' && /^(checkbox|radio)$/.test(el.type) && s.appearance !== 'none') return fin(nativeCheck(el, s, el.getBoundingClientRect()));

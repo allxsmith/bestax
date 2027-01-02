@@ -32,6 +32,29 @@ Figma takes at most 50,000 characters in one call, and the whole script goes int
 | `space` | A template in a font of the system (`P.sys`) is drawn in Inter, which is wider: its letters move closer until each line is as wide as in the browser. The same holds justified text to its lines. |
 | `hb` | the bar of a scroll area that the browser does not show |
 | `fw` | the content of a slot that is as wide as the page makes it, not as wide as its parts |
+| `draw` | a text breaks its lines where the browser does, and one line stays one line. The loops below it do the same for an instance. |
+| `draw` | an instance lower than in the browser gets a least height |
+| `patch` | a layer drawn again in the component takes its overrides with it, so `looks` runs again |
+| `behind` | kids marked `back` lie behind the others, in a slot too. Call it only right after the kids were drawn into an empty layer |
+
+## PAYLOADS
+
+`'6:16#0,1,f0'` draws two sets and a frame of one. What does not fit in the time budget comes back as `left`: pass it again as it
+is. A recorded component updates in place, so its ids and instances hold. One that is not recorded yet is drawn from scratch,
+which is much faster.
+
+## Fluid screens
+
+A spec whose screens set `fluid: true` (the Patterns) gives frames that can be resized. `lib/layout.mjs` then writes these
+fields, and `P.fl` is 1:
+
+- `mw`, `mn`: the most and the least width of a part that fills its row. A page container fills up to its `mw`, and columns share
+  a narrower row in equal parts until they reach their `mn`.
+- `mh`: the least height of a part that hugs its content, such as a hero.
+- `L.w`: a row whose parts have no room in a narrow frame wraps, also where the CSS would not.
+
+Where Figma breaks a line in another place, a text in a fluid screen keeps filling its box: its letters move closer, which takes
+its text style off, or it gets a most width. An instance whose words fill it gets a text that fills it, so the words wrap.
 
 ## Underlines
 

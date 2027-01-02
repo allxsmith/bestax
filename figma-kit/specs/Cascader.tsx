@@ -40,7 +40,7 @@ export default kit({
       code: 'Cascader draws it from an item of `data` with `isLoading` or `loadError`.',
       of: Cascader, at: '.cascader-status', description: 'The row at the end of a column while its choices load, or after loading failed.',
       axes: { kind: ['loading', 'error'], size: sizes }, cols: 'size', width: 240, solo: true, root: h => h.querySelector('.cascader-status'),
-      render: v => <Cascader aria-label="Place" size={size(v.size)} defaultExpanded={['a']} data={LATE(v.kind)} />, act: async (h, v) => { await open(h); const l = h.querySelector<HTMLElement>('.cascader-status .cascader-label')!; if (v.kind === 'loading') { l.style.flex = 'none'; l.style.whiteSpace = 'nowrap'; } else if (v.size === 'large') { l.style.flex = 'none'; l.style.width = '58px'; l.style.marginInlineEnd = '-3.5px'; } /* Figma's letters are a hair wider, and a word would break */ only(h, h.querySelector('.cascader-status')); },
+      render: v => <Cascader aria-label="Place" size={size(v.size)} defaultExpanded={['a']} data={LATE(v.kind)} />, act: async (h, v) => { await open(h); const l = h.querySelector<HTMLElement>('.cascader-status .cascader-label')!; if (v.kind === 'loading') l.style.textAlign = 'start'; else if (v.size === 'large') { l.style.flex = 'none'; l.style.width = '58px'; l.style.marginInlineEnd = '-3.5px'; } /* Figma's letters are a hair wider, and a word would break */ only(h, h.querySelector('.cascader-status')); },
       toVariant: (p, el) => ({ size: sizeOf(p), kind: el.querySelector('.loader') ? 'loading' : 'error' }), text: { loading: '.loader ~ .cascader-label', loadError: '.cascader-label:first-child', retry: '.button' } },
     { name: 'Form/Cascader/Column',
       code: 'Cascader draws a column for each open level of `data`.',
@@ -63,7 +63,7 @@ export default kit({
       of: Cascader, at: '.cascader-panel', when: (_, el) => !!el.querySelector('.cascader-columns'), description: 'The panel the field opens. Put a Form/Cascader/Column in the `children` slot for each open level.',
       axes: { size: sizes }, solo: true, root: h => h.querySelector('.cascader-panel'),
       render: v => <Cascader aria-label="City" searchable size={size(v.size)} data={CITIES} defaultValue="bergen" />,
-      act: async h => { await open(h); box(h); only(h, h.querySelector('.cascader-panel')); },
+      act: async h => { await open(h); box(h); h.querySelector('.cascader-search')?.setAttribute('data-kit-fill', ''); only(h, h.querySelector('.cascader-panel')); },
       toVariant: p => ({ size: sizeOf(p) }), slots: { children: '.cascader-columns' }, show: { searchable: { sel: '.cascader-search', def: false } } },
   ],
   examples: [
