@@ -15,6 +15,8 @@ interface Kept {
 
 // What's changed, for a browser that keeps nothing.
 let held: Kept = { stamps: {}, sent: {} };
+// Whether the last change couldn't be stored, so what's stored is older.
+let isStuck = false;
 
 /** The moments in an object that may be anything. */
 const moments = (value: unknown) =>
@@ -25,6 +27,7 @@ const moments = (value: unknown) =>
   ) as Record<string, string>;
 
 function read(): Kept {
+  if (isStuck) return held;
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (!kept || typeof kept !== 'object') return held;
@@ -39,8 +42,10 @@ function keep(next: Kept) {
   held = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(held));
+    isStuck = false;
   } catch {
-    // Storage is blocked, so it lasts as long as the page.
+    isStuck = true;
+    // Storage is blocked or full, so it lasts as long as the page.
   }
 }
 
