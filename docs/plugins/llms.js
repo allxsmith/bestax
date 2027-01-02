@@ -1,6 +1,6 @@
 /**
  * Docusaurus plugin: runs docusaurus-plugin-llms, then finishes what it
- * wrote, in two steps:
+ * wrote, in three steps:
  *
  * - noteSiteImagesIn says that a live example's site images stand for the
  *   reader's own. The LLM plugin writes the per-page `.md` twins and
@@ -15,6 +15,8 @@
  * - listTemplatesIn adds the templates to `llms.txt`, which the LLM plugin
  *   writes from the docs pages alone. Each entry links the template's code as
  *   text, which plugins/templates.js writes (plugins/template-text.mjs).
+ * - listThemesIn does the same for the ready-made themes, which
+ *   plugins/themes.js writes as text (plugins/theme-gallery.mjs).
  *
  * It wraps the LLM plugin rather than sitting beside it because Docusaurus
  * runs every plugin's `postBuild` at once, so a plugin of its own could run
@@ -108,6 +110,21 @@ async function listTemplatesIn(root, { outDir, siteConfig }) {
 }
 
 /**
+ * Adds the section that lists the themes to the end of `outDir/llms.txt`.
+ *
+ * @param {string} root The repo's root.
+ * @param {{ outDir: string, siteConfig: { url: string, baseUrl: string } }} props
+ */
+async function listThemesIn(root, { outDir, siteConfig }) {
+  const { loadThemes, themesSection } = await import('./theme-gallery.mjs');
+  const { siteOf } = await import('./template-text.mjs');
+  const file = path.join(outDir, INDEX_TXT);
+  const text = await readFile(file, 'utf8');
+  const section = themesSection(loadThemes(root), siteOf(siteConfig));
+  await writeFile(file, `${text.trimEnd()}\n\n${section}\n`);
+}
+
+/**
  * `plugin` with each of `steps` run in turn after its own `postBuild`, with
  * the props Docusaurus gave it.
  *
@@ -136,9 +153,11 @@ module.exports = function llmsPlugin(context, options) {
   return afterLlms(
     llms(context, options),
     ({ outDir }) => noteSiteImagesIn(outDir),
-    props => listTemplatesIn(root, props)
+    props => listTemplatesIn(root, props),
+    props => listThemesIn(root, props)
   );
 };
 module.exports.afterLlms = afterLlms;
 module.exports.noteSiteImagesIn = noteSiteImagesIn;
 module.exports.listTemplatesIn = listTemplatesIn;
+module.exports.listThemesIn = listThemesIn;
