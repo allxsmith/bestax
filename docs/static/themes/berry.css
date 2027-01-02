@@ -54,7 +54,8 @@
   --bulma-text-weak-l: 40%;
 }
 
-[data-theme='dark'] {
+[data-theme='dark'],
+.theme-dark {
   --bulma-primary-h: 338deg;
   --bulma-primary-s: 82%;
   --bulma-primary-l: 72%;
@@ -90,7 +91,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme])) {
+  :root:where(:not([data-theme='light'], .theme-light)) {
     --bulma-primary-h: 338deg;
     --bulma-primary-s: 82%;
     --bulma-primary-l: 72%;

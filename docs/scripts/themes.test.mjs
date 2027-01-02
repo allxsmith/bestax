@@ -110,7 +110,7 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
     );
   });
 
-  it('is the same dark theme for the system setting as for data-theme', () => {
+  it('is the same dark theme for the system setting as for a page that asks for it', () => {
     const { dark, systemDark } = themeBlocks(css);
     assert.deepEqual(systemDark, dark);
   });
@@ -184,10 +184,16 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
 describe('a root Theme on top', () => {
   it('wins over each block, since none weighs more than its `:root`', () => {
     for (const { id } of THEMES) {
-      const roots = cssOf(id).match(/^ *(?::root|\[data-theme).*(?= \{$)/gm);
+      const roots = cssOf(id).match(
+        /^ *(?::root|\[data-theme)[^{}]*(?= \{$)/gm
+      );
       assert.deepEqual(
         roots.map(selector => selector.trim()),
-        [':root', "[data-theme='dark']", ':root:where(:not([data-theme]))'],
+        [
+          ':root',
+          "[data-theme='dark'],\n.theme-dark",
+          ":root:where(:not([data-theme='light'], .theme-light))",
+        ],
         id
       );
     }
@@ -262,7 +268,7 @@ describe('pageToHost', () => {
     const query = '@media (min-width: 40rem) { .a { color: red } }';
     assert.equal(
       pageToHost(
-        '@media (prefers-color-scheme: dark) { :root:where(:not([data-theme])) { --a: 2 } }' +
+        '@media (prefers-color-scheme: dark) { :root:where(:not([data-theme=light], .theme-light)) { --a: 2 } }' +
           '@media (prefers-color-scheme:light){:root{--a:1}}' +
           query
       ),

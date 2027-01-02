@@ -5,15 +5,15 @@
  * contrast it holds each theme to.
  *
  * It reads the shape the theme files are written in, not CSS at large: a
- * `:root` block, a `[data-theme='dark']` block, and the dark one again for
- * readers whose system picks the scheme.
+ * `:root` block, a `[data-theme='dark'], .theme-dark` block, and the dark one
+ * again for readers whose system picks the scheme.
  */
 
 const BLOCKS = {
   light: /^:root \{([^}]*)\}/m,
-  dark: /^\[data-theme='dark'\] \{([^}]*)\}/m,
+  dark: /^\[data-theme='dark'\],\n\.theme-dark \{([^}]*)\}/m,
   systemDark:
-    /^@media \(prefers-color-scheme: dark\) \{\s*:root:where\(:not\(\[data-theme\]\)\) \{([^}]*)\}\s*\}/m,
+    /^@media \(prefers-color-scheme: dark\) \{\s*:root:where\(:not\(\[data-theme='light'\], \.theme-light\)\) \{([^}]*)\}\s*\}/m,
 };
 
 /** The declarations of a rule's body, as a `{ name: value }` map. */

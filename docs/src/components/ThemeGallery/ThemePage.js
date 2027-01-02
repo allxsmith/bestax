@@ -126,7 +126,8 @@ export default function ThemePage({ theme, previous, next }) {
           </Link>{' '}
           says what each one does. With a prefixed build, add the prefix to the
           component classes at the end of the file, such as <code>.title</code>,
-          and to <code>data-theme</code>.
+          and to <code>data-theme</code>, <code>theme-dark</code> and{' '}
+          <code>theme-light</code>.
         </p>
         <nav className={styles.pager} aria-label="More themes">
           <Link to={themePath(previous.id)}>← {previous.name}</Link>

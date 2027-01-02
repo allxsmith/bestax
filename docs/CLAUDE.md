@@ -331,8 +331,9 @@ themes in `llms.txt`, both through `plugins/theme-gallery.mjs`.
   `package.json` and its fonts to `fonts.js`. `scripts/themes.test.mjs` holds the list, the files
   and the fonts to each other.
 - **The shape of a stylesheet** is the one `theme-css.mjs` reads: a `:root` block, a
-  `[data-theme='dark']` block, and the same dark values again under `prefers-color-scheme: dark` for
-  `:root:where(:not([data-theme]))`, whose `:where` lets a root `Theme` change a color on top of it.
+  `[data-theme='dark'], .theme-dark` block, and the same dark values again under
+  `prefers-color-scheme: dark` for `:root:where(:not([data-theme='light'], .theme-light))`, whose
+  `:where` lets a root `Theme` change a color on top of it. Those are the selectors `Theme` writes.
   Rules on a component come after, for what no variable on `:root` reaches. A theme is CSS and not a `Theme`, because a `Theme` can't hold the scheme's own
   lightnesses for light and dark at once.
 - **Contrast:** the test measures each theme's text, button labels, checkbox ticks and slider values on what they sit on,
