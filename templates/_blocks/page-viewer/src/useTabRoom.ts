@@ -79,9 +79,13 @@ function controlBeside(place: Element, clear: number) {
 // How often it looks again while the page moves, in milliseconds.
 const PAUSE = 100;
 
+// How near the right edge the pointer has to be for its moves to count, in
+// pixels.
+const NEAR = 64;
+
 // How far the tab stands off the edge, and how far across it takes a finger's
 // press. Both hang on what's beside the tab, so this looks again when the page
-// scrolls, changes or finishes moving, and as the pointer moves.
+// scrolls, changes or finishes moving, and as the pointer nears the edge.
 export function useTabRoom(place: RefObject<Element | null>, settled: unknown) {
   const [clear, setClear] = useState(0);
   const [reach, setReach] = useState(SHOWS);
@@ -96,9 +100,12 @@ export function useTabRoom(place: RefObject<Element | null>, settled: unknown) {
         setReach(controlBeside(place.current, room) ? SHOWS : REACH);
       }, PAUSE);
     };
+    const nearing = (event: PointerEvent) => {
+      if (event.clientX > window.innerWidth - NEAR) look();
+    };
     look();
     window.addEventListener('resize', look);
-    window.addEventListener('pointermove', look, { passive: true });
+    window.addEventListener('pointermove', nearing, { passive: true });
     window.addEventListener('scroll', look, { passive: true, capture: true });
     window.addEventListener('transitionend', look);
     const changes = new MutationObserver(look);
@@ -111,7 +118,7 @@ export function useTabRoom(place: RefObject<Element | null>, settled: unknown) {
       changes.disconnect();
       clearTimeout(timer);
       window.removeEventListener('resize', look);
-      window.removeEventListener('pointermove', look);
+      window.removeEventListener('pointermove', nearing);
       window.removeEventListener('scroll', look, { capture: true });
       window.removeEventListener('transitionend', look);
     };

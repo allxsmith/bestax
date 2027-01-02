@@ -25,7 +25,7 @@
  * - `live-demo`: on one of the gallery's demo hosts, "Built with bestax"
  *   under the button, at both widths: where it goes, that it covers no more
  *   than the page's margin, has room for a finger, shows its focus ring, and
- *   that neither prints.
+ *   that neither prints, nor the open panel.
  * - `hidden`: a browser that keeps the viewer's hidden flag shows no button.
  * - `firefox` and `webkit`: `desktop` again, when their browsers are
  *   installed.
@@ -769,6 +769,31 @@ async function liveDemo({ browser, app, record, scenario }) {
         scenario,
         `${at}, neither is on the page's printout`,
         !(await button.isVisible()) && !(await credit.isVisible())
+      );
+      // Open, the panel has a backdrop on a phone, which would print over the
+      // page.
+      await page.emulateMedia({ media: 'screen' });
+      await button.click();
+      await rested(page, panelOf(page));
+      const backdrop = page.locator('.sidebar-background');
+      const onScreen = {
+        panel: await panelOf(page).isVisible(),
+        backdrop: await backdrop.isVisible(),
+      };
+      await page.emulateMedia({ media: 'print' });
+      await page.waitForTimeout(500);
+      const printed = {
+        panel: await panelOf(page).isVisible(),
+        backdrop: await backdrop.isVisible(),
+      };
+      record(
+        scenario,
+        `${at}, nor is the open panel or its backdrop`,
+        onScreen.panel &&
+          onScreen.backdrop === hasTouch &&
+          !printed.panel &&
+          !printed.backdrop,
+        { onScreen, printed }
       );
     } finally {
       await context.close();
