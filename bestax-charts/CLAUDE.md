@@ -10,7 +10,11 @@ stylesheet.
   its tests in `__tests__/`. A chart Recharts has at the top level keeps Recharts' own name, and
   one it lacks, such as `CandlestickChart`, is built from its parts. `ChoroplethChart` draws a map,
   which Recharts has nothing for, so it draws its own SVG inside `ChartFrame`, with `d3-geo`'s
-  projections (`src/internal/geo.ts`), the shared tooltip and the color scale `Heatmap` uses
+  projections (`src/internal/geo.ts`), the shared tooltip and the color scale `Heatmap` uses.
+  `Gauge` draws one reading against a scale in its own SVG too: `src/internal/gauge.ts` settles
+  its input and its status, and `src/internal/gaugeLayout.ts` places its parts for the width the
+  browser gives it. Its drawing takes `currentColor` from an HTML parent, which is what an SVG
+  follows in forced colors
 - `src/internal/` — what the charts share and the package does not export: the `<figure>` frame,
   legend, tooltip and data table, colors, number formatting, and each family's helpers
 - `src/types.ts` — the public props every chart builds on (`ChartBaseProps`, `ChartLegendProps`,

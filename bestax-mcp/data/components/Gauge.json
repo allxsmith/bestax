@@ -1,0 +1,521 @@
+{
+  "name": "Gauge",
+  "kind": "component",
+  "category": "charts",
+  "slug": "charts/gauge",
+  "docsUrl": "https://bestax.io/docs/api/charts/gauge",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "<Gauge\n  label=\"Line pressure\"\n  value={5.6}\n  max={10}\n  unit=\" bar\"\n  normalRange={[4, 7]}\n  limits={[\n    { value: 1.5, label: 'Low limit', when: 'below' },\n    { value: 8.5, label: 'High limit' },\n  ]}\n/>"
+    },
+    {
+      "title": "Normal Range and Limits",
+      "code": "function example() {\n  const gauge = {\n    label: 'Line pressure',\n    max: 10,\n    unit: ' bar',\n    normalRange: [4, 7],\n    limits: [\n      { value: 7.8, label: 'Warning', color: 'warning' },\n      { value: 9, label: 'Trip' },\n    ],\n  } as const;\n\n  return (\n    <Columns>\n      <Column>\n        <Gauge {...gauge} value={7.4} />\n      </Column>\n      <Column>\n        <Gauge {...gauge} value={8.3} />\n      </Column>\n      <Column>\n        <Gauge {...gauge} value={9.6} />\n      </Column>\n    </Columns>\n  );\n}"
+    },
+    {
+      "title": "Straight",
+      "code": "<Columns>\n  <Column>\n    <Gauge\n      label=\"Coolant temperature\"\n      shape=\"straight\"\n      value={-18}\n      min={-40}\n      max={60}\n      unit=\" °C\"\n      normalRange={[-10, 25]}\n    />\n  </Column>\n  <Column>\n    <Gauge\n      label=\"Clean water\"\n      shape=\"straight\"\n      orientation=\"vertical\"\n      value={150}\n      max={400}\n      unit=\" L\"\n      normalRange={[180, 360]}\n      limits={[{ value: 80, label: 'Low limit', when: 'below' }]}\n    />\n  </Column>\n</Columns>"
+    },
+    {
+      "title": "An Earlier Reading",
+      "code": "<Gauge\n  label=\"Line pressure\"\n  value={7.6}\n  max={10}\n  unit=\" bar\"\n  normalRange={[4, 7]}\n  previousValue={5.6}\n  previousLabel=\"An hour ago\"\n/>"
+    },
+    {
+      "title": "No Reading",
+      "code": "<Gauge label=\"Fan speed\" value={null} max={3000} normalRange={[900, 2400]} />"
+    },
+    {
+      "title": "The Ring",
+      "code": "<Columns>\n  <Column>\n    <Gauge\n      label=\"Fan speed\"\n      value={1840}\n      max={3000}\n      unit=\" rpm\"\n      startAngle={180}\n      endAngle={0}\n    />\n  </Column>\n  <Column>\n    <Gauge\n      label=\"Heading\"\n      value={128}\n      max={360}\n      tickCount={9}\n      unit=\"°\"\n      startAngle={90}\n      endAngle={-270}\n    />\n  </Column>\n</Columns>"
+    },
+    {
+      "title": "Small Gauges",
+      "code": "function example() {\n  const readings = [\n    {\n      label: 'Coolant',\n      value: -18,\n      min: -40,\n      max: 60,\n      unit: ' °C',\n      normalRange: [-10, 25],\n    },\n    {\n      label: 'Steam',\n      value: 12480.5,\n      max: 20000,\n      unit: ' kPa',\n      normalRange: [9000, 14000],\n    },\n    {\n      label: 'Battery',\n      value: 12,\n      unit: '%',\n      normalRange: [40, 100],\n      limits: [{ value: 20, label: 'Low limit', when: 'below' }],\n    },\n    {\n      label: 'Oxygen',\n      value: 20.9,\n      min: 15,\n      max: 25,\n      unit: '%',\n      normalRange: [19.5, 23.5],\n    },\n  ] as const;\n\n  return (\n    <Grid minCol={6}>\n      {readings.map(reading => (\n        <Cell key={reading.label}>\n          <Gauge\n            {...reading}\n            showLabel\n            hasLegend={false}\n            textAlign=\"centered\"\n          />\n        </Cell>\n      ))}\n    </Grid>\n  );\n}"
+    },
+    {
+      "title": "Formatting Values",
+      "code": "function example() {\n  const dollars = new Intl.NumberFormat('en-US', {\n    style: 'currency',\n    currency: 'USD',\n  });\n\n  return (\n    <Gauge\n      label=\"Cost per hour\"\n      value={42.5}\n      max={80}\n      normalRange={[20, 50]}\n      limits={[{ value: 65, label: 'Budget' }]}\n      valueFormatter={value => dollars.format(value)}\n    />\n  );\n}"
+    },
+    {
+      "title": "A Live Reading",
+      "code": "function example() {\n  const limit = 8.5;\n  const [pressure, setPressure] = useState(5.6);\n  const isHigh = pressure > limit;\n  const alerts = isHigh\n    ? [{ id: 'high', text: 'Line pressure is past its high limit' }]\n    : [];\n\n  return (\n    <>\n      <Gauge\n        label=\"Line pressure\"\n        value={pressure}\n        max={10}\n        unit=\" bar\"\n        normalRange={[4, 7]}\n        limits={[{ value: limit, label: 'High limit' }]}\n      />\n      <StatusRegion items={alerts} describe={alert => alert.text} />\n      <Buttons mt=\"3\" isCentered>\n        <Button size=\"small\" onClick={() => setPressure(isHigh ? 5.6 : 9.2)}>\n          {isHigh ? 'Release the pressure' : 'Raise the pressure'}\n        </Button>\n      </Buttons>\n    </>\n  );\n}"
+    },
+    {
+      "title": "Right to Left",
+      "code": "<LocaleProvider dir=\"rtl\">\n  <Gauge\n    label=\"Line pressure\"\n    shape=\"straight\"\n    value={7.6}\n    max={10}\n    unit=\" bar\"\n    normalRange={[4, 7]}\n  />\n</LocaleProvider>"
+    }
+  ],
+  "accessibility": "- The gauge is a `<figure>` named by `label`, which also captions the data table. Its drawing is a\n  `meter` with the same name, its scale's ends and its reading, and its value is read with its unit\n  and its status, such as \"9.2 bar, High limit crossed\".\n- With no reading, or no scale to put it on, the drawing is an image whose name says so, such as\n  \"Fan speed: No reading\", since a meter has to have a value within a range.\n- A data table of what the drawing shows renders beside it, visually hidden with Bulma's\n  `is-sr-only`: the reading, its status, the normal range, each limit with the side of it that's trouble,\n  the earlier reading and the scale. `showTable` puts it on screen.\n- No status is told by color alone. Each has its own words and its own shape, a limit is a line\n  across the scale with the stretch past it hatched, and the earlier pointer is hollow.\n- In forced colors, the text, the ticks, the pointers and every mark's edge take the page's text\n  color. The fills keep their own, and the hatching still tells the stretch past a limit from the\n  normal range.\n- The key is `aria-hidden`, since the data table says the same.\n- A change of reading isn't announced. See [A Live Reading](https://bestax.io/docs/api/charts/gauge#a-live-reading) for how to announce a\n  change of status.\n- The pointer moves with no animation, so there's nothing to reduce.",
+  "related": [
+    "LocaleProvider",
+    "RadialBarChart",
+    "RingProgress",
+    "StatusRegion",
+    "useBulmaClasses"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/docs/charts-gauge--docs",
+  "summary": "The `Gauge` component draws one reading against a scale, round or straight, with its normal range, its limits, the value in figures and its status in words. It's a `meter` named by its label, whose value a screen reader reads with its unit and its status, such as \"9.2 bar, High limit crossed\", with a data table of everything the drawing shows. Each status has its own words and its own shape as well as its color, and the drawing keeps the page's text color in forced colors. Recharts draws no gauge, so it draws its own, and the pointer moves without animation.",
+  "package": "@allxsmith/bestax-charts",
+  "import": "import { Gauge } from '@allxsmith/bestax-charts';",
+  "sourceFile": "bestax-charts/src/charts/Gauge.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "Gauge",
+      "summary": "The `Gauge` component draws one reading against a scale, round or straight, with its normal range, its limits, the value in figures and its status in words. It's a `meter` named by its label, whose value a screen reader reads with its unit and its status, such as \"9.2 bar, High limit crossed\", with a data table of everything the drawing shows. Each status has its own words and its own shape as well as its color, and the drawing keeps the page's text color in forced colors. Recharts draws no gauge, so it draws its own, and the pointer moves without animation.",
+      "component": null,
+      "props": [
+        {
+          "name": "value",
+          "type": "number | null",
+          "default": null,
+          "description": "The reading. `null` is no reading, such as from a sensor that's offline: the gauge says so and draws no pointer. One off the scale puts the pointer at the nearest end, and the figures still give the reading.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "default": "0",
+          "description": "The low end of the scale, which can be below zero. It has to be less than `max`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": "100",
+          "description": "The high end of the scale.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "shape",
+          "type": "'round' | 'straight'",
+          "default": "'round'",
+          "description": "Draws the scale as a ring, open at the bottom, or as a straight bar.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "orientation",
+          "type": "'horizontal' | 'vertical'",
+          "default": "'horizontal'",
+          "description": "Which way a straight scale runs: across, or up with `vertical`. It names the way the scale itself runs, as a slider's orientation does, where `BarChart`'s names the way its category axis is turned, so there `vertical` bars run across. A round gauge ignores it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "normalRange",
+          "type": "readonly [number, number]",
+          "default": null,
+          "description": "The readings that are normal, `[low, high]`, shaded on the scale. Both ends count as normal. A reading outside it is above or below normal, which the gauge writes in words.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "limits",
+          "type": "readonly GaugeLimit[]",
+          "default": "[]",
+          "description": "The values that are trouble to go past, each marked across the scale with the stretch past it hatched. A reading past one says so in words, with the farthest one it's past.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "previousValue",
+          "type": "number | null",
+          "default": null,
+          "description": "An earlier reading, drawn as a hollow pointer behind the present one, such as the reading an hour ago.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "previousLabel",
+          "type": "string",
+          "default": "'Earlier'",
+          "description": "What the key and the table call `previousValue`, such as \"An hour ago\".",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "ChartColor",
+          "default": "'success'",
+          "description": "The color of `normalRange`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasTicks",
+          "type": "boolean",
+          "default": "true",
+          "description": "Draws ticks with their values beside the scale. One whose label would run into another's is left out, and the ends of the scale come first.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "tickCount",
+          "type": "number",
+          "default": "5",
+          "description": "About how many ticks the scale has, at round values, with its two ends always among them. A small gauge draws fewer.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showValue",
+          "type": "boolean",
+          "default": "true",
+          "description": "Writes the reading in figures. The data table gives it either way.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "showStatus",
+          "type": "boolean",
+          "default": "true",
+          "description": "Writes the reading's status in words beside a shape of its own, such as \"Above normal\", on a gauge with a `normalRange` or `limits`. Without it, the status is still read by a screen reader and in the data table.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasLegend",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a key to the marks: the normal range, each limit and the earlier reading, each with its value. Screen readers skip it, and read the same from the data table.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "legendPosition",
+          "type": "'top' | 'bottom'",
+          "default": "'bottom'",
+          "description": "Where the key sits.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "startAngle",
+          "type": "number",
+          "default": "210",
+          "description": "Where a round scale starts, in degrees counter-clockwise from three o'clock, as `RadialBarChart` counts them. The scale runs clockwise from here to `endAngle` by default, in a right-to-left page too.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "endAngle",
+          "type": "number",
+          "default": "-30",
+          "description": "Where a round scale ends, in degrees, as `startAngle` is. 180 and 0 draw a half ring, and an `endAngle` greater than `startAngle` runs the scale counter-clockwise.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "GaugeLabels",
+          "default": null,
+          "description": "The text the gauge writes itself, to translate.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "valueFormatter",
+          "type": "ChartValueFormatter",
+          "default": null,
+          "description": "Writes each value: the figures, the ticks, the key and the data table. Without one, values are written as `useNumberFormat` writes a number, in the `LocaleProvider`'s locale, with a minus sign rather than a hyphen.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "default": null,
+          "description": "Written after the reading and the other values, such as `%` or ` bar`. One that starts with a space is written smaller than the figures. The ticks go without it, to save their room.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "width",
+          "type": "ChartSize",
+          "default": "'100%'",
+          "description": "The gauge's width, in pixels or as a percentage of its container. It's drawn on the server as well as in the browser, which then fits it to the width it has, so its text keeps its size in a narrow column.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "height",
+          "type": "number",
+          "default": "200",
+          "description": "The most a round gauge is tall, and how tall an upright one is, in pixels. A round gauge is as tall as its ring needs at its width, up to this. A straight gauge that runs across is as tall as its parts.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "default": null,
+          "description": "What the chart shows, such as \"Monthly sales\". It names the chart for assistive tech, and captions its data table. Shown above the chart with `showLabel`.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "default": null,
+          "description": "A sentence or two on what the chart says, such as the trend it shows. A screen reader reads it with the chart's name. Not shown on screen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows `label` above the chart as its caption.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showTable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the chart's data table below it. The table is always there for screen readers, which read the numbers from it; this puts it on screen as well, in Bulma's `table-container`, which scrolls a table wider than the chart sideways inside itself. In a flex layout, such as a Bulma `Column`, the flex item around the chart needs `min-width: 0` for that, or it grows to the table's width.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the root `<figure>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ChartColor",
+          "kind": "alias",
+          "definition": "Bulma color | `${(typeof paletteColors)[number]}-${(typeof validColorShades)[number]}` | (string & {})",
+          "summary": "A color for a series, a slice or a mark. A Bulma color name such as `primary` or `grey-light`, a shade of one of Bulma's six palette colors such as `primary-60` or `info-dark`, or any CSS color, such as `#3e8ed0`, `var(--brand)` or `url(#stripes)` for a pattern the chart's children define. A Bulma name draws with Bulma's own CSS variable, so it follows `Theme` and dark mode.",
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "ChartSize",
+          "kind": "alias",
+          "definition": "number | `${number}%`",
+          "summary": "A chart's width or height: pixels, or a percentage of its container."
+        },
+        {
+          "name": "ChartValueFormatter",
+          "kind": "alias",
+          "definition": "(value: number) => string",
+          "summary": "Writes a value for the axes, the tooltip, the labels and the data table."
+        },
+        {
+          "name": "GaugeLabels",
+          "kind": "interface",
+          "summary": "The text a gauge writes itself, to translate.",
+          "fields": [
+            {
+              "name": "normal",
+              "type": "string",
+              "default": "'Normal'",
+              "description": "The status of a reading inside `normalRange`, and the key's name for the range.",
+              "required": false
+            },
+            {
+              "name": "aboveNormal",
+              "type": "string",
+              "default": "'Above normal'",
+              "description": "The status of a reading over `normalRange`.",
+              "required": false
+            },
+            {
+              "name": "belowNormal",
+              "type": "string",
+              "default": "'Below normal'",
+              "description": "The status of a reading under `normalRange`.",
+              "required": false
+            },
+            {
+              "name": "limitCrossed",
+              "type": "(label: string) => string",
+              "default": null,
+              "description": "The status of a reading past a limit, from the limit's `label`. Without one, it reads \"High limit crossed\".",
+              "required": false
+            },
+            {
+              "name": "withinLimits",
+              "type": "string",
+              "default": "'Within limits'",
+              "description": "The status of a reading past no limit, on a gauge with no `normalRange`.",
+              "required": false
+            },
+            {
+              "name": "aboveScale",
+              "type": "string",
+              "default": "'Above the scale'",
+              "description": "The status of a reading over `max`, where no limit or `normalRange` says more.",
+              "required": false
+            },
+            {
+              "name": "belowScale",
+              "type": "string",
+              "default": "'Below the scale'",
+              "description": "The status of a reading under `min`, where no limit or `normalRange` says more.",
+              "required": false
+            },
+            {
+              "name": "noReading",
+              "type": "string",
+              "default": "'No reading'",
+              "description": "The status of a gauge with no reading.",
+              "required": false
+            },
+            {
+              "name": "range",
+              "type": "(low: string, high: string) => string",
+              "default": null,
+              "description": "Writes a range from its two ends. Without one, it reads \"4 to 7\".",
+              "required": false
+            },
+            {
+              "name": "aboveLimit",
+              "type": "(value: string) => string",
+              "default": null,
+              "description": "Writes a limit that's trouble to go over in the data table, from its value. Without one, it reads \"Above 8.5\".",
+              "required": false
+            },
+            {
+              "name": "belowLimit",
+              "type": "(value: string) => string",
+              "default": null,
+              "description": "Writes a limit that's trouble to go under in the data table, from its value. Without one, it reads \"Below 1.5\".",
+              "required": false
+            },
+            {
+              "name": "measure",
+              "type": "string",
+              "default": "'Measure'",
+              "description": "The data table's first column header.",
+              "required": false
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "default": "'Value'",
+              "description": "The data table's second column header.",
+              "required": false
+            },
+            {
+              "name": "reading",
+              "type": "string",
+              "default": "'Reading'",
+              "description": "The data table's row for the reading.",
+              "required": false
+            },
+            {
+              "name": "status",
+              "type": "string",
+              "default": "'Status'",
+              "description": "The data table's row for the status.",
+              "required": false
+            },
+            {
+              "name": "normalRange",
+              "type": "string",
+              "default": "'Normal range'",
+              "description": "The data table's row for `normalRange`.",
+              "required": false
+            },
+            {
+              "name": "scale",
+              "type": "string",
+              "default": "'Scale'",
+              "description": "The data table's row for the scale's two ends.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "GaugeLimit",
+          "kind": "interface",
+          "summary": "A value on a gauge's scale that's trouble to go past.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "number",
+              "default": null,
+              "description": "Where it is on the scale.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Its name, such as \"High limit\", written in the key, the table and the status.",
+              "required": true
+            },
+            {
+              "name": "when",
+              "type": "'above' | 'below'",
+              "default": "'above'",
+              "description": "The side of it that's trouble. A reading at the limit itself isn't past it.",
+              "required": false
+            },
+            {
+              "name": "color",
+              "type": "ChartColor",
+              "default": "'danger'",
+              "description": "The color of its mark and of the stretch past it.",
+              "required": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": [],
+  "theming": "The gauge draws from CSS variables that fall back to Bulma's tokens, so it follows `Theme` and dark\nmode with nothing set. Set them in your stylesheet to change them:\n\n```css\n:root {\n  --bulma-chart-text-color: var(--bulma-text); /* ticks, pointers and words */\n  --bulma-chart-label-color: var(--bulma-text-strong); /* the figures */\n}\n```\n\nThe scale itself is a tint of the text color. `color` sets the normal range's color, and each limit has a `color` of its own. The\n[BarChart's Theming section](https://bestax.io/docs/api/charts/barchart#theming) lists the variables the other charts draw with."
+}

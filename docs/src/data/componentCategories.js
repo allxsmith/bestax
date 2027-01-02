@@ -131,6 +131,7 @@ const categories = [
       { name: 'ChoroplethChart', link: '/docs/api/charts/choroplethchart' },
       { name: 'ComposedChart', link: '/docs/api/charts/composedchart' },
       { name: 'FunnelChart', link: '/docs/api/charts/funnelchart' },
+      { name: 'Gauge', link: '/docs/api/charts/gauge' },
       { name: 'Heatmap', link: '/docs/api/charts/heatmap' },
       { name: 'LineChart', link: '/docs/api/charts/linechart' },
       { name: 'PieChart', link: '/docs/api/charts/piechart' },

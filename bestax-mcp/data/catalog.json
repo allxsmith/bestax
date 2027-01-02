@@ -167,6 +167,7 @@
         "ChoroplethChart",
         "ComposedChart",
         "FunnelChart",
+        "Gauge",
         "Heatmap",
         "LineChart",
         "PieChart",
@@ -1199,6 +1200,18 @@
       "compound": false,
       "propCount": 24,
       "exampleCount": 9
+    },
+    {
+      "name": "Gauge",
+      "kind": "component",
+      "category": "charts",
+      "purpose": "The `Gauge` component draws one reading against a scale, round or straight, with its normal range, its limits, the value in figures and its status in words.",
+      "slug": "charts/gauge",
+      "package": "@allxsmith/bestax-charts",
+      "import": "import { Gauge } from '@allxsmith/bestax-charts';",
+      "compound": false,
+      "propCount": 28,
+      "exampleCount": 10
     },
     {
       "name": "Grid",

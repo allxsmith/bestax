@@ -187,6 +187,8 @@ function example() {
 ## Related Components
 
 - [`Progress`](./progress.md): The same value as a bar.
+- [`Gauge`](../charts/gauge.md): A reading against a scale of its own, with its normal range and
+  limits, in bestax-charts.
 - [`Loader`](./loader.md): For work with no value yet.
 - [`Tags`](./tags.md): A legend for a ring in sections.
 - [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.

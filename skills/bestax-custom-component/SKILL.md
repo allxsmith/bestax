@@ -46,8 +46,8 @@ State plainly which case applies before writing code, e.g. _"`Tag` already cover
 label — use that instead"_ or _"No `ProfileCard` exists; I'll build one composing the existing
 `Card`/`Image`/`Title` elements."_
 
-A chart (bars, lines, areas, a pie or donut, a funnel, a treemap, a heatmap, a map colored by
-region) is not a gap either: the catalog's **Charts** section lists `BarChart`, `LineChart`,
+A chart (bars, lines, areas, a pie or donut, a funnel, a treemap, a heatmap, a gauge, a map
+colored by region) is not a gap either: the catalog's **Charts** section lists `BarChart`, `LineChart`,
 `PieChart` and the rest, from the `@allxsmith/bestax-charts` package. They draw with Bulma's
 colors, follow dark mode, and render a data table screen readers read. Install the package with
 its peers, `npm install @allxsmith/bestax-charts recharts react-is@19` (`react-is@18` in a React 18
