@@ -544,6 +544,11 @@
   background: var(--bulma-scheme-main);
 }
 
+/* Below the line that says a call is live, whose button it would cover. */
+body:has(.message-feed-strip) .live-call-knocks {
+  inset-block-start: 7.25rem;
+}
+
 .in-a-call {
   display: flex;
   align-items: center;
