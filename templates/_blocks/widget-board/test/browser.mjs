@@ -386,6 +386,19 @@ export async function run({
         await until(async () => (await focused(page)) === 'Move Rain gauge'),
         await focused(page)
       );
+      for (const width of [1440, 820, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        check(
+          `at ${width} there’s one Start over`,
+          await until(
+            async () =>
+              (await button(page, 'Start over')
+                .filter({ visible: true })
+                .count()) === 1
+          )
+        );
+      }
+      await page.setViewportSize(SIZES.desktop);
       await button(page, 'Start over').click();
       check(
         'Start over brings the first board back',
