@@ -47,9 +47,13 @@ export function HoldToUnlock() {
         onPointerCancel={letGo}
         // A long press is a phone's way to a menu too.
         onContextMenu={event => event.preventDefault()}
-        onClick={() => {
-          if (wasLongRef.current) wasLongRef.current = false;
-          else if (isShut) setIsAsking(true);
+        onClick={event => {
+          // Letting go after a hold is a click too, unless it's off the button.
+          // A key's click has no detail, so it's always a press of its own.
+          const isHoldsEnd = wasLongRef.current && event.detail > 0;
+          wasLongRef.current = false;
+          if (isHoldsEnd) return;
+          if (isShut) setIsAsking(true);
           else turn(true);
         }}
       >

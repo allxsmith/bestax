@@ -231,6 +231,17 @@ const SCENARIOS = {
     );
     await button(page, 'Lock it').click();
     await comes(async () => (await hold.count()) === 1);
+    await page.mouse.move(box.x + 20, box.y + 10);
+    await page.mouse.down();
+    await comes(async () => (await button(page, 'Lock it').count()) === 1);
+    await page.mouse.move(box.x + 20, box.y - 80);
+    await page.mouse.up();
+    await button(page, 'Lock it').focus();
+    await page.keyboard.press('Enter');
+    expect(
+      'after a hold let go off the button, the first key press locks it',
+      await comes(async () => (await hold.count()) === 1)
+    );
     await go(page, 'History');
     const line = page
       .locator('.entry')
@@ -238,7 +249,7 @@ const SCENARIOS = {
       .filter({ hasText: 'Casey, in the app.' });
     expect(
       'the history says it was locked, and offers no way to unlock it',
-      (await comes(async () => (await line.count()) === 1)) &&
+      (await comes(async () => (await line.count()) > 0)) &&
         (await button(line, 'Put back').count()) === 0
     );
   },

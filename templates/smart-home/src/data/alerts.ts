@@ -103,10 +103,11 @@ export function alertsOf(
         });
     }
   }
+  // Its own ids, since a device with one of these may have an alert above too.
   for (const device of home.devices) {
     if (!device.online)
       alerts.push({
-        id: device.id,
+        id: `${device.id} silent`,
         icon: 'signal',
         title: `${device.name} isn’t answering`,
         text: `${device.heard ? `Last heard from at ${clock(device.heard)}. ` : ''}Move it closer to the hub, or change its battery.`,
@@ -118,7 +119,7 @@ export function alertsOf(
       device.battery < 15
     )
       alerts.push({
-        id: device.id,
+        id: `${device.id} battery`,
         icon: 'battery-quarter',
         title: `${where(device.roomId)} ${device.name.toLowerCase()} is at ${device.battery}%`,
         text: 'It takes a CR2032, the flat round kind.',
