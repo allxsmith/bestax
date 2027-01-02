@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "test/home-cameras.svg",
-      "sha256": "cf87efb8b264f97dc11704952351a2b96556ee5643c320bae8de01167a0b8900",
+      "sha256": "5dcc9580dd9dfdfef5b6144f2afcb446b0c15d78ffc68fcf1fd4f0b60de81571",
       "origin": "original",
       "made": "2027-01-02",
       "madeBy": "Alex Smith, for the bestax scene library",
@@ -23,7 +23,7 @@
     },
     {
       "path": "test/home-cameras-garden.svg",
-      "sha256": "036c1f0ab83f0265f61aba84867fc9b11682ff343c31157fefdefd52bd73613d",
+      "sha256": "4c029aaa30cfe1128bf5e82fe8008328ca22dc475ec7505e5b9a25cc48473913",
       "origin": "original",
       "made": "2027-01-02",
       "madeBy": "Alex Smith, for the bestax scene library",
