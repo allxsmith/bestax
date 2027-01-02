@@ -7,6 +7,8 @@
     var(--bulma-warning) 22%,
     var(--bulma-scheme-main)
   );
+  /* A step off the page in either scheme: weekends, and calls that are over. */
+  --agenda-past: color-mix(in srgb, var(--bulma-text) 9%, transparent);
 }
 
 .agenda-week .event-calendar {
@@ -71,6 +73,14 @@
   display: none;
 }
 
+.agenda-week
+  .event-calendar-day-head
+  .event-calendar-day-number
+  > span:first-child {
+  min-width: 0;
+  padding-inline: 0;
+}
+
 .agenda-week .is-today > .event-calendar-day-number > span:first-child {
   background: none;
   color: inherit;
@@ -112,13 +122,26 @@
   border-radius: var(--bulma-radius);
   background: var(--live-call-tint);
   color: var(--bulma-primary-on-scheme);
+  font-size: 0.6875rem;
   line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+/* Half an hour has room for two lines of a call's name, its card for the rest. */
+.agenda-week.is-week .event-calendar-event.is-event-block {
+  padding-block: 0;
+}
+
+.agenda-week.is-week .event-calendar-time-grid {
+  background: linear-gradient(
+    to right,
+    var(--agenda-past) calc(100% / 7),
+    transparent 0 calc(600% / 7),
+    var(--agenda-past) 0
+  );
 }
 
 .agenda-week .event-calendar-event.is-event-block:has([data-state='over']) {
-  background: var(--bulma-background);
+  background: var(--agenda-past);
   color: var(--bulma-text);
 }
 
@@ -955,6 +978,10 @@
     display: none;
   }
 
+  .big-room .live-call-name > .title {
+    font-size: 1rem !important;
+  }
+
   .big-role.tag > span:last-child {
     position: absolute;
     clip-path: inset(50%);
@@ -1031,6 +1058,46 @@
 
   .groups-foot {
     flex-wrap: wrap;
+  }
+
+  .groups-does {
+    position: sticky;
+    z-index: 1;
+    inset-block-end: -0.875rem;
+    margin-inline: -0.875rem;
+    padding: 0.75rem 0.875rem;
+    border-block-start: 1px solid var(--bulma-border);
+    background: var(--bulma-scheme-main);
+  }
+
+  .groups-does > .button {
+    flex: 1 1 0;
+    height: 2.875rem;
+  }
+
+  /* Whoever is first on the stage is as wide as it is. */
+  .big-room .live-call-tiles[data-count='3'] > .live-call-tile:nth-child(n) {
+    grid-column: span 2;
+  }
+
+  .big-room .live-call-tiles[data-count='3'] > .live-call-tile:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The narrowest phones: the day whole, before its icon. */
+@media screen and (max-width: 360px) {
+  .plan-day .icon.is-left {
+    display: none;
+  }
+
+  .plan-day .control > .input {
+    padding-inline: 0.625rem 1.75rem;
+  }
+
+  .poll-table .table :is(td, th) {
+    padding-inline: 0.25rem;
+    white-space: nowrap;
   }
 }
 

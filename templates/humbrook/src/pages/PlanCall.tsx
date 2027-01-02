@@ -230,7 +230,7 @@ export function PlanCall() {
       />
       <WhoField bind={form.field('who')} />
       <Columns gap="3" mb="0">
-        <Column>
+        <Column size={5}>
           <Numberinput
             label="How many minutes"
             bind={form.field('minutes')}

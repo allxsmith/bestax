@@ -18,7 +18,16 @@ export function Disc({ id, size = 36 }: { id: string; size?: number }) {
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {person?.picture ?? <Avatar name={person?.name ?? id} size={size} />}
+      {person?.picture ?? (
+        <Avatar
+          name={person?.name ?? id}
+          size={size}
+          style={{
+            background: DEALERS.find(one => one.id === id)?.color,
+            color: '#fff',
+          }}
+        />
+      )}
     </span>
   );
 }

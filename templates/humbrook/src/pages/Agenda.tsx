@@ -122,7 +122,7 @@ const Week = memo(function Week({
   return (
     <div
       ref={boxRef}
-      className={`agenda-week${isNowShown ? ' has-now' : ''}`}
+      className={`agenda-week is-${view}${isNowShown ? ' has-now' : ''}`}
       data-today={
         view === 'week' && isThisWeek ? toDate(today).getDay() : undefined
       }
@@ -172,10 +172,12 @@ const Week = memo(function Week({
             {previous}
             {next}
             <div className="agenda-title">
-              {view === 'week' ? (
-                <div aria-live="polite">{weekOf(shown)}</div>
-              ) : (
+              {view === 'month' ? (
                 title
+              ) : (
+                <div aria-live="polite">
+                  {view === 'week' ? weekOf(shown) : longDay(shown)}
+                </div>
               )}
             </div>
             <SegmentedControl

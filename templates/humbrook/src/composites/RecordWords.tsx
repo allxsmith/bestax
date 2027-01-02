@@ -55,7 +55,8 @@ function Hanging({
   who: string;
   channel: string;
   /** The channel's name, or whose messages it shows in. */
-  place: string;
+  /** Where replies show too, if there is such a place. */
+  place?: string;
   onClose: () => void;
 }) {
   const team = useTeam();
@@ -131,7 +132,9 @@ function Hanging({
             </div>
           )}
           <Paragraph className="is-quiet" textSize="7" mt="2" mb="0">
-            Replies show in {place} too.
+            {place
+              ? `Replies show in ${place} too.`
+              : 'Only the people who were in it see replies.'}
           </Paragraph>
         </div>
       )}
@@ -150,7 +153,8 @@ export function RecordWords({
 }: {
   call: FeedCall;
   channel: string;
-  place: string;
+  /** Where replies show too, if there is such a place. */
+  place?: string;
   notes?: CallNotes;
   moments: Moment[];
   /** The id of the sentence the visitor came for. */

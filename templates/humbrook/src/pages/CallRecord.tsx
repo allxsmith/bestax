@@ -212,7 +212,9 @@ export function CallRecord({ call: ended }: { call: TeamCall }) {
   }, [key, goal, marked]);
 
   const when = `${longDay(dayOf(ended.openedAt, timeZone))} at ${timeIn(ended.openedAt, timeZone)}`;
-  const place = other ? `your messages with ${channel?.name}` : call.channel;
+  // One planned for its people alone has no channel.
+  const place = other ? `your messages with ${channel?.name}` : channel?.name;
+  const toBack = channel ? 'Back to the feed' : 'Back to the agenda';
   const readers = ended.isPrivate
     ? `Only ${other ? 'the two of you' : 'the people in it'}`
     : `Everyone in ${channel?.name}`;
@@ -234,7 +236,7 @@ export function CallRecord({ call: ended }: { call: TeamCall }) {
             to={back}
             color="ghost"
             icon={<Icon name="chevron-left" />}
-            aria-label="Back to the feed"
+            aria-label={toBack}
           />
         )}
         <div className="conversation-name" ref={headRef}>
@@ -242,16 +244,21 @@ export function CallRecord({ call: ended }: { call: TeamCall }) {
             {call.title}
           </Title>
           <Paragraph textSize="7" className="is-quiet" mb="0">
-            <Icon name={channel?.icon ?? 'user'} size="small" />{' '}
-            {other ? `You and ${channel?.name}` : channel?.name}. The call is
-            over.
+            <Icon
+              name={channel?.icon ?? (other ? 'user' : 'lock')}
+              size="small"
+            />{' '}
+            {other
+              ? `You and ${channel?.name}`
+              : (channel?.name ?? 'A private call')}
+            . The call is over.
           </Paragraph>
         </div>
         <PauseTeam className="conversation-pause" />
         {!isPhone && (
           <Button as={Link} to={back} size="small">
             <Icon name="arrow-left" size="small" />
-            <span>Back to the feed</span>
+            <span>{toBack}</span>
           </Button>
         )}
       </Flex>

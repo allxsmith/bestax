@@ -6,7 +6,18 @@ export interface Dealer {
   id: string;
   name: string;
   first: string;
+  /** What their initials are drawn on, dark enough for white ones. */
+  color: string;
 }
+
+const COLORS = [
+  '#287a74',
+  '#a9573a',
+  '#8a6318',
+  '#7d5a7d',
+  '#4b6473',
+  '#52703f',
+];
 
 const NAMES = [
   'Odile Farraday',
@@ -28,15 +39,20 @@ const NAMES = [
   'Ione Larkspur',
 ];
 
-const dealerOf = (name: string, id?: string): Dealer => {
+const dealerOf = (name: string, k: number, id?: string): Dealer => {
   const [first] = name.split(' ');
-  return { id: id ?? `dealer-${first.toLowerCase()}`, name, first };
+  return {
+    id: id ?? `dealer-${first.toLowerCase()}`,
+    name,
+    first,
+    color: COLORS[k % 6],
+  };
 };
 
 /** Rowan is the same guest who reads along with other calls. */
 export const DEALERS: Dealer[] = [
-  dealerOf('Rowan Wickham', 'rowan'),
-  ...NAMES.map(name => dealerOf(name)),
+  dealerOf('Rowan Wickham', 0, 'rowan'),
+  ...NAMES.map((name, k) => dealerOf(name, k + 1)),
 ];
 
 export const isDealer = (id: string) => DEALERS.some(one => one.id === id);

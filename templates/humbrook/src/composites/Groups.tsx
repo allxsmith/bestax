@@ -340,6 +340,25 @@ export function GroupsAtWork({ call }: { call: TeamCall }) {
   const groups = isPhone
     ? split.groups.toSorted((a, b) => Number(b.id === ME) - Number(a.id === ME))
     : split.groups;
+  const does = (
+    <Buttons className="groups-does" mb="0">
+      <Button
+        size={isPhone ? undefined : 'small'}
+        onClick={() => setIsTelling(true)}
+      >
+        <Icon name="bullhorn" size="small" />
+        <Span>{isPhone ? 'Tell them' : 'Tell every group'}</Span>
+      </Button>
+      <Button
+        size={isPhone ? undefined : 'small'}
+        color="primary"
+        onClick={() => act({ does: 'back' })}
+      >
+        <Icon name="people-group" size="small" />
+        <Span>{isPhone ? 'Bring all back' : 'Bring everyone back'}</Span>
+      </Button>
+    </Buttons>
+  );
   return (
     <div className="groups">
       {split.inside ? (
@@ -356,20 +375,7 @@ export function GroupsAtWork({ call }: { call: TeamCall }) {
                 lead brings back.
               </Paragraph>
             </div>
-            <Buttons mb="0">
-              <Button size="small" onClick={() => setIsTelling(true)}>
-                <Icon name="bullhorn" size="small" />
-                <Span>Tell every group</Span>
-              </Button>
-              <Button
-                size="small"
-                color="primary"
-                onClick={() => act({ does: 'back' })}
-              >
-                <Icon name="people-group" size="small" />
-                <Span>Bring everyone back</Span>
-              </Button>
-            </Buttons>
+            {!isPhone && does}
           </Flex>
           {told.length > 0 && (
             <Paragraph textSize="7" mb="0">
@@ -396,6 +402,7 @@ export function GroupsAtWork({ call }: { call: TeamCall }) {
               Two more minutes
             </Button>
           </div>
+          {isPhone && does}
         </>
       )}
       {isTelling && <TellForm onClose={() => setIsTelling(false)} />}

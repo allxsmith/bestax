@@ -130,6 +130,7 @@ function InCall({ call }: { call: TeamCall }) {
   const userId = useSession()?.user.id ?? '';
   const channel = script.channels.find(({ id }) => id === call.channel);
   const back = addressOf(call.channel);
+  const toBack = channel ? 'Back to the feed' : 'Back to the agenda';
   const mine = call.people.find(({ who }) => who === me);
   const part = mine?.part ?? 'reading';
   // Whoever talks or listens is in it already, in a knock's call from its start.
@@ -190,8 +191,11 @@ function InCall({ call }: { call: TeamCall }) {
       titleRef={headRef}
       place={
         <>
-          <Icon name={channel?.icon ?? 'user'} size="small" />{' '}
-          {other ? `You and ${channel?.name}` : channel?.name}
+          <Icon
+            name={channel?.icon ?? (other ? 'user' : 'lock')}
+            size="small"
+          />{' '}
+          {other ? `You and ${channel?.name}` : (channel?.name ?? 'Private')}
         </>
       }
       readers={readers}
@@ -202,7 +206,7 @@ function InCall({ call }: { call: TeamCall }) {
             to={back}
             color="ghost"
             icon={<Icon name="chevron-down" />}
-            aria-label="Back to the feed"
+            aria-label={toBack}
           />
         )
       }
@@ -212,7 +216,7 @@ function InCall({ call }: { call: TeamCall }) {
           {!isPhone && (
             <Button as={Link} to={back} size="small">
               <Icon name="compress" size="small" />
-              <span>Back to the feed</span>
+              <span>{toBack}</span>
             </Button>
           )}
         </>
