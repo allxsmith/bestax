@@ -134,7 +134,10 @@ export function Book() {
     }
   };
 
+  // Until the diary answers there may be a time to pick, and when it has one
+  // the soonest is picked next.
   const noTime =
+    (slots ? !slots.length : hasFailed) &&
     !slotId &&
     errors.slotId &&
     `We need a time before we can book it. Call ${PHONE}.`;

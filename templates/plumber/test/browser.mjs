@@ -306,6 +306,29 @@ export async function run({
         );
         record('once it answers, the focus goes to the times', true);
         await page.context().close();
+
+        const early = await open();
+        await early.evaluate(() => {
+          const wait = window.setTimeout.bind(window);
+          window.setTimeout = (done, ms, ...rest) => {
+            if (ms !== 300) return wait(done, ms, ...rest);
+            window.answer = done;
+            return 0;
+          };
+        });
+        await early.getByRole('link', { name: 'Book a visit' }).first().click();
+        await fillIn(early);
+        await bookIt(early).focus();
+        await early.keyboard.press('Enter');
+        await early.getByText('Looking in the diary').waitFor();
+        await early.evaluate(() => window.answer());
+        await time(early, 'Today', '3 to 5 PM').waitFor({ state: 'attached' });
+        record(
+          'booking before it has answered leaves the focus on the button',
+          (await focused(early)) === 'Book it',
+          await focused(early)
+        );
+        await early.context().close();
       },
 
       async full() {
