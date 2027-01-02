@@ -450,7 +450,8 @@
         {
           "id": "web3",
           "label": "Web3",
-          "description": "Blockchains, wallets and the apps built on them."
+          "description": "Blockchains, wallets and the apps built on them.",
+          "intro": "Sites and tools for blockchains. Most visitors know the words and distrust the page, so it has to say plainly what it asks for, never ask for a key, show what was sent and where, and keep its place while the network catches up. Steps, Timeline, CopyButton and a DataTable of transactions do most of that."
         },
         {
           "id": "cybersecurity",
