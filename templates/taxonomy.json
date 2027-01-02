@@ -527,7 +527,8 @@
         {
           "id": "personal-finance",
           "label": "Personal finance",
-          "description": "Budgeting, saving and planning for one person or a household."
+          "description": "Budgeting, saving and planning for one person or a household.",
+          "intro": "One household's money: what comes in, what goes out, what's owed and whether it will last. These apps work when a figure says what it means and when a guess is called one, so they lean on bestax-charts for the years ahead and the months behind, a Slider to try a change before making it, a Table to set two plans side by side, and a short form for each limit or goal."
         },
         {
           "id": "markets",
