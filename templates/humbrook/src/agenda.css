@@ -8,7 +8,7 @@
     var(--bulma-scheme-main)
   );
   /* A step off the page in either scheme: weekends, and calls that are over. */
-  --agenda-past: color-mix(in srgb, var(--bulma-text) 9%, transparent);
+  --agenda-past: color-mix(in srgb, var(--bulma-text) 6%, transparent);
 }
 
 .agenda-week .event-calendar {
@@ -332,7 +332,7 @@
 }
 
 .plan > .column:first-child:not(:last-child) {
-  flex: 0 1 28rem;
+  flex: 0 1 29.5rem;
 }
 
 .plan-fields {
@@ -786,6 +786,11 @@
   border-radius: var(--bulma-radius-large);
 }
 
+.first-hand > div,
+.groups-name > .title {
+  text-wrap: balance;
+}
+
 .first-hand > div {
   flex: 1 1 0;
   min-width: 0;
@@ -1091,13 +1096,20 @@
     display: none;
   }
 
-  .plan-day .control > .input {
+  .plan-day .control.has-icons-left .input {
     padding-inline: 0.625rem 1.75rem;
   }
 
   .poll-table .table :is(td, th) {
     padding-inline: 0.25rem;
+  }
+
+  .poll-table .table td {
     white-space: nowrap;
+  }
+
+  .group-people.group-people {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
