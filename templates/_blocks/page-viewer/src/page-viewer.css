@@ -99,3 +99,11 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--bulma-scheme-main);
 }
+
+/* None of it belongs to the template's page, so none of it prints. */
+@media print {
+  .affix.page-viewer-tab-place,
+  .sidebar[data-page-viewer] {
+    display: none;
+  }
+}

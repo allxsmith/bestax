@@ -24,7 +24,8 @@
  *   which still takes a press, and the tab goes back once the pane is gone.
  * - `live-demo`: on one of the gallery's demo hosts, "Built with bestax"
  *   under the button, at both widths: where it goes, that it covers no more
- *   than the page's margin, has room for a finger and shows its focus ring.
+ *   than the page's margin, has room for a finger, shows its focus ring, and
+ *   that neither prints.
  * - `hidden`: a browser that keeps the viewer's hidden flag shows no button.
  * - `firefox` and `webkit`: `desktop` again, when their browsers are
  *   installed.
@@ -762,6 +763,12 @@ async function liveDemo({ browser, app, record, scenario }) {
         `${at}, its focus ring shows whole`,
         ring.drawn && ring.room >= ring.reach,
         ring
+      );
+      await page.emulateMedia({ media: 'print' });
+      record(
+        scenario,
+        `${at}, neither is on the page's printout`,
+        !(await button.isVisible()) && !(await credit.isVisible())
       );
     } finally {
       await context.close();
