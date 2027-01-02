@@ -192,6 +192,19 @@ async function assets() {
   const parts = [[]]; let size = 0; for (const e of Object.entries(about)) { const w = JSON.stringify(e).length; if (size + w > 44000) { parts.push([]); size = 0; } parts.at(-1).push(e); size += w; }
   parts.forEach((p, i) => writeFileSync(join(KIT, 'out', `assets-${i + 1}.paste.js`), `const FIRST=${JSON.stringify(P.icons.map(x => IC['fa/solid/' + x]).filter(Boolean))},ABOUT=${JSON.stringify(Object.fromEntries(p))};${src}`)); console.log(Object.keys(about).length, 'sets in', parts.length, 'scripts');
 }
+/** node kit.mjs about   the heads and labels of the pattern and template pages, as scripts to paste: out/about-1.paste.js … */
+async function about() {
+  const T = join(ROOT, 'templates'), lead = json(join(KIT, 'registry/pattern-pages.json')), called = json(join(KIT, 'registry/page-names.json')), kinds = json(join(T, 'taxonomy.json')).kinds, blocks = {}, pages = {}; const site = 'https://bestax.io/templates';
+  for (const b of readdirSync(join(T, '_blocks'))) { const r = json(join(T, '_blocks', b, 'block.json')); if (r) blocks[r.title] = [r.description, `${site}/blocks#block-${b}`]; }
+  for (const f of readdirSync(join(KIT, 'registry')).filter(f => /^(Patterns|template-).*\.set\.json$/.test(f)).sort()) {
+    const r = json(join(KIT, 'registry', f)), names = Object.keys(r.frames ?? {});
+    if (/^Patterns/.test(f)) { const rows = {}; for (const n of names) { const t = n.replace(/ \/ (Dark|Phone)$/, '').split(/, /)[0]; if (blocks[t]) rows[t] = blocks[t]; else console.log('no block for', r.page, n); } pages[r.page] = { kind: 'Patterns', title: r.page, text: lead[r.page], link: 'Blocks on bestax.io', url: site + '/blocks', rows }; }
+    else { const slug = f.slice(9, -9), t = json(join(T, slug, 'template.json')); if (!t) { console.log('no template', slug); continue; } const k = kinds.find(v => v.id === t.kind.split('/')[0]); pages[r.page] = { kind: 'Templates' + (k?.label ? ', ' + k.label.toLowerCase() : ''), title: called[r.page] ?? r.page, text: t.description, link: 'Open it on bestax.io', url: `${site}/${slug}` }; }
+  }
+  const src = (await esbuild.transform(`async function __() {\n${readFileSync(join(KIT, 'runtime/pages/about.js'), 'utf8')}\n}`, { minifyWhitespace: true, target: 'es2022', charset: 'utf8' })).code.trim().replace(/^async function __\(\)\{/, '').replace(/\}$/, '');
+  const parts = [[]]; let size = 0; for (const e of Object.entries(pages)) { const w = JSON.stringify(e).length; if (size + w > 16000 || parts.at(-1).length && !!e[1].rows !== !!parts.at(-1).at(-1)[1].rows) { parts.push([]); size = 0; } parts.at(-1).push(e); size += w; }
+  parts.forEach((p, i) => writeFileSync(join(KIT, 'out', `about-${i + 1}.paste.js`), `const PAGES=${JSON.stringify(Object.fromEntries(p))};${src}`)); console.log(Object.keys(pages).length, 'pages in', parts.length, 'scripts');
+}
 /** node kit.mjs picture <Name> <theme,theme…>   the documentation frame in the browser under a ready-made theme, with its fonts: out/<Name>/theme-<theme>-<light|dark>.png */
 async function picture() {
   const dir = out(name), { b, pages } = await open(await bundle(name)), T = themes(); const root = [join(KIT, 'cache/templates-npm/node_modules'), ...(existsSync(join(KIT, 'cache/theme-fonts/files')) ? readdirSync(join(KIT, 'cache/theme-fonts/files')).map(d => join(KIT, 'cache/theme-fonts/files', d, 'package')) : [])];
@@ -236,4 +249,4 @@ function props() { const r = catalog(name); console.log(`${r.name ?? name}  ${r.
 /** node kit.mjs template <slug> [--pages /,/menu]   and   template-upload <slug> <url> …   see lib/template.mjs */
 const tools = { json, esbuild, req, FA, MIME, turn, out, regs, fontDir: fdir, fontFaces: fonts, published: () => readdirSync(join(KIT, 'published')).filter(f => f.endsWith('.tsx') && f[0] !== '_') };
 const template = async () => (await import('./lib/template.mjs')).template(name, rest, tools), templateUpload = async () => (await import('./lib/template.mjs')).templateUpload(name, rest, tools);
-const cmds = { props, doc, assets, extract, record, at, diff, changed, upload, shot, check, image, links: linksOf, copies: copiesOf, linked, picture, script, template, 'template-upload': templateUpload }; if (!cmds[cmd]) { console.error('usage: kit.mjs props|extract|upload|record|check|diff|image|shot …'); process.exit(2); } await cmds[cmd]();
+const cmds = { props, doc, assets, about, extract, record, at, diff, changed, upload, shot, check, image, links: linksOf, copies: copiesOf, linked, picture, script, template, 'template-upload': templateUpload }; if (!cmds[cmd]) { console.error('usage: kit.mjs props|extract|upload|record|check|diff|image|shot …'); process.exit(2); } await cmds[cmd]();

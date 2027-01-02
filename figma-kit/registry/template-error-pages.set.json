@@ -1,6 +1,6 @@
 {
  "component": "template-error-pages",
- "page": "Error and Status Pages",
+ "page": "Error and status pages",
  "sets": {},
  "frames": {
   "Status, during an incident": "70:103712",
