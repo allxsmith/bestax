@@ -1,7 +1,7 @@
 // use_figma: draws the swatch boards on the Colors page from the variables in the file, so it needs no payload.
 // Run it after build.js has drawn the Colors frame, and again whenever color variables were added or changed.
-// Set TODO first: the boards to draw, [['Semantic', 0], ['Primitives', 0], ['Brand', 0], ['Component colors', 0]],
-// and ['Template colors', 0] when the file has the Templates collection.
+// Set TODO first: the boards to draw, [['Semantic', 0], ['Primitives', 0], ['Brand', 0]]. The colors of one component or one
+// template have no board: there are thousands, and nobody picks them by hand.
 // What does not fit in the time budget comes back as left: pass that as TODO in the next call.
 const T0 = Date.now(), BUDGET = 50000; const page = figma.root.children.find(p => p.name === 'Colors'); await figma.setCurrentPageAsync(page);
 const cols = await figma.variables.getLocalVariableCollectionsAsync(); const C = Object.fromEntries(cols.map(c => [c.name, c])); const all = await figma.variables.getLocalVariablesAsync('COLOR'); const BY = Object.fromEntries(all.map(v => [v.id, v]));
@@ -32,11 +32,11 @@ async function section(title, parent) { parent.children.find(n => n.name === tit
 async function table(vars, parent, tpl, head) {
   const list = stack('VERTICAL', 'swatches', 0); parent.appendChild(list); list.appendChild(head.clone());
   for (const v of vars) { const r = tpl.clone(); r.name = v.name; list.appendChild(r); const k = r.children; for (const [i, m] of ['Light', 'Dark'].entries()) k[i].fills = [paint(S['scheme/main'], m), paint(v, m)];
-    const l = value(v, 'Light'), d = value(v, 'Dark'); k[2].characters = v.name; k[3].characters = l.h + (l.a ? `, ${l.a}` : ''); k[4].characters = d.h + (d.a ? `, ${d.a}` : ''); k[5].characters = css(v) || 'No CSS variable'; }
+    const l = value(v, 'Light'), d = value(v, 'Dark'); k[2].characters = v.name; k[3].characters = l.h + (l.a ? `, ${l.a}` : ''); k[4].characters = d.h + (d.a ? `, ${d.a}` : ''); if (css(v)) k[5].characters = css(v); else k[5].remove(); }
 }
 async function cards(vars, parent, tpl) {
   const g = stack('HORIZONTAL', 'swatches', 16, { layoutWrap: 'WRAP', counterAxisSpacing: 24 }); parent.appendChild(g); g.resize(1328, g.height); g.layoutSizingHorizontal = 'FIXED'; gap(g, 'itemSpacing', 'spacing/4'); gap(g, 'counterAxisSpacing', 'spacing/5');
-  for (const v of vars) { const c = tpl.clone(); c.name = v.name; g.appendChild(c); const k = c.children; k[0].fills = [paint(v)]; k[1].characters = v.name; k[2].characters = value(v).h; k[3].characters = css(v).startsWith('--') ? css(v) : 'No CSS variable'; }
+  for (const v of vars) { const c = tpl.clone(); c.name = v.name; g.appendChild(c); const k = c.children; k[0].fills = [paint(v)]; k[1].characters = v.name; k[2].characters = value(v).h; if (css(v).startsWith('--')) k[3].characters = css(v); else k[3].remove(); }
   g.layoutSizingVertical = 'HUG';
 }
 async function cardTemplate() { const c = stack('VERTICAL', 'card', 4); gap(c, 'itemSpacing', 'spacing/1'); c.appendChild(swatch(176, 56)); for (const [n, s, k] of [['name', 'Text/size-6/semibold', 'text/text-strong'], ['value', 'Text/size-6/normal', 'text/text'], ['css', 'Code/small', 'text/text']]) { const t = await text('x', s, k, 176); t.name = n; c.appendChild(t); } return c; }
@@ -45,8 +45,6 @@ const BOARDS = {
   Semantic: { note: 'The colors to design with. Each has a value for light and one for dark. Where a value comes from a primitive, its name follows the value. These are the values without a theme. The Themes page shows the others.', x: 0, groups: () => grouped(list(SEM).filter(v => !v.name.startsWith('component/')), v => v.name.split('/')[0]), kind: 'table' },
   Primitives: { note: 'Every shade behind the semantic colors. They have one value in both modes. The shades under on are the text colors that go on top of each shade.', x: 1600, groups: () => grouped(list(C.Primitives), v => v.name.split('/').slice(0, v.name.includes('/on/') ? 2 : 1).join('/')), kind: 'cards' },
   Brand: { note: 'The blues of the bestax logo, and nothing else. They are not primary. For main actions use primary/base.', x: 3200, groups: () => grouped(list(C.Brand), v => v.name.split('/')[0]), kind: 'cards' },
-  'Template colors': { note: 'Colors that one template page brings with it. They are for that template, and follow light and dark like the rest.', x: 6400, groups: () => C.Templates ? grouped(list(C.Templates), v => v.name.split('/')[0]) : [], kind: 'table' },
-  'Component colors': { note: 'Colors that belong to one part of one component. Use the component, not the variable. They are part of the Semantic collection.', x: 4800, groups: () => grouped(list(SEM).filter(v => v.name.startsWith('component/')), v => v.name.split('/').slice(0, 2).join('/')).sort((a, b) => a[0] < b[0] ? -1 : 1), kind: 'table' },
 };
 const head = page.children.find(n => n.name === 'Colors'); const y = head ? head.y + head.height + 120 : 1120; const out = { drawn: {}, left: [] }; const tpl = await rowTemplate(false), hd = await rowTemplate(true), ct = await cardTemplate();
 for (const [name, from] of TODO) {
