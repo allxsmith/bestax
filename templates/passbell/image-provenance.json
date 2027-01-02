@@ -1,0 +1,15 @@
+{
+  "template": "passbell",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "ba7afd3af7251c25a1db0d44e2d623c39959cc183f37c5510b8bb25b3d8a2755",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a circle, two arcs and a line, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Passbell's mark: a round dial with its hand at noon and two arcs coming round to it.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

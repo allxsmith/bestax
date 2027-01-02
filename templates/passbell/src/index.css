@@ -1,0 +1,2043 @@
+/* Passbell's colors, in Bulma's own variables: a whole page of tangerine with
+   white cards and dark brown ink, and the same orange on near black. */
+:root {
+  --bulma-family-primary: 'Golos Text Variable', system-ui, sans-serif;
+  --family-head: 'Unbounded Variable', 'Golos Text Variable', sans-serif;
+
+  --bulma-primary-h: 18deg;
+  --bulma-primary-s: 65%;
+  --bulma-link-h: 18deg;
+  --bulma-link-s: 65%;
+  --bulma-scheme-h: 20deg;
+  --bulma-scheme-s: 48%;
+  --bulma-text-h: 18deg;
+  --bulma-text-s: 65%;
+
+  --bulma-radius: 1rem;
+  --bulma-size-7: 0.9375rem;
+
+  --bulma-primary-l: 10%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 10%;
+  --bulma-link-l: 10%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 10%;
+  --bulma-scheme-main-l: 100%;
+  --bulma-background-l: 95%;
+  --bulma-border: #f0d9c8;
+  --bulma-border-weak: #f0d9c8;
+  --bulma-text-l: 10%;
+  --bulma-text-strong-l: 10%;
+  --bulma-text-weak: #6f5244;
+
+  --page: #ff9750;
+  --on-page: #2b1309;
+  --page-weak: #5a2a12;
+  --soft: #fff0e4;
+  --soft-hover: #ffe3cd;
+  /* The edge of a field, which has to be seen. */
+  --control: #a3785f;
+  /* What's cooking, what isn't on yet, and an empty ring of the dial. */
+  --hot: #ff7a1f;
+  --next: #ffdcc0;
+  --ring: #fbeee4;
+  --bar: #c4490a;
+  /* Ink on orange, in either scheme. */
+  --on-hot: #2b1309;
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-l: 96%;
+  --bulma-primary-s: 100%;
+  --bulma-primary-invert-l: 10%;
+  --bulma-primary-on-scheme-l: 96%;
+  --bulma-link-l: 96%;
+  --bulma-link-invert-l: 10%;
+  --bulma-link-on-scheme-l: 96%;
+  --bulma-scheme-main-l: 12%;
+  --bulma-background-l: 17%;
+  --bulma-border: #573824;
+  --bulma-border-weak: #573824;
+  --bulma-text-l: 96%;
+  --bulma-text-strong-l: 96%;
+  --bulma-text-weak: #d3b29c;
+
+  --page: #1c0f08;
+  --on-page: #fff4ea;
+  --page-weak: #d3b29c;
+  --soft: #402616;
+  --soft-hover: #55341f;
+  --control: #a5785b;
+  --hot: #ff8a35;
+  --next: #6b4126;
+  --ring: #3a2215;
+  --bar: #ff8a35;
+}
+
+/* The same again for a visitor whose system is dark and who picked nothing. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-l: 96%;
+    --bulma-primary-s: 100%;
+    --bulma-primary-invert-l: 10%;
+    --bulma-primary-on-scheme-l: 96%;
+    --bulma-link-l: 96%;
+    --bulma-link-invert-l: 10%;
+    --bulma-link-on-scheme-l: 96%;
+    --bulma-scheme-main-l: 12%;
+    --bulma-background-l: 17%;
+    --bulma-border: #573824;
+    --bulma-border-weak: #573824;
+    --bulma-text-l: 96%;
+    --bulma-text-strong-l: 96%;
+    --bulma-text-weak: #d3b29c;
+
+    --page: #1c0f08;
+    --on-page: #fff4ea;
+    --page-weak: #d3b29c;
+    --soft: #402616;
+    --soft-hover: #55341f;
+    --control: #a5785b;
+    --hot: #ff8a35;
+    --next: #6b4126;
+    --ring: #3a2215;
+    --bar: #ff8a35;
+  }
+}
+
+html,
+body {
+  background-color: var(--page);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-size: 1.0625rem;
+  overflow-x: clip;
+}
+
+#root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+strong {
+  color: inherit;
+  font-weight: 650;
+}
+
+.title,
+.site-brand {
+  color: inherit;
+  font-family: var(--family-head);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.is-quiet {
+  color: var(--bulma-text-weak);
+}
+
+/* The skip link's way in, and a heading the page sends the focus to. */
+main:focus,
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+main:focus-visible {
+  outline: 3px solid var(--on-page);
+  outline-offset: -3px;
+}
+
+/* On an orange page Bulma's own ring can't be told from the page. */
+:is(main, .site-head, .site-foot, .room-dialog)
+  :is(a, .button, select):focus-visible {
+  outline: 3px solid var(--on-page);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ---- Buttons, made for a finger ---- */
+:is(main, .room-dialog) .button {
+  min-height: 4rem;
+  height: auto;
+  padding: 0.5rem 1.5rem;
+  border: 0;
+  border-radius: 1rem;
+  box-shadow: none;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+:is(main, .room-dialog) .button:not(.is-primary, .key) {
+  background: var(--soft);
+  color: var(--bulma-text-strong);
+}
+
+:is(main, .room-dialog) .button:not(.is-primary, .key, :disabled):hover {
+  background: var(--soft-hover);
+}
+
+:is(main, .room-dialog) .button.is-small {
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 1.0625rem;
+}
+
+main .button.is-tall {
+  min-height: 4.75rem;
+  font-size: 1.3125rem;
+}
+
+/* ---- Fields ---- */
+.label {
+  color: inherit;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+:is(.input, .textarea, .select select) {
+  border: 2px solid var(--control);
+  border-radius: 1rem;
+  box-shadow: none;
+  font-size: 1.0625rem;
+}
+
+:is(.input, .select select) {
+  height: 3.5rem;
+}
+
+.textarea {
+  padding: 0.875rem 1rem;
+  resize: none;
+}
+
+.room-dialog .control .icon.is-left.is-left {
+  height: 3.5rem;
+  color: var(--bulma-text-strong);
+}
+
+:is(.input, .textarea)::placeholder {
+  color: var(--bulma-text-weak);
+  opacity: 1;
+}
+
+:is(.input, .textarea, .select select):focus-visible {
+  border-color: var(--bulma-text-strong);
+  outline: 2px solid var(--bulma-text-strong);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.select:not(.is-multiple, .is-loading)::after {
+  border-color: var(--bulma-text-strong);
+}
+
+.select:not(.is-multiple) {
+  height: 3.5rem;
+}
+
+.field .help {
+  font-size: 1rem;
+}
+
+.field .help.is-danger {
+  color: var(--bar);
+  font-weight: 600;
+}
+
+.input.is-danger,
+.textarea.is-danger {
+  border-color: var(--bar);
+}
+
+/* ---- Choices, each a big key that's dark when it's picked ---- */
+.choices.field,
+.choices {
+  --bulma-radio-card-min-width: 9rem;
+  --bulma-checkbox-card-min-width: 9rem;
+}
+
+.choices :is(.radio-card, .checkbox-card) {
+  display: flex;
+  align-items: center;
+  min-height: 4.5rem;
+  border-radius: 1rem;
+  background: var(--soft);
+  box-shadow: none;
+  color: var(--bulma-text-strong);
+  font-size: 1.1875rem;
+}
+
+.choices :is(.radio-card, .checkbox-card)::before,
+.choices
+  :is(.radio-card, .checkbox-card)
+  > :is(.radio-card-content, .checkbox-card-content)::before {
+  border-color: transparent;
+  border-radius: 1rem;
+}
+
+.choices :is(.radio-card, .checkbox-card):hover {
+  background: var(--soft-hover);
+}
+
+.choices :is(.radio-card, .checkbox-card):has(:checked) {
+  background: var(--bulma-text-strong);
+  color: var(--bulma-scheme-main);
+}
+
+.choices
+  :is(.radio-card, .checkbox-card)
+  > :focus-visible
+  + :is(.radio-card-content, .checkbox-card-content)::before {
+  outline: 3px solid var(--bulma-text-strong);
+  outline-offset: 2px;
+}
+
+.choices :is(.radio-card-content, .checkbox-card-content) {
+  flex: 1;
+  padding: 0.75rem 1.25rem;
+}
+
+.choices :is(.radio-card-body, .checkbox-card-body) {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.choices :is(.radio-card-title, .checkbox-card-title) {
+  color: inherit;
+  font-weight: 600;
+}
+
+.choices :is(.radio-card-description, .checkbox-card-description) {
+  flex-basis: 100%;
+  color: inherit;
+  font-size: 1.0625rem;
+}
+
+/* Three across where there's room, and a lone one no wider than the rest. */
+.choices.is-thirds {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.choices .choice-cents {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The frame ---- */
+.site-row,
+.page {
+  width: 100%;
+  max-width: 85rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+.site-head {
+  color: var(--on-page);
+}
+
+.site-head .site-row {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  min-height: 4.25rem;
+}
+
+.site-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--on-page);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.site-brand:hover {
+  color: var(--on-page);
+}
+
+.mark {
+  flex-shrink: 0;
+  fill: none;
+}
+
+.mark-face {
+  fill: var(--bulma-text-strong);
+}
+
+.mark-on {
+  stroke: var(--hot);
+}
+
+.mark-next {
+  stroke: var(--next);
+}
+
+.mark-hand {
+  stroke: var(--bulma-scheme-main);
+}
+
+.site-clock {
+  display: none;
+  margin-inline-start: auto;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.site-head .button {
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  box-shadow: none;
+  color: var(--on-page);
+  font-size: 1.25rem;
+}
+
+.site-head .button:hover,
+.site-nav a:hover {
+  background: color-mix(in srgb, var(--bulma-scheme-main) 30%, transparent);
+}
+
+/* On a phone the pages are a bar at the foot of the screen, under a thumb. */
+.site-nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0.375rem;
+  padding-block-end: max(0.375rem, env(safe-area-inset-bottom));
+  background: var(--bulma-text-strong);
+}
+
+.site-nav a {
+  display: grid;
+  place-items: center;
+  height: 3.25rem;
+  border-radius: 0.75rem;
+  color: var(--bulma-scheme-main);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.site-nav a[aria-current] {
+  background: var(--hot);
+  color: var(--on-hot);
+}
+
+.site-nav a:focus-visible {
+  outline-color: var(--bulma-scheme-main);
+  outline-offset: -3px;
+}
+
+.site-foot {
+  padding-block-end: 4.5rem;
+  color: var(--page-weak);
+}
+
+.site-foot .site-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding-block: 1rem;
+  font-size: 0.9375rem;
+}
+
+.site-foot .button.is-small {
+  min-height: 2.75rem;
+  padding-inline: 0;
+  background: none;
+  color: var(--on-page);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.page {
+  padding-block: 0.25rem 0.5rem;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-block-end: 1.25rem;
+  color: var(--on-page);
+}
+
+.page-head .title,
+.is-kitchen > .title {
+  margin: 0;
+  color: var(--on-page);
+  font-size: 1.6875rem;
+  line-height: 1.16;
+}
+
+.page-lead {
+  max-width: 47.5rem;
+  margin-block-start: 0.625rem;
+  color: var(--page-weak);
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-block-end: 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--on-page);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.back:hover {
+  color: var(--on-page);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* ---- Cards ---- */
+.sheet.box {
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border-radius: 1.375rem;
+  box-shadow: none;
+  color: var(--bulma-text-strong);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block-end: 0.5rem;
+}
+
+.sheet .title,
+.sheet .label,
+.screen-head .title {
+  margin: 0;
+  color: inherit;
+  font-family: var(--family-head);
+  font-size: 1.1875rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.16;
+}
+
+.sheet .label {
+  margin-block-end: 0.75rem;
+}
+
+/* ---- An order's lines ---- */
+.lines li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+}
+
+.lines li + li {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.lines-head {
+  padding-block-start: 0.5rem;
+  color: var(--bulma-text-weak);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.line-count {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  background: var(--soft);
+  font-weight: 600;
+}
+
+.line-name {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.line-name a {
+  border-radius: 0.25rem;
+  color: inherit;
+  font-weight: 650;
+}
+
+.line-name a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.line-name a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.line-name > span {
+  color: var(--bulma-text-weak);
+  font-size: 1rem;
+}
+
+/* The whole line opens its choices, but for the cross at its end. */
+.lines li {
+  position: relative;
+}
+
+main .lines .button:not(.is-primary, .key) {
+  position: relative;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  margin-inline: -0.25rem -0.5rem;
+  padding: 0;
+  background: none;
+  color: var(--bulma-text-weak);
+}
+
+.line-cents,
+.line-count,
+.sums,
+.key-foot,
+.coin-cents {
+  font-variant-numeric: tabular-nums;
+}
+
+.sums {
+  padding-block-start: 0.75rem;
+  border-block-start: 2px solid var(--bulma-text-strong);
+  font-size: 1.125rem;
+}
+
+.sums > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sums .is-total {
+  padding-block-start: 0.25rem;
+  font-family: var(--family-head);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* ---- The till ---- */
+.is-till {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.is-till > .title {
+  position: absolute;
+}
+
+.keys {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.keys .title {
+  margin: 0 0 0.625rem;
+  color: var(--on-page);
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+.keys-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+main .button.key {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 7.25rem;
+  padding: 1rem;
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text-strong);
+  font-weight: 400;
+  text-align: start;
+  white-space: normal;
+}
+
+main .button.key:hover {
+  background: var(--soft);
+}
+
+main .button.key:disabled {
+  background: none;
+  color: var(--on-page);
+  opacity: 1;
+  outline: 2px dashed color-mix(in srgb, var(--on-page) 50%, transparent);
+  outline-offset: -2px;
+}
+
+.key strong {
+  line-height: 1.21;
+}
+
+.key-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  width: 100%;
+  font-size: 1rem;
+}
+
+.key-left {
+  padding-inline: 0.375rem;
+  border-radius: 0.5rem;
+  background: var(--bulma-text-strong);
+  color: var(--bulma-scheme-main);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+
+.people.select:not(.is-multiple) {
+  height: 2.75rem;
+}
+
+.people.select:not(.is-multiple) select {
+  height: 2.75rem;
+  padding-inline-start: 0.75rem;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--bulma-text-weak);
+}
+
+.ticket-empty {
+  padding-block: 1rem;
+}
+
+.ready {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-block-start: 1rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--soft);
+}
+
+.ready-dial {
+  flex-shrink: 0;
+  width: 5.5rem;
+}
+
+.ready p {
+  flex: 1 1 8rem;
+  color: var(--bulma-text-weak);
+  line-height: 1.35;
+}
+
+.ready strong {
+  display: block;
+  color: var(--bulma-text-strong);
+  font-size: 1.1875rem;
+}
+
+.ticket-foot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.625rem;
+  margin-block-start: 0.75rem;
+}
+
+@media (max-width: 360px) {
+  .ticket-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ticket-foot .button {
+  padding-inline: 1.25rem;
+  white-space: normal;
+}
+
+.ticket-foot .button:only-child {
+  grid-column: 1 / -1;
+}
+
+/* ---- The dial ---- */
+.dial {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dial path {
+  fill: none;
+}
+
+.dial-face {
+  fill: var(--bulma-scheme-main);
+}
+
+.dial-ring {
+  stroke: var(--ring);
+  stroke-width: 32;
+}
+
+.dial-tick {
+  stroke: var(--on-page);
+  stroke-width: 2;
+  opacity: 0.5;
+}
+
+.dial-line {
+  stroke: var(--bulma-text-strong);
+  stroke-width: 2;
+  opacity: 0.75;
+}
+
+.dial-line.is-late {
+  stroke-dasharray: 5 6;
+}
+
+.dial-line.is-picked {
+  stroke-width: 4;
+}
+
+.dial-bar {
+  stroke-width: 30;
+}
+
+.dial-bar.is-on {
+  stroke: var(--hot);
+}
+
+.dial-bar.is-next {
+  stroke: var(--next);
+}
+
+.dial-bar.is-late {
+  stroke: var(--bulma-text-strong);
+}
+
+.dial .dial-edge {
+  stroke: var(--bulma-text-strong);
+  stroke-width: 3;
+}
+
+.dial g.is-faint {
+  opacity: 0.35;
+}
+
+.dial .dial-line.is-faint {
+  opacity: 0.25;
+}
+
+.dial .dial-tag.is-faint {
+  opacity: 0.65;
+}
+
+.dial-words {
+  fill: var(--bulma-text-strong);
+  font-size: 19.5px;
+  font-weight: 650;
+}
+
+.dial-words.is-on {
+  fill: var(--on-hot);
+}
+
+.dial-words.is-late {
+  fill: var(--bulma-scheme-main);
+}
+
+.dial-station {
+  fill: var(--bulma-text-weak);
+  font-size: 19.5px;
+  font-weight: 650;
+}
+
+.dial-station.is-small {
+  font-size: 30px;
+}
+
+.dial .dial-hand {
+  stroke: var(--bulma-text-strong);
+  stroke-linecap: round;
+  stroke-width: 7;
+}
+
+.dial-hub {
+  fill: var(--bulma-text-strong);
+}
+
+.dial-time {
+  fill: var(--bulma-scheme-main);
+  font-family: var(--family-head);
+  font-size: 34px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.dial-now {
+  fill: var(--bulma-scheme-main);
+  font-size: 21px;
+}
+
+.dial-now.is-small {
+  font-size: 30px;
+}
+
+.dial-lead {
+  stroke: var(--on-page);
+  stroke-width: 2;
+  opacity: 0.75;
+}
+
+.dial-tag rect {
+  fill: var(--bulma-scheme-main);
+}
+
+.dial-tag text {
+  fill: var(--bulma-text-strong);
+}
+
+.dial-tag.is-dark rect {
+  fill: var(--bulma-text-strong);
+}
+
+.dial-tag.is-dark text {
+  fill: var(--bulma-scheme-main);
+}
+
+.dial-name {
+  font-size: 19.5px;
+  font-weight: 700;
+}
+
+.dial-name.is-small {
+  font-size: 33px;
+}
+
+.dial-due {
+  font-size: 17.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dial-key {
+  color: var(--on-page);
+  font-size: 1.125rem;
+}
+
+.dial-key ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin-block-end: 0.5rem;
+}
+
+.dial-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.dial-swatch {
+  width: 2.25rem;
+  height: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--on-page) 40%, transparent);
+  border-radius: 0.375rem;
+}
+
+.dial-swatch.is-on {
+  background: var(--hot);
+}
+
+.dial-swatch.is-next {
+  background: var(--next);
+}
+
+.dial-swatch.is-late {
+  background: var(--bulma-text-strong);
+}
+
+/* ---- Both screens ---- */
+.screens {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.screen {
+  min-width: 0;
+  padding: 0.875rem;
+  border: 5px solid var(--on-page);
+  border-radius: 1.375rem;
+}
+
+.screen-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-block-end: 0.75rem;
+  color: var(--on-page);
+}
+
+.screen .ticket.box {
+  padding: 1rem;
+}
+
+.screen-till {
+  display: grid;
+  align-items: start;
+  gap: 0.875rem;
+}
+
+.screen-till .keys {
+  display: none;
+}
+
+.goes-on {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.goes-on li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text-strong);
+  line-height: 1.3;
+}
+
+.goes-on li > span > span {
+  display: block;
+  color: var(--bulma-text-weak);
+  font-size: 1rem;
+}
+
+.goes-on li > strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The kitchen ---- */
+.is-kitchen {
+  display: grid;
+  gap: 1rem 1.5rem;
+}
+
+.kitchen-dial {
+  width: 100%;
+  min-width: 0;
+  max-width: 47.5rem;
+  margin-inline: auto;
+  color: var(--on-page);
+}
+
+.kitchen-dial > p {
+  padding-block: 0.25rem;
+}
+
+.kitchen-dial .dial-key {
+  padding-block-start: 0.75rem;
+}
+
+.kitchen-dial .pass-minute.button {
+  margin-block-start: 0.75rem;
+}
+
+.kitchen-side {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.cooking li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.cooking-job {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  min-width: 0;
+}
+
+.cooking-name {
+  flex: 1 1 7.5rem;
+  min-width: 0;
+  color: var(--bulma-text-weak);
+  line-height: 1.4;
+}
+
+.cooking-name strong {
+  display: block;
+  color: var(--bulma-text-strong);
+  font-size: 1.3125rem;
+  line-height: 1.3;
+}
+
+.cooking-left {
+  flex-shrink: 0;
+  font-family: var(--family-head);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.cooking-left.is-late {
+  padding-inline: 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--bulma-text-strong);
+  color: var(--bulma-scheme-main);
+}
+
+main .button.done:not(.is-primary, .key) {
+  flex-shrink: 0;
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
+  background: var(--hot);
+  color: var(--on-hot);
+  font-size: 1.75rem;
+}
+
+main .button.done:not(.is-primary, .key):hover {
+  background: color-mix(in srgb, var(--hot) 85%, var(--on-hot));
+}
+
+.undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--bulma-border);
+  color: var(--bulma-text-weak);
+}
+
+.next-up {
+  padding: 1rem;
+  border-radius: 1.375rem;
+  background: var(--bulma-text-strong);
+  color: var(--bulma-scheme-main);
+  font-size: 1.125rem;
+}
+
+.next-title {
+  margin-block: 0.25rem 0.375rem;
+  font-family: var(--family-head);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+/* ---- The tables ---- */
+.tables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.table-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  min-height: 8rem;
+  padding: 1rem;
+  border-radius: 1.375rem;
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text-strong);
+  line-height: 1.4;
+}
+
+.table-card:hover,
+.to-go-card:hover {
+  background: var(--soft);
+  color: var(--bulma-text-strong);
+}
+
+.table-card > span > * {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-number {
+  font-family: var(--family-head);
+  font-size: 2.125rem;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.table-card.is-free {
+  background: none;
+  color: var(--on-page);
+  outline: 2px dashed color-mix(in srgb, var(--on-page) 50%, transparent);
+  outline-offset: -2px;
+}
+
+.table-card.is-free:hover {
+  background: color-mix(in srgb, var(--bulma-scheme-main) 30%, transparent);
+}
+
+.table-card.is-paying {
+  background: var(--bulma-text-strong);
+  color: var(--bulma-scheme-main);
+}
+
+.table-card.is-paying:hover {
+  opacity: 0.9;
+}
+
+.to-go {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+}
+
+.to-go-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 1.375rem;
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text-strong);
+}
+
+.to-go-card strong {
+  display: block;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Options ---- */
+.options,
+.pay,
+.drawer {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.options > *,
+.pay > *,
+.drawer > * {
+  min-width: 0;
+}
+
+.choices-sheet > * + * {
+  margin-block-start: 1.75rem;
+}
+
+/* How many: the label, and the number between its two buttons, on one line. */
+.field:has(> .numberinput) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.field:has(> .numberinput) > .label {
+  flex: 1;
+  margin: 0;
+}
+
+.field:has(> .numberinput) > .help {
+  flex-basis: 100%;
+}
+
+.numberinput.field {
+  gap: 0;
+  margin: 0;
+}
+
+.numberinput .control {
+  flex: none;
+  margin: 0;
+}
+
+.numberinput .button.button.button {
+  width: 4rem;
+  padding: 0;
+}
+
+.numberinput .button .icon {
+  font-size: 2.25rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.numberinput.numberinput .input {
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--family-head);
+  font-size: 1.75rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.how-much {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: 1.25rem 0.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--bulma-border);
+  font-size: 1.1875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.how-many > .is-quiet + .button,
+.how-many .button.is-fullwidth {
+  margin-block-start: 1.25rem;
+}
+
+/* ---- Paying ---- */
+.unsent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1.25rem;
+  padding: 0.75rem 0.75rem 0.75rem 1.5rem;
+  border-radius: 1.375rem;
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text-strong);
+}
+
+.pay .bill {
+  order: 2;
+}
+
+.ways {
+  display: grid;
+  gap: 0.625rem;
+}
+
+main .paying .toggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 0.625rem;
+  margin: 0;
+}
+
+.paying .toggle .button {
+  width: 100%;
+  margin: 0;
+  border-radius: 1rem;
+}
+
+.paying > .title {
+  margin-block: 1.75rem 0.75rem;
+}
+
+main .paying .toggle.notes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.paying .notes .button {
+  min-height: 4.75rem;
+  padding-inline: 0.5rem;
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.paying > .field {
+  margin-block: 1.25rem 0;
+}
+
+.give-back {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: 1.25rem 0.75rem;
+  padding: 1.25rem;
+  border-radius: 1rem;
+  background: var(--hot);
+  color: var(--on-hot);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.give-back strong {
+  font-family: var(--family-head);
+  font-size: 2.5rem;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.machine {
+  margin-block-start: 1.75rem;
+  font-size: 1.1875rem;
+}
+
+.paying > .button {
+  white-space: normal;
+  margin-block: 1.25rem 1rem;
+}
+
+/* ---- Splitting ---- */
+.split-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1rem;
+  color: var(--on-page);
+}
+
+.split-ways .toggle {
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.375rem;
+  border-radius: 1.25rem;
+  background: var(--bulma-scheme-main);
+}
+
+.split-ways .toggle .button {
+  min-height: 3.5rem;
+  margin: 0;
+  padding-inline: 1rem;
+  border-radius: 1rem;
+  font-size: 1.0625rem;
+}
+
+.split-ways .toggle .button:not(.is-primary) {
+  background: none;
+}
+
+.split-ways .numberinput-field,
+.split-ways > .field {
+  margin: 0;
+}
+
+.whose.sheet {
+  margin-block-end: 1rem;
+}
+
+.whose li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-block: 0.625rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.shares {
+  display: grid;
+  gap: 1rem;
+}
+
+.share-cents,
+.still-to-pay strong {
+  font-family: var(--family-head);
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.share-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+  margin-block-start: 1.25rem;
+}
+
+.share-ways .button {
+  padding-inline: 0.5rem;
+}
+
+.has-paid {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4rem;
+  margin-block-start: 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.still-to-pay.box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: 1rem;
+  font-size: 1.25rem;
+}
+
+.still-to-pay strong {
+  font-size: 1.75rem;
+}
+
+.split-done.button {
+  margin-block-start: 1rem;
+}
+
+/* ---- The menu ---- */
+.sheet.stock.box {
+  padding: 0;
+  overflow: hidden;
+}
+
+.stock li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 5.25rem;
+  padding: 0.75rem 1rem;
+  margin-block-end: -1px;
+  border-block: 1px solid var(--bulma-border);
+  break-inside: avoid;
+}
+
+.stock li > span {
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.stock li strong {
+  display: block;
+  font-size: 1.1875rem;
+}
+
+.stock .button {
+  flex-shrink: 0;
+  width: 8.25rem;
+  min-height: 3.5rem;
+  padding-inline: 0.5rem;
+  font-size: 1.0625rem;
+}
+
+/* ---- The day ---- */
+.day,
+.day-side {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+
+.day > *,
+.day-side > * {
+  min-width: 0;
+}
+
+.sells li,
+.given li {
+  border-block-start: 1px solid var(--bulma-border);
+  padding-block: 0.75rem;
+}
+
+.sells li {
+  display: grid;
+  grid-template-columns: 8.75rem 1fr 2rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sells strong {
+  text-align: end;
+}
+
+.sells-bar > span {
+  display: block;
+  height: 1.25rem;
+  border-radius: 0 0.25rem 0.25rem 0;
+  background: var(--bar);
+}
+
+.given li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  line-height: 1.4;
+}
+
+.given li > span > * {
+  display: block;
+}
+
+.given li > strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.day-side .button {
+  margin-block-start: 1rem;
+}
+
+/* ---- The drawer ---- */
+.coins li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 4.75rem;
+  border-block-end: 1px solid var(--bulma-border);
+  break-inside: avoid;
+}
+
+.coins .field {
+  display: grid;
+  grid-template-columns: 5.375rem 4.75rem;
+  align-items: center;
+  gap: 0 0.75rem;
+  margin: 0;
+}
+
+.coins.coins .label.label {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-family: inherit;
+  letter-spacing: 0;
+}
+
+.coins .help {
+  grid-column: 1 / -1;
+}
+
+.coins .input {
+  border-color: transparent;
+  background: var(--soft);
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: center;
+}
+
+.coins .input.is-danger {
+  border-color: var(--bar);
+}
+
+.tally .sums {
+  padding: 0;
+  border: 0;
+  font-size: 1.1875rem;
+}
+
+.tally .sums > div {
+  padding-block: 0.625rem;
+}
+
+.tally .sums > div + div {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.tally .sums .is-strong {
+  font-weight: 650;
+}
+
+.tally .sums > div.is-last {
+  border-block-start: 2px solid var(--bulma-text-strong);
+}
+
+.tally .field {
+  margin-block: 0.75rem 1rem;
+}
+
+/* ---- Dialogs, and the line that says what was done ---- */
+.room-dialog .modal-card {
+  width: min(32rem, calc(100vw - 2rem));
+  border-radius: 1.375rem;
+}
+
+.room-dialog .modal-card-head {
+  padding: 1.25rem 1.5rem 0.5rem;
+  background: var(--bulma-scheme-main);
+  box-shadow: none;
+}
+
+.room-dialog .modal-card-title {
+  flex-shrink: 1;
+  white-space: normal;
+  color: var(--bulma-text-strong);
+  font-family: var(--family-head);
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.room-dialog .modal-card-body {
+  padding: 0.75rem 1.5rem 1.5rem;
+  color: var(--bulma-text-strong);
+}
+
+.room-dialog .modal-card-body > * + *,
+.room-dialog form > * + * {
+  margin-block-start: 1.25rem;
+}
+
+.room-dialog .field {
+  margin-block-end: 0;
+}
+
+.toast-container .toast {
+  --bulma-toast-background: var(--bulma-text-strong);
+  --bulma-toast-color: var(--bulma-scheme-main);
+  --bulma-toast-radius: 1rem;
+  --bulma-toast-message-size: 1.0625rem;
+}
+
+@media (max-width: 768px) {
+  /* Clear of the bar at the foot of the screen. */
+  .toast-container {
+    margin-block-end: 4rem;
+  }
+}
+
+@media (min-width: 576px) {
+  .choices.is-thirds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .goes-on {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .paying .ways {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  main .ways .toggle {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .coins {
+    columns: 2;
+    column-gap: 2rem;
+  }
+
+  .split-ways .toggle .button {
+    padding-inline: 1.25rem;
+    font-size: 1.125rem;
+  }
+}
+
+@media (min-width: 769px) {
+  .site-row,
+  .page {
+    padding-inline: 1.5rem;
+  }
+
+  .site-head .site-row {
+    min-height: 5.5rem;
+  }
+
+  .site-brand {
+    font-size: 1.4375rem;
+  }
+
+  .site-nav {
+    position: static;
+    display: flex;
+    gap: 0.375rem;
+    padding: 0;
+    background: none;
+  }
+
+  .site-nav a {
+    height: 3.25rem;
+    padding-inline: 1.25rem;
+    border-radius: 1rem;
+    color: var(--on-page);
+    font-size: 1.125rem;
+  }
+
+  .site-nav a[aria-current] {
+    background: var(--bulma-text-strong);
+    color: var(--bulma-scheme-main);
+  }
+
+  .site-nav a:focus-visible {
+    outline-color: var(--on-page);
+    outline-offset: 2px;
+  }
+
+  .site-foot {
+    padding-block-end: 0;
+  }
+
+  .page-head .title,
+  .is-kitchen > .title {
+    font-size: 2.5rem;
+  }
+
+  .page-head .title {
+    max-width: 58.75rem;
+  }
+
+  .sheet.box {
+    padding: 1.5rem;
+  }
+
+  .sheet .title,
+  .sheet .label,
+  .screen-head .title {
+    font-size: 1.375rem;
+  }
+
+  .ready-dial {
+    width: 6.5rem;
+  }
+
+  .keys-row,
+  .tables {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .table-card {
+    min-height: 9.375rem;
+    padding: 1.25rem;
+  }
+
+  .to-go,
+  .shares {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .to-go-card {
+    padding: 1.5rem;
+  }
+
+  .screen {
+    padding: 1.25rem;
+    border-radius: 1.875rem;
+  }
+
+  .screen-till {
+    grid-template-columns: 1fr 1.15fr;
+  }
+
+  .screen-till .keys {
+    display: grid;
+  }
+
+  .screen-till .keys-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .screen-till .button.key {
+    min-height: 5.75rem;
+    padding: 0.75rem;
+  }
+
+  .screen-till .key strong {
+    font-size: 1.0625rem;
+  }
+
+  .stock ul {
+    columns: 2;
+    column-gap: 0;
+  }
+
+  .stock li {
+    padding-inline: 1.5rem;
+  }
+
+  .cooking .title {
+    font-size: 1.625rem;
+  }
+
+  .cooking-name {
+    font-size: 1.1875rem;
+  }
+
+  .cooking-name strong {
+    font-size: 1.625rem;
+    line-height: 1.25;
+  }
+
+  .cooking-left {
+    font-size: 1.5rem;
+  }
+
+  main .button.done:not(.is-primary, .key) {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  .next-up {
+    padding: 1.5rem;
+    font-size: 1.25rem;
+  }
+
+  .next-title {
+    font-size: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site-clock {
+    display: block;
+  }
+
+  .site-head .button {
+    margin-inline-start: 0;
+  }
+
+  .is-till {
+    grid-template-columns: minmax(0, 1fr) 26.25rem;
+  }
+
+  .options {
+    grid-template-columns: minmax(0, 1fr) 23.75rem;
+  }
+
+  .pay {
+    grid-template-columns: 1fr 1.25fr;
+  }
+
+  .pay .bill {
+    order: 0;
+  }
+
+  .drawer {
+    grid-template-columns: 1.35fr 1fr;
+  }
+
+  .day {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tables {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .shares {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .is-till .keys-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .screens {
+    grid-template-columns: 1fr 1.12fr;
+  }
+
+  .is-kitchen {
+    grid-template-columns: minmax(0, 49.5rem) minmax(0, 1fr);
+  }
+
+  /* As big as its tags allow: the ones on the left go out over the margin. */
+  .kitchen-dial {
+    max-width: none;
+  }
+
+  .kitchen-dial .dial {
+    --over: min(3.5rem, max(0px, (100vw - 85rem) / 2) + 1rem);
+
+    width: calc(100% + var(--over));
+    margin-inline-start: calc(-1 * var(--over));
+  }
+
+  /* The dial says it, to whoever can see it from across the room. */
+  .is-kitchen > .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
