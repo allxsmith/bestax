@@ -1495,8 +1495,9 @@ figcaption {
   display: none;
 }
 
+/* The line under it thickens, in ink, so it shows on white and on black. */
 .search-field:focus-within {
-  box-shadow: 0 3px 0 var(--bell-brass);
+  box-shadow: 0 4px 0 var(--bulma-text-strong);
 }
 
 .search-tools {
