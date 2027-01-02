@@ -458,6 +458,18 @@ const SCENARIOS = {
         })
       )
     );
+    // The page measures the notice again a moment after the window narrows.
+    expect(
+      'the page keeps its height clear',
+      await until(() =>
+        notice.evaluate(
+          node =>
+            window.innerWidth === 390 &&
+            parseFloat(document.documentElement.style.scrollPaddingBlockStart) >
+              node.getBoundingClientRect().bottom
+        )
+      )
+    );
     const under = await notice.evaluate(async node => {
       const covered = [];
       const all = [...document.querySelectorAll('main :is(a, button)')];
