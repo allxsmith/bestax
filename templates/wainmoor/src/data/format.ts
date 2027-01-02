@@ -30,7 +30,11 @@ export const word = (value: number) => WORDS[value] ?? String(value);
 export const sum = (values: readonly number[]) =>
   values.reduce((total, value) => total + value, 0);
 
-/** The same run of numbers each time, so the page's figures never change. */
+/**
+ * The same run of numbers each time, so the page's figures never change. It's
+ * Mulberry32, by Tommy Ettinger (2017), dedicated to the public domain under
+ * CC0 1.0: https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+ */
 export function random(seed: number) {
   let state = seed >>> 0;
   return () => {

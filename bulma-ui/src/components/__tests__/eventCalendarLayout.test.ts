@@ -377,8 +377,9 @@ describe('eventCalendarLayout', () => {
     });
 
     it('never overlaps two events, and hides one only on a day that is full', () => {
-      // mulberry32, a public domain generator, so the rows are the same on
-      // every run.
+      // The same rows on every run. It's Mulberry32, by Tommy Ettinger (2017),
+      // dedicated to the public domain under
+      // CC0 1.0: https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
       let seed = 2908;
       const random = () => {
         seed = (seed + 0x6d2b79f5) | 0;
