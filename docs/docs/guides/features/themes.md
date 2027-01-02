@@ -69,7 +69,8 @@ import { fennel, highContrast } from '@allxsmith/bestax-bulma/themes';
 ```
 
 It's the same theme as the file, for the whole page. `Theme` applies it once the app's script runs, so
-a page rendered on a server would paint without it first. Import the stylesheet there instead.
+a page rendered on a server would paint without it first. Import the stylesheet there instead, and in an
+app whose Content-Security-Policy blocks inline styles.
 
 ### Change it a little
 

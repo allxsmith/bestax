@@ -91,6 +91,8 @@ import { fennel } from '@allxsmith/bestax-bulma/themes';
   `preset`, the page wears the inner or later-mounted one's.
 - **Rendered on a server:** the theme isn't in the HTML, so the first paint lacks it. Import its
   stylesheet there instead, `@allxsmith/bestax-bulma/themes/fennel.css`.
+- **Under a Content-Security-Policy:** one that blocks inline styles blocks what `Theme` writes to the
+  page, `preset` included. The theme's stylesheet is a file, so it still works there.
 
 The [themes guide](../../guides/features/themes.md) covers both ways, and making a theme of your own.
 
