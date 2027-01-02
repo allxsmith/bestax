@@ -35,8 +35,15 @@ export function useSilenced(known: string[], really: string[]) {
   const set = (next: string[] | null) => {
     const now = next
       ? {
-          off: next.filter(id => !really.includes(id)),
-          on: really.filter(id => !next.includes(id)),
+          // What was picked before stays picked, also where it's so by now.
+          off: next.filter(
+            id => !really.includes(id) || picked.off.includes(id)
+          ),
+          on: known.filter(
+            id =>
+              !next.includes(id) &&
+              (really.includes(id) || picked.on.includes(id))
+          ),
         }
       : NONE;
     setPicked(now);
