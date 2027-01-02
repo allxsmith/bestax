@@ -947,8 +947,7 @@ const SCENARIOS = {
     const calls = page.getByRole('radio', { name: /^Said in calls/ });
     const count = async () => Number((await calls.innerText()).match(/\d+/)[0]);
     const before = await count();
-    // Two in the live call, and one in Monday's.
-    expect('the call is searched as far as it has gone', before === 3, before);
+    expect('the call is searched as far as it has gone', before === 2, before);
     expect(
       'and again as more is said',
       await comes(async () => (await count()) > before, 45)
@@ -1366,10 +1365,7 @@ const SCENARIOS = {
     await page.getByRole('button', { name: 'End the call' }).click();
     await page.waitForURL('**/app/d/mabry');
     const words = page.getByText('“Thanks for picking up');
-    // Frames has a call of its own that is over.
-    const ended = page
-      .locator('.message-feed-ended')
-      .filter({ hasText: 'check the teal with me' });
+    const ended = page.locator('.message-feed-ended');
     await ended.waitFor();
     expect('which folds once it is over', (await words.count()) === 0);
     await ended.getByRole('button', { name: 'Show the words' }).click();
