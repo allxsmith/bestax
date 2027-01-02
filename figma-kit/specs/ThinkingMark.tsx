@@ -4,7 +4,9 @@ import { kit, val } from 'kit';
 // bestax's logo as shapes: five hexagons, one inside the other
 const hexagon = (r: number) => 'M' + [0, 1, 2, 3, 4, 5].map(i => { const a = (-90 + 60 * i) * Math.PI / 180; return `${(200 + r * Math.cos(a)).toFixed(2)} ${(200 + r * Math.sin(a)).toFixed(2)}`; }).join(' L') + ' Z';
 const LOGO = { viewBox: '0 0 400 400', paths: [190, 154.4, 118.75, 83.1, 47.5].map((r, i) => ({ d: hexagon(r), fill: ['#08519c', '#bdd7e7', '#6baed6', '#3182bd', '#08519c'][i] })) };
-const PEBBLE = { viewBox: '0 0 400 400', paths: [{ d: 'M200 40 C290 40 350 110 350 200 C350 300 290 360 200 360 C110 360 50 300 50 200 C50 110 110 40 200 40 Z' }] };
+/** A mark in one color: six petals. */
+const petal = (a: number) => { const at = (d: number) => `${(200 + 245 * Math.cos((a + d) * Math.PI / 180)).toFixed(1)} ${(200 + 245 * Math.sin((a + d) * Math.PI / 180)).toFixed(1)}`; return `M200 200 C${at(-26)} ${at(26)} 200 200 Z`; };
+const FLOWER = { viewBox: '0 0 400 400', paths: [{ d: [-90, -30, 30, 90, 150, 210].map(petal).join(' ') }] };
 export default kit({
   name: 'ThinkingMark', group: 'AI kit',
   sets: [{ name: 'AI/ThinkingMark',
@@ -13,7 +15,7 @@ export default kit({
   examples: [
     { title: 'Beside the words', note: 'The words carry the state. The mark is decoration.', render: () => <Group gap="2" alignItems="center"><ThinkingMark frames={[LOGO]} /><Paragraph>Thinking…</Paragraph></Group> },
     { title: 'Sizes', render: () => <Group gap="4" alignItems="center"><ThinkingMark size="small" frames={[LOGO]} /><ThinkingMark frames={[LOGO]} /><ThinkingMark size="medium" frames={[LOGO]} /><ThinkingMark size="large" frames={[LOGO]} /></Group> },
-    { title: 'One color', note: 'A mark given as a single shape with no fill takes the color of the text.', render: () => <Group gap="4" alignItems="center"><ThinkingMark size="large" frames={[PEBBLE]} /><ThinkingMark size="large" textColor="primary" frames={[PEBBLE]} /></Group> },
+    { title: 'One color', note: 'A mark given as a single shape with no fill takes the color of the text.', render: () => <Group gap="4" alignItems="center"><ThinkingMark size="large" frames={[FLOWER]} /><ThinkingMark size="large" textColor="primary" frames={[FLOWER]} /></Group> },
   ],
   docs: {
     summary: 'Animates your logo while the assistant thinks.',
