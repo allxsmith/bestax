@@ -160,6 +160,9 @@ const SCENES = {
     for (const [query, words] of [
       ['?day=2027-01-11', 'Monday, January 11'],
       ['?message=pack', 'Dealers want the launch pack'],
+      ['?line=l4', 'Greer said'],
+      // The call hasn't got there, so it's the call itself.
+      ['?line=l40', 'Label proof'],
     ]) {
       const page = await open(1440, query);
       await page.waitForTimeout(400);
@@ -176,6 +179,11 @@ const SCENES = {
         held.text.slice(0, 60)
       );
     }
+    const line = await open(1440, '?line=l4');
+    expect(
+      'a line someone asked for is marked',
+      (await line.locator('.is-spoken.is-shown').count()) === 1
+    );
     const page = await open(1440, '?day=2020-01-01');
     expect(
       'a day with nothing in it changes nothing',

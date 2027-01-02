@@ -156,6 +156,65 @@ const post = (id, at, text, more = {}) => ({
   ...more,
 });
 
+describe('a noticeboard', () => {
+  const board = {
+    ...marrowby,
+    replies: {
+      ...marrowby.replies,
+      board: {
+        topics: [],
+        asked: [],
+        told: [
+          { who: 'mabry', text: 'Lovely.' },
+          { who: 'joss', text: 'Seen it.' },
+        ],
+        inReplies: true,
+      },
+    },
+  };
+  const picture = { kind: 'picture', picture: 'page-one', alt: 'Page one' };
+
+  it('answers each post in its own replies', () => {
+    const clock = handClock();
+    const team = visit(clock, 'casey', 'casey', { script: board });
+    const one = team.post('board', 'Page one is done');
+    // Before anyone has begun to answer the first.
+    clock.advance(SECOND);
+    const two = team.post('board', 'And page two');
+    clock.advance(40 * SECOND);
+    const answers = team
+      .getView()
+      .messages.filter(
+        ({ channel, who }) => channel === 'board' && who !== 'casey'
+      );
+    assert.deepEqual(
+      answers.map(({ thread }) => thread).sort(),
+      [one, two].sort()
+    );
+  });
+
+  it('carries a picture to the other window and into what is kept', () => {
+    const clock = handClock();
+    let kept;
+    const onSave = saved => (kept = structuredClone(saved));
+    const one = visit(clock, 'casey', 'one', { script: board, onSave });
+    const two = visit(clock, 'casey', 'two', { script: board });
+    const id = one.post('board', '', { attachments: [picture] });
+    assert.ok(id, 'a picture can go without words');
+    assert.equal(one.post('board', ' ', { attachments: [] }), undefined);
+    const held = team =>
+      team.getView().messages.find(message => message.id === id)?.attachments;
+    assert.deepEqual(held(two), [picture]);
+    one.stop();
+    two.stop();
+    const later = visit(clock, 'casey', 'later', {
+      script: board,
+      saved: kept,
+    });
+    assert.deepEqual(held(later), [picture]);
+  });
+});
+
 describe('one clock', () => {
   it('starts every visit at the same moment', () => {
     for (const now of [0, 1_800_000_000_000]) {

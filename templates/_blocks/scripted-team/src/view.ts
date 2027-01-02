@@ -87,8 +87,16 @@ export function timelineOf(
         typing.push({ who, channel, from: at - typed * 1000, to: at });
     }
   }
-  for (const { id, channel, who, at, text, thread } of posts)
-    messages.push({ id, channel, who, at: start + at, text, thread });
+  for (const { id, channel, who, at, text, thread, attachments } of posts)
+    messages.push({
+      id,
+      channel,
+      who,
+      at: start + at,
+      text,
+      thread,
+      attachments,
+    });
   for (const answer of answersTo(script, posts)) {
     const { id, channel, who, at, text, thread, react, typingFrom } = answer;
     messages.push({ id, channel, who, at: start + at, text, thread });

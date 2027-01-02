@@ -23,16 +23,18 @@ const YOU = 'casey';
 // At ?read=<milliseconds>, read up to that moment.
 const READ =
   Number(new URLSearchParams(window.location.search).get('read')) || READ_UP_TO;
-// At ?message=<id> or ?day=<2027-01-11>, that place in the feed.
+// At ?message=<id>, ?day=<2027-01-11> or ?line=<id>, that place in the feed.
 const [[name, value] = []] = [
   ...new URLSearchParams(window.location.search),
-].filter(([key]) => key === 'message' || key === 'day');
+].filter(([key]) => ['message', 'day', 'line'].includes(key));
 const GO_TO: FeedPlace | undefined =
   value === undefined
     ? undefined
     : name === 'day'
       ? { day: value }
-      : { message: value };
+      : name === 'line'
+        ? { line: value }
+        : { message: value };
 
 // The block on its own: an invented bicycle maker's channel, a minute into a
 // call. What you send and what you react to stays on the page, and the

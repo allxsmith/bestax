@@ -39,8 +39,13 @@ import type {
   FeedPerson,
 } from './types';
 
-/** A day, as `2027-01-08`, or a message by its id. */
-export type FeedPlace = { day: string } | { message: string };
+/**
+ * A day, as `2027-01-08`, a message by its id, or what was said in the call,
+ * by the spoken line's id. A line the call hasn't got to yet is the call
+ * itself.
+ */
+export type FeedPlace =
+  { day: string } | { message: string } | { line: string };
 
 export interface MessageFeedProps {
   /** Every message of the channel, its replies included, oldest first. */
@@ -68,8 +73,9 @@ export interface MessageFeedProps {
   /** Changes the words of a message of yours. Left out, nothing offers to. */
   onEdit?: (messageId: string, text: string) => void;
   /**
-   * Brings a day or a message into view and moves the focus there, each time
-   * it's given a new object. A place the feed doesn't have changes nothing.
+   * Brings a day, a message or a spoken line into view and moves the focus
+   * there, each time it's given a new object. A place the feed doesn't have
+   * changes nothing, and so does a line when the feed was given no call.
    */
   goTo?: FeedPlace;
   /** Opens a message's replies. Left out, nothing offers to. */
@@ -181,6 +187,8 @@ interface Around {
   isThread: boolean;
   /** The id of the message the visitor asked to see. */
   shown?: string;
+  /** The id of the spoken line they asked to see. */
+  shownLine?: string;
   props: MessageFeedProps;
 }
 
@@ -451,17 +459,21 @@ function Typed({
 function Spoken({
   line,
   isFirst,
+  isShown,
   person,
 }: {
   line: FeedLine;
   isFirst: boolean;
+  /** Whether the visitor asked to see it. */
+  isShown: boolean;
   person: FeedPerson;
 }) {
   const isOver = line.isOver ?? true;
   const showName = isFirst || !isOver;
   return (
     <ChatEntry
-      className={`message-feed-entry is-spoken${showName ? ' is-first' : ''}`}
+      className={`message-feed-entry is-spoken${showName ? ' is-first' : ''}${isShown ? ' is-shown' : ''}`}
+      data-line={line.id}
       sender="assistant"
       nameAs="h4"
       name={
@@ -538,6 +550,7 @@ function Call({
     <section
       className={`message-feed-call${call.isLive ? ' is-live' : ''}`}
       aria-label={`Call: ${call.title}`}
+      data-call=""
     >
       <Wave />
       <div className="message-feed-entry is-first message-feed-row">
@@ -582,6 +595,7 @@ function Call({
             <Spoken
               key={`line-${item.line.id}`}
               line={item.line}
+              isShown={around.shownLine === item.line.id}
               isFirst={
                 !(
                   previous &&
@@ -702,6 +716,7 @@ export function MessageFeed(props: MessageFeedProps) {
     replies,
     isThread: thread !== undefined,
     shown: goTo && 'message' in goTo ? goTo.message : undefined,
+    shownLine: goTo && 'line' in goTo ? goTo.line : undefined,
     props,
   };
 
@@ -827,13 +842,15 @@ export function MessageFeed(props: MessageFeedProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!goTo) return;
-    const [name, value] =
-      'day' in goTo ? ['day', goTo.day] : ['message', goTo.message];
-    const place = rootRef.current?.querySelector<HTMLElement>(
-      `[data-${name}="${CSS.escape(value)}"]`
-    );
+    const [[name, value]] = Object.entries(goTo) as [string, string][];
+    const find = (place: string) =>
+      rootRef.current?.querySelector<HTMLElement>(place);
+    const exact = find(`[data-${name}="${CSS.escape(value)}"]`);
+    const place = exact ?? (name === 'line' ? find('[data-call]') : null);
     if (!place) return;
-    place.scrollIntoView({ block: name === 'day' ? 'start' : 'center' });
+    place.scrollIntoView({
+      block: name === 'day' || !exact ? 'start' : 'center',
+    });
     place.tabIndex = -1;
     place.focus({ preventScroll: true });
   }, [goTo]);

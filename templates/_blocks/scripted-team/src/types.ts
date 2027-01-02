@@ -142,6 +142,8 @@ export interface TeamReplies {
   asked: TeamAnswer[];
   /** For anything else. */
   told: TeamAnswer[];
+  /** Whether a post is answered in its own replies, as on a noticeboard. */
+  inReplies?: boolean;
 }
 
 /** One line someone says in the call, in seconds from the call's opening. */

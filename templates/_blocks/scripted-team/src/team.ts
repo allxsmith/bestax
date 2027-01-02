@@ -15,7 +15,7 @@ import {
   type Note,
   type Visit,
 } from './link';
-import type { CallNow, TeamScript, TeamView } from './types';
+import type { CallNow, TeamAttachment, TeamScript, TeamView } from './types';
 import { timelineOf, viewAt, type VisitorMark } from './view';
 
 /** How often the page looks at the clock, in milliseconds. */
@@ -75,11 +75,15 @@ export interface Team {
   getCall: (isStill?: boolean) => CallNow;
   /** The time in the visit, to the second, in milliseconds since the epoch. */
   getTime: () => number;
-  /** Posts a message, and returns its id. Blank text posts nothing. */
+  /**
+   * Posts a message, and returns its id. Blank text posts nothing unless
+   * something goes with it. What goes with it is kept in the visit, so an app
+   * that keeps the visit in the browser makes sure a picture fits first.
+   */
   post: (
     channel: string,
     text: string,
-    options?: { thread?: string }
+    options?: { thread?: string; attachments?: TeamAttachment[] }
   ) => string | undefined;
   /** Tells the other windows this visitor is typing. Call it at each key. */
   setTyping: (channel: string, isTyping: boolean) => void;
@@ -550,8 +554,8 @@ export function createTeam({
       return now;
     },
     getTime: () => script.start + Math.floor(at / 1000) * 1000,
-    post: (channel, text, { thread } = {}) => {
-      if (!text.trim()) return undefined;
+    post: (channel, text, { thread, attachments } = {}) => {
+      if (!text.trim() && !attachments?.length) return undefined;
       look();
       setTypingIn(null);
       const post: VisitorPost = {
@@ -560,6 +564,7 @@ export function createTeam({
         channel,
         text: text.trim(),
         thread,
+        attachments,
         at,
         sent: clock.now(),
       };
