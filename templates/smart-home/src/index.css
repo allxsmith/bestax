@@ -372,6 +372,16 @@ main:focus-visible,
   .page-head .buttons.has-addons .button {
     padding-inline: 0.625rem;
   }
+
+  /* A field goes under words that would have no room beside it. */
+  .row:has(> .field) {
+    flex-wrap: wrap;
+  }
+
+  .row:has(> .field) .row-words {
+    min-width: 9rem;
+    flex-basis: 9rem;
+  }
 }
 
 @media screen and (min-width: 1024px) {
