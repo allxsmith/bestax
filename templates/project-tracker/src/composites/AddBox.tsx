@@ -57,15 +57,20 @@ export function AddBox({
   const pick = async (value: string) => {
     const isStaying = isStayingRef.current;
     isStayingRef.current = false;
-    // A second press while a line is on its way adds nothing.
     const adding = addingRef.current;
-    if (isNew ? adding.has(line) : adding.size) return;
     if (value.startsWith(AGAIN)) {
+      // The line it takes the place of waits there instead.
       const back = value.slice(AGAIN.length);
-      setUnsent(was => was.filter(each => each !== back));
+      const isKept = isNew && line !== back && !adding.has(line);
+      setUnsent(was => [
+        ...was.filter(each => each !== back && each !== line),
+        ...(isKept ? [line] : []),
+      ]);
       setLine(back);
       return;
     }
+    // A second press while a line is on its way adds nothing.
+    if (isNew ? adding.has(line) : adding.size) return;
     // Shift and Enter adds the line, whatever is picked under it.
     if (value !== ADD && !(isStaying && isNew)) {
       close();

@@ -82,6 +82,7 @@ export const service: BoardService = {
 };
 ```
 
+- The server raises a board's `revision` with each change, and the pages keep the higher one.
 - A day is written `2027-05-17`, and a size is whole working days. `src/write.ts` writes both out.
 - `src/reading.ts` works out everything the pages say, such as what fits, who has too much and how
   far behind the work is. None of it is typed in, so the pages agree with each other.

@@ -80,21 +80,17 @@ function useBoard() {
   const [board, setBoard] = useState<Board>();
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
-  // Numbers each board as it's asked for or sent, so an older one that comes
-  // late never takes the place of a newer one.
-  const askedRef = useRef(0);
-  const shownRef = useRef(0);
-  const show = useCallback((next: Board, asked: number) => {
-    if (asked < shownRef.current) return;
-    shownRef.current = asked;
-    setBoard(next);
-  }, []);
+  const show = useCallback(
+    (next: Board) =>
+      setBoard(was => (was && was.revision > next.revision ? was : next)),
+    []
+  );
 
   useEffect(() => {
     let isOn = true;
-    const stop = service.watch(next => show(next, (askedRef.current += 1)));
+    const stop = service.watch(show);
     service.list().then(
-      first => isOn && setBoard(was => was ?? first),
+      first => isOn && show(first),
       () => isOn && setFailed(true)
     );
     return () => {
@@ -122,12 +118,11 @@ function useBoard() {
     }, []),
     /** Reads it again, and settles once the page shows it, so the focus can go to what's new. */
     refresh: useCallback(async () => {
-      const asked = (askedRef.current += 1);
       const now = await service.list();
       await new Promise<void>(done => {
         const at = (drawsRef.current += 1);
         waitingRef.current.push({ at, done });
-        show(now, asked);
+        show(now);
         setDrawn(at);
       });
     }, [show]),

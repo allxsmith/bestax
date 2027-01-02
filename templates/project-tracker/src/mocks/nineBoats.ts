@@ -30,6 +30,7 @@ const thing = (
 });
 
 export const nineBoats = (): Board => ({
+  revision: 1,
   project: 'Nine Boats',
   now: { date: '2027-05-17', time: 9 * 60 + 40 },
   you: 'casey',

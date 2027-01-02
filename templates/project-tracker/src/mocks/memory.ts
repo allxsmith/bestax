@@ -5,6 +5,9 @@ import { nineBoats, stories } from './nineBoats';
 
 /** As a server would, it takes a moment and can't be reached without a network. */
 async function reach(after = 0) {
+  // A test gives this, to hold an answer back for as long as it likes.
+  const { holdService } = globalThis as { holdService?: () => Promise<void> };
+  await holdService?.();
   if (after) await new Promise(done => setTimeout(done, after));
   if (!navigator.onLine) throw new Error('There’s no network');
 }
@@ -21,7 +24,7 @@ export function inMemory(): BoardService {
   const watchers = new Set<(board: Board) => void>();
 
   const publish = (next: Board) => {
-    board = next;
+    board = { ...next, revision: board.revision + 1 };
     for (const watcher of watchers) watcher(board);
   };
   const thingOf = (n: number) => {

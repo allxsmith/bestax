@@ -944,6 +944,110 @@ const SCENARIOS = {
     await next.context().close();
   },
 
+  async 'a-slow-server'({ browser, url, expect }) {
+    /** Holds back every answer from here on, for `free` to let go by turn. */
+    const hold = page =>
+      page.evaluate(() => {
+        window.held = [];
+        window.holdService = () =>
+          new Promise(resolve => window.held.push(resolve));
+      });
+    const sent = (page, many) =>
+      until(() => page.evaluate(least => window.held.length >= least, many));
+    const free = async (page, turn) => {
+      await sent(page, turn + 1);
+      await page.evaluate(at => window.held[at](), turn);
+    };
+
+    const page = await open(browser, url, '/next');
+    await page.keyboard.press('n');
+    const box = page.getByRole('combobox');
+    await box.waitFor();
+    await hold(page);
+    const add = async line => {
+      await box.fill(line);
+      await box.press('Shift+Enter');
+    };
+    // Each line sent is an answer held, and so is the board read after it.
+    await add('Oil the hinges');
+    await add('Hang the bell');
+    await free(page, 0);
+    await free(page, 2);
+    await said(page, 'Oil the hinges is added');
+    await add('Hang the bell');
+    await page.waitForTimeout(300);
+    expect(
+      'a line on its way isn’t sent again once another has landed',
+      (await page.evaluate(() => window.held.length)) === 3
+    );
+    await free(page, 1);
+    await free(page, 3);
+    await said(page, 'Hang the bell is added');
+
+    await add('Fetch the ladder');
+    await sent(page, 5);
+    await box.fill('Count the chairs');
+    await page.context().setOffline(true);
+    await free(page, 4);
+    const back = name => page.getByRole('option', { name, exact: true });
+    expect(
+      'a line that didn’t go waits under the one in its place',
+      (await shows(back('Fetch the ladder'))) &&
+        (await box.inputValue()) === 'Count the chairs'
+    );
+    await page.context().setOffline(false);
+    await back('Fetch the ladder').click();
+    expect(
+      'chosen, it’s back, and the other line waits instead',
+      (await until(
+        async () => (await box.inputValue()) === 'Fetch the ladder'
+      )) && (await shows(back('Count the chairs')))
+    );
+    await box.press('Shift+Enter');
+    await sent(page, 6);
+    await back('Count the chairs').click();
+    expect(
+      'one can be chosen while another is on its way',
+      await until(async () => (await box.inputValue()) === 'Count the chairs')
+    );
+    await free(page, 5);
+    await free(page, 6);
+    await said(page, 'Fetch the ladder is added');
+
+    await box.fill('Sweep the yard 1 day');
+    await box.press('Enter');
+    await sent(page, 8);
+    await box.fill('Wash the sails');
+    await free(page, 7);
+    await free(page, 8);
+    await said(page, 'Sweep the yard is added');
+    expect(
+      'nobody is moved on from a newer line',
+      /\/next$/.test(page.url()) &&
+        (await box.inputValue()) === 'Wash the sails'
+    );
+    await page.context().close();
+
+    const thing = await open(browser, url, '/things/18');
+    const words = thing.getByLabel('Say something');
+    await words.fill('On my way');
+    await hold(thing);
+    await words.press('Enter');
+    await sent(thing, 1);
+    await words.fill('And bring tape');
+    await thing.evaluate(() => {
+      window.holdService = undefined;
+      for (const go of window.held) go();
+    });
+    await said(thing, 'in the talk');
+    await thing.waitForTimeout(200);
+    expect(
+      'what’s written while a comment is on its way stays',
+      (await words.inputValue()) === 'And bring tape'
+    );
+    await thing.context().close();
+  },
+
   async 'no-network-is-said'({ browser, url, expect }) {
     // The stand-in service answers after a moment, and not without a network.
     const context = await browser.newContext({

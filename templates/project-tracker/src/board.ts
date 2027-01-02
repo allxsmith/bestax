@@ -71,6 +71,11 @@ export interface Finished {
 }
 
 export interface Board {
+  /**
+   * Goes up with each change, so a board that comes late never takes the place
+   * of a newer one.
+   */
+  revision: number;
   project: string;
   /** The moment the board is read at. `time` is minutes after midnight. */
   now: { date: string; time: number };
