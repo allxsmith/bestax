@@ -62,6 +62,21 @@ const isClosed = async gate =>
 
 const HARBORS = 'Put the harbors behind their own gate';
 
+/** What the notice covers as each link and button of the page gets the focus. */
+const covered = notice =>
+  notice.evaluate(async one => {
+    const found = [];
+    for (const each of [
+      ...document.querySelectorAll('main :is(a, button)'),
+    ].toReversed()) {
+      each.focus();
+      await new Promise(resolve => window.requestAnimationFrame(resolve));
+      if (each.getBoundingClientRect().top < one.getBoundingClientRect().bottom)
+        found.push(each.textContent);
+    }
+    return found;
+  });
+
 const SCENARIOS = {
   /** A gate closes from the map or the list, and the page says what's left. */
   async 'closes-gates'({ browser, app, expect }) {
@@ -311,6 +326,16 @@ const SCENARIOS = {
           'The inventory didn’t take all of that.'
         )
     );
+    await notice.evaluate(one => one.setAttribute('data-told', ''));
+    await hand.press('Enter');
+    expect(
+      'a second one is told again',
+      await comes(
+        async () =>
+          (await notice.count()) === 1 &&
+          (await notice.getAttribute('data-told')) === null
+      )
+    );
     await page.setViewportSize({ width: 390, height: 640 });
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight)
@@ -322,6 +347,10 @@ const SCENARIOS = {
         return window.scrollY > 0 && top >= 0 && bottom <= window.innerHeight;
       })
     );
+    const under = await covered(notice);
+    expect('and covers nothing that gets the focus', under.length === 0, {
+      under,
+    });
     await page.setViewportSize({ width: 1440, height: 900 });
     expect(
       'and the page stays, as it was',

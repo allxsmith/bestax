@@ -77,8 +77,8 @@ interface Gapmarsh extends Loaded {
   asItIs: Walk;
   asTried: Walk;
   hand: Inventory['hand'];
-  /** Whether the inventory didn't take the last change, or not all of it. */
-  hasFailed: boolean;
+  /** How many changes in a row the inventory didn't take, or not all of. */
+  failures: number;
   /** Whether you changed anything, and what puts it all as it was. */
   isChanged: boolean;
   startOver: () => Promise<void>;
@@ -93,13 +93,13 @@ export function GapmarshProvider({ children }: { children: ReactNode }) {
   const { revalidate } = useRevalidator();
   const { places, ways, points, handed } = loaded;
   const [closedIds, setClosedIds] = useState(view.read);
-  const [hasFailed, setHasFailed] = useState(false);
+  const [failures, setFailures] = useState(0);
   // What failed on one page isn't told again on the next.
   const { key } = useLocation();
   const [shownKey, setShownKey] = useState(key);
   if (shownKey !== key) {
     setShownKey(key);
-    setHasFailed(false);
+    setFailures(0);
   }
   const closed = useMemo(
     () => points.filter(({ id }) => closedIds.includes(id)),
@@ -118,7 +118,8 @@ export function GapmarshProvider({ children }: { children: ReactNode }) {
   const change = useCallback(
     async (changes: Promise<void>[]) => {
       const results = await Promise.allSettled(changes);
-      setHasFailed(results.some(({ status }) => status === 'rejected'));
+      const hasFailed = results.some(({ status }) => status === 'rejected');
+      setFailures(so => (hasFailed ? so + 1 : 0));
       reads += 1;
       try {
         await revalidate();
@@ -137,7 +138,7 @@ export function GapmarshProvider({ children }: { children: ReactNode }) {
     asItIs,
     asTried,
     hand: (point, isHanded) => change([inventory.hand(point, isHanded)]),
-    hasFailed,
+    failures,
     isChanged:
       closed.length > 0 || points.some(({ id }) => handed.includes(id)),
     startOver: () => {

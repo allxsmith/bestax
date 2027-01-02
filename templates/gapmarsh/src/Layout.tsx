@@ -15,6 +15,7 @@ import { PaleNotice } from './blocks/pale-tones';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { COMPANY, ME } from './blocks/skelderby-world';
 import {
+  keepClearOf,
   sayIt,
   useCurrentInView,
   useFocusAfter,
@@ -53,7 +54,7 @@ function Pages() {
 function Frame() {
   const [isSearching, setIsSearching] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
-  const { closed, asItIs, asTried, isChanged, startOver, hasFailed, isStale } =
+  const { closed, asItIs, asTried, isChanged, startOver, failures, isStale } =
     useGapmarsh();
   const focusAfter = useFocusAfter(mainRef, isChanged);
   const said = useSaid(`${headline(asItIs, asTried, closed)}.`);
@@ -80,10 +81,11 @@ function Frame() {
       </header>
       <SearchDialog open={isSearching} onOpenChange={setIsSearching} />
       <main id="main" tabIndex={-1} ref={mainRef}>
-        {(hasFailed || isStale) && (
-          <div className="wrap notice">
-            <PaleNotice color="danger" role="alert" mb="0">
-              {hasFailed &&
+        {(failures > 0 || isStale) && (
+          <div className="wrap notice" ref={keepClearOf}>
+            {/* A new one each time, so a second failure is told too. */}
+            <PaleNotice key={failures} color="danger" role="alert" mb="0">
+              {failures > 0 &&
                 'The inventory didn’t take all of that. Try it again. '}
               {isStale &&
                 'The inventory didn’t answer, so this may be out of date.'}
