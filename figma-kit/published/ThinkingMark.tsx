@@ -7,7 +7,9 @@ const LOGO = { viewBox: '0 0 400 400', paths: [190, 154.4, 118.75, 83.1, 47.5].m
 const PEBBLE = { viewBox: '0 0 400 400', paths: [{ d: 'M200 40 C290 40 350 110 350 200 C350 300 290 360 200 360 C110 360 50 300 50 200 C50 110 110 40 200 40 Z' }] };
 export default kit({
   name: 'ThinkingMark', group: 'AI kit',
-  sets: [{ name: 'AI/ThinkingMark', of: ThinkingMark, description: 'Your logo, moving while the assistant thinks. Figma shows it at rest, on its first frame.', axes: { size: ['normal', 'small', 'medium', 'large'] }, render: v => <ThinkingMark size={v.size === 'normal' ? undefined : val(v.size)} frames={[LOGO]} />, slots: { children: '.thinking-mark-frame' } }],
+  sets: [{ name: 'AI/ThinkingMark',
+      code: (_v, p) => ({ frames: undefined, children: p.slot('children') }),
+      of: ThinkingMark, description: 'Your logo, moving while the assistant thinks. Figma shows it at rest, on its first frame.', axes: { size: ['normal', 'small', 'medium', 'large'] }, render: v => <ThinkingMark size={v.size === 'normal' ? undefined : val(v.size)} frames={[LOGO]} />, slots: { children: '.thinking-mark-frame' } }],
   examples: [
     { title: 'Beside the words', note: 'The words carry the state. The mark is decoration.', render: () => <Group gap="2" alignItems="center"><ThinkingMark frames={[LOGO]} /><Paragraph>Thinking…</Paragraph></Group> },
     { title: 'Sizes', render: () => <Group gap="4" alignItems="center"><ThinkingMark size="small" frames={[LOGO]} /><ThinkingMark frames={[LOGO]} /><ThinkingMark size="medium" frames={[LOGO]} /><ThinkingMark size="large" frames={[LOGO]} /></Group> },
