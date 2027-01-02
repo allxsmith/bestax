@@ -194,7 +194,9 @@ main:focus {
 .title:focus-visible,
 main:focus-visible,
 main a:focus-visible,
-header a:focus-visible {
+header a:focus-visible,
+main .button:focus-visible,
+.site-tools .button:focus-visible {
   outline: 3px solid var(--owl-night-line);
   outline-offset: 2px;
 }
@@ -776,6 +778,7 @@ main .is-night .button:focus-visible {
 
 .alert-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem 2rem;
   margin: 0;
 }
@@ -787,6 +790,7 @@ main .is-night .button:focus-visible {
 }
 
 .alert-card .night-tag {
+  white-space: normal;
   margin-block-start: 0.625rem;
 }
 

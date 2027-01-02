@@ -1,5 +1,5 @@
 /** What the pages work out from a day of counts. */
-import { low, s, sum, words } from '../blocks/skelderby-world';
+import { low, s, sum, wd, words } from '../blocks/skelderby-world';
 import type { Alert, Count, LogSource, Watch } from './store';
 
 /** Minutes in one count. */
@@ -16,7 +16,9 @@ export interface Silence {
   /** When it ended, or the moment the day was read while it goes on. */
   end: Date;
   isOver: boolean;
-  /** Its lines turned up after all. */
+  /** It was silent already when the day began, so nobody can say since when. */
+  isOlder: boolean;
+  /** All its lines turned up after all. */
   isLate: boolean;
   /** About how many lines are missing. */
   missing: number;
@@ -53,8 +55,11 @@ function silencesIn(counts: Count[], quiet: number): Silence[] {
         start,
         end: new Date(start.getTime() + gap.length * STEP * MINUTE),
         isOver: at < counts.length,
-        isLate: gap.some(count => count.late > 0),
-        missing: sum(gap.map(count => count.usual)),
+        isOlder: from === 0,
+        isLate:
+          gap.some(count => count.late > 0) &&
+          gap.every(count => count.late > 0 || count.usual === 0),
+        missing: sum(gap.map(count => (count.late ? 0 : count.usual))),
         told: new Date(start.getTime() + quiet * MINUTE),
       });
     }
@@ -91,6 +96,10 @@ export function clock(time: Date) {
   return `${hours % 12 || 12}:${String(time.getUTCMinutes()).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
 }
 
+/** `2:10 AM`, and `before 9:00 AM on Sunday` where the day began without it. */
+export const since = ({ start, isOlder }: Silence) =>
+  isOlder ? `before ${clock(start)} on ${wd(start)}` : clock(start);
+
 /** `2 AM`, where there's only room for the hour. */
 export const hourOf = (time: Date) => clock(time).replace(':00', '');
 
@@ -116,6 +125,10 @@ export const shortSpan = (minutes: number) =>
 export const lasted = ({ start, end }: Silence) =>
   Math.round((end.getTime() - start.getTime()) / MINUTE);
 
+/** `6 hours 50 minutes`, or `at least 24 hours` for one older than the day. */
+export const forHowLong = (silence: Silence) =>
+  `${silence.isOlder ? 'at least ' : ''}${span(lasted(silence))}`;
+
 export const figure = (count: number) => count.toLocaleString('en-US');
 
 /** `Door badges`, `Door badges and Payments`, and so on. */
@@ -124,16 +137,18 @@ export const names = (list: string[]) =>
     ? (list[0] ?? '')
     : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
 
-/** `Five alerts, one that nobody has`. */
+/** `Five alerts, one that nobody has`. A closed one isn't waiting. */
 export function alertsInWords(all: number, free: number) {
   if (all === 0) return 'No alerts in the last day';
   const count = `${words(all)} ${s(all, 'alert')}`;
-  if (free === 0) return `${count}, and somebody has each`;
+  if (free === 0) return `${count}, and nothing is waiting`;
   return `${count}, ${low(free)} that nobody has`;
 }
 
 /** `Eleven talking, one silent`. */
 export function sourcesInWords(all: number, silent: number) {
+  if (all === 0) return 'No sources yet';
+  if (silent === 0 && all === 1) return 'One source, and it’s talking';
   if (silent === 0) return `All ${low(all)} are talking`;
   return `${words(all - silent)} talking, ${low(silent)} silent`;
 }

@@ -12,6 +12,7 @@ import {
   md,
   s,
   service,
+  sum,
   team,
   wd,
   words,
@@ -26,11 +27,12 @@ import { useWatching } from '../composites/watching';
 import {
   blindTo,
   clock,
-  lasted,
+  figure,
+  forHowLong,
   names,
   shortSpan,
   silentAt,
-  span,
+  since,
   type SourceDay,
 } from '../data/day';
 import type { Alert } from '../data/store';
@@ -45,13 +47,20 @@ export function DayPage() {
   const { days, silent, alerts } = useWatching();
   const [params, setParams] = useSearchParams();
   const isWhole = params.get('show') !== CAME;
-  // Those raised while something was silent, and those nobody has.
-  const fresh = alerts.filter(
-    alert => silentAt(days, alert).length > 0 || isFree(alert)
-  );
-  const others = alerts.filter(alert => !fresh.includes(alert));
   const first = silent[0];
-  const hasLate = days.some(day => day.silences.some(one => one.isLate));
+  // Those raised in a silence that goes on, whoever has them by now.
+  const unseen = alerts.filter(alert =>
+    silentAt(days, alert).some(
+      ({ silence }) => silence && silence.start <= alert.time
+    )
+  );
+  const waiting = alerts.filter(isFree);
+  const isMeanwhile = isWhole && unseen.length > 0;
+  const shown = isMeanwhile ? unseen : waiting;
+  const others = alerts.filter(alert => !shown.includes(alert));
+  const holes = days.filter(day => day.silences.some(one => !one.isLate));
+  const hasLate = days.some(day => day.counts.some(count => count.late > 0));
+  const start = days.find(day => day.counts.length > 0)?.counts[0]!.time;
 
   return (
     <Container className="page-width page-top">
@@ -61,14 +70,22 @@ export function DayPage() {
             {wd(NOW)}, {md(NOW)}, {clock(NOW)}
           </Paragraph>
           <Title as="h1" mb="4">
-            {isWhole ? <Silence of={silent} /> : <Calm count={fresh.length} />}
+            {isWhole ? (
+              days.length > 0 ? (
+                <Silence of={silent} hasHole={holes.length > 0} />
+              ) : (
+                'No sources yet'
+              )
+            ) : (
+              <Calm count={waiting.length} />
+            )}
           </Title>
           <Paragraph className="is-quiet page-lead">
-            {!first
-              ? 'Every source has sent its lines, so a quiet hour here was a quiet hour.'
-              : isWhole
-                ? `No alert about ${names(silent.map(day => day.called))} since, and nobody could have seen one. That’s ${span(Math.max(...silent.map(day => lasted(day.silence!))))}.`
-                : `Nothing about ${names(silent.map(day => day.called))} since ${clock(first.silence!.start)}. It looks like calm.`}
+            {days.length > 0 ? (
+              <Lead silent={silent} holes={holes} isWhole={isWhole} />
+            ) : (
+              'No source is connected yet.'
+            )}
           </Paragraph>
         </div>
         <SegmentedControl
@@ -97,7 +114,7 @@ export function DayPage() {
       <div className="day-key">
         <Keys>
           <Key mark="came">Lines that came</Key>
-          {isWhole && silent.length > 0 && (
+          {isWhole && holes.length > 0 && (
             <Key mark="night">Silent, drawn at its usual height</Key>
           )}
           {isWhole && hasLate && (
@@ -113,23 +130,28 @@ export function DayPage() {
         {isWhole && first && <Unseen />}
         <Panel
           title={
-            isWhole && first
+            isMeanwhile
               ? 'And this happened meanwhile'
-              : `The new ${s(fresh.length, 'alert')}`
+              : `The new ${s(waiting.length, 'alert')}`
           }
         >
-          {fresh.length === 0 && (
+          {shown.length === 0 && (
             <Paragraph className="is-quiet">No alert is waiting.</Paragraph>
           )}
-          {fresh.map(alert => (
+          {shown.map(alert => (
             <Fresh key={alert.id} alert={alert} isWhole={isWhole} />
           ))}
         </Panel>
       </div>
       <div className="pair">
         <Panel
-          title={`Other alerts since ${wd(days[0]!.counts[0]!.time)} morning`}
+          title={
+            start ? `Other alerts since ${wd(start)} morning` : 'Other alerts'
+          }
         >
+          {others.length === 0 && (
+            <Paragraph className="is-quiet">No other alerts.</Paragraph>
+          )}
           <ul className="lines">
             {others.map(alert => (
               <li key={alert.id} className="two-sides">
@@ -152,10 +174,40 @@ export function DayPage() {
   );
 }
 
-function Silence({ of }: { of: SourceDay[] }) {
-  if (of.length === 0) return 'Nothing is silent';
+function Silence({ of, hasHole }: { of: SourceDay[]; hasHole: boolean }) {
+  if (of.length === 0)
+    return hasHole ? 'Talking again, with a hole' : 'Nothing is silent';
   if (of.length > 1) return `${words(of.length)} sources are silent`;
-  return `${of[0]!.name} went silent at ${clock(of[0]!.silence!.start)}`;
+  const silence = of[0]!.silence!;
+  return `${of[0]!.name} went silent ${silence.isOlder ? '' : 'at '}${since(silence)}`;
+}
+
+/** How long it's been, or what never came. */
+function Lead({
+  silent,
+  holes,
+  isWhole,
+}: {
+  silent: SourceDay[];
+  holes: SourceDay[];
+  isWhole: boolean;
+}) {
+  if (silent.length > 0) {
+    const called = names(silent.map(day => day.called));
+    const longest = silent
+      .map(day => day.silence!)
+      .reduce((one, other) => (other.start < one.start ? other : one));
+    return isWhole
+      ? `No alert about ${called} since, and nobody could have seen one. That’s ${forHowLong(longest)}.`
+      : `Nothing about ${called} since ${since(longest)}. It looks like calm.`;
+  }
+  if (holes.length > 0) {
+    const missing = sum(
+      holes.flatMap(day => day.silences.map(one => one.missing))
+    );
+    return `Every source is talking, but about ${figure(missing)} lines about ${names(holes.map(day => day.called))} never came.`;
+  }
+  return 'Every source has sent its lines, so a quiet hour here was a quiet hour.';
 }
 
 const Calm = ({ count }: { count: number }) =>
@@ -196,8 +248,10 @@ function Unseen() {
                 )}
               </Button>
               <span>
-                {team(service(day.service).team).name} was told at{' '}
-                {clock(day.silence!.told)}.{' '}
+                {team(service(day.service).team).name} was told
+                {day.silence!.isOlder
+                  ? ''
+                  : ` at ${clock(day.silence!.told)}`}.{' '}
                 {isMine ? 'You have it now.' : 'Nobody has it yet.'}
               </span>
             </li>
@@ -219,6 +273,15 @@ function Fresh({ alert, isWhole }: { alert: Alert; isWhole: boolean }) {
       </Paragraph>
       <h3>{alert.title}</h3>
       <Paragraph mb="4">{alert.seen}</Paragraph>
+      {!isFree(alert) && (
+        <Paragraph mb="4">
+          <strong>
+            {alert.ended === null
+              ? `${holderOf(alert)}.`
+              : `Closed. ${alert.ended}`}
+          </strong>
+        </Paragraph>
+      )}
       {isWhole && alert.doubt && silentAt(days, alert).length > 0 && (
         <Paragraph className="doubt" mb="4">
           {alert.doubt}

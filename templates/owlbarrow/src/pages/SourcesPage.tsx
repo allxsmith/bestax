@@ -46,7 +46,9 @@ export function SourcesPage() {
 
 const Heard = ({ day: { silence } }: { day: SourceDay }) =>
   silence ? (
-    <span className="night-tag">{clock(silence.start)}</span>
+    <span className="night-tag">
+      {silence.isOlder ? 'Over a day ago' : clock(silence.start)}
+    </span>
   ) : (
     'Just now'
   );

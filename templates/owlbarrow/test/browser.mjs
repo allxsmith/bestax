@@ -81,9 +81,7 @@ const SCENARIOS = {
       'three watches couldn’t see',
       (await blind.getByText(/^(half )?blind$/).count()) === 3
     );
-    await page
-      .getByRole('radio', { name: 'What came in' })
-      .check({ force: true });
+    await page.getByRole('radio', { name: 'What came in' }).click();
     expect(
       'the same day as it came looks calm',
       await says(page, 'One new alert, and a quiet night')
@@ -147,7 +145,7 @@ const SCENARIOS = {
     await first.getByRole('button', { name: /^Take it/ }).click();
     expect(
       'taken from the list',
-      await says(page, 'Five alerts, and somebody has each')
+      await says(page, 'Five alerts, and nothing is waiting')
     );
     await first
       .getByRole('link', { name: 'A build started at 3:12 AM' })
@@ -188,6 +186,21 @@ const SCENARIOS = {
         page.getByText('Closed. The night guard, testing').isVisible()
       )
     );
+    await page.goto(`${url.replace(/\/$/, '')}/?show=came`);
+    expect(
+      'the first page doesn’t call it new',
+      await says(page, 'No new alerts, and a quiet night')
+    );
+    await page.goto(url);
+    expect(
+      'and says how it ended',
+      await until(() =>
+        card(page, 'And this happened meanwhile')
+          .getByText('Closed. The night guard, testing')
+          .isVisible()
+      )
+    );
+    await page.goto(`${url.replace(/\/$/, '')}/alerts/L-88`);
     await button(page, 'Open it again').click();
     await button(page, 'Give it back').click();
     expect(
@@ -283,6 +296,35 @@ const SCENARIOS = {
     }
   },
 
+  async 'the-focus-shows'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    for (const path of PAGES) {
+      await page.goto(`${url.replace(/\/$/, '')}${path}`);
+      await title(page).waitFor();
+      // A key pressed first, so the browser draws its ring for the keyboard.
+      await page.keyboard.press('Tab');
+      const plain = await page.evaluate(() => {
+        const controls = 'a, button, input';
+        return [
+          ...document.querySelectorAll(
+            `header :is(${controls}), main :is(${controls})`
+          ),
+        ]
+          .filter(node => {
+            node.focus();
+            const shown = node.matches('input') ? node.closest('label') : node;
+            return (
+              document.activeElement === node &&
+              getComputedStyle(shown ?? node).outlineStyle === 'none'
+            );
+          })
+          .map(node => node.getAttribute('aria-label') ?? node.textContent);
+      });
+      expect(`${path} shows what has the focus`, plain.length === 0, plain);
+    }
+    await page.context().close();
+  },
+
   async 'the-search'({ browser, url, expect }) {
     const page = await open(browser, url);
     await page.keyboard.press('ControlOrMeta+k');
@@ -337,7 +379,7 @@ const SCENARIOS = {
     await other.getByRole('button', { name: /^Take it/ }).click();
     expect(
       'with storage blocked, an alert can still be taken',
-      await says(other, 'Five alerts, and somebody has each')
+      await says(other, 'Five alerts, and nothing is waiting')
     );
     await shut.close();
   },

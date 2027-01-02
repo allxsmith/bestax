@@ -15,7 +15,13 @@ import { Panel } from '../composites/Panel';
 import { SeverityMark } from '../composites/Severity';
 import { useTitle } from '../composites/hooks';
 import { useWatching } from '../composites/watching';
-import { clock, silentAt, type SourceDay } from '../data/day';
+import {
+  clock,
+  silentAt,
+  type SourceDay,
+  since,
+  type Silence,
+} from '../data/day';
 import type { Alert } from '../data/store';
 import { holderOf, when } from '../data/write';
 import { NotFound } from './NotFound';
@@ -182,17 +188,17 @@ function Said({ alert }: { alert: Alert }) {
   const nameOf = (id: string) => days.find(day => day.id === id)?.name ?? id;
   // Where each silence goes: before the first line that came after it began.
   const holes = silent.map(day => {
-    const start = day.silences.find(
+    const silence = day.silences.find(
       one => one.start <= alert.time && alert.time < one.end
-    )!.start;
-    const at = alert.lines.findIndex(line => line.time >= start);
-    return { day, start, at: at < 0 ? alert.lines.length : at };
+    )!;
+    const at = alert.lines.findIndex(line => line.time >= silence.start);
+    return { day, silence, at: at < 0 ? alert.lines.length : at };
   });
   const holesAt = (at: number) =>
     holes
       .filter(hole => hole.at === at)
       .map(hole => (
-        <Hole key={hole.day.id} day={hole.day} start={hole.start} />
+        <Hole key={hole.day.id} day={hole.day} silence={hole.silence} />
       ));
   return (
     <Panel
@@ -216,14 +222,14 @@ function Said({ alert }: { alert: Alert }) {
   );
 }
 
-const Hole = ({ day, start }: { day: SourceDay; start: Date }) => (
+const Hole = ({ day, silence }: { day: SourceDay; silence: Silence }) => (
   <li className="hole">
     <Owl size={44} />
     <div>
       <strong>Nothing from {day.called} after this</strong>
       <p>
-        {day.tells ?? 'What it would have said'} isn’t known from {clock(start)}{' '}
-        on.
+        {day.tells ?? 'What it would have said'} isn’t known from{' '}
+        {since(silence)} on.
       </p>
     </div>
   </li>

@@ -12,9 +12,10 @@ export const stateOf = ({ ended, who }: Alert) => {
   return who ? 'Being looked at' : 'New';
 };
 
-export const holderOf = ({ who }: Alert) => {
+export const holderOf = ({ ended, who }: Alert) => {
   if (who === 'me') return 'You have it';
-  return who ? team(who).name : 'No one has it';
+  if (who) return team(who).name;
+  return ended === null ? 'No one has it' : 'Nobody took it';
 };
 
 /** Whether nobody has looked at it yet. */

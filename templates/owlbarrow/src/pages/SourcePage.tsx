@@ -12,7 +12,14 @@ import { Key, Keys } from '../composites/Keys';
 import { Panel } from '../composites/Panel';
 import { useIsPhone, useTitle } from '../composites/hooks';
 import { useWatching } from '../composites/watching';
-import { clock, figure, lasted, span, type SourceDay } from '../data/day';
+import {
+  clock,
+  figure,
+  forHowLong,
+  since,
+  span,
+  type SourceDay,
+} from '../data/day';
 import { NotFound } from './NotFound';
 
 export function SourcePage() {
@@ -39,7 +46,7 @@ function One({ day }: { day: SourceDay }) {
       </Link>
       <Title as="h1" mb="4">
         {silence
-          ? `${day.name}: nothing for ${span(lasted(silence))}`
+          ? `${day.name}: nothing for ${forHowLong(silence)}`
           : `${day.name} is talking`}
       </Title>
       <Paragraph className="is-quiet page-lead" mb="5">
@@ -58,7 +65,7 @@ function One({ day }: { day: SourceDay }) {
             {silence && (
               <DescriptionList.Item
                 label="Silent from"
-                value={clock(silence.start)}
+                value={since(silence).replace(/^b/, 'B')}
               />
             )}
             <DescriptionList.Item
@@ -68,7 +75,7 @@ function One({ day }: { day: SourceDay }) {
             {silence ? (
               <DescriptionList.Item
                 label="Told"
-                value={`${team(service(day.service).team).name}, ${clock(silence.told)}`}
+                value={`${team(service(day.service).team).name}${silence.isOlder ? '' : `, ${clock(silence.told)}`}`}
               />
             ) : (
               <DescriptionList.Item
@@ -128,7 +135,7 @@ const hourTick = (time: string) => time.replace(':00', '');
 function CameAndUsual({ day }: { day: SourceDay }) {
   const isPhone = useIsPhone();
   const gone = day.silences.filter(one => !one.isLate);
-  const late = day.silences.some(one => one.isLate);
+  const late = day.counts.some(count => count.late > 0);
   const missing = sum(gone.map(one => one.missing));
   const isGone = (at: number) =>
     gone.some(one => at >= one.from && at < one.to);
@@ -137,7 +144,7 @@ function CameAndUsual({ day }: { day: SourceDay }) {
     came: count.came || (isGone(at) || count.late ? null : 0),
     late: count.late || null,
     usual: count.usual,
-    missing: isGone(at) ? count.usual : null,
+    missing: isGone(at) && !count.late ? count.usual : null,
   }));
   return (
     <>

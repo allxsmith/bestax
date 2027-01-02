@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { classNames } from '@allxsmith/bestax-bulma';
 import { wd } from '../blocks/skelderby-world';
-import { clock, figure, hourOf, type SourceDay } from '../data/day';
+import { clock, figure, hourOf, since, type SourceDay } from '../data/day';
 import { hill } from './shapes';
 import { useIsPhone, useWidth } from './hooks';
 
@@ -23,7 +23,7 @@ const inWords = ({ name, total, silences }: SourceDay) =>
   `${name}: ${figure(total)} lines${silences
     .map(
       one =>
-        `, silent from ${clock(one.start)} ${one.isOver ? `to ${clock(one.end)}` : 'until now'}`
+        `, silent from ${since(one)} ${one.isOver ? `to ${clock(one.end)}` : 'until now'}`
     )
     .join('')}`;
 
@@ -57,7 +57,7 @@ export function Hills({
       ...hill(day, { left, width: across, ground, height }),
     };
   });
-  const counts = days[0]?.counts ?? [];
+  const counts = days.find(day => day.counts.length > 0)?.counts ?? [];
   const every = counts.length / (isPhone ? 3 : isNarrow ? 4 : 8);
   const ticks = Array.from(
     { length: Math.round(counts.length / every) || 0 },
@@ -160,7 +160,10 @@ export function Hills({
                   const wide = isPhone ? 84 : 130;
                   const flag = Math.max(
                     left,
-                    gap.left - (isPhone ? wide / 2 : wide)
+                    Math.min(
+                      left + across - wide,
+                      gap.left - (isPhone ? wide / 2 : wide)
+                    )
                   );
                   return (
                     <g key={`${day.id} ${gap.key}`}>
@@ -182,7 +185,9 @@ export function Hills({
                         textAnchor="middle"
                         className="hills-flag-words"
                       >
-                        {clock(gap.silence.start)}
+                        {gap.silence.isOlder
+                          ? 'All along'
+                          : clock(gap.silence.start)}
                         {!isPhone && ', silent'}
                       </text>
                       {gap.right - gap.left > 230 && (
