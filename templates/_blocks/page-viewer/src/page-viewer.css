@@ -33,9 +33,9 @@
   border: 0;
   border-radius: 8px 0 0 8px;
 
-  /* An edge in the page's own color: it shows where art the tab is as dark as,
-     or as light as, is behind it, and is lost in the page elsewhere. The screen's own edge
-     needs none. */
+  /* An edge in the page's own color: it shows where the art behind the tab is
+     as dark or as light as the tab, and is lost in the page elsewhere. The
+     side on the screen's edge needs none. */
   --bulma-float-button-shadow:
     inset 1px 0 var(--bulma-scheme-main), inset 0 1px var(--bulma-scheme-main),
     inset 0 -1px var(--bulma-scheme-main), var(--bulma-shadow);

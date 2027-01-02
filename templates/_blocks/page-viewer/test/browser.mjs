@@ -525,6 +525,12 @@ async function touch({ browser, app, record, scenario }) {
       await page.waitForTimeout(300);
       return pressedAcross(button);
     };
+    // A page's main takes the focus from a skip link, which makes it no control.
+    await page.evaluate(() => {
+      const root = document.getElementById('root');
+      root.setAttribute('role', 'region');
+      root.tabIndex = -1;
+    });
     const alone = await across();
     record(scenario, 'it takes a press 24px across', alone === 24, alone);
     // A control ending 2px into that, scrolled up to the tab.
@@ -554,6 +560,24 @@ async function touch({ browser, app, record, scenario }) {
     await scrollTo(0);
     const after = await across();
     record(scenario, 'and 24px again once it has gone by', after === 24, after);
+    // With nothing scrolled or touched, as when an answer comes late.
+    await page.evaluate(
+      top =>
+        document
+          .getElementById('pane')
+          .insertAdjacentHTML(
+            'beforeend',
+            `<button style="position:fixed;top:${top}px;right:18px;width:40px;height:30px">y</button>`
+          ),
+      y + 5
+    );
+    const late = await across();
+    record(
+      scenario,
+      'so does one the page adds while nobody moves',
+      late === 16,
+      late
+    );
   } finally {
     await context.close();
   }
@@ -638,6 +662,25 @@ async function scrollbars({ playwright, app, record, scenario }) {
     await page.evaluate(() => document.getElementById('pane').remove());
     const gone = await off();
     record(scenario, 'it goes back once the pane is gone', gone === 0, gone);
+    // The viewer's own panel scrolls on the edge too, over the tab.
+    await page.addStyleTag({
+      content: '[data-page-viewer] * { overflow-y: scroll !important; }',
+    });
+    await button.click();
+    await rested(page, panelOf(page));
+    await page.mouse.move(1200, 300);
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');
+    await dialogOf(page).waitFor({ state: 'hidden' });
+    await page.waitForTimeout(600);
+    const { x, width } = await button.boundingBox();
+    const back = Math.round(1280 - x - width);
+    record(
+      scenario,
+      "its own panel's scrollbar leaves it on the edge",
+      back === 0 || back === 4,
+      back
+    );
   } finally {
     await browser.close();
   }

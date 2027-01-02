@@ -5,6 +5,9 @@ import { useEffect, useState, type RefObject } from 'react';
 const SHOWS = 16;
 const REACH = 24;
 
+// The viewer's own parts, which the tab never makes room for.
+const OWN = '[data-page-viewer-root], [data-page-viewer]';
+
 // How far in from the screen's right edge the tab stands, in pixels, to keep
 // clear of a pane's scrollbar at the height of `place`. The browser keeps the
 // page's own scrollbar clear of what's fixed to the edge, but a template that
@@ -18,7 +21,11 @@ function clearOfPanes(place: Element) {
   for (const y of [top + 1, (top + bottom) / 2, bottom - 1]) {
     for (const x of [edge - 1, edge - REACH / 2, edge - REACH]) {
       for (const at of document.elementsFromPoint(x, y)) {
-        if (!(at instanceof HTMLElement) || at === document.documentElement) {
+        if (
+          !(at instanceof HTMLElement) ||
+          at === document.documentElement ||
+          at.closest(OWN)
+        ) {
           continue;
         }
         const { borderRightWidth, overflowY, position } = getComputedStyle(at);
@@ -36,15 +43,22 @@ function clearOfPanes(place: Element) {
           break;
         }
         // What's fixed, such as a dialog's backdrop, hides the panes under it.
-        if (position === 'fixed' && !place.contains(at)) break;
+        if (position === 'fixed') break;
       }
     }
   }
   return clear;
 }
 
-const CONTROL =
-  'a[href], button, input, select, textarea, label, summary, [role], [tabindex]';
+// What a finger presses. Not any role or tabindex: a page's main and its
+// regions carry those, and they're under the tab all the time.
+const ROLES =
+  'button checkbox link menuitem menuitemcheckbox menuitemradio option radio slider switch tab treeitem';
+const CONTROL = `a[href], button, input, select, textarea, label, summary, ${ROLES.split(
+  ' '
+)
+  .map(role => `[role="${role}"]`)
+  .join()}`;
 
 // Whether one of the page's controls ends in the strip a finger's press takes
 // beside what the tab shows. The control keeps all of itself there.
@@ -55,7 +69,7 @@ function controlBeside(place: Element, clear: number) {
     for (const x of [edge - REACH + 0.5, edge - SHOWS - 0.5]) {
       const at = document
         .elementsFromPoint(x, y)
-        .find(one => !place.contains(one));
+        .find(one => !one.closest(OWN));
       if (at?.closest(CONTROL)) return true;
     }
   }
@@ -66,9 +80,8 @@ function controlBeside(place: Element, clear: number) {
 const PAUSE = 100;
 
 // How far the tab stands off the edge, and how far across it takes a finger's
-// press. Nothing announces a pane that starts to scroll, so this looks again
-// as the pointer moves, which it does before it can press a scrollbar, and as
-// the page scrolls its controls past the tab.
+// press. Both hang on what's beside the tab, so this looks again when the page
+// scrolls, changes or finishes moving, and as the pointer moves.
 export function useTabRoom(place: RefObject<Element | null>, settled: unknown) {
   const [clear, setClear] = useState(0);
   const [reach, setReach] = useState(SHOWS);
@@ -87,11 +100,20 @@ export function useTabRoom(place: RefObject<Element | null>, settled: unknown) {
     window.addEventListener('resize', look);
     window.addEventListener('pointermove', look, { passive: true });
     window.addEventListener('scroll', look, { passive: true, capture: true });
+    window.addEventListener('transitionend', look);
+    const changes = new MutationObserver(look);
+    changes.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['class', 'hidden', 'inert', 'open'],
+    });
     return () => {
+      changes.disconnect();
       clearTimeout(timer);
       window.removeEventListener('resize', look);
       window.removeEventListener('pointermove', look);
       window.removeEventListener('scroll', look, { capture: true });
+      window.removeEventListener('transitionend', look);
     };
   }, [place, settled]);
   return { clear, reach };
