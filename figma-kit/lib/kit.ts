@@ -22,14 +22,23 @@ export interface CodeProps {
   none: (...names: string[]) => Record<string, never>;
 }
 /** The `code` of a date or time picker's closed field: the dates its texts show once it is filled, else its placeholder, and its two icons where they are not its own. */
-export const pickerCode = (icon: string, ...texts: string[]) => (v: V, p: CodeProps) => {
-  const filled = v.state === 'filled', busy = v.state === 'loading', dates = texts.map(t => p.date(t));
-  return {
-    placeholder: filled ? undefined : p.text(texts[0]), defaultValue: filled ? (dates.length > 1 ? dates : dates[0]) : undefined,
-    iconLeftName: p.on('hasIconLeft') ? p.icon('iconLeft', icon) : '', triggerIcon: busy || p.on('triggerIcon'),
-    triggerIconName: !busy && p.on('triggerIcon') ? p.icon('triggerIconName', 'chevron-down') : undefined,
+export const pickerCode =
+  (icon: string, ...texts: string[]) =>
+  (v: V, p: CodeProps) => {
+    const filled = v.state === 'filled',
+      busy = v.state === 'loading',
+      dates = texts.map(t => p.date(t));
+    return {
+      placeholder: filled ? undefined : p.text(texts[0]),
+      defaultValue: filled ? (dates.length > 1 ? dates : dates[0]) : undefined,
+      iconLeftName: p.on('hasIconLeft') ? p.icon('iconLeft', icon) : '',
+      triggerIcon: busy || p.on('triggerIcon'),
+      triggerIconName:
+        !busy && p.on('triggerIcon')
+          ? p.icon('triggerIconName', 'chevron-down')
+          : undefined,
+    };
   };
-};
 export interface KitSet {
   /** Figma name, e.g. 'Elements/Button/Solid'. Never rename one that is published. */
   name: string;
@@ -91,18 +100,67 @@ export interface KitSet {
 }
 export interface KitSpec {
   /** Catalog name. */
-  name: string; group: string; sets: KitSet[];
+  name: string;
+  group: string;
+  sets: KitSet[];
   /** Compositions of kit components, drawn once light and once dark on the page. */
-  examples?: { title: string; note?: string; width?: number; render: () => ReactNode; act?: KitSet['act']; /** where it stands in its panel, when lib/arrange.ts picks the wrong place */ place?: 'fill' | 'center' | 'start' }[];
+  examples?: {
+    title: string;
+    note?: string;
+    width?: number;
+    render: () => ReactNode;
+    act?: KitSet['act'];
+    /** where it stands in its panel, when lib/arrange.ts picks the wrong place */ place?:
+      'fill' | 'center' | 'start';
+  }[];
   /** Whole frames for the page: foundations, patterns, template screens. Each is drawn light, and dark beside it. */
-  screens?: { name: string; width: number; /** least height */ height?: number; /** its parts share the room when the frame gets another width */ fluid?: boolean; /** false draws light only */ dark?: boolean; render: () => ReactNode; act?: KitSet['act']; settle?: number; /** extra CSS for this screen */ css?: string }[];
+  screens?: {
+    name: string;
+    width: number;
+    /** least height */ height?: number;
+    /** its parts share the room when the frame gets another width */ fluid?: boolean;
+    /** false draws light only */ dark?: boolean;
+    render: () => ReactNode;
+    act?: KitSet['act'];
+    settle?: number;
+    /** extra CSS for this screen */ css?: string;
+  }[];
   /** The Figma page, when it is not called like the spec. */
   page?: string;
-  docs?: { summary?: string; anatomy?: [string, string][]; usage?: string[]; dos?: string[]; donts?: string[]; states?: string[]; a11y?: string[]; props?: string[] };
+  docs?: {
+    summary?: string;
+    anatomy?: [string, string][];
+    usage?: string[];
+    dos?: string[];
+    donts?: string[];
+    states?: string[];
+    a11y?: string[];
+    props?: string[];
+  };
 }
 export const kit = (s: KitSpec) => s;
 /** Props for the shared 'state' axis. */
-export const state = (s?: string) => ({ isHovered: s === 'hovered' || undefined, isFocused: s === 'focused' || undefined, isActive: s === 'active' || undefined, isDisabled: s === 'disabled' || undefined, isLoading: s === 'loading' || undefined });
+export const state = (s?: string) => ({
+  isHovered: s === 'hovered' || undefined,
+  isFocused: s === 'focused' || undefined,
+  isActive: s === 'active' || undefined,
+  isDisabled: s === 'disabled' || undefined,
+  isLoading: s === 'loading' || undefined,
+});
 /** A variant value as the prop: 'default' is undefined, 'true' and 'false' are booleans. */
-export const val = (x?: string): any => x === undefined || x === 'default' ? undefined : x === 'true' ? true : x === 'false' ? undefined : x;
-export const COLORS = ['primary', 'link', 'info', 'success', 'warning', 'danger'] as const;
+export const val = (x?: string): any =>
+  x === undefined || x === 'default'
+    ? undefined
+    : x === 'true'
+      ? true
+      : x === 'false'
+        ? undefined
+        : x;
+export const COLORS = [
+  'primary',
+  'link',
+  'info',
+  'success',
+  'warning',
+  'danger',
+] as const;

@@ -15,10 +15,7 @@ const regs = () =>
 
 const known = looks({ json, regs });
 const icons = Object.keys(json(join(KIT, 'registry/icons.json'), {}));
-writeFileSync(
-  join(KIT, 'cache/looks.json'),
-  JSON.stringify({ known, icons })
-);
+writeFileSync(join(KIT, 'cache/looks.json'), JSON.stringify({ known, icons }));
 
 const layout = readdirSync(join(KIT, 'published')).filter(
   f =>

@@ -10,13 +10,39 @@ export async function buildCss({ force = false } = {}) {
   const out = join(KIT, 'cache/kit.css');
   if (!force && existsSync(out)) return out;
   const sass = req('sass');
-  const load = [join(ROOT, 'bulma-ui/node_modules'), join(ROOT, 'node_modules')];
-  const importers = [{ findFileUrl: url => url.startsWith('@allxsmith/bestax-bulma/scss/')
-    ? new URL('file://' + join(ROOT, 'bulma-ui/src/scss', url.slice('@allxsmith/bestax-bulma/scss/'.length))) : null }];
-  const one = p => sass.compile(join(ROOT, p), { loadPaths: load, importers, quietDeps: true, logger: sass.Logger.silent }).css;
-  const css = [one('bulma-ui/src/scss/bestax.scss'), one('bestax-ai/src/scss/bestax-ai.scss')].join('\n');
+  const load = [
+    join(ROOT, 'bulma-ui/node_modules'),
+    join(ROOT, 'node_modules'),
+  ];
+  const importers = [
+    {
+      findFileUrl: url =>
+        url.startsWith('@allxsmith/bestax-bulma/scss/')
+          ? new URL(
+              'file://' +
+                join(
+                  ROOT,
+                  'bulma-ui/src/scss',
+                  url.slice('@allxsmith/bestax-bulma/scss/'.length)
+                )
+            )
+          : null,
+    },
+  ];
+  const one = p =>
+    sass.compile(join(ROOT, p), {
+      loadPaths: load,
+      importers,
+      quietDeps: true,
+      logger: sass.Logger.silent,
+    }).css;
+  const css = [
+    one('bulma-ui/src/scss/bestax.scss'),
+    one('bestax-ai/src/scss/bestax-ai.scss'),
+  ].join('\n');
   mkdirSync(join(KIT, 'cache'), { recursive: true });
   writeFileSync(out, css);
   return out;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(await buildCss({ force: true }));
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  console.log(await buildCss({ force: true }));
