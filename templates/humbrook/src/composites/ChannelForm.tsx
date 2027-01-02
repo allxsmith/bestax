@@ -12,17 +12,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { useTeam, useTeamView } from '../blocks/scripted-team';
-import {
-  CHANNEL_ICONS,
-  channelIdFor,
-  isNameTaken,
-  type ChannelIcon,
-} from '../data/channels';
+import { CHANNEL_MARKS, channelIdFor, isNameTaken } from '../data/channels';
 import { TEAMMATES } from '../data/script';
 import { FormDialog } from './FormDialog';
 import { addressOf, useHumbrook } from './humbrook';
 
-const ICONS = Object.keys(CHANNEL_ICONS) as ChannelIcon[];
+const ICONS = CHANNEL_MARKS.map(({ icon }) => icon);
 const NAMES = TEAMMATES.map(({ name }) => name);
 
 /** The id of someone picked in the People field. */
@@ -125,13 +120,13 @@ export function ChannelForm({ onClose }: { onClose: () => void }) {
           label="Icon"
           fieldClassName="icon-choice"
         >
-          {ICONS.map(icon => (
+          {CHANNEL_MARKS.map(({ icon, label }) => (
             <RadioCard
               key={icon}
               value={icon}
               color="primary"
               hasIndicator={false}
-              aria-label={CHANNEL_ICONS[icon]}
+              aria-label={label}
             >
               <Icon name={icon} />
             </RadioCard>

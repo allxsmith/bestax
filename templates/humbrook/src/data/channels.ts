@@ -2,18 +2,18 @@
 import type { TeamChannel } from '../blocks/scripted-team';
 
 /** The icons a channel can have, and what each one shows. */
-export const CHANNEL_ICONS = {
-  tent: 'Tent',
-  bicycle: 'Bicycle',
-  store: 'Shop front',
-  box: 'Box',
-  camera: 'Camera',
-  wrench: 'Wrench',
-  leaf: 'Leaf',
-  flag: 'Flag',
-} as const;
+export const CHANNEL_MARKS = [
+  { icon: 'tent', label: 'Tent' },
+  { icon: 'bicycle', label: 'Bicycle' },
+  { icon: 'store', label: 'Shop front' },
+  { icon: 'box', label: 'Box' },
+  { icon: 'camera', label: 'Camera' },
+  { icon: 'wrench', label: 'Wrench' },
+  { icon: 'leaf', label: 'Leaf' },
+  { icon: 'flag', label: 'Flag' },
+] as const;
 
-export type ChannelIcon = keyof typeof CHANNEL_ICONS;
+export type ChannelIcon = (typeof CHANNEL_MARKS)[number]['icon'];
 
 const same = (a: string, b: string) =>
   a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
