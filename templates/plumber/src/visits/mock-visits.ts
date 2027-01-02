@@ -24,6 +24,8 @@ const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 /** A diary in the page's memory. Nothing is sent, and a reload starts it over. */
 export function createMockVisits(): Visits {
+  // The times with room left. A plumber makes a few calls in each, so one can
+  // be free and have a visit in it, and a visit that moves leaves its room.
   let free = [
     slot(11, 15, 17, 'odile'),
     slot(12, 8, 10, 'kit'),
