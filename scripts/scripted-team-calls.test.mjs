@@ -626,3 +626,74 @@ describe('calls that would run into each other', () => {
     assert.equal(callOf(casey, id).isLive, true);
   });
 });
+
+describe('what a call leaves behind', () => {
+  it('hangs a reply and its answer on one spoken line', () => {
+    const { clock, team: casey } = at(200);
+    casey.post(LAUNCH, 'How many boxes is that?', { quotes: 'said-27' });
+    casey.post(LAUNCH, 'In the thread, then.', {
+      thread: 'printer-yes',
+      quotes: 'said-25',
+    });
+    clock.advance(40 * SECOND);
+    const hung = casey.getView().messages.filter(({ quotes }) => quotes);
+    const mine = hung.filter(({ who }) => who === 'casey');
+    assert.deepEqual(
+      mine.map(({ quotes, thread }) => [quotes, thread]),
+      [
+        ['said-27', undefined],
+        ['said-25', 'printer-yes'],
+      ]
+    );
+    const answer = id => hung.find(one => one.id === `${id}-answer`);
+    assert.equal(answer(mine[0].id).quotes, 'said-27');
+    assert.equal(answer(mine[1].id).quotes, 'said-25');
+  });
+
+  it('keeps a decision, changes it and takes it back, in every window', () => {
+    const saves = [];
+    const clock = handClock();
+    const casey = visit(clock, 'casey', { onSave: kept => saves.push(kept) });
+    const edda = visit(clock, 'edda');
+    casey.setDecision('ten-back', { state: 'confirmed', owner: 'perrin' });
+    const [decided] = edda.getView().decisions;
+    assert.equal(decided.state, 'confirmed');
+    assert.equal(decided.owner, 'perrin');
+    assert.equal(decided.who, 'casey');
+    const saved = structuredClone(saves.at(-1));
+    edda.setDecision('ten-back', { state: 'declined' });
+    assert.equal(casey.getView().decisions.length, 1);
+    assert.equal(casey.getView().decisions[0].state, 'declined');
+    casey.setDecision('ten-back', null);
+    assert.deepEqual(edda.getView().decisions, []);
+    casey.setDecision('ten-back', { state: 'confirmed' });
+    casey.restart();
+    assert.deepEqual(casey.getView().decisions, []);
+    open.clear();
+    const again = createTeam({ script, me: 'casey', clock, saved });
+    assert.equal(again.getView().decisions[0].owner, 'perrin');
+  });
+
+  it('leaves alone what was never decided', () => {
+    const saves = [];
+    const casey = visit(handClock(), 'casey', {
+      onSave: kept => saves.push(kept),
+    });
+    casey.setDecision('ten-back', null);
+    assert.equal(saves.length, 0);
+  });
+
+  it('opens to a guest only the calls they were asked into', () => {
+    const other = { ...marrowby.call, id: 'dealer-call', channel: 'dealers' };
+    const clock = handClock();
+    const guest = marrowby.people.find(({ isGuest }) => isGuest).id;
+    const rowan = visit(clock, guest, {
+      script: { ...script, calls: [other] },
+    });
+    assert.equal(callOf(rowan).canRead, true);
+    const shut = callOf(rowan, 'dealer-call');
+    assert.equal(shut.canRead, false);
+    assert.equal(shut.title, undefined);
+    assert.deepEqual(shut.lines, []);
+  });
+});

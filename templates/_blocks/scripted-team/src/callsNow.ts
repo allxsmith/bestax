@@ -39,6 +39,7 @@ export function callsAt(
     isStill: boolean;
   }
 ): TeamCall[] {
+  const isGuest = script.people.some(one => one.id === me && one.isGuest);
   return timeline.calls
     .filter(({ openedAt }) => openedAt <= script.start + at)
     .sort((a, b) => a.openedAt - b.openedAt)
@@ -55,7 +56,11 @@ export function callsAt(
       });
       const joined = call.moves.filter(one => one.part && one.at <= seconds);
       const members = [...new Set([...joined, ...parts].map(({ who }) => who))];
-      const canRead = !isPrivate || members.includes(me);
+      // A guest reads the calls they were asked into, whatever channel they're in.
+      const isOpenToMe = isGuest
+        ? guestsIn(script, id, [me]).length > 0
+        : !isPrivate;
+      const canRead = isOpenToMe || members.includes(me);
       const seen = {
         ...now,
         id,

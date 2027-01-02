@@ -26,9 +26,15 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   `thread`. A guest leaves `people` when their window closes, so look a writer's name up in
   `useTeam().script.people`.
 - **`typing`** is for the channel's typing line, so nobody answering in a thread is in it.
+- **`decisions`** in the same view is what people confirmed or declined of what a call may have
+  decided. The ids are the app's own, and `useTeam().setDecision(id, { state, owner })` settles one
+  for every window, or with `null` leaves it undecided again.
 - **`useTeam()`** gives what a visitor can do: `post`, `edit` a message of their own, `setTyping` at
   each key, `setHand`, `react`, `pause`, `play`, and `restart`, which takes the visit back to its
   start in every window.
+- **`post(channel, text, { quotes })`** answers one spoken line, by its id. It's a message of the
+  channel like any other, its `quotes` says what it hangs on, and the team's answer to it hangs there
+  too. It can be in a `thread` as well.
 - **`useCall()`** gives the call as it stands: the lines so far, who speaks and how loudly, the
   shared screen, the hands up, and who is down to sound only. Its `counts` are counted from its
   `people`. It renders several times a second, so read it only in the parts that show the call, and
@@ -36,7 +42,8 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   word.
 - **`useCalls()`** gives every call of the visit so far: the script's own, those a knock opened and
   private ones. One the visitor isn't in and can't read has `canRead: false`, and comes with its
-  `members` and its length but no title and no lines. Never look those up in the script for a page,
+  `members` and its length but no title and no lines. A guest can read only the calls they were asked
+  into. Never look those up in the script for a page,
   a notification or anything another window reads.
 - **`useTeamTime()`** is the time in the visit, for a clock on the page. `timeIn` writes a time as a
   place's clock shows it.
