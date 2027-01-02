@@ -1577,6 +1577,19 @@ const SCENARIOS = {
       'without a reason it isn’t sent',
       page.url().endsWith('/app/agenda/plan')
     );
+    const day = page.getByLabel('Day', { exact: true });
+    await day.focus();
+    for (let tabs = 0; tabs < 6; tabs += 1) await page.keyboard.press('Tab');
+    expect(
+      'the Tab key goes past the day, and its calendar stays shut',
+      (await page.getByRole('grid').count()) === 0
+    );
+    await day.click();
+    expect(
+      'a press opens it',
+      await comes(async () => (await page.getByRole('grid').count()) === 1)
+    );
+    await page.keyboard.press('Escape');
     await page.getByLabel('What it’s about').fill('Launch day, hour by hour');
     await pickWho(page, ['Greer', 'Perrin', 'Yusra', 'Joss']);
     const times = page.getByRole('radiogroup', {

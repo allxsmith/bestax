@@ -29,6 +29,7 @@ import {
   ChannelField,
   TITLE_MAX,
   WhoField,
+  opensOnPress,
   useCallChannels,
 } from '../composites/CallFields';
 import { FreeTime } from '../composites/FreeTime';
@@ -76,7 +77,7 @@ const schema = z.object({
 });
 
 /** What's good or not so good about a time. */
-function aboutTime({ needs, lunch }: Time, count: string) {
+function aboutTime({ needs, lunch }: Time, all: string) {
   const lunchText = lunch && `It’s lunch in ${lunch}.`;
   if (needs)
     return [
@@ -87,7 +88,7 @@ function aboutTime({ needs, lunch }: Time, count: string) {
     ]
       .filter(Boolean)
       .join(' ');
-  return `Suits all ${count}${lunchText ? `. ${lunchText}` : ', inside everyone’s working day.'}`;
+  return `Suits ${all}${lunchText ? `. ${lunchText}` : ', inside everyone’s working day.'}`;
 }
 
 /** A call, planned for later: why, who, where, and a time that suits them. */
@@ -130,6 +131,12 @@ export function PlanCall() {
   const place = channels.find(({ id }) => id === channel);
   const everyone = useMemo(() => [team.me, ...who], [team.me, who]);
   const count = counted(everyone.length).toLowerCase();
+  const all =
+    everyone.length > 2
+      ? `all ${count}`
+      : everyone.length > 1
+        ? 'you both'
+        : 'you';
 
   const hours = useMemo(() => {
     const plans = plansIn(kept);
@@ -282,7 +289,7 @@ export function PlanCall() {
           title={
             <>
               <Icon name="lock" size="small" />
-              Only the {count} of you
+              Only {everyone.length > 1 ? `the ${count} of you` : 'you'}
             </>
           }
           description="Others see that you’re busy, and nothing else."
@@ -297,6 +304,7 @@ export function PlanCall() {
         <Flex alignItems="flex-end" gap="2">
           <div className="plan-day">
             <DateInput
+              {...opensOnPress}
               label="Day"
               bind={form.field('day')}
               locale="en-US"
@@ -344,7 +352,7 @@ export function PlanCall() {
               key={time.from}
               value={String(time.from)}
               title={<BothTimes at={momentOf(day, time.from)} />}
-              description={aboutTime(time, count)}
+              description={aboutTime(time, all)}
             />
           ))}
         </Radios>
@@ -355,7 +363,7 @@ export function PlanCall() {
           <div>
             <Paragraph mb="1">
               <Strong>
-                No {lengthOf(minutes)} {onDay(day, today)} suit all {count}.
+                No {lengthOf(minutes)} {onDay(day, today)} suit {all}.
               </Strong>
             </Paragraph>
             <Paragraph mb="0">

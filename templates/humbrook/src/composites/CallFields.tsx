@@ -1,5 +1,5 @@
 // The fields that planning a call and asking which day suits have in common.
-import { useMemo } from 'react';
+import { useMemo, type MouseEvent } from 'react';
 import {
   Combobox,
   Flex,
@@ -16,6 +16,18 @@ import { useChannels } from './useTeamData';
 
 /** The longest a call's reason runs. */
 export const TITLE_MAX = 60;
+
+/**
+ * For a day or a time that's picked and not typed. One that opens with the
+ * focus takes it from whoever tabs by, so a press opens it in its place.
+ */
+export const opensOnPress = {
+  openOnFocus: false,
+  onClick: ({ currentTarget }: MouseEvent<HTMLInputElement>) => {
+    const button = currentTarget.parentElement?.querySelector('button');
+    if (button?.ariaExpanded === 'false') button.click();
+  },
+};
 
 /** The channels a call can be read in. */
 export function useCallChannels() {

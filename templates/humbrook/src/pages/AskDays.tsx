@@ -27,6 +27,7 @@ import {
   ChannelField,
   TITLE_MAX,
   WhoField,
+  opensOnPress,
   useCallChannels,
 } from '../composites/CallFields';
 import { PollTable, countsOf, type PollRow } from '../composites/PollTable';
@@ -241,6 +242,7 @@ function AskForm() {
               <Columns isMobile gap="3" mb="0">
                 <Column>
                   <TimeInput
+                    {...opensOnPress}
                     label="From"
                     bind={form.field('from')}
                     hourFormat="12"
@@ -266,6 +268,7 @@ function AskForm() {
               </Columns>
               <ChannelField bind={form.field('channel')} />
               <DateTimeInput
+                {...opensOnPress}
                 label="Answers by"
                 bind={form.field('by')}
                 locale="en-US"

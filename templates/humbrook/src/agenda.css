@@ -44,6 +44,10 @@
   margin-inline-end: 0.25rem;
 }
 
+.combobox-item.is-active .is-quiet {
+  color: inherit;
+}
+
 .plan-fields p > a {
   text-decoration: underline;
   text-underline-offset: 0.2em;

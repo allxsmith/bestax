@@ -587,6 +587,10 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+
+  .message-feed-bars > span {
+    background: CanvasText;
+  }
 }
 
 .message-feed-emoji {
