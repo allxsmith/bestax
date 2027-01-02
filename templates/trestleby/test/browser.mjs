@@ -192,6 +192,14 @@ const SCENARIOS = {
         has(stage(page, 'Offer'), 'Patience Merrow')
       );
     });
+    await check.now('and nobody else gets one for that chair', async () => {
+      await page.goto(at(url, '/hiring/shop-lead/odessa-vane'));
+      return (
+        (await shows(
+          page.getByText(/^Patience has an offer for this chair/)
+        )) && button(page, 'Write an offer').isDisabled()
+      );
+    });
     await page.context().close();
   },
 

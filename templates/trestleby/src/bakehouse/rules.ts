@@ -66,21 +66,27 @@ export const canRead = (applicant: Applicant, kind: MeetKind, who = ME) =>
   !toWrite(applicant, kind).includes(who);
 
 /** Why somebody can't go to a stage, or nothing when they can. */
-export function whyNot(applicant: Applicant, stage: Stage) {
+export function whyNot(office: Office, applicant: Applicant, stage: Stage) {
   if (!applicant.isRead) return 'Read it first';
   // What they say to it is the only step left.
   if (applicant.offer && stage !== 'Offer') return 'Already has an offer';
+  // Two offers could both get a yes, and there's one chair.
+  if (stage === 'Offer' && othersOn(office, applicant).some(each => each.offer))
+    return 'Someone else has an offer';
   if (stage === 'Offer' && notesOn(applicant, 'trial').length < NOTES_FOR_OFFER)
     return 'Needs two people’s notes';
   return undefined;
 }
 
 const change =
-  (id: string, next: (applicant: Applicant) => Partial<Applicant>): Step =>
+  (
+    id: string,
+    next: (applicant: Applicant, office: Office) => Partial<Applicant>
+  ): Step =>
   office => ({
     ...office,
     applicants: office.applicants.map(each =>
-      each.id === id && isOpen(each) ? { ...each, ...next(each) } : each
+      each.id === id && isOpen(each) ? { ...each, ...next(each, office) } : each
     ),
   });
 
@@ -88,8 +94,8 @@ export const read = (id: string) => change(id, () => ({ isRead: true }));
 
 /** Puts somebody at a stage. It tells them nothing, so a wait goes on. */
 export const move = (id: string, stage: Stage) =>
-  change(id, each =>
-    each.stage === stage || whyNot(each, stage) ? {} : { stage }
+  change(id, (each, office) =>
+    each.stage === stage || whyNot(office, each, stage) ? {} : { stage }
   );
 
 export type Answer =
@@ -99,7 +105,7 @@ export type Answer =
 
 /** An answer somebody here wrote. It's what ends a wait. */
 export const answer = (id: string, given: Answer) =>
-  change(id, each => {
+  change(id, (each, office) => {
     // A no isn't there to give until the application has been opened.
     if (!each.isRead) return {};
     const past = [...each.past, { on: TODAY, what: given.what }];
@@ -109,7 +115,7 @@ export const answer = (id: string, given: Answer) =>
     // Nobody is asked in again, or sent a second offer, once they have one.
     if (each.offer) return {};
     if (given.kind === 'offer') {
-      if (whyNot(each, 'Offer')) return {};
+      if (whyNot(office, each, 'Offer')) return {};
       const { pay, start, by } = given;
       // An offer calls off whatever was still to come.
       const meets = each.meets.filter(hasBeen);

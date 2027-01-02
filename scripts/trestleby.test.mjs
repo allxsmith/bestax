@@ -111,13 +111,15 @@ describe('notes', () => {
   });
 
   it('from two people come before an offer', () => {
-    expect(rules.whyNot(find(FIRST, 'amos-drury'), 'Talk')).toBe(
+    expect(rules.whyNot(FIRST, find(FIRST, 'amos-drury'), 'Talk')).toBe(
       'Read it first'
     );
-    expect(rules.whyNot(find(FIRST, 'ivo-tremlett'), 'Offer')).toBe(
+    expect(rules.whyNot(FIRST, find(FIRST, 'ivo-tremlett'), 'Offer')).toBe(
       'Needs two people’s notes'
     );
-    expect(rules.whyNot(find(FIRST, 'hester-quaye'), 'Offer')).toBeUndefined();
+    expect(
+      rules.whyNot(FIRST, find(FIRST, 'hester-quaye'), 'Offer')
+    ).toBeUndefined();
   });
 });
 
@@ -137,11 +139,13 @@ describe('an offer', () => {
       );
       const patience = find(office, 'patience-merrow');
       for (const stage of ['New', 'Talk', 'Trial shift']) {
-        expect(rules.whyNot(patience, stage)).toBe('Already has an offer');
+        expect(rules.whyNot(office, patience, stage)).toBe(
+          'Already has an offer'
+        );
         const moved = rules.move(patience.id, stage)(office);
         expect(find(moved, patience.id)).toEqual(patience);
       }
-      expect(rules.whyNot(patience, 'Offer')).toBeUndefined();
+      expect(rules.whyNot(office, patience, 'Offer')).toBeUndefined();
       // Nor is she asked in again, or sent a second one.
       for (const given of [talk(), offer])
         expect(
@@ -149,6 +153,30 @@ describe('an offer', () => {
         ).toEqual(patience);
     }
   );
+
+  it('goes to one person at a time for each chair', () => {
+    const id = 'odessa-vane';
+    const ready = {
+      ...FIRST,
+      applicants: FIRST.applicants.map(each =>
+        each.id === id
+          ? { ...each, notes: [note(ME), note('zainab-rafiq')] }
+          : each
+      ),
+    };
+    const reason = 'Someone else has an offer';
+    expect(rules.whyNot(ready, find(ready, id), 'Offer')).toBe(reason);
+    for (const step of [rules.move(id, 'Offer'), rules.answer(id, offer)])
+      expect(find(step(ready), id)).toEqual(find(ready, id));
+    // A yes keeps the chair for whoever gave it, and a no frees it.
+    const yes = rules.reply('patience-merrow', true)(ready);
+    expect(rules.whyNot(yes, find(yes, id), 'Offer')).toBe(reason);
+    const no = rules.reply('patience-merrow', false)(ready);
+    expect(find(rules.answer(id, offer)(no), id).offer).toBeDefined();
+    // Another chair's offer is nothing to do with it.
+    const hester = rules.answer('hester-quaye', offer)(ready);
+    expect(find(hester, 'hester-quaye').offer).toBeDefined();
+  });
 });
 
 describe('meeting somebody', () => {

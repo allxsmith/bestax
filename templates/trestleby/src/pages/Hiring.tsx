@@ -141,6 +141,7 @@ function Card({
   one: Applicant;
   onMove: (one: Applicant, stage: Stage) => void;
 }) {
+  const office = useOffice();
   const to = `/hiring/${one.job}/${one.id}`;
   const isWaiting = waitOf(one) !== undefined;
   const does = one.stage === 'New' ? 'Read it' : 'Notes';
@@ -167,7 +168,7 @@ function Card({
           icon={<Icon name="ellipsis" />}
         >
           {STAGES.filter(stage => stage !== one.stage).map(stage => {
-            const reason = whyNot(one, stage);
+            const reason = whyNot(office, one, stage);
             return (
               <Dropdown.Item
                 key={stage}
@@ -231,7 +232,7 @@ function Open({ job }: { job: Job }) {
   const close = () => setDialog(undefined);
 
   const move = (one: Applicant, stage: Stage) => {
-    const reason = whyNot(one, stage);
+    const reason = whyNot(office, one, stage);
     if (reason) {
       say(`${one.name} can’t go there. ${reason}.`);
       return;

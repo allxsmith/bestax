@@ -441,6 +441,7 @@ function Seating({ one }: { one: Applicant }) {
 }
 
 function Next({ one, job }: { one: Applicant; job: Job }) {
+  const office = useOffice();
   const [doing, setDoing] = useState<MeetKind | 'offer' | 'no'>();
   const name = firstName(one.name);
   const { them, they } = SAYS[one.says];
@@ -452,7 +453,8 @@ function Next({ one, job }: { one: Applicant; job: Job }) {
   };
   if (one.ended) return null;
   const hasOffer = one.offer !== undefined;
-  const noOffer = whyNot(one, 'Offer');
+  const noOffer = whyNot(office, one, 'Offer');
+  const taken = othersOn(office, one).find(each => each.offer);
   const meet = nextMeet(one);
   const step = one.hasSaidYes ? 'yes' : hasOffer ? 'offer' : one.stage;
   return (
@@ -529,7 +531,9 @@ function Next({ one, job }: { one: Applicant; job: Job }) {
             )}
             {noOffer && one.stage !== 'New' && one.stage !== 'Talk' && (
               <p id="no-offer" className="is-quiet">
-                An offer needs two people’s notes on the trial shift.
+                {taken
+                  ? `${firstName(taken.name)} has an offer for this chair, so nobody else can have one yet.`
+                  : 'An offer needs two people’s notes on the trial shift.'}
               </p>
             )}
             {one.stage !== 'New' && (
