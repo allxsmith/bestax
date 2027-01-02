@@ -2,7 +2,17 @@
 // node lib/types.mjs   writes registry/types.json
 import { createRequire } from 'node:module'; import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { ROOT, KIT } from './css.mjs';
 const file = join(KIT, 'registry/types.json'); let known;
-const WORDS = { ReactNode: 'any content', ElementType: 'element', ElementRef: 'element', DateRangeValue: 'start and end date', DateTimeRangeValue: 'start and end date and time', TimeRangeValue: 'start and end time', ChartSize: 'number | percentage', ChartColor: 'color', CSSProperties: 'style' };
+const WORDS = { ReactNode: 'any content', ElementType: 'element', ElementRef: 'element', DateRangeValue: 'start and end date', DateTimeRangeValue: 'start and end date and time', TimeRangeValue: 'start and end time', ChartSize: 'number | percentage', ChartColor: 'color', CSSProperties: 'style', Date: 'date', File: 'file', IconProps: 'icon', ReactElement: 'element', TimeSlot: 'time', TourTarget: 'element', CandlestickChartVolumeHeight: 'percentage' };
+// what a list of them is called, by the end of the type's name
+const LISTS = { ReactNode: 'any content', Row: 'rows', Slice: 'slices', Tag: 'tags', ReferenceLine: 'lines', Band: 'bands', Node: 'nodes', Link: 'links', Swatch: 'colors', Action: 'actions', Column: 'columns', Event: 'events', Frame: 'frames', Series: 'series', File: 'files', Date: 'dates', TimeSlot: 'times', Item: 'items', ItemProps: 'items', ItemData: 'items', string: 'strings', number: 'numbers' };
+const listed = n => LISTS[Object.keys(LISTS).sort((a, b) => b.length - a.length).find(k => n.endsWith(k))];
+/** A type only code needs, as words: BarChartSeries[] is a list of series, and an object is the names of its fields. */
+function plain(t) {
+  return t.replace(/\bIntl\.DateTimeFormatOptions\b/g, 'date format').replace(/\bIntl\.NumberFormatOptions\b/g, 'number format').replace(/\b(\w+)CodeBlockProps\b/g, 'the props of CodeBlock').replace(/\b[A-Z]\w*Labels\b/g, 'texts')
+    .replace(/\bFieldPath<\w+>/g, 'string').replace(/\bFieldPathValue<[\w, ]+>/g, 'any value').replace(/\bUseFormFieldOptions<[\w, ]+>\['(\w+)'\]/g, '$1')
+    .replace(/\((?:string \| )?(\w+)\)\[\]/g, '$1[]').replace(/\b(\w+)(?:<\w+>)?\[\]/g, (m, n) => listed(n) ? 'list of ' + listed(n) : m)
+    .replace(/\{([^{}]+)\}(\[\])?/g, (m, x, l) => (l ? 'list of ' : '') + '{ ' + x.split(';').map(f => f.match(/^\s*(\w+)\??:/)?.[1]).filter(Boolean).join(', ') + ' }');
+}
 /** Numbers in order and as a range, a number and its text once. */
 function tidy(list) {
   const q = s => s.replace(/^'|'$/g, ''), num = s => q(s) !== '' && !isNaN(q(s)); const n = [...new Set(list.filter(num).map(s => +q(s)))].sort((a, b) => a - b), rest = list.filter(s => !num(s)); if (n.length < 5) return [...n.map(v => `'${v}'`), ...rest];
@@ -11,7 +21,7 @@ function tidy(list) {
 /** A prop's type as a designer can read it: named types become their values. */
 export function readable(type, pkg) {
   known ??= existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; const look = n => known[pkg]?.[n] ?? known['bulma-ui']?.[n]; if (/=>/.test(type)) return type;
-  const t = type.replace(/React\.|\breadonly (?=\w+\[)/g, '').replace(/\bExclude<(.+), undefined>/g, '$1').replace(/\(typeof (\w+)\)\[number\]/g, (m, n) => look('typeof ' + n) ?? m).replace(/(?<!')\b[A-Z]\w+\b(?![\w']*')/g, m => WORDS[m] ?? look(m) ?? m); if (/[{<(]/.test(t)) return t; const list = [...new Set(t.split(/\s*\|\s*/))].filter(x => x && x !== 'null' && x !== 'undefined'); return tidy(list.includes('any content') ? list.filter(x => x !== 'string') : list).join(' | ');
+  const t = plain(type.replace(/React\.|\breadonly (?=\w+\[)/g, '')).replace(/\bExclude<(.+), undefined>/g, '$1').replace(/\(typeof (\w+)\)\[number\]/g, (m, n) => look('typeof ' + n) ?? m).replace(/(?<!')\b[A-Z]\w+\b(?![\w']*')/g, m => WORDS[m] ?? look(m) ?? m); if (/[{<(]/.test(t)) return t; const list = [...new Set(t.split(/\s*\|\s*/))].filter(x => x && x !== 'null' && x !== 'undefined'); return tidy(list.includes('any content') ? list.filter(x => x !== 'string' && x !== 'list of any content') : list).join(' | ');
 }
 if (process.argv[1]?.endsWith('types.mjs')) { const ts = createRequire(join(ROOT, 'bulma-ui/package.json'))('typescript'); const out = {};
 for (const pkg of ['bulma-ui', 'bestax-charts', 'bestax-ai', 'bestax-forms']) {
