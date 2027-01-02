@@ -1,0 +1,2899 @@
+/* Tallshelf's colors, in Bulma's own variables: a pink plaster wall, a wood
+   plank and aubergine ink. The books bring the rest. */
+:root {
+  --bulma-family-primary: 'Onest Variable', system-ui, sans-serif;
+  --tallshelf-heads: 'Besley Variable', Georgia, serif;
+  --bulma-weight-semibold: 600;
+  --bulma-weight-bold: 650;
+
+  --bulma-primary-h: 327deg;
+  --bulma-primary-s: 39%;
+  --bulma-primary-l: 12.2%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 12.2%;
+  --bulma-link-h: 327deg;
+  --bulma-link-s: 39%;
+  --bulma-link-l: 12.2%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 12.2%;
+  --bulma-danger-h: 3deg;
+  --bulma-danger-s: 69%;
+  --bulma-danger-l: 42.5%;
+  --bulma-danger-invert-l: 100%;
+  --bulma-danger-on-scheme-l: 42.5%;
+  --bulma-success-h: 153deg;
+  --bulma-success-s: 51%;
+  --bulma-success-l: 27%;
+  --bulma-success-invert-l: 100%;
+
+  --bulma-scheme-h: 11deg;
+  --bulma-scheme-s: 40%;
+  --bulma-scheme-main-l: 100%;
+  --bulma-background-l: 94.5%;
+  --bulma-border-l: 87%;
+  --bulma-border-weak-l: 90%;
+  --bulma-text-h: 327deg;
+  --bulma-text-s: 39%;
+  --bulma-text-l: 12.2%;
+  --bulma-text-strong-l: 12.2%;
+  --bulma-text-weak: #6f5560;
+  --bulma-radius: 0.5rem;
+  --bulma-radius-large: 0.75rem;
+  --bulma-size-7: 0.875rem;
+
+  --tallshelf-page: #fbf3f1;
+  --tallshelf-wall: #f3cfc8;
+  --tallshelf-soft: #f9ebe8;
+  --tallshelf-line: #ead2cd;
+  --tallshelf-wood: #d9a566;
+  --tallshelf-wood-edge: #b98244;
+  --tallshelf-wood-low: #8a5c2c;
+  --tallshelf-paper: #fffaf0;
+  --tallshelf-ink: #2b1320;
+  --tallshelf-bad: #b3261e;
+  --tallshelf-bad-pale: #fbdcd7;
+  --tallshelf-ok: #22694a;
+  --tallshelf-ok-pale: #dcefe3;
+  --tallshelf-steel: #3d4450;
+  --tallshelf-cord: #7a4a2a;
+  --tallshelf-hi: #ffe9a8;
+  --tallshelf-burn: #2f4fa3;
+  --side: max(1.25rem, calc((100% - 1296px) / 2));
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 335deg;
+  --bulma-primary-s: 50%;
+  --bulma-primary-l: 95.3%;
+  --bulma-primary-invert-l: 12%;
+  --bulma-primary-on-scheme-l: 95.3%;
+  --bulma-link-h: 335deg;
+  --bulma-link-s: 50%;
+  --bulma-link-l: 95.3%;
+  --bulma-link-invert-l: 12%;
+  --bulma-link-on-scheme-l: 95.3%;
+  --bulma-danger-h: 6deg;
+  --bulma-danger-s: 100%;
+  --bulma-danger-l: 74%;
+  --bulma-danger-invert-l: 12%;
+  --bulma-danger-on-scheme-l: 74%;
+  --bulma-success-h: 149deg;
+  --bulma-success-s: 48%;
+  --bulma-success-l: 66%;
+  --bulma-success-invert-l: 12%;
+  --bulma-scheme-h: 313deg;
+  --bulma-scheme-s: 21%;
+  --bulma-scheme-main-l: 12.9%;
+  --bulma-background-l: 16.7%;
+  --bulma-border-l: 25%;
+  --bulma-border-weak-l: 21%;
+  --bulma-text-h: 335deg;
+  --bulma-text-s: 50%;
+  --bulma-text-l: 95.3%;
+  --bulma-text-strong-l: 95.3%;
+  --bulma-text-weak-l: 71.8%;
+  --bulma-text-weak: #c4abb8;
+
+  --tallshelf-page: #1b1018;
+  --tallshelf-wall: #34202f;
+  --tallshelf-soft: #33222f;
+  --tallshelf-line: #4a3544;
+  --tallshelf-wood: #a87843;
+  --tallshelf-wood-edge: #7d552b;
+  --tallshelf-wood-low: #4f3419;
+  --tallshelf-paper: #f3e9d8;
+  --tallshelf-bad: #ff8a7c;
+  --tallshelf-bad-pale: #52241f;
+  --tallshelf-ok: #7fd3a6;
+  --tallshelf-ok-pale: #1f3b2e;
+  --tallshelf-steel: #aeb6c4;
+  --tallshelf-cord: #d9a87e;
+  --tallshelf-hi: #5c4a17;
+  --tallshelf-burn: #7d9bea;
+}
+
+/* The same again for a visitor whose system is dark and who picked nothing. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 335deg;
+    --bulma-primary-s: 50%;
+    --bulma-primary-l: 95.3%;
+    --bulma-primary-invert-l: 12%;
+    --bulma-primary-on-scheme-l: 95.3%;
+    --bulma-link-h: 335deg;
+    --bulma-link-s: 50%;
+    --bulma-link-l: 95.3%;
+    --bulma-link-invert-l: 12%;
+    --bulma-link-on-scheme-l: 95.3%;
+    --bulma-danger-h: 6deg;
+    --bulma-danger-s: 100%;
+    --bulma-danger-l: 74%;
+    --bulma-danger-invert-l: 12%;
+    --bulma-danger-on-scheme-l: 74%;
+    --bulma-success-h: 149deg;
+    --bulma-success-s: 48%;
+    --bulma-success-l: 66%;
+    --bulma-success-invert-l: 12%;
+    --bulma-scheme-h: 313deg;
+    --bulma-scheme-s: 21%;
+    --bulma-scheme-main-l: 12.9%;
+    --bulma-background-l: 16.7%;
+    --bulma-border-l: 25%;
+    --bulma-border-weak-l: 21%;
+    --bulma-text-h: 335deg;
+    --bulma-text-s: 50%;
+    --bulma-text-l: 95.3%;
+    --bulma-text-strong-l: 95.3%;
+    --bulma-text-weak-l: 71.8%;
+    --bulma-text-weak: #c4abb8;
+
+    --tallshelf-page: #1b1018;
+    --tallshelf-wall: #34202f;
+    --tallshelf-soft: #33222f;
+    --tallshelf-line: #4a3544;
+    --tallshelf-wood: #a87843;
+    --tallshelf-wood-edge: #7d552b;
+    --tallshelf-wood-low: #4f3419;
+    --tallshelf-paper: #f3e9d8;
+    --tallshelf-bad: #ff8a7c;
+    --tallshelf-bad-pale: #52241f;
+    --tallshelf-ok: #7fd3a6;
+    --tallshelf-ok-pale: #1f3b2e;
+    --tallshelf-steel: #aeb6c4;
+    --tallshelf-cord: #d9a87e;
+    --tallshelf-hi: #5c4a17;
+    --tallshelf-burn: #7d9bea;
+  }
+}
+
+html,
+body {
+  background-color: var(--tallshelf-page);
+}
+
+body {
+  font-size: 0.96875rem;
+}
+
+.title,
+.site-brand {
+  --bulma-title-weight: 640;
+  font-family: var(--tallshelf-heads);
+  font-weight: 640;
+}
+
+.title {
+  letter-spacing: -0.018em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.title.head-1 {
+  font-size: 2.0625rem;
+}
+
+.title.head-2 {
+  font-size: 1.875rem;
+}
+
+.title.head-3 {
+  font-size: 1.375rem;
+}
+
+.title.head-4 {
+  font-size: 1.125rem;
+  line-height: 1.28;
+  letter-spacing: -0.008em;
+}
+
+.modal-card-body:last-child {
+  border-end-start-radius: var(--bulma-modal-card-head-radius);
+  border-end-end-radius: var(--bulma-modal-card-head-radius);
+}
+
+.modal-card-title {
+  font-family: var(--tallshelf-heads);
+  font-weight: 640;
+}
+
+/* A heading keeps its own gap, which Bulma would take off beside a list. */
+.title:not(:last-child) {
+  margin-block-end: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ol {
+  list-style: none;
+}
+
+.button {
+  --bulma-button-weight: 600;
+  --bulma-button-border-color: var(--tallshelf-line);
+  box-shadow: none;
+}
+
+.button:not(.is-small, .is-medium, .is-large) {
+  --bulma-control-size: 0.9375rem;
+  height: 2.5rem;
+}
+
+kbd.kbd {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--tallshelf-line);
+  border-radius: 6px;
+  background: var(--tallshelf-soft);
+  box-shadow: none;
+  color: var(--bulma-text);
+  font-family: var(--bulma-family-code);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: pre;
+}
+
+/* The page behind a dialog takes the ink's plum. */
+.modal {
+  --bulma-modal-background-background-color: rgb(43 19 32 / 0.6);
+}
+
+.button.is-plain {
+  border-color: transparent;
+  background: transparent;
+}
+
+.button.is-plain:hover {
+  background: var(--tallshelf-soft);
+}
+
+.button[aria-disabled='true'] {
+  opacity: 0.4;
+}
+
+.input:not(:focus),
+.textarea:not(:focus) {
+  box-shadow: none;
+}
+
+.label {
+  text-wrap: balance;
+}
+
+.help {
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+}
+
+.help.is-danger {
+  color: var(--bulma-danger-on-scheme);
+}
+
+/* A quieter line. */
+.is-quiet {
+  color: var(--bulma-text-weak);
+}
+
+.is-small {
+  font-size: var(--bulma-size-7);
+}
+
+.is-late {
+  color: var(--tallshelf-bad);
+  font-weight: 600;
+}
+
+.figure {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.nothing {
+  padding-block: 1rem;
+  color: var(--bulma-text-weak);
+}
+
+/* The skip link's way in. A click in the page gives it no outline. */
+main:focus,
+.wall:focus {
+  outline: none;
+}
+
+main:focus-visible {
+  outline: 3px solid var(--bulma-text);
+  outline-offset: -3px;
+}
+
+/* Everything you can tab to has the same ring, which shows on any ground. */
+:is(a, button, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--tallshelf-burn);
+  outline-offset: 2px;
+}
+
+/* The top of every page, on the same wall as its heading. */
+.site-head {
+  display: flex;
+  align-items: center;
+  gap: 2.25rem;
+  height: 4.5rem;
+  padding-inline: var(--side);
+  background: var(--tallshelf-wall);
+}
+
+.site-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--bulma-text);
+  font-size: 1.375rem;
+}
+
+.site-nav {
+  display: none;
+  gap: 0.25rem;
+}
+
+.site-nav a {
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  color: var(--bulma-text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.site-nav a:hover {
+  background: color-mix(in srgb, var(--bulma-text) 8%, transparent);
+}
+
+.site-nav a[aria-current],
+.views a[aria-current] {
+  background: var(--bulma-text);
+  color: var(--tallshelf-page);
+}
+
+.site-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.site-tools .button:not(.site-find) {
+  border-color: transparent;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.site-tools .button:not(.site-find):hover {
+  background: color-mix(in srgb, var(--bulma-text) 8%, transparent);
+}
+
+.button.site-find {
+  display: none;
+  border-color: transparent;
+  color: var(--bulma-text-weak);
+  font-weight: 450;
+}
+
+.site-find kbd.kbd {
+  margin-inline-start: 0.25rem;
+  padding: 0.1875rem 0.5rem;
+  border-color: transparent;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.site-you {
+  display: none;
+}
+
+.menu-nav {
+  display: grid;
+  margin-block-end: 1.5rem;
+}
+
+.menu-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  border-block-end: 1px solid var(--tallshelf-line);
+  color: var(--bulma-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.menu-nav a[aria-current] {
+  box-shadow: inset 4px 0 var(--bulma-text);
+  padding-inline-start: 0.875rem;
+}
+
+.wall {
+  padding: 1rem var(--side) 1.5rem;
+  background: var(--tallshelf-wall);
+}
+
+.wall-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+}
+
+.wall-words {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.wall-over {
+  margin-block-end: 0.5rem;
+  color: var(--bulma-text-weak);
+  font-weight: 500;
+}
+
+.wall .title {
+  max-width: 54rem;
+}
+
+.wall .title.head-1 {
+  max-width: 47.5rem;
+}
+
+.wall-lead {
+  max-width: 45rem;
+  margin-block-start: 0.625rem;
+  color: var(--bulma-text-weak);
+  font-size: 1rem;
+}
+
+.wall-actions {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.wall-actions .field {
+  margin: 0;
+}
+
+.steps-by {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.views {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--bulma-scheme-main);
+}
+
+.views a {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  color: var(--bulma-text-weak);
+  font-weight: 500;
+}
+
+.views a:not([aria-current]):hover {
+  color: var(--bulma-text);
+}
+
+.page {
+  padding: 1.25rem var(--side) 2rem;
+}
+
+.page.is-empty {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+
+.site-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin: 0 var(--side);
+  padding-block: 1.25rem;
+  border-block-start: 1px solid var(--tallshelf-line);
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+}
+
+/* Cards. */
+.box {
+  --bulma-box-radius: var(--bulma-radius-large);
+  --bulma-box-shadow: none;
+  --bulma-box-padding: 1.25rem;
+}
+
+.box:not(:last-child) {
+  margin-block-end: 0;
+}
+
+.slab {
+  min-width: 0;
+}
+
+.slab.is-flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.slab-note {
+  margin-block-start: 0.25rem;
+}
+
+.split,
+.stacked {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.split.is-level {
+  align-items: stretch;
+}
+
+/* Its words line up with the words beside it, inside its padding and border. */
+.site-foot .button {
+  margin-inline: calc(-0.75rem - var(--bulma-button-border-width));
+  padding-inline: 0.75rem;
+}
+
+.page > .slab + .slab,
+.page > .split + .slab,
+.plan-wall + .split,
+.page > .slab + .split {
+  margin-block-start: 1rem;
+}
+
+/* People. */
+.face {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.78125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.face[style*='22px'] {
+  box-shadow: 0 0 0 1.5px var(--tallshelf-paper);
+  font-size: 0.53125rem;
+}
+
+.face[style*='40px'],
+.face[style*='36px'] {
+  font-size: 0.875rem;
+}
+
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* Books. The pale of an area's color is work to do, and the color is done. */
+.spine,
+.flat,
+.bar,
+.chip,
+.size-bar,
+.mini-book,
+.days,
+.plan-book {
+  --pale: color-mix(in oklab, var(--area) 30%, var(--tallshelf-paper));
+}
+
+.spine {
+  position: relative;
+  display: block;
+  flex: none;
+  cursor: pointer;
+  transition: margin-bottom 220ms ease;
+}
+
+.spine-cover {
+  position: absolute;
+  inset: 0 1px;
+  overflow: hidden;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--pale);
+  box-shadow:
+    inset -5px 0 7px -5px rgb(0 0 0 / 0.35),
+    inset 4px 0 5px -4px rgb(255 255 255 / 0.5);
+}
+
+.spine-cover::before,
+.spine-cover::after {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  background: var(--area);
+  content: '';
+}
+
+/* The band at the top, pale where the color has reached it. */
+.spine-cover::before {
+  inset-block-start: 13px;
+  height: 3px;
+  background: color-mix(in srgb, var(--area), #fff 20%);
+}
+
+.spine-cover::after {
+  inset-block-end: 0;
+  height: 8px;
+}
+
+.spine-fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--part);
+  background: var(--area);
+  transition: height 400ms ease;
+}
+
+.spine-label {
+  position: absolute;
+  inset: 28px 5px 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 62px;
+  margin-inline: auto;
+  padding-block: 6px;
+  border-radius: 2px;
+  background: var(--tallshelf-paper);
+  color: var(--tallshelf-ink);
+}
+
+.spine-label > span {
+  max-height: 100%;
+  font-family: var(--tallshelf-heads);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.spine.is-wide .spine-label > span {
+  font-size: 1rem;
+}
+
+.spine.is-thin .spine-label {
+  inset-inline: 2px;
+}
+
+.spine.is-thin .spine-label > span {
+  font-family: var(--bulma-family-primary);
+  font-size: 0.78125rem;
+  letter-spacing: -0.01em;
+}
+
+.spine > .spine-cover > .book-size {
+  position: absolute;
+  inset: auto 0 15px;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.book-size {
+  display: grid;
+  place-items: center;
+  min-width: 1.3125rem;
+  height: 1.3125rem;
+  padding-inline: 0.1875rem;
+  border-radius: 999px;
+  background: var(--tallshelf-paper);
+  color: var(--tallshelf-ink);
+  font-size: 0.71875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.book-size .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.spine-tie {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--tallshelf-cord);
+}
+
+.flat {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  text-align: start;
+}
+
+.flat-cover {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px 5px 5px 2px;
+  background: var(--pale);
+  box-shadow:
+    inset 0 -5px 7px -5px rgb(0 0 0 / 0.35),
+    0 0 0 1px var(--bulma-scheme-main);
+  transition: box-shadow 200ms ease;
+}
+
+.flat-cover::before,
+.flat-cover::after {
+  position: absolute;
+  inset-block: 0;
+  background: var(--area);
+  content: '';
+}
+
+.flat-cover::before {
+  inset-inline-start: 0;
+  width: 9px;
+}
+
+.flat-cover::after {
+  inset-inline-end: 13px;
+  width: 3px;
+}
+
+.flat-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--part);
+  background: var(--area);
+}
+
+.flat-label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: min(calc(100% - 6px), 40px);
+  margin-inline-start: 19px;
+  padding-inline: 0.625rem;
+  border-radius: 2px;
+  background: var(--tallshelf-paper);
+  color: var(--tallshelf-ink);
+  font-family: var(--tallshelf-heads);
+  font-size: 0.90625rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.flat-label > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flat-label.is-long {
+  font-family: var(--bulma-family-primary);
+  font-size: 0.78125rem;
+  letter-spacing: -0.02em;
+}
+
+.flat-late {
+  position: relative;
+  flex: none;
+  margin-inline-start: 0.375rem;
+  padding-inline: 0.375rem;
+  border-radius: 3px;
+  background: var(--tallshelf-bad);
+  color: var(--bulma-scheme-main);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+}
+
+.flat-end {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  margin-inline: auto 22px;
+  padding-inline-start: 0.5rem;
+}
+
+.popover.book-place {
+  display: block;
+}
+
+.spine:hover .spine-cover,
+.flat:hover .flat-cover {
+  filter: brightness(1.05);
+}
+
+.book-popover {
+  --bulma-popover-body-padding: 1.25rem;
+  width: 18.125rem;
+  border-color: transparent;
+}
+
+.book-popover .popover-header {
+  padding: 0;
+  border: 0;
+  font-family: var(--tallshelf-heads);
+  font-size: 1.25rem;
+  font-weight: 640;
+  line-height: 1.28;
+}
+
+.book-who {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-start: 0.375rem;
+}
+
+.book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.875rem;
+}
+
+/* The shelf. */
+.plank {
+  height: 22px;
+  background: linear-gradient(
+    var(--tallshelf-wood),
+    var(--tallshelf-wood-edge)
+  );
+  box-shadow:
+    0 2px 0 var(--tallshelf-wood-low),
+    0 14px 18px -8px rgb(43 19 32 / 0.35);
+}
+
+.bookend,
+.stool {
+  display: block;
+  flex: none;
+}
+
+.shelf {
+  position: relative;
+  isolation: isolate;
+  margin-block-start: 0.5rem;
+}
+
+.shelf-cords {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--tallshelf-cord);
+  stroke-width: 2.6px;
+  pointer-events: none;
+}
+
+.shelf-cords circle {
+  fill: var(--tallshelf-cord);
+}
+
+.shelf-books {
+  position: absolute;
+  inset: 0 auto 72px 0;
+  display: flex;
+  align-items: flex-end;
+}
+
+.plan-wall .shelf-books {
+  inset-block-end: 42px;
+}
+
+/* A flag on the late one, on a pole down to it. */
+.shelf-flag {
+  position: absolute;
+  z-index: 3;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 4px;
+  background: var(--tallshelf-bad);
+  color: var(--bulma-scheme-main);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.shelf-flag::after {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: calc(50% - 1px);
+  width: 2.4px;
+  height: 66px;
+  background: var(--tallshelf-bad);
+  content: '';
+}
+
+.shelf-room {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  height: 170px;
+  inset-block-end: 72px;
+  border: 2px dashed color-mix(in srgb, var(--bulma-text) 40%, transparent);
+  border-block-end: 0;
+  border-radius: 6px 6px 0 0;
+  color: var(--bulma-text-weak);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.plan-wall .shelf-room {
+  inset-block-end: 42px;
+}
+
+.shelf-end {
+  position: absolute;
+  inset-block-end: 72px;
+}
+
+.plan-wall .shelf-end {
+  inset-block-end: 42px;
+}
+
+.shelf-plank {
+  position: absolute;
+  inset-block-end: 50px;
+  height: 22px;
+  background: linear-gradient(
+    var(--tallshelf-wood),
+    var(--tallshelf-wood-edge)
+  );
+  box-shadow:
+    0 2px 0 var(--tallshelf-wood-low),
+    0 14px 18px -8px rgb(43 19 32 / 0.35);
+}
+
+.plan-wall .shelf-plank {
+  inset-block-end: 20px;
+}
+
+.shelf-note {
+  position: absolute;
+  inset-block-start: 7px;
+  padding: 0.375rem 0.75rem;
+  border-radius: 3px;
+  background: var(--tallshelf-paper);
+  box-shadow: 0 2px 5px rgb(43 19 32 / 0.3);
+  color: var(--tallshelf-ink);
+  font-size: 0.84375rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.shelf-note strong {
+  color: inherit;
+}
+
+.shelf-note.is-full {
+  inset-inline-end: 0;
+  background: var(--tallshelf-steel);
+  color: var(--tallshelf-wall);
+  font-weight: 700;
+}
+
+.shelf-off {
+  position: absolute;
+  inset: auto 0 26px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 204px;
+}
+
+.shelf-over {
+  display: block;
+  margin-block-end: 0.5rem;
+  color: var(--tallshelf-bad);
+  font-family: var(--tallshelf-heads);
+  font-size: 1.0625rem;
+  text-align: center;
+}
+
+.shelf-off ol {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin-block-start: 1.5rem;
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+}
+
+.area {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.area i {
+  width: 0.625rem;
+  height: 1rem;
+  border-radius: 2px;
+}
+
+/* The same shelf on a phone. */
+.tall-pile {
+  max-width: 32.5rem;
+  margin: 1.75rem auto 0;
+}
+
+.tall-off {
+  padding: 0.75rem 0.75rem 0;
+  border: 2px dashed var(--tallshelf-bad);
+  border-block-end: 0;
+  border-radius: 12px 12px 0 0;
+}
+
+.tall-end {
+  position: relative;
+  z-index: 1;
+  margin-inline: -0.25rem;
+  padding-block: 0.375rem;
+  border-radius: 3px;
+  background: var(--tallshelf-steel);
+  color: var(--tallshelf-wall);
+  font-size: var(--bulma-size-7);
+  font-weight: 700;
+  text-align: center;
+}
+
+.tall-on {
+  padding-inline: 0.75rem;
+}
+
+/* The front page's cards. */
+.firsts {
+  margin-block-start: 1rem;
+}
+
+.firsts li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 1rem;
+  border-block-start: 1px solid var(--tallshelf-line);
+}
+
+.firsts li:last-child {
+  padding-block-end: 0;
+}
+
+.firsts li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.firsts a {
+  font-size: 1.0625rem;
+}
+
+.first-number {
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: var(--tallshelf-soft);
+  font-weight: 700;
+}
+
+.slab :is(.firsts, .lines, .plan, .fit-list) a,
+.list-table a,
+.worst a {
+  color: var(--bulma-text);
+  font-weight: 600;
+}
+
+.slab :is(.firsts, .lines, .plan, .fit-list) a:hover,
+.list-table a:hover,
+.worst a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.strip {
+  flex: none;
+  width: 0.75rem;
+  height: 2.25rem;
+  border-radius: 2px;
+  background: var(--area);
+}
+
+.firsts .strip {
+  width: 0.875rem;
+  height: 2.75rem;
+  border-radius: 3px;
+}
+
+.slab.fit {
+  background: var(--tallshelf-hi);
+}
+
+.fit > p {
+  margin-block-start: 0.5rem;
+}
+
+.fit > .fit-note {
+  margin-block-start: 0.75rem;
+}
+
+.fit-list {
+  margin-block: 1rem;
+}
+
+.fit-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+  border-block-start: 1px solid
+    color-mix(in srgb, var(--bulma-text) 15%, transparent);
+}
+
+.fit-list .strip {
+  width: 0.625rem;
+  height: 1.5rem;
+}
+
+.fit-list .figure {
+  margin-inline-start: auto;
+}
+
+.fit .button.is-large {
+  --bulma-control-size: 1rem;
+  height: 3rem;
+}
+
+.fit-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-block-start: 1.25rem;
+}
+
+.fit-foot a {
+  color: var(--bulma-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.minis {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+}
+
+.minis > li {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--tallshelf-line);
+  border-radius: var(--bulma-radius);
+}
+
+.stacked .mini {
+  margin-block-start: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--tallshelf-line);
+  border-radius: var(--bulma-radius);
+}
+
+.mini-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.75rem;
+  line-height: 1.3;
+}
+
+.mini-head strong {
+  display: block;
+}
+
+.mini-state {
+  margin-inline-start: auto;
+  color: var(--bulma-text-weak);
+  font-weight: 600;
+  text-align: end;
+}
+
+.mini-state.is-late {
+  color: var(--tallshelf-bad);
+}
+
+.mini-shelf {
+  position: relative;
+}
+
+.mini-books {
+  display: flex;
+  align-items: flex-end;
+  min-height: 46px;
+}
+
+.mini-book {
+  position: relative;
+  flex: none;
+  margin-inline-end: 2px;
+  border-block-start: 4px solid var(--area);
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(
+    to top,
+    var(--area) var(--part),
+    var(--pale) var(--part)
+  );
+}
+
+.mini-end {
+  position: absolute;
+  inset-block-end: 0;
+  width: 4px;
+  height: 70px;
+  border-radius: 4px 4px 0 0;
+  outline: 2px solid var(--bulma-scheme-main);
+  background: var(--tallshelf-steel);
+}
+
+.mini-plank {
+  display: block;
+  height: 7px;
+  border-radius: 0 0 2px 2px;
+  background: var(--tallshelf-wood-edge);
+}
+
+.mini > p {
+  margin-block-start: 0.5rem;
+}
+
+/* The piles. */
+.pile-row,
+.pile-names {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.pile-row {
+  align-items: end;
+}
+
+.pile-row > div {
+  display: flex;
+  align-self: stretch;
+}
+
+.pile-names {
+  padding-block: 1.25rem 1rem;
+}
+
+.pile {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  border-radius: 6px 6px 0 0;
+}
+
+.pile.is-over {
+  background: color-mix(in srgb, var(--tallshelf-wall) 60%, transparent);
+}
+
+.pile li {
+  position: relative;
+}
+
+.pile .is-drop-under::after,
+.pile .is-drop-over::after {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 -2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bulma-text);
+  content: '';
+}
+
+.pile .is-drop-over::after {
+  inset-block: -2px auto;
+}
+
+.flat.is-dragged {
+  opacity: 0.45;
+}
+
+.flat.is-held {
+  position: relative;
+  z-index: 2;
+  border-radius: 6px;
+  outline: 3px solid var(--bulma-text);
+  outline-offset: 3px;
+}
+
+.pile-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin-block-end: 1.25rem;
+}
+
+.pile-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0.75rem 0.25rem 0.5rem;
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+
+.pile-tabs button[aria-pressed='true'] {
+  background: var(--bulma-text);
+  color: var(--tallshelf-page);
+}
+
+.pile-tabs button:disabled {
+  cursor: default;
+}
+
+.pile-tab-picture {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 1.75rem;
+  height: 3.5rem;
+  margin-block-end: 0.5rem;
+  overflow: hidden;
+}
+
+.pile-tab-picture i {
+  flex: none;
+  margin-block-start: 1px;
+  border-radius: 1px;
+  background: var(--area);
+}
+
+.pile-size {
+  margin-block-start: 1rem;
+}
+
+.hand {
+  display: flex;
+  scroll-margin-block-end: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-block-start: 1.25rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-text);
+  color: var(--tallshelf-page);
+}
+
+.hand strong {
+  color: inherit;
+}
+
+.hand-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.hand-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hand kbd {
+  border: 0;
+  background: color-mix(in srgb, var(--tallshelf-page) 16%, transparent);
+  box-shadow: none;
+  color: inherit;
+}
+
+.hand-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.hand-buttons .button {
+  border-color: color-mix(in srgb, var(--tallshelf-page) 35%, transparent);
+  background: transparent;
+  color: inherit;
+}
+
+.hand-buttons .is-down,
+.hand-buttons .is-leave {
+  grid-column: 1 / -1;
+}
+
+.hand-buttons .button.is-down {
+  background: var(--tallshelf-page);
+  color: var(--bulma-text);
+}
+
+/* Rows. */
+.list-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+}
+
+.narrow {
+  display: grid;
+  gap: 0.875rem;
+  width: 15rem;
+}
+
+.narrow .field {
+  margin: 0;
+}
+
+.narrow .select,
+.narrow select {
+  width: 100%;
+}
+
+.done-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-block-end: 1rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-radius: var(--bulma-radius);
+  background: var(--tallshelf-ok-pale);
+  color: var(--tallshelf-ok);
+  font-weight: 600;
+}
+
+.done-bar .button {
+  margin-inline-start: auto;
+}
+
+.list-table .table {
+  --bulma-table-cell-border-color: var(--tallshelf-line);
+  background: transparent;
+}
+
+.table.table:not(:last-child),
+.list-table .table-container {
+  margin-block-end: 0;
+}
+
+.list-table .table :is(td, th) {
+  padding: 0.75rem 1rem;
+  border-color: var(--tallshelf-line);
+  vertical-align: middle;
+}
+
+.list-table .table thead th {
+  border-block-end-width: 1px;
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+  font-weight: 500;
+}
+
+.list-table .table tr > :first-child {
+  padding-inline-start: 1.25rem;
+}
+
+.list-table .table tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.list-table .table tbody tr:focus-within {
+  background: color-mix(in srgb, var(--tallshelf-hi) 60%, transparent);
+}
+
+.list-table .table tbody th {
+  font-weight: inherit;
+}
+
+.needs {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+  font-weight: 400;
+}
+
+.needs .icon {
+  flex: none;
+  height: 1.4em;
+  font-size: 0.75rem;
+}
+
+.list-table .checkbox {
+  display: flex;
+}
+
+.size {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.size-bar {
+  flex: none;
+  height: 1.5rem;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--area) var(--part),
+    var(--pale) var(--part)
+  );
+}
+
+.size-bar.is-tall {
+  height: 1.75rem;
+  background: var(--area);
+}
+
+.tag.stage {
+  height: 1.75rem;
+  padding-inline: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.tag.stage.is-todo {
+  background: var(--tallshelf-soft);
+  color: var(--bulma-text-weak);
+}
+
+.tag.stage:is(.is-doing, .is-check) {
+  background: var(--tallshelf-hi);
+  color: var(--bulma-text);
+}
+
+.tag.stage.is-done {
+  background: var(--tallshelf-ok-pale);
+  color: var(--tallshelf-ok);
+}
+
+.lines li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-block: 0.875rem;
+  border-block-start: 1px solid var(--tallshelf-line);
+}
+
+.slab.is-flush .lines li {
+  padding-inline: 1rem;
+}
+
+.slab.is-flush .lines li:first-child {
+  border-block-start: 0;
+}
+
+.slab.is-flush > .nothing {
+  padding: 1.25rem;
+}
+
+.lines.is-tight li {
+  align-items: center;
+  padding-block: 0.625rem;
+}
+
+.line-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.lines .needs {
+  margin-block-start: 0.125rem;
+}
+
+.slab .lines a.line-words {
+  font-weight: 400;
+}
+
+.line-due {
+  font-weight: 500;
+  text-align: end;
+}
+
+/* The timeline. */
+.time {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-scheme-main);
+}
+
+.time > svg {
+  position: absolute;
+  inset: 0;
+}
+
+.time text {
+  fill: var(--bulma-text-weak);
+  font-size: 13.5px;
+}
+
+.time-goal {
+  stroke: var(--bulma-text);
+  stroke-width: 2px;
+  stroke-dasharray: 2 5;
+}
+
+.time-cord {
+  fill: none;
+  stroke: var(--tallshelf-cord);
+  stroke-width: 2.4px;
+}
+
+.time-now {
+  stroke: var(--tallshelf-bad);
+  stroke-width: 2.5px;
+}
+
+.time-shelf {
+  position: absolute;
+  inset-block-start: 0.625rem;
+}
+
+.time-today {
+  position: absolute;
+  inset-block-start: 46px;
+  padding-inline: 0.625rem;
+  border-radius: 999px;
+  background: var(--tallshelf-bad);
+  color: var(--bulma-scheme-main);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  transform: translateX(-28px);
+}
+
+.goal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  background: var(--bulma-text);
+  color: var(--tallshelf-page);
+  font-size: 0.78125rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+
+.goal .icon {
+  width: 1rem;
+  height: 1rem;
+  font-size: 0.6875rem;
+}
+
+.time .goal {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 52px;
+  line-height: 1.75rem;
+}
+
+.time-area {
+  position: absolute;
+  inset-inline-start: 1.25rem;
+  width: 7.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.time li {
+  position: absolute;
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 31px;
+  border-inline-start: 6px solid var(--area);
+  border-radius: 4px;
+  /* A shadow and not an outline, which would be drawn over the name. */
+  box-shadow: 0 0 0 2px var(--bulma-scheme-main);
+  background: linear-gradient(
+    to right,
+    var(--area) var(--part),
+    var(--pale) var(--part)
+  );
+  color: var(--tallshelf-ink);
+}
+
+.bar.is-late {
+  box-shadow: 0 0 0 2.5px var(--tallshelf-bad);
+}
+
+.chip.is-late {
+  outline: 2.5px solid var(--tallshelf-bad);
+}
+
+.bar > span {
+  flex: none;
+  padding-inline: 0.375rem;
+  border-radius: 3px;
+  background: var(--tallshelf-paper);
+  color: var(--tallshelf-ink);
+  font-size: 0.84375rem;
+  font-weight: 500;
+  line-height: 17px;
+  white-space: nowrap;
+}
+
+.weeks {
+  margin-inline-start: 0.75rem;
+  border-inline-start: 4px solid var(--tallshelf-wood);
+}
+
+.weeks > li {
+  position: relative;
+  padding: 0 0 1.25rem 1.25rem;
+}
+
+.weeks > li > .box {
+  margin-block-start: 0.5rem;
+}
+
+.weeks-flag {
+  position: absolute;
+  inset-block-start: -3px;
+  inset-inline-start: -17px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--bulma-text);
+  color: var(--tallshelf-page);
+}
+
+/* The calendar. */
+.month.table {
+  overflow: hidden;
+  border-radius: var(--bulma-radius-large);
+  table-layout: fixed;
+}
+
+.month.table :is(th, td) {
+  border: 0;
+  border-block-start: 1px solid var(--tallshelf-line);
+  border-inline-end: 1px solid var(--tallshelf-line);
+}
+
+.month.table tr > :last-child {
+  border-inline-end: 0;
+}
+
+.month.table thead th {
+  padding: 0.75rem;
+  border: 0;
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+  font-weight: 400;
+}
+
+.month.table .is-weekend {
+  width: 7.2%;
+}
+
+.month.table td {
+  height: 148px;
+  padding: 0.625rem;
+}
+
+.month.table td.is-weekend {
+  background: color-mix(in srgb, var(--tallshelf-soft) 60%, transparent);
+}
+
+.month abbr,
+.small-month abbr {
+  border: 0;
+  text-decoration: none;
+}
+
+.month-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 1.75rem;
+  margin-block-end: 0.5rem;
+}
+
+.month-day time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.month-day time.is-today {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-inline-start: -0.25rem;
+  border-radius: 999px;
+  background: var(--tallshelf-bad);
+  color: var(--bulma-scheme-main);
+}
+
+/* A goal on a weekend is wider than its day. */
+.month td.is-weekend .goal {
+  position: absolute;
+  transform: translateX(-4.5rem);
+}
+
+:is(.month, .day-list) li + li {
+  margin-block-start: 0.375rem;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.375rem;
+  border-inline-start: 5px solid var(--area);
+  border-radius: 4px;
+  background: var(--pale);
+  color: var(--tallshelf-ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+
+.chip:hover {
+  color: var(--tallshelf-ink);
+  text-decoration: underline;
+}
+
+.chip.is-done {
+  background: transparent;
+  color: var(--bulma-text-weak);
+}
+
+.chip > span:last-child {
+  min-width: 0;
+}
+
+.chip .icon {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.month-note {
+  margin-block-start: 1rem;
+}
+
+.small-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin-block-end: 1rem;
+  padding: 0.75rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-scheme-main);
+  text-align: center;
+}
+
+.small-month abbr {
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+}
+
+.small-month > :is(span, button) {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: 3rem;
+  border-radius: var(--bulma-radius);
+  color: var(--bulma-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.small-month > button {
+  cursor: pointer;
+}
+
+.small-month > .is-today {
+  background: var(--bulma-text);
+  color: var(--tallshelf-page);
+}
+
+.small-books {
+  display: flex;
+  gap: 2px;
+  height: 0.5rem;
+}
+
+.small-books i {
+  width: 0.25rem;
+  border-radius: 1px;
+}
+
+.day-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.day-list + .title {
+  margin-block: 1.5rem 0.75rem;
+}
+
+.day-list .box {
+  --bulma-box-padding: 1rem;
+}
+
+.day-list section {
+  border-radius: var(--bulma-radius-large);
+  scroll-margin-block-start: 1rem;
+}
+
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0.625rem;
+}
+
+.day-head:last-child {
+  margin-block-end: 0;
+}
+
+.day-list .chip {
+  padding-block: 0.4375rem;
+  font-size: 0.9375rem;
+}
+
+/* One thing, opened as a book. */
+.thing-more .dropdown-trigger .icon:last-child {
+  display: none;
+}
+
+.wall.is-thing {
+  padding-block-end: 1.5rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 1.25rem;
+  color: var(--bulma-text-weak);
+  font-weight: 500;
+}
+
+.open-book {
+  padding: 0.5rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--area);
+}
+
+.open-pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bulma-scheme-main);
+}
+
+.open-left,
+.open-right {
+  padding: 1.25rem;
+}
+
+.open-right {
+  border-block-start: 1px solid var(--tallshelf-line);
+}
+
+.open-over {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 0.375rem;
+}
+
+.open-about {
+  margin-block-start: 1rem;
+  font-size: 1.0625rem;
+}
+
+.description-list.facts {
+  margin-block: 1.75rem 0;
+}
+
+.facts dt {
+  min-width: 5.375rem;
+}
+
+.fact-who,
+.fact-size {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.fact-who {
+  flex-wrap: nowrap;
+}
+
+.days {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.days i {
+  width: 1rem;
+  height: 1.5rem;
+  border-block-start: 3px solid var(--area);
+  border-radius: 2px 2px 0 0;
+  background: var(--pale);
+}
+
+.days i.is-done {
+  background: var(--area);
+}
+
+.tied {
+  margin-block-start: 1.5rem;
+  padding: 1rem;
+  border-radius: var(--bulma-radius);
+  background: var(--tallshelf-soft);
+}
+
+.tied.is-bad,
+.worst {
+  background: var(--tallshelf-bad-pale);
+}
+
+.tied-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.tied li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 0.625rem;
+}
+
+.tied li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.tied li > div > * {
+  display: block;
+}
+
+.open-left > section:last-child:not(.tied),
+.open-right > section {
+  margin-block-start: 1.75rem;
+}
+
+.steps-list {
+  margin-block-start: 0.5rem;
+}
+
+.steps-list li {
+  padding-block: 0.625rem;
+  border-block-start: 1px solid var(--tallshelf-line);
+}
+
+.steps-list .checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.thing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.thing-actions .dropdown-trigger .button {
+  --bulma-control-size: 1rem;
+  height: 2.75rem;
+  border-radius: 999px;
+}
+
+.thing-actions > .button.is-medium,
+.wall-actions > .button.is-medium {
+  --bulma-control-size: 1rem;
+  height: 2.75rem;
+  padding-inline: 1.25rem;
+}
+
+.thing-more .dropdown-trigger .button .icon {
+  margin: 0;
+}
+
+@media screen and (max-width: 639px) {
+  .thing-actions {
+    gap: 0.375rem;
+  }
+
+  .thing-actions .dropdown-trigger .button,
+  .thing-actions > .button.is-medium {
+    --bulma-control-size: 0.875rem;
+    padding-inline: 0.625rem;
+  }
+
+  /* The three stay on one line. */
+  .thing-actions .dropdown-trigger .icon:last-child:not(:first-child) {
+    display: none;
+  }
+
+  .tied {
+    padding-inline: 0.75rem;
+  }
+
+  .tied li {
+    gap: 0.625rem;
+  }
+
+  .tied .button {
+    padding-inline: 0.875rem;
+  }
+}
+
+.talk {
+  display: grid;
+  gap: 1.25rem;
+  margin-block: 1rem 1.25rem;
+}
+
+.talk li {
+  display: flex;
+  gap: 0.875rem;
+}
+
+.talk li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.say {
+  margin-block-start: 1rem;
+}
+
+.say-line {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem;
+  border: 1px solid var(--tallshelf-line);
+  border-radius: var(--bulma-radius);
+}
+
+.say-line:focus-within {
+  outline: 3px solid var(--tallshelf-burn);
+  outline-offset: 1px;
+}
+
+.say-line > :first-child {
+  flex: 1;
+  margin: 0;
+}
+
+.say-line .input {
+  border-color: transparent;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.say-line .input::placeholder {
+  color: var(--bulma-text-weak);
+  opacity: 1;
+}
+
+.say-line > .button:not(.is-primary) {
+  border-color: transparent;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.say-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  margin-block-start: 0.5rem;
+  color: var(--bulma-text-weak);
+  overflow-wrap: anywhere;
+}
+
+.happened.timeline {
+  --bulma-timeline-marker-color: var(--bulma-text-weak);
+  margin-block-start: 0.875rem;
+}
+
+.edit-pair {
+  display: grid;
+  gap: 0 1rem;
+}
+
+.edit .field {
+  margin-block-end: 1rem;
+}
+
+.edit .select,
+.edit select {
+  width: 100%;
+}
+
+.edit-foot {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* The next shelf. */
+.plan-wall {
+  padding: 2rem 2rem 1.5rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--tallshelf-wall);
+}
+
+.plan-room {
+  display: grid;
+  place-items: center;
+  height: 5rem;
+  border: 2px dashed color-mix(in srgb, var(--bulma-text) 40%, transparent);
+  border-block-end: 0;
+  border-radius: 6px 6px 0 0;
+  color: var(--bulma-text-weak);
+  font-weight: 600;
+}
+
+.page > .slab:has(.plan-room) + .split {
+  margin-block-start: 1rem;
+}
+
+.plan {
+  margin-block-start: 0.75rem;
+}
+
+.plan-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+  border-block-start: 1px solid var(--tallshelf-line);
+}
+
+.plan-row.is-next {
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+  border: 0;
+  border-radius: var(--bulma-radius);
+  background: var(--tallshelf-hi);
+}
+
+.plan-row.is-next + .plan-row {
+  border: 0;
+}
+
+.plan-book {
+  flex: none;
+  height: 2.25rem;
+  border-block-start: 4px solid var(--area);
+  border-radius: 3px;
+  background: var(--pale);
+}
+
+.plan-actions {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+
+/* My work. */
+.mine > section + section {
+  margin-block-start: 1.5rem;
+}
+
+.mine .lines {
+  margin-block-start: 0.5rem;
+}
+
+.keys > div {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: center;
+  padding-block: 0.375rem;
+}
+
+.mine-keys .keys {
+  margin-block-start: 0.5rem;
+}
+
+.keys-note {
+  margin-block: 0.75rem 1rem;
+}
+
+/* How it's going. */
+.worst {
+  margin-block: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--bulma-radius);
+}
+
+.worst a {
+  font-size: 1.0625rem;
+}
+
+.slab figure {
+  margin-block-start: 1.25rem;
+}
+
+.guesses {
+  display: grid;
+  gap: 1rem 3rem;
+}
+
+.guesses-words > p {
+  margin-block-start: 0.5rem;
+}
+
+.guesses-key {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.guesses-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.guesses i {
+  height: 0.875rem;
+  border-radius: 0 4px 4px 0;
+  background: var(--tallshelf-burn);
+}
+
+.guesses-key i {
+  width: 1.5rem;
+}
+
+.guesses i.is-mark {
+  width: 4px;
+  height: 1.5rem;
+  border-radius: 999px;
+  outline: 2px solid var(--bulma-scheme-main);
+  background: var(--bulma-text);
+}
+
+.guesses li {
+  display: grid;
+  gap: 0.375rem;
+  padding-block: 0.5rem;
+  border-block-start: 1px solid var(--tallshelf-line);
+}
+
+.guess {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 1.5rem;
+}
+
+.guess i.is-mark {
+  position: absolute;
+  transform: translateX(-2px);
+}
+
+.guess strong {
+  margin-inline-start: 0.75rem;
+  font-size: var(--bulma-size-7);
+}
+
+/* The box that finds or adds. What it understood is marked behind the words,
+   so the two have to be set alike. */
+.add-box {
+  --bulma-command-item-padding: 0.5rem 0.75rem;
+}
+
+.add-box > .command-list {
+  max-height: min(30rem, 60vh);
+}
+
+.add-line {
+  position: relative;
+  border-block-end: 1px solid var(--tallshelf-line);
+}
+
+.add-line .control .input,
+.add-marks {
+  height: 3.5rem;
+  font-family: var(--bulma-family-primary);
+  font-size: 1.0625rem;
+  letter-spacing: normal;
+  /* Room between two words for the ends of two marks and a gap. */
+  word-spacing: 3px;
+}
+
+.add-line .control .input {
+  position: relative;
+  padding-inline: 3rem 1rem;
+  border-color: transparent;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.add-line .control .icon.is-left {
+  height: 3.5rem;
+}
+
+.add-marks {
+  /* Over the input's text alone, which starts inside its border and is cut
+     off at its padding. */
+  position: absolute;
+  inset: 1px calc(1rem - 2px) auto calc(3rem + 1px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: transparent;
+  white-space: pre;
+}
+
+.add-marks > span {
+  flex: none;
+}
+
+.add-marks mark {
+  margin-inline: -2.5px;
+  padding: 0.1875rem 2.5px;
+  border-radius: 4px;
+  background: var(--tallshelf-hi);
+  color: transparent;
+}
+
+.add-book {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: 0.5rem;
+}
+
+.add-picture {
+  display: none;
+  flex: none;
+  align-items: flex-end;
+  padding: 1.25rem 1.25rem 0;
+  border-radius: 6px;
+  background: var(--tallshelf-wall);
+}
+
+.add-facts {
+  display: grid;
+  flex: 1;
+  gap: 0.5rem;
+}
+
+.add-fact {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+}
+
+.add-fact > :last-child {
+  font-weight: 500;
+}
+
+.add-box .command-item.add-new.is-active {
+  background: var(--tallshelf-soft);
+  color: var(--bulma-text);
+}
+
+.add-box .command-item .strip {
+  height: 1.25rem;
+  width: 0.5rem;
+}
+
+.add-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 1.25rem;
+  border-block-start: 1px solid var(--tallshelf-line);
+  background: var(--tallshelf-soft);
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+}
+
+.add-close {
+  display: none;
+}
+
+@media screen and (max-width: 639px) {
+  .open-pages {
+    overflow: visible;
+  }
+
+  .site-head {
+    gap: 1rem;
+  }
+
+  .site-tools {
+    gap: 0;
+  }
+
+  .facts dt {
+    min-width: 3.5rem;
+  }
+
+  .views a:not([aria-current]) > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .firsts li {
+    flex-wrap: wrap;
+  }
+
+  .firsts .button {
+    margin-inline-start: 1.5rem;
+  }
+
+  /* The two arrows and the button take a line of their own. */
+  .plan-row:has(.is-plain) {
+    flex-wrap: wrap;
+  }
+
+  .plan-row:has(.is-plain) .plan-actions {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+
+  .talk .face {
+    margin-block-start: 0.125rem;
+  }
+}
+
+/* On the narrowest phones a book's name needs the room its face takes. */
+@media screen and (max-width: 359px) {
+  .flat-end .face {
+    display: none;
+  }
+
+  .flat-label {
+    margin-inline-start: 13px;
+    padding-inline: 0.375rem;
+    font-size: 0.84375rem;
+  }
+}
+
+@media screen and (max-width: 1023px) {
+  .hand {
+    position: sticky;
+    z-index: 5;
+    inset-block-end: 0.75rem;
+  }
+
+  .flat.is-held {
+    scroll-margin-block: 1rem 19rem;
+  }
+}
+
+@media screen and (min-width: 640px) {
+  .title.head-1 {
+    font-size: 2.875rem;
+  }
+
+  .title.head-2 {
+    font-size: 2.5rem;
+  }
+
+  .title.head-3 {
+    font-size: 1.5625rem;
+  }
+
+  .button.site-find {
+    display: inline-flex;
+  }
+
+  .site-tools .site-find-small {
+    display: none;
+  }
+
+  .wall {
+    padding-block: 2rem;
+  }
+
+  .wall.is-thing {
+    padding-block: 1rem 2.5rem;
+  }
+
+  .wall-lead {
+    font-size: 1.125rem;
+  }
+
+  .views {
+    flex: 0 0 auto;
+  }
+
+  .views a {
+    padding-inline: 1rem;
+  }
+
+  .box {
+    --bulma-box-padding: 1.5rem;
+  }
+
+  .first-number {
+    display: grid;
+  }
+
+  .firsts li {
+    gap: 1rem;
+  }
+
+  .minis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .open-left,
+  .open-right {
+    padding: 2.5rem;
+  }
+
+  .open-book {
+    padding: 0.75rem;
+  }
+
+  .edit-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .list-filter {
+    margin-inline-start: auto;
+  }
+
+  .hand-buttons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .hand-buttons .is-down,
+  .hand-buttons .is-leave {
+    grid-column: span 2;
+  }
+
+  .add-picture {
+    display: flex;
+  }
+
+  .add-close {
+    display: inline;
+    margin-inline-start: auto;
+  }
+
+  .guesses li {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .site-nav,
+  .site-you {
+    display: flex;
+  }
+
+  .site-tools .site-menu-button {
+    display: none;
+  }
+
+  .wall-head {
+    flex-wrap: nowrap;
+  }
+
+  .wall-words {
+    flex: 1 1 auto;
+  }
+
+  .wall-actions {
+    flex: none;
+  }
+
+  .split.is-first-wide {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .split.is-wide-first {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .split.is-even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .open-pages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .open-left {
+    box-shadow: inset -40px 0 40px -40px rgb(43 19 32 / 0.35);
+  }
+
+  .open-right {
+    border: 0;
+    box-shadow: inset 40px 0 40px -40px rgb(43 19 32 / 0.35);
+  }
+
+  .guesses {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .whose {
+    position: relative;
+  }
+
+  .whose > .slab-note {
+    position: absolute;
+    inset: 2rem 1.5rem auto auto;
+    margin: 0;
+  }
+}
+
+@media screen and (min-width: 1216px) {
+  .minis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .wall:has(.shelf) {
+    padding-block-end: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spine,
+  .spine-fill,
+  .flat-cover {
+    transition: none;
+  }
+}
+
+/* In forced colors a book keeps its own, since its color, its width and how
+   far it's filled are what it says. Its words stand on its own paper. */
+@media (forced-colors: active) {
+  .spine,
+  .flat,
+  .bar,
+  .chip,
+  .strip,
+  .size-bar,
+  .days,
+  .area i,
+  .plan-book,
+  .mini-shelf,
+  .pile-tab-picture,
+  .guess i,
+  .guesses-key i,
+  .shelf-plank,
+  .plank {
+    forced-color-adjust: none;
+  }
+
+  [aria-current='page'],
+  .pile-tabs [aria-pressed='true'],
+  .list-views [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .shelf-flag,
+  .tall-end,
+  .goal,
+  .time-today,
+  .hand,
+  .worst,
+  .tied,
+  .fit {
+    border: 1px solid CanvasText;
+  }
+}

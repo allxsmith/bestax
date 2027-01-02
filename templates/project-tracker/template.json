@@ -1,0 +1,81 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Project tracker",
+  "description": "A project tracker where two weeks of work is a shelf and each job is a book as wide as its days, so a team sees what won’t fit and what to do first.",
+  "kind": "dashboard/project-tracker",
+  "industries": [],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "The shelf"
+    },
+    {
+      "path": "/piles",
+      "title": "Piles"
+    },
+    {
+      "path": "/list",
+      "title": "List"
+    },
+    {
+      "path": "/timeline",
+      "title": "Timeline"
+    },
+    {
+      "path": "/calendar",
+      "title": "Calendar"
+    },
+    {
+      "path": "/things/18",
+      "title": "One thing"
+    },
+    {
+      "path": "/next",
+      "title": "Next shelf"
+    },
+    {
+      "path": "/mine",
+      "title": "My work"
+    },
+    {
+      "path": "/going",
+      "title": "How it’s going"
+    }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/besley": "^5.3.0",
+    "@fontsource-variable/onest": "^5.3.0",
+    "react-hook-form": "^7.93.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "project-management",
+    "kanban",
+    "planning",
+    "calendar",
+    "timeline",
+    "keyboard-shortcuts",
+    "drag-and-drop",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-02"
+}
