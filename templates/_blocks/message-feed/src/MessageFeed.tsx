@@ -26,7 +26,7 @@ import {
   Markdown,
   type MarkdownComponents,
 } from '@allxsmith/bestax-ai';
-import { Bars, CallCard, clockTime, Wave } from './CallParts';
+import { Bars, CallCard, ClosedCall, clockTime, Wave } from './CallParts';
 import { EditMessage } from './EditMessage';
 import { emojiName } from './emoji';
 import { EmojiPicker } from './EmojiPicker';
@@ -55,8 +55,12 @@ export interface MessageFeedProps {
   /** The ids of the people typing. */
   typing?: string[];
   call?: FeedCall;
-  /** What stands on a live call's card, such as the ways into it. */
-  callActions?: ReactNode;
+  /** Calls in the channel beside `call`, if it held more than one. */
+  calls?: FeedCall[];
+  /** Shows what was said and typed in the calls, with no card, day or other message. */
+  isCallOnly?: boolean;
+  /** What stands on a call's card, such as the ways into it. */
+  callActions?: ReactNode | ((call: FeedCall) => ReactNode);
   /** The time zone the days and times are written in. @defaultValue the browser's */
   timeZone?: string;
   /** The feed's name for a screen reader. @defaultValue 'Messages' */
@@ -495,6 +499,33 @@ function Spoken({
   );
 }
 
+/** Everyone who was in a call, by name: "Greer and you". */
+function namesOf(call: FeedCall, around: Around) {
+  const names = (call.members ?? call.people.map(({ who }) => who)).map(who =>
+    who === around.you ? 'you' : around.person(who).first
+  );
+  names.sort((a, b) => Number(a === 'you') - Number(b === 'you'));
+  return names.length > 1
+    ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+    : names.join();
+}
+
+/** A private call's place in the feed of someone who isn't in it. */
+function Closed({ call, around }: { call: FeedCall; around: Around }) {
+  return (
+    <div className="message-feed-entry is-first message-feed-row">
+      <span className="message-feed-side">
+        <span className="message-feed-call-mark is-closed" aria-hidden="true">
+          <Icon name="lock" size="small" />
+        </span>
+      </span>
+      <div className="message-feed-grow">
+        <ClosedCall call={call} names={namesOf(call, around)} />
+      </div>
+    </div>
+  );
+}
+
 /** A call: its card, what was said, what was shown, and what was typed meanwhile. */
 function Call({
   call,
@@ -510,6 +541,7 @@ function Call({
   newSince: string;
   around: Around;
 }) {
+  const { callActions, isCallOnly } = around.props;
   const [isRead, setIsRead] = useState(false);
   // The lines over by the time the visitor asked, which aren't read again.
   const [before, setBefore] = useState<Set<string>>(new Set());
@@ -540,34 +572,41 @@ function Call({
       aria-label={`Call: ${call.title}`}
     >
       <Wave />
-      <div className="message-feed-entry is-first message-feed-row">
-        <span className="message-feed-side">
-          <span className="message-feed-call-mark" aria-hidden="true">
-            <Bars />
+      {!isCallOnly && (
+        <div className="message-feed-entry is-first message-feed-row">
+          <span className="message-feed-side">
+            <span className="message-feed-call-mark" aria-hidden="true">
+              <Bars />
+            </span>
           </span>
-        </span>
-        <div className="message-feed-grow">
-          <CallCard
-            call={call}
-            openedBy={around.person(call.openedBy).name}
-            openedAt={around.time(call.openedAt)}
-            actions={around.props.callActions}
-          />
-          {call.isLive && (
-            <ToggleButton
-              size="small"
-              pressed={isRead}
-              onPressedChange={next => {
-                setBefore(new Set(over.map(line => line.id)));
-                setIsRead(next);
-              }}
-              className="message-feed-read-out"
-            >
-              Screen reader: read out what is said
-            </ToggleButton>
-          )}
+          <div className="message-feed-grow">
+            <CallCard
+              call={call}
+              openedBy={around.person(call.openedBy).name}
+              openedAt={around.time(call.openedAt)}
+              readers={namesOf(call, around)}
+              actions={
+                typeof callActions === 'function'
+                  ? callActions(call)
+                  : callActions
+              }
+            />
+            {call.isLive && (
+              <ToggleButton
+                size="small"
+                pressed={isRead}
+                onPressedChange={next => {
+                  setBefore(new Set(over.map(line => line.id)));
+                  setIsRead(next);
+                }}
+                className="message-feed-read-out"
+              >
+                Screen reader: read out what is said
+              </ToggleButton>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {items.map((item, index) => {
         const previous = items[index - 1];
         if ('isNew' in item) {
@@ -643,6 +682,7 @@ export function MessageFeed(props: MessageFeedProps) {
     readUpTo,
     typing = [],
     call,
+    calls: others,
     timeZone,
     label = 'Messages',
     goTo,
@@ -698,7 +738,9 @@ export function MessageFeed(props: MessageFeedProps) {
     links,
     time: formats.time,
     timeFormat,
-    lines: call?.lines ?? [],
+    lines: [...(others ?? []), ...(call ? [call] : [])].flatMap(
+      ({ lines }) => lines
+    ),
     replies,
     isThread: thread !== undefined,
     shown: goTo && 'message' in goTo ? goTo.message : undefined,
@@ -711,15 +753,20 @@ export function MessageFeed(props: MessageFeedProps) {
       : !message.thread
   );
   // A call holds what was typed while it ran, among what was said.
-  const theCall = thread ? undefined : call;
-  const ended = theCall
-    ? theCall.isLive
-      ? Infinity
-      : theCall.openedAt + theCall.seconds * 1000
-    : 0;
-  const isInCall = (at: number) =>
-    theCall !== undefined && at >= theCall.openedAt && at < ended;
-  const inCall = shown.filter(message => isInCall(message.at));
+  const calls = thread
+    ? []
+    : [...(others ?? []), ...(call ? [call] : [])].sort(
+        (a, b) => a.openedAt - b.openedAt
+      );
+  const callWith = ({ at, call: id }: FeedMessage) => {
+    const open = calls.filter(
+      one =>
+        (one.canRead ?? true) &&
+        at >= one.openedAt &&
+        (one.isLive || at < one.openedAt + one.seconds * 1000)
+    );
+    return open.find(one => id !== undefined && one.id === id) ?? open.at(-1);
+  };
 
   const parts: ReactNode[] = [];
   let day = '';
@@ -730,12 +777,11 @@ export function MessageFeed(props: MessageFeedProps) {
     readUpTo === undefined || thread
       ? undefined
       : shown.find(message => message.at > readUpTo && message.who !== you);
+  const newCall = firstNew && callWith(firstNew);
   const isNewInCall =
-    theCall !== undefined &&
-    firstNew !== undefined &&
-    isInCall(firstNew.at) &&
+    newCall !== undefined &&
     readUpTo !== undefined &&
-    readUpTo >= theCall.openedAt;
+    readUpTo >= newCall.openedAt;
   const newSince =
     readUpTo === undefined ? '' : `New since ${formats.time(readUpTo)}`;
   const mark = () => {
@@ -751,7 +797,7 @@ export function MessageFeed(props: MessageFeedProps) {
     if (next !== day) {
       day = next;
       previous = undefined;
-      if (!thread)
+      if (!thread && !props.isCallOnly)
         parts.push(
           <Divider key={`day-${next}`} day={formats.iso(at)}>
             {next}
@@ -759,28 +805,36 @@ export function MessageFeed(props: MessageFeedProps) {
         );
     }
   };
-  let isCallDrawn = !theCall;
-  const drawCall = () => {
-    if (!theCall || isCallDrawn) return;
-    isCallDrawn = true;
-    start(theCall.openedAt);
-    if (firstNew && isInCall(firstNew.at) && !isNewInCall) mark();
-    parts.push(
-      <Call
-        // Another call starts with its own switch for reading it out.
-        key={`call-${theCall.openedAt}`}
-        call={theCall}
-        typed={inCall}
-        newFrom={isNewInCall ? firstNew.at : undefined}
-        newSince={newSince}
-        around={around}
-      />
-    );
-    previous = undefined;
+  let drawn = 0;
+  /** Draws each call that opened by `at` and isn't there yet. */
+  const drawCalls = (at: number) => {
+    for (; drawn < calls.length && calls[drawn].openedAt <= at; drawn += 1) {
+      const one = calls[drawn];
+      const key = `call-${one.id ?? one.openedAt}`;
+      const isNew = one === newCall;
+      start(one.openedAt);
+      if (isNew && !isNewInCall) mark();
+      parts.push(
+        (one.canRead ?? true) ? (
+          <Call
+            // Another call starts with its own switch for reading it out.
+            key={key}
+            call={one}
+            typed={shown.filter(message => callWith(message) === one)}
+            newFrom={isNew && isNewInCall ? firstNew?.at : undefined}
+            newSince={newSince}
+            around={around}
+          />
+        ) : (
+          <Closed key={key} call={one} around={around} />
+        )
+      );
+      previous = undefined;
+    }
   };
   for (const message of shown) {
-    if (isInCall(message.at)) continue;
-    if (theCall && message.at >= theCall.openedAt) drawCall();
+    if (callWith(message) || props.isCallOnly) continue;
+    drawCalls(message.at);
     start(message.at);
     if (message === firstNew) mark();
     parts.push(
@@ -807,7 +861,7 @@ export function MessageFeed(props: MessageFeedProps) {
       );
     }
   }
-  drawCall();
+  drawCalls(Infinity);
 
   // What you send comes into view, wherever you had scrolled to: a message of
   // yours after every one that was there, and not an older one that a deleted
@@ -844,7 +898,7 @@ export function MessageFeed(props: MessageFeedProps) {
     <div ref={rootRef} className={`message-feed${thread ? ' is-thread' : ''}`}>
       <ChatThread className="message-feed-thread" aria-label={label}>
         <div className="message-feed-messages">
-          {!thread && props.intro}
+          {!thread && !props.isCallOnly && props.intro}
           {parts}
           <div ref={endRef} className="message-feed-end" />
         </div>

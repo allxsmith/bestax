@@ -378,6 +378,7 @@ variables the charts draw with.
 - In the gallery, Survey Data: [Ranked-Choice Rounds](../../guides/library/charts/gallery/survey-data.md#ranked-choice-rounds)
 - In the gallery, Census and Demographics: [Migration Flows](../../guides/library/charts/gallery/census-demographics.md#migration-flows)
 - In the gallery, Blockchain: [Funds Moving Between Wallets](../../guides/library/charts/gallery/blockchain.md#funds-moving-between-wallets)
+- In the gallery, Customer Support: [Where Tickets Go](../../guides/library/charts/gallery/customer-support.md#where-tickets-go)
 - In the gallery, Retail: [Where Returns End Up](../../guides/library/charts/gallery/retail.md#where-returns-end-up)
 - [Recharts: Sankey](https://recharts.github.io/en-US/api/Sankey/)
 - [Storybook: Sankey Stories](https://bestax.io/storybook/?path=/docs/charts-sankey--docs)
