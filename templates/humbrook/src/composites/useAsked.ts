@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   NavigationType,
   useLocation,
@@ -31,13 +31,14 @@ export function useAsked() {
 
   const wanted = asked.toString();
   const isSettled = wanted === new URLSearchParams(search).toString();
+  const follows = useRef<number>(undefined);
   useEffect(() => {
     if (isSettled) return;
-    const timer = setTimeout(
+    follows.current = window.setTimeout(
       () => setParams(wanted, { replace: true, state: { isOwn: true } }),
       SETTLES
     );
-    return () => clearTimeout(timer);
+    return () => clearTimeout(follows.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSettled, wanted]);
 
@@ -54,6 +55,8 @@ export function useAsked() {
 
   const settle = () => {
     if (isSettled) return;
+    // Following now would call off the page the link is opening.
+    clearTimeout(follows.current);
     const { pathname } = window.location;
     window.history.replaceState(
       window.history.state,

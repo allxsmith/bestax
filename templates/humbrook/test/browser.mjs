@@ -855,6 +855,52 @@ const SCENARIOS = {
     }
   },
 
+  /** Pressed right after a choice, with the answer slow, it still opens. */
+  async 'opens-a-file-at-once'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}/app/files`);
+    const rows = page.locator('.hits .hit');
+    await rows.first().waitFor();
+    await page.evaluate(() => {
+      const { fetch } = window;
+      window.fetch = async (...asked) => {
+        await new Promise(resolve => setTimeout(resolve, 800));
+        return fetch(...asked);
+      };
+      // Both in one go, sooner than the address follows the choice.
+      const tree = document.querySelector('[role=tree]');
+      [...tree.querySelectorAll('*')]
+        .filter(one => one.childElementCount === 0)
+        .find(one => one.textContent === 'Orders')
+        .click();
+      window.requestAnimationFrame(() =>
+        window.requestAnimationFrame(() =>
+          [...document.querySelectorAll('.hits .hit a, .hits a.hit')]
+            .find(one =>
+              one.closest('.hit').textContent.includes('orders-week-2')
+            )
+            .click()
+        )
+      );
+    });
+    expect(
+      'a file pressed right after a choice opens',
+      await comes(
+        async () =>
+          (await page.locator('.message-feed-entry.is-shown').count()) > 0
+      ),
+      page.url()
+    );
+    await page.goBack();
+    expect(
+      'and Back is the choice',
+      await comes(() =>
+        page.getByRole('heading', { name: /^Orders/, level: 2 }).isVisible()
+      )
+    );
+    await page.close();
+  },
+
   /** The team sees no more of a visitor than they choose, and it's kept. */
   async 'shows-what-you-choose'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
@@ -1297,6 +1343,7 @@ const WEBKIT = [
   'puts-up-news',
   'finds-it-in-other-words',
   'browses-files',
+  'opens-a-file-at-once',
   'shows-what-you-choose',
   'hears-an-answer',
   'joins-with-a-drawing',
