@@ -1,0 +1,10 @@
+{
+ "component": "template-newspaper",
+ "page": "Newspaper",
+ "sets": {},
+ "frames": {
+  "Front page": "228:196261",
+  "Front page / Dark": "228:196877",
+  "Front page / Phone": "228:197395"
+ }
+}

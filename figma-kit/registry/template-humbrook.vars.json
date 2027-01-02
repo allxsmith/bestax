@@ -180,6 +180,18 @@
  },
  {
   "c": "Templates",
+  "n": "humbrook/code/code",
+  "of": "code/code",
+  "l": "#a13b2bff",
+  "d": "#df9286ff",
+  "role": null,
+  "css": "--bulma-code",
+  "s": [
+   "TEXT_FILL"
+  ]
+ },
+ {
+  "c": "Templates",
   "n": "humbrook/surface/arrow",
   "of": "surface/arrow",
   "l": "#0f6b67ff",
@@ -410,6 +422,62 @@
   "d": "#eda221ff",
   "role": null,
   "css": "--bulma-warning-on-scheme",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/danger/base",
+  "of": "danger/base",
+  "l": "#b1402fff",
+  "d": "#b1402fff",
+  "role": null,
+  "css": "--bulma-danger-base",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/danger/invert",
+  "of": "danger/invert",
+  "l": "#ffffffff",
+  "d": "#ffffffff",
+  "role": null,
+  "css": "--bulma-danger-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/danger/light-invert",
+  "of": "danger/light-invert",
+  "l": "#65251bff",
+  "d": "#65251bff",
+  "role": null,
+  "css": "--bulma-danger-light-invert",
+  "s": [
+   "ALL_FILLS",
+   "STROKE_COLOR",
+   "EFFECT_COLOR"
+  ]
+ },
+ {
+  "c": "Templates",
+  "n": "humbrook/danger/on-scheme",
+  "of": "danger/on-scheme",
+  "l": "#a13b2bff",
+  "d": "#df9286ff",
+  "role": null,
+  "css": "--bulma-danger-on-scheme",
   "s": [
    "ALL_FILLS",
    "STROKE_COLOR",

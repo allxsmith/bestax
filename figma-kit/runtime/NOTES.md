@@ -101,5 +101,9 @@ The scripts can't draw these yet, so they were set in the file after drawing. Dr
 | tallypost | "clip content" is off on the two tab rows. A clipping frame paints its line over its children |
 | gableway, rolestead | 8 px on both sides of the heart and bookmark buttons |
 | sales-analytics | the phone bar is 390 by 52 |
+| newspaper | the line under the stops of the day, line heights of 22 in the day's heading and 21.5 in Most read, and the names of the layers. They are tags and classes otherwise |
+
+Figma can't set how wide a font is drawn. `__kitWidth` in lib/page.tsx takes the narrow family where there is one (Archivo Narrow
+for Archivo) and moves the letters closer together for the rest. So a headline of the newspaper is a little wider than in the browser.
 
 One mask per branch: a mask inside a masked frame switches the outer one off in Figma's pictures.

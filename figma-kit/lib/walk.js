@@ -117,7 +117,7 @@ function segStyle(s, role, hue) {
   const o = { f: family(s.fontFamily), w: +s.fontWeight || 400, s: px(s.fontSize), c: `~${hex(s.color)}|${role}|${hue}` };
   if (s.fontStyle === 'italic') o.i = 1;
   const d = s.textDecorationLine; if (/underline/.test(d)) { o.d = 'U'; if (px(s.textUnderlineOffset)) o.uo = +px(s.textUnderlineOffset).toFixed(2); /* its own distance, the usual one is in build.js */ } else if (/line-through/.test(d)) o.d = 'S';
-  const ls = px(s.letterSpacing); if (ls) o.ls = +ls.toFixed(3);
+  const ls = px(s.letterSpacing); if (ls) o.ls = +ls.toFixed(3); globalThis.__kitWidth?.(o, s.fontStretch);
   if (CASE[s.textTransform]) o.tc = CASE[s.textTransform];
   return o;
 }
@@ -268,12 +268,17 @@ function boxOf(el, s) {
   if (rot) o.rot = rot;
   return o;
 }
+/** The number that counter(name) shows in front of an element. */
+function counted(el, name) {
+  const at = (e, p) => +(cssOf(e)[p].match(new RegExp(`(?:^| )${name} (-?\\d+)`))?.[1] ?? NaN); let top = el.parentElement; while (top && isNaN(at(top, 'counterReset'))) top = top.parentElement;
+  let n = top ? at(top, 'counterReset') : 0; for (const e of (top ?? document.body).querySelectorAll('*')) { n += at(e, 'counterIncrement') || 0; if (e === el) break; } return n;
+}
 function pseudo(el, which, root, ctx) {
   const ps = cssOf(el, which); if (!wanted(ps)) return null;
   const span = document.createElement('span'); let css = '';
   for (let i = 0; i < ps.length; i++) { const p = ps[i]; if (!/^(transition|animation|content|-webkit-locale)/.test(p)) css += `${p}:${ps.getPropertyValue(p)};`; }
   const quotes = ps.quotes === 'auto' ? ['“', '”'] : (ps.quotes ?? '').match(/"[^"]*"/g)?.map(q => q.slice(1, -1)) ?? [];
-  const txt = ps.content.replace(/^open-quote$/, `"${quotes[0] ?? ''}"`).replace(/^close-quote$/, `"${quotes[1] ?? ''}"`).replace(/^no-(open|close)-quote$/, '""').replace(/^("(?:[^"\\]|\\.)*")\s*\/.*$/s, '$1').replace(/^"(.*)"$/s, '$1').replace(/^counter.*$/, '').replace(/^url.*$/, '').replace(/\\a ?/gi, '\n');
+  const txt = ps.content.replace(/^counter\(([\w-]+)\)$/, (_, c) => `"${counted(el, c)}"`).replace(/^open-quote$/, `"${quotes[0] ?? ''}"`).replace(/^close-quote$/, `"${quotes[1] ?? ''}"`).replace(/^no-(open|close)-quote$/, '""').replace(/^("(?:[^"\\]|\\.)*")\s*\/.*$/s, '$1').replace(/^"(.*)"$/s, '$1').replace(/^counter.*$/, '').replace(/^url.*$/, '').replace(/\\a ?/gi, '\n');
   const isText = txt && !/[\ue000-\uf8ff]/.test(txt);
   span.style.cssText = css + 'transition:none;animation:none;'; span.style.display = ps.display;
   if (txt) span.textContent = txt;
@@ -281,7 +286,7 @@ function pseudo(el, which, root, ctx) {
   const hb = host.getBoundingClientRect(); host.setAttribute('data-kit-np', which); if (which === '::before') host.prepend(span); else host.append(span);
   const ss = cssOf(span), pos = ss.position, zi = ss.zIndex; // ps is live and goes blank once the real pseudo-element is hidden
   const ha = host.getBoundingClientRect(); if ((ss.position === 'absolute' || ss.position === 'fixed') && Math.abs(ha.left - hb.left) > 1) warn(`${which} of ${el.className} moves its host while it is measured, look at its place`);
-  const b = boxOf(span, ss); const hue = hueOf(el, root, ctx);
+  const b = boxOf(span, ss); const hue = hueOf(el, root, ctx); if (globalThis.__kitFits && ss.position === 'absolute' && cssOf(host).position !== 'static') b.y -= ha.top - hb.top; // the host itself moved, by a margin that now collapses through it
   const node = { k: 'f', n: which.slice(2), ...b, css: pick(ss), au: {}, kids: [], pd: pads(ss) };
   paint(node, ss, el, root, ctx);
   if (isText && node.k === 'f') { const t = textRun([...span.childNodes], span, root, ctx); if (t) { for (const g of t.T.g) g[1].c = g[1].c.replace(/\|[^|]*$/, '|' + hue); if (!node.bg && !node.st && !node.fx) { Object.assign(t, { n: which.slice(2), css: node.css }); span.remove(); host.removeAttribute('data-kit-np'); return t; } node.kids.push(t); } }
@@ -303,6 +308,12 @@ export function iconName(el) {
     return n ? `fa/${st}/${n.slice(3)}` : null;
   }
   return null;
+}
+/** In a template, a drawing with room around it stands in a frame that has its background. */
+function padded(art, el, s, root, ctx) {
+  const pd = pads(s); if (!globalThis.__kitFits || !art || Array.isArray(art) || !pd.some(v => v > 0.5)) return art;
+  const f = { k: 'f', n: 'drawing', ...boxOf(el, s), css: pick(s), au: autos(el), pd, kids: [art] }; paint(f, s, el, root, ctx); const [t, r, b, l] = pd.map((v, i) => v + (f.bw?.[i] ?? 0));
+  Object.assign(art, { x: f.x + l, y: f.y + t, w: f.w - l - r, h: f.h - t - b, css: {}, au: {}, mg: [0, 0, 0, 0] }); art.svg = art.svg.replace(/ width="[^"]*"/, ` width="${art.w}"`).replace(/ height="[^"]*"/, ` height="${art.h}"`); return f;
 }
 function svgNode(el, root, ctx) {
   // inline every painted property, so the SVG stands alone
@@ -391,7 +402,7 @@ export function walk(el, root, ctx, top = false) {
   if (s.display === 'contents') { return [...el.childNodes].flatMap(c => c.nodeType === 1 ? walk(c, root, ctx) ?? [] : []); }
   if (!top || ctx.nestTop) { const undo = globalThis.__kitUndo, at = undo?.at(); const kit = marksFor(el, ctx).some(m => m.kind === 'text') ? null : kitAt(el, ctx); /* Figma links no property to a layer inside an instance */ const open = kit && [...(ctx.marks ?? [])].some(([m, ks]) => m === el ? [ks].flat().some(k => k.kind === 'slot') : el.contains(m)); // a slot is no instance itself
     if (kit && !open && !(top && kit.s.name === ctx.setName)) { const n = kitNode(el, kit, root, ctx, s); undo?.back(at); /* what a spec changed to measure would move the rest of the page */ if (n) return fin(n); } else undo?.back(at); }
-  if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(), pd = pads(s); if (pd.some(v => v > 0.5)) { const f = { k: 'f', n: nameOf(el, ctx), ...boxOf(el, s), css: pick(s), au: autos(el), pd, kids: [] }; paint(f, s, el, root, ctx); const [t, a, q, l] = pd.map((v, i) => v + (f.bw?.[i] ?? 0)); f.kids = [{ k: 'g', n: 'picture', x: f.x + l, y: f.y + t, w: f.w - l - a, h: f.h - t - q, img: pic, fitimg: 'cover', css: {}, au: {}, mg: [0, 0, 0, 0] }]; return fin(f); } /* a drawing in a frame of its own */ return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } const art = svgNode(el, root, ctx), rd = globalThis.__kitFits && art && !Array.isArray(art) ? radii(s, el.clientWidth, el.clientHeight) : 0; if (rd) art.rnd = rd; return fin(art); }
+  if (el.tagName === 'svg') { const pic = globalThis.__kitPicture?.(el); if (pic) { const r = el.getBoundingClientRect(), pd = pads(s); if (pd.some(v => v > 0.5)) { const f = { k: 'f', n: nameOf(el, ctx), ...boxOf(el, s), css: pick(s), au: autos(el), pd, kids: [] }; paint(f, s, el, root, ctx); const [t, a, q, l] = pd.map((v, i) => v + (f.bw?.[i] ?? 0)); f.kids = [{ k: 'g', n: 'picture', x: f.x + l, y: f.y + t, w: f.w - l - a, h: f.h - t - q, img: pic, fitimg: 'cover', css: {}, au: {}, mg: [0, 0, 0, 0] }]; return fin(f); } /* a drawing in a frame of its own */ return fin({ k: 'g', n: 'picture', x: r.left, y: r.top, w: r.width, h: r.height, img: pic, fitimg: 'cover', ...(parseFloat(s.opacity) < 1 ? { o: parseFloat(s.opacity) } : {}) }); } const art = padded(svgNode(el, root, ctx), el, s, root, ctx), rd = globalThis.__kitFits && art && !Array.isArray(art) ? radii(s, el.clientWidth, el.clientHeight) : 0; if (rd) art.rnd = rd; return fin(art); }
   const ic = el.tagName === 'I' || el.tagName === 'SPAN' ? iconName(el) : null;
   if (ic) { const r = el.getBoundingClientRect(); const fs = px(s.fontSize); const w = fs * 1.25, h = fs; const rot = rotation(s); return fin({ k: 'i', n: 'glyph', i: ic, x: r.left + r.width / 2 - w / 2, y: r.top + r.height / 2 - h / 2, w, h, ...(rot ? { rot } : {}), c: `~${hex(s.color)}|icon|${hueOf(el, root, ctx)}` }); }
   const turn = globalThis.__kitFits && el.children.length && s.transform.match(/^matrix\(([^)]+)\)/); // a turned or scaled box is read straight, then turned or scaled in one piece

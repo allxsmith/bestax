@@ -9,6 +9,9 @@ export function start(all: KitSet[]) {
   const published = all.filter(s => !/^(Layout|Columns|Grid)\//.test(s.name)); // layout on a screen is plain auto layout: a slot inside a slot inside a slot is hard to edit
   const loaded = new Set<string>(); const pictures = new Map<string, { html: string; w: number; h: number; color: string; font: string }>();
   // the family on screen: the first one of the stack that a stylesheet serves
+  // Figma has no width axis: a narrow family of its own where there is one, letters closer together for the rest
+  const NARROW: Record<string, string> = { Archivo: 'Archivo Narrow' };
+  (globalThis as any).__kitWidth = (o: any, stretch: string) => { const k = parseFloat(stretch); if (!(k < 97)) return; const thin = k < 85 && NARROW[o.f]; if (thin) o.f = thin; else if (o.w > 800) o.w = 800; o.ls = +((o.ls ?? 0) - o.s * (thin ? 0.018 : (100 - k) * 0.003)).toFixed(3); };
   (globalThis as any).__kitFamily = (stack: string) => { for (const f of stack.split(',').map(clean)) { if (loaded.has(f)) return f.replace(/ Variable$/, ''); if (/mono|inconsolata/i.test(f)) return 'Inconsolata'; if (GENERIC.test(f)) break; } return /(^|,)\s*serif\s*$/i.test(stack) ? 'Tinos' : 'Inter'; };
   // a drawing with blur, patterns or very many shapes goes in as a picture, the rest as vectors
   (globalThis as any).__kitPicture = (el: SVGElement) => {
