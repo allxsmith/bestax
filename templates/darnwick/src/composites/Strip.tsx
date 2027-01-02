@@ -8,6 +8,9 @@ export const DAYS = 30;
 /** What half a pin's head takes, with a little to spare. */
 const PIN_ROOM = 7;
 
+/** What a pin and the date beside it take. */
+const DATE_ROOM = 90;
+
 /** Whether a patch's due date is close enough to mark. */
 const isPinned = (job: Job) =>
   job.due <= DAYS && (job.late > 0 || job.due - job.end <= 3);
@@ -86,8 +89,21 @@ export function Strip({
   // Where a pin stands: on its day, or as near as its head fits at the ends.
   const pinAt = (job: Job) =>
     Math.min(width - PIN_ROOM, Math.max(PIN_ROOM, x(job.due)));
-  // Every pin's place, so a date isn't written under the next one.
-  const pins = jobs.filter(job => isPinned(job)).map(pinAt);
+  const pinned = jobs.filter(job => isPinned(job));
+  // Whether a pin has room for its date: not over another pin, and of the pins
+  // in one place only the last has one.
+  const hasRoom = (job: Job) => {
+    const pin = pinAt(job);
+    const place = pinned.indexOf(job);
+    return pinned.every((other, index) => {
+      const apart = pinAt(other) - pin;
+      if (index === place) return true;
+      if (apart === 0) return index < place;
+      return pin > width - DATE_ROOM
+        ? apart > 0 || apart <= -DATE_ROOM
+        : apart < 0 || apart >= DATE_ROOM;
+    });
+  };
 
   return (
     <svg className="strip" width={width} height={height} aria-hidden="true">
@@ -182,14 +198,14 @@ export function Strip({
                   r="5.5"
                   fill="var(--darnwick-late)"
                 />
-                {!isSmall && !pins.some(at => at > pin && at < pin + 86) && (
+                {!isSmall && hasRoom(job) && (
                   <text
                     className="strip-due"
-                    x={pin + (pin > width - 90 ? -10 : 10)}
+                    x={pin + (pin > width - DATE_ROOM ? -10 : 10)}
                     y={top - 12.5}
                     fontSize="13.5"
                     fontWeight="700"
-                    textAnchor={pin > width - 90 ? 'end' : 'start'}
+                    textAnchor={pin > width - DATE_ROOM ? 'end' : 'start'}
                   >
                     due {md(job.dueOn)}
                   </text>
