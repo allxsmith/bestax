@@ -1,0 +1,42 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Incidents",
+  "description": "One incident as a row of fire buckets, hung where each moment happened, and told three ways: to responders, to leaders and to customers.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/cybersecurity"],
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "The story" },
+    { "path": "/during", "title": "During" },
+    { "path": "/afterward", "title": "Afterward" },
+    { "path": "/incidents", "title": "All incidents" },
+    { "path": "/incidents/I-29", "title": "A short one" }
+  ],
+  "blocks": ["color-scheme", "scroll-memory", "skelderby-world"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@fontsource-variable/league-spartan": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "security",
+    "incident",
+    "postmortem",
+    "timeline",
+    "status-update",
+    "outage",
+    "hover-card",
+    "command-palette",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": { "name": "bestax" }
+  },
+  "license": "MIT",
+  "added": "2027-01-02"
+}

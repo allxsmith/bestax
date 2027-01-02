@@ -455,7 +455,8 @@
         {
           "id": "cybersecurity",
           "label": "Cybersecurity",
-          "description": "Products and services that keep systems and data safe."
+          "description": "Products and services that keep systems and data safe.",
+          "intro": "Products and services that keep systems and data safe. A security tool has to say what needs a person now and what can wait, show how it knows, and be plain about what it hasn't checked. Color marks trouble and a word says it too, so nobody has to tell one red from another."
         }
       ]
     },
