@@ -961,18 +961,21 @@ const presetCss = (css: string, classPrefix: string): string => {
   if (!prefix) {
     return css;
   }
-  // What stands before a `{`: a rule's selectors, or an at-rule's own words.
-  return css.replace(/[^{};]+(?=\{)/g, prelude =>
-    prelude.includes('@layer')
-      ? prelude
-      : prelude.replace(
-          /"[^"]*"|'[^']*'|\[data-theme|\.(?=[A-Za-z_-])/g,
-          token => {
-            if (token === '.') return `.${prefix}`;
-            return token === '[data-theme' ? `[data-${prefix}theme` : token;
-          }
-        )
-  );
+  const inSelector = (selector: string) =>
+    selector.replace(
+      /"[^"]*"|'[^']*'|\[data-theme|\.(?=[A-Za-z_-])/g,
+      token => {
+        if (token === '.') return `.${prefix}`;
+        return token === '[data-theme' ? `[data-${prefix}theme` : token;
+      }
+    );
+  // What stands before a `{` is a rule's selectors, or an at-rule's own words.
+  return css
+    .split(/([{};])/)
+    .map((part, i, parts) =>
+      parts[i + 1] === '{' && !part.includes('@layer') ? inSelector(part) : part
+    )
+    .join('');
 };
 
 /**
