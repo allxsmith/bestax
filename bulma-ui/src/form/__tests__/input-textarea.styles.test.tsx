@@ -391,10 +391,12 @@ describe.each([
 
   it('selects :focus-visible and the is-focused state', () => {
     for (const field of ['input', 'textarea']) {
-      expect(partial).toContain(`.${prefix}${field}[readonly]:focus-visible`);
-      expect(partial).toContain(
-        `.${prefix}${field}[readonly].${prefix}is-focused`
-      );
+      for (const attr of ['[readonly]', '[aria-readonly="true"]']) {
+        expect(partial).toContain(`.${prefix}${field}${attr}:focus-visible`);
+        expect(partial).toContain(
+          `.${prefix}${field}${attr}.${prefix}is-focused`
+        );
+      }
     }
   });
 });
