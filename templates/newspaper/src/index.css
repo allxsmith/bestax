@@ -574,6 +574,15 @@ main:focus-visible {
   scrollbar-width: none;
 }
 
+/* On a phone the sections run off the window's edge, so there's more to see. */
+@media screen and (max-width: 768px) {
+  .section-list {
+    gap: 1.25rem;
+    margin-inline-end: -1.25rem;
+    padding-inline-end: 1.25rem;
+  }
+}
+
 .section-list a {
   display: inline-flex;
   align-items: center;
@@ -1323,7 +1332,10 @@ figcaption {
   white-space: nowrap;
 }
 
-/* A table's first heading is a field of the data, in lower case there. */
+/*
+ * A table's first heading is a field of the data, in lower case there. The
+ * charts take a name for it, which they'd also write along the axis.
+ */
 .chart-box th::first-letter {
   text-transform: uppercase;
 }
