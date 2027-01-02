@@ -1,0 +1,15 @@
+/* The call is as tall as the window. */
+.live-call {
+  height: 100dvh;
+}
+
+.preview-moves {
+  padding: 0.75rem 1.25rem 0;
+}
+
+.live-call-share > div > .preview-share {
+  display: grid;
+  place-items: center;
+  background: #e4d9c4;
+  color: #1d2b2e;
+}

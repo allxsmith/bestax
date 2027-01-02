@@ -8,7 +8,7 @@ import {
 import { useScrollPlace } from '../blocks/scroll-memory';
 import { ListColumn } from '../composites/ListColumn';
 import { PhoneTabs } from '../composites/PhoneTabs';
-import { addressOf } from '../composites/humbrook';
+import { addressOf, useHumbrook } from '../composites/humbrook';
 import { useWidth } from '../composites/useWidth';
 import { FIRST } from '../data/script';
 
@@ -23,15 +23,22 @@ export function Talk() {
 
 function TalkPage() {
   const place = useScrollPlace();
+  const { knockOn } = useHumbrook();
   return (
     <div className="talk">
-      <Title as="h1" visibility="sr-only">
+      <Title as="h1" visibility="sr-only" tabIndex={-1}>
         Talk
       </Title>
       <div className="talk-list" ref={place}>
         <ListColumn hasPlaces={false} />
       </div>
       <FloatButtons className="talk-new">
+        <FloatButton
+          showLabel
+          icon={<Icon name="phone" />}
+          aria-label="New call"
+          onClick={() => knockOn()}
+        />
         <FloatButton
           as={Link}
           to="/app/new"
