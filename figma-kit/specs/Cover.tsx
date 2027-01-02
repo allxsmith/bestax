@@ -6,7 +6,8 @@ import icons from '../registry/icons.json';
 import pages from '../registry/pages.json';
 import logo from '../../docs/static/img/logo.svg';
 import { Box, c, col, Link, P, row, source, svg } from '../specs/pages/page';
-const T = Table as any; const parts = pages.slice(pages.indexOf('--- ELEMENTS ---')).filter(p => !p.startsWith('---') && p !== 'Build').length;
+const T = Table as any; const between = (a: string, b: string) => pages.slice(pages.indexOf(a), pages.indexOf(b)).filter(p => !p.startsWith('---')).length;
+const parts = between('--- ELEMENTS ---', '--- PATTERNS ---'), templates = between('--- TEMPLATES ---', '--- DEPRECATED ---');
 // the data of the kit's own chart, so that the chart here is an instance of it
 const visitors = [['Jan', 1860, 1120], ['Feb', 2350, 1400], ['Mar', 2210, 1630], ['Apr', 2740, 1900], ['May', 2600, 2180], ['Jun', 3120, 2450]].map(([month, desktop, mobile]) => ({ month, desktop, mobile }));
 const Fact = ({ n, label }: { n: string; label: string }) => <Box name={label} style={col(4)}><P name="number" style={{ fontSize: 40, fontWeight: 600, lineHeight: 1.125, color: c('text-strong') }}>{n}</P><P name="label" style={{ fontSize: 20, lineHeight: 1.5 }}>{label}</P></Box>;
@@ -20,7 +21,7 @@ export default kit({
         <P name="title" style={{ fontSize: 128, fontWeight: 700, lineHeight: 1, color: c('text-strong') }}>bestax</P>
         <P name="edition" style={{ fontSize: 40, lineHeight: 1.25 }}>Library edition</P>
       </Box>
-      <Box name="facts" style={row(48)}><Fact n={String(parts)} label="components" /><Fact n={String(Object.keys(icons).length)} label="icons" /><Fact n={lib.version} label="bestax-bulma version" /></Box>
+      <Box name="facts" style={row(48)}><Fact n={String(parts)} label="components" /><Fact n={String(templates)} label="templates" /><Fact n={String(Object.keys(icons).length)} label="icons" /><Fact n={lib.version} label="bestax-bulma" /></Box>
       <Box name="links" style={row(32)}><Link to="https://bestax.io" style={{ fontSize: 24, lineHeight: 1.5 }} /><Link to="https://github.com/allxsmith/bestax" style={{ fontSize: 24, lineHeight: 1.5 }} /></Box>
     </Box>
     <Box name="component side" style={{ position: 'relative', overflow: 'hidden', ...svg('<svg xmlns="http://www.w3.org/2000/svg" width="840" height="960"><rect width="840" height="960" fill="#08519c"/></svg>', 840, 960) }}>
