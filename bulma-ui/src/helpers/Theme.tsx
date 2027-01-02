@@ -1105,17 +1105,17 @@ export interface ThemeProps extends Omit<
   /**
    * A ready-made theme for the whole page, in light and dark, imported from
    * `@allxsmith/bestax-bulma/themes`, such as `fennel`. Like `colorMode`, it's
-   * always global, even on a scoped Theme. The variables this Theme and any
-   * other set apply on top of it. Where several Themes have one, the inner or
-   * later-mounted Theme's is the one the page wears.
+   * always global, even on a scoped Theme. The variables any Theme sets
+   * apply on top of it. Where several Themes have one, the inner or
+   * later-mounted Theme's wins.
    *
    * A theme names its fonts but doesn't carry them, so install and import the
    * packages its page on bestax.io lists. Under a `ConfigProvider`
    * `classPrefix` it's written for the prefixed build.
    *
-   * It is written before the browser paints, but a server render has none of
-   * it, and a Content-Security-Policy that blocks inline styles blocks it. An
-   * app with either imports the theme's stylesheet instead
+   * It's written before the browser paints, but a server render has none of it,
+   * and a Content-Security-Policy that blocks inline styles blocks it. For
+   * either, import the theme's stylesheet instead
    * (`@allxsmith/bestax-bulma/themes/fennel.css`).
    */
   preset?: ThemePreset | undefined;
