@@ -197,19 +197,20 @@ async function assets() {
   const parts = [[]]; let size = 0; for (const e of Object.entries(about)) { const w = JSON.stringify(e).length; if (size + w > 44000) { parts.push([]); size = 0; } parts.at(-1).push(e); size += w; }
   parts.forEach((p, i) => writeFileSync(join(KIT, 'out', `assets-${i + 1}.paste.js`), `const FIRST=${JSON.stringify(P.icons.map(x => IC['fa/solid/' + x]).filter(Boolean))},ABOUT=${JSON.stringify(Object.fromEntries(p))};${src}`)); console.log(Object.keys(about).length, 'sets in', parts.length, 'scripts');
 }
-/** node kit.mjs about   the heads and labels of the pattern and template pages, as scripts to paste: out/about-1.paste.js … */
+/** node kit.mjs about <url>   the heads and labels of the pattern and template pages: uploads their words and writes out/about.paste.js. Without an address it only counts */
 async function about() {
-  const T = join(ROOT, 'templates'), lead = json(join(KIT, 'registry/pattern-pages.json')), called = json(join(KIT, 'registry/page-names.json')), kinds = json(join(T, 'taxonomy.json')).kinds, blocks = {}, pages = {}; const site = 'https://bestax.io/templates';
+  const T = join(ROOT, 'templates'), lead = json(join(KIT, 'registry/pattern-pages.json')), called = json(join(KIT, 'registry/page-names.json')), notes = json(join(KIT, 'registry/pattern-notes.json')), kinds = json(join(T, 'taxonomy.json')).kinds, blocks = {}, pages = {}; const site = 'https://bestax.io/templates';
   for (const b of readdirSync(join(T, '_blocks'))) { const r = json(join(T, '_blocks', b, 'block.json')); if (r) blocks[r.title] = [r.description, `${site}/blocks#block-${b}`]; }
   for (const f of readdirSync(join(KIT, 'registry')).filter(f => /^(Patterns|template-).*\.set\.json$/.test(f)).sort()) {
     const r = json(join(KIT, 'registry', f)), names = Object.keys(r.frames ?? {});
-    if (/^Patterns/.test(f)) { const rows = {}; for (const n of names) { const t = n.replace(/ \/ (Dark|Phone)$/, '').split(/, /)[0]; if (blocks[t]) rows[t] = blocks[t]; else console.log('no block for', r.page, n); } pages[r.page] = { kind: 'Patterns', title: r.page, text: lead[r.page], link: 'Blocks on bestax.io', url: site + '/blocks', rows }; }
+    if (/^Patterns/.test(f)) { const rows = {}; for (const n of names) { const t = n.replace(/ \/ (Dark|Phone)$/, '').split(/, /)[0]; const b = n.replace(/ \/ (Dark|Phone)$/, ''); if (blocks[t]) rows[b] = [notes[b] ?? (b === t ? blocks[t][0] : ''), blocks[t][1]]; else console.log('no block for', r.page, n); } pages[r.page] = { kind: 'Patterns', title: r.page, text: lead[r.page], link: 'Blocks on bestax.io', url: site + '/blocks', rows }; }
     else { const slug = f.slice(9, -9), t = json(join(T, slug, 'template.json')); if (!t) { console.log('no template', slug); continue; } const k = kinds.find(v => v.id === t.kind.split('/')[0]); pages[r.page] = { kind: 'Templates' + (k?.label ? ', ' + k.label.toLowerCase() : ''), title: called[r.page] ?? r.page, text: t.description, link: 'Open it on bestax.io', url: `${site}/${slug}` }; }
   }
-  const all = Object.values(pages), n = { blocks: all.reduce((n, p) => n + Object.keys(p.rows ?? {}).length, 0), templates: all.filter(p => !p.rows).length }; writeFileSync(join(KIT, 'registry/counts.json'), JSON.stringify(n) + '\n');
+  const all = Object.values(pages), n = { blocks: all.reduce((n, p) => n + new Set(Object.values(p.rows ?? {}).map(r => r[1])).size, 0), templates: all.filter(p => !p.rows).length }; writeFileSync(join(KIT, 'registry/counts.json'), JSON.stringify(n) + '\n');
   const src = (await esbuild.transform(`async function __() {\n${readFileSync(join(KIT, 'runtime/pages/about.js'), 'utf8')}\n}`, { minifyWhitespace: true, target: 'es2022', charset: 'utf8' })).code.trim().replace(/^async function __\(\)\{/, '').replace(/\}$/, '');
-  const parts = [[]]; let size = 0; for (const e of Object.entries(pages)) { const w = JSON.stringify(e).length; if (size + w > 16000 || parts.at(-1).length && !!e[1].rows !== !!parts.at(-1).at(-1)[1].rows) { parts.push([]); size = 0; } parts.at(-1).push(e); size += w; }
-  parts.forEach((p, i) => writeFileSync(join(KIT, 'out', `about-${i + 1}.paste.js`), `const PAGES=${JSON.stringify(Object.fromEntries(p))};${src}`)); console.log(Object.keys(pages).length, 'pages in', parts.length, 'scripts');
+  if (!name) return console.log(Object.keys(pages).length, 'pages. Now: kit.mjs about <address from upload_assets>');
+  const f = new FormData(); f.append('file', new Blob([toSvg(pages)], { type: 'image/svg+xml' }), 'about.svg'); const r = await (await fetch(name, { method: 'POST', body: f })).json(); if (!r.placedOnNodeId) throw new Error(JSON.stringify(r).slice(0, 300));
+  writeFileSync(join(KIT, 'out/about.paste.js'), `const PAYLOAD_ID=${JSON.stringify(r.placedOnNodeId)},ONLY=null;${src}`); console.log(Object.keys(pages).length, 'pages in', r.placedOnNodeId, '→ out/about.paste.js');
 }
 /** node kit.mjs picture <Name> <theme,theme…>   the documentation frame in the browser under a ready-made theme, with its fonts: out/<Name>/theme-<theme>-<light|dark>.png */
 async function picture() {
