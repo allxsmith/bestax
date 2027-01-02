@@ -11,7 +11,7 @@ export default kit({
   name: 'PatternsChat', group: 'Patterns', page: 'Chat and messaging', sets: [],
   screens: [
     screen("Chat demo", () => <ChatDemo />),
-    screen("Chat panel", () => <ChatPanel />),
+    screen("Chat panel", () => <ChatPanel />, { act: h => { for (const b of h.querySelectorAll('[aria-label="Copy the file"]')) b.setAttribute('data-kit-raw', ''); } }) /* gray, and a CopyButton in Figma has no icon to recolor */,
     screen("Chat sidebar", () => <ChatSidebar />),
     screen("Channel list", () => <ChannelList />),
     screen("Message feed", () => <MessageFeed />),

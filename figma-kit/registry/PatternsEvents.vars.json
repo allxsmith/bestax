@@ -70,5 +70,14 @@
   "al": "primary/20",
   "ad": "primary/90",
   "role": "text"
+ },
+ {
+  "k": "#eef7fcff#040f15ffbg",
+  "n": "component/patternsevents/primary-background",
+  "l": "#eef7fcff",
+  "d": "#040f15ff",
+  "al": "primary/95",
+  "ad": null,
+  "role": "bg"
  }
 ]

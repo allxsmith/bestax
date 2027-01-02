@@ -113,7 +113,7 @@ const family = f => { if (globalThis.__kitFamily) return globalThis.__kitFamily(
 function segStyle(s, role, hue) {
   const o = { f: family(s.fontFamily), w: +s.fontWeight || 400, s: px(s.fontSize), c: `~${hex(s.color)}|${role}|${hue}` };
   if (s.fontStyle === 'italic') o.i = 1;
-  const d = s.textDecorationLine; if (/underline/.test(d)) o.d = 'U'; else if (/line-through/.test(d)) o.d = 'S';
+  const d = s.textDecorationLine; if (/underline/.test(d)) { o.d = 'U'; if (px(s.textUnderlineOffset)) o.uo = +px(s.textUnderlineOffset).toFixed(2); /* its own distance, the usual one is in build.js */ } else if (/line-through/.test(d)) o.d = 'S';
   const ls = px(s.letterSpacing); if (ls) o.ls = +ls.toFixed(3);
   if (CASE[s.textTransform]) o.tc = CASE[s.textTransform];
   return o;
@@ -128,7 +128,7 @@ function textRun(nodes, host, root, ctx) {
     const st = segStyle(cssOf(el), 'text', hueOf(el, root, ctx));
     // an inline link or emphasis inherits its decoration from the nearest element that draws one.
     // A line does not reach into an inline-block, a float or a positioned box from outside.
-    st.d ??= lineOn(el, root); if (!st.d) delete st.d; else if (globalThis.__kitFits) { const c = lineOn(el, root, 1); if (c && !st.c.startsWith('~' + c)) st.dc = `~${c}|border|`; } // a line in a color of its own
+    st.d ??= lineOn(el, root); { const uo = st.d === 'U' && parseFloat(cssOf(el).textUnderlineOffset); if (uo) st.uo = +uo.toFixed(2); } if (!st.d) delete st.d; else if (globalThis.__kitFits) { const c = lineOn(el, root, 1); if (c && !st.c.startsWith('~' + c)) st.dc = `~${c}|border|`; } // a line in a color of its own
     const last = segs[segs.length - 1]; const key = JSON.stringify(st);
     if (last && last.key === key) last.n += str.length; else segs.push({ key, st, n: str.length });
     text += str;

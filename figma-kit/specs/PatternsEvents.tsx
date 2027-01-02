@@ -9,6 +9,6 @@ export default kit({
   screens: [
     screen("Event list", () => <EventList />),
     screen("Month calendar", () => <MonthCalendar />),
-    screen("Timetable", () => <Timetable />),
+    screen("Timetable", () => <Timetable />, { act: h => h.querySelector('th.is-current .tag')?.setAttribute('data-kit-raw', '') }) /* its color is the kit's in light and another in dark */,
   ],
 });

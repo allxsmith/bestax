@@ -32,3 +32,9 @@ Figma takes at most 50,000 characters in one call, and the whole script goes int
 | `space` | A template in a font of the system (`P.sys`) is drawn in Inter, which is wider: its letters move closer until each line is as wide as in the browser. The same holds justified text to its lines. |
 | `hb` | the bar of a scroll area that the browser does not show |
 | `fw` | the content of a slot that is as wide as the page makes it, not as wide as its parts |
+
+## Underlines
+
+Figma's automatic underline sits 2 to 3 px lower than a browser's. Measured in Chrome with Inter: the line starts 1 px under
+the baseline up to 20 px text, 2 px at 24 and 32, 3 px at 48, and is 1 px thick up to 16 px, 2 px at 20 and 24, 3 px at 32.
+`under()` sets both, and `uo` in a payload is a distance the CSS sets itself (LinkButton, some templates).

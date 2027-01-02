@@ -331,5 +331,14 @@
   "al": null,
   "ad": null,
   "role": "bg"
+ },
+ {
+  "k": "#69748cff#69748cffborder",
+  "n": "component/patternschat/default-graphic-border-12",
+  "l": "#69748cff",
+  "d": "#69748cff",
+  "al": "grey/grey",
+  "ad": "grey/grey",
+  "role": "border"
  }
 ]
