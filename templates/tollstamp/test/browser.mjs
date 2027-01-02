@@ -339,6 +339,7 @@ const SCENARIOS = {
       broken.length === 0,
       broken
     );
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('link', { name: 'Fares 7.3' }).click();
     expect(
       'a past one opens its own evidence',
