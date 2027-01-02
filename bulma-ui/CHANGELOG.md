@@ -1,3 +1,9 @@
+# [5.105.0](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-bulma%405.104.2...%40allxsmith%2Fbestax-bulma%405.105.0) (2027-01-02)
+
+### Features
+
+* **bulma-ui:** ship the ready-made themes, as stylesheets and a Theme prop ([#3503](https://github.com/allxsmith/bestax/issues/3503)) ([497c0a4](https://github.com/allxsmith/bestax/commit/497c0a440aeac0a67f6dd9c009dd253d17a718a3)), closes [#3465](https://github.com/allxsmith/bestax/issues/3465)
+
 ## [5.104.2](https://github.com/allxsmith/bestax/compare/%40allxsmith%2Fbestax-bulma%405.104.1...%40allxsmith%2Fbestax-bulma%405.104.2) (2027-01-01)
 
 ### Bug Fixes
