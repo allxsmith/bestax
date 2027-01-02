@@ -30,7 +30,7 @@ export default kit({
     show: { allowFiles: '.composer-attach' }, slots: { toolbar: '.composer-toolbar', files: '.composer-attachments' },
     toVariant: (p, el) => ({ state: p.disabled ? 'disabled' : p.isStreaming ? 'streaming' : el.querySelector('.composer-attachments') ? 'files' : el.querySelector('textarea')?.value ? 'typing' : 'default' }) }],
   examples: [
-    { title: 'With tools in the toolbar', note: 'A switch and a menu sit between the paper clip and the send button.', width: 900, act: raw, render: () => <Composer placeholder="Ask anything" toolbar={<><Switch size="small" defaultChecked>Search the web</Switch><Select size="small" aria-label="Model" defaultValue="Fast"><option>Fast</option><option>Thorough</option></Select></>} /> },
+    { title: 'With tools in the toolbar', note: 'A switch and a menu sit between the paper clip and the send button.', width: 900, act: raw, render: () => <Composer placeholder="Ask anything" toolbar={<><Switch size="small" defaultChecked>Search the web</Switch><Select size="small" aria-label="Model" defaultValue="Thorough"><option>Fast</option><option>Thorough</option></Select></>} /> },
     { title: 'Files that upload as they are added', width: 900, act: raw, render: () => <Composer placeholder="Ask anything" defaultValue="Which of these has the newer figures?" defaultFiles={FILES} fileCardProps={f => f.name === 'budget.csv' ? { isUploading: true, progress: 75 } : {}} /> },
   ],
   docs: {

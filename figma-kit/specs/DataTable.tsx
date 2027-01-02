@@ -31,27 +31,35 @@ const table = (host: HTMLElement) => {
   for (const n of host.querySelectorAll<HTMLElement>('.data-table .pagination')) { const d = document.createElement('div'); d.className = 'pages'; d.style.paddingTop = '12px'; n.replaceWith(d); d.append(n); n.style.cssText += ';margin:0;gap:8px;justify-content:flex-start'; n.querySelector<HTMLElement>('.pagination-list')!.style.gap = '8px'; for (const c of n.querySelectorAll<HTMLElement>('li, a, button, .pagination-ellipsis')) c.style.margin = '0'; /* no margins that reach outside, so the row fills a wider table */ }
   for (const t of host.querySelectorAll<HTMLElement>('.data-table > .table')) t.style.marginBottom = t.parentElement!.querySelector('.pages') ? '12px' : '0';
 };
-const B = ['false', 'true'] as const; const T = { 'aria-label': 'Cells', isFullwidth: true, data: [{ id: 'a', v: 'Cell' }] } as any;
+const B = ['false', 'true'] as const; const T = { 'aria-label': 'Cells', isFullwidth: true, data: [{ id: 'a', v: 'Harbor Books' }] } as any;
 const look = (el: Element) => ({ align: { right: 'right', center: 'centered' }[getComputedStyle(el).textAlign] ?? 'left', isNarrow: String(!!el.closest('.table.is-narrow')), isBordered: String(!!el.closest('.table.is-bordered')) });
 const head: KitSet = { name: 'Components/DataTable/HeaderCell',
       code: 'DataTable draws its headers from `columns`.',
       of: DataTable, at: '.data-table thead th', when: (_, el) => !el.querySelector('input'), description: 'One header of a DataTable. A sortable header holds a button, and the sorted one shows which way.', width: 180, gap: 24,
   axes: { isNarrow: B, isBordered: B, align: ['left', 'centered', 'right'], sort: ['none', 'ascending', 'descending', 'not sortable'], state: ['default', 'hovered', 'focused'] }, cols: 'state',
-  render: v => <DataTable {...T} isNarrow={v.isNarrow === 'true'} isBordered={v.isBordered === 'true'} columns={[{ id: 'v', header: 'Header', sortable: v.sort !== 'not sortable', align: v.align === 'left' ? undefined : v.align }]} defaultSort={/scending/.test(v.sort) ? [{ id: 'v', direction: v.sort }] : []} />,
+  render: v => <DataTable {...T} isNarrow={v.isNarrow === 'true'} isBordered={v.isBordered === 'true'} columns={[{ id: 'v', header: 'Customer', sortable: v.sort !== 'not sortable', align: v.align === 'left' ? undefined : v.align }]} defaultSort={/scending/.test(v.sort) ? [{ id: 'v', direction: v.sort }] : []} />,
   root: h => h.querySelector('thead th'), act: (h, v) => { h.querySelector('tbody')!.style.visibility = 'hidden'; const b = h.querySelector<HTMLElement>('.data-table-sort'); if (b && v.state === 'hovered') b.dataset.hover = '1'; act(h); }, force: v => v.state === 'focused' ? { '.data-table-sort': ['focus-visible'] } : undefined,
   text: { header: el => el.querySelector('.data-table-sort') ?? el }, toVariant: (_, el) => ({ ...look(el), sort: el.getAttribute('aria-sort') ?? (el.querySelector('.data-table-sort') ? 'none' : 'not sortable'), state: 'default' }) };
 const cell: KitSet = { name: 'Components/DataTable/Cell',
       code: 'DataTable draws its cells from `columns` and `data`.',
       of: DataTable, at: '.data-table tbody td, .data-table tbody th', when: (_, el) => !el.children.length && !!el.textContent, description: 'One cell of text in a DataTable row. The row behind it draws the line and the hovered fill.', width: 180, gap: 24,
   axes: { isNarrow: B, isBordered: B, align: ['left', 'centered', 'right'], isRowHeader: B, selected: B }, cols: 'selected',
-  render: v => <DataTable {...T} isNarrow={v.isNarrow === 'true'} isBordered={v.isBordered === 'true'} columns={[{ id: 'v', header: 'Header', isRowHeader: v.isRowHeader === 'true', align: v.align === 'left' ? undefined : v.align }]} selectionMode="multiple" selected={v.selected === 'true' ? ['a'] : []} />,
+  render: v => <DataTable {...T} isNarrow={v.isNarrow === 'true'} isBordered={v.isBordered === 'true'} columns={[{ id: 'v', header: 'Customer', isRowHeader: v.isRowHeader === 'true', align: v.align === 'left' ? undefined : v.align }]} selectionMode="multiple" selected={v.selected === 'true' ? ['a'] : []} />,
   root: h => h.querySelector('tbody tr > :last-child'), act: h => { h.querySelector('thead')!.style.display = 'none'; const tr = h.querySelector<HTMLElement>('tbody tr')!; (tr.firstElementChild as HTMLElement).style.display = 'none'; (tr.lastElementChild as HTMLElement).style.backgroundColor = getComputedStyle(tr).backgroundColor; }, text: { children: ':root' }, toVariant: (_, el) => ({ ...look(el), isRowHeader: String(el.tagName === 'TH'), selected: String(!!el.closest('tr')?.classList.contains('is-selected')) }) };
+/** What a cell with components holds, in one box, so the slot is that box. */
+const held = (el: Element) => { const old = el.querySelector(':scope > [data-kit-name="children"]'); if (old) return old; const d = document.createElement('div'); d.dataset.kitName = 'children'; d.style.cssText = `display:flex;align-items:center;gap:8px;justify-content:${getComputedStyle(el).textAlign}`; d.append(...el.childNodes); el.append(d); return d; };
+const content: KitSet = { name: 'Components/DataTable/Cell/Content',
+      code: 'DataTable draws its cells from `columns` and `data`. The `cell` of a column puts components in them.',
+      of: DataTable, at: '.data-table tbody td', when: (_, el) => !!el.children.length && [...el.childNodes].every(c => (c as Element).matches?.('.tag, .button, .dropdown, [data-kit-name="children"]')), description: 'A cell of a DataTable row that holds components in place of text: a tag, buttons, a menu. Put them in the `children` slot.', width: 180, gap: 24,
+  axes: { isNarrow: B, isBordered: B, align: ['left', 'centered', 'right'], selected: B }, cols: 'selected',
+  render: v => <DataTable {...T} isNarrow={v.isNarrow === 'true'} isBordered={v.isBordered === 'true'} columns={[{ id: 'v', header: 'Status', cell: () => <Tag color="success" isLight>Paid</Tag>, align: v.align === 'left' ? undefined : v.align }]} selectionMode="multiple" selected={v.selected === 'true' ? ['a'] : []} />,
+  root: cell.root, act: cell.act, slots: { children: held }, toVariant: (_, el) => ({ ...look(el), selected: String(!!el.closest('tr')?.classList.contains('is-selected')) }) };
 const STATES = ['default', 'sorted', 'selected', 'loading', 'empty', 'noResults'] as const;
 const Actions = ({ n }: { n: number }) => <>{n > 0 && <span>{n} selected</span>}<Button><Icon name="download" /><span>Export</span></Button>{n > 0 && <Button color="danger" isOutlined>Delete</Button>}</>;
 const base = { caption: 'Invoices', columns, isFullwidth: true, hasSearch: true, selectionMode: 'multiple' as const, pageSize: 5 };
 export default kit({
   name: 'DataTable', group: 'Components',
-  sets: [head, cell, {
+  sets: [head, cell, content, {
     name: 'Components/DataTable',
       code: (v, p) => {
         const bar = p.on('hasToolbar'); p.none('toolbar', 'columns', 'rows');
@@ -66,12 +74,12 @@ export default kit({
     toVariant: p => ({ state: p.loading ? 'loading' : 'default' }),
   }],
   examples: [
-    { title: 'Invoices, with two rows selected', note: 'The actions for the selected rows show up in the toolbar, next to how many there are.', width: 860, act: table, render: () => <DataTable<any> {...base} data={rows} selected={['INV-1042', 'INV-1040']} defaultSort={[{ id: 'due', direction: 'descending' }]} toolbar={() => <Actions n={2} />} /> },
+    { title: 'Invoices, with two rows selected', note: 'The actions for the selected rows show up in the toolbar, next to how many there are. The cells with a tag or a button are DataTable/Cell/Content.', width: 860, act: table, render: () => <DataTable<any> {...base} columns={[...columns, { id: 'send', header: 'Reminder', align: 'right', cell: () => <Button size="small">Send</Button> }]} data={rows} selected={['INV-1042', 'INV-1040']} defaultSort={[{ id: 'due', direction: 'descending' }]} toolbar={() => <Actions n={2} />} /> },
     { title: 'A short list, without tools', note: 'Leave out the search and the pages when everything fits on one screen.', width: 860, act: table, render: () => <DataTable<any> caption="Overdue" columns={columns.slice(0, 2).concat(columns.slice(3))} data={rows.filter(r => r.status === 'Overdue').slice(0, 4)} isFullwidth isNarrow defaultSort={[{ id: 'amount', direction: 'descending' }]} /> },
   ],
   docs: {
     summary: 'A table of records that people can sort, search, page through and pick rows from.',
-    anatomy: [['caption', 'Names the table.'], ['toolbar', 'A search field at the start and your own controls at the end: filters, a download, actions on the selected rows.'], ['header cells', 'DataTable/HeaderCell. A sortable one is a button with an arrow.'], ['rows', 'Cells from DataTable/Cell, or a cell with a Tag, a Checkbox or a Button in it. Edit them in the `rows` slot.'], ['checkboxes', 'One for each row, and one in the header for the whole page.'], ['pagination', 'The page numbers, when there is more than one page.']],
+    anatomy: [['caption', 'Names the table.'], ['toolbar', 'A search field at the start and your own controls at the end: filters, a download, actions on the selected rows.'], ['header cells', 'DataTable/HeaderCell. A sortable one is a button with an arrow.'], ['rows', 'Cells from DataTable/Cell, and DataTable/Cell/Content for a tag, a button or a menu. Edit them in the `rows` slot.'], ['checkboxes', 'One for each row, and one in the header for the whole page.'], ['pagination', 'The page numbers, when there is more than one page.']],
     usage: ['Start from the `state` closest to your screen, then change the cells inside the `columns` and `rows` slots.', 'Use DataTable when people have to sort, search or select. Use Table for a few rows people only read.', 'Align numbers and money to the right, header and cells both, so the digits line up.', '`isBordered` is an axis on HeaderCell and Cell. Set it on every cell.', 'The columns share the width evenly, and a row grows with its text. In the browser a column is as wide as its text asks for.', '`isHoverable` gives a row under the pointer the hovered fill, surface/background-hover.'],
     dos: ['Sort by what people look for first, such as the newest or the largest.', 'Say what the table holds in its caption.', 'Show an EmptyState with a next step when there are no rows.'],
     donts: ["Don't make every column sortable. Skip the ones nobody sorts by.", "Don't hide the actions for selected rows in a menu when there are only one or two.", "Don't put long text in a cell. Link to the record."],

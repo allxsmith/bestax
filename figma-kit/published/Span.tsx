@@ -17,7 +17,7 @@ export default kit({
   ],
   docs: {
     summary: 'A piece of text with its own size, weight or color. It adds no meaning.',
-    anatomy: [['text', 'The children property.']],
+    anatomy: [['text', 'The `children` property.']],
     usage: ['Inside a sentence, style the words in the text layer. Place this component only when the words stand alone.', '`textSize` and `textWeight` at default take what the text around it has: 16 pixels and regular.', 'For a color, bind the text fill to a color variable. In code that is `textColor`.'],
     dos: ['Use it for small touches: a unit, a hint, one colored word.'],
     donts: ["Don't use it for words that matter. Use Strong or Emphasis.", "Don't show a state with color alone."],

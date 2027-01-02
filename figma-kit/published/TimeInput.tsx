@@ -1,6 +1,7 @@
 import { TimeInput } from '@allxsmith/bestax-bulma';
 import { TimeWheels } from '../../bulma-ui/src/form/_pickerInternals/TimeWheels';
 import { kit, pickerCode, val, COLORS } from 'kit';
+import { words } from './_field';
 // The page clock is 15 December 2026.
 const at = (h: number, m = 0, s = 0) => new Date(2026, 11, 15, h, m, s);
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
@@ -34,13 +35,13 @@ export default kit({
       toVariant: p => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', state: p.disabled ? 'disabled' : 'default' }),
       text: Object.fromEntries(ROWS.map((n, i) => [n, (el: Element) => row(el, i)])), gap: 80 },
     { name: 'Form/TimeInput',
-      code: pickerCode('clock', 'placeholder'),
-      of: TimeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/TimeInput/Panel.',
+      code: (v, p) => pickerCode('clock', v.state === 'filled' ? 'value' : 'placeholder')(v, p),
+      of: TimeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/TimeInput/Panel. `clearable` shows its button only while `state` is filled.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'] }, width: 280,
       render: v => <TimeInput aria-label="Time" placeholder="Pick a time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? at(9, 30) : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : p.value || p.defaultValue || p.bind?.value ? 'filled' : 'default' }),
-      text: { placeholder: 'input.input' }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.timeinput-trigger .icon' } },
+      text: words(), show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.timeinput-trigger .icon' } },
     { name: 'Form/TimeInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: TimeInput, at: '.picker-popover', when: p => p.defaultValue?.getTime?.() === at(9, 30).getTime(), description: 'The panel the field opens: a wheel for each part of the time, and the buttons that keep or drop it.',
@@ -57,7 +58,7 @@ export default kit({
   docs: {
     summary: 'A form field for a time of day. People type it, or turn the wheels in the panel it opens.',
     anatomy: [['field', 'The input with a clock on the left and the button that opens the panel on the right.'], ['clear button', 'Optional. Turn on `clearable` in the filled state.'], ['wheel', 'An instance of Form/TimeInput/Wheel for the hours, the minutes, and if asked the seconds and AM or PM.'], ['band', 'The colored row that marks the picked value.'], ['footer', 'OK, Now and Cancel.']],
-    usage: ['Use Form/TimeInput for the closed field and put Form/TimeInput/Panel 4 px under it for the open one.', 'The `placeholder` property also holds the time in the filled state.', 'Change a wheel by typing in its five texts. `value` is the picked one.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'On a phone the panel is a sheet at the bottom of the screen, or the phone\'s own time picker.'],
+    usage: ['Use Form/TimeInput for the closed field and put Form/TimeInput/Panel 4 px under it for the open one.', 'In the filled state the time is the `value` property. In every other state the text is `placeholder`.', '`clearable` adds a button that empties the field. It shows only with `state` at filled, since an empty field has nothing to clear.', 'Change a wheel by typing in its five texts. `value` is the picked one.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'On a phone the panel is a sheet at the bottom of the screen, or the phone\'s own time picker.'],
     dos: ['Say what the time is for in the label.', 'Use the clock your readers use: 24 hours, or 12 with AM and PM.', 'Use TimeGrid when only some times are free.'],
     donts: ["Don't ask for seconds unless they matter.", "Don't use a wheel for a length of time, such as 45 minutes. Use a NumberInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'While `loading`, a spinner takes the place of the button that opens the panel.', 'A wheel in focus draws a thin line inside its band.'],

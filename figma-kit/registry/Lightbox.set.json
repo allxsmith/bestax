@@ -1,7 +1,7 @@
 {
  "component": "Lightbox",
  "page": "Lightbox",
- "docs": "103:2418",
+ "docs": "258:146318",
  "sets": {
   "Components/Lightbox/Button": "45:113307",
   "Components/Lightbox/Trigger": "45:113325",

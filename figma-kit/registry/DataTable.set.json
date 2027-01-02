@@ -5,6 +5,7 @@
  "sets": {
   "Components/DataTable/HeaderCell": "41:96176",
   "Components/DataTable/Cell": "41:96273",
-  "Components/DataTable": "45:97951"
+  "Components/DataTable": "45:97951",
+  "Components/DataTable/Cell/Content": "257:23383"
  }
 }

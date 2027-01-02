@@ -16,7 +16,7 @@ const full = (p: any) => p.fullheightWithNavbar || /^fullheight/.test(p.size ?? 
 const plain = (p: any) => !p.bgColor;
 const set = (name: string, description: string, axes: KitSet['axes'], width: number, when: KitSet['when'], props: (v: V) => object, cls?: string): KitSet => ({
   name: 'Layout/Hero/' + name, of: Hero, when, description, axes, cols: 'color', width, root: h => h.querySelector('.hero'),
-  render: v => { phone(); return <div className={cls}><Hero color={val(v.color)} {...props(v)}><Hero.Head><Ph>Head</Ph></Hero.Head><Hero.Body><div data-slot="" data-kit-name="body" style={{ display: 'block', flexGrow: 1 }}><Title>Hero title</Title><SubTitle>Hero subtitle</SubTitle></div></Hero.Body><Hero.Foot><Ph>Foot</Ph></Hero.Foot></Hero></div>; },
+  render: v => { phone(); return <div className={cls}><Hero color={val(v.color)} {...props(v)}><Hero.Head><Ph>Head</Ph></Hero.Head><Hero.Body><div data-slot="" data-kit-name="body" style={{ display: 'block', flexGrow: 1 }}><Title>Bread by seven</Title><SubTitle>Order tonight, pick it up on your way in.</SubTitle></div></Hero.Body><Hero.Foot><Ph>Foot</Ph></Hero.Foot></Hero></div>; },
   code: (v, p) => <Hero color={val(v.color)} {...props(v)}>{p.on('hasHead') && <Hero.Head>{p.slot('head')}</Hero.Head>}<Hero.Body>{p.slot('body')}</Hero.Body>{p.on('hasFoot') && <Hero.Foot>{p.slot('foot')}</Hero.Foot>}</Hero>,
   slots: { head: '.hero-head', body: el => el.querySelector('.hero-body > [data-slot]') ?? el.querySelector('.hero-body'), foot: '.hero-foot' },
   show: { hasHead: { sel: '.hero-head', def: false }, hasFoot: { sel: '.hero-foot', def: false } },

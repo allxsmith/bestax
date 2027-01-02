@@ -16,6 +16,7 @@ const state = instance.getEnum('state', {
   filled: 'filled',
 });
 const placeholder = instance.getString('placeholder');
+const value = instance.getString('value');
 
 export default {
   example: code(
@@ -48,7 +49,7 @@ export default {
       readOnly: state === 'readOnly',
       isLoading: state === 'loading',
       placeholder: !isOneOf(state, 'readOnly', 'filled') && placeholder,
-      defaultValue: isOneOf(state, 'readOnly', 'filled') && placeholder,
+      defaultValue: isOneOf(state, 'readOnly', 'filled') && value,
     })
   ),
   imports: [...from('@allxsmith/bestax-bulma', 'TextArea')],

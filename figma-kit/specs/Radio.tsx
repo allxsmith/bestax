@@ -11,7 +11,7 @@ export default kit({
       code: (_v, p) => ({ name: undefined, children: p.on('hasLabel') && p.text('children') }),
       of: Radio, description: 'One choice out of a few. Use it in a group, never alone.',
     axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'focused', 'disabled'], checked: ['false', 'true'] }, cols: 'color',
-    render: v => <Radio name={Object.values(v).join('-')} color={val(v.color)} size={sz(v.size)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'}>Option</Radio>,
+    render: v => <Radio name={Object.values(v).join('-')} color={val(v.color)} size={sz(v.size)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'}>Standard delivery</Radio>,
     force: v => (v.state === 'focused' ? { input: ['focus', 'focus-visible'] } : undefined),
     text: { children: '.control-label' }, show: { hasLabel: '.control-label' },
     toVariant: (p, el) => ({ size: (f => (f < 14 ? 'small' : f < 18 ? 'normal' : f < 22 ? 'medium' : 'large'))(parseFloat(getComputedStyle(el).fontSize)), checked: String(!!el.querySelector('input')?.checked), state: el.querySelector('input')?.disabled ? 'disabled' : 'default' }),

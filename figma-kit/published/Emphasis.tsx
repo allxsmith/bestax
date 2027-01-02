@@ -15,7 +15,7 @@ export default kit({
   ],
   docs: {
     summary: 'Stresses a word or a phrase, the way your voice would. It is set in italics.',
-    anatomy: [['text', 'The children property.']],
+    anatomy: [['text', 'The `children` property.']],
     usage: ['Inside a sentence, select the words in the text layer and make them italic. Place this component only when the words stand alone.', 'With `textSize` at default it takes the size of the text around it, 16 pixels here.', 'For importance rather than stress, use Strong.'],
     dos: ['Stress one word or a short phrase.'],
     donts: ["Don't set long passages in italics. They are hard to read.", "Don't use it only for the look."],

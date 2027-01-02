@@ -1,7 +1,7 @@
 {
  "component": "QRCode",
  "page": "QRCode",
- "docs": "103:9452",
+ "docs": "246:961",
  "sets": {
   "Elements/QRCode": "27:58270"
  }

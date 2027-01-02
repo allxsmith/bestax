@@ -12,7 +12,7 @@ export default kit({
       code: () => ({ name: undefined }),
       of: RadioCard, at: '.radio-card', description: 'A radio drawn as a card, with a title and a description. The whole card is clickable.',
     axes: { color: ['default', ...COLORS], state: ['default', 'hovered', 'focused', 'disabled'], checked: ['false', 'true'] }, cols: 'state', width: 300,
-    render: v => <RadioCard name={Object.values(v).join('-')} color={val(v.color)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'} title="Title" description="A line about this option."><div data-kit-name="children"><Strong>$10</Strong></div></RadioCard>,
+    render: v => <RadioCard name={Object.values(v).join('-')} color={val(v.color)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'} title="Express" description="Arrives the next working day."><div data-kit-name="children"><Strong>$12</Strong></div></RadioCard>,
     force: v => (v.state === 'focused' ? { input: ['focus', 'focus-visible'] } : v.state === 'hovered' ? { ':root': ['hover'] } : undefined),
     text: { title: '.radio-card-title', description: '.radio-card-description' }, show: { hasIndicator: '.radio-card-check', hasDescription: '.radio-card-description', hasChildren: { sel: extra, def: false } }, slots: { children: extra },
     toVariant: (p, el) => ({ checked: String(!!el.querySelector('input')?.checked), state: el.querySelector('input')?.disabled ? 'disabled' : 'default' }),

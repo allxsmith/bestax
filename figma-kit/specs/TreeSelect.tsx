@@ -1,5 +1,6 @@
 import { TreeSelect } from '@allxsmith/bestax-bulma';
 import { kit, val, COLORS } from 'kit';
+import { typed, words } from './_field';
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -25,14 +26,14 @@ export default kit({
   name: 'TreeSelect', group: 'Form',
   sets: [
     { name: 'Form/TreeSelect',
-      code: (v, p) => { const field = p.text('placeholder'); return v.state === 'filled' || v.state === 'open' ? { placeholder: undefined, defaultValue: undefined, value: () => {}, onChange: () => {}, defaultOpen: v.state === 'open' } : { placeholder: field, defaultValue: undefined }; },
-      of: TreeSelect, at: '.control', when: (_, el) => !!el.querySelector('.tree-select-chevron'), description: 'The closed field. Its open panel is Form/TreeSelect/Panel.',
+      code: (v, p) => { const picked = v.state === 'filled' || v.state === 'open', field = p.text(picked ? 'value' : 'placeholder'); return picked ? { placeholder: undefined, defaultValue: undefined, value: () => {}, onChange: () => {}, defaultOpen: v.state === 'open' } : { placeholder: field, defaultValue: undefined }; },
+      of: TreeSelect, at: '.control', when: (_, el) => !!el.querySelector('.tree-select-chevron'), description: 'The closed field. Its open panel is Form/TreeSelect/Panel. `clearable` shows its button only while `state` is filled.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'open', 'disabled', 'filled'] }, width: 280,
       render: v => <TreeSelect aria-label="Save to" placeholder="Pick a folder" data={PLACES} color={val(v.color)} size={size(v.size)} disabled={v.state === 'disabled'} clearable defaultValue={v.state === 'filled' || v.state === 'open' ? 'invoices' : null} />, root: h => h.querySelector('.control'),
       act: async (h, v) => { if (v.state === 'open') { await open(h); h.querySelector<HTMLElement>('.picker-popover')!.style.display = 'none'; } glyph(h, '.tree-select-chevron'); },
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: (p, el) => ({ state: p.disabled ? 'disabled' : el.querySelector('[aria-expanded=true]') ? 'open' : el.querySelector<HTMLInputElement>('input.input')?.value ? 'filled' : 'default' }),
-      text: { placeholder: 'input.input' }, show: { clearable: { sel: '.tree-select-clear', def: false } } },
+      text: words((el, i) => !!el.querySelector('[aria-expanded=true]') || typed(el, i)), show: { clearable: { sel: '.tree-select-clear', def: false } } },
     { name: 'Form/TreeSelect/Panel',
       code: (_v, p) => ({ data: () => {}, defaultExpanded: undefined, defaultValue: undefined, empty: p.text('emptyMessage'), searchable: p.on('searchable'), ...p.none('query', 'children') }),
       of: TreeSelect, at: '.tree-select-panel', description: 'The panel the field opens, as wide as the field. Put Components/TreeView/Item and Components/TreeView/Group in the `children` slot.',
@@ -53,7 +54,7 @@ export default kit({
   docs: {
     summary: 'A form field whose options are a tree, such as folders, places or teams.',
     anatomy: [['field', 'A box that shows the picked item and opens the panel. It can\'t be typed in.'], ['chevron', 'Shows that the field opens.'], ['clear button', 'Optional. Turn on `clearable` in the filled state.'], ['panel', 'A box with a shadow that holds the tree. The tree scrolls when it is taller than 240 px.'], ['search box', 'Optional, at the top of the panel. Turn on `searchable`.'], ['tags', 'With `selectionMode` at checkbox, the picks, each with a button that removes it.']],
-    usage: ['Use Form/TreeSelect for the closed field and put Form/TreeSelect/Panel 4 px under it for the open one.', 'The `placeholder` property also holds the picked item in the filled state.', 'Edit the items in the `children` slot of the panel. They are Components/TreeView/Item, and Components/TreeView/Group for what is under an open one.', 'When people can pick several, the field keeps its placeholder and the picks are tags 8 px under it. Use Form/Combobox/Tag in Elements/Tags.', 'With `selectionMode` at checkbox-independent, checking a parent leaves its children alone.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'For `isRounded`, bind the corner radius of the field to `radius/rounded`.'],
+    usage: ['Use Form/TreeSelect for the closed field and put Form/TreeSelect/Panel 4 px under it for the open one.', 'In the filled and open states the picked item is the `value` property. In every other state the text is `placeholder`.', '`clearable` adds a button that empties the field. It shows only with `state` at filled, since an empty field has nothing to clear.', 'Edit the items in the `children` slot of the panel. They are Components/TreeView/Item, and Components/TreeView/Group for what is under an open one.', 'When people can pick several, the field keeps its placeholder and the picks are tags 8 px under it. Use Form/Combobox/Tag in Elements/Tags.', 'With `selectionMode` at checkbox-independent, checking a parent leaves its children alone.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'For `isRounded`, bind the corner radius of the field to `radius/rounded`.'],
     dos: ['Use it when people know where something sits in the tree.', 'Turn on search when the tree has more than about 20 items.'],
     donts: ["Don't use it for a flat list. Use Select or Combobox.", "Don't use it when every level matters on its own, such as country, then region, then city. Use Cascader."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'open is the field while its panel is open. Focus is in the panel then, so the field has no ring, only a blue chevron.', 'The clear button shows only while something is picked, so it is in the filled state.'],

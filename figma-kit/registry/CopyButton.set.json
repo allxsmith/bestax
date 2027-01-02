@@ -1,7 +1,7 @@
 {
  "component": "CopyButton",
  "page": "CopyButton",
- "docs": "42:44086",
+ "docs": "255:1016",
  "sets": {
   "Elements/CopyButton/Label": "35:83406",
   "Elements/CopyButton/Icon": "35:84747"

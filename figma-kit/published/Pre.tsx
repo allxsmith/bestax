@@ -19,7 +19,7 @@ export default kit({
   ],
   docs: {
     summary: 'A block of text that keeps every line break and space. It is mostly used for code.',
-    anatomy: [['text', 'The children property, in the code font.'], ['surface', 'A soft fill with 20 pixels above and below and 24 at the sides.'], ['focus-ring', 'The ring inside the edge, while the block has focus.']],
+    anatomy: [['text', 'The `children` property, in the code font.'], ['surface', 'A soft fill with 20 pixels above and below and 24 at the sides.'], ['focus-ring', 'The ring inside the edge, while the block has focus.']],
     usage: ['Set the width. The block grows with the number of lines.', 'A long line does not wrap. In the browser the block scrolls sideways.', 'For colored code, a file name or a copy button, use CodeBlock.', 'For a few characters inside a sentence, use Code.'],
     dos: ['Say what the block is in the text before it.', 'Keep lines short enough to read on a phone.'],
     donts: ["Don't use it for prose. The lines do not wrap."],

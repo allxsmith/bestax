@@ -7,6 +7,7 @@ export default kit({
       of: Select, axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'disabled', 'loading'] },
     render: v => <Select aria-label="Select" color={val(v.color)} size={v.size === 'normal' ? undefined : val(v.size)} controlSize={v.size === 'normal' ? undefined : val(v.size)} isHovered={v.state === 'hovered'} isFocused={v.state === 'focused'} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} iconLeftName="globe"><option>Choose one</option></Select>,
     at: '.control, .select', when: (_, el) => !el.matches('.has-icons-left > .select'), root: h => h.querySelector('.control'),
+    act: h => h.querySelectorAll<HTMLElement>('.select, select').forEach(e => { e.dataset.kitFill = ''; }), // wider, as `isFullwidth` makes it
     text: { value: el => el.querySelector('select') }, show: { iconLeft: { sel: '.icon.is-left', def: false } }, swap: { 'icon left': '.icon.is-left' },
     toVariant: (p, el) => (p.disabled || el.querySelector('select')?.disabled ? { state: 'disabled' } : {}) }],
   examples: [

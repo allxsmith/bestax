@@ -1,7 +1,7 @@
 {
  "component": "SunburstChart",
  "page": "SunburstChart",
- "docs": "59:111269",
+ "docs": "255:192077",
  "sets": {
   "Charts/SunburstChart": "41:136732",
   "Charts/SunburstChart/Features": "41:136815"

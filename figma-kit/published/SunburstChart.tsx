@@ -12,7 +12,7 @@ export default kit({
     { name: 'Charts/SunburstChart/Features', ...bare, description: 'Other looks. `innerRadius` is 0 here, which closes the hole. `halfCircle` sets `startAngle` to 180 and `endAngle` to 0.', axes: { feature: Object.keys(LOOKS) }, render: v => <SunburstChart {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'The inner ring is the groups. The outer ring is what they are made of.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Monthly budget</Title><SunburstChart {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'The inner ring is the groups. The outer ring is what they are made of.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Monthly budget</Title><SunburstChart {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'With its numbers', note: 'The data table names every part, also the ones too small for a name. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><SunburstChart label="Hours by project" showLabel showTable unit=" h" height={280} data={[{ name: 'Website', color: 'link', children: [{ name: 'Design', value: 34 }, { name: 'Build', value: 52 }] }, { name: 'App', color: 'success', children: [{ name: 'Build', value: 61 }, { name: 'Tests', value: 23 }] }, { name: 'Support', color: 'warning', value: 30 }]} /></div>, act: prep },
   ],
   docs: {

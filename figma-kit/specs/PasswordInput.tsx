@@ -7,7 +7,7 @@ const field = (el: Element) => el.querySelector('input');
 const texts = { placeholder: (el: Element) => (field(el)?.value ? null : field(el)), value: (el: Element) => (field(el)?.value && field(el)?.type === 'text' ? field(el) : null) };
 const word = (w: string) => (el: Element) => { const b = el.querySelector('.password-input-toggle'); return b?.textContent === w ? b : null; };
 const stateOf = (p: any, el: Element) => { const i = field(el); return i?.disabled ? 'disabled' : p.isLoading ? 'loading' : p.isFocused ? 'focused' : p.isHovered ? 'hovered' : i?.type === 'text' ? 'visible' : i?.value ? 'filled' : 'default'; };
-const pick = (v: Record<string, string>) => ({ 'aria-label': 'Password', color: val(v.color), placeholder: 'Placeholder', isHovered: v.state === 'hovered', isFocused: v.state === 'focused', disabled: v.state === 'disabled', isLoading: v.state === 'loading', defaultVisible: v.state === 'visible', defaultValue: v.state === 'filled' || v.state === 'visible' ? 'sunflower7' : undefined });
+const pick = (v: Record<string, string>) => ({ 'aria-label': 'Password', color: val(v.color), placeholder: 'Your password', isHovered: v.state === 'hovered', isFocused: v.state === 'focused', disabled: v.state === 'disabled', isLoading: v.state === 'loading', defaultVisible: v.state === 'visible', defaultValue: v.state === 'filled' || v.state === 'visible' ? 'sunflower7' : undefined });
 const base = { of: PasswordInput, at: '.control', root: (h: HTMLElement) => h.querySelector('.control'), width: 280, toVariant: (p: any, el: Element) => ({ state: stateOf(p, el) }), text: texts };
 export default kit({
   name: 'PasswordInput', group: 'Form',

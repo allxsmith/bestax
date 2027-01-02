@@ -1,7 +1,7 @@
 {
  "component": "LineChart",
  "page": "LineChart",
- "docs": "94:137843",
+ "docs": "255:191157",
  "sets": {
   "Charts/Parts/AxisTick": "23:4862",
   "Charts/Parts/LegendItem": "23:5122",

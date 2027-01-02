@@ -47,7 +47,7 @@ export default kit({
       of: Markdown, at: '.content', description: 'A reply, rendered from markdown.', axes: { size: ['normal', 'small', 'medium', 'large'] }, cols: 'size', width: 640, render: v => <div className="markdown"><Markdown content={REPLY} size={v.size === 'normal' ? undefined : val(v.size)} /></div>, slots: { children: own } },
   ],
   examples: [
-    { title: 'A reply with a table and a checklist', width: 900, act, render: () => <Markdown topHeadingAs="h3" content={'# Gear for the weekend\n\nSplit the shared things between you, so nobody carries more than **eight kilos**.\n\n| Item | Weight | Who |\n| :--- | ---: | :--- |\n| Tent | 1.9 kg | Mara |\n| Stove and gas | 0.7 kg | Theo |\n| First aid kit | 0.3 kg | Mara |\n\n- [x] Book the campsite\n- [ ] Buy gas'} /> },
+    { title: 'A reply with a table and a checklist', width: 900, place: 'start', act, render: () => <Markdown topHeadingAs="h3" content={'# Gear for the weekend\n\nSplit the shared things between you, so nobody carries more than **eight kilos**.\n\n| Item | Weight | Who |\n| :--- | ---: | :--- |\n| Tent | 1.9 kg | Mara |\n| Stove and gas | 0.7 kg | Theo |\n| First aid kit | 0.3 kg | Mara |\n\n- [x] Book the campsite\n- [ ] Buy gas'} /> },
     { title: 'A reply with code', width: 900, act, render: () => <Markdown content={'Install the package, then import it where you need it:\n\n```tsx\nimport { Markdown } from "@allxsmith/bestax-ai";\n\n<Markdown content={reply} />\n```\n\nThe stylesheet goes in once, at the top of your app.'} /> },
   ],
   docs: {

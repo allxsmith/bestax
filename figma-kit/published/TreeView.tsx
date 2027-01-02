@@ -11,7 +11,7 @@ const stateForce: Record<string, string[]> = { hovered: ['hover'], active: ['act
 /** Hides what surrounds the part that is drawn. */
 const alone = (h: HTMLElement, sel: string) => { h.style.visibility = 'hidden'; h.querySelector<HTMLElement>(sel)!.style.visibility = 'visible'; };
 const row = (v: V) => <TreeView aria-label="Files" size={sized(v)} selectionMode={v.checked === 'none' ? 'single' : 'checkbox'} defaultSelected={v.state === 'selected' ? 'a' : null} defaultExpanded={v.expanded === 'true' ? ['a'] : []} defaultChecked={v.checked === 'true' ? ['a'] : v.checked === 'mixed' ? ['b'] : []}>
-  <Item value="a" label="Item" icon="folder" disabled={v.state === 'disabled'} hasChildren={v.expanded !== 'none'}>{v.checked === 'mixed' ? [<Item key="b" value="b" label="B" />, <Item key="c" value="c" label="C" />] : null}</Item>
+  <Item value="a" label="Documents" icon="folder" disabled={v.state === 'disabled'} hasChildren={v.expanded !== 'none'}>{v.checked === 'mixed' ? [<Item key="b" value="b" label="B" />, <Item key="c" value="c" label="C" />] : null}</Item>
 </TreeView>;
 // The mixed state needs children, so a leaf that is mixed cannot happen; it is drawn as a closed parent's box without its chevron.
 const files = <><Item value="src" label="src" icon="folder"><Item value="components" label="components" icon="folder"><Item value="button" label="Button.tsx" icon="file" /><Item value="card" label="Card.tsx" icon="file" /></Item><Item value="index" label="index.ts" icon="file" /></Item><Item value="docs" label="docs" icon="folder"><Item value="intro" label="intro.md" icon="file" /></Item><Item value="readme" label="README.md" icon="file" /></>;
@@ -41,7 +41,7 @@ export default kit({
       code: (_v, p) => <Item value={() => {}} label={() => {}}>{p.slot('children')}</Item>,
       of: Item, at: '.tree-view-group', description: 'The items under an open parent, with the guide line and the indent. Put it right after the parent, with items or more groups in its slot.',
       axes: { size: SIZES }, width: 260, root: h => h.querySelector('[data-group]'), toVariant: (_p, el) => ({ size: sizeOf(el) }),
-      render: v => <TreeView aria-label="Files" size={sized(v)} defaultExpanded={['a']}><Item value="a" label="Parent" icon="folder"><Item value="b" label="First item" icon="file" /><Item value="c" label="Second item" icon="file" /></Item></TreeView>,
+      render: v => <TreeView aria-label="Files" size={sized(v)} defaultExpanded={['a']}><Item value="a" label="Documents" icon="folder"><Item value="b" label="Brand guide.pdf" icon="file" /><Item value="c" label="Launch plan.docx" icon="file" /></Item></TreeView>,
       act: h => { const g = h.querySelector('.tree-view-group')!; const w = document.createElement('div'); w.setAttribute('data-group', ''); w.setAttribute('data-kit-name', 'Group'); g.before(w); w.append(g); alone(h, '.tree-view-group'); },
       // an instance takes in the margins on both sides, which are the padding of the drawn group
       inset: el => { const s = getComputedStyle(el); return [0, -parseFloat(s.marginRight), 0, -parseFloat(s.marginLeft)]; }, slots: { children: group } },

@@ -25,7 +25,7 @@ const files = ['README.md', 'index.html', 'styles.css', 'app.ts'];
 export default kit({
   name: 'Splitter', group: 'Layout',
   sets: [
-    set('Open', 'Two panes with a handle between them that people drag to resize. Change the size of the first pane to move the handle.', false),
+    set('Open', 'Two panes with a handle between them that people drag to resize. Change the size of the first pane to move the handle. `collapsible` shows its button only while `stepButtons` is true.', false),
     set('Collapsed', 'The splitter with its first pane shut. Only the handle is left at the edge.', true),
   ],
   examples: [
@@ -35,7 +35,7 @@ export default kit({
   docs: {
     summary: 'Panes with a handle between them, so people can choose how much room each one gets.',
     anatomy: [['pane1', 'The slot of the first pane. Set its width, or its height when vertical.'], ['handle', 'The line with a grip. It is 12 pixels wide, or 24 on a touch screen.'], ['step buttons', 'Optional arrows on each side of the handle, and a button that shuts the pane.'], ['pane2', 'The slot of the second pane. It fills what is left.']],
-    usage: ['With orientation=horizontal the panes sit side by side. With vertical they are one above the other.', 'Give the splitter a fixed height. Each pane scrolls on its own when its content is taller.', 'Turn on `collapsible` with `stepButtons` to show the button that shuts the pane. In code `collapsible` is a prop of the pane.', 'Use Collapsed for the shut pane. Dragging below half its smallest size gets there.'],
+    usage: ['With orientation=horizontal the panes sit side by side. With vertical they are one above the other.', 'Give the splitter a fixed height. Each pane scrolls on its own when its content is taller.', '`collapsible` adds the button that shuts the pane, between the two arrows. It shows only with `stepButtons` at true. In code `collapsible` is a prop of the pane.', 'Use Collapsed for the shut pane. Dragging below half its smallest size gets there.'],
     dos: ['Use it where people work in two places at once: a list and its detail, files and an editor.', 'Turn on `stepButtons` when resizing matters for the work.'],
     donts: ["Don't use it on a phone. Show one pane at a time there.", "Don't use it for a fixed sidebar. Use Columns or AppFrame."],
     states: ['Hovered and dragged: the line gets thicker and takes the primary color, and so does the grip.', 'Focused: the same, with the focus ring around the handle.', 'An arrow is faded when the pane cannot move further that way.'],

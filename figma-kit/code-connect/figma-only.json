@@ -15,6 +15,7 @@
   "Form/Combobox/Tag": "Combobox and TreeSelect draw one for each pick.",
   "Components/DataTable/HeaderCell": "DataTable draws its headers from `columns`.",
   "Components/DataTable/Cell": "DataTable draws its cells from `columns` and `data`.",
+  "Components/DataTable/Cell/Content": "DataTable draws its cells from `columns` and `data`. The `cell` of a column puts components in them.",
   "Form/DateInput/Month": "The date pickers draw their months.",
   "Form/DateTimeInput/Time card": "DateTimeInput and DateTimeRangeInput draw it over the month while people set the time.",
   "Form/DateTimeInput/Footer": "DateTimeInput draws it at the end of its panel.",

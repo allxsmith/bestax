@@ -1,5 +1,6 @@
 import { DateRangeInput } from '@allxsmith/bestax-bulma';
 import { kit, pickerCode, val, COLORS } from 'kit';
+import { ends } from './_field';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
@@ -20,13 +21,13 @@ export default kit({
   name: 'DateRangeInput', group: 'Form',
   sets: [
     { name: 'Form/DateRangeInput',
-      code: pickerCode('calendar', 'start', 'end'),
-      of: DateRangeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateRangeInput/Panel.',
-      axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 320,
+      code: (v, p) => pickerCode('calendar', ...(v.state === 'filled' ? ['startValue', 'endValue'] : ['start', 'end']))(v, p),
+      of: DateRangeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateRangeInput/Panel. `clearable` shows its button only while `state` is filled.',
+      axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: v => ({ medium: 400, large: 460 })[v.size] ?? 320, // room for both dates
       render: v => <DateRangeInput aria-label="Dates" placeholder="Pick a date" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? TRIP : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { '.daterangeinput-field': ['hover'] } : v.state === 'focused' ? { '.daterangeinput-field': ['focus-within'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
-      text: { start: el => el.querySelectorAll('input')[0], end: el => el.querySelectorAll('input')[1] }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
+      text: { ...ends('start'), ...ends('end') }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
     { name: 'Form/DateRangeInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: DateRangeInput, at: '.picker-popover', when: p => same(p) && (p.monthsToShow ?? 1) === 1, description: 'The panel the field opens: one month with the picked days joined, and ready-made ranges beside it when `presets` is on.',
@@ -52,7 +53,7 @@ export default kit({
   docs: {
     summary: 'A form field for a start and an end date. People type both, or pick them in one calendar.',
     anatomy: [['field', 'One box with two inputs, a calendar icon on the left and the button that opens the panel on the right.'], ['separator', 'The dash between the two dates.'], ['clear button', 'Optional. Turn on `clearable` in the filled state. It empties both dates.'], ['panel', 'A box with a shadow that holds one month, or two beside each other.'], ['ready-made ranges', 'Optional. A list of buttons beside the month.']],
-    usage: ['Use Form/DateRangeInput for the closed field and put Form/DateRangeInput/Panel 4 px under it for the open one.', 'The `start` and `end` properties also hold the two dates in the filled state.', 'To show other days as picked, detach the month in the panel and change the `state` of each day.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'While people have picked only the start, the days up to the one under the pointer are tinted. Form/Calendar/Day has that state.', 'On a phone the field opens the phone\'s own date picker twice, once for each date, unless `mobileNative` is off.'],
+    usage: ['Use Form/DateRangeInput for the closed field and put Form/DateRangeInput/Panel 4 px under it for the open one.', 'In the filled state the two dates are `startValue` and `endValue`. In every other state the texts are `start` and `end`.', '`clearable` adds a button that empties the field. It shows only with `state` at filled, since an empty field has nothing to clear.', 'To show other days as picked, detach the month in the panel and change the `state` of each day.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'While people have picked only the start, the days up to the one under the pointer are tinted. Form/Calendar/Day has that state.', 'On a phone the field opens the phone\'s own date picker twice, once for each date, unless `mobileNative` is off.'],
     dos: ['Name the whole range in the label, such as Time off or Stay.', 'Use ready-made ranges for reports, where most people pick the same few.', 'Show two months when ranges are often longer than two weeks.'],
     donts: ["Don't add a second label for the end date. The box already holds both.", "Don't use this for separate days. Use MultiDateInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own. The whole box shows the focus ring when either input has focus.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],

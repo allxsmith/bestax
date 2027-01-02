@@ -16,7 +16,7 @@ export default kit({
   ],
   docs: {
     summary: 'Marks words as important. They are bold and a step darker than the text around them.',
-    anatomy: [['text', 'The children property.']],
+    anatomy: [['text', 'The `children` property.']],
     usage: ['Inside a sentence, select the words in the text layer and make them bold with the text/text-strong color. Place this component only when the words stand alone.', 'With `textSize` at default it takes the size of the text around it, 16 pixels here.', 'For bold that is only a look, use Span with `textWeight`.'],
     dos: ['Mark the few words a person must not miss.', "Say what matters in the words too: \"Don't delete this file\"."],
     donts: ["Don't make a whole paragraph bold.", "Don't use bold text as a heading. Use Title."],

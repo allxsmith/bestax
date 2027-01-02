@@ -19,6 +19,7 @@ const iconLeft = instance.getBoolean('iconLeft');
 const iconRightGlyph = glyph(instance, 'icon right');
 const iconRight = instance.getBoolean('iconRight');
 const placeholder = instance.getString('placeholder');
+const value = instance.getString('value');
 
 export default {
   example: code(
@@ -51,7 +52,7 @@ export default {
       iconLeftName: iconLeft && iconLeftGlyph.name,
       iconRightName: iconRight && state !== 'loading' && iconRightGlyph.name,
       placeholder: state !== 'filled' && placeholder,
-      defaultValue: state === 'filled' && placeholder,
+      defaultValue: state === 'filled' && value,
     })
   ),
   imports: [...from('@allxsmith/bestax-bulma', 'Input')],

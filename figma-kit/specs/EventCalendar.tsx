@@ -12,7 +12,7 @@ const events = [
 ];
 const day = { minTime: '08:00', maxTime: '18:00', defaultDate: at(15) } as any;
 // one event in a calendar of its own, with everything around it hidden
-const one = (v: Record<string, string>) => <EventCalendar aria-label="Calendar" {...day} defaultView={/lock/.test(v.layout) ? 'week' : 'month'} onEventClick={() => {}} events={[v.layout === 'bar' ? ev('e', 'Event', at(15, 9), at(16, 21), val(v.color)) : ev('e', 'Event', at(15, 9), at(15, 10, 30), val(v.color))]} />;
+const one = (v: Record<string, string>) => <EventCalendar aria-label="Calendar" {...day} defaultView={/lock/.test(v.layout) ? 'week' : 'month'} onEventClick={() => {}} events={[v.layout === 'bar' ? ev('e', 'Team lunch', at(15, 9), at(16, 21), val(v.color)) : ev('e', 'Team lunch', at(15, 9), at(15, 10, 30), val(v.color))]} />;
 // a fixed height for each week and for the all day row, so they stay as tall in Figma as in the browser
 const rows = (h: HTMLElement) => { for (const w of h.querySelectorAll<HTMLElement>('.event-calendar-week, .event-calendar-all-day')) w.style.height = `${w.offsetHeight}px`;
   // a block leaves out the time when there is no whole line for it

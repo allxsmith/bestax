@@ -1,5 +1,6 @@
 import { Cascader } from '@allxsmith/bestax-bulma';
 import { kit, val, COLORS } from 'kit';
+import { typed, words } from './_field';
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -23,7 +24,7 @@ const box = (h: Element) => h.querySelectorAll('.cascader-column').forEach(c => 
 const arrow = (h: Element) => h.querySelectorAll<HTMLElement>('.cascader-item-chevron').forEach(c => { const w = document.createElement('span'), r = getComputedStyle(c); w.setAttribute('data-kit-name', 'arrow'); w.style.cssText = `position:relative;flex:none;display:block;width:${r.width};height:${r.height}`; c.replaceWith(w); w.append(c); c.style.position = 'absolute'; c.style.left = '0'; c.style.top = '0'; });
 // The chevron's drawing grows with the field, while Elements/Icon always holds a 16 px one. A copy React doesn't know stays a plain layer.
 const glyph = (h: Element, at: string) => h.querySelectorAll(at + ' .icon').forEach(i => i.replaceWith(i.cloneNode(true)));
-const ROW = [{ value: 'a', label: 'Item', icon: 'folder', children: [{ value: 'b', label: 'Inside' }] }], LEAF = [{ value: 'a', label: 'Item', icon: 'folder' }], LATE = (kind: string) => [{ value: 'a', label: 'Shared', hasChildren: true, isLoading: kind === 'loading', loadError: kind === 'error' ? 'Could not load.' : undefined, onRetry: () => {} }];
+const ROW = [{ value: 'a', label: 'Design files', icon: 'folder', children: [{ value: 'b', label: 'Logos' }] }], LEAF = [{ value: 'a', label: 'Design files', icon: 'folder' }], LATE = (kind: string) => [{ value: 'a', label: 'Shared', hasChildren: true, isLoading: kind === 'loading', loadError: kind === 'error' ? 'Could not load.' : undefined, onRetry: () => {} }];
 export default kit({
   name: 'Cascader', group: 'Form',
   sets: [
@@ -50,14 +51,14 @@ export default kit({
       act: async (h, v) => { await open(h); box(h); const c = h.querySelectorAll('.cascader-column'); if (v.divided !== 'true') [...c].slice(1).forEach(e => e.remove()); const r = c[v.divided === 'true' ? 1 : 0]; r.setAttribute('data-root', ''); only(h, r); },
       toVariant: (p, el) => ({ size: sizeOf(p), divided: String(el.matches(':not(:first-child)')) }), slots: { children: el => el.querySelector('[data-kit-name=items]') ?? el } },
     { name: 'Form/Cascader',
-      code: (v, p) => { const field = p.text('placeholder'); return v.state === 'filled' || v.state === 'open' ? { placeholder: undefined, defaultValue: undefined, value: () => {}, onChange: () => {}, defaultOpen: v.state === 'open' } : { placeholder: field, defaultValue: undefined }; },
-      of: Cascader, at: '.control', when: (_, el) => !!el.querySelector('.cascader-chevron'), description: 'The closed field. Its open panel is Form/Cascader/Panel.',
-      axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'open', 'disabled', 'filled'] }, width: 280,
+      code: (v, p) => { const picked = v.state === 'filled' || v.state === 'open', field = p.text(picked ? 'value' : 'placeholder'); return picked ? { placeholder: undefined, defaultValue: undefined, value: () => {}, onChange: () => {}, defaultOpen: v.state === 'open' } : { placeholder: field, defaultValue: undefined }; },
+      of: Cascader, at: '.control', when: (_, el) => !!el.querySelector('.cascader-chevron'), description: 'The closed field. Its open panel is Form/Cascader/Panel. `clearable` shows its button only while `state` is filled.',
+      axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'open', 'disabled', 'filled'] }, width: v => ({ medium: 360, large: 420 })[v.size] ?? 300, // room for the path
       render: v => <Cascader aria-label="City" placeholder="Pick a city" data={CITIES} color={val(v.color)} size={size(v.size)} disabled={v.state === 'disabled'} clearable defaultValue={v.state === 'filled' || v.state === 'open' ? 'bergen' : null} />, root: h => h.querySelector('.control'),
       act: async (h, v) => { if (v.state === 'open') { await open(h); h.querySelector<HTMLElement>('.picker-popover')!.style.display = 'none'; } glyph(h, '.cascader-chevron'); },
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: (p, el) => ({ state: p.disabled ? 'disabled' : el.querySelector('[aria-expanded=true]') ? 'open' : el.querySelector<HTMLInputElement>('input.input')?.value ? 'filled' : 'default' }),
-      text: { placeholder: 'input.input' }, show: { clearable: { sel: '.cascader-clear', def: false } } },
+      text: words((el, i) => !!el.querySelector('[aria-expanded=true]') || typed(el, i)), show: { clearable: { sel: '.cascader-clear', def: false } } },
     { name: 'Form/Cascader/Panel',
       code: (v, p) => ({ data: () => {}, defaultValue: undefined, searchable: p.on('searchable'), ...p.none('children') }),
       of: Cascader, at: '.cascader-panel', when: (_, el) => !!el.querySelector('.cascader-columns'), description: 'The panel the field opens. Put a Form/Cascader/Column in the `children` slot for each open level.',
@@ -77,7 +78,7 @@ export default kit({
   docs: {
     summary: 'A form field for something at the end of a path, such as a city picked by country, then region, then city.',
     anatomy: [['field', 'A box that shows the whole path and opens the panel. It can\'t be typed in.'], ['chevron', 'Shows that the field opens.'], ['clear button', 'Optional. Turn on `clearable` in the filled state.'], ['panel', 'A box with a shadow that holds a column for each open level.'], ['column', 'The choices of one level. It scrolls when it is taller than 240 px.'], ['item', 'One choice, with an optional icon, and an arrow when it opens another column.'], ['search box', 'Optional, at the top of the panel. Turn on `searchable`.']],
-    usage: ['Use Form/Cascader for the closed field and put Form/Cascader/Panel 4 px under it for the open one.', 'The `placeholder` property also holds the path in the filled state, with slashes between the levels.', 'Add a Form/Cascader/Column to the panel for each level, and edit the items in its slot.', 'Use the open state for the way to the last column, and picked for every row of the path in the field.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'For `isRounded`, bind the corner radius of the field to `radius/rounded`.'],
+    usage: ['Use Form/Cascader for the closed field and put Form/Cascader/Panel 4 px under it for the open one.', 'In the filled and open states the path is the `value` property, with slashes between the levels. In every other state the text is `placeholder`.', '`clearable` adds a button that empties the field. It shows only with `state` at filled, since an empty field has nothing to clear.', 'Add a Form/Cascader/Column to the panel for each level, and edit the items in its slot.', 'Use the open state for the way to the last column, and picked for every row of the path in the field.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'For `isRounded`, bind the corner radius of the field to `radius/rounded`.'],
     dos: ['Use it when people know each level, such as a country and a region.', 'Keep it to four levels or fewer, so the columns fit.'],
     donts: ["Don't use it when people can pick several. Use TreeSelect.", "Don't use it for a flat list. Use Select or Combobox."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'open is the field while its panel is open. Focus is in the panel then, so the field has no ring, only a blue chevron.', 'The clear button shows only while something is picked, so it is in the filled state.', 'In code the open and picked rows have no prop. They follow `expanded` and `value`.'],

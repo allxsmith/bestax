@@ -1,5 +1,6 @@
 import { TimeRangeInput } from '@allxsmith/bestax-bulma';
 import { kit, pickerCode, val, COLORS } from 'kit';
+import { ends } from './_field';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
@@ -25,13 +26,13 @@ export default kit({
   name: 'TimeRangeInput', group: 'Form',
   sets: [
     { name: 'Form/TimeRangeInput',
-      code: pickerCode('clock', 'start', 'end'),
-      of: TimeRangeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/TimeRangeInput/Panel.',
-      axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 280,
+      code: (v, p) => pickerCode('clock', ...(v.state === 'filled' ? ['startValue', 'endValue'] : ['start', 'end']))(v, p),
+      of: TimeRangeInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/TimeRangeInput/Panel. `clearable` shows its button only while `state` is filled.',
+      axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: v => (v.size === 'large' ? 340 : 280),
       render: v => <TimeRangeInput aria-label="Times" placeholder="Time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? SHIFT : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { '.daterangeinput-field': ['hover'] } : v.state === 'focused' ? { '.daterangeinput-field': ['focus-within'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
-      text: { start: el => el.querySelectorAll('input')[0], end: el => el.querySelectorAll('input')[1] }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.timeinput-trigger .icon' } },
+      text: { ...ends('start'), ...ends('end') }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.timeinput-trigger .icon' } },
     { name: 'Form/TimeRangeInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: TimeRangeInput, at: '.picker-popover', when: p => { const v = p.value ?? p.defaultValue; return v?.[0]?.getTime?.() === SHIFT[0].getTime() && v?.[1]?.getTime?.() === SHIFT[1].getTime(); }, description: 'The panel the field opens: a set of wheels for each end, and the buttons that keep or drop the times.',
@@ -49,7 +50,7 @@ export default kit({
   docs: {
     summary: 'A form field for a start and an end time. People type both, or turn two sets of wheels in one panel.',
     anatomy: [['field', 'One box with two inputs, a clock icon on the left and the button that opens the panel on the right.'], ['separator', 'The dash between the two times.'], ['clear button', 'Optional. Turn on `clearable` in the filled state. It empties both times.'], ['panel', 'A box with a shadow that holds a heading and a set of Form/TimeInput/Wheel for each end.'], ['buttons', 'OK keeps the times and Cancel drops them.']],
-    usage: ['Use Form/TimeRangeInput for the closed field and put Form/TimeRangeInput/Panel 4 px under it for the open one.', 'The `start` and `end` properties also hold the two times in the filled state.', 'To show other times in the panel, detach it and change the five texts of each wheel.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'Where the two sets of wheels don\'t fit beside each other, as on a phone, they stack with the start on top.'],
+    usage: ['Use Form/TimeRangeInput for the closed field and put Form/TimeRangeInput/Panel 4 px under it for the open one.', 'In the filled state the two times are `startValue` and `endValue`. In every other state the texts are `start` and `end`.', '`clearable` adds a button that empties the field. It shows only with `state` at filled, since an empty field has nothing to clear.', 'To show other times in the panel, detach it and change the five texts of each wheel.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'Where the two sets of wheels don\'t fit beside each other, as on a phone, they stack with the start on top.'],
     dos: ['Name the whole range in the label, such as Opening hours.', 'Make the minute wheels step by 5 or 15 when exact minutes don\'t matter.'],
     donts: ["Don't use this when the range can run over several days. Use DateTimeRangeInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own. The whole box shows the focus ring when either input has focus.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],

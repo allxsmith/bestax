@@ -37,7 +37,7 @@ export default kit({
   docs: {
     summary: 'The button that sends a form, and shows that it is working.',
     anatomy: [['button', 'An instance of Elements/Button. Its text and icons are properties of that button.']],
-    usage: ['Use it once in each form, after the last field.', 'For text, icons and other looks such as `isLight`, change the nested Elements/Button. In the examples the button is that Button itself.', 'For a wait of your own, such as loading the form\'s values, `isLoading` in code looks the same as submitting.'],
+    usage: ['Use it once in each form, after the last field.', 'For a button as wide as the form, make the copy as wide and set the Elements/Button in it to fill.', 'For text, icons and other looks such as `isLight`, change the nested Elements/Button. In the examples the button is that Button itself.', 'For a wait of your own, such as loading the form\'s values, `isLoading` in code looks the same as submitting.'],
     dos: ['Use a verb that says what happens, such as Save or Place order.', 'Keep the text the same while it loads.'],
     donts: ["Don't turn it off while the form has errors. Pressing it is how people find them.", "Don't put two submit buttons in one form."],
     states: ['submitting is the loading look of Button. In code it has no prop and follows the form.'],

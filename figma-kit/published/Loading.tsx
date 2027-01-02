@@ -28,7 +28,7 @@ export default kit({
     summary: 'A layer with a spinner that covers something while it loads.',
     anatomy: [['loading-overlay', 'The layer, in the page color and partly see-through.'], ['loading-icon', 'The spinner. `color` and `size` change it.'], ['loading-text', 'What is going on. It is optional.'], ['cancel', 'A button to stop, `canCancel`.']],
     usage: ['Place it over a card, a table or a form and resize it to the same size. The spinner stays in the center.', '`overlay` is how much it covers: light 40%, default 70%, dark 85%, opaque all of it. A full page one covers 80%.', 'For a small wait inside a line or a button, use Loader or the loading state of Button. When you know the shape of what is coming, use Skeleton.'],
-    dos: ['Cover only the part that is loading.', 'Say what is going on when it takes more than a few seconds.'],
+    dos: ['Cover only the part that is loading.', 'Say what is going on when the wait is long.'],
     donts: ["Don't show two at once over the same thing.", "Don't cover a field people are typing in."],
     states: ['`active` shows it. The cancel button is hovered or focused.'],
     a11y: ['Screen readers say it is loading, and skip what it covers until it is done.', 'With reduced motion the spinner stands still.', 'Escape stops it when `canCancel` is on.'],

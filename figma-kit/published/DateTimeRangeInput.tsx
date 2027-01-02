@@ -1,5 +1,6 @@
 import { DateTimeRangeInput } from '@allxsmith/bestax-bulma';
 import { kit, pickerCode, val, COLORS } from 'kit';
+import { ends } from './_field';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
@@ -44,13 +45,13 @@ export default kit({
       act: async (h, v) => { await open(h, v.timeOpen === 'none' ? undefined : WHEEL.indexOf(v.timeOpen) - 1); only(h, h.querySelector('.datetimeinput-footer')); },
       text: { startLabel: el => el.querySelectorAll('.datetimeinput-footer-time > :first-child')[0], startTime: el => el.querySelectorAll('.datetimeinput-footer-time-pill')[0], endLabel: el => el.querySelectorAll('.datetimeinput-footer-time > :first-child')[1], endTime: el => el.querySelectorAll('.datetimeinput-footer-time-pill')[1], resetLabel: '.datetimeinput-footer-reset' } },
     { name: 'Form/DateTimeRangeInput',
-      code: pickerCode('calendar-days', 'start', 'end'),
-      of: DateTimeRangeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeRangeInput/Panel.',
-      axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 440,
+      code: (v, p) => pickerCode('calendar-days', ...(v.state === 'filled' ? ['startValue', 'endValue'] : ['start', 'end']))(v, p),
+      of: DateTimeRangeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeRangeInput/Panel. `clearable` shows its button only while `state` is filled.',
+      axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: v => ({ medium: 540, large: 640 })[v.size] ?? 440, // room for both dates
       render: v => <DateTimeRangeInput aria-label="Dates and times" placeholder="Pick a date and time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? TRIP : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { '.daterangeinput-field': ['hover'] } : v.state === 'focused' ? { '.daterangeinput-field': ['focus-within'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
-      text: { start: el => el.querySelectorAll('input')[0], end: el => el.querySelectorAll('input')[1] }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.datetimeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.datetimeinput-trigger .icon' } },
+      text: { ...ends('start'), ...ends('end') }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.datetimeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.datetimeinput-trigger .icon' } },
     { name: 'Form/DateTimeRangeInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: DateTimeRangeInput, at: '.picker-popover', when: p => { const v = p.value ?? p.defaultValue; return v?.[0]?.getTime?.() === TRIP[0].getTime() && v?.[1]?.getTime?.() === TRIP[1].getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.enableSeconds && p.hourFormat !== '12' && (p.monthsToShow ?? 1) === 1; }, description: 'The panel the field opens: a month with the picked days joined, and the two times under it. `timeOpen` shows the wheels of one end over the calendar.',
@@ -68,7 +69,7 @@ export default kit({
   docs: {
     summary: 'A form field for a range from one date and time to another. People type both ends, or pick them in one panel.',
     anatomy: [['field', 'One box with two inputs, a calendar icon on the left and the button that opens the panel on the right.'], ['separator', 'The dash between the two ends.'], ['clear button', 'Optional. Turn on `clearable` in the filled state. It empties both ends.'], ['panel', 'A box with a shadow that holds one month and Form/DateTimeRangeInput/Footer.'], ['footer', 'A time for each end, a button that puts the first value back and a round button that closes the panel.'], ['time card', 'The wheels of one end, over the calendar. It is Form/DateTimeInput/Time card.']],
-    usage: ['Use Form/DateTimeRangeInput for the closed field and put Form/DateTimeRangeInput/Panel 4 px under it for the open one.', 'The `start` and `end` properties also hold the two ends in the filled state.', 'Give the field about 440 px, so neither end is cut off. On a phone the two inputs stack, without the dash.', 'For a 12-hour clock or seconds, swap the time card in the panel for the variant with `hourFormat` at 12 or `enableSeconds` on, and change the times in the footer.', 'The times and the round button in the footer are always in the primary color, whatever the `color`.', 'In the browser the calendar behind the open time card is also blurred. Here it is only dimmed.'],
+    usage: ['Use Form/DateTimeRangeInput for the closed field and put Form/DateTimeRangeInput/Panel 4 px under it for the open one.', 'In the filled state the two ends are `startValue` and `endValue`. In every other state the texts are `start` and `end`.', '`clearable` adds a button that empties the field. It shows only with `state` at filled, since an empty field has nothing to clear.', 'Give the field about 440 px, so neither end is cut off. On a phone the two inputs stack, without the dash.', 'For a 12-hour clock or seconds, swap the time card in the panel for the variant with `hourFormat` at 12 or `enableSeconds` on, and change the times in the footer.', 'The times and the round button in the footer are always in the primary color, whatever the `color`.', 'In the browser the calendar behind the open time card is also blurred. Here it is only dimmed.'],
     dos: ['Name the whole range in the label, such as Room booking.', 'Say which time zone counts when people are in different ones.'],
     donts: ["Don't use this when the times don't matter. Use DateRangeInput.", "Don't use this for two times on one day. Use TimeRangeInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own. The whole box shows the focus ring when either input has focus.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],

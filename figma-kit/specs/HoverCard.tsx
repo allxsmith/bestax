@@ -20,7 +20,7 @@ export default kit({
   docs: {
     summary: 'A card that previews what is behind a link or a button while people point at it.',
     anatomy: [['trigger', 'The link or button. It sits in the `trigger` slot.'], ['card', 'The box with the preview, in the `children` slot. It is at least 192 pixels wide and at most 320.']],
-    usage: ['Edit the `children` slot for the preview. It has 16 pixels of padding.', '`position` is the corner it lines up with. In code, auto picks a side with room.', 'In code it opens after 600 milliseconds and closes 300 after people leave. `openDelay` and `closeDelay` change that.', 'For a few words, use Tooltip. For controls, use Popover.'],
+    usage: ['Edit the `children` slot for the preview. It has 16 pixels of padding.', '`position` is the corner it lines up with. In code, auto picks a side with room.', 'In code it opens after 600 milliseconds and closes 300 after people leave. `openDelay` and `closeDelay` change that.', 'In Figma the card is placed for a trigger 40 pixels high, such as a button. Under a text link it stands 16 pixels lower than in the browser.', 'For a few words, use Tooltip. For controls, use Popover.'],
     dos: ['Show what helps people decide if they want to follow the link.', 'Keep everything in it on the page behind the link too.'],
     donts: ["Don't put a form in it.", "Don't rely on it on a phone. Touch screens do not open it by default."],
     states: ['It is open or closed. `open` is the prop.'],

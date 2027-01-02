@@ -46,11 +46,15 @@ node kit.mjs about                    # the head of each pattern and template pa
   `place: 'fill' | 'center' | 'start'` on an example decides it by hand.
 - A layer named `link https://…` becomes a link.
 - `registry/prefer.json` lists the icons a swap offers first and the components that fit each slot.
-- `about` takes its words from `template.json` and `block.json` under `templates/`, `registry/pattern-pages.json` and
+- `about` takes its words from `template.json` and `block.json` under `templates/`, `registry/pattern-pages.json`,
+  `registry/pattern-notes.json` (where a block's own words speak to a developer, or an example shows one part) and
   `registry/page-names.json`, and counts both into `registry/counts.json`. Run its scripts after a frame on those pages got another
   height, since they also set the room between the rows.
 - After `build.js` drew a new set or added variants, run `runtime/sheets.js` on its page: it lays the variants out as a sheet with
   the names of rows and columns beside it. `check` then needs to know where they are: `runtime/at.js`, and `node kit.mjs at '<json>'`.
+- `runtime/pages/pickers.js` keeps the variables of one component or template out of Figma's pickers, and writes a line for
+  each text style. Run it after `runtime/tokens.js` or `runtime/themes.js`. `runtime/pages/names.js` names the layers of
+  imported drawings; run it last.
 - `runtime/pages/icons.js` lays out the Icons page, `runtime/pages/colors.js` the boards on Colors, and `runtime/pages/finish.js`
   ties the samples on the guide pages to their variables.
 
@@ -79,6 +83,13 @@ shows optional icons, `specs/Card.tsx` shows slots.
 - **Keep a set under about 300 variants.** Split by style, as Button does, or drop an axis that is only a
   recolor of one layer and say so in `docs.usage`.
 - **`screens`** are whole frames for a page: foundations, patterns and template pages. A spec can have only those.
+- **`data-kit-fill`** on a part makes it as wide as the box around it, also when that box is as wide as its content. Use it on
+  every box between a control's root and the one that is drawn, or a wider copy only moves its edge. Boxes of the same
+  size in such a chain become one layer, since in Figma a box can't be as wide as its words and as wide as its parent at once.
+- **`data-kit-keep`** says how a part grows: `least-width` or `least-height` keeps the size it is drawn at as its smallest, and
+  `most-width` lets a part grow with its words up to the room it has, or up to its own `max-width`, and wrap them there.
+- **`words()`** in `specs/_field.tsx` gives a text field its two text properties: `value` in the states that hold something, and
+  `placeholder` in the others. `ends()` does it for a field with a start and an end.
 - **`data-kit-pin="SCALE SCALE"`** on an absolutely placed part sets how it follows a resize, horizontal then vertical, when the
   default (nearest edge, center or stretch) is wrong. Chart ticks use it to stay on their grid lines.
 - **Every `show` part has to be rendered in every variant.** `def: false` hides it by default.
@@ -189,3 +200,6 @@ address to the copy's with [`documentUrlSubstitutions`](https://developers.figma
 
 `registry/` ids and names that must stay stable · `published/` the last spec of each component that reached
 Figma, used to recognise it inside others · `cache/` and `out/` are generated and ignored.
+
+The pattern specs also read `cache/looks.json` and `cache/plain.ts`, which say what each component shows by itself. In a fresh
+clone, extract the components first, then run `node lib/looks.mjs`. Run it again after a component changed.

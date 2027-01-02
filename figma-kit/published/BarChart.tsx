@@ -32,7 +32,7 @@ export default kit({
     { name: 'Charts/BarChart/Features', ...chart, description: 'The optional parts of a bar chart, each named by the prop that adds it. `showLabelsInside` is `showLabels` on stacked bars. `noAxes` has no axes and no grid.', axes: { feature: Object.keys(FEATURES) }, render: v => <BarChart {...base} {...FEATURES[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'Stacked bars compare the totals and what they are made of.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Sales this half</Title><BarChart {...base} type="stacked" showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'Stacked bars compare the totals and what they are made of.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Sales this half</Title><BarChart {...base} type="stacked" showLabel={false} /></Card></div>, act: prep },
     { title: 'A ranking', note: 'Vertical orientation gives long names room. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><BarChart label="Most visited pages" showLabel hasLegend showLabels height={240} orientation="vertical" grid="none" hasXAxis={false} data={[['Pricing', 4200], ['Guides', 3600], ['Blog', 2900], ['Careers', 1400], ['Press', 800]].map(([page, views]) => ({ page, views }))} dataKey="page" series={[{ name: 'views', label: 'Views', color: 'link' }]} yAxisProps={{ interval: 0 }} /></div>, act: prep },
   ],
   docs: {

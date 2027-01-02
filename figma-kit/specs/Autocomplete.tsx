@@ -1,5 +1,6 @@
 import { Autocomplete } from '@allxsmith/bestax-bulma';
 import { kit, val, COLORS } from 'kit';
+import { words } from './_field';
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -22,13 +23,13 @@ export default kit({
       act: async (h, v) => { await type(h); if (v.state === 'highlighted') await key(h, 'ArrowDown'); only(h, h.querySelector('.dropdown-item')); },
       toVariant: (p, el) => ({ size: p.size ?? 'normal', state: el.classList.contains('is-disabled') ? 'disabled' : el.classList.contains('is-active') ? 'highlighted' : 'default' }), text: { children: ':root' } },
     { name: 'Form/Autocomplete',
-      code: (v, p) => ({ data: () => {}, ...(v.state === 'filled' ? { placeholder: undefined, defaultValue: p.text('placeholder') } : { placeholder: p.text('placeholder') }) }),
-      of: Autocomplete, at: '.control', description: 'The field. Its open list is Form/Autocomplete/Menu.',
+      code: (v, p) => ({ data: () => {}, ...(v.state === 'filled' ? { placeholder: undefined, defaultValue: p.text('value') } : { placeholder: p.text('placeholder') }) }),
+      of: Autocomplete, at: '.control', description: 'The field. Its open list is Form/Autocomplete/Menu. `clearable` shows its button only while `state` is filled.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'] }, width: 280,
       render: v => <Autocomplete aria-label="City" placeholder="Search cities" color={val(v.color)} size={size(v.size)} disabled={v.state === 'disabled'} loading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? 'Lisbon' : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: (p, el) => ({ state: p.disabled ? 'disabled' : p.loading ? 'loading' : has(p) || el.querySelector('input')?.value ? 'filled' : 'default' }),
-      text: { placeholder: 'input.input' }, show: { clearable: { sel: '.is-clickable', def: false } } },
+      text: words(), show: { clearable: { sel: '.is-clickable', def: false } } },
     { name: 'Form/Autocomplete/Menu',
       code: (v, p) => ({ data: () => {}, defaultValue: v.empty === 'true' ? () => {} : undefined, header: p.on('hasHeader') ? p.text('header') : undefined, footer: p.on('hasFooter') ? p.text('footer') : undefined, ...p.none('children') }),
       of: Autocomplete, at: '.dropdown-content', description: 'The list under the field. Put Form/Autocomplete/Item in the `children` slot.',
@@ -47,7 +48,7 @@ export default kit({
   docs: {
     summary: 'A text field that suggests words while people type. They can take one, or keep what they typed.',
     anatomy: [['field', 'The input, with a clear button or a spinner on the right.'], ['menu', 'The list under the field. It scrolls when it is taller than 200 px.'], ['item', 'One suggestion.'], ['header and footer', 'Optional lines over and under the suggestions.'], ['empty message', 'What the list says when nothing matches.']],
-    usage: ['Put Form/Autocomplete/Menu 4 px under the field for the open list.', 'The `placeholder` property also holds the text in the filled state.', 'Add and remove suggestions in the `children` slot of the menu.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'The empty message is one line of text. Type over it in the `empty` variant.'],
+    usage: ['Put Form/Autocomplete/Menu 4 px under the field for the open list.', 'In the filled state the text is the `value` property. In every other state it is `placeholder`.', '`clearable` adds a button that empties the field. It shows only with `state` at filled, since an empty field has nothing to clear.', 'Add and remove suggestions in the `children` slot of the menu.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'The empty message is one line of text. Type over it in the `empty` variant.'],
     dos: ['Use it when people may write something that isn\'t in the list, such as a street or an employer.', 'Keep the suggestions short, so one line holds each.'],
     donts: ["Don't use it when only the listed choices are allowed. Use Combobox.", "Don't use it to collect several words. Use Taginput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'highlighted is the suggestion under the pointer or the one the arrow keys are on.', 'The clear button shows only while the field holds text, so it is in the filled state.'],

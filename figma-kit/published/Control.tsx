@@ -14,7 +14,7 @@ export default kit({
       of: Control, when: p => p.isLoading && !p.iconLeft && !p.iconRight && !p.iconLeftName && !p.iconRightName, description: 'The wrapper around one form control: it holds the icons and the loading spinner.',
     axes: { size: ['normal', 'small', 'medium', 'large'], hasIconsLeft: ['false', 'true'], hasIconsRight: ['false', 'true'], isLoading: ['false', 'true'] }, width: 280,
     // the icons are the ones of the Input inside, so the text makes room for them
-    render: v => <div className={['control', v.isLoading === 'true' && 'is-loading', v.size !== 'normal' && 'is-' + v.size].filter(Boolean).join(' ')}><div data-kit-name="children"><Input aria-label="Control" size={sz(v.size)} placeholder="Placeholder" {...(v.hasIconsLeft === 'true' ? { iconLeftName: 'envelope', iconLeftSize: sz(v.size) } : {})} {...(v.hasIconsRight === 'true' ? { iconRightName: 'check', iconRightSize: sz(v.size) } : {})} /></div></div>,
+    render: v => <div className={['control', v.isLoading === 'true' && 'is-loading', v.size !== 'normal' && 'is-' + v.size].filter(Boolean).join(' ')}><div data-kit-name="children"><Input aria-label="Control" size={sz(v.size)} placeholder="you@example.com" {...(v.hasIconsLeft === 'true' ? { iconLeftName: 'envelope', iconLeftSize: sz(v.size) } : {})} {...(v.hasIconsRight === 'true' ? { iconRightName: 'check', iconRightSize: sz(v.size) } : {})} /></div></div>,
     slots: { children: held },
   }],
   examples: [
@@ -28,7 +28,7 @@ export default kit({
     usage: ['Input, Select, TextArea and the others draw their own Control in code, so you rarely place one by hand.', 'Turn on `hasIconsLeft` or `hasIconsRight`, then swap the icon on the Input inside. In code these are `iconLeftName` and `iconRightName`.', 'Match `size` to the size of the control inside, so the spinner fits.', 'For `isExpanded`, set the instance to fill its row.'],
     dos: ['Use the left icon for what the field is about, and the right one for its state.'],
     donts: ["Don't show the right icon and the spinner together. They take the same place.", "Don't put more than one control in it. Use Field with `grouped` or `hasAddons`."],
-    states: ['loading is the `isLoading` prop.', 'hovered, focused and disabled belong to the control inside. The icons darken with it.'],
+    states: ['`loading` is the `isLoading` prop.', '`hovered`, `focused` and `disabled` belong to the control inside. The icons darken with it.'],
     a11y: ['It is layout only. The label comes from Field.', 'The icons are decoration. If one carries meaning, say it in the help text too.'],
     props: ['hasIconsLeft', 'hasIconsRight', 'iconLeftName', 'iconRightName', 'isLoading', 'isExpanded', 'size', 'as'],
   },

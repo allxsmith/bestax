@@ -1,7 +1,7 @@
 {
  "component": "Checkbox",
  "page": "Checkbox",
- "docs": "99:6835",
+ "docs": "240:200642",
  "sets": {
   "Form/Checkbox": "10:1976"
  }

@@ -17,6 +17,7 @@ const state = instance.getEnum('state', {
   filled: 'filled',
 });
 const clearable = instance.getBoolean('clearable');
+const value = instance.getString('value');
 
 export default {
   example: code(
@@ -41,7 +42,7 @@ export default {
       disabled: state === 'disabled',
       loading: state === 'loading',
       clearable,
-      defaultValue: state === 'filled' && placeholder,
+      defaultValue: state === 'filled' && value,
     })
   ),
   imports: [...from('@allxsmith/bestax-bulma', 'Autocomplete')],

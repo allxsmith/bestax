@@ -20,7 +20,7 @@ export default kit({
   ],
   examples: [
     { title: 'Beside an article', note: 'In the last column, where it stays in view while the article scrolls.', width: 960, render: () => <Read items={guide} at="test"><Columns><Column><Title>Growing tomatoes at home</Title><Title size="4" as="h2">Preparing the soil</Title><Paragraph mb="5">Tomatoes like loose soil that drains well. Dig it over a few weeks before you plant, and take out the stones.</Paragraph><Title size="5" as="h3">Testing it</Title><Paragraph>A kit from a garden shop tells you how acid the soil is. Aim for 6 to 6.8.</Paragraph></Column><Column size="one-quarter"><TableOfContents items={guide} /></Column></Columns></Read> },
-    { title: 'A short list', note: 'With a title of its own, in a box.', render: () => <Read items={flat} at="pricing"><div style={{ maxWidth: 280 }}><Box><TableOfContents items={flat} labels={{ title: 'In this plan' }} /></Box></div></Read> },
+    { title: 'A short list', note: 'With a title of its own, in a box.', render: () => <div style={{ maxWidth: 280 }}><Read items={flat} at="pricing"><Box><TableOfContents items={flat} labels={{ title: 'In this plan' }} /></Box></Read></div> },
   ],
   docs: {
     summary: 'A list of the sections of a long page. It marks the one being read, and a click jumps there.',

@@ -1,7 +1,7 @@
 {
  "component": "IconButton",
  "page": "IconButton",
- "docs": "101:1811",
+ "docs": "255:2799",
  "sets": {
   "Elements/IconButton/Solid": "28:7543",
   "Elements/IconButton/Rounded": "28:8644",

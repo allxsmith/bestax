@@ -25,7 +25,7 @@ export default kit({
     { name: 'Charts/ChoroplethChart/Features', ...scaled, description: 'Other maps. `equalEarth` and `mercator` are values of `projection`, on a world map.', axes: { feature: Object.keys(LOOKS) }, render: v => <ChoroplethChart {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'States with no number are grey, and the legend says so.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Sign-ups by state</Title><ChoroplethChart {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'States with no number are grey, and the legend says so.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Sign-ups by state</Title><ChoroplethChart {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'A map of your own', note: 'The shapes can be a floor plan or the districts of a town. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><ChoroplethChart label="Bikes in each district" showLabel showTable shapes={town} projection="identity" highColor="success" height={220} dataKey={{ region: 'area', value: 'bikes' }} regionLabel="District" valueLabel="Bikes" data={[['Harbor', 42], ['Old Town', 65], ['Hillside', 18], ['Market', 51], ['Parkview', 27]].map(([area, bikes]) => ({ area, bikes }))} /></div>, act: prep },
   ],
   docs: {

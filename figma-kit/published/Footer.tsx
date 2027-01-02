@@ -12,7 +12,7 @@ export default kit({
     when: (p, el) => !p.bgColor && !p.color && !/(^| )p[trblxy]?-/.test(el.className),
   }],
   examples: [
-    { title: 'Links in columns', width: 1000, render: () => <Footer><Container><Columns>{list('Product', ['Features', 'Pricing', 'Changelog'])}{list('Company', ['About', 'Careers', 'Press'])}{list('Help', ['Guides', 'Status', 'Contact'])}</Columns><p style={{ marginTop: 24, color: 'var(--bulma-text-weak)' }}>Fernhill, 12 Mill Lane. All prices include tax.</p></Container></Footer> },
+    { title: 'Links in columns', width: 1000, render: () => <Footer><Container><Columns mt="0">{list('Product', ['Features', 'Pricing', 'Changelog'])}{list('Company', ['About', 'Careers', 'Press'])}{list('Help', ['Guides', 'Status', 'Contact'])}</Columns><p style={{ marginTop: 24, color: 'var(--bulma-text-weak)' }}>Fernhill, 12 Mill Lane. All prices include tax.</p></Container></Footer> },
     { title: 'One line', width: 1000, note: 'For an app, a centered line is enough.', render: () => <Footer><p style={{ textAlign: 'center' }}><strong>Fernhill</strong> is made by a small team in the north. Version 4.2.</p></Footer> },
   ],
   docs: {

@@ -4,7 +4,7 @@ const sz = (x: string) => (x === 'normal' ? undefined : (x as 'small'));
 const set = (name: string, description: string, extra: object, when: (p: any) => boolean, states = ['default', 'focused', 'disabled']): KitSet => ({
   name: 'Form/Switch/' + name, of: Switch, at: '.switch', when, description,
   axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: states, checked: ['false', 'true'] }, cols: 'color',
-  render: v => <Switch color={val(v.color)} size={sz(v.size)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'} {...extra}>Setting</Switch>,
+  render: v => <Switch color={val(v.color)} size={sz(v.size)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'} {...extra}>Email alerts</Switch>,
   force: v => (v.state === 'focused' ? { input: ['focus', 'focus-visible'] } : undefined),
   text: { children: '.control-label' }, show: { hasLabel: '.control-label' },
   code: (_v, p) => ({ children: p.on('hasLabel') && p.text('children') }),

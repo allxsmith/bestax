@@ -34,7 +34,7 @@ export default kit({
       axes: { state: STATES }, render: v => wrap(<ColorPicker.Area />, v), act: draw, force: ring, toVariant: off, when: (_, el) => mine(el) },
     { name: 'Form/ColorPicker/HueSlider', of: ColorPicker.HueSlider, at: '.color-slider.is-hue', root: h => h.querySelector('.color-slider'), description: 'Picks the hue. To move the knob, detach the instance and move the layer called value.', width: 256,
       axes: { state: STATES }, render: v => wrap(<ColorPicker.HueSlider />, v), act: draw, force: ring, toVariant: off, when: (_, el) => mine(el) },
-    { name: 'Form/ColorPicker/AlphaSlider', of: ColorPicker.AlphaSlider, at: '.color-slider.is-alpha', root: h => h.querySelector('.color-slider'), description: 'Picks how see-through the color is. In code it comes with the alpha prop.', width: 256,
+    { name: 'Form/ColorPicker/AlphaSlider', of: ColorPicker.AlphaSlider, at: '.color-slider.is-alpha', root: h => h.querySelector('.color-slider'), description: 'Picks how see-through the color is. In code it comes with the `alpha` prop.', width: 256,
       axes: { state: STATES }, render: v => wrap(<ColorPicker.AlphaSlider />, v, { alpha: true, defaultValue: SOFT }), act: draw, force: ring, toVariant: off, when: (_, el) => mine(el) },
     { name: 'Form/ColorPicker/Swatch',
       code: 'ColorPicker.Swatches draws one for each color in `swatches`.',

@@ -1,18 +1,19 @@
 import { TextArea } from '@allxsmith/bestax-bulma';
 import { kit, val, COLORS } from 'kit';
+import { typed, words } from './_field';
 const size = (x: string) => (x === 'normal' ? undefined : (x as 'small'));
 export default kit({
   name: 'TextArea', group: 'Form',
   sets: [{
     name: 'Form/TextArea',
-      code: (v, p) => (v.state === 'filled' || v.state === 'readOnly' ? { placeholder: undefined, defaultValue: p.text('placeholder') } : { placeholder: p.text('placeholder') }),
+      code: (v, p) => (v.state === 'filled' || v.state === 'readOnly' ? { placeholder: undefined, defaultValue: p.text('value') } : { placeholder: p.text('placeholder') }),
       of: TextArea, at: '.control, .textarea', description: 'Several lines of text. Resize the instance to set its height, the way `rows` does in code.',
     axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'disabled', 'readOnly', 'loading', 'filled'] }, width: 320,
     root: h => h.querySelector('.control'),
     // the text area follows the height of its control, so an instance can be resized both ways
     act: h => { const c = h.querySelector<HTMLElement>('.control')!, t = c.querySelector('textarea')!; c.style.height = `${c.offsetHeight}px`; t.style.cssText += ';position:absolute;inset:0;width:100%;height:100%;min-height:0'; t.dataset.kitPin = 'STRETCH STRETCH'; },
-    render: v => <TextArea aria-label="Text area" rows={4} color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} isHovered={v.state === 'hovered'} isFocused={v.state === 'focused'} disabled={v.state === 'disabled'} readOnly={v.state === 'readOnly'} isLoading={v.state === 'loading'} placeholder="Placeholder" defaultValue={v.state === 'filled' || v.state === 'readOnly' ? 'Text' : undefined} />,
-    text: { placeholder: el => (el.matches('textarea') ? el : el.querySelector('textarea')) },
+    render: v => <TextArea aria-label="Text area" rows={4} color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} isHovered={v.state === 'hovered'} isFocused={v.state === 'focused'} disabled={v.state === 'disabled'} readOnly={v.state === 'readOnly'} isLoading={v.state === 'loading'} placeholder="Write a message" defaultValue={v.state === 'filled' || v.state === 'readOnly' ? 'The parcel came today, but the lid is cracked. Could you send a new one?' : undefined} />,
+    text: words((el, i) => i.readOnly || typed(el, i)),
     toVariant: (p, el) => ({ state: p.disabled ? 'disabled' : p.isLoading || el.matches('.is-loading') ? 'loading' : p.isFocused ? 'focused' : p.isHovered ? 'hovered' : p.readOnly ? 'readOnly' : p.value || p.defaultValue ? 'filled' : 'default' }),
   }],
   examples: [

@@ -11,13 +11,13 @@ export default kit({
   sets: [{
     name: 'Elements/SubTitle', of: SubTitle, when: (p, el) => asDrawn(p, el) && room(el), width: 400, description: 'The lighter line that goes with a title. `size` runs from 1 to 6. With no size it looks like 5.',
     axes: { size: ['default', '1', '2', '3', '4', '5', '6'], hasSkeleton: ['false', 'true'] },
-    render: v => <SubTitle size={v.size === 'default' ? undefined : v.size as '1'} hasSkeleton={v.hasSkeleton === 'true'}><span>Subtitle</span></SubTitle>,
+    render: v => <SubTitle size={v.size === 'default' ? undefined : v.size as '1'} hasSkeleton={v.hasSkeleton === 'true'}><span>Since 1998</span></SubTitle>,
     text: { children: el => el.querySelector('span') ?? el },
     toVariant: (p, el) => ({ size: p.size || p.textSize ? near(getComputedStyle(el).fontSize) : 'default', hasSkeleton: String(!!p.hasSkeleton) }),
   }],
   examples: [
-    { title: 'Under a title', note: 'The subtitle sits right under the title, about two sizes smaller.', render: () => <><Title size="3">Billing</Title><SubTitle as="p" size="5">Your plan renews on March 1.</SubTitle></> },
-    { title: 'Above a title', note: 'A short line that says what the title belongs to.', render: () => <><SubTitle as="p" size="6">Case study</SubTitle><Title size="3">How a small bakery sells online</Title></> },
+    { title: 'Under a title', note: 'The subtitle sits right under the title, about two sizes smaller.', render: () => <div data-kit-name="heading"><Title size="3">Billing</Title><SubTitle as="p" size="5">Your plan renews on March 1.</SubTitle></div> },
+    { title: 'Above a title', note: 'A short line that says what the title belongs to.', render: () => <div data-kit-name="heading"><SubTitle as="p" size="6">Case study</SubTitle><Title size="3">How a bakery sells online</Title></div> },
     { title: 'Page header', width: 560, place: 'start', render: () => <><Title size="1">Plan your next trip</Title><SubTitle as="p" size="4">Save places, share the list and travel with one plan.</SubTitle><Buttons><Button color="primary" size="medium">Start planning</Button></Buttons></> },
   ],
   docs: {

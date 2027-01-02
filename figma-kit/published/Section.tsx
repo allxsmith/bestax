@@ -24,7 +24,7 @@ export default kit({
   }],
   examples: [
     { title: 'A page section', width: 1000, note: 'A heading, a line under it and the blocks the section is about.', render: () => <Section><Title size="3">Plans for every team</Title><SubTitle size="5">Start free. Change or cancel at any time.</SubTitle><Box>Every plan includes unlimited projects, two-factor sign-in and a daily backup.</Box><Buttons><Button color="primary">Start for free</Button><Button>Compare plans</Button></Buttons></Section> },
-    { title: 'Bands', width: 1000, note: 'Two sections with no gap between them. The second one has its fill set to scheme/main-bis.', render: () => <div><Section><Title size="4">How it works</Title><p>Connect a repository and every change gets a preview link.</p></Section><div data-kit-name="band" style={{ background: 'var(--bulma-scheme-main-bis)' }}><Section><Title size="4">What it costs</Title><p>Nothing, for teams of up to five people.</p></Section></div></div> },
+    { title: 'Bands', place: 'fill', width: 1000, note: 'Two sections with no gap between them. The second one has its fill set to scheme/main-bis.', render: () => <div><Section><Title size="4">How it works</Title><p>Connect a repository and every change gets a preview link.</p></Section><div data-kit-name="band" style={{ background: 'var(--bulma-scheme-main-bis)' }}><Section><Title size="4">What it costs</Title><p>Nothing, for teams of up to five people.</p></Section></div></div> },
   ],
   docs: {
     summary: 'A horizontal band of a page. It adds the space around its content, so sections stacked on a page breathe evenly.',

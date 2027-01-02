@@ -9,7 +9,7 @@ export default kit({
       code: () => ({ name: undefined, defaultValue: undefined }),
       of: Radios, at: '.radios:not([data-kit-name])', root: h => h.querySelector('.radios'), description: 'A group of radios that share one answer. The slot takes Radio or RadioCard.',
     axes: { disabled: ['false', 'true'] }, width: 320,
-    render: v => <Radios aria-label="Radios" name={'r' + v.disabled} disabled={v.disabled === 'true'} defaultValue="a"><Radio value="a">First</Radio><Radio value="b">Second</Radio><Radio value="c">Third</Radio></Radios>,
+    render: v => <Radios aria-label="Size" name={'r' + v.disabled} disabled={v.disabled === 'true'} defaultValue="a"><Radio value="a">Small</Radio><Radio value="b">Medium</Radio><Radio value="c">Large</Radio></Radios>,
     slots: { children: held },
   }],
   examples: [

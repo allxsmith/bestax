@@ -1,7 +1,7 @@
 {
  "component": "Dropzone",
  "page": "Dropzone",
- "docs": "45:135292",
+ "docs": "258:261832",
  "sets": {
   "Form/Dropzone/File": "37:56309",
   "Form/Dropzone": "37:63225"

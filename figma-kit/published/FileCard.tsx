@@ -31,8 +31,8 @@ export default kit({
     text: { name: '.file-card-name', size: '.file-card-meta', error: '.file-card-error' }, show: { onRemove: { sel: '.file-card-remove', def: false } }, swap: { icon: '.file-card-preview .icon' },
     toVariant: (p, el) => ({ preview: el.querySelector('.file-card-thumbnail') ? 'image' : el.querySelector('.file-card-preview .icon') ? 'icon' : 'document', state: p.error ? 'error' : p.isUploading ? 'uploading' : 'default' }) }],
   examples: [
-    { title: 'In the composer', note: 'Before a message is sent, each file has a remove button. One is uploading and one failed.', width: 900, render: () => <Group gap="2" flexWrap="wrap"><FileCard file={{ name: 'budget.xlsx', size: 48_200 }} isUploading progress={50} onRemove={noop} /><FileCard file={{ name: 'logo.png', size: 912_000, mediaType: 'image/png' }} error="The server refused it." onRemove={noop} /><FileCard file={{ name: 'brief.pdf', size: 2_400_000, mediaType: 'application/pdf' }} onRemove={noop} /></Group> },
-    { title: 'In a sent message', note: 'The whole card opens the file.', width: 900, render: () => <Group gap="2" flexWrap="wrap"><FileCard file={FILES.document} /><FileCard file={FILES.image} /></Group> },
+    { title: 'In the composer', note: 'Before a message is sent, each file has a remove button. One is uploading and one failed.', width: 900, render: () => <Group gap="2" flexWrap="wrap"><FileCard style={{ width: 272 }} file={{ name: 'budget.xlsx', size: 48_200 }} isUploading progress={50} onRemove={noop} /><FileCard style={{ width: 272 }} file={{ name: 'logo.png', size: 912_000, mediaType: 'image/png' }} error="The server refused it." onRemove={noop} /><FileCard style={{ width: 272 }} file={{ name: 'brief.pdf', size: 2_400_000, mediaType: 'application/pdf' }} onRemove={noop} /></Group> },
+    { title: 'In a sent message', note: 'The whole card opens the file.', width: 900, render: () => <Group gap="2" flexWrap="wrap"><FileCard style={{ width: 272 }} file={FILES.document} /><FileCard style={{ width: 272 }} file={FILES.image} /></Group> },
   ],
   docs: {
     summary: 'A file in a chat, with its name, kind and size.',

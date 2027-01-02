@@ -41,7 +41,7 @@ export default kit({
     { name: 'Components/Tour/Step',
       code: (_v, p) => <T.Step target={() => {}} title={p.text('title')} cover={p.on('hasCover') ? p.slot('cover') : undefined} {...p.none('footer')}>{p.text('children')}</T.Step>,
       of: T.Step, at: '.tour-step', solo: true, width: 480, description: 'The box that explains one part of the page, Tour.Step.', axes: { step: ['first', 'middle', 'last'] },
-      render: (v: V) => <div style={{ position: 'relative', height: 480, transform: 'translate(0,0)' }}><T open portal={false} overlay={false} value={AT[v.step]} onValueChange={() => {}} onOpenChange={() => {}}>{['a', 'b', 'c'].map(k => <T.Step key={k} title="Title" cover={<div style={{ height: 180, background: 'var(--bulma-background)' }} />}>One or two sentences that say what this part of the page is for.</T.Step>)}</T></div>,
+      render: (v: V) => <div style={{ position: 'relative', height: 480, transform: 'translate(0,0)' }}><T open portal={false} overlay={false} value={AT[v.step]} onValueChange={() => {}} onOpenChange={() => {}}>{['a', 'b', 'c'].map(k => <T.Step key={k} title="Filter the list" cover={<div style={{ height: 180, background: 'var(--bulma-background)' }} />}>Show only the orders that still need packing.</T.Step>)}</T></div>,
       root: h => h.querySelector('.tour-step'), act: h => { place(h); h.querySelector<HTMLElement>('.tour-step-title')!.style.cssText = 'flex:1 1 0;min-width:0'; h.querySelector<HTMLElement>('.tour-step-header > .delete')!.style.marginInlineStart = '0'; /* a long title wraps before the close button */ }, text: { title: '.tour-step-title', children: '.tour-step-body' }, show: { hasCover: { sel: '.tour-step-cover', def: false } }, slots: { cover: '.tour-step-cover', footer: '.tour-step-footer' },
       toVariant: (_, el) => ({ step: !el.querySelector('[data-tour-part="back"]') ? 'first' : /Done/.test(el.querySelector('[data-tour-part="next"]')?.textContent ?? '') ? 'last' : 'middle' }) },
     { name: 'Components/Tour/Beacon',
@@ -53,8 +53,8 @@ export default kit({
       of: Tour, at: '.tour-stage', solo: true, width: 1000, expose: false, description: 'A walk through a page, one step at a time.', axes: { look: ['overlay', 'last', 'noOverlay', 'beacon'] }, root: h => h.querySelector('.tour-stage'), render: (v: V) => <Screen height={480} {...LOOKS[v.look as 'last']} />, act },
   ],
   examples: [
-    { title: 'The first step of a welcome', note: 'The page is dimmed, and the part the step talks about stays clear.', width: 480, act, render: () => <Screen height={290} small at={0} /> },
-    { title: 'Beacons on a page people know', width: 480, act, render: () => <Screen height={320} small mode="beacon" /> },
+    { title: 'The first step of a welcome', place: 'fill', note: 'The page is dimmed, and the part the step talks about stays clear.', width: 480, act, render: () => <Screen height={290} small at={0} /> },
+    { title: 'Beacons on a page people know', place: 'fill', width: 480, act, render: () => <Screen height={320} small mode="beacon" /> },
   ],
   docs: {
     props: ['overlay', 'mode', 'value', 'titleAs', 'labels', 'footer', 'Step.target', 'Step.title', 'Step.children', 'Step.position', 'Step.overlay', 'Step.cover', 'Step.footer'],

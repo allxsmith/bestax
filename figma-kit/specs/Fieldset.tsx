@@ -8,9 +8,9 @@ const Look = ({ variant, legend, color }: { variant: string; legend: boolean; co
   const box = variant !== 'unstyled', bg = `var(--bulma-${variant === 'filled' ? 'background' : 'scheme-main'})`;
   return <div style={{ position: 'relative', padding: box ? `${legend ? 0 : 13}px 21px 21px` : 0 }}>
     {box && <div data-kit-name="box" style={{ position: 'absolute', top: legend ? 11.5 : 0, right: 0, bottom: 0, left: 0, background: bg, border: '1px solid var(--bulma-border)', borderRadius: 'var(--bulma-radius-large)' }} />}
-    {legend && <div data-kit-name="legend" style={{ position: 'relative', zIndex: 1, width: 'fit-content', padding: box ? '0 8px' : 0, marginBottom: box ? 12.5 : 8, color: 'var(--bulma-text-strong)', fontWeight: 600 }}>{box && <span data-kit-name="gap" style={{ position: 'absolute', zIndex: -1, left: 0, right: 0, top: 11, height: 2, background: bg }} />}<span data-kit-name="legend-text">Legend</span></div>}
-    <div data-kit-name="children" style={{ position: 'relative', marginBottom: 12 }}><Input label="Label" placeholder="Placeholder" /><Input label="Label" placeholder="Placeholder" /></div>
-    <p className={'help' + (color === 'default' ? '' : ' is-' + color)} style={{ position: 'relative' }}>Help text</p>
+    {legend && <div data-kit-name="legend" data-kit-keep="most-width" style={{ position: 'relative', zIndex: 1, width: 'fit-content', padding: box ? '0 8px' : 0, marginBottom: box ? 12.5 : 8, color: 'var(--bulma-text-strong)', fontWeight: 600 }}>{box && <span data-kit-name="gap" style={{ position: 'absolute', zIndex: -1, left: 0, right: 0, top: 11, height: 2, background: bg }} />}<span data-kit-name="legend-text" data-kit-fill="" style={{ display: 'block' }}>Contact</span></div>}
+    <div data-kit-name="children" style={{ position: 'relative', marginBottom: 12 }}><Input label="Phone" placeholder="902 555 0142" /><Input label="Email" placeholder="you@example.com" /></div>
+    <p className={'help' + (color === 'default' ? '' : ' is-' + color)} style={{ position: 'relative' }}>Fill in at least one of them.</p>
   </div>;
 };
 export default kit({

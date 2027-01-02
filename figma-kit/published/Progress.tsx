@@ -20,7 +20,7 @@ export default kit({
   docs: {
     summary: 'A bar that shows how far along a task is.',
     anatomy: [['track', 'The full length of the bar.'], ['value', 'The filled part, in the color you choose.']],
-    usage: ['The bar fills its container. Set the width of the instance to fill.', '`value` is any number in code. The kit draws 0, 25, 50, 75 and 100. Pick the nearest one. For another value, move the two middle stops of the gradient on the bar.', 'Use indeterminate when you do not know how long it takes. In code, leave `value` out and the bar moves from side to side.'],
+    usage: ['The bar fills its container. Set the width of the instance to fill.', '`value` is any number in code. The kit draws 0, 25, 50, 75 and 100. Pick the nearest one. For another value, move the two middle stops of the gradient on the bar.', 'Use `indeterminate` when you do not know how long it takes. In code, leave `value` out and the bar moves from side to side.'],
     dos: ['Say beside the bar what is moving along, and how far it is.', 'Use Loader for short waits with no steps.'],
     donts: ["Don't use it for a score or a level that is not a task. RingProgress has `isMeter` for that.", "Don't let it run backwards."],
     states: ['indeterminate is a bar with no `value`. It is drawn as it looks when it holds still, which is also how it looks with reduced motion.'],

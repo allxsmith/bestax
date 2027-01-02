@@ -72,7 +72,7 @@ export default kit({
   examples: [
     { title: 'Site header', note: 'The current page is active, and the sign up button sits at the end.', width: 1000, render: () => <div style={{ minHeight: 230 }}><Bar open hasShadow /></div> },
     { title: 'App header', width: 1000, render: () => <Navbar color="dark"><Navbar.Brand><Navbar.Item as="div" style={tall}><Mark /></Navbar.Item></Navbar.Brand><Navbar.Menu><Navbar.Start><Navbar.Item href="#">Projects</Navbar.Item><Navbar.Item href="#" active>Reports</Navbar.Item><Navbar.Item href="#">Team</Navbar.Item></Navbar.Start><Navbar.End><Navbar.Item as="div" style={tall}><Input size="small" aria-label="Search" placeholder="Search projects" iconLeftName="magnifying-glass" /></Navbar.Item></Navbar.End></Navbar.Menu></Navbar> },
-    { title: 'On a phone', note: 'Closed, and with the menu open.', width: 1000, render: () => <div style={{ display: 'flex', gap: 48, height: 420 }}><Phone><Bar menu={false} /></Phone><Phone><Bar menu /></Phone></div> },
+    { title: 'On a phone', note: 'Closed, and with the menu open.', width: 1000, render: () => <div style={{ display: 'flex', gap: 48 }}>{[false, true].map(m => <div key={String(m)} data-kit-name="phone" style={{ height: 440, overflow: 'hidden', border: '1px solid var(--bulma-border-weak)', borderRadius: 12 }}><Phone><Bar menu={m} /></Phone></div>)}</div> },
   ],
   docs: {
     summary: 'The bar across the top of a site or an app: the brand, the main links and the account actions.',

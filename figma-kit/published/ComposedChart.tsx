@@ -19,7 +19,7 @@ export default kit({
     { name: 'Charts/ComposedChart/Features', ...chart, description: 'Common mixes, most named by the prop that makes them. `lineOverArea` is a line series over an area series.', axes: { feature: Object.keys(FEATURES) }, render: v => <ComposedChart {...base} {...FEATURES[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'Bars for what happened, a line for what was planned, and an area for what was possible.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Sales against target</Title><ComposedChart {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'Bars for what happened, a line for what was planned, and an area for what was possible.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Sales against target</Title><ComposedChart {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'Two units', note: 'The right axis belongs to the line. Name both units.', render: () => <div style={{ width: W }}><ComposedChart label="Rain and temperature" showLabel hasLegend hasRightYAxis unit=" mm" rightUnit="°" height={240} data={[['Mar', 62, 9], ['Apr', 54, 13], ['May', 48, 17], ['Jun', 35, 21], ['Jul', 28, 24]].map(([month, rain, temp]) => ({ month, rain, temp }))} dataKey="month" series={[{ name: 'rain', label: 'Rain', color: 'info', type: 'bar' }, { name: 'temp', label: 'Temperature', color: 'danger', type: 'line', yAxisId: 'right' }]} /></div>, act: prep },
   ],
   docs: {

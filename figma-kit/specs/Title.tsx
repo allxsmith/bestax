@@ -13,14 +13,14 @@ export default kit({
       code: () => ({ mb: undefined }),
       of: Title, when: (p, el) => asDrawn(p, el) && room(el), width: 400, description: 'A heading. `size` runs from 1, the largest, to 6. With no size it looks like 3.',
     axes: { size: ['default', '1', '2', '3', '4', '5', '6'], isSpaced: ['false', 'true'], hasSkeleton: ['false', 'true'] },
-    render: v => { const t = <Title size={v.size === 'default' ? undefined : v.size as '1'} isSpaced={v.isSpaced === 'true'} hasSkeleton={v.hasSkeleton === 'true'} mb={v.isSpaced === 'true' ? '0' : undefined}><span>Title</span></Title>; return v.isSpaced === 'true' ? <div data-kit-name="spaced" style={{ paddingBottom: 'var(--bulma-block-spacing)' }}>{t}</div> : t; },
+    render: v => { const t = <Title size={v.size === 'default' ? undefined : v.size as '1'} isSpaced={v.isSpaced === 'true'} hasSkeleton={v.hasSkeleton === 'true'} mb={v.isSpaced === 'true' ? '0' : undefined}><span>Our story</span></Title>; return v.isSpaced === 'true' ? <div data-kit-name="spaced" style={{ paddingBottom: 'var(--bulma-block-spacing)' }}>{t}</div> : t; },
     text: { children: el => el.querySelector('span') ?? el },
     // the space under a spaced title is already between the parts when it is found inside something else
     toVariant: (p, el) => ({ size: p.size || p.textSize ? near(getComputedStyle(el).fontSize) : 'default', isSpaced: 'false', hasSkeleton: String(!!p.hasSkeleton) }),
   }],
   examples: [
     { title: 'Page header', note: 'A title, a subtitle right under it and the actions for the page.', width: 560, place: 'start', render: () => <><Title size="2">Team members</Title><SubTitle as="p" size="5">Invite people and choose what they can change.</SubTitle><Buttons><Button color="primary">Invite people</Button><Button>Export list</Button></Buttons></> },
-    { title: 'Spaced title', note: '`isSpaced` keeps the normal block space between a title and its subtitle.', render: () => <><Title size="3" isSpaced>Spring release</Title><SubTitle as="p" size="5">What changed and what to check first.</SubTitle></> },
+    { title: 'Spaced title', note: '`isSpaced` keeps the normal block space between a title and its subtitle.', render: () => <div data-kit-name="heading"><Title size="3" isSpaced>Spring release</Title><SubTitle as="p" size="5">What changed and what to check first.</SubTitle></div> },
     { title: 'Section in a box', render: () => <Box><Title as="h2" size="5">Weekly summary</Title><Paragraph>Every Monday we email you what your team finished and what is due next.</Paragraph></Box> },
   ],
   docs: {

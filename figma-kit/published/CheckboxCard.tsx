@@ -7,7 +7,7 @@ export default kit({
   sets: [{
     name: 'Form/CheckboxCard', of: CheckboxCard, at: '.checkbox-card', description: 'A checkbox drawn as a card, with a title and a description. The whole card is clickable.',
     axes: { color: ['default', ...COLORS], state: ['default', 'hovered', 'focused', 'disabled'], checked: ['false', 'true', 'indeterminate'] }, cols: 'state', width: 300,
-    render: v => <CheckboxCard color={val(v.color)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'} indeterminate={v.checked === 'indeterminate' || undefined} title="Title" description="A line about this option."><div data-kit-name="children"><Strong>$10</Strong></div></CheckboxCard>,
+    render: v => <CheckboxCard color={val(v.color)} disabled={v.state === 'disabled'} defaultChecked={v.checked === 'true'} indeterminate={v.checked === 'indeterminate' || undefined} title="Gift wrap" description="Recycled paper, and a card with your note."><div data-kit-name="children"><Strong>$4</Strong></div></CheckboxCard>,
     force: v => (v.state === 'focused' ? { input: ['focus', 'focus-visible'] } : v.state === 'hovered' ? { ':root': ['hover'] } : undefined),
     text: { title: '.checkbox-card-title', description: '.checkbox-card-description' }, show: { hasIndicator: '.checkbox-card-check', hasDescription: '.checkbox-card-description', hasChildren: { sel: extra, def: false } }, slots: { children: extra },
     toVariant: (p, el) => ({ checked: String(p.indeterminate ? 'indeterminate' : !!el.querySelector('input')?.checked), state: el.querySelector('input')?.disabled ? 'disabled' : 'default' }),

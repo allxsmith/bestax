@@ -1,6 +1,7 @@
 import { DateInput, DateRangeInput, MultiDateInput } from '@allxsmith/bestax-bulma';
 import { Calendar as MonthGrid } from '../../bulma-ui/src/form/_pickerInternals/Calendar';
 import { kit, pickerCode, val, COLORS } from 'kit';
+import { words } from './_field';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const d = (day: number, month = 11, year = 2026) => new Date(year, month, day);
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
@@ -29,13 +30,13 @@ export default kit({
       act: async h => { await open(h); only(h, h.querySelector('.picker-popover .dateinput')); },
       toVariant: (p, el) => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', selectionMode: shown(el) ?? 'single' }), text: { month: '.dateinput-month-label' } },
     { name: 'Form/DateInput',
-      code: pickerCode('calendar', 'placeholder'),
-      of: DateInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateInput/Panel.',
+      code: (v, p) => pickerCode('calendar', v.state === 'filled' ? 'value' : 'placeholder')(v, p),
+      of: DateInput, at: '.control', when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateInput/Panel. `clearable` shows its button only while `state` is filled.',
       axes: { color: ['default', ...COLORS], size: sizes, state: ['default', 'hovered', 'focused', 'disabled', 'loading', 'filled'] }, width: 280,
       render: v => <DateInput aria-label="Date" placeholder="Pick a date" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? d(18) : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : has(p) ? 'filled' : 'default' }),
-      text: { placeholder: 'input.input' }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
+      text: words(), show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
     { name: 'Form/DateInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: DateInput, at: '.picker-popover', when: p => has(p)?.getTime?.() === d(18).getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.granularity && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: one month, with ready-made dates beside it when `presets` is on.',
@@ -55,7 +56,7 @@ export default kit({
   docs: {
     summary: 'A form field for one date. People type it, or pick a day in the calendar it opens.',
     anatomy: [['field', 'The input with a calendar icon on the left and the button that opens the panel on the right.'], ['clear button', 'Optional. Turn on `clearable` in the filled state.'], ['panel', 'A box with a shadow that holds one Form/DateInput/Month.'], ['ready-made dates', 'Optional. A list of buttons beside the month.']],
-    usage: ['Use Form/DateInput for the closed field and put Form/DateInput/Panel 4 px under it for the open one.', 'The `placeholder` property also holds the date in the filled state.', 'To show other days as picked or off, detach the month in the panel and change the `state` of each day.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'For a calendar that is always open, use Form/Calendar.', 'On a phone the field opens the phone\'s own date picker, unless `mobileNative` is off.'],
+    usage: ['Use Form/DateInput for the closed field and put Form/DateInput/Panel 4 px under it for the open one.', 'In the filled state the date is the `value` property. In every other state the text is `placeholder`.', '`clearable` adds a button that empties the field. It shows only with `state` at filled, since an empty field has nothing to clear.', 'To show other days as picked or off, detach the month in the panel and change the `state` of each day.', 'Put a label above and help text below, as in the examples. In code the `label` and `message` props draw both.', 'For a calendar that is always open, use Form/Calendar.', 'On a phone the field opens the phone\'s own date picker, unless `mobileNative` is off.'],
     dos: ['Show the format in the placeholder when people will type the date.', 'Turn off days that can\'t be picked, and say why in the help text.', 'Use ready-made dates when most people pick one of a few.'],
     donts: ["Don't turn typing off for a birth date. Going back 40 years in a calendar is slow.", "Don't use two of these for a start and an end. Use DateRangeInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],

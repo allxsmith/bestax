@@ -1,6 +1,7 @@
 import { DateTimeInput } from '@allxsmith/bestax-bulma';
 import { PickerPopover } from '../../bulma-ui/src/form/_pickerInternals/PickerPopover';
 import { kit, pickerCode, val, COLORS } from 'kit';
+import { words } from './_field';
 // The page clock is 15 December 2026, so that is today in every calendar here.
 const size = (v?: string) => v === 'normal' || v === undefined ? undefined : v as 'small';
 const sizes = ['normal', 'small', 'medium', 'large'];
@@ -52,13 +53,13 @@ export default kit({
       act: async (h, v) => { await open(h, v.timeOpen === 'true' ? 0 : undefined); only(h, h.querySelector('.datetimeinput-footer')); },
       text: { timeLabel: '.datetimeinput-footer-time > :first-child', time: '.datetimeinput-footer-time-pill', resetLabel: '.datetimeinput-footer-reset' } },
     { name: 'Form/DateTimeInput',
-      code: pickerCode('calendar-days', 'placeholder'),
-      of: DateTimeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeInput/Panel.',
-      axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: 300,
+      code: (v, p) => pickerCode('calendar-days', v.state === 'filled' ? 'value' : 'placeholder')(v, p),
+      of: DateTimeInput, at: '.control', act: named, when: p => !p.inline, description: 'The closed field. Its open panel is Form/DateTimeInput/Panel. `clearable` shows its button only while `state` is filled.',
+      axes: { color: ['default', ...COLORS], size: sizes, state: STATES }, width: v => (v.size === 'large' ? 370 : 300),
       render: v => <DateTimeInput aria-label="Date and time" placeholder="Pick a date and time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? WHEN : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
-      text: { placeholder: 'input.input' }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.datetimeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.datetimeinput-trigger .icon' } },
+      text: words(), show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.datetimeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.datetimeinput-trigger .icon' } },
     { name: 'Form/DateTimeInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: DateTimeInput, at: '.picker-popover', when: p => filled(p)?.getTime?.() === WHEN.getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.enableSeconds && p.hourFormat !== '12' && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: a month and the time under it. `timeOpen` shows the wheels over the calendar.',
@@ -78,7 +79,7 @@ export default kit({
   docs: {
     summary: 'A form field for a date and a time together. People type both, or pick them in one panel.',
     anatomy: [['field', 'The input with a calendar icon on the left and the button that opens the panel on the right.'], ['clear button', 'Optional. Turn on `clearable` in the filled state.'], ['panel', 'A box with a shadow that holds one Form/DateInput/Month and Form/DateTimeInput/Footer.'], ['footer', 'The time, a button that puts the first value back and a round button that closes the panel.'], ['time card', 'The wheels, over the calendar. They open from the time in the footer.'], ['ready-made times', 'Optional. A list of buttons beside the month.']],
-    usage: ['Use Form/DateTimeInput for the closed field and put Form/DateTimeInput/Panel 4 px under it for the open one.', 'The `placeholder` property also holds the date and time in the filled state.', 'For a 12-hour clock or seconds, swap the time card in the panel for the variant with `hourFormat` at 12 or `enableSeconds` on, and change the `time` in the footer.', 'To show other days as picked or off, detach the month in the panel and change the `state` of each day.', 'The time and the round button in the footer are always in the primary color, whatever the `color`.', 'In the browser the calendar behind the open time card is also blurred. Here it is only dimmed.', 'On a phone the field opens the phone\'s own picker, unless `mobileNative` is off.'],
+    usage: ['Use Form/DateTimeInput for the closed field and put Form/DateTimeInput/Panel 4 px under it for the open one.', 'In the filled state the date and time are the `value` property. In every other state the text is `placeholder`.', '`clearable` adds a button that empties the field. It shows only with `state` at filled, since an empty field has nothing to clear.', 'For a 12-hour clock or seconds, swap the time card in the panel for the variant with `hourFormat` at 12 or `enableSeconds` on, and change the `time` in the footer.', 'To show other days as picked or off, detach the month in the panel and change the `state` of each day.', 'The time and the round button in the footer are always in the primary color, whatever the `color`.', 'In the browser the calendar behind the open time card is also blurred. Here it is only dimmed.', 'On a phone the field opens the phone\'s own picker, unless `mobileNative` is off.'],
     dos: ['Show the format in the placeholder when people will type.', 'Say which time zone counts when people are in different ones.', 'Make the minute wheel step by 5 or 15 when exact minutes don\'t matter.'],
     donts: ["Don't use this when only the day matters. Use DateInput.", "Don't use two of these for a start and an end. Use DateTimeRangeInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],

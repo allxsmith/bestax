@@ -21,7 +21,7 @@ export default kit({
     { name: 'Charts/PieChart/Features', ...chart, description: 'Other looks. `percent` is `labelsType="percent"`. `halfPie` and `halfDonut` set `startAngle` to 180 and `endAngle` to 0.', axes: { feature: Object.keys(LOOKS).slice(1) }, render: v => <PieChart {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'The total in the middle, with the parts around it.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Visits by source</Title><PieChart {...base} {...LOOKS.centerLabel} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'The total in the middle, with the parts around it.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Visits by source</Title><PieChart {...base} {...LOOKS.centerLabel} showLabel={false} /></Card></div>, act: prep },
     { title: 'Two parts', note: 'The Frame part with a chart of your own, and its data table on screen.', render: () => <div style={{ width: W }}><PieChart label="Plan limits used" showLabel showTable hasLegend isDonut height={220} unit=" GB" centerLabel="62%" data={[{ name: 'Used', value: 310, color: 'link' }, { name: 'Free', value: 190, color: 'grey-lighter' }]} /></div>, act: prep },
   ],
   docs: {

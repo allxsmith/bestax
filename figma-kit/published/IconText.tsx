@@ -9,7 +9,7 @@ export default kit({
     { name: 'Elements/IconText',
       code: (v, p) => ({ iconProps: { name: p.icon('icon'), size: v.iconSize === 'normal' ? undefined : val(v.iconSize) } }),
       of: IconText, when: p => !p.items && !!p.iconProps && !!p.children, description: 'An icon with text beside it, aligned on one line.', axes: { color: ['default', ...COLORS], iconSize: ['normal', 'small', 'medium', 'large'] },
-      render: v => <IconText textColor={val(v.color)} iconProps={{ name: 'star', size: v.iconSize === 'normal' ? undefined : val(v.iconSize) }}>Icon text</IconText>,
+      render: v => <IconText textColor={val(v.color)} iconProps={{ name: 'star', size: v.iconSize === 'normal' ? undefined : val(v.iconSize) }}>Top rated</IconText>,
       text: { children: words }, swap: { icon: '.icon' }, toVariant: p => ({ color: color(p), iconSize: p.iconProps?.size ?? 'normal' }) },
     { name: 'Elements/IconText/Items',
       code: (v, p) => <IconText color={val(v.color) as 'info'} items={[1, 2, 3].map(n => (n === 1 || p.on(`item ${n} text`) ? { iconProps: n === 1 || p.on(`item ${n} icon`) ? { name: p.icon(`icon ${n}`) } : undefined, text: p.text(`text ${n}`) } : undefined)) as any} />,

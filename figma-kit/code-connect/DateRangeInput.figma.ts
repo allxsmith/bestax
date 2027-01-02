@@ -17,7 +17,8 @@ const state = instance.getEnum('state', {
   filled: 'filled',
 });
 const clearable = instance.getBoolean('clearable');
-const end = instance.getString('end');
+const startValue = instance.getString('startValue');
+const endValue = instance.getString('endValue');
 const iconLeftGlyph = glyph(instance, 'icon left');
 const iconLeft = instance.getBoolean('iconLeft');
 const triggerIcon = instance.getBoolean('triggerIcon');
@@ -51,7 +52,7 @@ export default {
       disabled: state === 'disabled',
       isLoading: state === 'loading',
       clearable,
-      defaultValue: state === 'filled' && [date(start), date(end)],
+      defaultValue: state === 'filled' && [date(startValue), date(endValue)],
       iconLeftName: iconLeft
         ? iconLeftGlyph.name !== 'calendar' && iconLeftGlyph.name
         : raw("''"),

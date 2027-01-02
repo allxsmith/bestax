@@ -17,7 +17,7 @@ export default kit({
       of: Field, when: p => !p.horizontal && !p.grouped && !p.hasAddons, description: 'A label, a control and its help or error text. Put any control in the slot.',
       axes: { messageColor: ['default', ...COLORS] }, width: 320,
       // the space below the label belongs to the label here, so hiding it takes the space along
-      render: v => <Field label="Label" labelProps={{ style: { marginBottom: 4, paddingBottom: 4 } }}><Input placeholder="Placeholder" color={val(v.messageColor)} /><p className={'help' + (v.messageColor === 'default' ? '' : ' is-' + v.messageColor)}>Help text</p></Field>,
+      render: v => <Field label="Email" labelProps={{ style: { marginBottom: 4, paddingBottom: 4 } }}><Input placeholder="you@example.com" color={val(v.messageColor)} /><p className={'help' + (v.messageColor === 'default' ? '' : ' is-' + v.messageColor)}>We only use it to sign you in.</p></Field>,
       text: { label: ':scope > .label', message: ':scope > .help' }, show: { hasLabel: ':scope > .label', hasMessage: ':scope > .help' }, slots: { children: held() },
       toVariant: (p, el) => ({ messageColor: colorOf(el.querySelector(':scope > .help')) }),
     },
@@ -26,7 +26,7 @@ export default kit({
       code: (v, p) => <Field horizontal label={p.on('hasLabel') ? p.text('label') : undefined} labelSize={v.labelSize as 'small'}>{p.slot('children')}</Field>,
       of: Field, when: (p, el) => p.horizontal && !!el.querySelector(':scope > .field-label') && !!el.querySelector(':scope > .field-body'), description: 'The label beside the control, `horizontal`.',
       axes: { labelSize: ['normal', 'small', 'medium', 'large'] }, width: 624,
-      render: v => <Field horizontal><Field.Label size={v.labelSize as 'small'} style={{ flex: 'none', width: 100 }}><label className="label">Label</label></Field.Label><Field.Body><Field><Input placeholder="Placeholder" size={sz(v.labelSize)} /><p className="help">Help text</p></Field></Field.Body></Field>,
+      render: v => <Field horizontal><Field.Label size={v.labelSize as 'small'} style={{ flex: 'none', width: 100 }}><label className="label">Email</label></Field.Label><Field.Body><Field><Input placeholder="you@example.com" size={sz(v.labelSize)} /><p className="help">We only use it to sign you in.</p></Field></Field.Body></Field>,
       text: { label: '.field-label > .label' }, show: { hasLabel: '.field-label > .label' }, slots: { children: ':scope > .field-body' },
       toVariant: (p, el) => ({ labelSize: ['small', 'medium', 'large'].find(s => el.querySelector(':scope > .field-label')?.classList.contains('is-' + s)) ?? 'normal' }),
     },

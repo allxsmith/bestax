@@ -1,7 +1,7 @@
 {
  "component": "ColorModeSwitch",
  "page": "ColorModeSwitch",
- "docs": "70:87404",
+ "docs": "255:7602",
  "sets": {
   "Components/ColorModeSwitch/Segment": "37:68676",
   "Components/ColorModeSwitch": "37:71269"

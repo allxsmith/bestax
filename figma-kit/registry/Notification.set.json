@@ -1,7 +1,7 @@
 {
  "component": "Notification",
  "page": "Notification",
- "docs": "103:7140",
+ "docs": "248:5014",
  "sets": {
   "Elements/Notification": "21:761"
  }

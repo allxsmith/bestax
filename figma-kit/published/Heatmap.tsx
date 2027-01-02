@@ -17,7 +17,7 @@ export default kit({
     { name: 'Charts/Heatmap/Features', ...scaled, description: 'Other looks. `noData` leaves some cells without a value: they are hatched, and the legend says what that means. `axisLabels` names both axes.', axes: { feature: Object.keys(LOOKS) }, render: v => <Heatmap {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'The darkest cells are the busy hours.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">When people visit</Title><Heatmap {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'The darkest cells are the busy hours.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">When people visit</Title><Heatmap {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'Deploys by week', note: 'Another color for the high end. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><Heatmap label="Deploys by week" showLabel height={180} highColor="link" valueLabel="Deploys" dataKey={{ x: 'month', y: 'week', value: 'n' }} data={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'].flatMap((month, i) => [1, 2, 3, 4].map(k => ({ month, week: `Week ${k}`, n: (i * 5 + k * 7 + (i * k) % 4 * 3) % 19 })))} /></div>, act: prep },
   ],
   docs: {

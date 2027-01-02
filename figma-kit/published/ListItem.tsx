@@ -19,13 +19,13 @@ export default kit({
       code: (_v, p) => ({ children: p.text('children'), ...p.none('value') }),
       of: ListItem, when: asDrawn, width: 320, gap: 40, cols: 'marker', description: 'One line of a list. The marker hangs in the space to the left of the text.',
     axes: { textSize: ['default', '7', '5', '4'], marker: ['none', 'disc', 'circle', 'square', 'number'] },
-    render: v => <UnorderedList style={{ listStyle: /none|number/.test(v.marker) ? 'none' : `${v.marker} outside`, paddingInlineStart: 32 }}><ListItem textSize={val(v.textSize)} style={{ position: 'relative' }}>{v.marker === 'number' ? <span data-kit-name="number" data-number="" style={{ position: 'absolute', left: '-3em', width: '2.71875em', whiteSpace: 'nowrap', textAlign: 'right' }}>1.</span> : null}<span data-text="">List item</span></ListItem></UnorderedList>,
+    render: v => <UnorderedList style={{ listStyle: /none|number/.test(v.marker) ? 'none' : `${v.marker} outside`, paddingInlineStart: 32 }}><ListItem textSize={val(v.textSize)} style={{ position: 'relative' }}>{v.marker === 'number' ? <span data-kit-name="number" data-number="" style={{ position: 'absolute', left: '-3em', width: '2.71875em', whiteSpace: 'nowrap', textAlign: 'right' }}>1.</span> : null}<span data-text="">Fresh basil</span></ListItem></UnorderedList>,
     root: h => h.querySelector('li'),
     text: { children: el => el.querySelector('[data-text]') ?? el, value: el => el.querySelector('[data-number]') ?? (el.querySelector('[data-text]') || markerOf(el) !== 'number' ? null : printed(el)) },
     toVariant: (p, el) => ({ textSize: p.textSize || getComputedStyle(el).fontSize !== '16px' ? PX[getComputedStyle(el).fontSize] : 'default', marker: markerOf(el) }),
   }],
   examples: [
-    { title: 'Bulleted list', note: 'Inside Content, an unordered list shows bullets.', render: () => <Content><UnorderedList><ListItem>A photo of the front</ListItem><ListItem>A photo of the label</ListItem><ListItem>The price you paid</ListItem></UnorderedList></Content> },
+    { title: 'Bulleted list', note: 'Inside Content, an unordered list shows bullets.', render: () => <Content style={{ width: 184 }}><UnorderedList><ListItem>A photo of the front</ListItem><ListItem>A photo of the label</ListItem><ListItem>The price you paid</ListItem></UnorderedList></Content> },
     { title: 'Numbered steps', render: () => <Box><Title as="h3" size="6" mb="3">Return an item</Title><OrderedList ml="5"><ListItem mb="2">Print the label</ListItem><ListItem mb="2">Pack the item in its box</ListItem><ListItem>Drop it at any post office</ListItem></OrderedList></Box> },
   ],
   docs: {

@@ -14,7 +14,7 @@ export default kit({
     { name: 'Charts/Treemap/Features', ...bare, description: 'Other looks. `withoutLabels` is `showLabels` off. `tileAspectRatio` is 1 here, which keeps the tiles near square.', axes: { feature: ['withoutLabels', 'tileAspectRatio'] }, render: v => <Treemap {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'Tiles of one group share a color and sit together.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Monthly budget</Title><Treemap {...base} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'Tiles of one group share a color and sit together.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Monthly budget</Title><Treemap {...base} showLabel={false} /></Card></div>, act: prep },
     { title: 'What fills a disk', note: 'One level, with a tile for each kind of file. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><Treemap label="Storage by file type" showLabel showTable unit=" GB" height={200} data={[{ name: 'Video', value: 210, color: 'link' }, { name: 'Photos', value: 96, color: 'info' }, { name: 'Apps', value: 64, color: 'success' }, { name: 'Documents', value: 22, color: 'warning' }, { name: 'Other', value: 12, color: 'grey-light' }]} /></div>, act: prep },
   ],
   docs: {

@@ -15,7 +15,7 @@ export default kit({
   }],
   examples: [
     { title: 'A settings form', note: 'The default gap, which is the space Bulma puts between blocks.', render: () => <Stack><Notification color="info" isLight>Your trial ends on 31 January.</Notification><Field label="Workspace name"><Input placeholder="Design team" /></Field><Field label="Billing email"><Input placeholder="billing@example.com" /></Field><Button color="primary">Save changes</Button></Stack> },
-    { title: 'A list with dividers', note: 'gap 3', render: () => <Stack gap="3"><p>Profile</p><Divider /><p>Billing</p><Divider /><p>Notifications</p></Stack> },
+    { title: 'A list with dividers', note: '`gap` is 3, which is 24 pixels.', render: () => <Stack gap="3"><p>Profile</p><Divider /><p>Billing</p><Divider /><p>Notifications</p></Stack> },
     { title: 'Aligned to the start', note: 'With `alignItems` set to flex-start, each item keeps its own width.', render: () => <Stack gap="2" alignItems="flex-start"><Tag color="success">Live</Tag><p>Deployed 12 minutes ago</p><Button>View site</Button></Stack> },
   ],
   docs: {

@@ -17,7 +17,7 @@ export default kit({
     { name: 'Charts/ScatterChart/Features', ...chart, description: 'Other looks. `zAxis` is a bubble chart: a third value, `dataKey.z`, sizes each point. `axisLabels` names both axes.', axes: { feature: Object.keys(LOOKS) }, render: v => <ScatterChart {...base} {...LOOKS[v.feature]} /> },
   ],
   examples: [
-    { title: 'In a card', note: 'Different shapes tell the groups apart without color.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Study time and results</Title><ScatterChart {...base} series={shapes} showLabel={false} /></Card></div>, act: prep },
+    { title: 'In a card', place: 'center', note: 'Different shapes tell the groups apart without color.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Study time and results</Title><ScatterChart {...base} series={shapes} showLabel={false} /></Card></div>, act: prep },
     { title: 'A bubble chart', note: 'The size of a point is a third value. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><ScatterChart {...base} {...bubble} height={240} /></div>, act: prep },
   ],
   docs: {

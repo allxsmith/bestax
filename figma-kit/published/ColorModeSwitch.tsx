@@ -1,4 +1,4 @@
-import { Box, ColorModeSwitch, Divider, Icon, Paragraph, SegmentedControl, SubTitle, Title } from '@allxsmith/bestax-bulma';
+import { Box, ColorModeSwitch, Icon, Paragraph, SegmentedControl, SubTitle, Title } from '@allxsmith/bestax-bulma';
 import type { CSSProperties } from 'react';
 import { kit, val, type V } from 'kit';
 const Seg = SegmentedControl.Segment as any;
@@ -45,7 +45,7 @@ export default kit({
   ],
   examples: [
     { title: 'In the settings', note: 'Words and glyphs, where there is room for them.', width: 640, render: () => <Box><Title size="5">Appearance</Title><SubTitle size="6">System follows the setting of the device.</SubTitle><Row /></Box> },
-    { title: 'In a footer', note: 'Small, with `showLabel` off. Each segment keeps its word as its name.', width: 760, render: () => <div><Divider /><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}><Paragraph textSize="6">Harbor Notes. Made for quick field reports.</Paragraph><Row size="small" showLabel={false} color="primary" /></div></div> },
+    { title: 'In a footer', note: 'Small, with `showLabel` off. Each segment keeps its word as its name.', width: 760, render: () => <div data-kit-name="page" style={{ background: 'var(--bulma-scheme-main-bis)', padding: '32px 32px' }}><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}><Paragraph textSize="6">Harbor Notes. Made for quick field reports.</Paragraph><Row size="small" showLabel={false} color="primary" /></div></div> },
   ],
   docs: {
     summary: 'Three segments that let someone choose the light page, the dark page or the setting of their device. The choice is remembered.',
