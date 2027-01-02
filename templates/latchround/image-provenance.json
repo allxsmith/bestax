@@ -1,0 +1,15 @@
+{
+  "template": "latchround",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "121f7e70903c94c87e73f972304b243c9a2549ae3e26caa3bd3c9a62fe9d475f",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: a square and four paths. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Latchround's mark: a lit lantern on a dark square.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
