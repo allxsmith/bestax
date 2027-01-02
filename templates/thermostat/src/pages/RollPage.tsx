@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { z } from 'zod';
 import {
   Box,
@@ -7,7 +7,6 @@ import {
   DateTimeInput,
   Flex,
   Icon,
-  IconButton,
   Input,
   Modal,
   SegmentedControl,
@@ -15,11 +14,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { DayRoll } from '../composites/DayRoll';
-import { useIsPhone } from '../composites/hooks';
+import { useHandOn, useIsPhone } from '../composites/hooks';
 import { PENS } from '../composites/Key';
 import { Page, Sheet } from '../composites/Page';
 import { Roll, type RollMark } from '../composites/Roll';
 import { Row, Rows } from '../composites/Row';
+import { Turner } from '../composites/Turner';
 import { storiesIn } from '../data/stories';
 import { useHouse, useReadings } from '../data/house';
 import { useNotes } from '../data/notes';
@@ -208,6 +208,9 @@ export function RollPage() {
   const [span, setSpan] = useState<Span>('week');
   const [back, setBack] = useState(0);
   const [isWriting, setIsWriting] = useState(false);
+  const writtenRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  const handOn = useHandOn();
   const [room] = house.rooms;
   const { from, to } = rangeOf(span, back, now);
   const isNow = from <= now && now < to;
@@ -252,6 +255,9 @@ export function RollPage() {
       }
     >
       <Flex
+        ref={headRef}
+        tabIndex={-1}
+        className="roll-head"
         justifyContent="space-between"
         alignItems="center"
         flexWrap="wrap"
@@ -260,19 +266,12 @@ export function RollPage() {
       >
         {PENS}
         <Flex gap="2">
-          <IconButton
-            icon={<Icon name="chevron-left" />}
-            aria-label={`The ${span} before`}
-            disabled={!hasEarlier}
-            onClick={() => setBack(back + 1)}
+          <Turner
+            of={span}
+            back={back}
+            hasEarlier={hasEarlier}
+            onTurn={setBack}
           />
-          {back > 0 && (
-            <IconButton
-              icon={<Icon name="chevron-right" />}
-              aria-label={`The ${span} after`}
-              onClick={() => setBack(back - 1)}
-            />
-          )}
           <Button onClick={() => setIsWriting(true)}>
             <Icon name="pen" size="small" />
             <span>Write on it</span>
@@ -313,7 +312,13 @@ export function RollPage() {
         ))}
       </div>
       {written.length > 0 && (
-        <Sheet title="What you wrote" mt="4">
+        <Sheet
+          ref={writtenRef}
+          tabIndex={-1}
+          className="written"
+          title="What you wrote"
+          mt="4"
+        >
           <Rows>
             {written.map(({ id, at, text }) => (
               <Row
@@ -323,7 +328,13 @@ export function RollPage() {
               >
                 <Button
                   aria-label={`Rub out: ${text}`}
-                  onClick={() => remove(id)}
+                  onClick={() =>
+                    handOn(
+                      () => remove(id),
+                      // The last one takes the whole list with it.
+                      () => writtenRef.current ?? headRef.current
+                    )
+                  }
                 >
                   Rub out
                 </Button>

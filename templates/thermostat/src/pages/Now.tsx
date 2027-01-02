@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link } from 'react-router';
 import {
   Block,
@@ -20,7 +21,7 @@ import {
   WidgetPickerButton,
 } from '../blocks/widget-board';
 import { PENS } from '../composites/Key';
-import { useIsPhone } from '../composites/hooks';
+import { useHandOn, useIsPhone } from '../composites/hooks';
 import { useTitle } from '../composites/Page';
 import { Stepper } from '../composites/Stepper';
 import { DayRoll } from '../composites/DayRoll';
@@ -116,6 +117,8 @@ function Panel({ room }: { room: Room }) {
   const { degrees, hour } = useWords();
   const { controls, doing } = house;
   const { target, isHeld, length, release, set, state, until } = useRoom(room);
+  const stepperRef = useRef<HTMLDivElement>(null);
+  const handOn = useHandOn();
   const isOff = controls.system === 'off';
   const control = (next: Partial<typeof controls>) =>
     void send({ controls: next });
@@ -140,6 +143,7 @@ function Panel({ room }: { room: Room }) {
         </p>
         <Flex alignItems="center" gap="3" flexWrap="wrap">
           <Stepper
+            ref={stepperRef}
             label="Target"
             value={target}
             low={controls.low}
@@ -148,7 +152,10 @@ function Panel({ room }: { room: Room }) {
             onChange={next => set(next)}
           />
           {isHeld && (
-            <Button onClick={release} title={state}>
+            <Button
+              onClick={() => handOn(release, () => stepperRef.current)}
+              title={state}
+            >
               End hold
             </Button>
           )}
@@ -211,6 +218,8 @@ function RoomRow({ room }: { room: Room }) {
   const { house } = useHouse();
   const { degrees } = useWords();
   const { target, isHeld, release, set, state, brief } = useRoom(room);
+  const stepperRef = useRef<HTMLDivElement>(null);
+  const handOn = useHandOn();
   const isPhone = useIsPhone();
   return (
     <li className="room">
@@ -223,12 +232,13 @@ function RoomRow({ room }: { room: Room }) {
         <Button
           className="room-end"
           aria-label={`End hold: ${room.name}`}
-          onClick={release}
+          onClick={() => handOn(release, () => stepperRef.current)}
         >
           End hold
         </Button>
       )}
       <Stepper
+        ref={stepperRef}
         label={`${room.name}’s target`}
         value={target}
         low={house.controls.low}

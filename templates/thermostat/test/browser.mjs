@@ -188,6 +188,121 @@ const SCENARIOS = {
     );
   },
 
+  /** The words at a pen's dot hide none of its own line, at any width. */
+  async pens({ browser, app, expect }) {
+    for (const width of [390, 820, 1440]) {
+      const page = await open(browser, `${app}/roll`, {
+        viewport: { width, height: 1000 },
+      });
+      // A phone's strips of days end with no dot to name.
+      for (const span of width < 500 ? ['Day'] : ['Day', 'Week', 'Month']) {
+        await radio(page, span).click();
+        await has(
+          page,
+          `The house’s ${span === 'Month' ? 'January' : span.toLowerCase()}`
+        );
+        await comes(
+          async () => (await page.locator('.roll-pen-words').count()) === 2
+        );
+        const hidden = await page.evaluate(() =>
+          ['inside', 'outside'].map(side => {
+            const words = document
+              .querySelector(`.roll-pen-words.is-${side}`)
+              .getBBox();
+            const line = document.querySelector(`path.roll-${side}`);
+            let many = 0;
+            for (let at = 0; at < line.getTotalLength(); at += 1) {
+              const { x, y } = line.getPointAtLength(at);
+              if (
+                x > words.x &&
+                x < words.x + words.width &&
+                y > words.y + 2 &&
+                y < words.y + words.height - 2
+              )
+                many += 1;
+            }
+            return many;
+          })
+        );
+        expect(
+          `at ${width}, the ${span.toLowerCase()}’s two pens have words clear of their lines`,
+          hidden.every(many => many === 0),
+          { hidden }
+        );
+        const ends = await page
+          .locator('.roll-names')
+          .first()
+          .evaluate(names =>
+            [...names.querySelectorAll('text[text-anchor]')].map(one => {
+              const { x, width } = one.getBBox();
+              return [x, x + width];
+            })
+          );
+        expect(
+          `at ${width}, no two words under the ${span.toLowerCase()} run together`,
+          ends.length > 2 &&
+            ends.every(([from], at) => !at || from > ends[at - 1][1]),
+          { ends }
+        );
+      }
+    }
+  },
+
+  /** A button that goes when it's pressed hands the focus on. */
+  async focus({ browser, app, expect }) {
+    const page = await open(browser, `${app}/`);
+    const press = async what => {
+      await what.focus();
+      await page.keyboard.press('Enter');
+    };
+    const isOn = what =>
+      comes(() => what.evaluate(one => one === document.activeElement));
+    const target = page.getByRole('group', { name: 'Target', exact: true });
+    await button(target, 'One degree higher').click();
+    await press(button(page, 'End hold'));
+    expect('ending the hold leaves it on the target', await isOn(target));
+    const kitchen = page.getByRole('group', { name: 'Kitchen’s target' });
+    await button(kitchen, 'One degree higher').click();
+    await button(page, 'End hold: Kitchen').click();
+    expect('a click on a room’s leaves it on the room’s', await isOn(kitchen));
+    const lower = button(target, 'One degree lower');
+    await lower.focus();
+    for (let presses = 0; presses < 45; presses += 1)
+      await page.keyboard.press('Enter');
+    expect(
+      'at the lowest it can be set, the button keeps it',
+      (await lower.getAttribute('aria-disabled')) === 'true' &&
+        (await isOn(lower))
+    );
+
+    await go(page, 'Schedule');
+    const editor = page.locator('.editor');
+    await button(editor, 'One degree lower').click();
+    await press(button(editor, 'Save'));
+    expect('saving a block leaves it on the editor', await isOn(editor));
+    await press(button(editor, 'Remove'));
+    expect('and so does removing one', await isOn(editor));
+    const away = page.locator('.away');
+    await press(button(away, 'Call it off'));
+    expect('calling a trip off leaves it on the card', await isOn(away));
+
+    await page.goto(`${app}/roll`);
+    await button(page, 'The week before').click();
+    await press(button(page, 'The week after'));
+    expect(
+      'coming back to this week leaves it on the week’s buttons',
+      await isOn(page.getByRole('group', { name: 'Another week' }))
+    );
+    await button(page, 'Write on it').click();
+    await page.getByLabel('What happened').fill('Sister came to stay');
+    await button(page, 'Write it').click();
+    await press(button(page, 'Rub out: Sister came to stay'));
+    expect(
+      'and rubbing out something written, on what’s left of it',
+      await isOn(page.locator('.written'))
+    );
+  },
+
   /** A press on paper that runs past now reads the hour it's on, and none that's still to come. */
   async press({ browser, app, expect }) {
     const page = await open(browser, `${app}/`);
@@ -606,7 +721,16 @@ const SCENARIOS = {
 };
 
 /** What a finger, the focus or a drawing can change between engines. */
-const IN_WEBKIT = ['target', 'roll', 'press', 'schedule', 'drag', 'phone'];
+const IN_WEBKIT = [
+  'target',
+  'roll',
+  'pens',
+  'focus',
+  'press',
+  'schedule',
+  'drag',
+  'phone',
+];
 
 export async function run({
   playwright,

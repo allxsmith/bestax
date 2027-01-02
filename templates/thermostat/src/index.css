@@ -202,6 +202,7 @@ main:focus,
 
 :is(.site-nav a, .tab, .more, .brand):focus-visible,
 .week-block:focus-visible,
+:is(.stepper, .turner, .away, .written, .roll-head):focus-visible,
 .roll:has(.roll-reader:focus-visible),
 .editor:focus-visible > .box {
   outline: 3px solid var(--bulma-text-strong);
@@ -529,8 +530,15 @@ main:focus,
   box-shadow: none;
 }
 
-.stepper .button:hover:not(:disabled) {
+.stepper .button:hover {
   background: var(--bulma-background);
+}
+
+/* At a limit, as Bulma draws a disabled one. */
+:is(.stepper, .turner) .button[aria-disabled='true'] {
+  background: none;
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .stepper output {

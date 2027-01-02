@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ReferenceDot, ReferenceLine } from 'recharts';
-import { Flex, Icon, IconButton, Select } from '@allxsmith/bestax-bulma';
+import { Flex, Select } from '@allxsmith/bestax-bulma';
 import {
   BarChart,
   Heatmap,
@@ -11,6 +11,7 @@ import { AXIS, BLUE, GRID, INK, MUTE, RED } from '../composites/chart';
 import { useIsPhone } from '../composites/hooks';
 import { Key, Keys } from '../composites/Key';
 import { Page, Sheet } from '../composites/Page';
+import { Turner } from '../composites/Turner';
 import {
   asked,
   billOf,
@@ -521,19 +522,12 @@ export function Energy() {
       }
       action={
         <Flex gap="2">
-          <IconButton
-            icon={<Icon name="chevron-left" />}
-            aria-label="The month before"
-            disabled={picked === months.length - 1}
-            onClick={() => setPicked(picked + 1)}
+          <Turner
+            of="month"
+            back={picked}
+            hasEarlier={picked < months.length - 1}
+            onTurn={setPicked}
           />
-          {picked > 0 && (
-            <IconButton
-              icon={<Icon name="chevron-right" />}
-              aria-label="The month after"
-              onClick={() => setPicked(picked - 1)}
-            />
-          )}
           <Select
             aria-label="Month"
             fieldClassName="is-plain"

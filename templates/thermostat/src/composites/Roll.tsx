@@ -94,6 +94,65 @@ function placed(
     });
 }
 
+type Point = readonly [x: number, y: number];
+
+/** From a dot to the baseline of its words: just over it or under it, and then further. */
+const OFFSETS = [-11, 20, -18, 27, -25, 34, -32, 41, -39, 48, -46, 55];
+
+/**
+ * How far from its dot a pen's words hide the least of the lines, its own
+ * before any other, and as near as they can be where two are as clear.
+ */
+function clearest(
+  dot: Point,
+  long: number,
+  own: readonly Point[],
+  others: readonly Point[][],
+  [top, foot]: readonly [number, number]
+) {
+  const [right, middle] = dot;
+  const hidden = (line: readonly Point[], baseline: number) =>
+    line.reduce((sum, [x, y], index) => {
+      const before = line[index - 1];
+      if (!before || x < right - 14 - long || before[0] > right - 10)
+        return sum;
+      const isOver =
+        Math.max(y, before[1]) > baseline - 14 &&
+        Math.min(y, before[1]) < baseline + 6;
+      return isOver ? sum + Math.max(1, x - before[0]) : sum;
+    }, 0);
+  let best = { offset: OFFSETS[0], cost: Infinity };
+  for (const offset of OFFSETS) {
+    const baseline = middle + offset;
+    if (baseline - 14 < top || baseline + 6 > foot) continue;
+    const cost =
+      hidden(own, baseline) * 100 +
+      others.reduce((sum, line) => sum + hidden(line, baseline), 0);
+    if (cost < best.cost) best = { offset, cost };
+  }
+  return best.offset;
+}
+
+/** The words under the lines, less those that would run into the one before. */
+function named(
+  ticks: RollProps['ticks'],
+  x: (at: number) => number,
+  width: number
+) {
+  let end = -Infinity;
+  return ticks.flatMap(({ at, label }, index) => {
+    const left = x(at.getTime());
+    const long = label.length * 7.7;
+    const isFirst = left < 20;
+    const isLast = index === ticks.length - 1 && left > width - 24;
+    const from = isFirst ? 6 : isLast ? left - long : left - long / 2;
+    if (!label || from < end + 4) return [];
+    end = from + long;
+    const anchor = isFirst ? 'start' : isLast ? 'end' : 'middle';
+    return { at, label, x: isFirst ? 6 : left, anchor } as const;
+  });
+}
+
 function Drawing({
   readings,
   from,
@@ -151,10 +210,27 @@ function Drawing({
   for (let degree = Math.ceil(low / 10) * 10; degree < high; degree += 10)
     lines.push(degree);
   const ran = readings.some(({ doing }) => doing === 'cool') ? 'On' : 'Heat on';
-  const earlier = readings.at(-37) ?? readings[0];
-  const isFalling = last !== undefined && last.outside < earlier.outside;
   // Too near the paper's end to name a pen after it.
   const isCramped = last !== undefined && x(last.at.getTime()) > width - 80;
+  const pointsOf = (of: (one: Reading) => number) =>
+    drawn.map(one => [x(one.at.getTime()), y(of(one))] as const);
+  const wordsOf = (side: 'inside' | 'outside', one: Reading) =>
+    `${side === 'inside' ? 'Inside' : width < 500 ? 'Out' : 'Outside'} ${degrees(one[side])}`;
+  /** Before the dot there are lines to keep clear of, and after it only what's ahead. */
+  const offsetOf = (side: 'inside' | 'outside', one: Reading) => {
+    if (!isCramped) return side === 'inside' ? -11 : 5;
+    const other = side === 'inside' ? 'outside' : 'inside';
+    return clearest(
+      [x(one.at.getTime()), y(one[side])],
+      wordsOf(side, one).length * 7.4,
+      pointsOf(reading => reading[side]),
+      [
+        pointsOf(reading => reading[other]),
+        pointsOf(reading => reading.target),
+      ],
+      [top, base]
+    );
+  };
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
@@ -217,27 +293,17 @@ function Drawing({
         <text x="6" y={base - 6}>
           {isByDay ? 'Hours a day it was on' : ran}
         </text>
-        {ticks.map(({ at, label }, index) => {
-          const left = x(at.getTime());
-          const isFirst = left < 20;
-          return (
-            <text
-              key={at.getTime()}
-              x={isFirst ? 6 : left}
-              y={height - 7}
-              textAnchor={
-                isFirst
-                  ? 'start'
-                  : index === ticks.length - 1 && left > width - 24
-                    ? 'end'
-                    : 'middle'
-              }
-              className="figure"
-            >
-              {label}
-            </text>
-          );
-        })}
+        {named(ticks, x, width).map(({ at, label, x: left, anchor }) => (
+          <text
+            key={at.getTime()}
+            x={left}
+            y={height - 7}
+            textAnchor={anchor}
+            className="figure"
+          >
+            {label}
+          </text>
+        ))}
       </g>
       <path d={ruled(readings)} className="roll-target" />
       <path d={ruled(future)} className="roll-target is-ahead" />
@@ -277,25 +343,11 @@ function Drawing({
                 />
                 <text
                   x={x(last.at.getTime()) + (isCramped ? -12 : 12)}
-                  y={
-                    y(last[side]) +
-                    (side === 'inside'
-                      ? -11
-                      : !isCramped
-                        ? 5
-                        : // On the side its line doesn't come from.
-                          isFalling
-                          ? 20
-                          : -11)
-                  }
+                  y={y(last[side]) + offsetOf(side, last)}
                   textAnchor={isCramped ? 'end' : 'start'}
+                  className={`roll-pen-words is-${side}`}
                 >
-                  {side === 'inside'
-                    ? 'Inside'
-                    : width < 500
-                      ? 'Out'
-                      : 'Outside'}{' '}
-                  {degrees(last[side])}
+                  {wordsOf(side, last)}
                 </text>
               </g>
             ))}

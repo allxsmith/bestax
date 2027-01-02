@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type ReactNode, type Ref } from 'react';
 import {
   Box,
   Container,
@@ -63,6 +63,7 @@ export function Sheet({
   children,
   ...props
 }: Omit<BoxProps, 'title'> & {
+  ref?: Ref<HTMLDivElement>;
   title?: ReactNode;
   lead?: ReactNode;
   aside?: ReactNode;

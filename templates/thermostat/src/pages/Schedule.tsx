@@ -13,6 +13,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { DayPicks } from '../composites/DayPicks';
+import { useHandOn } from '../composites/hooks';
 import { Page, Sheet } from '../composites/Page';
 import { Stepper } from '../composites/Stepper';
 import { WeekBlocks, type Picked } from '../composites/WeekBlocks';
@@ -290,6 +291,8 @@ function TimeAway() {
   });
   const target = useWatch({ control: form.control, name: 'target' });
   const isOn = away !== null && away.from <= now;
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const handOn = useHandOn();
   const moment = {
     openOnFocus: false,
     hourFormat,
@@ -301,6 +304,8 @@ function TimeAway() {
   } as const;
   return (
     <Sheet
+      ref={sheetRef}
+      tabIndex={-1}
       className="away"
       title="Time away"
       lead={
@@ -339,7 +344,12 @@ function TimeAway() {
           {away && (
             <Button
               type="button"
-              onClick={() => void send({ controls: { away: null } })}
+              onClick={() =>
+                handOn(
+                  () => void send({ controls: { away: null } }),
+                  () => sheetRef.current
+                )
+              }
             >
               {isOn ? 'End it now' : 'Call it off'}
             </Button>
@@ -361,6 +371,7 @@ export function Schedule() {
   }));
   const [open, setOpen] = useState<'add' | 'copy' | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
+  const handOn = useHandOn();
   const blocks = blocksOf(week[picked.day]);
   const block =
     blocks.find(one => one.from <= picked.at && picked.at < one.to) ??
@@ -413,22 +424,32 @@ export function Schedule() {
               was={block}
               day={picked.day}
               action="Save"
-              onDone={(next, days) => {
-                void setWeek(
-                  changeOn(week, days, block, next),
-                  `${count(days.length, 'day')} changed: ${words(next)}.`
-                );
-                setPicked({ day: picked.day, at: next.from });
-              }}
+              // What it becomes is another form, so the editor has the focus.
+              onDone={(next, days) =>
+                handOn(
+                  () => {
+                    void setWeek(
+                      changeOn(week, days, block, next),
+                      `${count(days.length, 'day')} changed: ${words(next)}.`
+                    );
+                    setPicked({ day: picked.day, at: next.from });
+                  },
+                  () => editorRef.current
+                )
+              }
               onRemove={
                 blocks.length > 1
                   ? () => {
                       const on = daysWith(week, block);
-                      void setWeek(
-                        week.map((day, at) =>
-                          on.includes(at) ? lift(day, block) : day
-                        ),
-                        `${block.name} removed from ${count(on.length, 'day')}.`
+                      handOn(
+                        () =>
+                          void setWeek(
+                            week.map((day, at) =>
+                              on.includes(at) ? lift(day, block) : day
+                            ),
+                            `${block.name} removed from ${count(on.length, 'day')}.`
+                          ),
+                        () => editorRef.current
                       );
                     }
                   : undefined

@@ -1,4 +1,4 @@
-import { Button } from '@allxsmith/bestax-bulma';
+import { ToggleButton } from '@allxsmith/bestax-bulma';
 import { WEEKDAYS } from '../stat/time';
 
 /** The seven days as presses, any number of them on. One can be fixed on. */
@@ -17,20 +17,19 @@ export const DayPicks = ({
     {WEEKDAYS.map((name, day) => {
       const isOn = days.includes(day);
       return (
-        <Button
+        <ToggleButton
           key={name}
-          type="button"
-          color={isOn ? 'primary' : undefined}
+          color="primary"
           aria-label={name}
-          aria-pressed={isOn}
+          pressed={isOn}
           aria-disabled={day === fixed || undefined}
-          onClick={() =>
+          onPressedChange={() =>
             day !== fixed &&
             onChange(isOn ? days.filter(one => one !== day) : [...days, day])
           }
         >
           {name[0]}
-        </Button>
+        </ToggleButton>
       );
     })}
   </div>
