@@ -723,7 +723,7 @@ describe('TimeInput', () => {
         inline
         mobileNative={false}
         hourFormat="24"
-        defaultValue={new Date(2026, 5, 10, 1, 30)}
+        defaultValue={new Date(2026, 5, 10, 3, 30)}
         unselectableTimes={d => d.getHours() === 0}
         onChange={handler}
       />
