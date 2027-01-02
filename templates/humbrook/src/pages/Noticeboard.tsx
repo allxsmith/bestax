@@ -125,6 +125,9 @@ function Writer() {
                     icon={<Icon name="xmark" />}
                     aria-label="Take the picture off"
                     onClick={() => {
+                      // One still being made small isn't wanted either.
+                      lastRef.current = undefined;
+                      setIsReading(false);
                       setAdded(undefined);
                       setAlt('');
                       textRef.current?.focus();

@@ -68,9 +68,14 @@ export function Files() {
   const isPhone = width === 'phone';
   const { asked: params, ask, settle } = useAsked();
   const [isChoosing, setIsChoosing] = useState(false);
-  const [name, setName] = useState('');
-  const [sort, setSort] = useState('newest');
-  const [page, setPage] = useState(1);
+  const name = params.get('name') ?? '';
+  const order = params.get('sort') ?? '';
+  const sort = Object.hasOwn(SORTS, order) ? order : 'newest';
+  const page = Math.max(1, Number(params.get('page')) || 1);
+
+  // Anything asked anew starts at its first page.
+  const set = (changes: Record<string, string>) =>
+    ask({ page: '', ...changes });
 
   // A branch of the tree: everything, a channel, or one kind in either.
   const asked = params.get('in') ?? ALL;
@@ -105,10 +110,7 @@ export function Files() {
       aria-label="Where files were shared"
       selectionMode="single"
       selected={asked}
-      onSelectedChange={next => {
-        ask({ in: next === ALL ? '' : (next ?? '') });
-        setPage(1);
-      }}
+      onSelectedChange={next => set({ in: next === ALL ? '' : (next ?? '') })}
       defaultExpanded={[place]}
     >
       {places.map(({ id, name, icon }) => (
@@ -174,19 +176,13 @@ export function Files() {
             aria-label="Find a file by name"
             placeholder="Find a file"
             value={name}
-            onChange={event => {
-              setName(event.target.value);
-              setPage(1);
-            }}
+            onChange={event => set({ name: event.target.value })}
           />
         </div>
         <Select
           aria-label="Order"
           value={sort}
-          onChange={event => {
-            setSort(event.target.value);
-            setPage(1);
-          }}
+          onChange={event => set({ sort: event.target.value })}
         >
           {Object.entries(SORTS).map(([id, { name }]) => (
             <option key={id} value={id}>
@@ -248,7 +244,7 @@ export function Files() {
           mt="4"
           total={pages}
           current={at}
-          onPageChange={setPage}
+          onPageChange={next => ask({ page: String(next) })}
         />
       )}
       {!isWide && (

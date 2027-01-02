@@ -568,9 +568,20 @@ const SCENARIOS = {
     const count = await links.count();
     expect('every channel with news has a note', count >= 7, count);
     for (let k = 0; k < count; k += 1) {
-      await links.nth(k).click();
+      const link = links.nth(k);
+      const href = new URL(await link.getAttribute('href'), app);
+      const source = href.searchParams.get('message');
+      const note = await link.innerText();
+      await link.click();
       const shown = page.locator('.message-feed-entry.is-shown');
-      const found = await comes(async () => (await shown.count()) === 1);
+      const found =
+        Boolean(source) &&
+        (await comes(
+          async () =>
+            (await shown.count()) === 1 &&
+            (await shown.getAttribute('data-message')) === source &&
+            (await shown.innerText()).includes(note.split(', ')[1])
+        ));
       if (!found) expect(`note ${k} leads to its message`, false, page.url());
       await page.goBack();
       await links.first().waitFor();
@@ -629,7 +640,6 @@ const SCENARIOS = {
     });
     const shows = page.getByLabel('What it shows');
     await shows.fill('Something else');
-    await page.getByRole('button', { name: 'Take the picture off' }).click();
     // Sent before the picture has been made small, it waits for it.
     await page.evaluate(() => {
       const draw = HTMLImageElement.prototype.decode;
@@ -638,6 +648,18 @@ const SCENARIOS = {
         return draw.call(this);
       };
     });
+    const takeOff = page.getByRole('button', { name: 'Take the picture off' });
+    await files.setInputFiles({
+      name: 'page-two.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(large, 'base64'),
+    });
+    await takeOff.click();
+    await page.waitForTimeout(2000);
+    expect(
+      'taken off, a picture on its way to replace it stays off too',
+      (await takeOff.count()) === 0
+    );
     await files.setInputFiles({
       name: 'page-one.png',
       mimeType: 'image/png',
@@ -806,6 +828,18 @@ const SCENARIOS = {
       }),
       await hits.allInnerTexts()
     );
+    // Picked at once, before the address has followed what was typed.
+    await search.fill('');
+    await page.waitForURL(url => !url.searchParams.get('q'));
+    await search.pressSequentially('gre');
+    await page.getByRole('option', { name: /Greer Renwick/ }).click();
+    await page.waitForURL('**/app/d/greer');
+    await page.goBack();
+    expect(
+      'Back from a place picked under the box is what was typed',
+      await comes(async () => (await search.inputValue()) === 'gre'),
+      await search.inputValue()
+    );
     await page.close();
   },
 
@@ -848,6 +882,10 @@ const SCENARIOS = {
       await rows.first().waitFor();
       if (width !== 390) {
         await tree.getByText('Orders', { exact: true }).click();
+        await page.getByPlaceholder('Find a file').fill('week');
+        await page
+          .getByRole('combobox', { name: 'Order' })
+          .selectOption('name');
         await rows.filter({ hasText: 'orders-week-2.csv' }).click();
         await page.locator('.message-feed-entry.is-shown').waitFor();
         await page.goBack();
@@ -861,6 +899,15 @@ const SCENARIOS = {
           2
         )
       );
+      if (width !== 390)
+        expect(
+          'with the name and the order asked for',
+          (await page.getByPlaceholder('Find a file').inputValue()) ===
+            'week' &&
+            (await page
+              .getByRole('combobox', { name: 'Order' })
+              .inputValue()) === 'name'
+        );
       await page.close();
     }
   },
@@ -907,6 +954,25 @@ const SCENARIOS = {
       await comes(() =>
         page.getByRole('heading', { name: /^Orders/, level: 2 }).isVisible()
       )
+    );
+    await rows.first().waitFor();
+    // The list beside the page is no link of the page's own.
+    await page.evaluate(() => {
+      const tree = document.querySelector('[role=tree]');
+      [...tree.querySelectorAll('*')]
+        .filter(one => one.childElementCount === 0)
+        .find(one => one.textContent === 'Haywain launch')
+        .click();
+      window.requestAnimationFrame(() =>
+        window.requestAnimationFrame(() =>
+          document.querySelector('.app-frame-nav a[href$="/c/paint"]').click()
+        )
+      );
+    });
+    expect(
+      'and so does a channel from the list',
+      await comes(() => new URL(page.url()).pathname.endsWith('/c/paint')),
+      page.url()
     );
     await page.close();
   },
@@ -1109,6 +1175,18 @@ const SCENARIOS = {
     await page.waitForURL('**/app/d/mabry');
     await page.getByText('“Thanks for picking up').waitFor();
     expect('whose words stay in your messages', true);
+    await page.goto(`${app}/app/search?q=picking+up`);
+    await page
+      .locator('.hits .hit', { hasText: 'Said in a call' })
+      .filter({ hasText: 'Thanks for picking up. I’ve got' })
+      .click();
+    expect(
+      'and a search finds them',
+      await comes(
+        async () => (await page.locator('.is-spoken.is-shown').count()) === 1
+      ),
+      page.url()
+    );
     await page.close();
 
     page = await knockAt('/app/c/paint', 42);

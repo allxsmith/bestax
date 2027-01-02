@@ -184,7 +184,9 @@ function Searching({ isBack }: { isBack: boolean }) {
             onInput={next => set({ q: next })}
             data={names}
             onSelect={item => {
-              if (item && typeof item !== 'string') void navigate(item.value);
+              if (!item || typeof item === 'string') return;
+              settle();
+              void navigate(item.value);
             }}
             itemTemplate={item => (
               <>

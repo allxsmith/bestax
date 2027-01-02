@@ -284,7 +284,18 @@ function CatchUp() {
           <Button
             size="small"
             onClick={() => {
-              for (const { id } of channels) markRead(id, team.getTime());
+              // The time moves a second at a time, so what has just come can
+              // be a moment past it.
+              for (const { id } of channels)
+                markRead(
+                  id,
+                  Math.max(
+                    team.getTime(),
+                    ...messages
+                      .filter(({ channel }) => channel === id)
+                      .map(({ at }) => at)
+                  )
+                );
               requestAnimationFrame(() => focusIfLost(readRef.current));
             }}
           >

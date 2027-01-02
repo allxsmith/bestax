@@ -136,6 +136,19 @@ describe('a search', () => {
     assert.equal(isNear('label', 'later'), false);
   });
 
+  it('finds a letter with its accent, whichever way it is typed', () => {
+    const found = ['r\u00e9sum\u00e9', 're\u0301sume\u0301'];
+    for (const text of found)
+      for (const query of found) {
+        const [hit] = findIn([item('accent', `The ${text} came.`, 1)], query);
+        assert.ok(hit, JSON.stringify([text, query]));
+        assert.deepEqual(
+          marked(hit.item.text, hit.words).filter(({ isFound }) => isFound),
+          [{ text, isFound: true }]
+        );
+      }
+  });
+
   it('finds nothing for nothing, and for what nobody said', () => {
     assert.deepEqual(ids('  '), []);
     assert.deepEqual(ids('submarine'), []);

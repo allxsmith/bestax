@@ -10,6 +10,7 @@
   "level": "complete",
   "pages": [
     { "path": "/", "title": "Needs you" },
+    { "path": "/app", "title": "Talk" },
     { "path": "/sign-in", "title": "Sign in" },
     { "path": "/sign-up", "title": "Sign up" },
     { "path": "/app/noticeboard", "title": "The noticeboard" },
