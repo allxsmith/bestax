@@ -1,0 +1,15 @@
+{
+  "template": "darnwick",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "7a3f7a9f1fedac732e99753de972265178edb880863ed9f780c682cf98970712",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, three rows of dashes and a slanted line, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Darnwick's mark: a patch of cloth with a needle through it.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
