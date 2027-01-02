@@ -21,11 +21,14 @@ export interface Planned {
   changes: (home: Home) => Change[];
 }
 
-const TITLES: Record<string, string> = {
-  'porch-at-sunset': 'Porch lamp on',
-  'ottos-bedtime': 'Otto’s lamps down to 15%',
-  night: 'Heat down to 62°',
+/** What an evening's line says in place of a routine's name, while it still does that. */
+const TITLES: Record<string, { step: string; title: string }> = {
+  'porch-at-sunset': { step: 'porch-on', title: 'Porch lamp on' },
+  'ottos-bedtime': { step: 'otto-dim', title: 'Otto’s lamps down to 15%' },
+  night: { step: 'heat-down', title: 'Heat down to 62°' },
 };
+const titleOf = ({ id, name, steps }: Routine) =>
+  TITLES[id] && steps.includes(TITLES[id].step) ? TITLES[id].title : name;
 
 const hourFor = ({ when, time }: Routine) =>
   when === 'time'
@@ -61,7 +64,7 @@ export function planOf(
       {
         id: routine.id,
         at: atHour(home.at, hour),
-        title: TITLES[routine.id] ?? routine.name,
+        title: titleOf(routine),
         routine,
         changes: then => changesOf(routine.steps, then),
       },

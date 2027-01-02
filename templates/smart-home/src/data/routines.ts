@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hub } from '../hub';
 import { keep, useKept } from '../home/kept';
 import { clockOf } from '../home/time';
 
@@ -145,25 +146,35 @@ const START: Routine[] = [
 ];
 
 const routines = keep<Routine[]>('routines', z.array(routine), START);
+const FRESH = {
+  day: '',
+  skipped: [] as string[],
+  isUpLate: false,
+  hasGuests: false,
+};
 /** Routines left out of tonight, and the switches that hold some back. */
 const tonight = keep(
   'tonight',
   z.object({
+    /** The day it's for. Another day starts afresh. */
+    day: z.string(),
     skipped: z.array(z.string()),
     isUpLate: z.boolean(),
     hasGuests: z.boolean(),
   }),
-  { skipped: [], isUpLate: false, hasGuests: false }
+  FRESH
 );
 
 export function useRoutines() {
   const [list, set] = useKept(routines);
-  const [night, setNight] = useKept(tonight);
+  const [kept, setNight] = useKept(tonight);
+  const day = hub.now().toDateString();
+  const night = kept.day === day ? kept : FRESH;
   return {
     routines: list,
     tonight: night,
     changeTonight: (next: Partial<typeof night>) =>
-      setNight(was => ({ ...was, ...next })),
+      setNight(was => ({ ...(was.day === day ? was : FRESH), ...next, day })),
     change: (id: string, next: Partial<Routine>) =>
       set(was => was.map(one => (one.id === id ? { ...one, ...next } : one))),
     add: (next: Routine) => set(was => [...was, next]),

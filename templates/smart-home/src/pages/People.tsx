@@ -31,6 +31,7 @@ import {
   type Pass,
 } from '../data/people';
 import { clock, monthDay, useHome } from '../home';
+import { newId } from '../home/ids';
 
 const OPENS = 6;
 const SHUTS = 22;
@@ -139,7 +140,7 @@ function NewPass({
         form={form}
         onSubmit={({ name, note, days, from, to }) =>
           onMade({
-            id: crypto.randomUUID(),
+            id: newId(),
             name,
             note: note || 'A guest',
             days: days.map(Number),

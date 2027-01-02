@@ -23,6 +23,7 @@ import {
   useHome,
   useMood,
 } from '../home';
+import { useDegreeWords, useSettings, type Settings } from '../data/settings';
 import { PLACES } from './places';
 
 interface Asked {
@@ -31,35 +32,54 @@ interface Asked {
   changes: Change[];
 }
 
+/** A level, or off or on, after a room's name: "lamps 40", "off", "lights to 40%". */
+const LEVEL =
+  /^(?:’s)?(?: room)?(?: (?:lamps?|lights?))?(?: (?:to|at))? (?:(off)|(on)|(\d{1,3}) ?%?)$/;
+/** The heat, after a room's name or for the whole house: "heat 70", "heat to 21°". */
+const HEAT =
+  /^(?:’s)?(?: room)?(?: (?:to|at))? ?heat(?: (?:to|at))? (\d{1,2})°?$/;
+
 /** What a line asks for, when it's a room and a level, or the heat. */
-function understand(words: string, home: Home): Asked | null {
+function understand(
+  words: string,
+  home: Home,
+  unit: Settings['unit']
+): Asked | null {
   const line = words.toLowerCase().replaceAll("'", '’').trim();
-  const number = /\b(\d{1,3})\b/.exec(line)?.[1];
-  if (/^heat\b/.test(line) && number) {
-    const target = Math.min(80, Math.max(50, Number(number)));
-    return {
-      icon: 'temperature-half',
-      reason: byCasey('heat', `Heat to ${target}°`),
-      changes: ofType(home, 'climate')
-        .filter(device => device.target !== undefined)
-        .map(({ id }) => ({ deviceId: id, set: { target } })),
-    };
-  }
   const room = home.rooms.find(({ name }) =>
     line.startsWith(name.toLowerCase().replace(/(’s)? room$/, ''))
   );
-  const level = /\boff\b/.test(line)
-    ? 0
-    : number
-      ? Math.min(100, Number(number))
-      : /\bon\b/.test(line)
-        ? 80
-        : null;
-  if (!room || level === null) return null;
+  const rest = room
+    ? line.slice(room.name.toLowerCase().replace(/(’s)? room$/, '').length)
+    : line;
+  const [, warmth] = HEAT.exec(rest) ?? [];
+  if (warmth) {
+    const asked =
+      unit === 'c' ? Math.round((Number(warmth) * 9) / 5 + 32) : Number(warmth);
+    const target = Math.min(80, Math.max(50, asked));
+    const heated = ofType(home, 'climate', room?.id).filter(
+      device => device.target !== undefined
+    );
+    if (!heated.length) return null;
+    return {
+      icon: 'temperature-half',
+      reason: byCasey(
+        'heat',
+        room ? `${room.name} set to ${target}°` : `Heat to ${target}°`
+      ),
+      changes: heated.map(({ id }) => ({ deviceId: id, set: { target } })),
+    };
+  }
+  const said = LEVEL.exec(rest);
+  if (!room || !said) return null;
+  const [, off, on, number] = said;
+  const level = off ? 0 : on ? 80 : Math.min(100, Number(number));
+  const changes = lampsTo(home, room.id, level);
+  if (!changes.length) return null;
   return {
     icon: 'lightbulb',
     reason: lampsReason(home, room.id, level),
-    changes: lampsTo(home, room.id, level),
+    changes,
   };
 }
 
@@ -68,18 +88,22 @@ export function Ask() {
   const [query, setQuery] = useState('');
   const { home, run } = useHome();
   const { routines } = useRoutines();
+  const {
+    settings: { unit },
+  } = useSettings();
+  const inUnit = useDegreeWords();
   const setMood = useMood();
   const navigate = useNavigate();
 
   const actions = useMemo<CommandAction[]>(() => {
-    const asked = understand(query, home);
+    const asked = understand(query, home, unit);
     return [
       ...(asked
         ? [
             {
               id: 'asked',
               group: 'Do it',
-              label: asked.reason.title,
+              label: inUnit(asked.reason.title),
               // What was typed is this action, whatever words it used.
               keywords: [query],
               icon: <Icon name={asked.icon} />,
@@ -123,7 +147,7 @@ export function Ask() {
         onSelect: () => void navigate(to),
       })),
     ];
-  }, [query, home, routines, run, setMood, navigate]);
+  }, [query, home, unit, inUnit, routines, run, setMood, navigate]);
 
   return (
     <>

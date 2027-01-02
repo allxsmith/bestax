@@ -1,9 +1,8 @@
 /** What a routine would change if it ran now, and what it would leave. */
 import type { Home } from '../hub';
-import { apply } from '../home/changes';
+import { apply, needed } from '../home/changes';
 import {
   deviceOf,
-  heatOf,
   isLocked,
   isOn,
   isOpen,
@@ -17,6 +16,8 @@ export interface Rehearsal {
   after: Home;
   /** Rooms that would look different, by id. */
   places: string[];
+  /** Whether anything would. */
+  isChanging: boolean;
   /** What changes, in a sentence, or nothing. */
   words: string;
   /** What it would leave open or on, with the step that sees to it. */
@@ -42,7 +43,8 @@ export function rehearse(
   steps: readonly string[],
   degrees: (fahrenheit: number) => string
 ): Rehearsal {
-  const after = apply(home, changesOf(steps, home));
+  const wanted = needed(home, changesOf(steps, home));
+  const after = apply(home, wanted);
   const name = (id: string) =>
     (home.rooms.find(room => room.id === id)?.name ?? id)
       .toLowerCase()
@@ -69,7 +71,13 @@ export function rehearse(
       !device.on &&
       isOn(home, device.id)
   );
-  const [heatWas, heatIs] = [heatOf(home), heatOf(after)];
+  const heated = ofType(after, 'climate').filter(
+    ({ target }) => target !== undefined
+  );
+  const warmed = heated.filter(({ id, target }) => {
+    const was = deviceOf(home, id);
+    return was?.type === 'climate' && was.target !== target;
+  });
   const parts = [
     ...(isGarageShut ? ['the garage shuts'] : []),
     ...(isLockedNow ? ['the front door locks'] : []),
@@ -97,14 +105,31 @@ export function rehearse(
           `${listed(offs.map(device => `the ${device.name.toLowerCase()}`))} ${offs.length > 1 ? 'go' : 'goes'} off`,
         ]
       : []),
-    ...(heatIs !== undefined && heatIs !== heatWas
-      ? [`the heat goes to ${degrees(heatIs)}`]
+    ...(warmed.length
+      ? [
+          `the heat goes to ${degrees(warmed[0].target ?? 0)}${
+            warmed.length === heated.length
+              ? ''
+              : ` in ${
+                  warmed.length < 3
+                    ? listed(warmed.map(({ roomId }) => the(roomId)))
+                    : `${inWords[warmed.length]} rooms`
+                }`
+          }`,
+        ]
       : []),
   ];
   const sentence =
     parts.length > 1
       ? `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`
-      : (parts[0] ?? '');
+      : (parts[0] ??
+        // Too small for the sums above, such as one lamp of two.
+        listed(
+          wanted.map(
+            ({ deviceId }) =>
+              `the ${deviceOf(home, deviceId)?.name.toLowerCase()}`
+          )
+        ).replace(/.$/, '$& would change'));
   const places = [
     ...new Set([
       ...(isGarageShut ? ['garage'] : []),
@@ -131,6 +156,7 @@ export function rehearse(
         : undefined;
   return {
     after,
+    isChanging: wanted.length > 0,
     places,
     words: sentence && `${sentence[0].toUpperCase()}${sentence.slice(1)}.`,
     missed,

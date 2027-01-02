@@ -101,7 +101,7 @@ widget, its tile says so and offers to go.
 ## Connect a real house
 
 The app talks to one object, the `HomeHub` in `src/hub/types.ts`, and the demo's is
-`src/hub/demoHub.ts`. Yours has four methods: read the house, watch it, send it changes, and give back
+`src/hub/demoHub.ts`. Yours has five methods: the time, the house as it is, a way to watch it, a way to send it changes, and
 what happened. Here is one over a WebSocket, for a server that answers each request with its `id` and
 sends `{ home }` whenever something changes:
 
@@ -122,6 +122,7 @@ export function socketHub(url: string): HomeHub {
     { resolve: (result: never) => void; reject: (error: Error) => void }
   >();
   let socket: Promise<WebSocket> | undefined;
+  let asked = 0;
 
   const connect = () =>
     (socket ??= new Promise((resolve, reject) => {
@@ -130,32 +131,41 @@ export function socketHub(url: string): HomeHub {
       next.onmessage = ({ data }: MessageEvent<string>) => {
         const { id, result, error, home } = JSON.parse(data, withDates);
         if (home) watchers.forEach(watcher => watcher(home));
-        const asked = waiting.get(id);
-        if (!asked) return;
+        const request = waiting.get(id);
+        if (!request) return;
         waiting.delete(id);
-        if (error) asked.reject(new Error(error));
-        else asked.resolve(result as never);
+        if (error) request.reject(new Error(error));
+        else request.resolve(result as never);
       };
-      // The next request connects again.
+      // Whoever is watching hears the house again once the line is back.
       next.onclose = () => {
         socket = undefined;
         const lost = new Error('The house didn’t answer.');
         reject(lost);
-        waiting.forEach(asked => asked.reject(lost));
+        waiting.forEach(request => request.reject(lost));
         waiting.clear();
+        if (watchers.size) setTimeout(listen, 5000);
       };
     }));
 
   const ask = async <T>(what: string, body: object = {}): Promise<T> => {
     const open = await connect();
-    const id = crypto.randomUUID();
+    const id = String(++asked);
     return new Promise<T>((resolve, reject) => {
       waiting.set(id, { resolve, reject });
       open.send(JSON.stringify({ id, what, ...body }));
     });
   };
 
+  const listen = () =>
+    ask<Home>('read').then(
+      home => watchers.forEach(watcher => watcher(home)),
+      // Still down. Closing it again tries again.
+      () => undefined
+    );
+
   return {
+    now: () => new Date(),
     read: at => ask('read', { at }),
     watch: onChange => {
       watchers.add(onChange);
@@ -173,6 +183,9 @@ Then hand it over in `src/hub/index.ts`, and nothing else in the app has to know
 export const hub: HomeHub = socketHub('wss://hub.example.com');
 ```
 
+- **The rooms** are drawn where the picture has a place for them, by id: `study`, `bedroom`, `bath`,
+  `otto`, `living`, `kitchen`, `hall`, `garage` and `porch`. Any other room is in the lists and off the
+  picture, until you give it a place in `sceneRoom` in `src/composites/Stage.tsx`.
 - **The past** comes from `history`: each happening carries the changes it made, and the day strip and
   the history page wind the house back with them.
 - **A change that fails** rejects with an `Error`, and its message is what the person reads.
@@ -180,7 +193,8 @@ export const hub: HomeHub = socketHub('wss://hub.example.com');
   hub from `src/data/routines.ts`, and let it do the work.
 - **Passes** are in `src/data/people.ts` and work the same way: your lock decides who it opens for.
 - **Energy** is in `src/data/energy.ts`, with the hours and the month as your meter has them.
-- **The cameras** are drawings. Put your video in `src/composites/CameraView.tsx`.
+- **The cameras** are drawings. Put your video in `src/composites/CameraView.tsx`, and mark what has a
+  clip with `hasClip`.
 
 ## Sign in
 

@@ -60,7 +60,7 @@ function When({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const at = new Date(2027, 9, 7);
-  at.setMinutes(hoursIn(time) * 60);
+  at.setMinutes(Math.round(hoursIn(time) * 60));
   return (
     <Popover
       className="word"

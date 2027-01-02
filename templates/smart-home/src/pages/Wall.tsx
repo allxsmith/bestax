@@ -11,7 +11,7 @@ export function Wall() {
   useTitle('Wall tablet');
   const { home, now, run } = useHome();
   const degrees = useDegrees();
-  const [alert] = useAlerts().filter(one => one.fix);
+  const [alert] = useAlerts().filter(one => one.isUrgent);
   const outside = temperatureOf(home, 'porch');
   return (
     <main className="wall" data-theme="dark">
@@ -37,23 +37,25 @@ export function Wall() {
           icon={<Icon name="xmark" />}
           aria-label="Leave the wall page"
         />
-        {alert?.fix && (
+        {alert && (
           <section className="wall-alert" aria-label="Needs a look">
             <p className="wall-alert-title">
               <Icon name="circle-exclamation" />
               {alert.title}
             </p>
             <p>{alert.text}</p>
-            <Button
-              className="lamp-button"
-              isFullwidth
-              size="medium"
-              onClick={() =>
-                alert.fix && void run(alert.fix.changes, alert.fix.reason)
-              }
-            >
-              {alert.fix.label}
-            </Button>
+            {alert.fix && (
+              <Button
+                className="lamp-button"
+                isFullwidth
+                size="medium"
+                onClick={() =>
+                  alert.fix && void run(alert.fix.changes, alert.fix.reason)
+                }
+              >
+                {alert.fix.label}
+              </Button>
+            )}
           </section>
         )}
       </div>

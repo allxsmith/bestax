@@ -9,19 +9,24 @@ import {
   isOn,
   isOpen,
   litRooms,
+  ofType,
   useHome,
 } from '../home';
+import { needed } from '../home/changes';
 import type { Home } from '../hub';
 
 function summary(home: Home): string[] {
   const doors =
     Number(isOpen(home, 'garage')) +
     Number(isOpen(home, 'door') || !isLocked(home));
+  const windows = ofType(home, 'window').filter(one => one.open).length;
   const lit = litRooms(home).length;
+  // The first two are the title, and the list under it has the rest.
   const lines = [
     ...(doors ? [`${count(doors, 'door')} open`] : []),
+    ...(windows ? [`${count(windows, 'window')} open`] : []),
     ...(lit ? [`${count(lit, 'room')} lit`] : []),
-    ...(isOn(home, 'oven') && !(doors && lit) ? ['the oven’s on'] : []),
+    ...(isOn(home, 'oven') ? ['the oven’s on'] : []),
   ];
   return lines.length ? lines : ['All shut, all off'];
 }
@@ -37,6 +42,7 @@ export const beforeBed = defineWidget({
   component: function BeforeBed() {
     const { home, run } = useHome();
     const checks = checksOf(home);
+    const shutting = needed(home, changesOf(SHUT, home));
     const [first, second] = summary(home);
     return (
       <div className="list-tile">
@@ -64,12 +70,9 @@ export const beforeBed = defineWidget({
         <Button
           color="primary"
           isFullwidth
-          disabled={checks.every(check => check.isGood)}
+          disabled={!shutting.length}
           onClick={() =>
-            void run(
-              changesOf(SHUT, home),
-              byCasey('routine', 'Everything shut and off')
-            )
+            void run(shutting, byCasey('routine', 'Everything shut and off'))
           }
         >
           Shut it all

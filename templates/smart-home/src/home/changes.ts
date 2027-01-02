@@ -6,9 +6,9 @@ const changed = (device: Device, set: Command): Device =>
 
 export function apply(home: Home, changes: readonly Change[]): Home {
   if (!changes.length) return home;
-  const byId = new Map<string, Command>();
-  for (const { deviceId, set } of changes)
-    byId.set(deviceId, { ...byId.get(deviceId), ...set });
+  const byId = new Map(
+    merged(changes).map(({ deviceId, set }) => [deviceId, set])
+  );
   return {
     ...home,
     devices: home.devices.map(device => {
@@ -16,6 +16,14 @@ export function apply(home: Home, changes: readonly Change[]): Home {
       return set ? changed(device, set) : device;
     }),
   };
+}
+
+/** One change to each device, the later word on a thing winning. */
+export function merged(changes: readonly Change[]): Change[] {
+  const byId = new Map<string, Command>();
+  for (const { deviceId, set } of changes)
+    byId.set(deviceId, { ...byId.get(deviceId), ...set });
+  return [...byId].map(([deviceId, set]) => ({ deviceId, set }));
 }
 
 /** What would put the house back as it was before `changes`. */
@@ -32,7 +40,7 @@ export function inverse(home: Home, changes: readonly Change[]): Change[] {
 
 /** Only the changes that would do something, so nothing is said to change twice. */
 export const needed = (home: Home, changes: readonly Change[]): Change[] =>
-  changes.filter(({ deviceId, set }) => {
+  merged(changes).filter(({ deviceId, set }) => {
     const device = home.devices.find(one => one.id === deviceId);
     return (
       device &&
@@ -41,3 +49,7 @@ export const needed = (home: Home, changes: readonly Change[]): Change[] =>
       )
     );
   });
+
+/** Unlocking takes a hold or a question, so no way back does it on its own. */
+export const withoutUnlocking = (changes: readonly Change[]): Change[] =>
+  changes.filter(({ set }) => set.locked !== false);

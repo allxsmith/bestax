@@ -14,6 +14,7 @@ export interface Step {
   changes: (home: Home) => Change[];
 }
 
+// One that isn't answering is asked too, so the house can say that it can't.
 const every = (
   home: Home,
   type: DeviceType,
@@ -21,7 +22,7 @@ const every = (
   which: (device: Device) => boolean = () => true
 ): Change[] =>
   home.devices
-    .filter(device => device.type === type && device.online && which(device))
+    .filter(device => device.type === type && which(device))
     .map(device => ({ deviceId: device.id, set }));
 
 const inRoom = (roomId: string) => (device: Device) => device.roomId === roomId;

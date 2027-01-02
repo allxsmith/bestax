@@ -26,7 +26,7 @@ import {
   useSettings,
   type Settings as Kept,
 } from '../data/settings';
-import { clock, roomOf, useHome } from '../home';
+import { byCasey, clock, roomOf, useHome } from '../home';
 import type { Device } from '../hub';
 
 const ICONS: Record<Device['type'], string> = {
@@ -140,7 +140,7 @@ const FIRST = 8;
 
 function Devices() {
   const { home } = useHome();
-  const { settings, change } = useSettings();
+  const { settings, changeDevice } = useSettings();
   const [roomId, setRoomId] = useState('every');
   const [isAll, setIsAll] = useState(false);
   const [edited, setEdited] = useState<Device | null>(null);
@@ -155,16 +155,11 @@ function Devices() {
     );
   const shown = isAll || roomId !== 'every' ? all : all.slice(0, FIRST);
   const keep = (device: Device, next: Partial<Kept['devices'][string]>) =>
-    change({
-      devices: {
-        ...settings.devices,
-        [device.id]: {
-          name: device.name,
-          roomId: device.roomId,
-          isGone: false,
-          ...next,
-        },
-      },
+    changeDevice(device.id, {
+      name: device.name,
+      roomId: device.roomId,
+      isGone: false,
+      ...next,
     });
   return (
     <Sheet
@@ -212,7 +207,7 @@ function Devices() {
                   </Dropdown.Item>
                   <Dropdown.Item
                     onClick={() => {
-                      const was = settings.devices;
+                      const was = settings.devices[device.id];
                       keep(device, { isGone: true });
                       toast.show({
                         message: `${device.name} removed`,
@@ -220,7 +215,7 @@ function Devices() {
                         actionText: 'Undo',
                         actionType: 'warning',
                         duration: 8000,
-                        onAction: () => change({ devices: was }),
+                        onAction: () => changeDevice(device.id, was),
                       });
                       requestAnimationFrame(() =>
                         focusIfLost(listRef.current?.querySelector('button'))
@@ -256,6 +251,7 @@ function Devices() {
 }
 
 export function Settings() {
+  const { run } = useHome();
   const { settings, change } = useSettings();
   const [isAdding, setIsAdding] = useState(false);
   return (
@@ -308,9 +304,18 @@ export function Settings() {
                 <Switch
                   aria-label="Shut the indoor camera while anyone is home"
                   checked={settings.isIndoorCovered}
-                  onChange={event =>
-                    change({ isIndoorCovered: event.target.checked })
-                  }
+                  onChange={event => {
+                    const covered = event.target.checked;
+                    change({ isIndoorCovered: covered });
+                    void run(
+                      [{ deviceId: 'living-camera', set: { covered } }],
+                      byCasey(
+                        'camera',
+                        `Living room camera ${covered ? 'shut' : 'opened'}`
+                      ),
+                      { isQuiet: true }
+                    );
+                  }}
                 />
               </Row>
             </Rows>

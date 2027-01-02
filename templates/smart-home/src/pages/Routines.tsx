@@ -19,7 +19,7 @@ import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 import { Page, Sheet } from '../composites/Page';
 import { Sentence, Unless } from '../composites/Sentence';
 import { HousePicture } from '../composites/Stage';
-import { sceneRoom } from '../composites/Stage';
+import { sceneRooms } from '../composites/Stage';
 import { StepList } from '../composites/StepList';
 import { rehearse } from '../data/rehearse';
 import {
@@ -29,7 +29,7 @@ import {
   whenOf,
   type Routine,
 } from '../data/routines';
-import { useDegrees } from '../data/settings';
+import { useDegrees, useDegreeWords } from '../data/settings';
 import { changesOf, STEPS, stepOf } from '../data/steps';
 import { clock, count, useHome } from '../home';
 import { SUNSET } from '../home/plan';
@@ -46,7 +46,7 @@ function TryIt({
 }) {
   const { home, run } = useHome();
   const degrees = useDegrees();
-  const { after, places, words, missed } = rehearse(
+  const { after, places, words, missed, isChanging } = rehearse(
     home,
     routine.steps,
     degrees
@@ -58,7 +58,7 @@ function TryIt({
       aside={
         <Button
           color="primary"
-          disabled={!words}
+          disabled={!isChanging}
           onClick={() =>
             void run(changesOf(routine.steps, home), {
               kind: 'routine',
@@ -84,7 +84,7 @@ function TryIt({
           <HousePicture
             home={after}
             view="house"
-            outlined={places.map(sceneRoom)}
+            outlined={sceneRooms(places)}
             label={`The house ${then[0].toLowerCase()}${then.slice(1)}, with a line around what would change`}
           />
           <figcaption>{then}</figcaption>
@@ -128,6 +128,7 @@ function Editor({ routine }: { routine: Routine }) {
   const left = STEPS.filter(step => !routine.steps.includes(step.id));
   const steps = routine.steps.filter(stepOf);
   const isLate = routine.unless === 'late';
+  const inUnit = useDegreeWords();
   return (
     <>
       <Sheet
@@ -163,7 +164,7 @@ function Editor({ routine }: { routine: Routine }) {
                   onClick={() => set({ steps: [...steps, id] })}
                 >
                   <Icon name={icon} className="item-icon" />
-                  {verb} {what}
+                  {inUnit(`${verb} ${what}`)}
                 </Dropdown.Item>
               ))}
             </Dropdown>
@@ -215,6 +216,7 @@ const schema = z.object({
 });
 
 function NewRoutine({ onClose }: { onClose: () => void }) {
+  const inUnit = useDegreeWords();
   const { add, routines } = useRoutines();
   const navigate = useNavigate();
   const form = useForm({
@@ -280,7 +282,7 @@ function NewRoutine({ onClose }: { onClose: () => void }) {
         <Select label="First, it should" isFullwidth bind={form.field('step')}>
           {STEPS.map(({ id, verb, what }) => (
             <option key={id} value={id}>
-              {verb} {what}
+              {inUnit(`${verb} ${what}`)}
             </option>
           ))}
         </Select>

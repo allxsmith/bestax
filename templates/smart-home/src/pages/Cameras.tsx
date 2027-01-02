@@ -19,6 +19,7 @@ import { Page, Sheet } from '../composites/Page';
 import { closeGarage, since } from '../data/alerts';
 import { useSettings } from '../data/settings';
 import {
+  byCasey,
   clock,
   deviceOf,
   hourOf,
@@ -49,7 +50,7 @@ const clipsOf = (
 ): Clip[] =>
   KINDS.flatMap(kind =>
     seenBy(today, kind)
-      .filter(one => one.id.startsWith('day-'))
+      .filter(one => one.hasClip)
       .map(one => ({
         id: `${kind}-${one.id}`,
         kind,
@@ -86,10 +87,10 @@ export function Cameras() {
   const [view, setView] = useState('all');
   const [playing, setPlaying] = useState<Clip | null>(null);
   const clips = clipsOf(today, houseAt);
-  const worth = clips.filter(clip => WORTH.includes(clip.title)).reverse();
+  const picked = clips.filter(clip => WORTH.includes(clip.title));
+  const worth = (picked.length ? picked : clips.slice(0, 3)).reverse();
   const indoor = deviceOf(home, 'living-camera');
-  const isCovered =
-    settings.isIndoorCovered && !(indoor?.type === 'camera' && !indoor.covered);
+  const isCovered = indoor?.type !== 'camera' || indoor.covered;
   const isGarageOpen = isOpen(home, 'garage');
   const opened = since(today, 'garage-door', set => set.open === true);
   const play = (clip: Clip) => () => setPlaying(clip);
@@ -155,19 +156,40 @@ export function Cameras() {
                     : 'Living room is watching'}
                 </Title>
                 <p className="quiet">
-                  It opens only after Going out, and everyone with a key sees
-                  when it did. Last open{' '}
-                  {isCovered ? 'Saturday, 2:10 to 5:40' : 'now'}.
+                  {settings.isIndoorCovered
+                    ? `It opens only after Going out, and everyone with a key sees when it did. Last open ${isCovered ? 'Saturday, 2:10 to 5:40' : 'now'}.`
+                    : 'It can watch while you’re home. Change that in Settings.'}
                 </p>
+                {!isCovered && (
+                  <Button
+                    mt="4"
+                    onClick={() =>
+                      void run(
+                        [{ deviceId: 'living-camera', set: { covered: true } }],
+                        byCasey('camera', 'Living room camera shut')
+                      )
+                    }
+                  >
+                    Cover it
+                  </Button>
+                )}
               </Sheet>
             </Column>
             <Column>
               <Sheet title="Worth a look today">
-                <ul className="clips" role="list">
-                  {worth.map(clip => (
-                    <ClipButton key={clip.id} clip={clip} onPlay={play(clip)} />
-                  ))}
-                </ul>
+                {worth.length ? (
+                  <ul className="clips" role="list">
+                    {worth.map(clip => (
+                      <ClipButton
+                        key={clip.id}
+                        clip={clip}
+                        onPlay={play(clip)}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="quiet">Nothing has come by yet today.</p>
+                )}
                 <p className="quiet sheet-foot">
                   Clips stay {settings.clipDays} days, then they’re gone. Change
                   that in Settings.

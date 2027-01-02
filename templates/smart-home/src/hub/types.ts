@@ -4,6 +4,8 @@
  * and nothing else in the app knows.
  */
 export interface HomeHub {
+  /** What time it is there: `new Date()`, for a house of your own. */
+  now(): Date;
   /** The house as it is, or as it was at a moment: rooms, devices and what each is doing. */
   read(at?: Date): Promise<Home>;
   /** Calls back each time something changes. Returns a way to stop. */
@@ -103,6 +105,8 @@ export interface Happening extends Partial<Reason> {
   roomId?: string;
   /** What it did to the house, which is what lets a day be wound back. */
   changes: readonly Change[];
+  /** Whether a camera kept a clip of it. */
+  hasClip?: boolean;
   /** A name for taking it back, such as "Put back", and what that would do. */
   undo?: { label: string; changes: readonly Change[] };
 }

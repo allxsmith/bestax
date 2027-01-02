@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Button, Icon } from '@allxsmith/bestax-bulma';
 import type { Happening, HappeningKind } from '../hub';
 import { clock, useHome } from '../home';
-import { needed } from '../home/changes';
+import { needed, withoutUnlocking } from '../home/changes';
+import { useDegreeWords } from '../data/settings';
 
 const ICONS: Record<HappeningKind, string> = {
   door: 'door-open',
@@ -28,9 +29,10 @@ export function Entry({
   isPicked?: boolean;
 }) {
   const { home, run } = useHome();
+  const inUnit = useDegreeWords();
   const { kind = 'door', title, because, at, undo } = happening;
   // A way back that would change nothing has been taken already.
-  const back = undo ? needed(home, undo.changes) : [];
+  const back = undo ? needed(home, withoutUnlocking(undo.changes)) : [];
   return (
     <li className={`entry${isPicked ? ' is-picked' : ''}`}>
       <Icon
@@ -41,7 +43,7 @@ export function Entry({
         {wrap(
           <>
             <span className="entry-line">
-              <strong>{title}</strong>
+              <strong>{title && inUnit(title)}</strong>
               <span className="quiet">{clock(at)}</span>
             </span>
             <span className="quiet">{because}</span>

@@ -28,16 +28,24 @@ import {
 } from '../home';
 import { LampSlider } from './LampSlider';
 
-/** The drawing calls Otto's the kids' room, since it's drawn for any house. */
-export const sceneRoom = (id: string) =>
-  (id === 'otto' ? 'kids' : id) as HouseRoom;
+/**
+ * Where the drawing has a room, by the house's own id. It calls Otto's the
+ * kids' room, since it's drawn for any house. One it has no place for stays in
+ * the lists and off the picture.
+ */
+export const sceneRoom = (id: string): HouseRoom | undefined => {
+  const room = id === 'otto' ? 'kids' : id;
+  return room in ROOM_BOXES ? (room as HouseRoom) : undefined;
+};
+export const sceneRooms = (ids: readonly string[]) =>
+  ids.flatMap(id => sceneRoom(id) ?? []);
 
 const pictureOf = (home: Home): CutawayHouseProps => {
   const hour = hourOf(home.at);
   return {
     hour,
     lamps: Object.fromEntries(
-      home.rooms.map(({ id }) => [sceneRoom(id), levelOf(home, id) / 100])
+      home.rooms.map(({ id }) => [sceneRoom(id) ?? id, levelOf(home, id) / 100])
     ),
     isGarageOpen: isOpen(home, 'garage'),
     isDoorOpen: isOpen(home, 'door'),
@@ -158,14 +166,16 @@ export function Stage({
         <HousePicture
           home={home}
           view={view}
-          outlined={outlined?.map(sceneRoom)}
+          outlined={outlined && sceneRooms(outlined)}
           label={label}
         />
         {hasLabels &&
           home.rooms
             .filter(room => room.id !== 'porch')
             .map(room => {
-              const [left, top, across] = ROOM_BOXES[sceneRoom(room.id)];
+              const place = sceneRoom(room.id);
+              if (!place) return null;
+              const [left, top, across] = ROOM_BOXES[place];
               // The garage's own lid hangs where the others' labels sit.
               const down =
                 room.id === 'garage' ? 15 : room.id === 'study' ? 20 : 14;

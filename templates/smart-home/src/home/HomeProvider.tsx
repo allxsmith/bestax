@@ -27,7 +27,8 @@ import {
   type Reason,
 } from '../hub';
 import { useRoutines } from '../data/routines';
-import { apply, inverse, needed } from './changes';
+import { useDegreeWords } from '../data/settings';
+import { apply, inverse, needed, withoutUnlocking } from './changes';
 import { HomeContext, type HomeState } from './context';
 import { houseAhead, planOf } from './plan';
 import { atHour, hourOf, midnightOf } from './time';
@@ -48,37 +49,74 @@ async function readDay(home: Home): Promise<Day> {
   return { home, midnight, today };
 }
 
+/** The later of two moments. The same minute keeps the one it had. */
+const later = (was: Date, at: Date) =>
+  at.getTime() - was.getTime() >= 60_000 ? at : was;
+
 const wordsOf = (error: unknown) =>
   error instanceof Error ? error.message : 'The house didn’t answer.';
 
 export function HomeProvider({ children }: { children: ReactNode }) {
   const [day, setDay] = useState<Day | null>(null);
+  const [now, setNow] = useState(() => hub.now());
   const [trouble, setTrouble] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   const { routines, tonight } = useRoutines();
+  const inUnit = useDegreeWords();
   const homeRef = useRef<Home | null>(null);
 
   useEffect(() => {
     let isOver = false;
     let latest = 0;
+    let isShown = false;
+    let isLost = false;
+    let again: ReturnType<typeof setTimeout> | undefined;
     const show = async (home: Home) => {
       const turn = ++latest;
+      clearTimeout(again);
       homeRef.current = home;
       try {
         const next = await readDay(home);
         // A change that came while this was being read has its own on the way.
-        if (!isOver && turn === latest) setDay(next);
+        if (isOver || turn !== latest) return;
+        setDay(next);
+        setNow(was => later(was, home.at));
+        isShown = true;
+        isLost = false;
       } catch (error) {
-        if (!isOver) setTrouble(wordsOf(error));
+        if (isOver || turn !== latest) return;
+        if (!isShown) {
+          setTrouble(wordsOf(error));
+          return;
+        }
+        if (!isLost)
+          toast.show({
+            message: `${wordsOf(error)} What’s here may be old. Trying again.`,
+            type: 'danger',
+            duration: 8000,
+          });
+        isLost = true;
+        again = setTimeout(() => void show(home), 10_000);
       }
     };
     hub.read().then(show, (error: unknown) => {
       if (!isOver) setTrouble(wordsOf(error));
     });
     const stop = hub.watch(home => void show(home));
+    // The hours go by whether or not anything happens in the house.
+    const tick = setInterval(() => {
+      const at = hub.now();
+      const { current } = homeRef;
+      setNow(was => later(was, at));
+      // A new day has a midnight and a history of its own.
+      if (current && at.toDateString() !== current.at.toDateString())
+        void show({ ...current, at });
+    }, 15_000);
     return () => {
       isOver = true;
       stop();
+      clearInterval(tick);
+      clearTimeout(again);
     };
   }, [tries]);
 
@@ -87,7 +125,10 @@ export function HomeProvider({ children }: { children: ReactNode }) {
       const before = homeRef.current;
       if (!before) return false;
       const wanted = needed(before, changes);
-      if (!wanted.length) return true;
+      if (!wanted.length) {
+        if (!isQuiet) toast.show({ message: 'It’s all that way already.' });
+        return true;
+      }
       const send = (sent: readonly Change[], why: Reason) =>
         hub.send(sent, why);
       try {
@@ -97,12 +138,12 @@ export function HomeProvider({ children }: { children: ReactNode }) {
         return false;
       }
       if (!isQuiet) {
-        const back = inverse(before, wanted);
+        const back = withoutUnlocking(inverse(before, wanted));
         toast.show({
-          message: reason.title,
+          message: inUnit(reason.title),
           // It stays through a press elsewhere, since Undo is most wanted after one.
-          dismissible: false,
-          actionText: 'Undo',
+          dismissible: !back.length,
+          actionText: back.length ? 'Undo' : undefined,
           actionType: 'warning',
           duration: 8000,
           onAction: () =>
@@ -117,14 +158,15 @@ export function HomeProvider({ children }: { children: ReactNode }) {
       }
       return true;
     },
-    []
+    [inUnit]
   );
 
   const state = useMemo<HomeState | null>(() => {
     if (!day) return null;
-    const { home, midnight, today } = day;
+    const { midnight, today } = day;
+    const home = now > day.home.at ? { ...day.home, at: now } : day.home;
     const plan = planOf(routines, tonight, home);
-    const now = hourOf(home.at);
+    const hourNow = hourOf(home.at);
     return {
       home,
       now: home.at,
@@ -132,8 +174,9 @@ export function HomeProvider({ children }: { children: ReactNode }) {
       plan,
       run,
       houseAt: hour => {
-        if (Math.abs(hour - now) < 0.02) return home;
-        if (hour > now) return houseAhead(home, plan, atHour(home.at, hour));
+        if (Math.abs(hour - hourNow) < 0.02) return home;
+        if (hour > hourNow)
+          return houseAhead(home, plan, atHour(home.at, hour));
         const at = atHour(home.at, hour);
         const past = today.filter(one => one.at <= at).reverse();
         return {
@@ -145,7 +188,7 @@ export function HomeProvider({ children }: { children: ReactNode }) {
         };
       },
     };
-  }, [day, routines, tonight, run]);
+  }, [day, now, routines, tonight, run]);
 
   if (trouble && !day)
     return (

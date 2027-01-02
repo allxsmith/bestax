@@ -7,12 +7,14 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { defineWidget } from '../blocks/widget-board';
 import { useRoutines } from '../data/routines';
+import { useDegreeWords } from '../data/settings';
 import { clock, useHome } from '../home';
 import { planOf } from '../home/plan';
 
 function SkipOne() {
   const { home } = useHome();
   const { routines, tonight, changeTonight } = useRoutines();
+  const inUnit = useDegreeWords();
   // Everything the evening would hold with nothing skipped.
   const all = planOf(routines, { ...tonight, skipped: [] }, home).filter(
     one => one.routine
@@ -39,7 +41,7 @@ function SkipOne() {
                 })
               }
             >
-              {title}, {clock(at)}
+              {inUnit(title)}, {clock(at)}
             </Checkbox>
           ))
         ) : (
@@ -71,6 +73,7 @@ export const upNext = defineWidget({
   sizes: ['tall'],
   component: function UpNext() {
     const { plan } = useHome();
+    const inUnit = useDegreeWords();
     return (
       <div className="list-tile">
         {plan.length ? (
@@ -78,7 +81,7 @@ export const upNext = defineWidget({
             {plan.map(({ id, at, title }) => (
               <li key={id}>
                 <span className="quiet">{clock(at)}</span>
-                <span>{title}</span>
+                <span>{inUnit(title)}</span>
               </li>
             ))}
           </ol>

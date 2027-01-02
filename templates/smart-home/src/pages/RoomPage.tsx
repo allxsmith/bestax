@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   Button,
@@ -346,6 +347,15 @@ export function RoomPage() {
 }
 
 function ARoom({ room }: { room: Room }) {
+  const chipsRef = useRef<HTMLElement>(null);
+  // Brings the one picked into view along the row, and leaves the page alone.
+  useEffect(() => {
+    const chips = chipsRef.current;
+    const chip = chips?.querySelector<HTMLElement>('[aria-current]');
+    if (chips && chip)
+      chips.scrollLeft =
+        chip.offsetLeft - (chips.clientWidth - chip.offsetWidth) / 2;
+  }, []);
   const { home, today } = useHome();
   const devices = useDevices();
   const line = useRoomLine(room);
@@ -364,18 +374,13 @@ function ARoom({ room }: { room: Room }) {
   return (
     <Section className="page">
       <Container>
-        <nav className="chips" aria-label="Rooms">
+        <nav ref={chipsRef} className="chips" aria-label="Rooms">
           {home.rooms.map(one => (
             <Link
               key={one.id}
               to={`/rooms/${one.id}`}
               className="chip"
               aria-current={one.id === room.id ? 'page' : undefined}
-              // Keeps the one picked in view on a narrow screen.
-              ref={link => {
-                if (one.id === room.id)
-                  link?.scrollIntoView({ block: 'nearest', inline: 'center' });
-              }}
             >
               {levelOf(home, one.id) > 0 && (
                 <span className="lit-dot">
@@ -398,7 +403,7 @@ function ARoom({ room }: { room: Room }) {
               ) : (
                 <HousePicture
                   home={home}
-                  view={sceneRoom(room.id)}
+                  view={sceneRoom(room.id) ?? 'house'}
                   fit="cover"
                   label={`${room.name}, as it is now`}
                 />

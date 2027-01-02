@@ -14,7 +14,9 @@ import {
   StatusRegion,
 } from '@allxsmith/bestax-bulma';
 import { focusIfLost } from '../blocks/lost-focus';
+import { useDegreeWords } from '../data/settings';
 import { stepOf } from '../data/steps';
+import { newId } from '../home/ids';
 
 interface Said {
   id: string;
@@ -36,12 +38,13 @@ export function StepList({
   );
   const [said, setSaid] = useState<Said[]>([]);
   const hasMovedRef = useRef(false);
+  const inUnit = useDegreeWords();
 
   const say = (words: string) =>
-    setSaid(was => [...was.slice(-3), { id: crypto.randomUUID(), words }]);
+    setSaid(was => [...was.slice(-3), { id: newId(), words }]);
   const nameOf = (id: string) => {
     const step = stepOf(id);
-    return step ? `${step.verb} ${step.what}` : id;
+    return step ? inUnit(`${step.verb} ${step.what}`) : id;
   };
   const move = (from: number, to: number) => {
     if (to < 0 || to >= steps.length || to === from) return;
@@ -88,6 +91,10 @@ export function StepList({
         over.abort();
         setDragged(null);
         if (!hasMovedRef.current) return;
+        // The click that ends a drag, if there is one, comes before this.
+        setTimeout(() => {
+          hasMovedRef.current = false;
+        });
         const middle =
           rows[from].top + rows[from].height / 2 + event.clientY - start;
         const to = rows.findIndex(({ bottom }) => middle < bottom);
@@ -118,15 +125,16 @@ export function StepList({
               <div
                 className="step-handle"
                 onPointerDown={event => grab(id, at, event)}
+                onClickCapture={event => {
+                  // A drag can end on the handle, which isn't a press of it.
+                  if (hasMovedRef.current) event.stopPropagation();
+                }}
               >
                 <Dropdown
                   label={`Move: ${name}`}
                   icon={<Icon name="grip-vertical" />}
                   active={open === id}
-                  onActiveChange={isOpen =>
-                    // A drag ends on the handle, which isn't a press of it.
-                    setOpen(isOpen && !hasMovedRef.current ? id : null)
-                  }
+                  onActiveChange={isOpen => setOpen(isOpen ? id : null)}
                 >
                   <Dropdown.Item
                     disabled={at === 0}
@@ -145,7 +153,7 @@ export function StepList({
               <Icon name={step.icon} className="row-icon" />
               <span className="row-words">
                 <span>
-                  <strong>{step.verb}</strong> {step.what}
+                  <strong>{step.verb}</strong> {inUnit(step.what)}
                 </span>
                 {step.note && <span className="quiet">{step.note}</span>}
               </span>

@@ -3,7 +3,7 @@
  * it on Thursday, October 7, 2027, up to 6:38 PM, which it always is. A reload
  * puts it back.
  */
-import { apply, inverse } from '../home/changes';
+import { apply, inverse, merged } from '../home/changes';
 import { atHour, hourOf } from '../home/time';
 import type {
   Change,
@@ -532,6 +532,7 @@ let happenings: Happening[] = [...DAY, ...READINGS]
       id: `day-${at}`,
       at: atHour(NOW, hour),
       changes,
+      hasClip: Boolean(reason),
       ...reason,
       ...(reason?.title === 'Garage door opened' && {
         undo: {
@@ -567,6 +568,8 @@ const lockLater = () => {
 };
 
 export const demoHub: HomeHub = {
+  // The demo's clock stands at one evening.
+  now: () => NOW,
   read: async at =>
     at
       ? {
@@ -615,9 +618,14 @@ export const demoHub: HomeHub = {
               set: { ...same.changes[at].set, ...change.set },
             }))
           : changes,
-        undo: same
-          ? same.undo
-          : { label: 'Put back', changes: inverse(before, changes) },
+        // All the way back: to where it was before the first of them.
+        undo: {
+          label: 'Put back',
+          changes: merged([
+            ...inverse(before, changes),
+            ...(same?.undo?.changes ?? []),
+          ]),
+        },
       },
     ];
     watchers.forEach(tell => tell(home));

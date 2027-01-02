@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { z } from 'zod';
 import { useHome } from '../home/context';
 import { keep, useKept } from '../home/kept';
@@ -44,6 +45,12 @@ export function useSettings() {
   return {
     settings: value,
     change: (next: Partial<Settings>) => set(was => ({ ...was, ...next })),
+    /** Names, moves or removes one device. Nothing puts it back as the hub has it. */
+    changeDevice: (id: string, next?: Settings['devices'][string]) =>
+      set(was => {
+        const { [id]: _, ...rest } = was.devices;
+        return { ...was, devices: next ? { ...rest, [id]: next } : rest };
+      }),
   };
 }
 
@@ -52,8 +59,26 @@ export function useDegrees() {
   const {
     settings: { unit },
   } = useSettings();
-  return (fahrenheit: number) =>
-    `${Math.round(unit === 'f' ? fahrenheit : ((fahrenheit - 32) * 5) / 9)}°`;
+  return useCallback(
+    (fahrenheit: number) =>
+      `${Math.round(unit === 'f' ? fahrenheit : ((fahrenheit - 32) * 5) / 9)}°`,
+    [unit]
+  );
+}
+
+/**
+ * Words that hold a temperature, such as "to 69°", in the unit picked. Three
+ * figures are an oven's, and stay as its dial has them.
+ */
+export function useDegreeWords() {
+  const degrees = useDegrees();
+  return useCallback(
+    (words: string) =>
+      words.replace(/\b(\d{2})°/g, (_, number: string) =>
+        degrees(Number(number))
+      ),
+    [degrees]
+  );
 }
 
 /** The house's devices by the names and rooms they were given, less any removed. */

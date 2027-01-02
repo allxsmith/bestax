@@ -173,6 +173,25 @@ const SCENARIOS = {
       await comes(async () => (await steps()).at(-1) === 'Lock'),
       { steps: await steps() }
     );
+    const held = await first.boundingBox();
+    await page.mouse.move(held.x + 8, held.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(held.x + 8, held.y + 24, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    expect(
+      'a drag that ends on its handle opens no menu',
+      (await page.getByRole('menuitem', { name: 'Move up' }).count()) === 0
+    );
+    await first.click();
+    expect(
+      'and a press of it still does',
+      await comes(
+        async () =>
+          (await page.getByRole('menuitem', { name: 'Move up' }).count()) === 1
+      )
+    );
+    await page.keyboard.press('Escape');
     await button(page, 'Run it now').click();
     expect(
       'once it has run there’s nothing left to change',
@@ -209,6 +228,18 @@ const SCENARIOS = {
       (await comes(
         async () => (await button(page, 'Lock it').count()) === 1
       )) && (await asks.count()) === 0
+    );
+    await button(page, 'Lock it').click();
+    await comes(async () => (await hold.count()) === 1);
+    await go(page, 'History');
+    const line = page
+      .locator('.entry')
+      .filter({ hasText: 'Front door locked' })
+      .filter({ hasText: 'Casey, in the app.' });
+    expect(
+      'the history says it was locked, and offers no way to unlock it',
+      (await comes(async () => (await line.count()) === 1)) &&
+        (await button(line, 'Put back').count()) === 0
     );
   },
 
@@ -285,6 +316,63 @@ const SCENARIOS = {
             .inputValue()) === '40'
       )
     );
+    const offered = async line => {
+      await page.keyboard.press('ControlOrMeta+k');
+      await page.keyboard.type(line);
+      await page.waitForTimeout(300);
+      const first = await page.getByRole('option').first().innerText();
+      await page.keyboard.press('Escape');
+      return first.trim();
+    };
+    const heat = await offered('kitchen heat 70');
+    expect(
+      'a room’s heat is its heat, not its lamps',
+      heat === 'Kitchen set to 70°',
+      { heat }
+    );
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'House' })
+      .waitFor();
+    await page.goto(`${app}/settings`);
+    await page.getByRole('radio', { name: '°C' }).click();
+    const warm = await offered('heat 21');
+    expect('and in °C, 21 means 21', warm === 'Heat to 21°', { warm });
+  },
+
+  /** A control low on a room's page leaves the page where it is. */
+  async still({ browser, app, expect }) {
+    const page = await open(browser, `${app}/rooms/kitchen`, {
+      viewport: { width: 390, height: 700 },
+    });
+    await button(page, 'Turn off').scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(400);
+    const before = await page.evaluate(
+      () => document.scrollingElement.scrollTop
+    );
+    await button(page, 'Turn off').click();
+    await page.waitForTimeout(600);
+    const after = await page.evaluate(
+      () => document.scrollingElement.scrollTop
+    );
+    expect(
+      'turning the oven off doesn’t move the page',
+      before > 0 && Math.abs(before - after) < 4,
+      { before, after }
+    );
+  },
+
+  /** The indoor camera opens when everybody goes, and shuts when they're back. */
+  async lens({ browser, app, expect }) {
+    const page = await open(browser, `${app}/`);
+    await button(page, /^Going out/).click();
+    await go(page, 'Cameras');
+    expect('it watches', await has(page, 'Living room is watching'));
+    await go(page, 'House');
+    await button(page, /^Dinner/).click();
+    await go(page, 'Cameras');
+    expect('and is covered again', await has(page, 'Living room is covered'));
   },
 
   /** The widgets this app gives the board, and what a board keeps. */

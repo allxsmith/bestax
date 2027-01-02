@@ -12,6 +12,8 @@ export interface Alert {
   text: string;
   /** The page that shows it. */
   to: string;
+  /** Worth the wall too, where a low battery can wait. */
+  isUrgent?: boolean;
   fix?: { label: string; changes: Change[]; reason: Reason };
 }
 
@@ -49,17 +51,57 @@ export function alertsOf(
             ? 'Shut the water off under the sink, then look.'
             : 'Get everyone out, then call for help.',
         to: `/rooms/${sensor.roomId}`,
+        isUrgent: true,
       });
-  if (settings.tellsOpenDoors && ofType(home, 'garage').some(one => one.open)) {
-    const opened = since(today, 'garage-door', set => set.open === true);
+  // One that's only just been opened is somebody coming or going.
+  const isLong = (at?: Date) =>
+    !at || home.at.getTime() - at.getTime() >= 5 * 60_000;
+  const opened = since(today, 'garage-door', set => set.open === true);
+  if (
+    settings.tellsOpenDoors &&
+    isLong(opened) &&
+    ofType(home, 'garage').some(one => one.open)
+  )
     alerts.push({
       id: 'garage',
       icon: 'warehouse',
       title: 'Garage still open',
       text: `${opened ? `Since ${clock(opened)}. ` : ''}Nobody’s in there.`,
       to: '/rooms/garage',
+      isUrgent: true,
       fix: closeGarage,
     });
+  if (settings.tellsOpenDoors) {
+    for (const door of ofType(home, 'door')) {
+      const at = since(today, door.id, set => set.open === true);
+      if (door.open && isLong(at))
+        alerts.push({
+          id: door.id,
+          icon: 'door-open',
+          title: `${door.name} still open`,
+          text: at ? `Since ${clock(at)}.` : 'Nobody said when.',
+          to: `/rooms/${door.roomId}`,
+          isUrgent: true,
+        });
+    }
+    const isAjar = ofType(home, 'door').some(door => door.open);
+    for (const lock of isAjar ? [] : ofType(home, 'lock')) {
+      const at = since(today, lock.id, set => set.locked === false);
+      if (!lock.locked && isLong(at))
+        alerts.push({
+          id: lock.id,
+          icon: 'lock-open',
+          title: 'Front door unlocked',
+          text: at ? `Since ${clock(at)}.` : 'It’s shut, but not locked.',
+          to: `/rooms/${lock.roomId}`,
+          isUrgent: true,
+          fix: {
+            label: 'Lock it',
+            changes: [{ deviceId: lock.id, set: { locked: true } }],
+            reason: byCasey('door', 'Front door locked'),
+          },
+        });
+    }
   }
   for (const device of home.devices) {
     if (!device.online)
