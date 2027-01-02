@@ -184,6 +184,20 @@ const SCENARIOS = {
       await button(page, 'Unlock').click();
       return shows(page.getByRole('navigation', { name: 'Main' }));
     });
+    await check.now('the next lock gives its own reason', async () => {
+      // A visit inside the page, since loading it again forgets the last one.
+      await page.evaluate(() => {
+        window.history.pushState(null, '', '/locked');
+        window.dispatchEvent(
+          new window.PopStateEvent('popstate', { state: null })
+        );
+      });
+      await heading(page, 'Locked').waitFor();
+      return (
+        (await shows(page.getByText('Everything is put away.'))) &&
+        (await page.getByText('You locked it.').count()) === 0
+      );
+    });
     await page.context().close();
   },
 
@@ -258,13 +272,33 @@ const SCENARIOS = {
         .innerText();
       return made.length === 12 && !made.includes('-');
     });
+    const worked = button(page, 'It worked, hang the new key');
+    await check.now('which can’t go in before it’s copied', () =>
+      worked.isDisabled()
+    );
+    await check.now('a copy, even a refused one, lets it go in', async () => {
+      await page
+        .locator('.new-password')
+        .getByRole('button', { name: 'Copy' })
+        .click();
+      return until(() => worked.isEnabled());
+    });
+    await check.now('and another one has to be copied again', async () => {
+      await button(page, 'Make another').click();
+      const isShut = await worked.isDisabled();
+      await page
+        .locator('.new-password')
+        .getByRole('button', { name: 'Copy' })
+        .click();
+      return isShut && until(() => worked.isEnabled());
+    });
     await check.now('nothing changes until it worked', async () => {
       return (await count(page)) === 8;
     });
     await check.now(
       'then it has a key of its own, and a next one',
       async () => {
-        await button(page, 'It worked, hang the new key').click();
+        await worked.click();
         return (
           (await shows(heading(page, 'Hemlark has a new key'))) &&
           (await focused(heading(page, 'Hemlark has a new key'))) &&

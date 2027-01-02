@@ -12,14 +12,22 @@ import { store } from '../vault';
 /** Keys for the picture, cut for it alone: a locked vault tells nobody its own. */
 const PICTURE = ['brass-one', 'copper', 'sable', 'plume', 'harbor'];
 
+/** Why it's locked, when nothing but a visit to this page locked it. */
+const PUT_AWAY = 'Everything is put away.';
+
 export function Locked() {
   useTitle('Locked');
   const navigate = useNavigate();
   const { state } = useLocation() as { state: { from?: string } | null };
   const [isForgotten, setForgotten] = useState(false);
+  // Worked out before it locks below, where an open vault still has the reason
+  // for the time before.
+  const [reason] = useState(
+    () => (store.state() === 'locked' && whyLocked()) || PUT_AWAY
+  );
   // Opening this page locks the vault, so it's never a picture of a lock.
   useEffect(() => {
-    if (store.state() === 'open') void lockVault('Everything is put away.');
+    if (store.state() === 'open') void lockVault(PUT_AWAY);
   }, []);
   const open = () => void navigate(state?.from ?? '/', { replace: true });
 
@@ -49,7 +57,7 @@ export function Locked() {
           <Title as="h1" textSize="2" mb="0">
             Locked
           </Title>
-          <p className="lead">{whyLocked() || 'Everything is put away.'}</p>
+          <p className="lead">{reason}</p>
           <PassphraseForm action="Unlock" onOpen={open} />
           <p className="or">or</p>
           <Button

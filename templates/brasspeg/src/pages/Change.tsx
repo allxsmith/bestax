@@ -102,18 +102,22 @@ function ChangeLogin({
     () => held ?? makePassword(RECIPES.words)
   );
   const [isOpened, setOpened] = useState(Boolean(held));
-  const [isCopied, setCopied] = useState(Boolean(held));
+  // Which one was copied, and not only that one was, so a copy that ends after
+  // another is on show doesn't count for it.
+  const [copied, setCopied] = useState(held);
+  const isCopied = copied === password;
+  /**
+   * The one the site may have. A browser that refuses the copy counts too,
+   * since the password can still be typed in from here.
+   */
+  const [handedOver, setHandedOver] = useState(held);
+  const isHandedOver = handedOver === password;
   const [isRefused, setRefused] = useState(false);
   const [isChanged, setChanged] = useState(false);
   // The key it hangs on now, kept so the picture doesn't change under the word.
   const [old] = useState(() => hangingOf(login.id));
   const key = useNewKey(password);
   const others = (old?.logins.length ?? 1) - 1;
-
-  const another = () => {
-    setPassword(makePassword(isRefused ? SHORTER : RECIPES.words));
-    setCopied(false);
-  };
 
   return (
     <>
@@ -186,18 +190,19 @@ function ChangeLogin({
                     <IconButton
                       icon="arrows-rotate"
                       aria-label="Make another"
-                      onClick={another}
+                      onClick={() =>
+                        setPassword(
+                          makePassword(isRefused ? SHORTER : RECIPES.words)
+                        )
+                      }
                     />
                     <Button
                       color="primary"
                       onClick={async () => {
-                        const isInHand = await copyText(
-                          'The new password',
-                          password
-                        );
-                        if (!isInHand) return;
-                        setCopied(true);
+                        if (await copyText('The new password', password))
+                          setCopied(password);
                         await store.holdNext(login.id, password);
+                        setHandedOver(password);
                       }}
                     >
                       <Icon name="copy" size="small" />
@@ -218,8 +223,9 @@ function ChangeLogin({
                   </LinkButton>
                 </p>
               </Step>
-              <Step at={3} title="Say it worked" isNext={isCopied}>
+              <Step at={3} title="Say it worked" isNext={isHandedOver}>
                 <p className="is-quiet">
+                  {!isHandedOver && 'Copy the new password first. '}
                   Nothing changes in your vault until you do. The old key moves
                   to this login’s history.
                 </p>
@@ -228,6 +234,7 @@ function ChangeLogin({
             <div className="form-actions steps-actions">
               <Button
                 color="primary"
+                disabled={!isHandedOver}
                 onClick={async () => {
                   const { key: _key, set: _set, changed: _on, ...kept } = login;
                   const isSaved = await act(
@@ -242,7 +249,6 @@ function ChangeLogin({
               <Button
                 onClick={() => {
                   setRefused(true);
-                  setCopied(false);
                   setPassword(makePassword(SHORTER));
                 }}
               >
