@@ -15,6 +15,31 @@ const DATE_ROOM = 90;
 const isPinned = (job: Job) =>
   job.due <= DAYS && (job.late > 0 || job.due - job.end <= 3);
 
+/**
+ * The late fixes whose pins get their date written beside them. From the last
+ * pin back, each takes the room its date needs, unless a pin stands in it or
+ * another date has it.
+ */
+function datedOf(
+  pins: { id: string; pin: number; isLate: boolean }[],
+  width: number
+) {
+  const dated = new Set<string>();
+  const taken: { from: number; to: number }[] = [];
+  for (const { id, pin } of pins.filter(one => one.isLate).toReversed()) {
+    const from = pin > width - DATE_ROOM ? pin - DATE_ROOM : pin;
+    const to = from + DATE_ROOM;
+    if (
+      pins.some(other => other.pin > from && other.pin < to) ||
+      taken.some(other => other.from < to && other.to > from)
+    )
+      continue;
+    taken.push({ from, to });
+    dated.add(id);
+  }
+  return dated;
+}
+
 /** The loose threads along a patch's two long edges. */
 function Fray({
   x,
@@ -89,21 +114,12 @@ export function Strip({
   // Where a pin stands: on its day, or as near as its head fits at the ends.
   const pinAt = (job: Job) =>
     Math.min(width - PIN_ROOM, Math.max(PIN_ROOM, x(job.due)));
-  const pinned = jobs.filter(job => isPinned(job));
-  // Whether a pin has room for its date: not over another pin, and of the pins
-  // in one place only the last has one.
-  const hasRoom = (job: Job) => {
-    const pin = pinAt(job);
-    const place = pinned.indexOf(job);
-    return pinned.every((other, index) => {
-      const apart = pinAt(other) - pin;
-      if (index === place) return true;
-      if (apart === 0) return index < place;
-      return pin > width - DATE_ROOM
-        ? apart > 0 || apart <= -DATE_ROOM
-        : apart < 0 || apart >= DATE_ROOM;
-    });
-  };
+  const dated = datedOf(
+    jobs
+      .filter(job => isPinned(job))
+      .map(job => ({ id: job.fix.id, pin: pinAt(job), isLate: job.late > 0 })),
+    width
+  );
 
   return (
     <svg className="strip" width={width} height={height} aria-hidden="true">
@@ -198,7 +214,7 @@ export function Strip({
                   r="5.5"
                   fill="var(--darnwick-late)"
                 />
-                {!isSmall && hasRoom(job) && (
+                {!isSmall && dated.has(id) && (
                   <text
                     className="strip-due"
                     x={pin + (pin > width - DATE_ROOM ? -10 : 10)}
