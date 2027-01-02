@@ -405,5 +405,170 @@
   "ad": "grey/black-bis",
   "role": "bg",
   "th": "1f182a 16221f 211c12 19232e 121f26 271c16 121217 281a24 0f0f0f 171915 121b30 000000 1f182a 16221f 211c12 19232e 121f26 271c16 121217 281a24 0f0f0f 171915 121b30 000000"
+ },
+ {
+  "k": "#2f8f88ff#2f8f88ffbg",
+  "n": "component/patternschat/default-live-call-person-background",
+  "l": "#2f8f88ff",
+  "d": "#2f8f88ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#0a1419d1#0a1419d1bg",
+  "n": "component/patternschat/default-live-call-tag-background",
+  "l": "#0a1419d1",
+  "d": "#0a1419d1",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#2f8f88ff#2f8f88ffgrad",
+  "n": "component/patternschat/default-gradient",
+  "l": "#2f8f88ff",
+  "d": "#2f8f88ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#40465433#abb1bf33shadow",
+  "n": "component/patternschat/default-color-swatch-shadow",
+  "l": "#40465433",
+  "d": "#abb1bf33",
+  "al": null,
+  "ad": null,
+  "role": "shadow",
+  "th": "322c3a33 1d2a2633 2e261a33 21313b33 273a3f33 42352e33 393a4c33 4d384633 33333333 35382e33 2b375033 00000033 dfdae733 dde4e233 eae1cd33 d5dce233 d8ded833 e5dbd233 c5c6d333 e2d5db33 cccccc33 d2d5cd33 c9d4e333 ffffff33"
+ },
+ {
+  "k": "#c8704fff#c8704fffgrad",
+  "n": "component/patternschat/default-color-swatch-gradient",
+  "l": "#c8704fff",
+  "d": "#c8704fff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#d9a441ff#d9a441ffgrad",
+  "n": "component/patternschat/default-color-swatch-gradient-2",
+  "l": "#d9a441ff",
+  "d": "#d9a441ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#7d5a7dff#7d5a7dffgrad",
+  "n": "component/patternschat/default-color-swatch-gradient-3",
+  "l": "#7d5a7dff",
+  "d": "#7d5a7dff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#4b6473ff#4b6473ffgrad",
+  "n": "component/patternschat/default-color-swatch-gradient-4",
+  "l": "#4b6473ff",
+  "d": "#4b6473ff",
+  "al": null,
+  "ad": null,
+  "role": "grad"
+ },
+ {
+  "k": "#dfe8eeff#172834ffbg",
+  "n": "component/patternschat/default-radio-card-background",
+  "l": "#dfe8eeff",
+  "d": "#172834ff",
+  "al": null,
+  "ad": null,
+  "role": "bg",
+  "th": "e9e4f1 deebe8 dfddd8 dee0e2 dbe7e3 f4e6e0 e4e7fe f5e0e9 dedede e7ecdc dfe6f3 dedbf4 322844 1d3731 3f3723 36404a 1c363b 42291f 222438 452836 2f2f2f 30381b 1d334c 242001"
+ },
+ {
+  "k": "#7b9a8fff#7b9a8fffbg",
+  "n": "component/patternschat/default-live-call-person-background-2",
+  "l": "#7b9a8fff",
+  "d": "#7b9a8fff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#c49a4aff#c49a4affbg",
+  "n": "component/patternschat/default-live-call-person-background-3",
+  "l": "#c49a4aff",
+  "d": "#c49a4aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffffff59#ffffff59bg",
+  "n": "component/patternschat/default-span-background",
+  "l": "#ffffff59",
+  "d": "#ffffff59",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#6d6d96ff#6d6d96ffbg",
+  "n": "component/patternschat/default-live-call-person-background-4",
+  "l": "#6d6d96ff",
+  "d": "#6d6d96ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#a8687aff#a8687affbg",
+  "n": "component/patternschat/default-live-call-person-background-5",
+  "l": "#a8687aff",
+  "d": "#a8687aff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#0a1419ff#0a1419ffbg",
+  "n": "component/patternschat/default-live-call-captions-background",
+  "l": "#0a1419ff",
+  "d": "#0a1419ff",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffffffd1#ffffffd1text",
+  "n": "component/patternschat/default-text-text",
+  "l": "#ffffffd1",
+  "d": "#ffffffd1",
+  "al": null,
+  "ad": null,
+  "role": "text"
+ },
+ {
+  "k": "#ffffff38#ffffff38bg",
+  "n": "component/patternschat/primary-tag-background",
+  "l": "#ffffff38",
+  "d": "#ffffff38",
+  "al": null,
+  "ad": null,
+  "role": "bg"
+ },
+ {
+  "k": "#ffb70fff#ffb70fffborder",
+  "n": "component/patternschat/default-box-border",
+  "l": "#ffb70fff",
+  "d": "#ffb70fff",
+  "al": "warning/55",
+  "ad": "warning/55",
+  "role": "border",
+  "th": "e9940c ffcd29 fa9c0f eba000 f1a522 f8a71b fdbb21 fbbd2d faaf19 ff9d0a fbcb2d 000000 eaa83e ffcd29 f6a831 efaf2e f3b13f f7b83b fdc43f f9c343 fbbd41 ffb13d fcd555 ffffff"
  }
 ]

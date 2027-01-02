@@ -16,6 +16,7 @@ function check() {
     if (n.set === 'Components/Navbar' && el.querySelector('[data-kit-name=space]')) return no('a centered start');
     if (/^Elements\/Tag/.test(n.set) && el.querySelector('.delete')) return no('a delete button');
     if (/^Elements\/Button\//.test(n.set) && /start|left/.test(getComputedStyle(el).justifyContent)) { const r = document.createRange(); r.selectNodeContents(el); if (el.getBoundingClientRect().right - r.getBoundingClientRect().right > parseFloat(getComputedStyle(el).paddingRight) + 4) return no('words at its start'); }
+    if (n.set === 'Form/Field') { const q = el.querySelector('.label'), a = q?.getBoundingClientRect(), b = (q?.nextElementSibling ?? q?.parentElement?.nextElementSibling)?.getBoundingClientRect(); if (a && b && a.width > 2 && b.width > 2 && b.left >= a.right - 1 && b.top < a.bottom) return no('its label beside the control'); }
     if (n.set === 'Components/ScrollArea') { const v = el.querySelector('.scroll-area-viewport'); if (v && v.scrollWidth <= v.clientWidth + 1 && v.scrollHeight <= v.clientHeight + 1) return no('nothing to scroll'); } // the kit's shows its bar
     for (const [q, d] of Object.entries(s.text ?? {}) as [string, any][]) {
       const a = n.tx[q] && W.query(el, d?.sel ?? d) as HTMLElement | null; if (!a || a.matches('input,select,textarea')) continue;
@@ -120,3 +121,17 @@ type Screen = NonNullable<KitSpec['screens']>[number];
 const kept = (h: HTMLElement) => { if (!w.__kitDebug) { tidy(h); return; } const all = [...h.querySelectorAll<HTMLElement>('*')].filter(e => !e.closest('svg') && !e.matches('br,option,mark')), at = (e: Element) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [r.left + parseFloat(s.paddingLeft), r.top + parseFloat(s.paddingTop), r.right - parseFloat(s.paddingRight), r.bottom - parseFloat(s.paddingBottom)]; }; const a = all.map(at); tidy(h);
   let n = 0; all.forEach((e, i) => { const b = at(e), d = Math.max(Math.abs(b[0] - a[i][0]), Math.abs(b[1] - a[i][1]), e.children.length ? 0 : Math.abs(b[2] - a[i][2]), e.children.length ? 0 : Math.abs(b[3] - a[i][3])); if (d > .7 && !e.matches('.columns,.code-block-code,.empty-state') && n++ < 6) console.log(`MISFIT MOVED ${d.toFixed(1)} ${e.tagName}.${e.className} "${e.textContent?.slice(0, 30)}"`); }); };
 export const screen = (name: string, render: () => ReactNode, more: Partial<Screen> = {}): Screen => ({ name, width: 1280, fluid: true, render, ...more, act: async (h, v) => { check(); await more.act?.(h, v); kept(h); w.__names(); } });
+type Act = NonNullable<Screen['act']>;
+/** A visitor's words in place of a demo's own, which often tell about the block. A key is a whole text, a part of one, or an icon's class (`fa-a,fa-b` for the first and the next ones). `a|b` is either of two, where light and dark differ. One that is nowhere stops the run, so a demo that changes gets noticed. */
+export const say = (words: Record<string, string>, first?: Act): Act => async (h, v) => {
+  await first?.(h, v); h.normalize(); const texts: Text[] = [], all = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); while (all.nextNode()) texts.push(all.currentNode as Text); const hints = [...h.querySelectorAll<HTMLInputElement>('[placeholder]')];
+  for (const [from, to] of Object.entries(words)) {
+    if (/^fa-/.test(from)) { const e = from.split('|').flatMap(c => [...h.getElementsByClassName(c)]); e.forEach((i, n) => i.classList.replace(from.split('|').find(c => i.classList.contains(c))!, to.split(',')[n] ?? to.split(',').pop()!)); if (!e.length) throw new Error(`no icon ${from}`); continue; }
+    const any = from.split('|'), whole = texts.filter(t => any.includes(t.data.trim())), hit = whole.length ? whole : texts.filter(t => any.some(q => t.data.includes(q))), hint = hints.filter(i => i.placeholder === from); if (!hit.length && !hint.length) throw new Error(`nowhere on the screen: ${from}`);
+    for (const t of hit) t.data = t.data.replace(any.find(q => t.data.includes(q))!, () => to); for (const i of hint) i.placeholder = to;
+  }
+};
+/** Takes out the part around a text that only the demo needs, such as its test numbers. */
+export const drop = (h: Element, text: string, up: string) => { const e = [...h.querySelectorAll('*')].find(q => q.textContent!.trim() === text && q.closest(up)); if (!e) throw new Error(`nothing to take out: ${text}`); e.closest(up)!.remove(); };
+/** A picture drawn for the templates, in the place of an element. */
+export const picture = async (at: Element | null, name: string, alt: string, style = 'width:100%;height:100%;object-fit:cover') => { const i = document.createElement('img'); i.src = `/img/scenes/${name}.jpg`; i.alt = alt; i.style.cssText = 'display:block;' + style; at!.replaceWith(i); await i.decode(); };

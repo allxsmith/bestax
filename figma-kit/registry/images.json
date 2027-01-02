@@ -13,5 +13,23 @@
  },
  "http://kit.local/img/carousel/carousel-banner-3.jpg": {
   "hash": "ad78f90e53e1a61d374b15229f66777f73c286e7"
+ },
+ "http://kit.local/img/scenes/probe-adrift.jpg": {
+  "hash": "2a3aba9d43e2229642c8c843039b2a724d4e9b66"
+ },
+ "http://kit.local/img/scenes/probe-offline.jpg": {
+  "hash": "d7817d58f417762c6693fb7185d6a26d836327c5"
+ },
+ "http://kit.local/img/scenes/ferry-crossing.jpg": {
+  "hash": "dbf87a951ea8d76bfd9ec5b53f93c1cc8fb5df5b"
+ },
+ "http://kit.local/img/scenes/creek-grove.jpg": {
+  "hash": "7c2a9ffcc05c0bb898d8b853a122265f5ff107ed"
+ },
+ "http://kit.local/img/scenes/rain-garden.jpg": {
+  "hash": "3d541b3cc7be8725111e92959dcf5514c4837391"
+ },
+ "http://kit.local/img/scenes/reading-room.jpg": {
+  "hash": "69384d7ffc7ee5d9450350768f6a781c9fb154e6"
  }
 }

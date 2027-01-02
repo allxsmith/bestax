@@ -3,17 +3,19 @@
  "page": "Site navigation",
  "sets": {},
  "frames": {
-  "Site navbar": "210:4522",
-  "Site navbar / Dark": "210:4571",
+  "Site navbar": "258:263781",
+  "Site navbar / Dark": "258:263841",
   "Site footer": "210:4618",
   "Site footer / Dark": "210:4722",
   "Site search": "210:4820",
   "Site search / Dark": "210:4866",
-  "Docs sidebar": "210:4912",
-  "Docs sidebar / Dark": "210:5271",
-  "Color scheme": "210:5586",
-  "Color scheme / Dark": "210:5644",
-  "Error page": "210:5702",
-  "Error page / Dark": "210:5870"
+  "Docs sidebar": "256:20762",
+  "Docs sidebar / Dark": "256:21190",
+  "Color scheme": "256:21557",
+  "Color scheme / Dark": "256:21616",
+  "Error page": "256:21672",
+  "Error page / Dark": "256:21816",
+  "Error page, offline": "256:21935",
+  "Error page, offline / Dark": "256:22000"
  }
 }
