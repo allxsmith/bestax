@@ -31,8 +31,12 @@ export function CoverPage() {
     days.map(day => day.id),
     really
   );
+  // A watch can't see through a source that isn't connected at all, either.
+  const absent = watches
+    .flatMap(watch => watch.needs)
+    .filter(id => !days.some(day => day.id === id));
   const inWords = (ids: string[]) => {
-    const count = blindTo(watches, ids).length;
+    const count = blindTo(watches, [...ids, ...absent]).length;
     return count === 0
       ? `All ${watches.length} watches can see`
       : `${count} of ${watches.length} watches ${s(count, 'goes', 'go')} blind`;
@@ -43,7 +47,7 @@ export function CoverPage() {
   };
   const flip = ({ id }: SourceDay) =>
     change(off.includes(id) ? off.filter(one => one !== id) : [...off, id]);
-  const shown = { days, watches, off, flip };
+  const shown = { days, watches, off: [...off, ...absent], flip };
 
   return (
     <Container className="page-width page-top">
@@ -52,7 +56,9 @@ export function CoverPage() {
       </Title>
       <div className="cover-lead">
         <Paragraph className="is-quiet page-lead">
-          Press a source to silence it and see what stops being watched.
+          {days.length > 0
+            ? 'Press a source to silence it and see what stops being watched.'
+            : 'No source is connected yet.'}
           {silent.length > 0 &&
             ` ${names(silent.map(day => day.name))} ${silent.length === 1 && !silent[0]!.name.endsWith('s') ? 'is' : 'are'} silent for real.`}
         </Paragraph>

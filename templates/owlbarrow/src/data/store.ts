@@ -79,6 +79,8 @@ export interface PastSilence {
   day: Date;
   minutes: number;
   told: string;
+  /** When the finding it led to is due. */
+  due?: Date;
 }
 
 export interface LogStore {

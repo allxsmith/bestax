@@ -526,5 +526,6 @@ export const PAST: PastSilence[] = [
     day: new Date(Date.UTC(2027, 2, 17)),
     minutes: 190,
     told: 'Nobody. It was found by hand, and became F-134.',
+    due: new Date(Date.UTC(2027, 4, 16)),
   },
 ];

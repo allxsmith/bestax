@@ -7,10 +7,15 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { ComposedChart } from '@allxsmith/bestax-charts';
-import { md, service, sum, team } from '../blocks/skelderby-world';
+import { md, service, sum, team, wd } from '../blocks/skelderby-world';
 import { Key, Keys } from '../composites/Keys';
 import { Panel } from '../composites/Panel';
-import { useIsPhone, useTitle } from '../composites/hooks';
+import {
+  useIsDesktop,
+  useIsPhone,
+  useIsSmall,
+  useTitle,
+} from '../composites/hooks';
 import { useWatching } from '../composites/watching';
 import {
   clock,
@@ -31,9 +36,8 @@ export function SourcePage() {
 
 function One({ day }: { day: SourceDay }) {
   useTitle(day.name);
-  const { watches, past } = useWatching();
+  const { past } = useWatching();
   const { silence } = day;
-  const readers = watches.filter(watch => watch.needs.includes(day.id));
   const before = past.filter(one => one.source === day.id);
   const why = day.isSteady
     ? `It says hello every minute, even with nobody there, so ${silence ? 'this isn’t an empty office' : 'a silence always means something'}.`
@@ -55,7 +59,7 @@ function One({ day }: { day: SourceDay }) {
       <Panel title="Came, against usual" lead="Lines every ten minutes">
         <CameAndUsual day={day} />
       </Panel>
-      <div className="trio">
+      <div className={silence && day.tries ? 'trio' : 'pair'}>
         <Panel title="What’s known">
           <DescriptionList
             hasDividers
@@ -89,21 +93,13 @@ function One({ day }: { day: SourceDay }) {
             />
           </DescriptionList>
         </Panel>
-        {silence && day.tries ? (
+        {silence && day.tries && (
           <Panel title="What to try">
             <ol className="lines is-numbered">
               {day.tries.map(text => (
                 <li key={text}>{text}</li>
               ))}
             </ol>
-          </Panel>
-        ) : (
-          <Panel title="What reads it">
-            <ul className="lines">
-              {readers.map(watch => (
-                <li key={watch.id}>{watch.name}</li>
-              ))}
-            </ul>
           </Panel>
         )}
         <Panel
@@ -113,7 +109,12 @@ function One({ day }: { day: SourceDay }) {
             {before.map(one => (
               <li key={md(one.day)}>
                 On {md(one.day)} it stopped for {span(one.minutes)}.
-                <span className="is-quiet is-under">Told: {one.told}</span>
+                <span className="is-quiet is-under">
+                  Told:{' '}
+                  {one.due
+                    ? one.told.replace(/\.$/, `, due ${md(one.due)}.`)
+                    : one.told}
+                </span>
               </li>
             ))}
           </ul>
@@ -129,11 +130,50 @@ function One({ day }: { day: SourceDay }) {
   );
 }
 
-const hourTick = (time: string) => time.replace(':00', '');
+/** An hour under the chart. The two at the ends stay inside it. */
+function HourTick({
+  x,
+  y,
+  payload,
+  index,
+  last,
+  first,
+}: {
+  x?: number | string;
+  y?: number | string;
+  payload?: { value: string };
+  index?: number;
+  first: string;
+  last: number;
+}) {
+  const isFirst = index === 0;
+  const isLast = index === last;
+  return (
+    <text
+      x={x}
+      y={y}
+      dy="0.71em"
+      textAnchor={isFirst ? 'start' : isLast ? 'end' : 'middle'}
+      className="chart-hour"
+    >
+      {isFirst && first && `${first} `}
+      {isLast ? 'Now' : payload?.value.replace(':00', '')}
+    </text>
+  );
+}
 
 /** The lines that came over the day, the usual ones, and what's missing. */
 function CameAndUsual({ day }: { day: SourceDay }) {
   const isPhone = useIsPhone();
+  const isSmall = useIsSmall();
+  const isDesktop = useIsDesktop();
+  // Every 3, 6 or 8 hours, and now.
+  const every = isPhone ? 48 : isDesktop ? 18 : 36;
+  const hours = day.counts
+    .filter((_, at) => at % every === 0)
+    .concat(day.counts.slice(-1))
+    .map(count => clock(count.time));
+  const weekday = day.counts[0] ? wd(day.counts[0].time) : '';
   const gone = day.silences.filter(one => !one.isLate);
   const late = day.counts.some(count => count.late > 0);
   const missing = sum(gone.map(one => one.missing));
@@ -192,7 +232,16 @@ function CameAndUsual({ day }: { day: SourceDay }) {
         curveType="linear"
         grid="horizontal"
         height={isPhone ? 240 : 300}
-        xAxisProps={{ interval: isPhone ? 47 : 17, tickFormatter: hourTick }}
+        xAxisProps={{
+          ticks: hours,
+          interval: 0,
+          tick: (
+            <HourTick
+              first={isSmall ? '' : isPhone ? weekday.slice(0, 3) : weekday}
+              last={hours.length - 1}
+            />
+          ),
+        }}
         yAxisProps={{ width: isPhone ? 36 : 40, allowDecimals: false }}
       />
       <Keys>

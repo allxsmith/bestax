@@ -584,13 +584,14 @@ main .day-picks .button:not(.is-primary) {
   margin-block-start: 1rem;
 }
 
-.lines + .sheet-note {
-  margin-block-start: 0.625rem;
+/* As the charts draw their own ticks. */
+.chart-hour {
+  fill: var(--bulma-text);
+  font-size: 0.75rem;
 }
 
-.sheet-note:not(:first-child) {
-  padding-block-start: 1rem;
-  border-block-start: 1px solid var(--bulma-border);
+.lines + .sheet-note {
+  margin-block-start: 1rem;
 }
 
 /* What nobody could have seen: the one card that's night. */
@@ -1178,5 +1179,17 @@ main .cover-table .silencer[aria-pressed='true'] {
 
   main .cover-table .silencer {
     font-size: 0.90625rem;
+  }
+}
+
+/* The smallest phones, where the bar and "6 hours 50 minutes" need to fit. */
+@media screen and (max-width: 359px) {
+  h1.title {
+    font-size: 1.875rem;
+  }
+
+  .site-brand {
+    gap: 0.5rem;
+    font-size: 1.25rem;
   }
 }

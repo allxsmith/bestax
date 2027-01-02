@@ -244,6 +244,73 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'two-silent-at-once'({ browser, url, expect }) {
+    const at = path => `${url.replace(/\/$/, '')}${path}`;
+    for (const width of [1440, 390]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        reducedMotion: 'reduce',
+      });
+      // The demo has one silence going on, so the build is handed a second
+      // one: staff sign-in, from 3:00 AM.
+      let isCut = false;
+      await context.route('**/*.js', async route => {
+        const response = await route.fetch();
+        const code = await response.text();
+        const cut = code.replace(
+          /\{source:(["'`])doors\1,from:([\w$]+)\(12,2,10\),(to:[\w$]+,late:!1)\}/,
+          (one, quote, moment, rest) => {
+            isCut = true;
+            return `${one},{source:"sign-in",from:${moment}(12,3,0),${rest}}`;
+          }
+        );
+        await route.fulfill({ response, body: cut });
+      });
+      const page = await context.newPage();
+      await page.goto(url);
+      expect(
+        `both are in the headline, at ${width}`,
+        await says(page, 'Two sources are silent')
+      );
+      expect('the build took the second silence', isCut);
+      const night = card(page, 'What nobody could have seen');
+      expect(
+        'each can be taken by itself',
+        (await night.getByRole('button').count()) === 2
+      );
+      await night
+        .getByRole('button', { name: /^Take it.*Staff sign-in$/ })
+        .click();
+      expect(
+        'and taking one leaves the other',
+        (await until(() => night.getByText('You have it now.').isVisible())) &&
+          (await night.getByText('Nobody has it yet.').isVisible())
+      );
+      for (const [path, words] of [
+        ['/sources', 'Ten talking, two silent'],
+        ['/sources/sign-in', 'Staff sign-in: nothing for 6 hours'],
+        ['/cover', '5 of 12 watches go blind'],
+        ['/alerts', 'Five alerts, one that nobody has'],
+      ]) {
+        await page.goto(at(path));
+        expect(`${path} counts both`, await says(page, words));
+        const over = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        );
+        expect(`${path} fits ${width}`, over <= 0, over);
+      }
+      expect(
+        'the alert says both were silent',
+        await page
+          .getByText('Staff sign-in and Door badges: silent at the time')
+          .isVisible()
+      );
+      await context.close();
+    }
+  },
+
   async 'what-covers-what'({ browser, url, expect }) {
     for (const width of [1440, 390]) {
       const page = await open(browser, url, '/cover', {

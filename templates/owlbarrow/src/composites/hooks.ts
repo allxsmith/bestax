@@ -24,6 +24,9 @@ function useQuery(query: string) {
 /** Whether the window is a phone's. */
 export const useIsPhone = () => useQuery('(max-width: 768px)');
 
+/** Whether it's one of the smallest phones. */
+export const useIsSmall = () => useQuery('(max-width: 359px)');
+
 /** Whether the window has room for a table of five columns. */
 export const useIsDesktop = () => useQuery('(min-width: 1024px)');
 
