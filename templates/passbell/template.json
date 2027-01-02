@@ -1,0 +1,50 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Shop till and kitchen screen",
+  "description": "A lunch room's till and the kitchen screen it sends orders to, in step, with a dial that shows when each thing goes on so an order comes up together.",
+  "kind": "dashboard/admin",
+  "industries": ["food/restaurant"],
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Both screens" },
+    { "path": "/till", "title": "Till" },
+    { "path": "/till/table-7/add/cheese", "title": "Options" },
+    { "path": "/kitchen", "title": "Kitchen" },
+    { "path": "/tables", "title": "Tables" },
+    { "path": "/pay/table-10", "title": "Pay" },
+    { "path": "/pay/table-3/split", "title": "Split the bill" },
+    { "path": "/menu", "title": "Menu" },
+    { "path": "/today", "title": "Today" },
+    { "path": "/today/drawer", "title": "The drawer" }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/golos-text": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
+    "react-hook-form": "^7.93.0",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "point-of-sale",
+    "till",
+    "kitchen-display",
+    "orders",
+    "cafe",
+    "scheduling",
+    "split-bill",
+    "charts",
+    "forms",
+    "theme-toggle"
+  ],
+  "origin": { "type": "original", "author": { "name": "bestax" } },
+  "license": "MIT",
+  "added": "2027-01-02"
+}

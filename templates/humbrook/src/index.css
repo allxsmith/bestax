@@ -115,6 +115,7 @@
 }
 
 .message-feed-writing .textarea,
+.record-words .textarea,
 .command-search .input {
   --bulma-input-placeholder-color: var(--bulma-text-weak);
 }
@@ -449,6 +450,11 @@
   .conversation-head > .channel-list-picture {
     display: none;
   }
+
+  /* Over the size the title's own class sets. */
+  .conversation-name > .title {
+    font-size: 1rem !important;
+  }
 }
 
 /* A call: the stage with the words beside it, or over it where there's no room
@@ -509,34 +515,38 @@
   padding: 2rem;
 }
 
-.call-over-faces {
-  display: flex;
+.call-over > .call-faces {
   justify-content: center;
-  gap: 0.5rem;
 }
 
-.call-over-faces > span {
+/* Whoever was in a call, in their rooms. */
+.call-faces {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.call-faces > span {
   position: relative;
   overflow: hidden;
-  flex: 0 1 8rem;
+  flex: 0 1 4rem;
   aspect-ratio: 4 / 3;
-  border-radius: var(--bulma-radius-large);
+  border-radius: var(--bulma-radius);
 }
 
-@media screen and (max-width: 768px) {
-  .call-over-faces {
-    flex-wrap: wrap;
-  }
-
-  .call-over-faces > span {
-    flex-basis: 5rem;
-  }
+.call-over > .call-faces > span {
+  flex-basis: 8rem;
+  border-radius: var(--bulma-radius-large);
 }
 
 .call-backdrops {
   padding: 1.5rem;
   border-radius: var(--bulma-radius-large);
   background: var(--bulma-scheme-main);
+}
+
+/* Below the line that says a call is live, whose button it would cover. */
+body:has(.message-feed-strip) .live-call-knocks {
+  inset-block-start: 7.25rem;
 }
 
 .in-a-call {
@@ -601,4 +611,508 @@
 /* A shared label lies on a sheet of its own color, which fills the stage. */
 .live-call-share > div {
   background: #e4d9c4;
+}
+
+.day-picker-over {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 1rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-scheme-main);
+}
+
+/* Jot's mark. What it stands beside is Jot's, until a person says so. */
+.jot-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--bulma-radius);
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.15
+  );
+  color: var(--bulma-primary-on-scheme);
+}
+
+.jot-mark.is-small {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.jot-mark > svg {
+  width: 68%;
+}
+
+/* Who has something to do, or was there: a picture and a name. */
+.person-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.125rem;
+  border-radius: 999px;
+  background: var(--bulma-background);
+  font-size: var(--bulma-size-small);
+  white-space: nowrap;
+}
+
+.person-pill.is-plain {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.person-pill-face {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.to-the-sentence {
+  color: var(--bulma-link-on-scheme);
+  font-size: var(--bulma-size-small);
+}
+
+/* With no sentence after it, the arrow stays with the name. */
+.to-the-sentence:not(:has(q)),
+.record-replies li .is-quiet {
+  white-space: nowrap;
+}
+
+.to-the-sentence-who {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.to-the-sentence q {
+  margin-inline-start: 0.375rem;
+  color: var(--bulma-text-weak);
+  font-family: var(--humbrook-voice);
+  font-size: 1rem;
+}
+
+/* What was decided: in the record, and in short on the call's entry. */
+.call-decided > li,
+.decision {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.call-decided > li + li {
+  margin-block-start: 0.75rem;
+}
+
+.call-decided + .call-waiting {
+  margin-block-start: 0.75rem;
+}
+
+.call-waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.decision-words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.decision-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  font-size: var(--bulma-size-small);
+}
+
+.decision-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.decision-owner,
+.decision-words .person-pill {
+  margin-inline-start: auto;
+}
+
+.decision-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+}
+
+.decisions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.decision {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
+
+.decision .decision-mark {
+  margin-inline: 0.125rem;
+}
+
+/* Jot's alone so far, and dashed wherever it stands. */
+.decision.is-waiting,
+.record-missed,
+.record-made.is-waiting {
+  border: 1px dashed var(--bulma-text-weak);
+}
+
+.record-missed {
+  margin-block-start: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--bulma-radius-large);
+}
+
+.record-missed li {
+  margin-block-start: 0.375rem;
+}
+
+.decisions-aside > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+}
+
+/* The record scrolls with the page, under its own head, since the list of
+   moments follows the page. */
+:root:has(.record) {
+  scroll-padding-block-start: 5rem;
+}
+
+.record {
+  --record-head: 3.75rem;
+}
+
+.record-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  background: var(--bulma-scheme-main);
+}
+
+.record-room {
+  display: grid;
+  grid-template-areas:
+    'toc notes about'
+    'toc words about';
+  grid-template-columns: 12rem minmax(0, 1fr) 17rem;
+  grid-template-rows: auto 1fr;
+  gap: 2rem;
+  max-width: 78rem;
+  margin-inline: auto;
+  /* Room under the words for the last moment to come up to the head. */
+  padding: 1.5rem 1.5rem max(5rem, calc(100dvh - 30rem));
+}
+
+.record-toc {
+  grid-area: toc;
+}
+
+.record-toc .table-of-contents {
+  --bulma-table-of-contents-sticky-top: calc(var(--record-head) + 1.5rem);
+}
+
+.record-toc-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.record-toc-item > :last-child {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.record-notes {
+  grid-area: notes;
+}
+
+.record-all {
+  grid-area: words;
+  min-width: 0;
+}
+
+.record-about {
+  grid-area: about;
+}
+
+/* Beside the words as they scroll, where the window is tall enough for it. */
+@media screen and (min-width: 1216px) and (min-height: 700px) {
+  .record-about {
+    position: sticky;
+    inset-block-start: calc(var(--record-head) + 1.5rem);
+    align-self: start;
+  }
+}
+
+.record.has-no-moments .record-room {
+  grid-template-areas: 'notes about' 'words about';
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  max-width: 64rem;
+}
+
+.record.has-no-moments:not(:has(.record-notes)) .record-room {
+  grid-template-areas: 'words about';
+  grid-template-rows: auto;
+}
+
+.record-facts {
+  margin-block: 1rem;
+  font-size: var(--bulma-size-small);
+}
+
+.record-facts .record-people {
+  margin-block: -0.25rem;
+}
+
+.record-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.record-rate {
+  padding: 0.75rem 1rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-background);
+}
+
+/* The words, beside the wave of a call. */
+.record-words ol {
+  position: relative;
+  list-style: none;
+}
+
+.record-moment {
+  padding-block-start: 1.25rem;
+  padding-inline-start: calc(2.5rem + 2px);
+}
+
+.record-words {
+  position: relative;
+}
+
+/* The call's wave runs beside its words, behind the pictures. */
+.record-words > .message-feed-wave {
+  inset-inline-start: calc(0.375rem + 2px);
+  opacity: 0.35;
+}
+
+.record-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-inline: -0.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 2px solid transparent;
+  border-radius: var(--bulma-radius-large);
+}
+
+.record-line:focus {
+  outline: none;
+}
+
+/* The sentence they came for. Its edge says so without the color. */
+.record-line.is-marked > .record-row {
+  --record-tint: hsla(
+    var(--bulma-warning-h),
+    var(--bulma-warning-s),
+    var(--bulma-warning-l),
+    0.15
+  );
+
+  border-color: var(--bulma-warning);
+  background: linear-gradient(var(--record-tint), var(--record-tint))
+    var(--bulma-scheme-main);
+}
+
+/* Under its sentence, in line with the words. */
+.record-hanging {
+  margin-inline: calc(2.5rem + 2px) 2rem;
+}
+
+.record-side {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--bulma-scheme-main);
+  box-shadow: 0 0 0 0.25rem var(--bulma-scheme-main);
+}
+
+.record-line.is-marked .record-side {
+  background: none;
+  box-shadow: none;
+}
+
+.record-said {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.record-who {
+  font-size: var(--bulma-size-small);
+}
+
+.record-voice {
+  font-family: var(--humbrook-voice);
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.record-share {
+  max-width: 24rem;
+}
+
+.record-share > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--bulma-radius-large);
+}
+
+.record-made {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--bulma-radius);
+  background: hsla(
+    var(--bulma-primary-h),
+    var(--bulma-primary-s),
+    var(--bulma-primary-l),
+    0.15
+  );
+}
+
+.record-made.is-waiting {
+  background: none;
+}
+
+.record-replies {
+  margin-block: 0.5rem 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-scheme-main);
+}
+
+.record-replies li {
+  display: flex;
+  gap: 0.625rem;
+  margin-block-end: 0.5rem;
+}
+
+.record-replies .content {
+  margin-block-end: 0;
+}
+
+.record-moments {
+  margin-block-end: 1.5rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+  padding: 0.625rem 1rem;
+}
+
+.record-moments > summary {
+  cursor: pointer;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+@media screen and (max-width: 1215px) {
+  .record-room {
+    grid-template-areas:
+      'toc notes'
+      'toc about'
+      'toc words';
+    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .record.has-no-moments .record-room {
+    grid-template-areas: 'notes' 'about' 'words';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .record.has-no-moments:not(:has(.record-notes)) .record-room {
+    grid-template-areas: 'about' 'words';
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .record-room,
+  .record.has-no-moments .record-room {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1rem 1rem max(3rem, calc(100dvh - 30rem));
+  }
+
+  .record-notes > .call-faces {
+    margin-block-end: 1rem;
+  }
+
+  .call-faces > span {
+    flex: 1 1 0;
+  }
+
+  .decision {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  /* A see-through edge is drawn here, and only the marked one has any. */
+  .record-row {
+    border-color: Canvas;
+  }
+
+  .record-line.is-marked > .record-row {
+    border-color: Highlight;
+  }
+}
+
+/* Quiet, as the buttons beside it are. */
+.conversation-more .dropdown-trigger > .button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--bulma-link-on-scheme);
+}
+
+/* The moment on the page takes the open channel's look. */
+.record .table-of-contents {
+  --bulma-menu-item-selected-s: 32%;
+  --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+}
+
+/* With nothing decided above it. */
+.record-missed:first-child {
+  margin-block-start: 0;
 }

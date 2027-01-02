@@ -1,0 +1,79 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Financial planner",
+  "description": "A planner that plays a plan a thousand times and draws the runs as hills, with goals, what-ifs, a budget and debts.",
+  "kind": "dashboard/finance",
+  "industries": ["finance/personal-finance"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "The plan"
+    },
+    {
+      "path": "/what-if",
+      "title": "What if"
+    },
+    {
+      "path": "/goals/house",
+      "title": "A goal"
+    },
+    {
+      "path": "/goals/college",
+      "title": "A goal that falls short"
+    },
+    {
+      "path": "/goals/stop-work",
+      "title": "When to stop"
+    },
+    {
+      "path": "/today",
+      "title": "Today"
+    },
+    {
+      "path": "/budget",
+      "title": "Budget"
+    },
+    {
+      "path": "/debts",
+      "title": "Debts"
+    },
+    {
+      "path": "/assumptions",
+      "title": "What we assume"
+    }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "react-hook-form": "^7.93.0",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "financial-planner",
+    "retirement",
+    "simulation",
+    "goals",
+    "budget",
+    "debt",
+    "charts",
+    "forms",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-01"
+}
