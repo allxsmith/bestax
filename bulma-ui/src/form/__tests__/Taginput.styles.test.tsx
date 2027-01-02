@@ -431,6 +431,47 @@ describe.each([
     expect(borderOf(box({ color }), false)).toBe(`var(--bulma-${color})`);
   });
 
+  const atRest = (props: ComponentProps<typeof Taginput>) => {
+    const el = box(props);
+    (el.querySelector('input') as HTMLInputElement).blur();
+    return el;
+  };
+
+  // At rest the default border comes from the `border` shorthand, so read
+  // that too when checking a box that should keep it.
+  const restBorderOf = (el: Element, forcedColors: boolean) =>
+    cascade(
+      el,
+      css,
+      ['border', 'border-color'],
+      (style, p) => style.getPropertyValue(p) || undefined,
+      { forcedColors }
+    );
+
+  it.each(COLORS)(
+    'draws the %s border at rest outside forced colors',
+    color => {
+      expect(borderOf(atRest({ color, defaultValue: ['alpha'] }), false)).toBe(
+        `var(--bulma-${color})`
+      );
+    }
+  );
+
+  it('keeps the default border at rest without a color', () => {
+    expect(restBorderOf(atRest({ defaultValue: ['alpha'] }), false)).toBe(
+      '1px solid var(--bulma-taginput-border-color)'
+    );
+  });
+
+  it.each(COLORS)(
+    'keeps the disabled %s border at rest outside forced colors',
+    color => {
+      expect(restBorderOf(box({ color, disabled: true }), false)).toBe(
+        '1px solid var(--bulma-taginput-border-color)'
+      );
+    }
+  );
+
   it('leaves a box at rest in its system color', () => {
     const atRest = box({ color: 'primary' });
     (atRest.querySelector('input') as HTMLInputElement).blur();
@@ -496,6 +537,22 @@ describe.each([
     it('keeps a box that can be typed in ButtonText', () => {
       expect(hoverBorderOf(under({}), true)).toBe('buttontext');
     });
+
+    it.each(COLORS)(
+      'keeps the %s border under the pointer in forced colors',
+      color => {
+        expect(hoverBorderOf(under({ color }), true)).toBe('buttontext');
+      }
+    );
+
+    it.each(COLORS)(
+      'keeps the %s border under the pointer outside forced colors',
+      color => {
+        expect(hoverBorderOf(under({ color }), false)).toBe(
+          `var(--bulma-${color})`
+        );
+      }
+    );
 
     it('keeps the hover borders outside forced colors', () => {
       expect(hoverBorderOf(under({}), false)).toBe('var(--bulma-border-hover)');

@@ -82,7 +82,7 @@ const meta: Meta<typeof Taginput> = {
     color: {
       control: 'select',
       options: ['primary', 'link', 'info', 'success', 'warning', 'danger'],
-      description: 'Input focus color',
+      description: 'Input color',
     },
     tagColor: {
       control: 'select',
@@ -326,6 +326,44 @@ export const Ellipsis: Story = {
           ellipsis
           tagColor="info"
           placeholder="Add tags..."
+        />
+      </div>
+    );
+  },
+};
+
+/**
+ * The box border takes the input color at rest and while focused.
+ */
+export const Colors: Story = {
+  render: function ColorsExample() {
+    return (
+      <div
+        className="is-flex is-flex-direction-column"
+        style={{ gap: '1rem', maxWidth: '500px' }}
+      >
+        <Taginput label="Default" placeholder="Default taginput..." />
+        <Taginput
+          label="Primary"
+          color="primary"
+          placeholder="Primary taginput..."
+        />
+        <Taginput label="Link" color="link" placeholder="Link taginput..." />
+        <Taginput label="Info" color="info" placeholder="Info taginput..." />
+        <Taginput
+          label="Success"
+          color="success"
+          placeholder="Success taginput..."
+        />
+        <Taginput
+          label="Warning"
+          color="warning"
+          placeholder="Warning taginput..."
+        />
+        <Taginput
+          label="Danger"
+          color="danger"
+          placeholder="Danger taginput..."
         />
       </div>
     );
