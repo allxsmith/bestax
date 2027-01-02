@@ -1,0 +1,15 @@
+{
+  "template": "thermostat",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "733539ef2febb0d25dc8470df44d9b160854fcb9c3abc80ccdc8147a9f91ebea",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, five ruled lines, a curve and a dot, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Thawmark's mark: a pen's red line rising across ruled paper.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

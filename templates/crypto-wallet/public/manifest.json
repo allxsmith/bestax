@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Purslet demo",
+  "version": "0.0.1",
+  "description": "A demo wallet with invented coins. It asks for no permissions.",
+  "icons": { "128": "icon-128.png" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Purslet demo",
+    "default_icon": "icon-128.png"
+  }
+}
