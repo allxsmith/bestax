@@ -144,8 +144,16 @@ export function timelineOf(
   const typed = posts.filter(
     ({ id }) => !heard.some(({ said }) => said.has(id))
   );
-  for (const { id, channel, who, at, text, thread } of typed)
-    messages.push({ id, channel, who, at: start + at, text, thread });
+  for (const { id, channel, who, at, text, thread, attachments } of typed)
+    messages.push({
+      id,
+      channel,
+      who,
+      at: start + at,
+      text,
+      thread,
+      attachments,
+    });
   const unanswered = typed.filter(
     post => !heard.some(({ answered }) => answered.has(post.id))
   );

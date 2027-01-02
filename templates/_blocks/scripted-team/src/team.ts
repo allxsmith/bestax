@@ -21,6 +21,7 @@ import type {
   CallPart,
   KnockAnswer,
   KnockAsk,
+  TeamAttachment,
   TeamCall,
   TeamScript,
   TeamView,
@@ -86,11 +87,15 @@ export interface Team {
   getCalls: (isStill?: boolean) => TeamCall[];
   /** The time in the visit, to the second, in milliseconds since the epoch. */
   getTime: () => number;
-  /** Posts a message, and returns its id. Blank text posts nothing. */
+  /**
+   * Posts a message, and returns its id. Blank text posts nothing unless
+   * something goes with it. What goes with it is kept in the visit, so an app
+   * that keeps the visit in the browser makes sure a picture fits first.
+   */
   post: (
     channel: string,
     text: string,
-    options?: { thread?: string }
+    options?: { thread?: string; attachments?: TeamAttachment[] }
   ) => string | undefined;
   /** Tells the other windows this visitor is typing. Call it at each key. */
   setTyping: (channel: string, isTyping: boolean) => void;
@@ -474,7 +479,10 @@ export function createTeam({
 
   /** Keeps and sends what this visitor wrote, said or did in a call. */
   const addPost = (
-    what: Pick<VisitorPost, 'channel' | 'text' | 'thread' | 'sayIn'>
+    what: Pick<
+      VisitorPost,
+      'channel' | 'text' | 'thread' | 'attachments' | 'sayIn'
+    >
   ) => {
     look();
     setTypingIn(null);
@@ -675,9 +683,9 @@ export function createTeam({
       return all;
     },
     getTime: () => script.start + Math.floor(at / 1000) * 1000,
-    post: (channel, text, { thread } = {}) => {
-      if (!text.trim()) return undefined;
-      return addPost({ channel, text: text.trim(), thread });
+    post: (channel, text, { thread, attachments } = {}) => {
+      if (!text.trim() && !attachments?.length) return undefined;
+      return addPost({ channel, text: text.trim(), thread, attachments });
     },
     setTyping: (channel, isTyping) => setTypingIn(isTyping ? channel : null),
     setHand: (isUp, callId = script.call.id) => {

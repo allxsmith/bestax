@@ -160,6 +160,7 @@ const SCENES = {
     for (const [query, words] of [
       ['?day=2027-01-11', 'Monday, January 11'],
       ['?message=pack', 'Dealers want the launch pack'],
+      ['?line=l4', 'Greer said'],
     ]) {
       const page = await open(1440, query);
       await page.waitForTimeout(400);
@@ -176,6 +177,35 @@ const SCENES = {
         held.text.slice(0, 60)
       );
     }
+    // The call hasn't got there, so it's the call itself, from its top. All of
+    // it is more than the window holds.
+    const call = await open(1440, '?line=l40');
+    await call.waitForTimeout(400);
+    const [holds, top] = await call.evaluate(() => [
+      document.activeElement.matches('.message-feed-call'),
+      document.activeElement.getBoundingClientRect().top,
+    ]);
+    expect(
+      'a line not said yet leads to the top of its call',
+      holds && top > 0 && top < 300,
+      String(top)
+    );
+    const second = await open(1440, '?line=l40&earlier');
+    await second.waitForTimeout(400);
+    const [calls, isOn] = await second.evaluate(() => [
+      document.querySelectorAll('.message-feed-call').length,
+      document.activeElement.matches('.message-feed-call.is-live'),
+    ]);
+    expect(
+      'and to the call that is on, where there was one before it',
+      calls === 2 && isOn,
+      String(calls)
+    );
+    const line = await open(1440, '?line=l4');
+    expect(
+      'a line someone asked for is marked',
+      (await line.locator('.is-spoken.is-shown').count()) === 1
+    );
     const page = await open(1440, '?day=2020-01-01');
     expect(
       'a day with nothing in it changes nothing',

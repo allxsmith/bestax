@@ -23,16 +23,30 @@ const YOU = 'casey';
 // At ?read=<milliseconds>, read up to that moment.
 const READ =
   Number(new URLSearchParams(window.location.search).get('read')) || READ_UP_TO;
-// At ?message=<id> or ?day=<2027-01-11>, that place in the feed.
+// At ?earlier, the channel holds a call from before this one too.
+const EARLIER = new URLSearchParams(window.location.search).has('earlier')
+  ? [
+      {
+        ...callAt(0, false),
+        title: 'Morning round',
+        openedAt: NOW - 7_200_000,
+        lines: [],
+        shares: [],
+      },
+    ]
+  : undefined;
+// At ?message=<id>, ?day=<2027-01-11> or ?line=<id>, that place in the feed.
 const [[name, value] = []] = [
   ...new URLSearchParams(window.location.search),
-].filter(([key]) => key === 'message' || key === 'day');
+].filter(([key]) => ['message', 'day', 'line'].includes(key));
 const GO_TO: FeedPlace | undefined =
   value === undefined
     ? undefined
     : name === 'day'
       ? { day: value }
-      : { message: value };
+      : name === 'line'
+        ? { line: value }
+        : { message: value };
 
 // The block on its own: an invented bicycle maker's channel, a minute into a
 // call. What you send and what you react to stays on the page, and the
@@ -174,6 +188,7 @@ export default function App() {
             goTo={GO_TO}
             typing={isTyping ? ['greer'] : []}
             call={call}
+            calls={EARLIER}
             onOpenThread={openThread}
             renderShare={() => <LabelsDrawing />}
           />

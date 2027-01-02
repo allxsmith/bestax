@@ -26,7 +26,7 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   `thread`. A guest leaves `people` when their window closes, so look a writer's name up in
   `useTeam().script.people`.
 - **`typing`** is for the channel's typing line, so nobody answering in a thread is in it.
-- **`useTeam()`** gives what a visitor can do: `post`, `edit` a message of their own, `setTyping` at
+- **`useTeam()`** gives what a visitor can do: `post`, with any `attachments`, `edit` a message of their own, `setTyping` at
   each key, `setHand`, `react`, `pause`, `play`, and `restart`, which takes the visit back to its
   start in every window.
 - **`useCall()`** gives the call as it stands: the lines so far, who speaks and how loudly, the
@@ -99,7 +99,9 @@ A `TeamScript` (`types.ts`) is plain data, and `marrowby.ts` is one: its people,
 messages, what happens during the visit, each channel's replies, its calls, the knocks that come to
 the visitor's door, and how each teammate answers one (`doors`). A channel's replies
 are topics, with the words each listens for, then lines for a question or a remark no topic hears.
-Give every channel some of each, in its own voice.
+Give every channel some of each, in its own voice. A topic with a `thread` is heard only in the
+replies to that message, for words that would mean something else in the channel. `inReplies` has a
+channel answer each post in the post's own replies, as on a noticeboard.
 
 ### Making it real
 

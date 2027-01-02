@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { namedIn } from '../blocks/message-feed';
 import { useTeam, useTeamView } from '../blocks/scripted-team';
-import { LAST_LOOK } from '../data/script';
+import { LAST_LOOK, ME } from '../data/script';
 import { useHumbrook } from './humbrook';
 
 /** What each channel holds that the visitor hasn't read, by its id. */
@@ -25,6 +25,22 @@ export function useUnread() {
     }
     return unread;
   }, [messages, reads, people, me]);
+}
+
+/**
+ * What the team sees of the visitor: nothing but that they're around, until
+ * they choose to say more.
+ */
+export function useSeenAs() {
+  const { person, seen } = useHumbrook();
+  const words = { here: 'Around', quiet: 'Heads down', away: 'Away' };
+  return {
+    state: seen.state,
+    now:
+      seen.saysWhat && seen.state === 'here'
+        ? (person(ME)?.now ?? words.here)
+        : words[seen.state],
+  };
 }
 
 /** Who someone is, for a line under their name: "Paint, Corrow". */

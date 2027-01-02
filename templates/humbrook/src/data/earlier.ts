@@ -23,6 +23,7 @@ export const EARLIER: EarlierMessage[] = [
     who: 'yusra',
     at: corrow(5, 12, 41),
     text: 'Who has what:\n\n- Greer: the frame, with the longer rack\n- Ludo: lights and the controller\n- Mabry: the teal\n- Casey: the label and the dealer pack',
+    attachments: [{ kind: 'file', name: 'launch-list.pdf', size: 120_000 }],
   },
   {
     id: 'jig-first',
@@ -37,6 +38,7 @@ export const EARLIER: EarlierMessage[] = [
     who: 'greer',
     at: corrow(6, 9, 48),
     text: 'Loaded the first long rack to 400 lb. The frame twists 7 mm. I don’t like seven.',
+    attachments: [{ kind: 'file', name: 'rack-load-test.csv', size: 18_000 }],
     reactions: [{ emoji: '😬', who: ['ludo', 'joss'] }],
   },
   {
@@ -69,6 +71,13 @@ export const EARLIER: EarlierMessage[] = [
     who: 'mabry',
     at: corrow(7, 10, 12),
     text: 'Fourteen teals on fourteen cards, by the window in the paint room. Come before the sun goes round.',
+    attachments: [
+      {
+        kind: 'picture',
+        picture: 'teal-cards',
+        alt: 'Fourteen painted cards pinned up in two rows, each a slightly different teal',
+      },
+    ],
   },
   {
     id: 'teal-pick',
@@ -114,6 +123,7 @@ export const EARLIER: EarlierMessage[] = [
     who: 'yusra',
     at: corrow(11, 9, 5),
     text: 'Greer has the Corrow desk until lunch this week, and Casey after two.',
+    attachments: [{ kind: 'file', name: 'desk-rota.pdf', size: 64_000 }],
   },
   {
     id: 'sandbags',
@@ -137,6 +147,7 @@ export const EARLIER: EarlierMessage[] = [
     who: 'casey',
     at: corrow(11, 15, 20),
     text: 'The first label is with Perrin for the printer. The weight line is small, so please hold it at arm’s length.',
+    attachments: [{ kind: 'file', name: 'haywain-label.svg', size: 88_000 }],
   },
   {
     id: 'pads-late',
@@ -144,6 +155,9 @@ export const EARLIER: EarlierMessage[] = [
     who: 'joss',
     at: corrow(7, 12, 15),
     text: 'Brake pads are late. Tuesday, they say.',
+    attachments: [
+      { kind: 'file', name: 'brake-pads-invoice.pdf', size: 96_000 },
+    ],
   },
   {
     id: 'spring-orders',
@@ -151,6 +165,7 @@ export const EARLIER: EarlierMessage[] = [
     who: 'perrin',
     at: corrow(11, 13, 30),
     text: 'Fourteen Haywains ordered before anyone has seen one. No pressure, Greer.',
+    attachments: [{ kind: 'file', name: 'orders-week-2.csv', size: 12_000 }],
     reactions: [{ emoji: '😅', who: ['greer'] }],
   },
   {
@@ -159,6 +174,9 @@ export const EARLIER: EarlierMessage[] = [
     who: 'edda',
     at: corrow(7, 15, 0),
     text: 'What the dealers want in the pack: the weight, the price, one good picture, and who to call.',
+    attachments: [
+      { kind: 'file', name: 'dealer-pack-outline.docx', size: 31_000 },
+    ],
   },
   {
     id: 'kettle',

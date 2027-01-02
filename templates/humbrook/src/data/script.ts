@@ -9,6 +9,8 @@ import {
 } from '../blocks/scripted-team';
 import { DIRECT, DIRECT_REPLIES, directId } from './direct';
 import { EARLIER, corrow } from './earlier';
+import { BOARD, BOARD_BEATS, BOARD_POSTS, BOARD_REPLIES } from './board';
+import { ASKED, ASKED_TOPICS } from './needs';
 
 /** The seat the visitor takes. */
 export const ME = 'casey';
@@ -67,6 +69,15 @@ const KNOCKS: ScriptedKnock[] = [
 export const isChannel = (id: string) =>
   [...marrowby.channels, ...DIRECT_CHANNELS].some(channel => channel.id === id);
 
+/** The replies, with what each person says once they have their answer. */
+const withTopics = (replies: TeamScript['replies']) =>
+  Object.fromEntries(
+    Object.entries(replies).map(([channel, one]) => [
+      channel,
+      { ...one, topics: [...(ASKED_TOPICS[channel] ?? []), ...one.topics] },
+    ])
+  );
+
 export function scriptFor(user: { id: string; name: string }): TeamScript {
   const name = user.name.trim() || SEAT;
   const [first] = name.split(/\s+/);
@@ -85,8 +96,18 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
       person.id === ME ? { ...person, name, first } : person
     ),
     channels,
-    earlier: [...EARLIER, ...marrowby.earlier, ...DIRECT].map(naming),
-    replies: { ...marrowby.replies, ...DIRECT_REPLIES },
+    earlier: [
+      ...EARLIER,
+      ...marrowby.earlier,
+      ...DIRECT,
+      ...ASKED,
+      ...BOARD_POSTS,
+    ].map(naming),
+    beats: [...marrowby.beats, ...BOARD_BEATS],
+    replies: {
+      ...withTopics({ ...marrowby.replies, ...DIRECT_REPLIES }),
+      [BOARD]: BOARD_REPLIES,
+    },
     knocks: KNOCKS,
   };
 }

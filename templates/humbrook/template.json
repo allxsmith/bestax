@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Team chat",
-  "description": "A team's chat as a web app: channels, direct messages, replies and a call you can read as it's said, with a scripted team that answers, behind a sign-in.",
+  "description": "A team's chat as a web app: channels, a noticeboard, files, search, and a call you can read as it's said, with a scripted team that answers, behind a sign-in.",
   "kind": "app-screens/inbox",
   "industries": ["technology/saas"],
   "style": ["minimal"],
@@ -9,9 +9,15 @@
   "layout": ["sidebar"],
   "level": "complete",
   "pages": [
-    { "path": "/", "title": "The first channel" },
+    { "path": "/", "title": "Needs you" },
+    { "path": "/app", "title": "Talk" },
     { "path": "/sign-in", "title": "Sign in" },
     { "path": "/sign-up", "title": "Sign up" },
+    { "path": "/app/noticeboard", "title": "The noticeboard" },
+    { "path": "/app/search", "title": "Search" },
+    { "path": "/app/files", "title": "Files" },
+    { "path": "/app/people", "title": "People" },
+    { "path": "/app/c/haywain", "title": "The first channel" },
     { "path": "/app/c/paint", "title": "A channel" },
     { "path": "/app/c/haywain/wiring", "title": "Replies" },
     { "path": "/app/d/mabry", "title": "A direct message" },
@@ -48,6 +54,7 @@
     "threads",
     "calls",
     "command-menu",
+    "search",
     "theme-toggle"
   ],
   "origin": {

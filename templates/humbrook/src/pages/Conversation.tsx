@@ -42,7 +42,8 @@ import { DayPicker } from '../composites/DayPicker';
 import { PeopleColumn } from '../composites/PeopleColumn';
 import { RepliesColumn } from '../composites/RepliesColumn';
 import { dayOf, longDay } from '../composites/days';
-import { FrameDrawing, LabelsDrawing } from '../composites/drawings';
+import { LabelsDrawing } from '../composites/drawings';
+import { SentPicture } from '../composites/SentPicture';
 import { KnockSlips } from '../composites/KnockSlips';
 import { useFeedCalls } from '../composites/calls';
 import { addressOf, callAddress, useHumbrook } from '../composites/humbrook';
@@ -165,17 +166,20 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
       ),
     [messages, timeZone]
   );
-  // A day or a message the address names, again each time it's asked for.
+  // A day, a message or something said that the address names, again each
+  // time it's asked for.
   const asked = search.get('day');
   // Anything but a day with messages here is left alone.
   const day = asked && days.has(asked) ? asked : undefined;
   const message = search.get('message');
-  const goTo = useMemo<FeedPlace | undefined>(
-    () => (message ? { message } : day ? { day } : undefined),
+  const line = search.get('line');
+  const goTo = useMemo<FeedPlace | undefined>(() => {
+    if (message) return { message };
+    if (line) return { line };
+    return day ? { day } : undefined;
     // The key changes when the same place is asked for twice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [day, message, location.key]
-  );
+  }, [day, line, message, location.key]);
   const today = dayOf(team.getTime(), timeZone);
 
   const headRef = useRef<HTMLDivElement>(null);
@@ -225,7 +229,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     timeZone,
     onReact: team.react,
     onEdit: team.edit,
-    renderPicture: ({ alt }) => <FrameDrawing alt={alt} />,
+    renderPicture: picture => <SentPicture {...picture} />,
   };
   const members = people.filter(
     one => one.id !== me && channel.members.includes(one.id)
@@ -397,7 +401,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           onSend={({ text }) => {
             team.post(id, text);
             // The feed goes to its end for what you send, and so does the day.
-            if (day || message) void navigate(base, { replace: true });
+            if (day || line || message) void navigate(base, { replace: true });
           }}
         />
       </div>

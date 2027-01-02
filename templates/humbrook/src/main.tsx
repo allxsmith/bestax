@@ -6,6 +6,7 @@ import './index.css';
 import { configureAuth, startApp } from './blocks/auth-kit';
 import { HumbrookMark } from './blocks/humbrook-mark';
 import { TeamAtWork } from './composites/drawings.tsx';
+import { HOME } from './data/pages.ts';
 import { createAppRouter } from './App.tsx';
 
 // Humbrook, an invented place for a team to talk, and Marrowby Cycles, the
@@ -13,7 +14,7 @@ import { createAppRouter } from './App.tsx';
 configureAuth({
   appId: 'humbrook',
   appName: 'Humbrook',
-  signedInPath: '/app',
+  signedInPath: HOME,
   securityPath: '/app/account/security',
   teamName: 'Marrowby Cycles',
   tagline: 'The talk and the call, in one place.',

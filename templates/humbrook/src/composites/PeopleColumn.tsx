@@ -12,6 +12,7 @@ import {
 import { PersonPicture } from '../blocks/channel-list';
 import {
   timeIn,
+  useCalls,
   useTeam,
   useTeamTime,
   useTeamView,
@@ -19,6 +20,7 @@ import {
 } from '../blocks/scripted-team';
 import { directId } from '../data/direct';
 import { addressOf, useHumbrook } from './humbrook';
+import { useSeenAs } from './useConversations';
 
 /** Who is in the channel, by the workshop they're in, and what they're doing. */
 export function PeopleColumn({
@@ -29,7 +31,20 @@ export function PeopleColumn({
   onClose: () => void;
 }) {
   const { script, me } = useTeam();
-  const { people } = useTeamView();
+  const team = useTeamView();
+  const seenAs = useSeenAs();
+  // Whoever reads this column sees who talks in the channel's own call, so it
+  // says that of the visitor too, and otherwise only what they chose.
+  const isTalking = useCalls().some(
+    call =>
+      call.isLive &&
+      !call.isPrivate &&
+      call.channel === channel.id &&
+      call.people.some(({ who, part }) => who === me && part === 'talking')
+  );
+  const people = team.people.map(person =>
+    person.id === me && !isTalking ? { ...person, ...seenAs } : person
+  );
   const time = useTeamTime();
   const { picture } = useHumbrook();
   const closeRef = useRef<HTMLButtonElement>(null);
