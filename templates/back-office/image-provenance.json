@@ -1,0 +1,15 @@
+{
+  "template": "back-office",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "c528fa3ae43b06626dba4e062a053dbed893212187378320b27ffc0124b2471c",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a curve, a folded sheet and two pegs, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Pegline's mark: a paper pegged to a washing line.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

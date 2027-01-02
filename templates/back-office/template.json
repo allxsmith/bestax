@@ -1,0 +1,84 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Back office",
+  "description": "A back office for a small firm’s stock, invoices and expenses, where a month of the bank is a washing line that bills pull down and customers hold up.",
+  "kind": "dashboard/finance",
+  "industries": [],
+  "style": ["playful", "bold"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "The line"
+    },
+    {
+      "path": "/stock",
+      "title": "Stock"
+    },
+    {
+      "path": "/stock/hand",
+      "title": "One thing"
+    },
+    {
+      "path": "/count",
+      "title": "Count"
+    },
+    {
+      "path": "/order",
+      "title": "New order"
+    },
+    {
+      "path": "/invoices",
+      "title": "Invoices"
+    },
+    {
+      "path": "/invoices/new",
+      "title": "New invoice"
+    },
+    {
+      "path": "/invoices/1042",
+      "title": "One invoice"
+    },
+    {
+      "path": "/expenses",
+      "title": "Expenses"
+    },
+    {
+      "path": "/claim",
+      "title": "Claim"
+    }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "pale-tones", "scroll-memory"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/special-gothic": "^5.3.0",
+    "react-hook-form": "^7.93.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "inventory",
+    "invoicing",
+    "expenses",
+    "cash-flow",
+    "stock-count",
+    "approvals",
+    "print",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-02"
+}
