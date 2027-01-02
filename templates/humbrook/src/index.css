@@ -509,6 +509,30 @@
   padding: 2rem;
 }
 
+.call-over-faces {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.call-over-faces > span {
+  position: relative;
+  overflow: hidden;
+  flex: 0 1 8rem;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--bulma-radius-large);
+}
+
+@media screen and (max-width: 768px) {
+  .call-over-faces {
+    flex-wrap: wrap;
+  }
+
+  .call-over-faces > span {
+    flex-basis: 5rem;
+  }
+}
+
 .call-backdrops {
   padding: 1.5rem;
   border-radius: var(--bulma-radius-large);

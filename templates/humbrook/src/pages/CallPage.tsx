@@ -119,6 +119,17 @@ function Words({
   );
 }
 
+/** Whoever was in a call, in their rooms, over the words that say it's shut. */
+const Faces = ({ who }: { who: string[] }) => (
+  <div className="call-over-faces" aria-hidden="true">
+    {who.slice(0, 5).map(id => (
+      <span key={id}>
+        <TeamTile who={id} />
+      </span>
+    ))}
+  </div>
+);
+
 function InCall({ call }: { call: TeamCall }) {
   const navigate = useNavigate();
   const team = useTeam();
@@ -223,8 +234,12 @@ function InCall({ call }: { call: TeamCall }) {
       <div className="live-call">
         {head}
         <div className="call-over">
+          <Faces
+            who={call.members.filter(
+              who => call.isPrivate || call.lines.some(line => line.who === who)
+            )}
+          />
           <EmptyState
-            icon={<Icon name="phone-slash" />}
             title="The call is over"
             description={`It took ${clockTime(call.seconds)}. What was said is in ${other ? `your messages with ${channel?.name}` : channel?.name}.`}
           >
@@ -371,6 +386,7 @@ export function CallPage() {
     .join(' and ');
   return (
     <div className="call-over">
+      {call && <Faces who={call.members} />}
       <EmptyState
         icon={<Icon name={call ? 'lock' : 'phone-slash'} />}
         title={call ? 'This call is private' : 'There’s no call here'}
