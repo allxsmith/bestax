@@ -262,6 +262,18 @@ function stopGoal(plan: Choices, givens: Givens, result: Result): Goal {
   };
 }
 
+/**
+ * How high the picture over the hills goes, and how far apart its lines are. The
+ * top is a round figure with some sky over it, and the lines are as few as read
+ * well.
+ */
+export function skyOf(most: number) {
+  const top = Math.ceil(most / 5e5) * 5e5 + 2e5;
+  for (let tens = 1e5; ; tens *= 10)
+    for (const step of [5 * tens, 10 * tens, 20 * tens])
+      if (top / step < 6) return { top, step };
+}
+
 /** Where the goals' stiles stand, without working out what would move them. */
 export const stilesOf = (
   plan: Choices,
@@ -297,14 +309,20 @@ export function movesOf(plan: Choices, givens: Givens) {
     resultOf({ ...plan, ...change }, givens).lasts;
   const move = (
     name: string,
-    worse: Partial<Choices>,
-    better: Partial<Choices>,
+    one: Partial<Choices>,
+    other: Partial<Choices>,
     say: (choices: Choices) => string
-  ): Move => ({
-    name,
-    worse: { lasts: lasts(worse), text: `at ${say({ ...plan, ...worse })}` },
-    better: { lasts: lasts(better), text: `at ${say({ ...plan, ...better })}` },
-  });
+  ): Move => {
+    // Which is better is up to the runs. Two more years at work can buy the
+    // house, and leave less for later life.
+    const [worse, better] = [one, other]
+      .map(change => ({
+        lasts: lasts(change),
+        text: `at ${say({ ...plan, ...change })}`,
+      }))
+      .sort((a, b) => a.lasts - b.lasts);
+    return { name, worse: worse!, better: better! };
+  };
   const { returns, stopAt, spend, save } = plan;
   const moves = [
     move(

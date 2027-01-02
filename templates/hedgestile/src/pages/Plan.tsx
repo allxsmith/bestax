@@ -71,20 +71,18 @@ function Movers() {
           <li key={name}>
             <p className="move-name">{name}</p>
             <div className="move-bar" aria-hidden="true">
-              <span
-                className="is-worse"
-                style={{
-                  left: `${place(worse.lasts)}%`,
-                  width: `${here - place(worse.lasts)}%`,
-                }}
-              />
-              <span
-                className="is-better"
-                style={{
-                  left: `${here}%`,
-                  width: `${place(better.lasts) - here}%`,
-                }}
-              />
+              {/* Each runs from the plan to where it ends, and both can be on
+                  the same side of it. */}
+              {[worse, better].map(end => (
+                <span
+                  key={end.text}
+                  className={end.lasts < lasts ? 'is-worse' : 'is-better'}
+                  style={{
+                    left: `${Math.min(here, place(end.lasts))}%`,
+                    width: `${Math.abs(here - place(end.lasts))}%`,
+                  }}
+                />
+              ))}
             </div>
             <p className="move-ends">
               {/* Each stays on its own side of the plan, or comes in from the

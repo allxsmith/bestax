@@ -157,13 +157,10 @@ export const give = (givens: Partial<Givens>) =>
 export const setLimits = (limits: Limits) => change({ ...now(), limits });
 
 export const keepVersion = (name: string, choices: Choices) => {
-  const { versions } = now();
-  let count = versions.length + 1;
-  while (versions.some(({ id }) => id === `kept-${count}`)) count += 1;
-  change({
-    ...now(),
-    versions: [...versions, { id: `kept-${count}`, name, choices }],
-  });
+  // Never an id that another had before it was removed, since another tab could
+  // still be asking about that one.
+  const id = `kept-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  change({ ...now(), versions: [...now().versions, { id, name, choices }] });
 };
 export const putInUse = (id: string) => change({ ...now(), inUse: id });
 /** The one in use stays, since every page reads it. */

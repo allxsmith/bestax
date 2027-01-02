@@ -29,10 +29,15 @@
   --bulma-text-strong-l: 16%;
   --bulma-text-weak: #50627a;
 
-  --page: #eef3f8;
+  /* The page is a shade under the sheets on it, light or dark. */
+  --page: hsl(
+    var(--bulma-scheme-h),
+    var(--bulma-scheme-s),
+    calc(var(--bulma-scheme-main-l) - 5%)
+  );
   --sky: #dfeaf5;
   /* The edge of a field, which has to be seen. */
-  --control: #74869c;
+  --control: hsl(var(--bulma-scheme-h), 17%, 53%);
   /* The hills, the farthest first, and the line of a walk. */
   --hill-1: #c6d9ef;
   --hill-2: #9fbfe3;
@@ -76,9 +81,7 @@
   --bulma-text-strong-l: 94%;
   --bulma-text-weak: #a3b4c8;
 
-  --page: #0e151e;
   --sky: #111d2b;
-  --control: #71849b;
   --hill-1: #1b2f48;
   --hill-2: #274669;
   --hill-3: #366191;
@@ -113,9 +116,7 @@
     --bulma-text-strong-l: 94%;
     --bulma-text-weak: #a3b4c8;
 
-    --page: #0e151e;
     --sky: #111d2b;
-    --control: #71849b;
     --hill-1: #1b2f48;
     --hill-2: #274669;
     --hill-3: #366191;

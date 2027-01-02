@@ -5,6 +5,7 @@ import { ComposedChart } from '@allxsmith/bestax-charts';
 import {
   roundMoney,
   shortMoney,
+  skyOf,
   type Goal,
   type Result,
   type Walked,
@@ -157,11 +158,12 @@ export function Hills({
     walked: walked?.run.pots[index],
     planned: planned?.years[index]?.half,
   }));
-  const most = Math.max(...result.years.map(({ one }) => one));
-  // The top is a round figure with some sky over it, and the lines across are
-  // as few as read well.
-  const top = Math.ceil(most / 5e5) * 5e5 + 2e5;
-  const step = [5e5, 1e6, 2e6, 5e6, 1e7, 2e7].find(each => top / each < 6)!;
+  const { top, step } = skyOf(
+    Math.max(
+      ...result.years.map(({ one }) => one),
+      ...(planned?.years.map(({ half }) => half) ?? [])
+    )
+  );
   const every = isWide ? (isTight ? 10 : 5) : 15;
   const first = result.years[0]!.year;
   const last = result.years.at(-1)!.year;

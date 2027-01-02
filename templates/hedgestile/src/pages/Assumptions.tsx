@@ -23,7 +23,7 @@ import {
 
 const STEPS = (lastTo: number) => [
   `We start from today’s figures and go month by month to ${lastTo}.`,
-  'Each month draws its own luck, good or bad, around the middle return.',
+  'Each month draws its own luck, good or bad, around the average return.',
   'Money goes in until work stops, then comes out.',
   'We do that a thousand times and count how many still have money at the end.',
   'Change the plan and the same thousand runs of luck are used again.',
@@ -43,7 +43,7 @@ export function Assumptions() {
   ): Figure => ({ name, label, unit, value, ...RANGES[name] });
   const rows = [
     {
-      name: 'The middle return on investments',
+      name: 'The average return on investments',
       value: `${percent(returns)} a year`,
       text: 'After prices rise. Some years are far better or far worse.',
     },
@@ -137,7 +137,7 @@ export function Assumptions() {
       <NumbersDialog
         title="What we assume"
         figures={[
-          figure('returns', 'Middle return a year', 'percent', returns),
+          figure('returns', 'Average return a year', 'percent', returns),
           figure('swing', 'How much it swings', 'percent', swing),
           figure(
             'calmReturns',

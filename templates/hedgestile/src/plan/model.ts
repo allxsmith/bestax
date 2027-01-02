@@ -252,12 +252,14 @@ export function run(plan: Choices, givens: Givens): Result {
       if (month % 12 === 0) pots[month / 12]![one] = pot;
       const drawn = draws[one * MOST_MONTHS + month]!;
       const age = AGE + month / 12;
-      const calm = 1 + calmMiddle + calmSwing * drawn * 0.8;
+      const calm = 1 + calmMiddle + calmSwing * drawn;
       if (!isBought && age < plan.stopAt) {
         house = house * calm + plan.house;
         if (house >= givens.deposit) {
           isBought = true;
           houseAt[one] = month + 1;
+          // What this month's money had over goes to later life.
+          pot += house - givens.deposit;
         }
       }
       if (month < collegeEnds) {
@@ -278,8 +280,8 @@ export function run(plan: Choices, givens: Givens): Result {
       if (age < plan.stopAt) {
         let added = plan.save + pension;
         // A goal that's reached and a debt that's gone stop asking for money,
-        // and it goes to later life.
-        if (isBought) added += plan.house;
+        // and from the next month it goes to later life.
+        if (month >= houseAt[one]!) added += plan.house;
         if (month >= COLLEGE_AT) added += plan.college;
         for (const { from, amount } of freed)
           if (month >= from) added += amount;

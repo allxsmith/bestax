@@ -25,6 +25,17 @@ const PAGES = [
   '/nowhere',
 ];
 const KEY = 'hedgestile-plan';
+const LIMITS = {
+  rent: 2050,
+  groceries: 900,
+  school: 640,
+  around: 450,
+  trips: 400,
+  eating: 350,
+  bills: 380,
+  else: 300,
+  health: 250,
+};
 
 async function open(browser, url, path = '/', { stored, ...options } = {}) {
   const context = await browser.newContext({
@@ -339,7 +350,7 @@ const SCENARIOS = {
     const dialog = page.getByRole('dialog');
     await check.now('a changed one moves the plan', async () => {
       await button(page, 'Change them').click();
-      await dialog.getByLabel('Middle return a year').fill('5%');
+      await dialog.getByLabel('Average return a year').fill('5%');
       await dialog.getByRole('button', { name: 'Save' }).click();
       await said(page, 'Saved, and every page follows.');
       await menu(page, 'The plan').click();
@@ -379,6 +390,30 @@ const SCENARIOS = {
       }
     );
     await check.now(
+      'a removed version’s question isn’t asked of the next one',
+      async () => {
+        const named = async (page, name) => {
+          await button(page, 'Keep as a version').click();
+          await page.getByLabel('What to call it').fill(name);
+          await page.keyboard.press('Enter');
+          return shows(page.getByRole('heading', { level: 3, name }));
+        };
+        await named(one, 'First');
+        await button(one, 'Remove First').click();
+        const dialog = one.getByRole('dialog');
+        const asked = await shows(dialog);
+        await button(other, 'Remove First').click();
+        await other.getByRole('button', { name: 'Remove it' }).click();
+        await until(async () => !(await dialog.isVisible()));
+        await named(other, 'Second');
+        await shows(one.getByRole('heading', { level: 3, name: 'Second' }));
+        const isAskedAgain = await dialog.isVisible();
+        await button(other, 'Remove Second').click();
+        await other.getByRole('button', { name: 'Remove it' }).click();
+        return asked && !isAskedAgain;
+      }
+    );
+    await check.now(
       'a page without the plan still hears of a change',
       async () => {
         await menu(one, 'Today').click();
@@ -392,29 +427,74 @@ const SCENARIOS = {
   },
 
   async stored({ browser, url, check }) {
+    const whole = (choices, givens) =>
+      JSON.stringify({
+        versions: [
+          {
+            id: 'plan',
+            name: 'The plan',
+            choices: {
+              save: 1100,
+              stopAt: 65,
+              spend: 5600,
+              house: 600,
+              college: 200,
+              returns: 4,
+              ...choices,
+            },
+          },
+        ],
+        inUse: 'plan',
+        givens: {
+          deposit: 70000,
+          tuition: 12000,
+          extra: 0,
+          dearestFirst: false,
+          swing: 12,
+          calmReturns: 1,
+          calmSwing: 3,
+          pension: 2300,
+          pensionAt: 67,
+          lastTo: 95,
+          ...givens,
+        },
+        limits: LIMITS,
+      });
+    const good = await open(browser, url, '/', { stored: whole() });
+    await check.now('a whole plan that was kept opens again', () =>
+      titled(good, 'The plan holds in 90 runs of 100.')
+    );
+    await good.context().close();
+    const uneven = await open(browser, url, '/', {
+      stored: whole(
+        { save: 200, spend: 4000, house: 300, returns: 0 },
+        { deposit: 200000, calmReturns: 2, calmSwing: 0 }
+      ),
+    });
+    await check.now('both ends of a mover can be under the plan', () =>
+      uneven.evaluate(() => {
+        const row = [...document.querySelectorAll('.moves li')].find(each =>
+          each.textContent.includes('Stop work two years')
+        );
+        const plan = Number(
+          document.querySelector('h1').textContent.match(/\d+/)[0]
+        );
+        const ends = [...row.querySelectorAll('strong')].map(each =>
+          Number(each.textContent)
+        );
+        return (
+          ends.every(end => end < plan) &&
+          [...row.querySelectorAll('.move-bar span')].every(
+            bar => bar.offsetWidth > 2 && bar.matches('.is-worse')
+          )
+        );
+      })
+    );
+    await uneven.context().close();
     for (const [name, text] of [
       ['words that aren’t JSON', 'the plan'],
       ['another shape', '{"versions":[]}'],
-      [
-        'a figure no slider could give',
-        JSON.stringify({
-          versions: [
-            {
-              id: 'plan',
-              name: 'The plan',
-              choices: {
-                save: 1e12,
-                stopAt: 63,
-                spend: 5600,
-                house: 600,
-                college: 200,
-                returns: 4,
-              },
-            },
-          ],
-          inUse: 'plan',
-        }),
-      ],
+      ['a figure no slider could give', whole({ save: 1e12 })],
     ]) {
       const page = await open(browser, url, '/', { stored: text });
       await check.now(`${name}: the plan opens as it first was`, () =>

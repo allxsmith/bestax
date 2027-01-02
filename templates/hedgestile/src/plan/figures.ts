@@ -136,7 +136,7 @@ export interface Choices {
   house: number;
   /** Put in the college fund each month. */
   college: number;
-  /** The middle return on investments, in percent a year after prices rise. */
+  /** The average return on investments, in percent a year after prices rise. */
   returns: number;
 }
 
@@ -160,7 +160,7 @@ export interface Givens {
   dearestFirst: boolean;
   /** How far a year's return swings, in percent. */
   swing: number;
-  /** The middle return and the swing of the house and the college funds. */
+  /** The average return and the swing of the house and the college funds. */
   calmReturns: number;
   calmSwing: number;
   /** A month, and the age it starts at. */

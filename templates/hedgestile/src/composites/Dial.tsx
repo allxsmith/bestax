@@ -22,7 +22,11 @@ export function Dial({
     <div className="dial">
       <div className="dial-head">
         <span aria-hidden="true">{name}</span>
-        <output className={isChanged ? 'is-changed' : undefined}>
+        {/* The slider says each new value itself. */}
+        <output
+          aria-live="off"
+          className={isChanged ? 'is-changed' : undefined}
+        >
           {say(value)}
         </output>
       </div>

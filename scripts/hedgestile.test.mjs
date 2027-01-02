@@ -37,6 +37,7 @@ const {
   run,
   RUNS,
   shortMoney,
+  skyOf,
   spentIn,
   START_YEAR,
   STUDENT,
@@ -188,6 +189,24 @@ describe('the runs', () => {
     // 41,200 and 600 a month make 70,000 in 48 months.
     expect(still.houseAt[0]).toBe(48);
   });
+
+  it('put each month’s house money in one place only', () => {
+    const fourYears = plan => {
+      const { years, houseAt } = run(
+        withChoices({ save: 0, college: 0, returns: 0, ...plan }),
+        withGivens({ swing: 0, calmSwing: 0, calmReturns: 0 })
+      );
+      return [houseAt[0], years[4].half];
+    };
+    const [, without] = fourYears({ house: 0 });
+    // The 48th month makes the deposit to the dollar, so later life has none.
+    expect(fourYears({ house: 600 })).toEqual([48, without]);
+    // 24 months of 1,250 make 71,200: 1,200 over, and 24 months more of it.
+    expect(fourYears({ house: 1_250 })).toEqual([
+      24,
+      without + 1_200 + 24 * 1_250,
+    ]);
+  });
 });
 
 describe('the debts', () => {
@@ -240,16 +259,16 @@ describe('the sentences', () => {
     const [house, college, stop] = goalsOf(FIRST_CHOICES, FIRST_GIVENS);
     expect(house).toMatchObject({
       when: 'Sep 2030, give or take',
-      count: 80,
+      count: 74,
       made: 'by the end of 2030',
-      text: 'The $70,000 deposit is there between Apr 2030 and Feb 2031 in 8 runs of 10.',
+      text: 'The $70,000 deposit is there between Mar 2030 and Apr 2031 in 8 runs of 10.',
       tip: 'Put $100 more a month in and it’s 6 months sooner.',
       isShort: false,
     });
     expect(college).toMatchObject({
       count: 0,
       text: 'The fund pays for about three of the four years, at $12,000 a year.',
-      tip: '$100 more a month pays all four in 50 of 100.',
+      tip: '$100 more a month pays all four in 49 of 100.',
       isShort: true,
     });
     expect(stop).toMatchObject({
@@ -266,6 +285,41 @@ describe('the sentences', () => {
     expect(widths).toEqual([...widths].sort((a, b) => b - a));
     expect(moves[0].name).toBe('Return, a point either way');
     expect(from).toBe(50);
+  });
+
+  it('hold a mover whose ends are both under the plan', () => {
+    // Work two more years here and the house is bought, so later life goes
+    // without its fund. Work two less and there's too little to live on.
+    const choices = withChoices({
+      save: 0,
+      stopAt: 55,
+      spend: 3_000,
+      house: 800,
+      college: 0,
+      returns: 0,
+    });
+    const givens = withGivens({
+      deposit: 200_000,
+      swing: 0,
+      calmReturns: 0,
+      calmSwing: 0,
+      pension: 2_400,
+      pensionAt: 60,
+    });
+    expect(resultOf(choices, givens).lasts).toBe(100);
+    const { moves, from } = movesOf(choices, givens);
+    const { worse, better } = moves.find(({ name }) => name.startsWith('Stop'));
+    expect([worse.lasts, better.lasts]).toEqual([0, 0]);
+    expect(from).toBe(0);
+  });
+
+  it('draw a few round lines under a sky of any height', () => {
+    expect(skyOf(2_300_000)).toEqual({ top: 2_700_000, step: 500_000 });
+    for (const most of [0, 9e5, 4e6, 3e7, 1.19e8, 1.65e8, 9e9]) {
+      const { top, step } = skyOf(most);
+      expect(top).toBeGreaterThan(most);
+      expect(top / step).toBeLessThan(6);
+    }
   });
 
   it('say what December came to, and which months went over', () => {
@@ -287,7 +341,7 @@ describe('the sentences', () => {
     expect(buysOf(FIRST_CHOICES, FIRST_GIVENS).map(({ gain }) => gain)).toEqual(
       [
         '6 months sooner',
-        'All four years, in 50 of 100',
+        'All four years, in 49 of 100',
         '82 runs of 100 last',
         '6 months sooner gone',
       ]
