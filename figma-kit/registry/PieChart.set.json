@@ -1,7 +1,7 @@
 {
  "component": "PieChart",
  "page": "PieChart",
- "docs": "255:8888",
+ "docs": "294:4188",
  "sets": {
   "Charts/PieChart": "45:118154",
   "Charts/PieChart/CenterLabel": "45:118155",

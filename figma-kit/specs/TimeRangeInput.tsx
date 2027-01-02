@@ -55,5 +55,6 @@ export default kit({
     donts: ["Don't use this when the range can run over several days. Use DateTimeRangeInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own. The whole box shows the focus ring when either input has focus.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],
     a11y: ['The label names both inputs as one group, and each input is called Start time or End time.', 'Opening the panel moves focus to the hours of the end people were last in. Closing it moves focus back to that input.', 'Each wheel is a number people can change with the arrow keys, and the heading above says which end it is for.', 'With a message, the danger color also marks both inputs as invalid for screen readers.'],
+    props: ['label', 'horizontal', 'iconLeft', 'isLoading', 'triggerIcon', 'message', 'messageColor', 'value', 'placeholder', 'min', 'max', 'disabled', 'readOnly', 'format', 'hourFormat', 'enableSeconds', 'incrementHours', 'incrementMinutes', 'allowOvernight', 'position', 'color', 'size', 'isRounded', 'clearable'],
   },
 });

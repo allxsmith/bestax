@@ -1,7 +1,7 @@
 {
  "component": "DateRangeInput",
  "page": "DateRangeInput",
- "docs": "92:17663",
+ "docs": "293:39688",
  "sets": {
   "Form/DateRangeInput": "57:124502",
   "Form/DateRangeInput/Panel": "57:137583",

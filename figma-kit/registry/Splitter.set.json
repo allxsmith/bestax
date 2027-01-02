@@ -1,7 +1,7 @@
 {
  "component": "Splitter",
  "page": "Splitter",
- "docs": "53:199628",
+ "docs": "292:4210",
  "sets": {
   "Layout/Splitter/Open": "35:125168",
   "Layout/Splitter/Collapsed": "35:125350"

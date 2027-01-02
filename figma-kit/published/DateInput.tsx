@@ -61,5 +61,6 @@ export default kit({
     donts: ["Don't turn typing off for a birth date. Going back 40 years in a calendar is slow.", "Don't use two of these for a start and an end. Use DateRangeInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],
     a11y: ['The label names the field, and the field says it opens a dialog.', 'Opening the panel moves focus to the picked day. Escape or a pick moves it back to the field.', 'The month is a grid: arrow keys move by day and week, Page Up and Page Down by month.', 'With a message, the danger color also marks the field as invalid for screen readers.'],
+    props: ['label', 'horizontal', 'iconLeft', 'isLoading', 'triggerIcon', 'message', 'messageColor', 'value', 'placeholder', 'min', 'max', 'disabled', 'readOnly', 'granularity', 'format', 'inline', 'position', 'color', 'size', 'isRounded', 'unselectableDates', 'firstDayOfWeek', 'weekNumbers', 'clearable'],
   },
 });

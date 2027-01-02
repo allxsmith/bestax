@@ -23,7 +23,7 @@ export default kit({
   docs: {
     summary: 'A vertical list of links for a sidebar, in groups.',
     anatomy: [['label', 'The small heading over a group: Menu / Label.'], ['item', 'A link that fills the width: Menu / Item. It takes an icon.'], ['nested list', 'Links under an item, set in with a line on their left.'], ['section toggle', 'A heading that opens and closes its links: Menu / SectionToggle.']],
-    usage: ['Edit the `children` slot and add Menu / Label, Menu / SectionToggle and Menu / Item to build the menu.', 'Use Menu.Label for groups that are always open and Menu.Section for groups people can close.', 'The menu fills the column it sits in. About 240 to 300 pixels reads well.'],
+    usage: ['Build the menu in the `children` slot from Label, SectionToggle and Item.', 'To add an item, duplicate one in its list. An item placed straight in the slot gets the space of a new group.', 'Use Menu.Label for groups that are always open and Menu.Section for groups people can close.', 'The menu fills the column it sits in. About 240 to 300 pixels reads well.'],
     dos: ['Mark the current page with active, and only that one.', 'Give icons to all the items of a level or to none of them.'],
     donts: ["Don't nest more than two levels. Use TreeView for deep trees.", "Don't use a menu for actions. Use Dropdown."],
     states: ['hovered, focused and pressed change the fill of the row.', 'active is the current page, the `active` prop.', 'open on the section toggle turns its arrow.'],

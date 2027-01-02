@@ -65,5 +65,6 @@ export default kit({
     donts: ["Don't use it for fewer than about 7 choices. Use Select or Radios.", "Don't use it when people may write something that isn't listed. Use Autocomplete."],
     states: ['highlighted is the item the arrow keys are on. hovered is the pointer\'s own state.', 'A checked item keeps its check mark in every state.'],
     a11y: ['The label names the field and the list.', 'Focus stays in the field. The arrow keys move the highlight, and Enter picks it.', 'The pick shows as a check mark, so it doesn\'t rely on color.', 'Each tag\'s button is named "Remove" and its label.'],
+    props: ['data', 'multiple', 'value', 'children', 'placeholder', 'empty', 'disabled', 'required', 'label', 'open', 'keepFirst', 'inline', 'position', 'size', 'horizontal', 'message', 'messageColor', 'Combobox.Input.iconLeft', 'Combobox.Input.isLoading', 'Combobox.Input.color', 'Combobox.Input.isRounded', 'Combobox.Item.checked', 'Combobox.Item.disabled', 'Combobox.Group.label'],
   },
 });

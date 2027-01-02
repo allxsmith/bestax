@@ -1,7 +1,7 @@
 {
  "component": "ChoroplethChart",
  "page": "ChoroplethChart",
- "docs": "255:193206",
+ "docs": "292:3112",
  "sets": {
   "Charts/ChoroplethChart": "49:154933",
   "Charts/ChoroplethChart/Features": "49:155909"

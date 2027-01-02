@@ -1,7 +1,7 @@
 {
  "component": "Dropdown",
  "page": "Dropdown",
- "docs": "64:4524",
+ "docs": "288:22694",
  "sets": {
   "Components/Dropdown/Item": "23:6979",
   "Components/Dropdown/Divider": "23:6980",

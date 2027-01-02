@@ -1,7 +1,7 @@
 {
  "component": "LinkButton",
  "page": "LinkButton",
- "docs": "37:49464",
+ "docs": "294:3319",
  "sets": {
   "Elements/LinkButton/Text": "37:36146",
   "Elements/LinkButton/Ghost": "37:38479",

@@ -13,7 +13,7 @@ export default kit({
   ],
   examples: [
     { title: 'In a card', place: 'center', note: 'Each ring is one goal. The track shows what is left.', render: () => <div style={{ width: W + 48 }}><Card><Title as="p" size="5">Today</Title><RadialBarChart {...base} showLabel={false} /></Card></div>, act: prep },
-    { title: 'A gauge', note: 'One ring over half a circle. The Frame part holds the drawing.', render: () => <div style={{ width: W }}><RadialBarChart label="Disk space used" showLabel hasLegend height={150} max={100} unit="%" startAngle={180} endAngle={0} barSize={24} chartProps={{ cy: '95%', innerRadius: '140%', outerRadius: '180%' }} data={[{ name: 'Used', value: 72, color: 'success' }]} showLabels /></div>, act: prep },
+    { title: 'A gauge', note: 'One ring over half a circle, with your own number in the middle. The Frame part holds the drawing.', render: () => <div style={{ width: W, position: 'relative' }}><RadialBarChart label="Disk space used" showLabel hasLegend height={150} max={100} unit="%" startAngle={180} endAngle={0} barSize={24} chartProps={{ cy: '95%', innerRadius: '140%', outerRadius: '180%' }} data={[{ name: 'Used', value: 72, color: 'success' }]} /><div data-kit-name="number" style={{ position: 'absolute', left: 0, right: 0, bottom: 44, display: 'flex', justifyContent: 'center' }}><Title size="3" mb="0">72%</Title></div></div>, act: prep },
   ],
   docs: {
     summary: 'Shows how far a few values are toward a goal. Each one fills a ring.',

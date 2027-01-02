@@ -57,7 +57,7 @@ export default kit({
     { title: 'Beacons on a page people know', place: 'fill', width: 480, act, render: () => <Screen height={320} small mode="beacon" /> },
   ],
   docs: {
-    props: ['overlay', 'mode', 'value', 'titleAs', 'labels', 'footer', 'Step.target', 'Step.title', 'Step.children', 'Step.position', 'Step.overlay', 'Step.cover', 'Step.footer'],
+    props: ['overlay', 'mode', 'value', 'titleAs', 'labels', 'footer', 'Tour.Step.target', 'Tour.Step.title', 'Tour.Step.children', 'Tour.Step.position', 'Tour.Step.overlay', 'Tour.Step.cover', 'Tour.Step.footer'],
     summary: 'Walks people through a page, one step at a time, or leaves dots for them to press.',
     anatomy: [['overlay', 'Dims the page. Turn it off with `overlay={false}` and the page stays usable.'], ['spotlight', 'The clear hole around the target, 8px larger on every side.'], ['step', 'Tour/Step, next to its target.'], ['cover', 'A picture above the title. Off by default, `hasCover`.'], ['progress', 'Which step this is, out of how many. It sits in the `footer` slot with the buttons, so select the text there to change or hide it.'], ['beacon', 'Tour/Beacon, a dot on the corner of a target.']],
     usage: ['Start from the `look` closest to yours, and draw your own screen under it.', 'Place a step 16px from its target, on the side with the most room.', 'The first step has no Back. The last one says Done in place of Next.', 'Use beacons for small news on a page people know. Use the guided tour for a first visit.'],

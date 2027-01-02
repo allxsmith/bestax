@@ -9,7 +9,7 @@ export default kit({
   examples: [
     { title: 'Form actions', note: 'The main action comes first.', render: () => <Buttons><Button color="primary">Create project</Button><Button>Cancel</Button></Buttons> },
     { title: 'Joined', note: 'With `hasAddons`, for actions that belong together.', render: () => <Buttons hasAddons><Button><Icon name="reply" /><span>Reply</span></Button><Button><Icon name="share" /><span>Forward</span></Button><Button><Icon name="box-archive" /><span>Archive</span></Button></Buttons> },
-    { title: 'End of a dialog', render: () => <Buttons isRight><Button>Keep editing</Button><Button color="danger">Discard draft</Button></Buttons> },
+    { title: 'End of a dialog', place: 'start', render: () => <Buttons isRight><Button>Keep editing</Button><Button color="danger">Discard draft</Button></Buttons> },
     { title: 'Toolbar', render: () => <Buttons><Button color="link">New event</Button><IconButton icon="magnifying-glass" aria-label="Search events" /><IconButton icon="filter" aria-label="Filter events" /></Buttons> },
   ],
   docs: {

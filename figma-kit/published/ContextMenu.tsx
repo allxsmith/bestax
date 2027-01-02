@@ -13,7 +13,7 @@ export default kit({
       act: h => { h.querySelectorAll<HTMLElement>('.dropdown-content, .dropdown-content > *').forEach(e => { e.dataset.kitFill = ''; }); h.querySelector<HTMLElement>('.dropdown-menu')!.dataset.kitKeep = 'least-width'; } }],
   examples: [
     { title: 'On a file', note: 'The row stays highlighted while its menu is open.', width: 560, render: () => <div style={{ position: 'relative', minHeight: 270 }}><table className="table is-fullwidth"><thead><tr><th>Name</th><th>Changed</th></tr></thead><tbody><tr><td>Brand guide.pdf</td><td>Yesterday</td></tr><tr className="is-selected"><td>Budget.xlsx</td><td>Today</td></tr><tr><td>Launch plan.docx</td><td>Monday</td></tr></tbody></table><At x={150} y={92}>{items}</At></div> },
-    { title: 'On a card', width: 560, render: () => <div style={{ position: 'relative', minHeight: 220 }}><div style={{ width: 260 }}><Box><strong>Spring campaign</strong><p>12 tasks, due on March 20.</p></Box></div><At x={170} y={56}><M.Item>Open</M.Item><M.Item>Duplicate</M.Item><M.Item>Move to folder</M.Item><M.Divider /><M.Item>Archive</M.Item></At></div> },
+    { title: 'On a card', width: 560, render: () => <div style={{ position: 'relative', minHeight: 220 }}><div style={{ width: 260 }}><Box><strong>Spring campaign</strong><p>12 tasks, due Friday</p></Box></div><At x={222} y={64}><M.Item>Open</M.Item><M.Item>Duplicate</M.Item><M.Item>Move to folder</M.Item><M.Divider /><M.Item>Archive</M.Item></At></div> },
   ],
   docs: {
     summary: 'A menu of actions that opens where people right-click or long press.',

@@ -21,6 +21,8 @@ const set = (name: string, description: string, collapsed: boolean): KitSet => (
   toVariant: p => ({ orientation: p.orientation ?? 'horizontal' }),
   code: (v, p) => ({ children: <><Splitter.Pane label="Files" defaultSize={v.orientation === 'vertical' ? 40 : 30} collapsible={collapsed || p.on('collapsible')} defaultCollapsed={collapsed}>{collapsed ? 'Pane' : p.slot('pane1')}</Splitter.Pane><Splitter.Pane label="Editor">{p.slot('pane2')}</Splitter.Pane></> }),
 });
+/** Three panes: all but the last keep their size, as people would set them in Figma. */
+const fix = (host: HTMLElement) => host.querySelectorAll<HTMLElement>('.splitter').forEach(s => { const ps = [...s.children].filter(c => c.classList.contains('splitter-pane')) as HTMLElement[], w = ps.map(p => Math.round(p.getBoundingClientRect().width)); ps.forEach((p, i) => { if (i < ps.length - 1) { p.style.flex = 'none'; p.style.width = w[i] + 'px'; } else p.style.flex = '1 1 0'; }); });
 const files = ['README.md', 'index.html', 'styles.css', 'app.ts'];
 export default kit({
   name: 'Splitter', group: 'Layout',
@@ -30,7 +32,7 @@ export default kit({
   ],
   examples: [
     { title: 'Files and an editor', width: 1000, note: 'The left pane is 30 percent of the width. With `stepButtons`, people who cannot drag can click the arrows.', render: () => <div className="box p-0" style={{ width: 720 }}><Splitter height={320} stepButtons><Splitter.Pane label="Files" defaultSize={30} minSize={10}><div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>{files.map(f => <p key={f}>{f}</p>)}</div></Splitter.Pane><Splitter.Pane label="Editor"><div style={{ padding: 16, display: 'flex', flexDirection: 'column' }}><Title as="h3" size="5">README.md</Title><Content><p>A small tool that turns meeting notes into tasks. Run it from the command line, or add it to your editor.</p></Content></div></Splitter.Pane></Splitter></div> },
-    { title: 'Three panes', width: 1000, note: 'In code a splitter takes more panes, with a handle between each pair. In Figma, put a second splitter in the last pane.', render: () => <div className="box p-0"><Splitter height={220}><Splitter.Pane label="Inbox" defaultSize={20}><p style={{ padding: 16 }}>Inbox</p></Splitter.Pane><Splitter.Pane label="Messages" defaultSize={30}><p style={{ padding: 16 }}>14 messages</p></Splitter.Pane><Splitter.Pane label="Message"><p style={{ padding: 16 }}>Pick a message to read it here.</p></Splitter.Pane></Splitter></div> },
+    { title: 'Three panes', width: 1000, note: 'In code a splitter takes more panes, with a handle between each pair. In Figma, put a second splitter in the last pane.', render: () => <div className="box p-0"><Splitter height={220}><Splitter.Pane label="Inbox" defaultSize={20}><p style={{ padding: 16 }}>Inbox</p></Splitter.Pane><Splitter.Pane label="Messages" defaultSize={30}><p style={{ padding: 16 }}>14 messages</p></Splitter.Pane><Splitter.Pane label="Message"><p style={{ padding: 16 }}>Pick a message to read it here.</p></Splitter.Pane></Splitter></div>, act: fix },
   ],
   docs: {
     summary: 'Panes with a handle between them, so people can choose how much room each one gets.',

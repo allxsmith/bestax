@@ -59,5 +59,6 @@ export default kit({
     donts: ["Don't use it for a flat list. Use Select or Combobox.", "Don't use it when every level matters on its own, such as country, then region, then city. Use Cascader."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'open is the field while its panel is open. Focus is in the panel then, so the field has no ring, only a blue chevron.', 'The clear button shows only while something is picked, so it is in the filled state.'],
     a11y: ['The label names the field, and the field says it opens a dialog.', 'Opening the panel moves focus to the picked item, or to the search box. Escape or a pick moves it back to the field.', 'In the tree the arrow keys move, open and close, and typing jumps to an item.', 'Each tag\'s button is called Remove and the item\'s name.', 'With a message, the danger color also marks the field as invalid for screen readers.'],
+    props: ['data', 'label', 'selectionMode', 'value', 'checkedStrategy', 'parentsSelectable', 'closeOnSelect', 'expanded', 'open', 'searchable', 'query', 'empty', 'placeholder', 'required', 'disabled', 'clearable', 'color', 'size', 'isRounded', 'position', 'labels', 'horizontal', 'message', 'messageColor'],
   },
 });

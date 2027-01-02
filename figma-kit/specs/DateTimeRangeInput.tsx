@@ -74,5 +74,6 @@ export default kit({
     donts: ["Don't use this when the times don't matter. Use DateRangeInput.", "Don't use this for two times on one day. Use TimeRangeInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own. The whole box shows the focus ring when either input has focus.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],
     a11y: ['The label names both inputs as one group, and each input is called Start date or End date.', 'Opening the panel moves focus to the calendar. Closing it moves focus back to the input people were last in.', 'Each time button says its time and whether its wheels are open. Escape closes the wheels first, then the panel.', 'With a message, the danger color also marks both inputs as invalid for screen readers.'],
+    props: ['label', 'horizontal', 'iconLeft', 'isLoading', 'triggerIcon', 'message', 'messageColor', 'value', 'placeholder', 'min', 'max', 'disabled', 'readOnly', 'format', 'hourFormat', 'enableSeconds', 'incrementMinutes', 'monthsToShow', 'color', 'size', 'isRounded', 'unselectableDates', 'firstDayOfWeek', 'clearable'],
   },
 });

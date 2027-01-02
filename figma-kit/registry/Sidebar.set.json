@@ -1,7 +1,7 @@
 {
  "component": "Sidebar",
  "page": "Sidebar",
- "docs": "206:1486",
+ "docs": "278:7132",
  "sets": {
   "Components/Sidebar/Item": "35:14465",
   "Components/Sidebar/Label": "35:14466",

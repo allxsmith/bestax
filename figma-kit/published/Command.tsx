@@ -55,6 +55,6 @@ export default kit({
     donts: ["Don't make it the only way to reach something.", "Don't use more than one line of description.", "Don't show more than a few groups before anyone types."],
     states: ['hovered: the pointer is over an item.', 'active: the item Enter will run. One item at most.', 'disabled: the item shows but can\'t run.', 'loading: a spinner in the field while results come in.', 'noResults: nothing matches.'],
     a11y: ['Focus stays in the field, and the active item is announced from there.', 'An item is read by its label first, then its description and hint. Its icon is hidden.', 'The arrow keys reach a disabled item, but it never runs.', 'The no results line is announced when typing brings it up.', 'The dialog takes focus when it opens, and Escape closes it.'],
-    props: ['actions', 'placeholder', 'empty', 'children', 'label', 'query', 'Input.isLoading', 'Group.label', 'Item.icon', 'Item.description', 'Item.hint', 'Item.disabled', 'Dialog.open', 'Dialog.shortcut'],
+    props: ['actions', 'placeholder', 'empty', 'children', 'label', 'query', 'Command.Input.isLoading', 'Command.Group.label', 'Command.Item.icon', 'Command.Item.description', 'Command.Item.hint', 'Command.Item.disabled', 'Command.Dialog.open', 'Command.Dialog.shortcut'],
   },
 });

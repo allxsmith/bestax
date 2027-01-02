@@ -63,5 +63,6 @@ export default kit({
     donts: ["Don't ask for seconds unless they matter.", "Don't use a wheel for a length of time, such as 45 minutes. Use a NumberInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'While `loading`, a spinner takes the place of the button that opens the panel.', 'A wheel in focus draws a thin line inside its band.'],
     a11y: ['The label names the field, and the field says it opens a dialog.', 'Each wheel is a spin button, turned with the arrow keys.', 'With a message, the danger color also marks the field as invalid for screen readers.'],
+    props: ['label', 'horizontal', 'iconLeft', 'isLoading', 'triggerIcon', 'message', 'messageColor', 'value', 'placeholder', 'min', 'max', 'disabled', 'readOnly', 'format', 'hourFormat', 'enableSeconds', 'incrementHours', 'incrementMinutes', 'inline', 'position', 'color', 'size', 'isRounded', 'clearable'],
   },
 });

@@ -1,7 +1,7 @@
 {
  "component": "CheckboxCard",
  "page": "CheckboxCard",
- "docs": "45:129348",
+ "docs": "277:2142",
  "sets": {
   "Form/CheckboxCard": "35:77173"
  }

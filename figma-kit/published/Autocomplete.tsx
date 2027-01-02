@@ -42,7 +42,7 @@ export default kit({
   examples: [
     { title: 'Suggestions while typing', note: 'The list opens 4 px under the field and is as wide as the field.', render: () => <div style={{ height: 250 }}><Autocomplete label="City" clearable data={CITIES} /></div>, act: async h => { await type(h, 'L'); await key(h, 'ArrowDown'); } },
     { title: 'A heading and a count', render: () => <div style={{ height: 290 }}><Autocomplete label="Airport" data={['Porto (OPO)', 'Porto Alegre (POA)', 'Porto Seguro (BPS)']} header="Airports" footer="3 of 1,240 airports" /></div>, act: h => type(h, 'Porto') },
-    { title: 'Nothing matches', note: 'Say so, instead of closing the list.', render: () => <div style={{ height: 130 }}><Autocomplete label="Street" data={CITIES} empty="No streets match. You can still type your own." /></div>, act: h => type(h, 'Zand') },
+    { title: 'Nothing matches', note: 'Say so, instead of closing the list.', render: () => <div style={{ height: 130 }}><Autocomplete label="City" data={CITIES} empty="No cities match" /></div>, act: h => type(h, 'Zand') },
     { title: 'With an error', render: () => <Autocomplete label="Employer" color="danger" messageColor="danger" defaultValue="Nor" message="Write the full name of your employer." /> },
   ],
   docs: {

@@ -1,7 +1,7 @@
 {
  "component": "Heatmap",
  "page": "Heatmap",
- "docs": "255:194242",
+ "docs": "304:11506",
  "sets": {
   "Charts/Heatmap": "49:152047",
   "Charts/Heatmap/Features": "49:152584"

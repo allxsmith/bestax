@@ -1,7 +1,7 @@
 {
  "component": "ScatterChart",
  "page": "ScatterChart",
- "docs": "248:9499",
+ "docs": "304:9054",
  "sets": {
   "Charts/ScatterChart": "46:54713",
   "Charts/ScatterChart/Features": "46:54937"

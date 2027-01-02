@@ -84,5 +84,6 @@ export default kit({
     donts: ["Don't use this when only the day matters. Use DateInput.", "Don't use two of these for a start and an end. Use DateTimeRangeInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],
     a11y: ['The label names the field, and the field says it opens a dialog.', 'Opening the panel moves focus to the picked day. Escape or the round button moves it back to the field.', 'Each wheel is a number people can change with the arrow keys, and it says its value.', 'The round button is called Done.', 'With a message, the danger color also marks the field as invalid for screen readers.'],
+    props: ['label', 'horizontal', 'iconLeft', 'isLoading', 'triggerIcon', 'message', 'messageColor', 'value', 'placeholder', 'min', 'max', 'disabled', 'readOnly', 'format', 'hourFormat', 'enableSeconds', 'incrementMinutes', 'position', 'color', 'size', 'isRounded', 'unselectableDates', 'firstDayOfWeek', 'clearable'],
   },
 });

@@ -51,5 +51,6 @@ export default kit({
     donts: ["Don't use this for days in a row. Use DateRangeInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],
     a11y: ['The label names the field, and a screen reader reads every picked date, even those past the ellipsis.', 'Opening the panel moves focus to the calendar. Closing it moves focus back to the field.', 'The number of picked dates is read out after each pick.', 'When the limit is reached, the other days can still be reached with the arrow keys, so people hear why nothing happens.', 'With a message, the danger color also marks the field as invalid for screen readers.'],
+    props: ['label', 'horizontal', 'iconLeft', 'isLoading', 'triggerIcon', 'message', 'messageColor', 'value', 'placeholder', 'min', 'max', 'disabled', 'readOnly', 'maxSelected', 'granularity', 'format', 'closeOnSelect', 'position', 'color', 'size', 'isRounded', 'unselectableDates', 'firstDayOfWeek', 'clearable'],
   },
 });

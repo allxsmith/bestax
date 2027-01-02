@@ -38,7 +38,7 @@ export default kit({
   ],
   docs: {
     summary: 'A form field for a color. People type it, or pick it in the panel it opens.',
-    anatomy: [['field', 'The input. Its text is the value property, or placeholder in the empty state.'], ['swatch', 'The color the field holds. A click on it opens the panel too.'], ['trigger', 'The button that opens the panel. In code `triggerIcon` turns it off.'], ['panel', 'The square, the sliders and the swatches of ColorPicker.']],
+    anatomy: [['field', 'The input. Its text is the `value` property, or `placeholder` in the empty state.'], ['swatch', 'The color the field holds. A click on it opens the panel too.'], ['trigger', 'The button that opens the panel. In code `triggerIcon` turns it off.'], ['panel', 'The square, the sliders and the swatches of ColorPicker.']],
     usage: ['Place Form/ColorInput/Panel 4 px under the field to show it open. It hangs over what is below.', 'Turn on `alpha` for see-through colors, `swatches` for ready-made ones and `eyeDropper` to take a color from the screen.', 'The swatch does not follow the text in Figma. Change its fill inside the instance.', 'Put a label above and help text below with Field, as in the examples.', 'When picking a color is the main task, use ColorPicker, which is always open.'],
     dos: ['Offer the colors people use most as swatches.', 'Say what the color is for, in the label.'],
     donts: ["Don't use it to choose from a few fixed colors. Show those as swatches."],

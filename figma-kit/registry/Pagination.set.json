@@ -1,7 +1,7 @@
 {
  "component": "Pagination",
  "page": "Pagination",
- "docs": "101:5146",
+ "docs": "277:6813",
  "sets": {
   "Components/Pagination/Link": "46:82733",
   "Components/Pagination/Previous": "46:82822",

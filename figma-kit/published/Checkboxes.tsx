@@ -13,7 +13,7 @@ export default kit({
     slots: { children: held },
   }],
   examples: [
-    { title: 'With a question and help', render: () => <Checkboxes label="What should we write to you about?" name="topics" defaultValue={['news', 'events']} message="Pick as many as you like."><Checkbox value="news">News</Checkbox><Checkbox value="events">Events</Checkbox><Checkbox value="offers">Offers</Checkbox></Checkboxes> },
+    { title: 'With a question and help', render: () => <Checkboxes label="What should we send you?" name="topics" defaultValue={['news', 'events']} message="Pick as many as you like."><Checkbox value="news">News</Checkbox><Checkbox value="events">Events</Checkbox><Checkbox value="offers">Offers</Checkbox></Checkboxes> },
     { title: 'With an error', render: () => <Checkboxes label="Days you can work" name="days" message="Pick at least two days." messageColor="danger"><Checkbox value="sat">Saturday</Checkbox><Checkbox value="sun">Sunday</Checkbox></Checkboxes> },
     { title: 'Beside its label', width: 640, render: () => <div style={{ width: 624 }}><Field horizontal label="Show"><Field><div style={{ paddingTop: 6 }}><Checkboxes style={{ paddingTop: 0 }} name="show" defaultValue={['open']}><Checkbox value="open">Open</Checkbox><Checkbox value="done">Done</Checkbox><Checkbox value="archived">Archived</Checkbox></Checkboxes></div></Field></Field></div> },
   ],

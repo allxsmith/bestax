@@ -58,5 +58,6 @@ export default kit({
     donts: ["Don't add a second label for the end date. The box already holds both.", "Don't use this for separate days. Use MultiDateInput."],
     states: ['hovered and focused are the browser\'s own states, with no prop of their own. The whole box shows the focus ring when either input has focus.', 'While `isLoading`, a spinner takes the place of the button that opens the panel.'],
     a11y: ['The label names both inputs as one group, and each input is called Start date or End date.', 'Opening the panel moves focus to the calendar. Closing it moves focus back to the input people were last in.', 'The range is read out in words after each pick, so it doesn\'t depend on color.', 'With a message, the danger color also marks both inputs as invalid for screen readers.'],
+    props: ['label', 'horizontal', 'iconLeft', 'isLoading', 'triggerIcon', 'message', 'messageColor', 'value', 'placeholder', 'min', 'max', 'disabled', 'readOnly', 'granularity', 'format', 'monthsToShow', 'position', 'color', 'size', 'isRounded', 'unselectableDates', 'allowDisabledInRange', 'firstDayOfWeek', 'clearable'],
   },
 });
