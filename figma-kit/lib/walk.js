@@ -65,7 +65,7 @@ function kitAt(el, ctx) {
   const at = ctx.kits.filter(s => s.at && el.matches(s.at));
   for (const s of at) { const f = ownerOf(el, s.of); if (f) { const p = f.memoizedProps ?? {}; if (isOne(s, p, el)) return { s, p }; } }
   for (const f of componentsAt(el)) {
-    for (const s of ctx.kits) { if (s.at || !s.of) continue; if (f.type === s.of || f.elementType === s.of) { const p = f.memoizedProps ?? {}; if (isOne(s, p, el)) return { s, p }; } }
+    for (const s of ctx.kits) { if (s.at || !s.of) continue; if ([s.of].flat().some(c => f.type === c || f.elementType === c)) { const p = f.memoizedProps ?? {}; if (isOne(s, p, el)) return { s, p }; } }
   }
   return null;
 }

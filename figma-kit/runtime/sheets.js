@@ -26,6 +26,12 @@ for (const n of [
   'Text/size-4/semibold',
 ])
   await figma.loadFontAsync(STY[n].fontName);
+// a page's documentation moves with its sheets, and Figma wants the fonts of every text that moves
+for (const [family, styles] of [
+  ['Inter', ['Light', 'Regular', 'Medium', 'Semi Bold', 'Bold', 'Extra Bold']],
+  ['Inconsolata', ['Regular', 'Medium', 'SemiBold', 'Bold']],
+])
+  for (const style of styles) await figma.loadFontAsync({ family, style });
 const paint = n => [
   figma.variables.setBoundVariableForPaint(
     { type: 'SOLID', color: { r: 0.3, g: 0.3, b: 0.3 } },
@@ -63,7 +69,9 @@ function reach(c) {
 function read(set) {
   const defs = set.componentPropertyDefinitions;
   const axes = Object.keys(defs)
-    .filter(k => defs[k].type === 'VARIANT' && defs[k].variantOptions.length > 1)
+    .filter(
+      k => defs[k].type === 'VARIANT' && defs[k].variantOptions.length > 1
+    )
     .map(k => [k, defs[k].variantOptions]);
   const items = set.children.map(c => {
     const v = {};
@@ -137,9 +145,13 @@ for (; i < PAGES.length && Date.now() - T0 < 8e4; i++) {
   if (!sets.length || !docs) continue;
   // the component the page is about first, its parts after it
   const own = page.name.toLowerCase();
-  const isMain = s => s.name.split('/').length === 2 && s.name.toLowerCase().endsWith('/' + own);
+  const isMain = s =>
+    s.name.split('/').length === 2 && s.name.toLowerCase().endsWith('/' + own);
   const near = s => (isMain(s) ? 0 : s.name.split('/').length === 2 ? 1 : 2);
-  const order = sets.map((s, k) => [near(s), k, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(e => e[2]);
+  const order = sets
+    .map((s, k) => [near(s), k, s])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    .map(e => e[2]);
   const blocks = [];
   for (const s of order) {
     page.findChild(n => n.name === 'Axes / ' + s.name)?.remove();
@@ -157,7 +169,15 @@ for (; i < PAGES.length && Date.now() - T0 < 8e4; i++) {
       let y = 0;
       if (outer) {
         for (const e of cols.filter((c, k) => !k || c.turn === 0))
-          put(await text(`${outer[0]}: ${e.v[outer[0]]}`, 'Text/size-7/medium', 'value'), e.p, y);
+          put(
+            await text(
+              `${outer[0]}: ${e.v[outer[0]]}`,
+              'Text/size-7/medium',
+              'value'
+            ),
+            e.p,
+            y
+          );
         y += 24;
       }
       put(await text(inner[0], 'Text/size-7/normal', 'name'), cols[0].p, y);
@@ -177,14 +197,24 @@ for (; i < PAGES.length && Date.now() - T0 < 8e4; i++) {
       for (const [j, e] of rows.entries()) {
         if (j && e.turn > k) continue;
         const low = e.size > 72 ? 0 : Math.round((e.size - 18) / 2);
-        T.push([await text(e.v[axis], k < down.length - 1 ? 'Text/size-7/medium' : 'Text/size-7/normal', 'value'), b.head + e.p + low]);
+        T.push([
+          await text(
+            e.v[axis],
+            k < down.length - 1 ? 'Text/size-7/medium' : 'Text/size-7/normal',
+            'value'
+          ),
+          b.head + e.p + low,
+        ]);
       }
       for (const [t, y] of T) put(t, x - 1e6, y);
       x += Math.ceil(Math.max(...T.map(([t]) => t.width))) + 20;
     }
     b.zone = x;
   }
-  const X = Math.ceil((DOCS + Math.max(200, 80 + Math.max(...blocks.map(b => b.zone)))) / 8) * 8;
+  const X =
+    Math.ceil(
+      (DOCS + Math.max(200, 80 + Math.max(...blocks.map(b => b.zone)))) / 8
+    ) * 8;
   let y = 40;
   for (const b of blocks) {
     const { s, P } = b;
@@ -201,13 +231,18 @@ for (; i < PAGES.length && Date.now() - T0 < 8e4; i++) {
         const flat = r.size - Math.min(...r.list.map(it => it.h)) <= 40;
         for (const it of r.list) {
           const c = P.cols.find(q => q.list.includes(it));
-          const at = [Math.round(c.p), Math.round(r.p + (flat ? (r.size - it.h) / 2 : 0))];
+          const at = [
+            Math.round(c.p),
+            Math.round(r.p + (flat ? (r.size - it.h) / 2 : 0)),
+          ];
           if (it.c.x !== at[0]) it.c.x = at[0];
           if (it.c.y !== at[1]) it.c.y = at[1];
         }
       }
-      if (Math.abs(s.width - P.w) > 0.5 || Math.abs(s.height - P.h) > 0.5) s.resizeWithoutConstraints(P.w, P.h);
-      if (s.defaultVariant.name !== b.first) moved.push([s.name, b.first, s.defaultVariant.name]);
+      if (Math.abs(s.width - P.w) > 0.5 || Math.abs(s.height - P.h) > 0.5)
+        s.resizeWithoutConstraints(P.w, P.h);
+      if (s.defaultVariant.name !== b.first)
+        moved.push([s.name, b.first, s.defaultVariant.name]);
     }
     // a component without variants gets the panel that a set brings with it
     const one = P ? null : reach(s);
@@ -219,7 +254,10 @@ for (; i < PAGES.length && Date.now() - T0 < 8e4; i++) {
       if (one) {
         f.fills = paint('surface/body');
         f.cornerRadius = 12;
-        f.resize(Math.ceil(s.width) + one.l + one.r + 2 * PAD, Math.ceil(s.height) + one.t + one.b + 2 * PAD);
+        f.resize(
+          Math.ceil(s.width) + one.l + one.r + 2 * PAD,
+          Math.ceil(s.height) + one.t + one.b + 2 * PAD
+        );
       } else f.resize(b.zone + P.w, b.head + P.h);
       page.appendChild(f);
       f.x = X - b.zone;
@@ -239,7 +277,8 @@ for (; i < PAGES.length && Date.now() - T0 < 8e4; i++) {
     b.h = h;
   }
   // the layers panel reads like the page: the documentation, then each set under its heading
-  for (const b of [...blocks].reverse()) for (const n of [b.f, b.s, b.h]) if (n) page.appendChild(n);
+  for (const b of [...blocks].reverse())
+    for (const n of [b.f, b.s, b.h]) if (n) page.appendChild(n);
   page.appendChild(docs);
   done.push([page.name, sets.length, X, Math.round(y)]);
 }

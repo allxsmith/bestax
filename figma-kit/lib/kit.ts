@@ -34,7 +34,7 @@ export interface KitSet {
   /** Figma name, e.g. 'Elements/Button/Solid'. Never rename one that is published. */
   name: string;
   /** The React component this stands for, so the same component inside another one becomes an instance. */
-  of?: ElementType;
+  of?: ElementType | ElementType[];
   /** When several sets share one component: which props this one covers. */
   when?: (props: any, el: Element) => boolean;
   /** The element to treat as the component when it is not the component's root, e.g. 'input.input'. */
