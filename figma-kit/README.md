@@ -92,6 +92,12 @@ shows optional icons, `specs/Card.tsx` shows slots.
   `placeholder` in the others. `ends()` does it for a field with a start and an end.
 - **`data-kit-pin="SCALE SCALE"`** on an absolutely placed part sets how it follows a resize, horizontal then vertical, when the
   default (nearest edge, center or stretch) is wrong. Chart ticks use it to stay on their grid lines.
+- **`data-kit-title`** marks words outside `.title` that take the font and weight of titles, as on the Typography page.
+- **Tables are measured with separate borders and whole columns** (`lib/harness.tsx`). With Bulma's collapsed borders a cell has
+  half of each line, so it would be 40.5 px high and its line would fall between pixels. Cells fill their row, so the line stays
+  straight when one cell gets more words.
+- **`docs.props`** lists the props to document when the component has many. A prop named there is shown even when the component
+  inherits it, and it needs a sentence in `registry/prop-words.json`.
 - **Every `show` part has to be rendered in every variant.** `def: false` hides it by default.
 - **A kit component inside another** is drawn as an instance when it is published, and its properties are then reachable from
   the outer one. `expose: false` keeps them in.
