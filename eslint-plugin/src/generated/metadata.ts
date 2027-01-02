@@ -215,6 +215,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ],
     ['FormSubmit', ['backgroundColor']],
     ['FunnelChart', ['bgColor', 'textColor']],
+    ['Gauge', ['bgColor', 'textColor']],
     ['Heatmap', ['bgColor', 'textColor']],
     ['LineChart', ['bgColor', 'textColor']],
     ['Markdown', ['backgroundColor', 'color']],

@@ -51,8 +51,8 @@ export function Sales() {
 
 `AreaChart`, `BarChart`, `ComposedChart`, `FunnelChart`, `LineChart`, `PieChart`, `RadarChart`, `RadialBarChart`, `Sankey`, `ScatterChart`, `SunburstChart` and `Treemap`, each named after the
 Recharts chart it wraps, plus `CandlestickChart`, which Recharts has no chart for, built on its
-`BarChart`, `Heatmap`, which draws its own cells since Recharts has no heatmap, and
-`ChoroplethChart`, a map colored by region, which draws the GeoJSON shapes your app passes in with
+`BarChart`, `Heatmap`, which draws its own cells since Recharts has no heatmap, `Gauge`, which
+draws one reading against a scale with its normal range and limits, and `ChoroplethChart`, a map colored by region, which draws the GeoJSON shapes your app passes in with
 [d3-geo](https://d3js.org/d3-geo), since Recharts draws no maps.
 
 ## What it adds to Recharts

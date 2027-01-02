@@ -8,6 +8,7 @@ export * from './charts/CandlestickChart';
 export * from './charts/ChoroplethChart';
 export * from './charts/ComposedChart';
 export * from './charts/FunnelChart';
+export * from './charts/Gauge';
 export * from './charts/Heatmap';
 export * from './charts/LineChart';
 export * from './charts/PieChart';

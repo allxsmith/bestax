@@ -106,6 +106,8 @@ kind:
   column, its row and its value.
 - **Regions**, for `ChoroplethChart`: the map's `shapes` as GeoJSON your app loads, and a row of
   `data` per region, whose `dataKey` names the keys that hold its region and its value.
+- **One reading**, for `Gauge`: a `value` against the scale from `min` to `max`, with its
+  `normalRange` and its `limits`.
 
 Every chart takes a `label`, which names it. It's required, because it's what a screen reader
 announces, and `showLabel` puts it on screen as a caption.
@@ -200,13 +202,14 @@ A chart is a picture of numbers, so bestax-charts makes sure the numbers are the
 - Recharts' keyboard layer stays on: the drawing is a tab stop, and the arrow keys move the
   tooltip through the data. `Heatmap` keeps a keyboard layer of its own, whose arrow keys move
   through its cells in two directions, and `ChoroplethChart`'s move focus from region to region,
-  each named by its name and its value. Each chart's API page says what the keys reach for that
+  each named by its name and its value. `Gauge` is a `meter` with nothing to move through, so it
+  isn't a tab stop. Each chart's API page says what the keys reach for that
   chart.
 - The legend's entries are toggle buttons (`aria-pressed`) that hide and show series, and a
   hidden one's entry shows a hollow swatch and greyed text, so its state isn't told by color
   alone.
 
-Colors alone tell series apart in a drawing. Where that matters, write the values on the marks
+Colors alone tell series apart in a drawing, other than `Gauge`'s, whose marks differ in shape too. Where that matters, write the values on the marks
 with `showLabels`, keep the legend, or point readers to the table.
 
 ---
@@ -228,7 +231,8 @@ Recharts draws in the browser. A server render, or a page a static site generato
 each chart's figure, caption, legend and data table, so the numbers are in the HTML from the
 start, and the drawing appears once the page hydrates. `ChoroplethChart` draws its map itself, so
 the map is in the server's HTML too. Its height follows its shape at the chart's width, and its
-`height` is the most it may be, rather than a fixed size.
+`height` is the most it may be, rather than a fixed size. `Gauge` draws itself too, and its `height` works the
+same way for a round one.
 
 ---
 
@@ -714,6 +718,25 @@ function example() {
     />
   );
 }
+```
+
+### Gauge
+
+One reading against a scale, such as a pressure or a tank's level, with its normal range shaded,
+its limits marked and its status in words. Recharts has no gauge, so this one draws its own, round
+or straight. [View full documentation.](../../../api/charts/gauge.md)
+
+```tsx live
+<Gauge
+  label="Line pressure"
+  value={7.6}
+  max={10}
+  unit=" bar"
+  normalRange={[4, 7]}
+  limits={[{ value: 8.5, label: 'High limit' }]}
+  previousValue={5.6}
+  previousLabel="An hour ago"
+/>
 ```
 
 ### ChoroplethChart
