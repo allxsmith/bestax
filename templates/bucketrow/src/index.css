@@ -1,0 +1,1190 @@
+/* Bucketrow's colors: fire red, cream, tin and brass. Bulma's own variables come
+   first, then the row's. */
+:root {
+  --bulma-family-primary: 'League Spartan Variable', system-ui, sans-serif;
+  --bulma-radius: 0.625rem;
+
+  --bulma-primary-h: 8deg;
+  --bulma-primary-s: 56%;
+  --bulma-primary-l: 11%;
+  --bulma-primary-invert-l: 97%;
+  --bulma-primary-on-scheme-l: 11%;
+  --bulma-link-h: 8deg;
+  --bulma-link-s: 56%;
+  --bulma-link-l: 11%;
+  --bulma-link-invert-l: 97%;
+  --bulma-link-on-scheme-l: 11%;
+  --bulma-scheme-h: 30deg;
+  --bulma-scheme-s: 60%;
+  --bulma-scheme-main-l: 100%;
+  --bulma-background-l: 94%;
+  --bulma-border-l: 86%;
+  --bulma-border-weak-l: 86%;
+  --bulma-text-h: 8deg;
+  --bulma-text-s: 56%;
+  --bulma-text-l: 11%;
+  --bulma-text-strong-l: 11%;
+
+  --bucketrow-page: light-dark(#fff8f1, #1f0f0c);
+  --bucketrow-soft: light-dark(#fbe6d8, #44231c);
+  --bucketrow-line: light-dark(#ecccba, #5d352c);
+  --bucketrow-ink: light-dark(#2a100c, #ffece0);
+  --bucketrow-quiet: light-dark(#734a40, #dcb0a1);
+  --bucketrow-red: light-dark(#cf2413, #b81f10);
+  --bucketrow-deep: light-dark(#9c1508, #8a1408);
+  --bucketrow-brass: light-dark(#f0b53c, #f4c254);
+  /* These stay as they are in the dark, as the red they sit on nearly does. */
+  --bucketrow-on-red: #fff6ec;
+  --bucketrow-water: #8fd0e6;
+  --bucketrow-tin: #e9e4dc;
+  --bucketrow-coal: #2a100c;
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 23deg;
+  --bulma-primary-s: 100%;
+  --bulma-primary-l: 94%;
+  --bulma-primary-invert-l: 8%;
+  --bulma-primary-on-scheme-l: 94%;
+  --bulma-link-h: 23deg;
+  --bulma-link-s: 100%;
+  --bulma-link-l: 94%;
+  --bulma-link-invert-l: 8%;
+  --bulma-link-on-scheme-l: 94%;
+  --bulma-scheme-h: 9deg;
+  --bulma-scheme-s: 39%;
+  --bulma-scheme-main-l: 13%;
+  --bulma-background-l: 18%;
+  --bulma-border-l: 27%;
+  --bulma-border-weak-l: 27%;
+  --bulma-text-h: 23deg;
+  --bulma-text-s: 100%;
+  --bulma-text-l: 94%;
+  --bulma-text-strong-l: 94%;
+}
+
+/* The same again for a visitor whose system is dark and who picked nothing. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 23deg;
+    --bulma-primary-s: 100%;
+    --bulma-primary-l: 94%;
+    --bulma-primary-invert-l: 8%;
+    --bulma-primary-on-scheme-l: 94%;
+    --bulma-link-h: 23deg;
+    --bulma-link-s: 100%;
+    --bulma-link-l: 94%;
+    --bulma-link-invert-l: 8%;
+    --bulma-link-on-scheme-l: 94%;
+    --bulma-scheme-h: 9deg;
+    --bulma-scheme-s: 39%;
+    --bulma-scheme-main-l: 13%;
+    --bulma-background-l: 18%;
+    --bulma-border-l: 27%;
+    --bulma-border-weak-l: 27%;
+    --bulma-text-h: 23deg;
+    --bulma-text-s: 100%;
+    --bulma-text-l: 94%;
+    --bulma-text-strong-l: 94%;
+  }
+}
+
+/* Bulma works this one out again for each scheme, so each scheme hears of it. */
+:root,
+:root[data-theme] {
+  --bulma-text-weak: var(--bucketrow-quiet);
+}
+
+html,
+body {
+  background: var(--bucketrow-page);
+}
+
+body {
+  color: var(--bucketrow-ink);
+  font-size: 1.15625rem;
+  line-height: 1.35;
+  overflow-x: clip;
+}
+
+:focus-visible,
+.button:focus-visible {
+  border-radius: 0.375rem;
+  box-shadow: none;
+  outline: 3px solid var(--bucketrow-ink);
+  outline-offset: 2px;
+}
+
+:is(.top, .page-top) :focus-visible {
+  outline-color: var(--bucketrow-on-red);
+}
+
+main:focus {
+  outline: none;
+}
+
+p {
+  margin: 0;
+}
+
+:is(p, li, dd) {
+  text-wrap: pretty;
+}
+
+b {
+  color: inherit;
+  font-weight: 700;
+}
+
+.wrap {
+  margin-inline: auto;
+  max-width: 84rem;
+  padding-inline: 1rem;
+  width: 100%;
+}
+
+.whole {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+.page {
+  padding-block-start: 3rem;
+}
+
+.is-quiet.is-quiet {
+  color: var(--bucketrow-quiet);
+}
+
+.title.heading-1,
+.title.heading-2,
+.title.heading-3 {
+  color: inherit;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.title.heading-1 {
+  font-size: 2.8125rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  max-width: 69rem;
+}
+
+.title.heading-2 {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+.title.heading-3 {
+  font-size: 1.3125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+/* ---- Buckets ---- */
+
+.bucket {
+  display: block;
+  fill: none;
+  flex-shrink: 0;
+  stroke-width: 2.6;
+}
+
+.bucket-handle {
+  stroke: var(--bucketrow-brass);
+}
+
+.bucket-pail {
+  fill: var(--bucketrow-tin);
+}
+
+.bucket-water {
+  fill: var(--bucketrow-water);
+  stroke: var(--bucketrow-tin);
+}
+
+.bucket-mark {
+  stroke: var(--bucketrow-coal);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.bucket.is-empty {
+  opacity: 0.75;
+  stroke: var(--bucketrow-on-red);
+  stroke-dasharray: 3 4;
+  stroke-width: 1.6;
+}
+
+.bucket.is-empty path {
+  fill: none;
+  stroke: inherit;
+}
+
+.mark {
+  stroke-width: 4;
+}
+
+.mark .bucket-pail {
+  fill: var(--bucketrow-on-red);
+}
+
+.mark .bucket-water {
+  stroke: var(--bucketrow-on-red);
+  stroke-width: 3;
+}
+
+/* ---- The bar across the top ---- */
+
+.top,
+.page-top {
+  background: var(--bucketrow-red);
+  color: var(--bucketrow-on-red);
+}
+
+.top-bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.top-brand {
+  align-items: center;
+  display: flex;
+  font-size: 1.9375rem;
+  font-weight: 800;
+  gap: 0.625rem;
+  height: 5rem;
+  letter-spacing: -0.045em;
+}
+
+.top :is(.top-brand, .top-pages a):is(a, a:hover) {
+  color: inherit;
+}
+
+/* League Spartan sits high in its line, so words beside a picture come down. */
+.top-brand span {
+  padding-block-start: 0.375rem;
+}
+
+.top-pages {
+  display: flex;
+  gap: 1.125rem;
+  margin-inline: -1rem;
+  order: 1;
+  overflow-x: auto;
+  padding-inline: 1rem;
+  position: relative;
+  scrollbar-width: none;
+  width: calc(100% + 2rem);
+}
+
+.top-pages a {
+  align-items: center;
+  border-block-end: 3px solid transparent;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 1.1875rem;
+  height: 3rem;
+  padding-block-start: 0.25rem;
+  white-space: nowrap;
+}
+
+.top-pages a:hover {
+  border-color: var(--bucketrow-deep);
+}
+
+.top-pages a[aria-current] {
+  border-color: var(--bucketrow-brass);
+  font-weight: 700;
+}
+
+.top-pages a:focus-visible {
+  outline-offset: -3px;
+}
+
+.top-end {
+  align-items: center;
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.top-end .button {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--bucketrow-on-red);
+  height: 2.75rem;
+  width: 2.75rem;
+}
+
+.top-end .button:hover {
+  background: var(--bucketrow-deep);
+}
+
+.top-company {
+  display: none;
+  margin-inline-end: 0.75rem;
+  padding-block-start: 0.25rem;
+}
+
+.top-end .top-me {
+  background: var(--bucketrow-on-red);
+  color: #9c1508;
+  font-size: 1rem;
+  font-weight: 700;
+  height: 2.5rem;
+  margin-inline-start: 0.25rem;
+  padding-block-start: 0.125rem;
+  width: 2.5rem;
+}
+
+/* ---- The red top of a page ---- */
+
+.page-top {
+  padding-block: 1.5rem 2.25rem;
+}
+
+.page-top-line {
+  font-size: 1.25rem;
+  margin-block-end: 0.75rem;
+}
+
+.page-top-text {
+  font-size: 1.3125rem;
+  margin-block: 1rem 0.75rem;
+  max-width: 44rem;
+}
+
+.readers.readers {
+  display: grid;
+  gap: 0.375rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block-start: 2rem;
+  max-width: 62.5rem;
+}
+
+.readers .button.button.button {
+  background: var(--bucketrow-deep);
+  border: 0;
+  border-radius: var(--bulma-radius);
+  box-shadow: none;
+  color: var(--bucketrow-on-red);
+  display: block;
+  font-size: 1.0625rem;
+  height: auto;
+  line-height: 1.25;
+  margin: 0;
+  min-height: 3rem;
+  padding: 0.25rem 0.25rem 0;
+  text-align: center;
+  white-space: normal;
+}
+
+.readers .button.button.button:hover {
+  box-shadow: inset 0 0 0 2px var(--bucketrow-on-red);
+}
+
+.readers .button.button.button[aria-checked='true'] {
+  background: var(--bucketrow-on-red);
+  color: var(--bucketrow-coal);
+}
+
+.reader-name {
+  font-weight: 700;
+}
+
+.reader-asks {
+  display: none;
+}
+
+/* ---- The row ---- */
+
+.row {
+  margin-block-start: 2.25rem;
+  position: relative;
+}
+
+.row-rail {
+  display: grid;
+  gap: 1.125rem 0;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+}
+
+/* Each bucket brings its own length of the rail. */
+.row-rail li {
+  background: linear-gradient(var(--bucketrow-deep), var(--bucketrow-deep)) 0
+    0.1875rem / 100% 0.375rem no-repeat;
+  display: grid;
+  justify-items: center;
+}
+
+.hook {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  display: block;
+  padding: 0.25rem 0 0;
+  position: relative;
+  width: min(3.25rem, 14.5vw);
+}
+
+/* The peg a bucket hangs on. */
+.hook::before {
+  background: var(--bucketrow-brass);
+  border-radius: 50%;
+  content: '';
+  height: 0.5rem;
+  inset-block-start: 0.125rem;
+  inset-inline-start: calc(50% - 0.25rem);
+  position: absolute;
+  width: 0.5rem;
+}
+
+.hook .bucket {
+  width: 100%;
+}
+
+.hook:hover .bucket:not(.is-empty) .bucket-pail,
+.hook.is-picked .bucket-pail {
+  fill: var(--bucketrow-brass);
+}
+
+.hook:hover .bucket.is-empty {
+  opacity: 1;
+}
+
+.hook.is-picked .bucket-water {
+  stroke: var(--bucketrow-brass);
+}
+
+.hook-time {
+  font-size: 1rem;
+  padding-block-start: 0.375rem;
+}
+
+.row-ticks {
+  display: none;
+}
+
+.row-now {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  margin-block-start: 1rem;
+}
+
+.hover-card-content.moment-card {
+  --bulma-hover-card-background: var(--bucketrow-page);
+  --bulma-hover-card-border-color: var(--bucketrow-page);
+  --bulma-hover-card-color: var(--bucketrow-ink);
+
+  font-size: 1.0625rem;
+  line-height: 1.3;
+}
+
+/* A card opens toward the middle of the row, so it stays inside the page. */
+.row-rail .moment-card {
+  --bulma-hover-card-max-width: min(20rem, calc(65vw - 1.3rem));
+  --bulma-hover-card-min-width: 0;
+}
+
+.row-rail li:nth-child(6n + 4) .moment-card,
+.row-rail li:nth-child(6n + 5) .moment-card,
+.row-rail li:nth-child(6n) .moment-card {
+  left: auto;
+  right: 0;
+}
+
+.moment-words {
+  margin-block-start: 0.5rem;
+}
+
+/* ---- Lines with a rule over each ---- */
+
+.lines {
+  list-style: none;
+  margin: 1.25rem 0 0;
+}
+
+.lines > * {
+  border-block-start: 1px solid var(--bucketrow-line);
+  padding-block: 0.875rem;
+}
+
+.facts.facts {
+  --bulma-description-list-column-gap: 1rem;
+  --bulma-description-list-divider-color: var(--bucketrow-line);
+  --bulma-description-list-gap: 0.875rem;
+  --bulma-description-list-label-color: var(--bucketrow-ink);
+  --bulma-description-list-label-weight: 700;
+  --bulma-description-list-row-gap: 0;
+
+  border-block-start: 1px solid var(--bucketrow-line);
+  margin-block: 1.25rem 0;
+  padding-block: 0.875rem;
+}
+
+/* ---- The story ---- */
+
+.story {
+  display: grid;
+  gap: 3rem 5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.told-lead {
+  margin-block-start: 0.5rem;
+}
+
+.told {
+  list-style: none;
+  margin: 1.5rem 0 0;
+}
+
+.told > li {
+  align-items: center;
+  border-block-start: 1px solid var(--bucketrow-line);
+  column-gap: 1rem;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding-block: 1rem;
+  scroll-margin-block: 1rem;
+}
+
+.told > li.is-picked {
+  background: var(--bucketrow-soft);
+  /* The color reaches past the words, and the words stay where they were. */
+  box-shadow:
+    0.75rem 0 0 var(--bucketrow-soft),
+    -0.75rem 0 0 var(--bucketrow-soft);
+}
+
+.told .bucket {
+  width: 44px;
+}
+
+.told-time {
+  display: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.told-what {
+  font-size: 1.03125rem;
+}
+
+.told.is-for-customers p:not(.told-what) {
+  font-size: 1.3125rem;
+}
+
+.side {
+  align-self: start;
+  background: var(--bucketrow-soft);
+  border-radius: var(--bulma-radius);
+  padding: 1.25rem;
+}
+
+.side .title.heading-2 {
+  font-size: 1.875rem;
+}
+
+.side .title.side-next {
+  margin-block-start: 2.5rem;
+}
+
+.side-start {
+  margin-block-start: 0.75rem;
+}
+
+.side-end {
+  border-block-start: 1px solid var(--bucketrow-line);
+  padding-block-start: 1rem;
+}
+
+.side .lines {
+  margin-block-start: 1rem;
+}
+
+.side .lines > * {
+  padding-block: 0.625rem;
+}
+
+.heard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  justify-content: space-between;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.mark-line {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+}
+
+.mark-line .bucket {
+  width: 44px;
+}
+
+.out-line {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+}
+
+.facts.is-short {
+  margin-block-start: 0;
+  max-width: 56rem;
+}
+
+.short-end {
+  border-block-start: 1px solid var(--bucketrow-line);
+  max-width: 56rem;
+  padding-block-start: 1rem;
+}
+
+.short-back.short-back {
+  align-items: center;
+  color: inherit;
+  display: inline-flex;
+  font-weight: 700;
+  gap: 0.375rem;
+  margin-block-start: 1.5rem;
+}
+
+.short-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+/* ---- During ---- */
+
+.during {
+  display: grid;
+  gap: 3rem 4rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.crew-does {
+  display: block;
+}
+
+.notice {
+  background: var(--bucketrow-soft);
+  border-radius: var(--bulma-radius);
+  margin-block-start: 1.5rem;
+  padding: 1.25rem;
+}
+
+.notice-words {
+  font-size: 1.3125rem;
+  margin-block-start: 0.5rem;
+}
+
+/* ---- Afterward ---- */
+
+.parts-bar {
+  display: none;
+}
+
+.parts {
+  list-style: none;
+  margin: 2rem 0 0;
+}
+
+.parts li {
+  border-block-start: 1px solid var(--bucketrow-line);
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  padding-block: 1rem;
+  position: relative;
+}
+
+.parts .heading-3,
+.part-note {
+  grid-column: 2;
+}
+
+.part-minutes {
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+/* How long the part was, beside the longest. */
+.parts li::after {
+  align-self: start;
+  background: var(--bucketrow-red);
+  block-size: 0.625rem;
+  border-radius: 3px;
+  content: '';
+  grid-column: 1;
+  grid-row: 2;
+  inline-size: max(8%, calc(var(--share) * 100%));
+  margin-block-start: 0.375rem;
+}
+
+.part-note {
+  margin-block-start: 0.25rem;
+}
+
+.after {
+  display: grid;
+  gap: 3rem 5rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: 3.5rem;
+}
+
+.changes > li {
+  padding-block: 1rem;
+}
+
+.facts.is-cost {
+  align-items: baseline;
+  padding-block-end: 1rem;
+}
+
+.facts.is-cost dt {
+  font-size: 2.375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  min-width: 5rem;
+}
+
+/* ---- All incidents ---- */
+
+.incidents {
+  list-style: none;
+  margin: 2rem 0 0;
+}
+
+.incidents li {
+  align-items: center;
+  display: grid;
+  gap: 0.5rem 1rem;
+  grid-template-columns: minmax(0, 1fr) 5rem 1.25rem;
+  padding-block: 1.5rem;
+  position: relative;
+}
+
+.incidents li + li {
+  border-block-start: 1px solid var(--bucketrow-line);
+}
+
+.incidents li > .is-quiet {
+  grid-column: 1 / -1;
+}
+
+.incidents .heading-3 {
+  font-size: 1.5rem;
+  grid-column: 1 / 3;
+}
+
+.incidents a {
+  color: inherit;
+}
+
+/* The whole line is its link. */
+.incidents a::after {
+  border-radius: 0.375rem;
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.incidents a:focus-visible {
+  outline: none;
+}
+
+.incidents a:focus-visible::after {
+  outline: 3px solid var(--bucketrow-ink);
+  outline-offset: -3px;
+}
+
+.incidents li:hover .heading-3 {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25rem;
+}
+
+.incidents .icon {
+  justify-self: end;
+}
+
+.incident-bar {
+  background: var(--bucketrow-red);
+  block-size: 1rem;
+  border-radius: 4px;
+  inline-size: calc(var(--share) * 100%);
+}
+
+.incident-long {
+  font-variant-numeric: tabular-nums;
+  grid-column: 2 / 4;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.incidents-note {
+  border-block-start: 1px solid var(--bucketrow-line);
+  margin-block-start: 1rem;
+  max-width: 40rem;
+  padding-block-start: 1.5rem;
+}
+
+/* ---- The foot of the page ---- */
+
+.foot {
+  border-block-start: 1px solid var(--bucketrow-line);
+  margin-block-start: 4rem;
+  padding-block: 2rem;
+}
+
+@media (max-width: 359px) {
+  .top-brand {
+    font-size: 1.625rem;
+    gap: 0.375rem;
+  }
+
+  .top-end .button {
+    width: 2.5rem;
+  }
+
+  .readers .button.button.button {
+    font-size: 0.9375rem;
+  }
+}
+
+@media (min-width: 640px) {
+  .wrap {
+    padding-inline: 1.5rem;
+  }
+
+  .page-top {
+    padding-block-start: 2rem;
+  }
+
+  .told > li {
+    column-gap: 1.25rem;
+    grid-template-columns: 44px 88px minmax(0, 1fr);
+  }
+
+  .told-time {
+    display: block;
+  }
+
+  .told-what.is-just-time,
+  .told-what-time {
+    display: none;
+  }
+
+  .side {
+    padding: 1.75rem;
+  }
+
+  .notice {
+    padding: 1.5rem;
+  }
+
+  .facts.is-crew dt {
+    min-width: 8.5rem;
+  }
+
+  .facts.is-next dt {
+    min-width: 6.25rem;
+  }
+
+  .facts.is-short dt {
+    min-width: 10rem;
+  }
+
+  .changes > li {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (min-width: 701px) {
+  .title.heading-1 {
+    font-size: 3.75rem;
+  }
+
+  .title.heading-2 {
+    font-size: 2.375rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .readers.readers {
+    gap: 0.5rem;
+  }
+
+  .readers .button.button.button {
+    min-height: 4.25rem;
+    padding: 0.75rem 1.25rem 0.5rem;
+    text-align: start;
+  }
+
+  .reader-name {
+    display: block;
+    font-size: 1.3125rem;
+  }
+
+  .reader-asks {
+    display: block;
+  }
+
+  /* With room for it, a bucket hangs where its moment happened. */
+  .row.is-roomy {
+    padding-block-end: 2.25rem;
+  }
+
+  .is-roomy .row-rail li,
+  .is-roomy .row-now,
+  .is-roomy .row-ticks span {
+    inset-inline-start: calc(2.6% + var(--at) * 94.8%);
+  }
+
+  .is-roomy .row-rail {
+    aspect-ratio: 1296 / 101;
+    background: linear-gradient(var(--bucketrow-deep), var(--bucketrow-deep)) 0
+      0.1875rem / 100% 0.5rem no-repeat;
+    border-block-end: 1.6px solid rgb(255 246 236 / 45%);
+    display: block;
+    position: relative;
+    /* A bucket's card opens over the times under the rail. */
+    z-index: 1;
+  }
+
+  .row-rail li:is(:hover, :focus-within) {
+    z-index: 1;
+  }
+
+  .is-roomy .row-rail li {
+    background: none;
+    display: block;
+    inset-block-start: 0;
+    position: absolute;
+    transform: translateX(-50%);
+    width: 4.32%;
+  }
+
+  .is-roomy .row-rail .hover-card {
+    display: block;
+  }
+
+  .is-roomy .row-rail li:not(.is-late) .moment-card {
+    left: 0;
+    right: auto;
+  }
+
+  .is-roomy .row-rail li.is-late .moment-card {
+    left: auto;
+    right: 0;
+  }
+
+  .is-roomy .hook {
+    padding-block-start: 0.4375rem;
+    width: 100%;
+  }
+
+  .is-roomy .hook::before {
+    inset-block-start: 0.3125rem;
+  }
+
+  .is-roomy .hook.is-picked::after {
+    border: 0.4375rem solid transparent;
+    border-block-end-color: var(--bucketrow-brass);
+    border-block-start: 0;
+    content: '';
+    inset-block-start: 100%;
+    inset-inline-start: calc(50% - 0.4375rem);
+    position: absolute;
+  }
+
+  .is-roomy .hook-time {
+    display: none;
+  }
+
+  .is-roomy .row-now {
+    border-inline-start: 2.4px solid var(--bucketrow-brass);
+    display: grid;
+    inset-block: 0.5rem 2.25rem;
+    margin: 0;
+    padding-inline-start: 0.75rem;
+    place-content: center;
+    position: absolute;
+  }
+
+  .is-roomy .row-ticks {
+    display: block;
+    inset-block-end: 0;
+    inset-inline: 0;
+    position: absolute;
+  }
+
+  .is-roomy .row-ticks span {
+    font-size: 1.0625rem;
+    inset-block-end: 0;
+    line-height: 1;
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  .is-roomy .row-ticks span::before {
+    background: var(--bucketrow-on-red);
+    content: '';
+    height: 0.4375rem;
+    inset-block-end: calc(100% + 0.4375rem);
+    inset-inline-start: 50%;
+    opacity: 0.7;
+    position: absolute;
+    width: 1.6px;
+  }
+
+  .parts-bar {
+    display: flex;
+    gap: 3px;
+    margin-block: 2.5rem 0.75rem;
+  }
+
+  .parts-bar div {
+    flex-basis: 0;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .parts-bar div::before {
+    background: var(--bucketrow-on-red);
+    border-radius: 5px;
+    content: '';
+    display: block;
+    height: 4rem;
+    margin-block-end: 0.75rem;
+  }
+
+  .parts-bar .is-longest::before {
+    background: var(--bucketrow-brass);
+  }
+
+  .parts {
+    display: grid;
+    gap: 3rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-block-start: 2rem;
+  }
+
+  .parts li {
+    border: 0;
+    display: block;
+    padding: 0;
+  }
+
+  .parts li::after {
+    content: none;
+  }
+
+  .part-minutes {
+    color: var(--bucketrow-quiet);
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .after {
+    margin-block-start: 4rem;
+  }
+
+  .incidents li {
+    gap: 1.5rem;
+    grid-template-columns:
+      5.625rem minmax(0, 1.2fr) minmax(0, 1fr)
+      6.5rem 1.5rem;
+  }
+
+  .incidents li > :nth-child(n) {
+    grid-column: auto;
+  }
+
+  /* The bar and its minutes come before the arrow, as they're read. */
+  .incidents .icon {
+    order: 1;
+  }
+}
+
+@media (min-width: 901px) {
+  .title.heading-1 {
+    font-size: 5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .top-brand {
+    margin-inline-end: 2.75rem;
+  }
+
+  .top-pages {
+    gap: 2rem;
+    margin: 0;
+    order: 0;
+    overflow: visible;
+    padding: 0;
+    width: auto;
+  }
+
+  .top-pages a:focus-visible {
+    outline-offset: 2px;
+  }
+
+  .story {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  }
+
+  .during {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .after {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .parts-bar div {
+    font-size: 1.625rem;
+  }
+
+  .top-company {
+    display: block;
+  }
+}

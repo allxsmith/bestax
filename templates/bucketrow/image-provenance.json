@@ -1,0 +1,15 @@
+{
+  "template": "bucketrow",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "64cfd4be5f65ff27e7fc4880421875c0aaf7af5bb791431687cb1272bb15a615",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: a rounded square, two paths and an ellipse. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Bucketrow's mark: a pale fire bucket full of water, by its brass handle, on a red tile.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
