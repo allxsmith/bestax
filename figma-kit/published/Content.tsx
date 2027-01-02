@@ -23,8 +23,12 @@ const asDrawn = (p: any, el: Element) => { const s = getComputedStyle(el); retur
 export default kit({
   name: 'Content', group: 'Elements',
   sets: [
-    { name: 'Elements/Content/Heading', of: Heading, width: 400, gap: 32, cols: 'size', description: 'A heading inside a Content. In code it is a plain h1 to h6.', axes: { level: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], size: SIZES }, render: v => <Content size={v.size as 'normal'}><Heading level={v.level} size={v.size}>Heading</Heading></Content>, root: h => h.querySelector('h1,h2,h3,h4,h5,h6'), text: { children: label } },
-    { name: 'Elements/Content/Quote', of: Quote, width: 400, gap: 32, cols: 'size', description: 'A quote inside a Content. In code it is a plain blockquote.', axes: { size: SIZES }, render: v => <Content size={v.size as 'normal'}><Quote size={v.size}>A quote, or a passage to set apart.</Quote></Content>, root: h => h.querySelector('blockquote'), text: { children: label } },
+    { name: 'Elements/Content/Heading',
+      code: (v, p) => { const H = v.level as 'h1'; return <H>{p.text('children')}</H>; },
+      of: Heading, width: 400, gap: 32, cols: 'size', description: 'A heading inside a Content. In code it is a plain h1 to h6.', axes: { level: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], size: SIZES }, render: v => <Content size={v.size as 'normal'}><Heading level={v.level} size={v.size}>Heading</Heading></Content>, root: h => h.querySelector('h1,h2,h3,h4,h5,h6'), text: { children: label } },
+    { name: 'Elements/Content/Quote',
+      code: (_v, p) => <blockquote>{p.text('children')}</blockquote>,
+      of: Quote, width: 400, gap: 32, cols: 'size', description: 'A quote inside a Content. In code it is a plain blockquote.', axes: { size: SIZES }, render: v => <Content size={v.size as 'normal'}><Quote size={v.size}>A quote, or a passage to set apart.</Quote></Content>, root: h => h.querySelector('blockquote'), text: { children: label } },
     { name: 'Elements/Content', of: Content, when: asDrawn, description: 'Gives plain headings, lists, quotes and tables the look of an article. size scales all of it.', width: 480, cols: 'size', gap: 48, expose: false, axes: { size: ['default', 'small', 'normal', 'medium', 'large'] }, render: v => <Content size={val(v.size)}><div data-kit-slot="" data-kit-name="children">{sample(v.size === 'default' ? 'normal' : v.size)}</div></Content>, slots: { children: el => el.querySelector(':scope > [data-kit-slot]') ?? el } },
   ],
   examples: [

@@ -1,5 +1,5 @@
 import { Slider, Field, Control, Icon } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS } from 'kit';
+import { kit, val, COLORS, type CodeProps } from 'kit';
 const steps = [50, 0, 25, 75, 100] as const;
 const THUMB: Record<string, number> = { small: 16, default: 20, normal: 20, medium: 24, large: 28 };
 const el = (name: string, css: string, kids: Element[] = []) => { const d = document.createElement('div'); d.dataset.kitName = name; d.style.cssText = css; d.append(...kids); return d; };
@@ -37,24 +37,35 @@ const base = { of: Slider, at: '.slider', root: (h: HTMLElement) => h.querySelec
 const shown = (e: Element) => e.querySelector('[data-kit-name=outputs]') ?? (e.classList.contains('has-output-always') ? e.querySelector('.slider-output') : null);
 const color = ['default', ...COLORS], bubbleProps = { text: { output: '.slider-output' }, show: { showOutput: { sel: shown, def: false } } };
 const off = (e: Element) => e.classList.contains('is-disabled');
+const one = (v: Record<string, string>, p: CodeProps) => ({ value: undefined, defaultValue: Number(v.value), tooltip: undefined, showOutput: p.on('showOutput'), ...p.none('output') });
 export default kit({
   name: 'Slider', group: 'Form',
   sets: [
-    { ...base, ...bubbleProps, name: 'Form/Slider', when: (p: any, e) => kind(p) === 'plain' && !off(e), description: 'Picks a number by dragging. Set the width of the instance to fill.', width: 280,
+    { ...base, ...bubbleProps, name: 'Form/Slider',
+      code: one,
+      when: (p: any, e) => kind(p) === 'plain' && !off(e), description: 'Picks a number by dragging. Set the width of the instance to fill.', width: 280,
       axes: { color, size: ['normal', 'small', 'medium', 'large'], value: [...steps] }, toVariant: near,
       render: v => <Slider aria-label="Value" color={val(v.color)} size={val(v.size)} value={at(v)} tooltip="always" /> },
-    { ...base, ...bubbleProps, name: 'Form/Slider/States', when: (p: any, e) => kind(p) === 'plain' && off(e), description: 'The slider while the pointer is on its thumb, with keyboard focus, and disabled.', width: 280,
+    { ...base, ...bubbleProps, name: 'Form/Slider/States',
+      code: one,
+      when: (p: any, e) => kind(p) === 'plain' && off(e), description: 'The slider while the pointer is on its thumb, with keyboard focus, and disabled.', width: 280,
       axes: { state: ['disabled', 'hovered', 'focused'], color, value: [...steps] }, toVariant: p => ({ ...near(p), state: 'disabled' }),
       render: v => <Slider aria-label="Value" color={val(v.color)} disabled={v.state === 'disabled'} value={at(v)} tooltip="always" /> },
-    { ...base, name: 'Form/Slider/Range', when: (p: any) => kind(p) === 'range', description: 'Two thumbs on one track, for a lowest and a highest value. In code this is the range prop.', width: 280,
+    { ...base, name: 'Form/Slider/Range',
+      code: (_v, p) => ({ value: undefined, defaultValue: [p.number('output low'), p.number('output high')], tooltip: undefined, showOutput: p.on('showOutput') }),
+      when: (p: any) => kind(p) === 'range', description: 'Two thumbs on one track, for a lowest and a highest value. In code this is the range prop.', width: 280,
       axes: { color, size: ['normal', 'small', 'medium', 'large'], disabled: ['false', 'true'] },
       render: v => <Slider range aria-label="Values" color={val(v.color)} size={val(v.size)} disabled={v.disabled === 'true'} value={[25, 75]} tooltip="always" />,
       text: { 'output low': '.slider-output-low', 'output high': '.slider-output-high' }, show: { showOutput: { sel: shown, def: false } } },
-    { ...base, ...bubbleProps, name: 'Form/Slider/Ticks', when: (p: any) => kind(p) === 'ticks', description: 'A slider with marks along the track. In code these are the ticks and marks props.', width: 280,
+    { ...base, ...bubbleProps, name: 'Form/Slider/Ticks',
+      code: (v, p) => ({ ...one(v, p), marks: MARKS.map((m, i) => ({ ...m, label: p.text(`mark ${i + 1}`) })) }),
+      when: (p: any) => kind(p) === 'ticks', description: 'A slider with marks along the track. In code these are the ticks and marks props.', width: 280,
       axes: { color, value: [...steps] }, toVariant: near,
       render: v => <Slider aria-label="Value" color={val(v.color)} value={at(v)} tooltip="always" marks={MARKS} />,
       text: { ...bubbleProps.text, ...Object.fromEntries(MARKS.map((_, i) => [`mark ${i + 1}`, `.slider-tick:nth-child(${i + 1}) .slider-tick-label`])) } },
-    { ...base, ...bubbleProps, name: 'Form/Slider/Vertical', when: (p: any) => kind(p) === 'up', description: 'An upright slider. In code this is orientation="vertical".',
+    { ...base, ...bubbleProps, name: 'Form/Slider/Vertical',
+      code: one,
+      when: (p: any) => kind(p) === 'up', description: 'An upright slider. In code this is orientation="vertical".',
       axes: { color, value: [...steps] }, toVariant: near,
       render: v => <Slider aria-label="Value" color={val(v.color)} value={at(v)} orientation="vertical" tooltip="always" /> },
   ],

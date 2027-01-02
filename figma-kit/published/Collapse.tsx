@@ -6,7 +6,9 @@ const pad = (v: V) => v.bordered === 'true' ? { triggerClassName: 'p-4', content
 const name = (el: Element) => el.querySelector('.collapse-trigger strong');
 export default kit({
   name: 'Collapse', group: 'Components',
-  sets: [{ name: 'Components/Collapse', of: Collapse, when: (_p, el) => !el.matches('.card') && !!name(el) && !el.parentElement?.matches('.is-seamless'), description: 'A heading that opens and closes the content under it.',
+  sets: [{ name: 'Components/Collapse',
+      code: (v, p) => ({ open: undefined, defaultOpen: v.open === 'true', trigger: p.on('hasIcon') ? <><Icon name={p.icon('icon')} />{p.text('trigger')}</> : p.text('trigger') }),
+      of: Collapse, when: (_p, el) => !el.matches('.card') && !!name(el) && !el.parentElement?.matches('.is-seamless'), description: 'A heading that opens and closes the content under it.',
     axes: { bordered: ['false', 'true'], position: ['top', 'bottom'], open: ['false', 'true'], state: ['default', 'focused'] }, width: 400,
     render: v => <C animation={false} open={v.open === 'true'} bordered={v.bordered === 'true'} position={v.position} {...pad(v)} trigger={<Trigger>Delivery notes</Trigger>}><Paragraph>Leave the parcel with a neighbor if nobody answers the door.</Paragraph></C>,
     toVariant: (_p, el) => ({ open: String(el.classList.contains('is-active')), bordered: String(el.classList.contains('is-bordered')), position: el.firstElementChild?.matches('.collapse-trigger') ? 'top' : 'bottom', state: 'default' }),

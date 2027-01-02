@@ -3,7 +3,9 @@ import { kit, val } from 'kit';
 const row = (el: Element) => el.matches('.stats') ? el : el.querySelector('.stats');
 export default kit({
   name: 'Stats', group: 'Elements',
-  sets: [{ name: 'Elements/Stats', of: Stats, description: 'A row of Stats that share the width and wrap when there is no room.', width: 836, axes: { minCol: ['default', '12', '16'] },
+  sets: [{ name: 'Elements/Stats',
+      code: v => ({ minCol: v.minCol === 'default' ? undefined : Number(v.minCol) }),
+      of: Stats, description: 'A row of Stats that share the width and wrap when there is no room.', width: 836, axes: { minCol: ['default', '12', '16'] },
     render: v => <div data-kit-name="Stats"><Stats minCol={val(v.minCol)}><Stat label="Revenue" value="$8,456" change={0.12} description="since last month" locale="en-US" /><Stat label="New customers" value="1,234" change={-0.019} description="since last month" locale="en-US" /><Stat label="Churn" value="2.1%" change={0} description="since last month" locale="en-US" /><Stat label="Average order" value="$68" change={0.034} description="since last month" locale="en-US" /></Stats></div>,
     slots: { children: row }, toVariant: p => ({ minCol: String(p.minCol ?? 'default') }) }],
   examples: [

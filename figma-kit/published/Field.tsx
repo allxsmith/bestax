@@ -12,7 +12,9 @@ export default kit({
   name: 'Field', group: 'Form',
   sets: [
     {
-      name: 'Form/Field', of: Field, when: p => !p.horizontal && !p.grouped && !p.hasAddons, description: 'A label, a control and its help or error text. Put any control in the slot.',
+      name: 'Form/Field',
+      code: (v, p) => <Field label={p.on('hasLabel') ? p.text('label') : undefined}>{p.slot('children')}{p.on('hasMessage') && <p className={v.messageColor === 'default' ? 'help' : 'help is-' + v.messageColor}>{p.text('message')}</p>}</Field>,
+      of: Field, when: p => !p.horizontal && !p.grouped && !p.hasAddons, description: 'A label, a control and its help or error text. Put any control in the slot.',
       axes: { messageColor: ['default', ...COLORS] }, width: 320,
       // the space below the label belongs to the label here, so hiding it takes the space along
       render: v => <Field label="Label" labelProps={{ style: { marginBottom: 4, paddingBottom: 4 } }}><Input placeholder="Placeholder" color={val(v.messageColor)} /><p className={'help' + (v.messageColor === 'default' ? '' : ' is-' + v.messageColor)}>Help text</p></Field>,
@@ -20,7 +22,9 @@ export default kit({
       toVariant: (p, el) => ({ messageColor: colorOf(el.querySelector(':scope > .help')) }),
     },
     {
-      name: 'Form/Field/Horizontal', of: Field, when: (p, el) => p.horizontal && !!el.querySelector(':scope > .field-label') && !!el.querySelector(':scope > .field-body'), description: 'The label beside the control, `horizontal`.',
+      name: 'Form/Field/Horizontal',
+      code: (v, p) => <Field horizontal label={p.on('hasLabel') ? p.text('label') : undefined} labelSize={v.labelSize as 'small'}>{p.slot('children')}</Field>,
+      of: Field, when: (p, el) => p.horizontal && !!el.querySelector(':scope > .field-label') && !!el.querySelector(':scope > .field-body'), description: 'The label beside the control, `horizontal`.',
       axes: { labelSize: ['normal', 'small', 'medium', 'large'] }, width: 624,
       render: v => <Field horizontal><Field.Label size={v.labelSize as 'small'} style={{ flex: 'none', width: 100 }}><label className="label">Label</label></Field.Label><Field.Body><Field><Input placeholder="Placeholder" size={sz(v.labelSize)} /><p className="help">Help text</p></Field></Field.Body></Field>,
       text: { label: '.field-label > .label' }, show: { hasLabel: '.field-label > .label' }, slots: { children: ':scope > .field-body' },

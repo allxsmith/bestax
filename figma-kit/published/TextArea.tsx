@@ -4,7 +4,9 @@ const size = (x: string) => (x === 'normal' ? undefined : (x as 'small'));
 export default kit({
   name: 'TextArea', group: 'Form',
   sets: [{
-    name: 'Form/TextArea', of: TextArea, at: '.control, .textarea', description: 'Several lines of text. Resize the instance to set its height, the way `rows` does in code.',
+    name: 'Form/TextArea',
+      code: (v, p) => (v.state === 'filled' || v.state === 'readOnly' ? { placeholder: undefined, defaultValue: p.text('placeholder') } : { placeholder: p.text('placeholder') }),
+      of: TextArea, at: '.control, .textarea', description: 'Several lines of text. Resize the instance to set its height, the way `rows` does in code.',
     axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'disabled', 'readOnly', 'loading', 'filled'] }, width: 320,
     root: h => h.querySelector('.control'),
     // the text area follows the height of its control, so an instance can be resized both ways

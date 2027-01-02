@@ -3,7 +3,9 @@ import { kit, val, COLORS } from 'kit';
 const name = (c?: string) => c?.match(/^var\(--bulma-(primary|link|info|success|warning|danger)\)$/)?.[1];
 export default kit({
   name: 'ColorSwatch', group: 'Elements',
-  sets: [{ name: 'Elements/ColorSwatch', of: ColorSwatch, when: p => !!name(p.color), description: 'A chip that shows a color. For a color that is not in the list, change the fill of the instance.', axes: { color: COLORS, size: ['default', 'small', 'medium', 'large'], isRounded: [false, true] }, cols: 'size',
+  sets: [{ name: 'Elements/ColorSwatch',
+      code: (v, p) => ({ children: p.on('children') && <Icon name={p.icon('icon')} size={v.size === 'large' ? undefined : 'small'} /> }),
+      of: ColorSwatch, when: p => !!name(p.color), description: 'A chip that shows a color. For a color that is not in the list, change the fill of the instance.', axes: { color: COLORS, size: ['default', 'small', 'medium', 'large'], isRounded: [false, true] }, cols: 'size',
     // the fill is plain here, and a gradient over a checkerboard in the browser, which looks the same for a solid color
     render: v => <ColorSwatch color={`var(--bulma-${v.color})`} label={v.color} size={val(v.size)} isRounded={v.isRounded === 'true'} style={{ background: `var(--bulma-${v.color})`, color: `var(--bulma-${v.color}-invert)` }}><Icon name="check" size={v.size === 'large' ? undefined : 'small'} /></ColorSwatch>,
     show: { children: { sel: el => el.querySelector(':scope > span'), def: false } }, swap: { icon: '.icon' }, toVariant: p => ({ color: name(p.color) ?? 'primary', size: p.size ?? 'default' }) }],

@@ -8,7 +8,9 @@ const MB: Record<string, string | undefined> = { default: undefined, '0': '0', '
 export default kit({
   name: 'Block', group: 'Elements',
   sets: [{
-    name: 'Elements/Block', of: Block, when: p => !!p.style?.paddingBottom, description: 'Groups content and keeps the same space under each group.', width: 320, gap: 32,
+    name: 'Elements/Block',
+      code: v => ({ mb: v.mb === 'default' ? undefined : v.mb }),
+      of: Block, when: p => !!p.style?.paddingBottom, description: 'Groups content and keeps the same space under each group.', width: 320, gap: 32,
     axes: { mb: ['default', '0', '3', '4', '5', '6'] },
     render: v => <Block style={{ marginBottom: 0, paddingBottom: MB[v.mb] === undefined ? 'var(--bulma-block-spacing)' : MB[v.mb] + 'px' }}><div data-kit-slot="" data-kit-name="children"><Paragraph>Block content</Paragraph></div></Block>,
     slots: { children: el => el.querySelector(':scope > [data-kit-slot]') ?? el },

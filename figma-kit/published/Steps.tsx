@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Steps, Icon, Box, Title, Paragraph } from '@allxsmith/bestax-bulma';
-import { kit, val, COLORS, type V } from 'kit';
+import { kit, val, COLORS, type KitSet, type V } from 'kit';
 const Step = Steps.Step as any;
 const SIZES = ['normal', 'small', 'medium', 'large'] as const;
 const M: Record<string, number> = { normal: 32, small: 24, medium: 40, large: 48 };
@@ -36,19 +36,29 @@ const seg = (h: HTMLElement) => h.querySelector('.steps-segment');
 const colors = ['default', ...COLORS] as const;
 const list = (el: Element) => el.querySelector('.steps-list');
 const items = [{ label: 'Account' }, { label: 'Profile' }, { label: 'Settings' }, { label: 'Complete' }];
+/** Which step is active or done comes from the `value` of Steps, and so does its number. */
+const coded: KitSet['code'] = (_v, p) => <Step label={p.on('hasLabel') ? p.text('label') : undefined} icon={p.on('icon') ? <Icon name={p.icon('icon name')} /> : undefined} completedIcon={p.text('completedIcon', '✓')} {...p.none('stepNumber', 'hasNumber', 'hasLineBefore', 'hasLineAfter', 'isFocused')} />;
 export default kit({
   name: 'Steps', group: 'Components',
   sets: [
-    { name: 'Components/Steps/Step', of: Step, when: (_p, el) => flat(el) && !/has-label-(left|right)/.test(near(el).className), description: 'One step in a horizontal row, with its label below the marker. Fill the width, and every step takes an equal share.',
+    { name: 'Components/Steps/Step',
+      code: coded,
+      of: Step, when: (_p, el) => flat(el) && !/has-label-(left|right)/.test(near(el).className), description: 'One step in a horizontal row, with its label below the marker. Fill the width, and every step takes an equal share.',
       axes: { color: colors, size: SIZES, rounded: ['true', 'false'], state: ['upcoming', 'active', 'completed'] }, width: 160, render: horizontal, root: seg, toVariant: toVariant('color', 'size', 'rounded', 'state'),
       text, show: { ...marker, hasLabel: '.steps-content', hasLineBefore: line('before'), hasLineAfter: line('after'), ...focus }, swap: { 'icon name': '.steps-marker .icon' } },
-    { name: 'Components/Steps/Step/Side label', of: Step, when: (_p, el) => flat(el) && /has-label-(left|right)/.test(near(el).className) && /is-rounded/.test(near(el).className) && !/is-(small|medium|large)/.test(near(el).className), description: 'One step in a horizontal row, with its label on the line beside the marker: `labelPosition` right or left.',
+    { name: 'Components/Steps/Step/Side label',
+      code: (_v, p) => <Step label={p.text('label')} icon={p.on('icon') ? <Icon name={p.icon('icon name')} /> : undefined} completedIcon={p.text('completedIcon', '✓')} {...p.none('stepNumber', 'hasNumber', 'hasLineBefore', 'hasLineAfter', 'isFocused')} />,
+      of: Step, when: (_p, el) => flat(el) && /has-label-(left|right)/.test(near(el).className) && /is-rounded/.test(near(el).className) && !/is-(small|medium|large)/.test(near(el).className), description: 'One step in a horizontal row, with its label on the line beside the marker: `labelPosition` right or left.',
       axes: { color: colors, labelPosition: ['right', 'left'], state: ['upcoming', 'active', 'completed'] }, width: 200, render: side, root: seg, toVariant: toVariant('color', 'labelPosition', 'state'),
       text, show: { ...marker, hasLineBefore: line('before'), hasLineAfter: line('after'), ...focus }, swap: { 'icon name': '.steps-marker .icon' } },
-    { name: 'Components/Steps/Step/Vertical', of: Step, when: (_p, el) => !flat(el) && /is-rounded/.test(near(el).className), description: 'One step in a vertical list. Turn `hasLineAfter` off on the last one.',
+    { name: 'Components/Steps/Step/Vertical',
+      code: coded,
+      of: Step, when: (_p, el) => !flat(el) && /is-rounded/.test(near(el).className), description: 'One step in a vertical list. Turn `hasLineAfter` off on the last one.',
       axes: { color: colors, size: SIZES, labelPosition: ['right', 'left', 'bottom'], state: ['upcoming', 'active', 'completed'] }, render: vertical, root: seg, toVariant: toVariant('color', 'size', 'labelPosition', 'state'),
       text, show: { ...marker, hasLabel: '.steps-content', hasLineAfter: line('after'), ...focus }, swap: { 'icon name': '.steps-marker .icon' } },
-    { name: 'Components/Steps', of: Steps, when: p => p.rounded !== false && p.hasMarker !== false && (p.vertical ? p.labelPosition === 'right' : !p.labelPosition || p.labelPosition === 'bottom'), description: 'The steps of a journey and where someone is in it. Add or remove steps inside the slot.',
+    { name: 'Components/Steps',
+      code: (_v, p) => ({ value: () => {}, items: undefined, hasNavigation: p.on('hasNavigation'), children: p.parts('items'), prevLabel: p.on('hasNavigation') ? p.text('prevLabel', 'Previous') : undefined, nextLabel: p.on('hasNavigation') ? p.text('nextLabel', 'Next') : undefined }),
+      of: Steps, when: p => p.rounded !== false && p.hasMarker !== false && (p.vertical ? p.labelPosition === 'right' : !p.labelPosition || p.labelPosition === 'bottom'), description: 'The steps of a journey and where someone is in it. Add or remove steps inside the slot.',
       axes: { vertical: ['false', 'true'], color: colors, size: SIZES }, width: v => v.vertical === 'true' ? 240 : 640,
       render: v => <>{grown}<Steps items={items} value={1} color={val(v.color)} size={v.size === 'normal' ? undefined : val(v.size)} vertical={v.vertical === 'true'} labelPosition={v.vertical === 'true' ? 'right' : undefined} hasNavigation /></>,
       root: h => h.querySelector('.steps'), slots: { items: list }, show: { hasNavigation: { sel: '.steps-navigation', def: false } }, text: { prevLabel: '.steps-navigation .button:first-child', nextLabel: '.steps-navigation .button:last-child' } },

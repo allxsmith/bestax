@@ -8,7 +8,12 @@ const SENT = new Date('2026-12-15T09:41:00-07:00');
 const noop = () => {};
 export default kit({
   name: 'ChatEntry', group: 'AI kit',
-  sets: [{ name: 'AI/ChatEntry', of: ChatEntry, axes: { sender: ['assistant', 'user', 'system'], hasBubble: ['false', 'true'], status: ['done', 'pending', 'streaming', 'awaiting-action', 'error', 'aborted'] }, cols: 'status', width: 480,
+  sets: [{ name: 'AI/ChatEntry',
+      code: (v, p) => {
+        const header = p.on('hasHeader'), named = header && p.on('showName'), error = v.status === 'error', bubble = v.hasBubble === 'true'; p.none('time');
+        return { hasBubble: bubble === (v.sender === 'user') ? undefined : bubble, name: named ? p.text('name') : undefined, showName: named, time: header && p.on('hasTime') ? () => {} : undefined, avatar: p.on('hasAvatar') ? p.slot('avatar') : undefined, actions: p.on('hasActions') ? p.slot('actions') : undefined, error: error ? p.text('error') : undefined, onRetry: error && p.on('onRetry') ? () => {} : undefined };
+        },
+      of: ChatEntry, axes: { sender: ['assistant', 'user', 'system'], hasBubble: ['false', 'true'], status: ['done', 'pending', 'streaming', 'awaiting-action', 'error', 'aborted'] }, cols: 'status', width: 480,
     render: v => <ChatEntry sender={v.sender as 'user'} status={v.status as 'done'} hasBubble={v.hasBubble === 'true'} name="Sam" showName time={SENT} avatar={<Avatar initials="S" alt="" size="32x32" color={v.sender === 'assistant' ? 'primary' : undefined} />} error="The model is busy. Try again in a minute." onRetry={noop}
       actions={<><IconButton size="small" aria-label="Good reply"><Icon name="thumbs-up" /></IconButton><IconButton size="small" aria-label="Poor reply"><Icon name="thumbs-down" /></IconButton></>}>{v.sender === 'assistant' && v.status === 'pending' ? undefined : (v.hasBubble === 'true' ? SHORT : SAID)[v.sender]}</ChatEntry>,
     text: { name: '.chat-entry-name', time: '.chat-entry-time', error: 'div.chat-entry-status > p' },

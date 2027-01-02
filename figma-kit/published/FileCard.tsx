@@ -19,7 +19,12 @@ const whole = (host: HTMLElement, v: Record<string, string>) => {
 };
 export default kit({
   name: 'FileCard', group: 'AI kit',
-  sets: [{ name: 'AI/FileCard', of: FileCard, ownSvg: true, axes: { preview: ['document', 'image', 'icon'], state: ['default', 'hovered', 'focused', 'uploading', 'error'] }, cols: 'state', width: 288,
+  sets: [{ name: 'AI/FileCard',
+      code: (v, p) => {
+        const { size, mediaType, url } = SAME[v.preview]; p.none('size');
+        return { file: { name: p.text('name'), size, mediaType, url }, icon: v.preview === 'icon' ? <Icon name={p.icon('icon')} /> : undefined, progress: v.state === 'uploading' ? 50 : undefined, error: v.state === 'error' ? p.text('error') : undefined };
+        },
+      of: FileCard, ownSvg: true, axes: { preview: ['document', 'image', 'icon'], state: ['default', 'hovered', 'focused', 'uploading', 'error'] }, cols: 'state', width: 288,
     render: v => <FileCard file={SAME[v.preview]} icon={v.preview === 'icon' ? <Icon name="file-zipper" /> : undefined} onRemove={noop} isUploading={v.state === 'uploading'} progress={50} error={v.state === 'error' ? 'The server refused it.' : undefined} />,
     act: whole,
     force: v => v.state === 'hovered' ? { 'a.file-card-name': ['hover'] } : v.state === 'focused' ? { 'a.file-card-name': ['focus', 'focus-visible'] } : undefined,

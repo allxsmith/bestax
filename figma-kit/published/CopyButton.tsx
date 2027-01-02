@@ -8,6 +8,7 @@ const set = (name: string, showLabel: boolean, description: string, rest: Partia
   name: 'Elements/CopyButton/' + name, of: CopyButton, at: 'button', when: p => (p.showLabel ?? true) === showLabel && !p.isLight && !p.isOutlined && !p.isInverted && !p.isRounded, description,
   axes: { color: ['default', ...COLORS, 'text', 'ghost'], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'active', 'disabled', 'loading', 'copied'] }, cols: 'state',
   render: v => <CopyButton value="https://example.com" duration={0} showLabel={showLabel} color={val(v.color)} size={v.size as 'small'} {...state(v.state)} />, act,
+  code: (_v, p) => ({ duration: undefined, ...(showLabel && { labels: { copy: p.text('labels.copy', 'Copy'), copied: p.text('labels.copied', 'Copied') } }) }),
   toVariant: (p, el) => copied(el) ? { state: 'copied' } : {}, ...rest,
 });
 export default kit({

@@ -12,8 +12,12 @@ const Under = ({ children, h = 200 }: any) => <div style={{ position: 'relative'
 export default kit({
   name: 'Loading', group: 'Components',
   sets: [
-    { name: 'Components/Loading/Cancel', of: Loading, at: '.loading-cancel', root: h => h.querySelector('.loading-cancel'), description: 'The button that stops the wait.', axes: { state: ['default', 'hovered', 'focused'] }, render: () => <Under><L canCancel cancelText="Cancel" /></Under>, force: v => ({ '.loading-cancel': v.state === 'hovered' ? ['hover'] : v.state === 'focused' ? ['focus', 'focus-visible'] : [] }), text: { cancelText: ':root' }, toVariant: () => ({ state: 'default' }) },
-    { name: 'Components/Loading', of: Loading, width: 280, gap: 24, board: 'surface/background', root: h => h.querySelector('.loading'), description: 'A see-through layer with a spinner. Place it over what is loading and resize it to cover that.', cols: 'overlay', axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], overlay: ['default', 'light', 'dark', 'opaque'] },
+    { name: 'Components/Loading/Cancel',
+      code: 'Loading draws it with `canCancel`. `cancelText` changes its word.',
+      of: Loading, at: '.loading-cancel', root: h => h.querySelector('.loading-cancel'), description: 'The button that stops the wait.', axes: { state: ['default', 'hovered', 'focused'] }, render: () => <Under><L canCancel cancelText="Cancel" /></Under>, force: v => ({ '.loading-cancel': v.state === 'hovered' ? ['hover'] : v.state === 'focused' ? ['focus', 'focus-visible'] : [] }), text: { cancelText: ':root' }, toVariant: () => ({ state: 'default' }) },
+    { name: 'Components/Loading',
+      code: (_v, p) => ({ active: () => {}, cancelText: undefined, children: p.on('hasText') && p.text('children') }),
+      of: Loading, width: 280, gap: 24, board: 'surface/background', root: h => h.querySelector('.loading'), description: 'A see-through layer with a spinner. Place it over what is loading and resize it to cover that.', cols: 'overlay', axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], overlay: ['default', 'light', 'dark', 'opaque'] },
       render: v => <Under h={220}><L style={{ height: 220 }} color={val(v.color)} size={v.size === 'normal' ? undefined : v.size} overlay={val(v.overlay)} canCancel cancelText="Cancel">Loading your orders</L></Under>, text: { children: '.loading-text' }, show: { hasText: { sel: '.loading-text', def: false }, canCancel: { sel: '.loading-cancel', def: false } } },
   ],
   examples: [
