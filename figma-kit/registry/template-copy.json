@@ -1,0 +1,116 @@
+{
+ "hotel": {
+  "Mon titre 1": "The pool",
+  "Mon titre 1 / Ici une petite description pour tester le slider": "Loungers by the water from morning to sunset",
+  "Mon titre 2": "The restaurant",
+  "Mon titre 2 / Ici une petite description pour tester le slider": "Dinner for two beside the open hearth",
+  "Mon titre 3": "The spa",
+  "Mon titre 3 / Ici une petite description pour tester le slider": "Warm water, hot stones and fresh towels",
+  "Mon titre 4": "The terrace",
+  "Mon titre 4 / Ici une petite description pour tester le slider": "Candles and strings of lights by the water",
+  "Mon titre 5": "The bar",
+  "Mon titre 5 / Ici une petite description pour tester le slider": "Evening drinks at the counter until late",
+  "© 2020 - Bulma Hotel. All rights reserved.": "© 2027 - Bulma Hotel. All rights reserved."
+ },
+ "rent": {
+  "Rent Template 2020 © aldi": "Rent Template 2027 © aldi"
+ },
+ "tropico": {
+  "There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form, by injected humour, or randomised words which don't look even slightly believable.": [
+   "Pineapple, papaya, mango and bananas, picked when they are ripe and packed by hand. Choose a bowl we put together or fill a box of your own, and we bring it to your door the next morning.",
+   "Not sure what is in season? Ask us. We keep a short list of what tastes best this week and leave the rest on the tree until it is ready. You get fewer kinds of fruit, and better ones.",
+   "Order for the office, for a birthday or just for breakfast. We wash, sort and pack every box the evening before, and we take back anything that does not arrive the way it should.",
+   "Sweet navel oranges with thin skins and no seeds. They peel in one go, travel well in a lunch box and keep for two weeks in a cool place. Sold in boxes of three, five or ten kilos.",
+   "Small, easy to peel and gone before you know it. We pack them with their leaves on, so you can see how fresh they are. A good pick for children, desks and long train rides.",
+   "Softer and sweeter than the lemons you know, with a deep orange yellow skin. Use the juice for dressings and desserts, and save the peel. It makes a very good marmalade too."
+  ],
+  "There are many variations of passages of Lorem Ipsum available, but the majority have": [
+   "We sort, pack and deliver fruit by the box, starting with fresh citrus",
+   "Five favorites from this week, chosen for taste first and good looks second",
+   "A few kind words from people who order from us again and again"
+  ],
+  "Orange": [
+   "Oranges",
+   "Clementines",
+   "Meyer Lemons"
+  ],
+  "Best Fresh Orange": [
+   "Best Fresh Oranges",
+   "Best Pink Guavas"
+  ],
+  "Best Fresh Grapes": [
+   "Best Fresh Guavas",
+   "Best Juicing Oranges",
+   "Best Guavas for Jam"
+  ],
+  "but the majority have suffered alteration in some form, by injected humour, or randomised words which don't look even slightly believable. If you are going to use a passage of Lorem Ipsum, you need to be": [
+   "Heavy for their size and full of juice, with a clean, sweet taste. Eat them at breakfast, slice them into a salad or squeeze them for the whole table. They keep for a week in the fruit bowl and longer in the fridge.",
+   "Crisp and green outside, pink and fragrant inside. Eat them like an apple, skin and all, or wait a day or two until they soften and spoon them out. Either way, put them where you can smell them.",
+   "Thin skins, few seeds and more juice than you expect. Four of them fill a tall glass. We sell them by the crate, and you can bring the crate back when it is empty and take a full one home.",
+   "Picked a little riper than the others, so the flesh is soft and sweet from the first day. Blend them with lime and ice for a quick drink, or cook them down with sugar into a thick pink sauce for pancakes.",
+   "Not the prettiest in the shop, and the ones we take home ourselves. They are fully ripe, priced by the bag and high in pectin, so the jam sets without any help. Ask at the counter for our recipe card."
+  ],
+  "GI": [
+   "HM",
+   "FT"
+  ],
+  "George Ipsum": [
+   "Hazel Moreno",
+   "Felix Tandy"
+  ],
+  "There are many variations of passages of Lorem Ipsum available, but the majority have suffered alteration in some form, by injected humour, or randomised words which don't look even slightly believable. If you are going to use a passage of Lorem Ipsum, you need to be sure": [
+   "I ordered one box for my mother's birthday and have not bought fruit anywhere else since. The pineapple was ripe on the day it arrived, the mangoes two days later, just as the note in the box said. Now my kids ask what is coming on Friday before they ask about the weekend.",
+   "We run a small breakfast place and need fruit that is ready the morning it comes in. They learned what we use, swap things when the weather gets in the way, and always call before they do. It is the one delivery of the week that I never have to think about."
+  ],
+  "List": "Hours",
+  "randomised words which don't look even slightly believable. If you are going to use a passage of Lorem Ipsum,": [
+   "Citrus, guavas, pineapples and whatever else is ripe this week, sold by the piece, the bag or the box.",
+   "Home delivery, weekly baskets for the office and fruit platters for parties. Ask us for a quote.",
+   "Open Monday to Saturday from 8 to 6. Order before noon and we pack your box the same afternoon."
+  ],
+  "Copyright © 2021 Tropico Template ♥ by": "Copyright © 2027 Tropico Template ♥ by"
+ },
+ "wedding-planner": {
+  "Engaging line": "Your day, made easy",
+  "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Gravida rutrum quisque non tellus orci ac auctor. Quis enim lobortis scelerisque fermentum.": "We plan weddings of every size, from a quiet lunch for twelve to a long weekend with everyone you know. Tell us what matters most to you, and we take care of the calls, the lists and the people on the day.",
+  "Lorem ipsum dolor sit amet": "Venue visits and bookings",
+  "Augue mauris augue neque gravida in": "Invitations, replies and seating",
+  "Faucibus pulvinar elementum integer": "Flowers, food, music and photos",
+  "Faucibus purus in massa tempor nec": "A budget you can check at any time",
+  "Ante metus dictum at tempor commodo": "A planner with you on the day",
+  "SN": [
+   "IH",
+   "TO"
+  ],
+  "Some Name": [
+   "Ines Hartwell",
+   "Theo Okafor"
+  ],
+  "@somename": [
+   "June wedding",
+   "May wedding"
+  ],
+  "Pellentesque nec nam aliquam sem et tortor.Tristique et egestas quis ipsum suspendisse.": "They found us a barn we loved, and had a plan for the rain before we thought to ask.",
+  "Libero id faucibus nisl tincidunt eget. Adipiscing elit pellentesque habitant morbi tristique senectus et netus et.": "We wanted something small. They listened, kept it small, and still thought of everything our families would need.",
+  "Scelerisque fermentum dui faucibus in ornare quam viverra orci. Ultricies mi quis hendrerit dolor. Aliquet lectus proin nibh nisl condimentum. Sit amet dictum sit amet justo donec. Iaculis eu non diam phasellus vestibulum lorem.": [
+   "We meet, talk about the day you have in mind and write it all down: the date, the budget, the guest list and the things you would rather skip. You leave with a plan you can read in one sitting and a short list of what to decide first.",
+   "Then come the parts you get to try on. We book the fittings for the dress and the suits, match the shoes and the veil, and keep every appointment in one calendar, so nobody has to remember which shop is open on a Saturday morning.",
+   "We introduce you to photographers whose pictures look like your kind of day. Once you have picked one, we agree on the family portraits, the quiet moments and the hour of the best light, and you get the album a few weeks later.",
+   "On the day, all you have to do is turn up. We open the doors, greet the band, cue the speeches and fill the glasses for the toast. After the last song we pack up, send the gifts home with you and lock the door behind us."
+  ],
+  "Mon titre 1": "The cake",
+  "Mon titre 1 / Ici une petite description pour tester le slider": "Three white tiers covered in sugar flowers",
+  "Mon titre 2": "The rings",
+  "Mon titre 2 / Ici une petite description pour tester le slider": "Two gold bands in a box lined with velvet",
+  "Mon titre 3": "The bouquet",
+  "Mon titre 3 / Ici une petite description pour tester le slider": "Garden flowers tied with a pink ribbon",
+  "Mon titre 4": "The ceremony",
+  "Mon titre 4 / Ici une petite description pour tester le slider": "Vows under an arch of blush roses",
+  "Mon titre 5": "The reception",
+  "Mon titre 5 / Ici une petite description pour tester le slider": "Long tables under strings of lights",
+  "Text input": "Your full name",
+  "Email input": "you@example.com",
+  "Type subject": "What is it about?",
+  "Text area": "Tell us about your day"
+ }
+}

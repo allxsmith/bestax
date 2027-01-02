@@ -147,12 +147,12 @@ export async function template(slug, rest, K) {
   await K.turn(); await buildCss(); const name = 'template-' + slug, out = K.out(name); mkdirSync(join(out, 'img'), { recursive: true }); const { dir, record } = await write(slug); const app = await bundle(dir, K);
   const dark = record.scheme !== 'light' && !rest.includes('--no-dark'); const views = [{ key: '', width: 1440, height: 900, phone: false }, ...(rest.includes('--no-phone') ? [] : [{ key: ' / Phone', width: 390, height: 844, phone: true }])];
   const pages = record.pages.filter(p => !only || only.includes(p.path)); if (!pages.length) throw new Error('pages are ' + record.pages.map(p => p.path).join(' '));
-  const warnings = new Set(), warn = m => warnings.add(m), errors = []; const table = JSON.parse(readFileSync(join(KIT, 'lib/figma-fonts.json'), 'utf8')); const shots = []; const pics = {}; const plain = {}; let values = null, family = null, sys = null; const known = [looks(K), Object.keys(K.json(join(KIT, 'registry/icons.json'), {}))];
+  const warnings = new Set(), warn = m => warnings.add(m), errors = []; const words = K.json(join(KIT, 'registry/template-copy.json'), {})[slug] ?? {}, said = new Set(); const table = JSON.parse(readFileSync(join(KIT, 'lib/figma-fonts.json'), 'utf8')); const shots = []; const pics = {}; const plain = {}; let values = null, family = null, sys = null; const known = [looks(K), Object.keys(K.json(join(KIT, 'registry/icons.json'), {}))];
   const { chromium } = K.req('playwright'); const b = await chromium.launch();
   try {
     await Promise.all(views.map(async (vp, vi) => { const ctx = await context(b, dir, app, vp, K);
       for (const [pi, pg] of pages.entries()) {
-        const i = pi * views.length + vi; const p = await openPage(ctx, pg.path, errors); await p.evaluate(([k, ic]) => { window.__kit.know(k, ic); window.__kit.blur(); window.__kit.names(); }, known); family ??= await p.evaluate(() => window.__kit.family()); sys ??= await p.evaluate(() => window.__kit.sys());
+        const i = pi * views.length + vi; const p = await openPage(ctx, pg.path, errors); if (Object.keys(words).length) { (await p.evaluate(w => window.__kit.copy(w), words)).forEach(o => said.add(o)); await settle(p, 20, 1); } await p.evaluate(([k, ic]) => { window.__kit.know(k, ic); window.__kit.blur(); window.__kit.names(); }, known); family ??= await p.evaluate(() => window.__kit.family()); sys ??= await p.evaluate(() => window.__kit.sys());
         // room for the whole page, so a full-height side bar reaches its end, unless the page grows with the window
         const h0 = await p.evaluate(() => window.__kit.height()); let H = h0; if (h0 > vp.height) { await p.setViewportSize({ width: vp.width, height: h0 }); await settle(p, 20, 1); const h1 = await p.evaluate(() => window.__kit.height()); if (h1 > h0 + 4) { await p.setViewportSize({ width: vp.width, height: vp.height }); await settle(p, 20, 1); H = await p.evaluate(() => window.__kit.height()); } else H = Math.max(h1, vp.height); } H = Math.max(H, vp.height);
         const look = async mode => {
@@ -165,6 +165,7 @@ export async function template(slug, rest, K) {
         const L = await look('light'), D = dark ? await look('dark') : null; shots[i] = { page: pg, vp, H, L, D, flow: h0 > vp.height }; await p.close();
       } await ctx.close(); }));
   } finally { await b.close(); }
+  for (const o of Object.keys(words)) if (!said.has(o)) warn('template-copy.json has words that are not on the page: ' + o.slice(0, 60));
   // one set of colors for the whole template
   const vals = Object.fromEntries(Object.keys(values.light).map(k => [k, [toHex(values.light[k]), values.dark ? toHex(values.dark[k]) : null]])); const colors = new TemplateColors(slug, vals); const icons = new Set(), deps = new Set(), images = new Set(); const Lay = makeLayout({ colors, warn, icons, deps, images, screen: 1 });
   const P = { component: name, page: record.title, before: '--- DEPRECATED ---', coll: 'Templates', sets: [], frames: [], ids: {} }; let x = 0; const list = []; const icset = K.json(join(KIT, 'registry/icons.json'), {});

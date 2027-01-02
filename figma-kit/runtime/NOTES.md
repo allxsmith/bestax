@@ -89,9 +89,9 @@ The scripts can't draw these yet, so they were set in the file after drawing. Dr
 
 | Template | What was set |
 | --- | --- |
-| hotel, rent, tropico | letter spacing by size and weight. They ask for a system font or one they never load, and Figma has Inter |
+| hotel, rent, tropico | letter spacing by size and weight. They ask for a system font or one they never load, and Figma has Inter. Then look at tropico's Get a quote and credit line and hotel's first paragraph, which break early |
 | login, wedding-planner | words inside fields and buttons back to Inter. A field inside a Field slot takes the template's font |
-| wedding-planner | the heart |
+| wedding-planner | room for the heart at the end of its centered line, phone: two no-break spaces, the first with 15.2 px of letter spacing |
 | developer-portfolio | the dark glow behind the hero title, desktop and dark |
 | restaurant, salon | the hero title is narrower, so it breaks where the browser breaks it: restaurant desktop and dark, salon phone |
 | waitlist | the frame `backdrop` in the page and in the closing box: grid, wash and fade |
@@ -105,5 +105,9 @@ The scripts can't draw these yet, so they were set in the file after drawing. Dr
 
 Figma can't set how wide a font is drawn. `__kitWidth` in lib/page.tsx takes the narrow family where there is one (Archivo Narrow
 for Archivo) and moves the letters closer together for the rest. So a headline of the newspaper is a little wider than in the browser.
+
+`registry/template-copy.json` holds words the kit shows in place of a template's filler, such as lorem ipsum. `copy()` in
+lib/page.tsx puts them on the page before it is read. The template itself keeps its words. A list gives each place its own
+words, in the order of the page, and a key `a / b` is the text b right after a. `template` warns about words that are no longer there.
 
 One mask per branch: a mask inside a masked frame switches the outer one off in Figma's pictures.
