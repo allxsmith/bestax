@@ -117,7 +117,13 @@ function PickerList({
         value={words}
         onChange={event => setWords(event.target.value)}
       />
-      {found.length ? (
+      {/* Always here, since a region that comes with its words isn't read out. */}
+      <Paragraph mt={found.length ? '0' : '4'} role="status">
+        {found.length
+          ? ''
+          : `No widget has “${words.trim()}” in its name or its line.`}
+      </Paragraph>
+      {found.length > 0 && (
         <ul className="widget-picker-list" role="list">
           {found.map(widget => (
             <li key={widget.id}>
@@ -143,10 +149,6 @@ function PickerList({
             </li>
           ))}
         </ul>
-      ) : (
-        <Paragraph mt="4" role="status">
-          No widget has “{words.trim()}” in its name or its line.
-        </Paragraph>
       )}
     </>
   );

@@ -412,6 +412,13 @@ export async function run({
         await until(async () => (await order(page)).endsWith('Bees 2')),
         await order(page)
       );
+      const line = page
+        .getByRole('complementary', { name: 'Add a widget' })
+        .getByRole('status');
+      check(
+        'the line that says a search found nothing is there and empty before',
+        (await line.textContent()) === ''
+      );
       await page
         .getByRole('searchbox', { name: 'Find a widget' })
         .fill('submarine');
