@@ -71,7 +71,10 @@ $daterangeinput-separator-color: cv.getVar('text-weak') !default;
 // focused `.input` whichever stylesheet loads first.
 @media (forced-colors: active) {
   .#{iv.$class-prefix}daterangeinput-field:has(
-      .#{iv.$class-prefix}daterangeinput-input[readonly]:focus-visible
+      .#{iv.$class-prefix}daterangeinput-input:is(
+          [readonly],
+          [aria-readonly='true']
+        ):focus-visible
     ) {
     outline-color: hsl(
       cv.getVar('focus-h'),
