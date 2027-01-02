@@ -668,7 +668,8 @@
         {
           "id": "home-services",
           "label": "Home services",
-          "description": "Cleaners, plumbers, electricians and other trades."
+          "description": "Cleaners, plumbers, electricians and other trades.",
+          "intro": "Cleaners, plumbers, electricians and other trades. People arrive with something broken and two questions, what it costs and how soon someone can come, so the prices, a time to book and the number for an emergency come first. These pages lean on CheckboxCard to pick what is wrong, RadioCard for the times and a short form for where."
         },
         {
           "id": "interior-design",

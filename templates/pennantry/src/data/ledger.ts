@@ -13,7 +13,12 @@ export interface Entry {
   booked: number;
 }
 
-/** The same number for the same seed, from 0 to 1, so every visit sees one season. */
+/**
+ * The same number for the same seed, from 0 to 1, so every visit sees one
+ * season. Its mixing step is the one in Mulberry32, by Tommy Ettinger (2017),
+ * dedicated to the public domain under
+ * CC0 1.0: https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+ */
 function chance(seed: number) {
   let value = (seed * 2654435761 + 0x6d2b79f5) >>> 0;
   value = Math.imul(value ^ (value >>> 15), value | 1);
