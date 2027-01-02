@@ -226,8 +226,8 @@ function ChangeLogin({
               <Step at={3} title="Say it worked" isNext={isHandedOver}>
                 <p className="is-quiet">
                   {!isHandedOver && 'Copy the new password first. '}
-                  Nothing changes in your vault until you do. The old key moves
-                  to this login’s history.
+                  Nothing changes in your vault until you say it worked. The old
+                  key moves to this login’s history.
                 </p>
               </Step>
             </ol>
