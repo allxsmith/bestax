@@ -8,7 +8,7 @@
  *
  * The runner hands in Playwright and the build.
  */
-/* global document, innerHeight, innerWidth, scrollTo, HTMLImageElement */
+/* global document, innerHeight, innerWidth, scrollTo, HTMLImageElement, getComputedStyle */
 import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const HAYWAIN = '/app/c/haywain';
@@ -887,6 +887,38 @@ const SCENARIOS = {
       )
     );
     await page.close();
+  },
+
+  /** The quiet buttons show the focus too, in light and in dark. */
+  async 'shows-the-focus'({ browser, app, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await signedIn(browser, app, 1280, { colorScheme });
+      for (const [where, what] of [
+        ['needs-you', '.need .soft-choice'],
+        ['noticeboard', '.board-reply'],
+        ['people', ".pills .button[aria-checked='true']"],
+      ]) {
+        await page.goto(`${app}/app/${where}`);
+        const button = page.locator(what).first();
+        await button.waitFor();
+        const looks = () =>
+          button.evaluate(one => {
+            const { boxShadow, borderColor } = getComputedStyle(one);
+            return [boxShadow, borderColor];
+          });
+        const before = await looks();
+        await page.keyboard.press('Tab');
+        await button.focus();
+        await page.waitForTimeout(400);
+        const after = await looks();
+        expect(
+          `${what} in ${colorScheme}`,
+          after[0] !== 'none' && after[1] !== before[1],
+          [before, after]
+        );
+      }
+      await page.close();
+    }
   },
 
   /** Nothing runs past the window, whatever its width. */

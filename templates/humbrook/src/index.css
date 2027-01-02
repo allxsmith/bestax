@@ -430,9 +430,12 @@
 }
 
 @media (forced-colors: none) {
-  .pills.buttons > .button {
+  .pills.buttons > .button:not(:focus-visible) {
     border-color: transparent;
     box-shadow: none;
+  }
+
+  .pills.buttons > .button {
     background: transparent;
     color: var(--bulma-text-weak);
   }
@@ -445,8 +448,11 @@
     background: hsl(
       var(--bulma-scheme-h) var(--bulma-scheme-s) var(--humbrook-thumb-l)
     );
-    border-color: var(--bulma-border);
     color: var(--bulma-text-strong);
+  }
+
+  .pills.buttons > .button[aria-checked='true']:not(:focus-visible) {
+    border-color: var(--bulma-border);
   }
 }
 
@@ -516,9 +522,17 @@
   text-wrap: pretty;
 }
 
-.need .soft-choice {
-  border-color: transparent;
+/* Without Bulma's edge and shadow until it has the focus, which they show. */
+.need .soft-choice:not(:focus-visible),
+.board-post > .board-reply:not(:focus-visible) {
   box-shadow: none;
+}
+
+.need .soft-choice:not(:focus-visible) {
+  border-color: transparent;
+}
+
+.need .soft-choice {
   background: hsl(var(--bulma-primary-h) 32% var(--humbrook-tint-l));
   color: var(--bulma-primary-on-scheme);
 }
@@ -735,7 +749,6 @@
 .board-post > .board-reply {
   justify-content: flex-start;
   width: 100%;
-  box-shadow: none;
   background: var(--bulma-scheme-main);
   color: var(--bulma-text-weak);
   font-weight: var(--bulma-weight-normal);
