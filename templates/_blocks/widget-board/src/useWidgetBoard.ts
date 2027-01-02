@@ -2,7 +2,14 @@
  * A board's state: the tiles it was left with, and a draft of them while
  * someone arranges it, which Done keeps and Cancel drops.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   newKey,
   readTiles,
@@ -29,6 +36,8 @@ export interface WidgetBoardOptions {
 }
 
 export interface WidgetBoardState {
+  /** The name it's kept under, so another board starts afresh on the page. */
+  saveAs: string;
   widgets: readonly Widget[];
   /** The tiles on show, in order: the draft's while it's being arranged. */
   tiles: readonly Tile[];
@@ -93,7 +102,8 @@ export function useWidgetBoard({
   // The board changed in another tab shows here too, unless it's being arranged.
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== saveAs) return;
+      // No key at all means the other tab cleared everything.
+      if (event.key !== null && event.key !== saveAs) return;
       setKept(readTiles(event.newValue) ?? startTiles(start, widgets));
     };
     window.addEventListener('storage', onStorage);
@@ -108,10 +118,16 @@ export function useWidgetBoard({
   }, []);
 
   const tiles = draft ?? kept;
+  // The newest tiles, so two changes before the next render both count.
+  const tilesRef = useRef(tiles);
+  useLayoutEffect(() => {
+    tilesRef.current = tiles;
+  }, [tiles]);
 
   return useMemo(() => {
     // Away from arranging, a change is kept at once.
     const put = (next: readonly Tile[]) => {
+      tilesRef.current = next;
       if (draft) {
         setDraft(next);
         return;
@@ -124,6 +140,7 @@ export function useWidgetBoard({
       setWasArranged(true);
     };
     return {
+      saveAs,
       widgets,
       tiles,
       isArranging: draft !== undefined,
@@ -147,22 +164,28 @@ export function useWidgetBoard({
       },
       add: widget => {
         const key = newKey();
+        const now = tilesRef.current;
         put([
-          ...tiles,
+          ...now,
           { key, widget: widget.id, size: widget.sizes[0], settings: {} },
         ]);
-        say(`${widget.name} added, place ${tiles.length + 1}, the last.`);
+        say(`${widget.name} added, place ${now.length + 1}, the last.`);
         return key;
       },
-      remove: key => put(tiles.filter(tile => tile.key !== key)),
+      remove: key => put(tilesRef.current.filter(tile => tile.key !== key)),
       move: (key, to) => {
-        const tile = tiles.find(one => one.key === key);
+        const now = tilesRef.current;
+        const tile = now.find(one => one.key === key);
         if (!tile) return;
-        const rest = tiles.filter(one => one !== tile);
+        const rest = now.filter(one => one !== tile);
         put([...rest.slice(0, to), tile, ...rest.slice(to)]);
       },
       change: (key, to) =>
-        put(tiles.map(tile => (tile.key === key ? { ...tile, ...to } : tile))),
+        put(
+          tilesRef.current.map(tile =>
+            tile.key === key ? { ...tile, ...to } : tile
+          )
+        ),
       say,
       said,
     };

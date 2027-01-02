@@ -181,6 +181,22 @@ export async function run({
       // Only Chromium's protocol sends a real touch.
       if (browserName !== 'chromium') return;
       await button(page, 'Arrange').tap();
+      await button(page, 'More for Note').tap();
+      await item(page, 'Settings').tap();
+      const dialog = page.getByRole('dialog', { name: 'Note settings' });
+      check(
+        'the settings open from the menu with the focus inside',
+        await until(() =>
+          dialog.evaluate(box => box.contains(document.activeElement))
+        )
+      );
+      // Past the frame that would move the focus.
+      await new Promise(done => setTimeout(done, 300));
+      check(
+        'but not in a text box, which would bring up the keyboard',
+        await page.evaluate(() => document.activeElement?.tagName !== 'INPUT')
+      );
+      await dialog.getByRole('button', { name: 'Cancel' }).tap();
       const client = await page.context().newCDPSession(page);
       const send = (type, points) =>
         client.send('Input.dispatchTouchEvent', {
@@ -274,6 +290,20 @@ export async function run({
       check(
         'the size is announced',
         await hears(page, 'Squash bed is now small.')
+      );
+      // The pointer holds the corner while a key does something else.
+      await button(page, 'Add Bees').focus();
+      await pull(200, 0);
+      await button(page, 'Add Bees').press('Enter');
+      await page.mouse.up();
+      check(
+        'a widget added while a corner is held stays, and so does the size',
+        await until(
+          async () =>
+            (await tiles(page).count()) === 8 &&
+            (await sizeOf(page, 'Squash bed')) === 'wide'
+        ),
+        await order(page)
       );
       check(
         'a widget with one size has no corner to pull',
@@ -382,6 +412,13 @@ export async function run({
         await until(async () => (await order(page)).endsWith('Bees 2')),
         await order(page)
       );
+      const line = page
+        .getByRole('complementary', { name: 'Add a widget' })
+        .getByRole('status');
+      check(
+        'the line that says a search found nothing is there and empty before',
+        (await line.textContent()) === ''
+      );
       await page
         .getByRole('searchbox', { name: 'Find a widget' })
         .fill('submarine');
@@ -395,6 +432,31 @@ export async function run({
       await button(page, 'Arrange').click();
       await button(page, 'Settings of Squash bed').click();
       const dialog = page.getByRole('dialog', { name: 'Squash bed settings' });
+      const isOnFirst = () =>
+        until(() =>
+          dialog
+            .getByLabel('Bed')
+            .evaluate(field => field === document.activeElement)
+        );
+      check('the dialog opens on its first field', await isOnFirst());
+      const cancel = dialog.getByRole('button', { name: 'Cancel' });
+      check(
+        'Cancel submits nothing',
+        (await cancel.getAttribute('type')) === 'button'
+      );
+      await cancel.click();
+      check(
+        'and takes the focus back to the tile',
+        await until(() =>
+          page.evaluate(
+            () =>
+              document.activeElement?.closest('[data-tile]') ===
+              document.querySelector('[data-tile]')
+          )
+        )
+      );
+      await button(page, 'Settings of Squash bed').click();
+      await isOnFirst();
       await dialog.getByLabel('Bed').selectOption('beans');
       await dialog.getByRole('spinbutton', { name: 'Minutes' }).fill('90');
       await dialog.getByRole('button', { name: 'Save' }).click();
@@ -481,6 +543,13 @@ export async function run({
       check(
         'a change in another tab shows in this one',
         await until(async () => (await tiles(page).count()) === 1)
+      );
+      await other.evaluate(() => localStorage.clear());
+      check(
+        'and another tab clearing everything brings the first board back',
+        await until(
+          async () => (await tiles(page).count()) === START.split(' ').length
+        )
       );
       await page.evaluate(
         key => localStorage.setItem(key, '{not a board'),

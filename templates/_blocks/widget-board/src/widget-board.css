@@ -172,6 +172,7 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   white-space: normal;
 }
 
@@ -275,7 +276,13 @@
   .widget-board.is-arranging
     :is([data-size='small'], [data-size='tall'])
     .widget-heading {
-    padding-inline: 1.875rem 1.625rem;
+    padding-inline: 1.875rem;
+  }
+
+  .widget-board.is-arranging
+    :is([data-size='small'], [data-size='tall'])
+    .widget-title {
+    font-size: 0.8125rem;
   }
 
   .widget-board.is-arranging
@@ -345,7 +352,8 @@
 
 /* On a phone it's under the board, by the button that adds to it. */
 @media screen and (width < 769px) {
-  .widget-bar-over {
+  .widget-bar-over,
+  .widget-bar-name {
     display: none;
   }
 }
