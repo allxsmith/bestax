@@ -1,3 +1,9 @@
+## [1.21.41](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.40...bestax-mcp%401.21.41) (2027-01-02)
+
+### Features
+
+* **bulma-ui:** ship the ready-made themes, as stylesheets and a Theme prop ([#3503](https://github.com/allxsmith/bestax/issues/3503)) ([497c0a4](https://github.com/allxsmith/bestax/commit/497c0a440aeac0a67f6dd9c009dd253d17a718a3)), closes [#3465](https://github.com/allxsmith/bestax/issues/3465)
+
 ## [1.21.40](https://github.com/allxsmith/bestax/compare/bestax-mcp%401.21.39...bestax-mcp%401.21.40) (2027-01-01)
 
 ### Bug Fixes
