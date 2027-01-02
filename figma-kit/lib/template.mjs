@@ -796,6 +796,12 @@ export function looks(K) {
   }
   return all;
 }
+/** A drawing without its comments, which Figma has no use for. */
+const withoutComments = svg =>
+  svg
+    .split('<!--')
+    .map((s, i) => (i ? s.split('-->').slice(1).join('-->') : s))
+    .join('');
 /** An icon the kit has no component for is drawn from its own shape. */
 function glyphs(n, has, K) {
   if (n.k === 'i' && !has[n.i]) {
@@ -804,7 +810,7 @@ function glyphs(n, has, K) {
       Object.assign(n, {
         k: 'v',
         n: 'glyph',
-        svg: readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->/g, ''),
+        svg: withoutComments(readFileSync(f, 'utf8')),
         ink: n.c,
       });
       delete n.i;
@@ -1017,7 +1023,7 @@ export async function template(slug, rest, K) {
           : readFileSync(join(dir, 'public', u.pathname), 'utf8');
       Object.assign(n, {
         k: 'v',
-        svg: svg.replace(/<\?xml[^>]*>|<!--[\s\S]*?-->/g, '').trim(),
+        svg: withoutComments(svg.replace(/<\?xml[^>]*>/g, '')).trim(),
       });
       delete n.img;
     }

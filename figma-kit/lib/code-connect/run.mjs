@@ -16,8 +16,8 @@ export async function compile(files) {
     stdin: {
       contents: names
         .map(
-          (n, i) =>
-            `export const t${i} = () => require(${JSON.stringify('template:' + n)}).default;`
+          (_, i) =>
+            `export const t${i} = () => require('template:${i}').default;`
         )
         .join('\n'),
       resolveDir: HELPERS,
@@ -33,7 +33,7 @@ export async function compile(files) {
         name: 'templates',
         setup(build) {
           build.onResolve({ filter: /^template:/ }, ({ path }) => ({
-            path: path.slice(9),
+            path: names[Number(path.slice(9))],
             namespace: 'template',
           }));
           build.onLoad({ filter: /.*/, namespace: 'template' }, ({ path }) => ({
