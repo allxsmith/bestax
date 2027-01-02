@@ -1,0 +1,534 @@
+/**
+ * Darnwick in Chromium and WebKit, against a build of its project
+ * (`browser-test darnwick`): moving hours moves the plan, its headline and
+ * what's announced, by press and by keyboard; it stays after a reload and goes
+ * back; a button a press takes away hands the focus on; the filter stays in
+ * the address; a finding marked done leaves the plan; the search finds
+ * everything; and no page scrolls sideways or cuts off a tooltip.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, window, getComputedStyle */
+
+const WIDTHS = [320, 390, 768, 820, 1023, 1440];
+const PAGES = [
+  '/',
+  '/findings',
+  '/findings?from=package',
+  '/findings/F-115',
+  '/findings/F-145',
+  '/teams/payments',
+  '/teams/crew',
+  '/looking-back',
+  '/promises',
+  '/nowhere',
+];
+
+async function open(browser, url, path = '/', options = {}) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+    ...options,
+  });
+  const page = await context.newPage();
+  await page.goto(`${url.replace(/\/$/, '')}${path}`);
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  return page;
+}
+
+/** Whether it holds within a few seconds: a page shows a change a moment later. */
+async function until(check) {
+  for (let tries = 0; tries < 50; tries += 1) {
+    if (await check()) return true;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return false;
+}
+const title = page => page.getByRole('heading', { level: 1 });
+/** Whether the page's heading comes to say this. */
+const says = (page, words) =>
+  until(
+    async () => (await title(page).innerText()).replace(/\s+/g, ' ') === words
+  );
+const focused = locator =>
+  until(() => locator.evaluate(node => node === document.activeElement));
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const card = (page, name) => page.getByRole('region', { name, exact: true });
+/** The patches on the cloth, as links. */
+const patches = page => page.locator('.cloth a');
+
+const SCENARIOS = {
+  async 'lending-hours'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    expect(
+      'it opens on what runs late and the best move',
+      await says(page, 'Three fixes run late. Move seven hours and one does.')
+    );
+    expect('every fix is a patch', (await patches(page).count()) === 25);
+    const late = card(page, 'Running late').getByRole('listitem');
+    expect('the three are listed', (await late.count()) === 3);
+    const tidewire = page.locator('.cloth a[href$="F-127"]');
+    const before = (await tidewire.boundingBox()).width;
+    await button(page, 'Lend the seven hours').click();
+    expect(
+      'a loan changes the headline',
+      await says(page, 'One fix still runs late. It was three.')
+    );
+    expect(
+      'and is announced',
+      await until(async () =>
+        (await page.locator('body').textContent()).includes(
+          'Ports lends Payments seven hours. One fix runs late.'
+        )
+      )
+    );
+    expect(
+      'a patch narrows with more hours',
+      (await tidewire.boundingBox()).width < before * 0.7
+    );
+    expect('the list follows', (await late.count()) === 1);
+    await button(page, 'Lend the two hours').click();
+    expect(
+      'a second loan gets everything done',
+      await says(page, 'Everything gets done in time. It was three.')
+    );
+    expect(
+      'the button it was pressed on is gone, and the heading has the focus',
+      await focused(title(page))
+    );
+    await page.reload();
+    expect(
+      'it stays after a reload',
+      await says(page, 'Everything gets done in time. It was three.')
+    );
+    await button(page, 'Put them back').click();
+    expect(
+      'and goes back',
+      await says(page, 'Three fixes run late. Move seven hours and one does.')
+    );
+    expect('with the focus on the heading', await focused(title(page)));
+    await page.context().close();
+  },
+
+  async 'every-loan-does-what-it-says'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const loans = card(page, 'What lending would do').getByRole('listitem');
+    const count = await loans.count();
+    expect('there are loans to pick from', count > 1, count);
+    for (let place = 0; place < count; place += 1) {
+      const text = (await loans.nth(place).innerText()).replace(/\s+/g, ' ');
+      const wanted = Number(/(\d+|none) late/.exec(text)?.[1]) || 0;
+      await loans.nth(place).getByRole('button').click();
+      await until(() => button(page, 'Put them back').isVisible());
+      const left = await page
+        .getByRole('region', { name: /^(Running late|Nothing runs late)$/ })
+        .getByRole('listitem')
+        .count();
+      expect(`"${text}"`, left === wanted, left);
+      await button(page, 'Put them back').click();
+      await until(async () => !(await button(page, 'Put them back').count()));
+    }
+    await page.context().close();
+  },
+
+  async 'hours-by-keyboard'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const group = page.getByRole('group', { name: 'Crew tools, hours a week' });
+    const less = button(page, 'One hour less for Crew tools');
+    await less.focus();
+    for (let press = 0; press < 9; press += 1)
+      await page.keyboard.press('Enter');
+    expect(
+      'it stops at one hour',
+      await until(async () => (await group.innerText()).trim() === '1h'),
+      await group.innerText()
+    );
+    expect(
+      'the button says it can go no lower',
+      (await less.getAttribute('aria-disabled')) === 'true'
+    );
+    expect('and keeps the focus', await focused(less));
+    const row = page.locator('.cloth-row').filter({ has: group });
+    expect(
+      'work past the cloth says how far it runs on',
+      await until(async () =>
+        /runs on to \w+ \d+/.test(await row.textContent())
+      )
+    );
+    const links = row.locator('a');
+    const places = await links.evaluateAll(all =>
+      all.map(link => {
+        const { left, right } = link.getBoundingClientRect();
+        const cloth = link.closest('.cloth').getBoundingClientRect();
+        return right - left >= 8 && left >= cloth.left && right <= cloth.right;
+      })
+    );
+    expect(
+      'and its patches can still be reached',
+      places.every(Boolean),
+      places
+    );
+    await page.context().close();
+  },
+
+  async 'the-patches-in-words'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const last = page.getByRole('link', { name: /^F-145, / });
+    expect(
+      'a patch too small for its name has one',
+      (await last.count()) === 1
+    );
+    await last.hover();
+    const tip = page.locator('.tooltip-content').filter({ hasText: 'F-145' });
+    expect('and shows it on hover', await until(() => tip.isVisible()));
+    await last.focus();
+    await page.mouse.move(0, 0);
+    expect('and with the keyboard', await until(() => tip.isVisible()));
+    await page.keyboard.press('Enter');
+    expect(
+      'and opens its finding',
+      await until(() => page.url().endsWith('/findings/F-145'))
+    );
+    await page.goBack();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await patches(page).first().waitFor();
+    const count = await patches(page).count();
+    let cut = 0;
+    for (let place = 0; place < count; place += 1) {
+      const link = patches(page).nth(place);
+      await link.focus();
+      const box = await link.evaluate(node => {
+        const { left, right } = node
+          .closest('.patch-place')
+          .querySelector('.tooltip-content')
+          .getBoundingClientRect();
+        return left >= 0 && right <= document.documentElement.clientWidth;
+      });
+      if (!box) cut += 1;
+    }
+    expect('no tooltip leaves a phone’s screen', cut === 0, cut);
+    await page.context().close();
+  },
+
+  async 'if-the-guesses-are-short'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const box = card(page, 'If the guesses are short');
+    const marked = () => box.locator('.chips .is-late').count();
+    expect('as guessed, the three', (await marked()) === 3);
+    await box.getByText('Half again').click();
+    expect(
+      'half again as long, more',
+      await until(async () => (await marked()) > 3)
+    );
+    const text = await box.getByRole('status').innerText();
+    expect(
+      'the count agrees',
+      text.startsWith(`${await marked()} of 25 late.`),
+      text
+    );
+    expect(
+      'the plan above hasn’t moved',
+      await says(page, 'Three fixes run late. Move seven hours and one does.')
+    );
+    await page.context().close();
+  },
+
+  async 'the-findings'({ browser, url, expect }) {
+    const page = await open(browser, url, '/findings');
+    const rows = page
+      .getByRole('table', { name: 'Findings' })
+      .locator('tbody tr');
+    expect('all of them', (await rows.count()) === 25);
+    for (const pick of await page
+      .locator('.picks label, .picks button')
+      .all()) {
+      const name = (await pick.innerText()).replace(/\s+/g, ' ').trim();
+      const wanted = Number(name.split(' ').at(-1));
+      await pick.click();
+      expect(
+        `${name}`,
+        await until(async () => (await rows.count()) === wanted),
+        await rows.count()
+      );
+    }
+    const picked = page.url();
+    expect('the pick is in the address', picked.includes('?from='), picked);
+    const count = await rows.count();
+    await page.reload();
+    await rows.first().waitFor();
+    expect('and lasts a reload', (await rows.count()) === count);
+    await page.context().close();
+  },
+
+  async 'marking-one-done'({ browser, url, expect }) {
+    const page = await open(browser, url, '/findings/F-115');
+    await button(page, 'Mark it done').click();
+    const undo = button(page, 'It isn’t done');
+    expect(
+      'the button turns to its opposite',
+      await until(() => undo.isVisible())
+    );
+    expect(
+      'it says so',
+      await page.getByText('It’s fixed, and out of the plan.').isVisible()
+    );
+    await page
+      .getByRole('link', { name: 'Findings', exact: true })
+      .first()
+      .click();
+    const last = page
+      .getByRole('table', { name: 'Findings' })
+      .locator('tbody tr')
+      .last();
+    expect(
+      'it’s last in the list, as done',
+      await until(async () =>
+        /F-115.*Done$/s.test((await last.innerText()).trim())
+      )
+    );
+    await page.getByRole('link', { name: 'The plan', exact: true }).click();
+    await patches(page).first().waitFor();
+    expect('it’s off the cloth', (await patches(page).count()) === 24);
+    await page.goto(`${url.replace(/\/$/, '')}/findings/F-115`);
+    await undo.click();
+    await button(page, 'Mark it done').waitFor();
+    await page.getByRole('link', { name: 'The plan', exact: true }).click();
+    expect(
+      'and back on it',
+      await until(async () => (await patches(page).count()) === 25)
+    );
+    await page.context().close();
+  },
+
+  async 'a-team'({ browser, url, expect }) {
+    const page = await open(browser, url, '/teams/payments');
+    expect(
+      'how short it is',
+      await says(page, 'Payments is 10 hours short by Apr 21')
+    );
+    for (let press = 0; press < 7; press += 1)
+      await button(page, 'One hour more for Payments').click();
+    expect(
+      'with seven more, it isn’t',
+      await says(page, 'Payments has the hours it needs')
+    );
+    await page
+      .getByRole('navigation', { name: 'Teams' })
+      .getByRole('link', { name: 'Ports' })
+      .click();
+    expect(
+      'another team’s page',
+      await says(page, 'Ports has the hours it needs')
+    );
+    expect(
+      'is the picked one',
+      (await page.locator('.pick[aria-current]').innerText()) === 'Ports'
+    );
+    await page.goto(`${url.replace(/\/$/, '')}/teams`);
+    expect(
+      'the teams’ address opens one',
+      await until(() => /\/teams\/payments$/.test(page.url()))
+    );
+    await page.context().close();
+  },
+
+  async 'the-promises'({ browser, url, expect }) {
+    const page = await open(browser, url, '/promises');
+    const group = page.getByRole('group', { name: 'High, days to fix it in' });
+    const less = button(page, 'One day less for High');
+    for (let press = 0; press < 5; press += 1) await less.click();
+    expect(
+      'fewer days',
+      await until(async () => (await group.innerText()).trim() === '25 days')
+    );
+    const now = await page.locator('.promises-changed p').innerText();
+    expect(
+      'it says what that does',
+      /^\w+ fixes run late now\.$/.test(now),
+      now
+    );
+    await page.getByRole('link', { name: 'The plan', exact: true }).click();
+    const word = now.split(' ')[0];
+    expect(
+      'and the plan agrees',
+      await until(async () => (await title(page).innerText()).startsWith(word))
+    );
+    await page.getByRole('link', { name: 'Promises', exact: true }).click();
+    await button(page, 'Put them back').click();
+    expect(
+      'back as they were',
+      await until(async () => (await group.innerText()).trim() === '30 days')
+    );
+    expect('with the focus on the heading', await focused(title(page)));
+    await page.context().close();
+  },
+
+  async 'the-search'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await page.keyboard.press('ControlOrMeta+k');
+    const field = page.getByRole('combobox');
+    expect('a shortcut opens it', await until(() => field.isVisible()));
+    await field.fill('tidewire');
+    const hit = page.getByRole('option').first();
+    expect(
+      'it finds a package',
+      await until(async () => /tidewire/.test(await hit.innerText()))
+    );
+    await page.keyboard.press('Enter');
+    expect(
+      'and goes there',
+      await until(() => page.url().includes('/findings/F-'))
+    );
+    await button(page, 'Search').click();
+    await page.keyboard.press('Escape');
+    expect(
+      'closing it goes back to its button',
+      await focused(button(page, 'Search'))
+    );
+    await page.context().close();
+  },
+
+  async 'what-the-browser-keeps'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    for (const junk of [
+      '{',
+      '7',
+      '{"hours":{"ports":-4,"booking":900},"promises":3,"done":{}}',
+    ]) {
+      await page.evaluate(text => localStorage.setItem('darnwick', text), junk);
+      await page.reload();
+      expect(
+        `junk in storage is ignored: ${junk}`,
+        await says(page, 'Three fixes run late. Move seven hours and one does.')
+      );
+    }
+    await page.context().close();
+    const shut = await browser.newContext();
+    await shut.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new Error('blocked');
+        },
+      });
+    });
+    const other = await shut.newPage();
+    await other.goto(url);
+    await button(other, 'Lend the seven hours').click();
+    expect(
+      'with storage blocked, the plan still moves',
+      await says(other, 'One fix still runs late. It was three.')
+    );
+    await shut.close();
+  },
+
+  async 'the-way-in-and-back'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await page.getByRole('link', { name: 'Skip to the page' }).focus();
+    await page.keyboard.press('Enter');
+    expect(
+      'the skip link goes to the page',
+      await focused(page.locator('main'))
+    );
+    for (const path of [
+      '/nowhere',
+      '/findings/F-999',
+      '/findings/constructor',
+      '/teams/nobody',
+    ]) {
+      await page.goto(`${url.replace(/\/$/, '')}${path}`);
+      expect(`${path} says there’s no page`, await says(page, 'No page here'));
+    }
+    await page.goto(`${url.replace(/\/$/, '')}/findings?from=constructor`);
+    await title(page).waitFor();
+    expect(
+      'a source nobody has shows all of them',
+      (await page.locator('tbody tr').count()) === 25
+    );
+    await page.context().close();
+  },
+
+  async 'it-fits'({ browser, url, expect }) {
+    for (const width of WIDTHS) {
+      const page = await open(browser, url, '/', {
+        viewport: { width, height: 844 },
+      });
+      for (const path of PAGES) {
+        await page.goto(`${url.replace(/\/$/, '')}${path}`);
+        await title(page).waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(150);
+        const over = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        );
+        expect(`${path} at ${width}`, over <= 0, over);
+      }
+      await page.goto(`${url.replace(/\/$/, '')}/promises`);
+      await title(page).waitFor();
+      const isSeen = await until(() =>
+        page.locator('.site-nav [aria-current]').evaluate(link => {
+          const { left, right } = link.getBoundingClientRect();
+          return left >= 0 && right <= document.documentElement.clientWidth;
+        })
+      );
+      expect(`the page you’re on shows in the bar at ${width}`, isSeen);
+      await page.context().close();
+    }
+  },
+
+  async 'the-schemes'({ browser, url, expect }) {
+    const page = await open(browser, url, '/', { colorScheme: 'light' });
+    const lightness = () =>
+      page.evaluate(() => {
+        const [r, g, b] = getComputedStyle(document.body)
+          .backgroundColor.match(/[\d.]+/g)
+          .map(Number);
+        return (r + g + b) / 3;
+      });
+    expect('a light page', (await lightness()) > 200);
+    await button(page, 'Switch to dark mode').click();
+    expect('turns dark', await until(async () => (await lightness()) < 60));
+    await page.reload();
+    expect('and stays dark', await until(async () => (await lightness()) < 60));
+    await page.context().close();
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  // Safari gives a clicked button no focus, so the two are both tried.
+  for (const type of ['chromium', 'webkit']) {
+    const browser = await playwright[type].launch();
+    try {
+      for (const name of Object.keys(SCENARIOS)) {
+        if (scenarios.length && !scenarios.includes(name)) continue;
+        log?.(`darnwick: ${name}, ${type}`);
+        const expect = (step, ok, detail) => {
+          if (!ok)
+            log?.(
+              `  failed: ${step}${detail === undefined ? '' : ` (${JSON.stringify(detail)})`}`
+            );
+          results.push({
+            scenario: `${name}, ${type}`,
+            step,
+            ok: Boolean(ok),
+            detail: ok ? undefined : JSON.stringify(detail),
+          });
+        };
+        try {
+          await SCENARIOS[name]({ browser, url, expect });
+        } catch (error) {
+          expect(
+            'runs',
+            false,
+            String(error).split('\n').slice(0, 4).join(' ')
+          );
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+  return results;
+}

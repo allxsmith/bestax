@@ -1,0 +1,1347 @@
+/* Darnwick's colors, in Bulma's own variables: indigo thread on unbleached
+   linen by day, and linen thread on indigo cloth at night. Madder red means
+   late and nothing else. */
+:root {
+  --bulma-family-primary: 'Karla Variable', system-ui, sans-serif;
+  --darnwick-heading: 'Brygada 1918 Variable', serif;
+  --bulma-radius: 3px;
+  --bulma-radius-small: 2px;
+
+  --bulma-primary-h: 234deg;
+  --bulma-primary-s: 40%;
+  --bulma-primary-l: 21%;
+  --bulma-primary-invert-l: 98%;
+  --bulma-primary-on-scheme-l: 21%;
+  --bulma-link-h: 234deg;
+  --bulma-link-s: 40%;
+  --bulma-link-l: 21%;
+  --bulma-link-invert-l: 98%;
+  --bulma-link-on-scheme-l: 21%;
+  --bulma-danger-h: 8deg;
+  --bulma-danger-s: 73%;
+  --bulma-danger-l: 40%;
+  --bulma-danger-invert-l: 100%;
+  --bulma-danger-on-scheme-l: 40%;
+
+  --bulma-scheme-h: 43deg;
+  --bulma-scheme-s: 45%;
+  --bulma-scheme-main: #faf6ec;
+  --bulma-scheme-main-l: 95%;
+  --bulma-background: #f2ebdc;
+  --bulma-background-l: 91%;
+  --bulma-border: #dbd0ba;
+  --bulma-border-l: 79%;
+  --bulma-border-weak: #dbd0ba;
+  --bulma-border-weak-l: 79%;
+  --bulma-text-h: 234deg;
+  --bulma-text-s: 40%;
+  --bulma-text-l: 21%;
+  --bulma-text-strong: #20244a;
+  --bulma-text-strong-l: 21%;
+  --bulma-text-weak: #5b5d7c;
+  --bulma-text-weak-l: 42%;
+
+  --darnwick-on-ink: #faf6ec;
+  --darnwick-page: #eee6d6;
+  --darnwick-weave: #20244a0b;
+  --darnwick-thread: #34418f;
+  --darnwick-on-thread: #faf6ec;
+  --darnwick-late: #b0301c;
+  --darnwick-on-late: #ffffff;
+  --darnwick-ghost: #a99f8b;
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 42deg;
+  --bulma-primary-s: 48%;
+  --bulma-primary-l: 92%;
+  --bulma-primary-invert-l: 20%;
+  --bulma-primary-on-scheme-l: 92%;
+  --bulma-link-h: 42deg;
+  --bulma-link-s: 48%;
+  --bulma-link-l: 92%;
+  --bulma-link-invert-l: 20%;
+  --bulma-link-on-scheme-l: 92%;
+  --bulma-danger-h: 11deg;
+  --bulma-danger-s: 100%;
+  --bulma-danger-l: 72%;
+  --bulma-danger-invert-l: 8%;
+  --bulma-danger-on-scheme-l: 72%;
+
+  --bulma-scheme-h: 232deg;
+  --bulma-scheme-s: 38%;
+  --bulma-scheme-main: #1b1f3d;
+  --bulma-scheme-main-l: 17%;
+  --bulma-background: #242949;
+  --bulma-background-l: 21%;
+  --bulma-border: #383e68;
+  --bulma-border-l: 31%;
+  --bulma-border-weak: #383e68;
+  --bulma-border-weak-l: 31%;
+  --bulma-text-h: 42deg;
+  --bulma-text-s: 48%;
+  --bulma-text-l: 92%;
+  --bulma-text-strong: #f4eee0;
+  --bulma-text-strong-l: 92%;
+  --bulma-text-weak: #b0b2cc;
+  --bulma-text-weak-l: 75%;
+
+  --darnwick-on-ink: #20244a;
+  --darnwick-page: #12152b;
+  --darnwick-weave: #ffffff09;
+  --darnwick-thread: #e6dcc6;
+  --darnwick-on-thread: #20244a;
+  --darnwick-late: #ff8d72;
+  --darnwick-on-late: #2a0d06;
+  --darnwick-ghost: #6b709a;
+}
+
+/* The same again for a visitor whose system is dark and who picked nothing. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 42deg;
+    --bulma-primary-s: 48%;
+    --bulma-primary-l: 92%;
+    --bulma-primary-invert-l: 20%;
+    --bulma-primary-on-scheme-l: 92%;
+    --bulma-link-h: 42deg;
+    --bulma-link-s: 48%;
+    --bulma-link-l: 92%;
+    --bulma-link-invert-l: 20%;
+    --bulma-link-on-scheme-l: 92%;
+    --bulma-danger-h: 11deg;
+    --bulma-danger-s: 100%;
+    --bulma-danger-l: 72%;
+    --bulma-danger-invert-l: 8%;
+    --bulma-danger-on-scheme-l: 72%;
+
+    --bulma-scheme-h: 232deg;
+    --bulma-scheme-s: 38%;
+    --bulma-scheme-main: #1b1f3d;
+    --bulma-scheme-main-l: 17%;
+    --bulma-background: #242949;
+    --bulma-background-l: 21%;
+    --bulma-border: #383e68;
+    --bulma-border-l: 31%;
+    --bulma-border-weak: #383e68;
+    --bulma-border-weak-l: 31%;
+    --bulma-text-h: 42deg;
+    --bulma-text-s: 48%;
+    --bulma-text-l: 92%;
+    --bulma-text-strong: #f4eee0;
+    --bulma-text-strong-l: 92%;
+    --bulma-text-weak: #b0b2cc;
+    --bulma-text-weak-l: 75%;
+
+    --darnwick-on-ink: #20244a;
+    --darnwick-page: #12152b;
+    --darnwick-weave: #ffffff09;
+    --darnwick-thread: #e6dcc6;
+    --darnwick-on-thread: #20244a;
+    --darnwick-late: #ff8d72;
+    --darnwick-on-late: #2a0d06;
+    --darnwick-ghost: #6b709a;
+  }
+}
+
+html,
+body {
+  background-color: var(--darnwick-page);
+}
+
+/* The weave of the cloth, a thread every three pixels each way. */
+body {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      var(--darnwick-weave) 0 1px,
+      transparent 1px 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--darnwick-weave) 0 1px,
+      transparent 1px 3px
+    );
+  font-size: 1.0625rem;
+}
+
+.title,
+.site-brand,
+.promise-name {
+  color: var(--bulma-text-strong);
+  text-wrap: balance;
+}
+
+.title,
+.site-brand {
+  font-family: var(--darnwick-heading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+}
+
+h1.title {
+  max-width: 51rem;
+  font-size: 2.3125rem;
+}
+
+h2.title {
+  font-size: 1.625rem;
+}
+
+/* A heading takes the focus when a press takes its own button away. */
+.title:focus,
+main:focus {
+  outline: none;
+}
+
+.title:focus-visible,
+main:focus-visible,
+main a:focus-visible,
+header a:focus-visible {
+  outline: 3px solid var(--darnwick-late);
+  outline-offset: 2px;
+}
+
+main:focus-visible {
+  outline-offset: -3px;
+}
+
+.is-quiet {
+  color: var(--bulma-text-weak);
+}
+
+.is-late {
+  color: var(--darnwick-late);
+  font-weight: 700;
+}
+
+.is-whole {
+  white-space: nowrap;
+}
+
+strong {
+  color: inherit;
+}
+
+/* A stitch, a pin or a key, with its word. */
+.with-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.box {
+  --bulma-box-radius: 3px;
+  --bulma-box-padding: 1.25rem;
+  --bulma-box-shadow: 0 1px 0 var(--bulma-border);
+}
+
+.swatch,
+.spool {
+  flex: none;
+}
+
+.stitch-patterns {
+  position: absolute;
+}
+
+.page-width {
+  padding-inline: 1rem;
+}
+
+.page-top {
+  padding-block-start: 1.25rem;
+}
+
+.page-lead {
+  max-width: 40rem;
+  font-size: 1.1875rem;
+  text-wrap: pretty;
+}
+
+/* The bar across the top. Below a desktop's width its pages take a line of
+   their own, which scrolls where they don't fit. */
+.site-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 0.5rem;
+}
+
+.site-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4rem;
+  font-size: 1.5625rem;
+}
+
+.site-nav {
+  position: relative;
+  display: flex;
+  order: 1;
+  gap: 1.25rem;
+  width: calc(100% + 2rem);
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.site-nav a {
+  flex: none;
+  padding-block: 0.625rem;
+  border-block-end: 2px dashed transparent;
+  color: var(--bulma-text-weak);
+  font-weight: 500;
+}
+
+.site-nav a:hover {
+  color: var(--bulma-text-strong);
+}
+
+.site-nav a:focus-visible {
+  outline-offset: -3px;
+}
+
+.site-nav a[aria-current='page'] {
+  border-image: repeating-linear-gradient(
+      90deg,
+      var(--darnwick-thread) 0 9px,
+      transparent 9px 15px
+    )
+    2;
+  color: var(--bulma-text-strong);
+  font-weight: 700;
+}
+
+.site-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.site-tool {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.site-me {
+  margin-inline-start: 0.25rem;
+  font-weight: 700;
+}
+
+.site-place {
+  display: none;
+}
+
+.site-foot {
+  margin-block-start: 2.5rem;
+  padding-block: 0 2.25rem;
+}
+
+.site-foot::before {
+  content: '';
+  display: block;
+  height: 2px;
+  margin-block-end: 1.5rem;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--darnwick-thread) 0 9px,
+    transparent 9px 15px
+  );
+  opacity: 0.5;
+}
+
+/* Buttons are a strong line or solid ink. */
+main .button {
+  font-weight: 700;
+}
+
+main .button:not(.is-primary, .stepper *, .times *, .picks *) {
+  border: 2px solid var(--bulma-text-strong);
+  background: none;
+  box-shadow: none;
+}
+
+.button:not(.is-primary) {
+  color: var(--bulma-text-strong);
+}
+
+.button.is-primary,
+.site-me {
+  color: var(--darnwick-on-ink);
+}
+
+.plan-offer .button {
+  height: 3rem;
+  padding-inline: 1.25rem;
+}
+
+/* The plan's headline and what could be moved. */
+.plan-head {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.25rem 1.5rem;
+}
+
+.plan-offer {
+  max-width: 25rem;
+}
+
+.plan-offer p {
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+
+/* The cloth: a row for each team, its hours and then its strip. */
+.cloth {
+  padding: 0.75rem 1rem 0.5rem;
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-scheme-main);
+  box-shadow: 0 1px 0 var(--bulma-border);
+}
+
+.cloth-row + .cloth-row {
+  padding-block: 0.75rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.cloth-row.is-ruler + .cloth-row {
+  border-block-start: 0;
+}
+
+.cloth-heading {
+  display: none;
+}
+
+.cloth-weeks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.cloth-weeks span:nth-child(even) {
+  visibility: hidden;
+}
+
+.cloth-team {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cloth-hours {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cloth-strip {
+  position: relative;
+  min-width: 0;
+  margin-block-start: 0.25rem;
+}
+
+.cloth-strip ol {
+  margin: 0;
+  list-style: none;
+}
+
+.cloth-strip li {
+  position: absolute;
+}
+
+.cloth-none {
+  position: absolute;
+  inset-block-start: 0;
+}
+
+.strip {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.strip text {
+  font-family: var(--bulma-family-primary);
+}
+
+.strip-name,
+.strip-due,
+.strip-was,
+.strip-on {
+  fill: var(--bulma-text-strong);
+  stroke: var(--bulma-scheme-main);
+  stroke-width: 5px;
+  paint-order: stroke;
+}
+
+.strip-due,
+.strip-on {
+  fill: var(--darnwick-late);
+}
+
+.strip-was {
+  fill: var(--bulma-text-weak);
+}
+
+/* A patch's link lies over its drawing. */
+.patch-place,
+.patch {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.patch-place .tooltip-content {
+  --bulma-tooltip-multiline-width: 240px;
+
+  margin-inline-start: var(--patch-tip-shift);
+}
+
+.patch-place .tooltip-content::before {
+  margin-inline-start: calc(-1 * var(--patch-tip-shift));
+}
+
+.patch:hover {
+  box-shadow: 0 0 0 2px var(--bulma-text-strong);
+}
+
+.cloth-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.625rem;
+  margin-block-start: 1rem;
+  font-size: 0.96875rem;
+}
+
+.key-late,
+.key-short {
+  width: 1.5rem;
+  height: 1rem;
+  border-radius: 2px;
+  background: var(--darnwick-late);
+}
+
+.key-short {
+  opacity: 0.24;
+}
+
+/* Two cards side by side, where there's room. */
+.pair,
+.stacked {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.pair {
+  margin-block-start: 1.5rem;
+}
+
+.cloth-key + .pair {
+  margin-block-start: 2.25rem;
+}
+
+.pair > *,
+.stacked > * {
+  min-width: 0;
+}
+
+.sheet {
+  display: grid;
+}
+
+.sheet > .box {
+  min-width: 0;
+  margin: 0;
+}
+
+.sheet-body {
+  margin-block-start: 1rem;
+}
+
+.sheet-note {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--bulma-border);
+  font-size: 0.96875rem;
+}
+
+/* A list with a line over each entry. */
+.lines {
+  margin: 0;
+  list-style: none;
+}
+
+.lines > li {
+  padding-block: 0.875rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.lines a,
+.findings-table a,
+.more,
+.back {
+  color: var(--bulma-text-strong);
+  font-weight: 700;
+}
+
+.lines a:hover,
+.findings-table a:hover,
+.more:hover,
+.back:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lines a + .is-quiet,
+.lines strong + .is-quiet,
+.findings-table a + .is-quiet {
+  display: block;
+  font-weight: 400;
+}
+
+.late-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1.5rem;
+}
+
+.lines .late-line > .is-late {
+  text-align: end;
+}
+
+.lines .late-line > .is-quiet {
+  grid-column: 1 / -1;
+}
+
+.loan-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lines .loan-line .with-mark {
+  display: flex;
+  margin-block-start: 0.25rem;
+  white-space: normal;
+}
+
+.marks {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+
+.marks span {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1.5px dashed
+    color-mix(in srgb, var(--bulma-text-weak) 70%, transparent);
+  border-radius: 2px;
+}
+
+.marks .is-left {
+  border: 0;
+  background: var(--darnwick-late);
+}
+
+.next-line {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.order-line {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+
+.order-line > :last-child {
+  text-align: end;
+}
+
+.in-time-line {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr) 4.5rem;
+  align-items: center;
+  gap: 1rem;
+}
+
+.in-time-line strong {
+  text-align: end;
+}
+
+.in-time-line .progress {
+  --bulma-progress-value-background-color: var(--darnwick-thread);
+  --bulma-progress-bar-background-color: var(--bulma-background);
+
+  height: 0.75rem;
+  border-radius: 0;
+}
+
+/* How much longer, and the fixes that would then run late. */
+.times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.25rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-background);
+}
+
+.times .button {
+  margin: 0;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+.times .button:not(.is-primary) {
+  background: none;
+  color: var(--bulma-text-weak);
+  font-weight: 500;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-block-end: 1.25rem;
+}
+
+.chips li {
+  position: relative;
+  display: grid;
+  width: 3.375rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 2px;
+  background: var(--bulma-background);
+  color: var(--bulma-text-weak);
+  font-size: 0.84375rem;
+  font-weight: 700;
+}
+
+.chips .is-late {
+  background: var(--darnwick-late);
+  color: var(--darnwick-on-late);
+}
+
+/* A number with a button either side. */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-scheme-main);
+}
+
+.stepper .button {
+  width: 2.5rem;
+  height: 2.75rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.stepper [aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.stepper-value {
+  width: 2.75rem;
+  color: var(--bulma-text-strong);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.stepper.is-wide {
+  display: flex;
+  justify-content: space-between;
+  margin-block: 1.25rem;
+}
+
+.stepper.is-wide .button {
+  width: 3rem;
+  height: 3rem;
+}
+
+.stepper.is-wide .stepper-value {
+  width: auto;
+  font-size: 1.375rem;
+}
+
+/* Picking a source or a team. */
+.picks,
+.picks-row {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin-inline: -1rem;
+  margin-block-end: 1.25rem;
+  padding: 0.25rem 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.picks .button,
+.pick {
+  flex: none;
+  height: 2.75rem;
+  margin: 0;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-scheme-main);
+  box-shadow: none;
+  color: var(--bulma-text-strong);
+  font-weight: 500;
+  line-height: 2.75rem;
+}
+
+.picks .button.is-primary,
+.pick[aria-current='page'] {
+  background: var(--bulma-primary);
+  color: var(--darnwick-on-ink);
+  font-weight: 700;
+}
+
+.picks-count {
+  margin-inline-start: 0.5rem;
+  opacity: 0.75;
+}
+
+/* Every finding. */
+.findings {
+  padding-block: 0.25rem;
+}
+
+.findings > .lines > li:first-child {
+  border-block-start: 0;
+}
+
+.finding-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+
+.finding-line .with-mark {
+  margin-block-start: 0.375rem;
+}
+
+.findings-table {
+  --bulma-table-cell-heading-color: var(--bulma-text-strong);
+  --bulma-table-background-color: transparent;
+}
+
+.findings-table td,
+.findings-table th {
+  padding-inline: 0 1.5rem;
+  vertical-align: middle;
+}
+
+.findings-table thead th {
+  border-block-end: 2px solid var(--bulma-text-strong);
+  font-weight: 700;
+}
+
+.findings-table tr > :last-child {
+  padding-inline-end: 0;
+}
+
+.findings-table tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.findings-table .is-late {
+  color: var(--darnwick-late);
+}
+
+/* One finding. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  margin-block: 0.75rem 1rem;
+}
+
+.finding-page,
+.finding-side {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.finding-page > * {
+  min-width: 0;
+}
+
+.finding-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-block-end: 1rem;
+}
+
+.finding-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  font-size: 1.125rem;
+}
+
+.finding-state p {
+  flex: 1 1 18rem;
+}
+
+.timeline-list + .timeline + .finding-state {
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.timeline {
+  display: none;
+}
+
+.timeline-list {
+  margin-block-end: 1.25rem;
+}
+
+/* The same rings the line has. */
+.timeline-list dt::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 0.75rem;
+  border: 3px solid var(--darnwick-thread);
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+
+.timeline-list .is-late dt::before {
+  border-color: var(--darnwick-late);
+}
+
+/* The lists of facts, in the library's own variables. */
+.box .description-list {
+  --bulma-description-list-gap: 0.875rem;
+  --bulma-description-list-label-max-width: 60%;
+  --bulma-description-list-column-gap: 1rem;
+  --bulma-description-list-value-color: var(--bulma-text-strong);
+}
+
+.finding-words .description-list {
+  --bulma-description-list-gap: 1.25rem;
+  --bulma-description-list-column-gap: 2rem;
+  --bulma-description-list-label-color: var(--bulma-text-strong);
+  --bulma-description-list-label-weight: 700;
+}
+
+.facts dd,
+.timeline-list dd {
+  font-weight: 700;
+  text-align: end;
+}
+
+.facts {
+  padding-block: 0.875rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.more {
+  display: inline-block;
+  margin-block-start: 0.75rem;
+}
+
+/* A team. */
+.team-head {
+  display: grid;
+  gap: 1.25rem;
+  margin-block-end: 1.5rem;
+}
+
+.team-hours {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+.key-line {
+  width: 1.75rem;
+  border-block-start: 3px solid var(--darnwick-thread);
+}
+
+.key-line.is-dashed {
+  border-block-start: 2.5px dashed var(--bulma-text-weak);
+}
+
+.key-square {
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--darnwick-thread);
+}
+
+.key-square.is-round {
+  border-radius: 50%;
+}
+
+.key-square.is-ghost {
+  background: var(--darnwick-ghost);
+}
+
+.key-square.is-late-fill {
+  background: var(--darnwick-late);
+}
+
+/* The promises. */
+.promises-lead,
+.promises-changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.promises-lead .page-lead {
+  margin: 0;
+}
+
+.promises {
+  display: grid;
+  gap: 1.5rem;
+  margin-block-start: 2.25rem;
+}
+
+.promise-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+@media screen and (max-width: 359px) {
+  .site-brand {
+    gap: 0.5rem;
+    font-size: 1.375rem;
+  }
+
+  .site-tools {
+    gap: 0;
+  }
+
+  .cloth-team {
+    gap: 0.5rem;
+  }
+
+  .stepper-value {
+    width: 2.25rem;
+  }
+}
+
+@media screen and (min-width: 769px) {
+  .box {
+    --bulma-box-padding: 2rem;
+  }
+
+  .page-width {
+    padding-inline: 1.5rem;
+  }
+
+  .page-top {
+    padding-block-start: 2.25rem;
+  }
+
+  h1.title {
+    font-size: 2.875rem;
+  }
+
+  h2.title {
+    font-size: 1.875rem;
+  }
+
+  .site-nav,
+  .picks,
+  .picks-row {
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+
+  .site-nav {
+    width: calc(100% + 3rem);
+  }
+
+  .cloth {
+    padding: 0;
+  }
+
+  .cloth-row {
+    display: grid;
+    grid-template-columns: 15.75rem minmax(0, 1fr);
+  }
+
+  .cloth-row.is-ruler {
+    align-items: end;
+    padding-block: 1rem 0.375rem;
+  }
+
+  .cloth-row + .cloth-row,
+  .cloth-row.is-ruler + .cloth-row {
+    padding-block: 0;
+    border-block-start: 1px solid var(--bulma-border);
+  }
+
+  .cloth-heading {
+    display: block;
+    padding-inline: 1.5rem;
+  }
+
+  .cloth-weeks {
+    margin-inline-end: 1.5rem;
+    font-size: 0.875rem;
+  }
+
+  .cloth-weeks span {
+    padding-inline-start: 0.5rem;
+  }
+
+  .cloth-weeks span:nth-child(even) {
+    visibility: visible;
+  }
+
+  .cloth-team {
+    gap: 0.875rem;
+    padding-inline: 1.5rem;
+  }
+
+  .cloth-hours {
+    display: grid;
+    justify-items: start;
+  }
+
+  /* A line where each week starts. */
+  .cloth-strip {
+    margin-block-start: 0;
+    margin-inline-end: 1.5rem;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--bulma-border) 0 1px,
+      transparent 1px calc(100% / 6)
+    );
+  }
+
+  .cloth-none {
+    inset-block-start: calc(50% - 0.75em);
+    inset-inline-start: 1rem;
+    background: var(--bulma-scheme-main);
+  }
+
+  .late-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lines .late-line > .is-quiet {
+    grid-column: auto;
+  }
+
+  .late-dates {
+    text-align: end;
+  }
+
+  .times {
+    display: inline-flex;
+  }
+
+  .box .timeline-list {
+    display: none;
+  }
+
+  .timeline {
+    position: relative;
+    display: block;
+    height: 6.75rem;
+  }
+
+  .timeline-thread,
+  .timeline-late {
+    position: absolute;
+    inset-block-start: 50px;
+  }
+
+  .timeline-thread {
+    width: 100%;
+    height: 2px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--darnwick-thread) 0 9px,
+      transparent 9px 15px
+    );
+  }
+
+  .timeline-late {
+    inset-block-start: 47px;
+    height: 8px;
+    background: var(--darnwick-late);
+  }
+
+  .timeline-point {
+    position: absolute;
+    display: grid;
+    grid-template-rows: 43px 29px auto;
+    justify-items: center;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  .timeline-point.is-first {
+    justify-items: start;
+    transform: translateX(-8px);
+  }
+
+  .timeline-point.is-last {
+    justify-items: end;
+    transform: translateX(calc(-100% + 8px));
+  }
+
+  .timeline-point strong {
+    color: var(--bulma-text-strong);
+  }
+
+  .timeline-point > :last-child {
+    color: var(--bulma-text-weak);
+  }
+
+  .timeline-point.is-late > :last-child {
+    color: inherit;
+  }
+
+  .timeline-dot {
+    width: 16px;
+    height: 16px;
+    border: 3px solid var(--darnwick-thread);
+    border-radius: 50%;
+    background: var(--bulma-scheme-main);
+  }
+
+  .is-late .timeline-dot {
+    border-color: var(--darnwick-late);
+  }
+
+  .team-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 2rem;
+    margin-block-end: 2rem;
+  }
+
+  .promises {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .site-head {
+    flex-wrap: nowrap;
+    column-gap: 2.25rem;
+  }
+
+  .site-brand {
+    min-height: 5rem;
+  }
+
+  .site-nav a {
+    padding-block: 0.25rem;
+  }
+
+  .site-nav {
+    order: 0;
+    flex: 1;
+    gap: 1.5rem;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .plan-head {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    align-items: end;
+    gap: 2.5rem;
+    padding-block: 2.25rem 2rem;
+  }
+
+  .cloth-key-note {
+    margin-inline-start: auto;
+  }
+
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pair.is-wide-first {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+
+  .pair.is-even-top {
+    align-items: start;
+  }
+
+  .finding-page {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .finding-side {
+    margin-block-start: 2.75rem;
+  }
+
+  .promises {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .site-foot {
+    margin-block-start: 4rem;
+  }
+}
+
+@media screen and (min-width: 1216px) {
+  .site-place {
+    display: block;
+    margin-inline-end: 0.75rem;
+  }
+}
+
+/* Wide enough for the plan's headline beside what could be moved. */
+@media screen and (min-width: 1408px) {
+  h1.title {
+    font-size: 3.375rem;
+  }
+}
