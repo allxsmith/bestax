@@ -1495,8 +1495,9 @@ const SCENARIOS = {
           scrollTo(0, scrollHeight);
           const main = document.querySelector('main');
           const { top, bottom } = (
-            main.querySelector('.panes, .conversation, .page-frame, .talk') ??
-            main
+            main.querySelector(
+              '.panes, .conversation, .page-frame, .talk, .live-call'
+            ) ?? main
           ).getBoundingClientRect();
           const isLong =
             document.querySelector('.app-frame-nav')?.offsetHeight ===

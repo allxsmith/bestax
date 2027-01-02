@@ -61,7 +61,10 @@ export const linkTo = ({
   id,
   channel,
   thread,
-}: Pick<TeamMessage, 'id' | 'channel' | 'thread'>) =>
+  call,
+}: Pick<TeamMessage, 'id' | 'channel' | 'thread' | 'call'>) =>
   !channel
-    ? addressOf(channel)
+    ? call
+      ? `${callAddress(call)}#${encodeURIComponent(id)}`
+      : addressOf(channel)
     : `${addressOf(channel)}${thread && channel !== BOARD ? `/${encodeURIComponent(thread)}` : ''}?message=${encodeURIComponent(id)}`;

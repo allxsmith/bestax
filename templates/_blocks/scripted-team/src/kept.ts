@@ -30,6 +30,11 @@ export const keptIn = (
   script: TeamScript,
   marks: readonly VisitorMark[]
 ): KeptThing[] =>
-  marks
-    .flatMap(mark => (mark.isOn && thingIn(script, mark, mark.kept)) || [])
-    .sort((a, b) => a.at - b.at || (a.key < b.key ? -1 : 1));
+  [...marks]
+    .sort(
+      (a, b) =>
+        a.at - b.at ||
+        (Number(a.nth) || 0) - (Number(b.nth) || 0) ||
+        (a.key < b.key ? -1 : 1)
+    )
+    .flatMap(mark => (mark.isOn && thingIn(script, mark, mark.kept)) || []);

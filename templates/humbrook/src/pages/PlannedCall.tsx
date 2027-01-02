@@ -20,6 +20,7 @@ import { dayOf } from '../composites/days';
 import { addressOf, useHumbrook } from '../composites/humbrook';
 import { dayBeside, inCorrow, lengthOf, onDay } from '../composites/times';
 import { keptBy } from '../composites/useAgenda';
+import { useWaitsFor } from '../composites/useBigRoom';
 import { useChannelName } from '../composites/useTeamData';
 import {
   BIG,
@@ -52,6 +53,7 @@ function Ahead({ plan }: { plan: Planned }) {
   const isAbsent = keptBy(kept, absentKey(id)) === true;
   const host = person(hosts[0])?.first;
   const place = nameOf(channel);
+  const waitsFor = useWaitsFor(plan);
 
   return (
     <TeamPage
@@ -114,6 +116,7 @@ function Ahead({ plan }: { plan: Planned }) {
             <Buttons mb="2">
               <Button
                 color="primary"
+                disabled={waitsFor !== undefined}
                 onClick={() => team.keep(startKey(id), true)}
               >
                 <Icon name="door-open" size="small" />
@@ -121,9 +124,11 @@ function Ahead({ plan }: { plan: Planned }) {
               </Button>
               <Button onClick={() => setIsStopping(true)}>Call it off</Button>
             </Buttons>
-            <Paragraph className="is-quiet" textSize="7">
-              It opens by itself {onDay(day, today)} at {inCorrow(at)}. You
-              choose how you come in.
+            <Paragraph className="is-quiet" textSize="7" aria-live="polite">
+              {waitsFor
+                ? `It opens as soon as ${person(waitsFor)?.first}’s other call is over.`
+                : `It opens by itself ${onDay(day, today)} at ${inCorrow(at)}.`}{' '}
+              You choose how you come in.
             </Paragraph>
           </>
         ) : (

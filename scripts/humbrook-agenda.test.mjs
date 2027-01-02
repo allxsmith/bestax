@@ -43,6 +43,7 @@ import { MONDAY } from '../templates/humbrook/src/data/monday.ts';
 import {
   answersAt,
   bestOf,
+  plansBefore,
   pollsIn,
   saysOf,
 } from '../templates/humbrook/src/data/polls.ts';
@@ -334,6 +335,81 @@ describe('the big room', () => {
     assert.ok(to <= room().seconds, 'they are back');
   });
 
+  it('runs on by the time its groups took, whatever is said after', () => {
+    const { team, wait, room, says } = visit();
+    team.keep(startKey(BIG), true);
+    team.setPart(BIG, 'talking');
+    wait(20);
+    act(team, { does: 'split', groups: 2, minutes: 10 });
+    wait(11 * 60);
+    team.setPart(BIG, 'talking');
+    team.say(BIG, 'Anything else before we go on?');
+    wait(20 * 60);
+    assert.ok(room().isLive, 'past the half hour');
+    wait(10 * 60);
+    assert.equal(room().isLive, false);
+    const [bye] = says('That’s our time');
+    const last = Math.max(...room().lines.map(({ from }) => from));
+    assert.equal(bye.from, last, 'and the goodbye is the last thing said');
+  });
+
+  it('closes at the half hour when the groups come back early', () => {
+    const { team, wait, room } = visit();
+    team.keep(startKey(BIG), true);
+    wait(20);
+    act(team, { does: 'split', groups: 2, minutes: 15 });
+    wait(60);
+    act(team, { does: 'back' });
+    wait(28 * 60);
+    assert.ok(room().isLive);
+    wait(2 * 60);
+    assert.equal(room().isLive, false);
+  });
+
+  it('is split once, however often that is asked before it happens', () => {
+    const { team, wait, room } = visit();
+    team.keep(startKey(BIG), true);
+    wait(20);
+    act(team, { does: 'split', groups: 2, minutes: 1 });
+    wait(1);
+    act(team, { does: 'split', groups: 2, minutes: 5 });
+    wait(8 * 60);
+    assert.equal(room().breaks.length, 1);
+  });
+
+  it('has a fourth group only once Greer is there to lead it', () => {
+    const into = before => {
+      const { team, wait, room } = visit();
+      wait(before);
+      team.keep(startKey(BIG), true);
+      wait(20);
+      act(team, { does: 'split', groups: 4, minutes: 5 });
+      wait(30);
+      return room().breaks[0].into;
+    };
+    assert.equal(into(5), 3);
+    assert.equal(into(42 * 60), 4);
+  });
+
+  it('does things in the order they were done while the team is paused', () => {
+    for (let k = 0; k < 2; k += 1) {
+      const { team, wait, room } = visit();
+      team.keep(startKey(BIG), true);
+      wait(20);
+      act(team, { does: 'split', groups: 2, minutes: 5 });
+      wait(30);
+      team.pause();
+      // Names that sort the other way around the second time.
+      team.keep(actKey(BIG, k ? 'a' : 'b'), { does: 'look', group: 'mabry' });
+      team.keep(actKey(BIG, k ? 'b' : 'a'), { does: 'look' });
+      const { inside } = splitAt(room(), team.getView().kept, team.getTime(), {
+        first: 'Casey',
+        speakingTime,
+      });
+      assert.equal(inside, undefined);
+    }
+  });
+
   it('ends for everyone when a host ends it', () => {
     const { team, wait, room } = visit();
     team.keep(startKey(BIG), true);
@@ -387,6 +463,39 @@ describe('the groups', () => {
 });
 
 describe('a planned call', () => {
+  it('has nobody in it who is talking in another', () => {
+    const { team, wait } = visit();
+    wait(10);
+    team.keep(planKey('plan-a'), plan({ who: ['greer', 'yusra', 'perrin'] }));
+    team.keep(startKey('plan-a'), true);
+    for (let k = 0; k < 90; k += 1) {
+      wait(20);
+      const talking = team
+        .getCalls()
+        .filter(({ isLive }) => isLive)
+        .flatMap(({ people }) => people)
+        .filter(({ part }) => part === 'talking')
+        .map(({ who }) => who);
+      assert.equal(new Set(talking).size, talking.length, talking.join(' '));
+    }
+  });
+
+  it('has a knocker knock again only once it is over', () => {
+    const { team, wait, call } = visit();
+    wait(45);
+    team.keep(planKey('plan-a'), plan({ who: ['mabry'], minutes: 5 }));
+    team.keep(startKey('plan-a'), true);
+    wait(3);
+    const waiting = () =>
+      team.getView().knocks.filter(({ state }) => state === 'waiting');
+    assert.ok(call('plan-a').isLive);
+    assert.deepEqual(waiting(), []);
+    wait(4 * 60);
+    assert.deepEqual(waiting(), []);
+    wait(90);
+    assert.equal(waiting().length, 1);
+  });
+
   it('is on the agenda and in its channel, and opens at its time', () => {
     const { team, wait, call } = visit();
     wait(10);
@@ -705,6 +814,23 @@ describe('asking which day suits', () => {
     team.keep(nudgeKey('p', 'edda'), true);
     wait(1);
     assert.ok(at('edda') < before);
+  });
+
+  it('keeps its answers when the day is planned', () => {
+    const { team, wait } = visit();
+    wait(5);
+    team.keep(pollKey('p'), poll);
+    wait(60);
+    const day = poll.days[1];
+    team.keep(
+      planKey('plan-photo'),
+      plan({ who: poll.who, at: day, minutes: 60 })
+    );
+    wait(1);
+    const { kept } = team.getView();
+    const says = plans => saysOf('greer', day, 60, 'casey', plans);
+    assert.equal(says(plansIn(kept)), 'no', 'the day is taken now');
+    assert.equal(says(plansBefore('p', kept)), 'yes');
   });
 
   it('finds the day most can come', () => {

@@ -124,7 +124,7 @@
    names can show beside it, and the page stands still meanwhile. */
 .app-frame.is-nav-collapsed
   > .app-frame-main
-  > :is(.panes, .conversation, .page-frame) {
+  > :is(.panes, .conversation, .page-frame, .live-call) {
   position: sticky;
   inset-block-start: 0;
 }

@@ -36,6 +36,7 @@ import { feedCall } from '../composites/calls';
 import { dayOf, longDay } from '../composites/days';
 import { addressOf } from '../composites/humbrook';
 import { useCallNotes, type CallNotes } from '../composites/useCallNotes';
+import { useChannels } from '../composites/useTeamData';
 import { useWidth } from '../composites/useWidth';
 import { directWith } from '../data/direct';
 import { saveRating, savedRating } from '../data/rating';
@@ -173,12 +174,13 @@ function Moments({
  */
 export function CallRecord({ call: ended }: { call: TeamCall }) {
   const { script, me } = useTeam();
+  const channels = useChannels();
   const width = useWidth();
   const timeZone = useMyTimeZone();
   const { key, hash } = useLocation();
   const notes = useCallNotes(ended);
   const headRef = useRef<HTMLDivElement>(null);
-  const channel = script.channels.find(({ id }) => id === ended.channel);
+  const channel = channels.find(({ id }) => id === ended.channel);
   const other = directWith(ended.channel);
   const back = addressOf(ended.channel);
   const call = feedCall(ended, channel?.name ?? '');

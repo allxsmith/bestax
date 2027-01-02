@@ -38,7 +38,14 @@ import { keptBy, useMinute } from '../composites/useAgenda';
 import { usePoll } from '../composites/usePoll';
 import { useWidth } from '../composites/useWidth';
 import { counted, listed } from '../composites/words';
-import { BACK_AT, nudgeKey, pollKey, type KeptPoll } from '../data/agenda';
+import {
+  BACK_AT,
+  MINUTES_MAX,
+  newId,
+  nudgeKey,
+  pollKey,
+  type KeptPoll,
+} from '../data/agenda';
 import { isWeekend } from '../data/busy';
 import { bestOf, type Poll } from '../data/polls';
 import { CORROW, momentOf } from '../data/zones';
@@ -60,7 +67,7 @@ const schema = z.object({
   minutes: z
     .number('Say how many minutes it takes')
     .min(5, 'Five minutes is the shortest')
-    .max(480, 'Keep it to a working day'),
+    .max(MINUTES_MAX, `Keep it to ${MINUTES_MAX} minutes`),
   channel: z.string(),
   by: z.date('Say when you need the answers'),
 });
@@ -168,7 +175,7 @@ function AskForm() {
       );
       return;
     }
-    const id = `poll-${Math.round(team.getTime()).toString(36)}`;
+    const id = newId('poll');
     const poll: KeptPoll = {
       title: values.title,
       minutes: values.minutes,
@@ -248,7 +255,7 @@ function AskForm() {
                     label="How many minutes"
                     bind={form.field('minutes')}
                     min={5}
-                    max={480}
+                    max={MINUTES_MAX}
                     step={15}
                     labels={{
                       increase: '15 minutes more',

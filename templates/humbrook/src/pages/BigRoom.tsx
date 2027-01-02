@@ -45,7 +45,7 @@ import { dayOf } from '../composites/days';
 import { addressOf, useHumbrook } from '../composites/humbrook';
 import { dayBeside, inCorrow, inSaltern, lengthOf } from '../composites/times';
 import { keptBy } from '../composites/useAgenda';
-import { useAct } from '../composites/useBigRoom';
+import { useAct, useIsSplitting, useWaitsFor } from '../composites/useBigRoom';
 import { useWidth } from '../composites/useWidth';
 import { BIG, seatKey, startKey, type Planned } from '../data/agenda';
 import { QUESTIONS, breakAt } from '../data/bigRoom';
@@ -96,6 +96,7 @@ function Lobby({
       one.people.some(({ who, part }) => who === 'greer' && part === 'talking')
   );
   const nameOf = (id: string) => people.find(one => one.id === id)?.first;
+  const waitsFor = useWaitsFor({ ...plan, who: ['mabry', 'joss'] });
   const onStage = call
     ? call.people
         .filter(({ who, part }) => part === 'talking' && who !== team.me)
@@ -182,7 +183,11 @@ function Lobby({
           </Paragraph>
           <Buttons mb="0">
             {!isSeated && (
-              <Button color="primary" onClick={onEnter}>
+              <Button
+                color="primary"
+                disabled={!call && waitsFor !== undefined && seat === 'host'}
+                onClick={onEnter}
+              >
                 <Icon
                   name={seat === 'audience' ? 'chair' : 'door-open'}
                   size="small"
@@ -207,11 +212,13 @@ function Lobby({
               mb="0"
               aria-live="polite"
             >
-              {isSeated
-                ? `You have a seat. Stay on this page, and you’re in when the doors open at ${inCorrow(plan.at)}.`
-                : seat === 'host'
-                  ? `It’s planned for ${inCorrow(plan.at)}. As a host, you can open the doors now.`
-                  : `The doors open at ${inCorrow(plan.at)}. Mabry opens them if nobody has.`}
+              {waitsFor
+                ? `The doors open as soon as ${nameOf(waitsFor)}’s other call is over.`
+                : isSeated
+                  ? `You have a seat. Stay on this page, and you’re in when the doors open at ${inCorrow(plan.at)}.`
+                  : seat === 'host'
+                    ? `It’s planned for ${inCorrow(plan.at)}. As a host, you can open the doors now.`
+                    : `The doors open at ${inCorrow(plan.at)}. Mabry opens them if nobody has.`}
             </Paragraph>
           )}
         </div>
@@ -327,9 +334,10 @@ function Room({
   const headRef = useRef<HTMLDivElement>(null);
   const pause = breakAt(call, call.seconds);
   const isAway = pause !== undefined;
+  const isOff = useIsSplitting(call);
   useEffect(
     () => focusIfLost(headRef.current?.querySelector('h1')),
-    [seat, isTalking, isAway]
+    [seat, isTalking, isAway, isOff]
   );
 
   const line = handsUp(call);
@@ -610,9 +618,17 @@ function Room({
             </ToggleButton>
           )}
           {isHost && (
-            <Button onClick={() => setIsSplitting(true)}>
+            <Button disabled={isOff} onClick={() => setIsSplitting(true)}>
               <Icon name="people-group" size="small" />
-              <span>{isWide ? 'Split into groups' : 'Groups'}</span>
+              <span>
+                {isOff
+                  ? isPhone
+                    ? 'Off soon'
+                    : 'Off to groups soon'
+                  : isWide
+                    ? 'Split into groups'
+                    : 'Groups'}
+              </span>
             </Button>
           )}
           <ToggleButton
@@ -648,7 +664,12 @@ function Room({
             : `${people.find(person => person.id === id)?.first}’s hand is up. ${QUESTIONS[id]?.asks ?? ''}`
         }
       />
-      {isSplitting && <SplitForm onClose={() => setIsSplitting(false)} />}
+      {isSplitting && (
+        <SplitForm
+          isGreerIn={call.people.some(({ who }) => who === 'greer')}
+          onClose={() => setIsSplitting(false)}
+        />
+      )}
     </div>
   );
 }

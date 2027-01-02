@@ -16,6 +16,7 @@ import {
   useTeamView,
   type TeamMessage,
 } from '../blocks/scripted-team';
+import { Disc } from './Audience';
 import { JotMark, LabelsDrawing } from './drawings';
 import { useHumbrook } from './humbrook';
 import type { CallDecision, CallNotes } from './useCallNotes';
@@ -54,13 +55,12 @@ function Hanging({
   line: string;
   who: string;
   channel: string;
-  /** The channel's name, or whose messages it shows in. */
   /** Where replies show too, if there is such a place. */
   place?: string;
   onClose: () => void;
 }) {
   const team = useTeam();
-  const { person, picture, drafts, setDraft } = useHumbrook();
+  const { people, picture, drafts, setDraft } = useHumbrook();
   const timeZone = useMyTimeZone();
   const draft = `record-${line}`;
   const boxRef = useRef<HTMLTextAreaElement>(null);
@@ -101,7 +101,9 @@ function Hanging({
                     {picture(who)}
                   </span>
                   <div>
-                    <Strong>{person(who)?.name ?? 'A guest'}</Strong>{' '}
+                    <Strong>
+                      {people.find(one => one.id === who)?.name ?? 'A guest'}
+                    </Strong>{' '}
                     <Span className="is-quiet" textSize="7">
                       {timeIn(at, timeZone)}
                     </Span>
@@ -161,7 +163,10 @@ export function RecordWords({
   marked?: string;
 }) {
   const { messages } = useTeamView();
-  const { person, picture } = useHumbrook();
+  const { people } = useHumbrook();
+  // The dealers too, who are in the big room and nowhere else.
+  const firstOf = (id: string) =>
+    people.find(one => one.id === id)?.first ?? 'A guest';
   const [replyingTo, setReplyingTo] = useState<string>();
   const rootRef = useRef<HTMLDivElement>(null);
   const made = [...(notes?.confirmed ?? []), ...(notes?.waiting ?? [])];
@@ -197,7 +202,7 @@ export function RecordWords({
             </span>
             <div className="record-said">
               <Paragraph textSize="7" mb="1">
-                {person(who)?.first} showed {what}
+                {firstOf(who)} showed {what}
               </Paragraph>
               <div className="record-share">
                 <LabelsDrawing />
@@ -209,7 +214,7 @@ export function RecordWords({
     }
     const isSaid = 'line' in item;
     const { id, who, text } = isSaid ? item.line : item.typed;
-    const name = person(who)?.first ?? 'A guest';
+    const name = firstOf(who);
     return (
       <li
         key={id}
@@ -219,7 +224,7 @@ export function RecordWords({
         <div className="record-row">
           {' '}
           <span className="record-side" aria-hidden="true">
-            {picture(who)}
+            <Disc id={who} size={28} />
           </span>
           <div className="record-said">
             <div className="record-who">

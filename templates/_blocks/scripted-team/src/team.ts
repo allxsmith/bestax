@@ -405,6 +405,10 @@ export function createTeam({
     theirs.marks.forEach(keepMark);
   };
 
+  /** One more than anything done so far, by anyone. */
+  const nextNth = () =>
+    Math.max(0, ...[...marks.values()].map(({ nth }) => Number(nth) || 0)) + 1;
+
   /** Does again, in the visit joined, what its visitor did while joining. */
   const bringAlong = () => {
     at = reached();
@@ -419,6 +423,7 @@ export function createTeam({
         ...mark,
         at,
         rev,
+        nth: nextNth(),
         firstAt:
           mark.firstAt === undefined
             ? undefined
@@ -489,11 +494,14 @@ export function createTeam({
   const setMark = (
     key: string,
     isOn: boolean,
-    what: Partial<Omit<VisitorMark, 'key' | 'isOn' | 'at' | 'rev' | 'by'>> = {}
+    what: Partial<
+      Omit<VisitorMark, 'key' | 'isOn' | 'at' | 'rev' | 'nth' | 'by'>
+    > = {}
   ) => {
     look();
     const rev = (marks.get(key)?.rev ?? 0) + 1;
-    const mark = { key, who: me, isOn, ...what, at, rev, by: windowId };
+    const nth = nextNth();
+    const mark = { key, who: me, isOn, ...what, at, rev, nth, by: windowId };
     marks.set(key, mark);
     timeline = plan();
     early.marks.push(mark);

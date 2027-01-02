@@ -131,6 +131,13 @@ export const nudgeKey = (poll: string, who: string) => `nudge:${poll}:${who}`;
 /** Each thing done in a call is kept by a name of its own. */
 export const actKey = (call: string, id: string) => `act:${call}:${id}`;
 
+/** The longest a call or a day asked about can be, in minutes. */
+export const MINUTES_MAX = 120;
+
+/** A new name for a call or a question, whatever else was made that moment. */
+export const newId = (kind: 'plan' | 'poll') =>
+  `${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
 /** A name's kind and what it's about: "start" and "dealer-questions". */
 export const partsOfKey = (key: string) => {
   const [kind, id = '', rest = ''] = key.split(':');
@@ -208,7 +215,7 @@ export function accepts(
   const it = fields(value);
   const isAbout = () =>
     isText(it.title, 80) &&
-    isNumber(it.minutes, 5, 480) &&
+    isNumber(it.minutes, 5, MINUTES_MAX) &&
     (it.channel === '' || known.channels.includes(it.channel as string)) &&
     isList(it.who, one => known.people.includes(one as string), 20);
   switch (kind) {
@@ -287,6 +294,9 @@ const HELLOS: Record<string, string> = {
 };
 const HELLO = 'Here.';
 
+/** How soon a call someone is due in keeps them from starting another. */
+export const SOON_ENOUGH = 300_000;
+
 export interface Speech {
   speakingTime: (text: string) => number;
 }
@@ -305,7 +315,7 @@ export function callOfPlan(
     speakingTime,
   }: Speech & {
     openedAt: number;
-    /** The calls that opened before it. */
+    /** The calls before it, and the team's own that are still to come. */
     others: readonly CallScript[];
     replies?: TeamReplies;
     /** What the team calls the visitor. */
@@ -313,19 +323,20 @@ export function callOfPlan(
   }
 ): CallScript {
   const full = plan.minutes * 60;
-  const freeAt = (who: string) =>
-    Math.max(
-      (BACK_AT[who] ?? 0) - openedAt,
-      ...others
-        .filter(
-          ({ moves, openedAt: from, ends }) =>
-            from <= openedAt &&
-            openedAt < from + ends * 1000 &&
-            moves.some(move => move.who === who && move.part === 'talking')
-        )
-        .map(({ openedAt: from, ends }) => from + ends * 1000 - openedAt),
-      0
-    ) / 1000;
+  /** When someone is free, after the calls they're in and any that follow soon. */
+  const freeAt = (who: string) => {
+    let free = Math.max(openedAt, BACK_AT[who] ?? 0);
+    for (const call of [...others].sort((a, b) => a.openedAt - b.openedAt)) {
+      const over = call.openedAt + call.ends * 1000;
+      if (
+        over > free &&
+        call.openedAt < free + SOON_ENOUGH &&
+        call.moves.some(move => move.who === who && move.part === 'talking')
+      )
+        free = over;
+    }
+    return (free - openedAt) / 1000;
+  };
   const comers = plan.who
     .filter(who => who !== ME)
     .map((who, k) => {

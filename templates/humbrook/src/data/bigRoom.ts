@@ -251,7 +251,7 @@ export function bigRoom(
     who: 'mabry',
     from: full - 7,
     to: full - 1,
-    text: 'That’s our half hour. The pack is with you Friday at noon.',
+    text: 'That’s our time. The pack is with you Friday at noon.',
     isFixed: true,
   });
   return {
@@ -275,6 +275,17 @@ export function bigRoom(
     },
   };
 }
+
+/** The call ending at another time, with its goodbye as long before that as it was. */
+const endingAt = (call: CallScript, at: number, ends: number): CallScript => ({
+  ...call,
+  ends,
+  lines: call.lines.map(line =>
+    line.id === `${BIG}:bye` && line.from > at
+      ? { ...line, from: ends - 7, to: ends - 1 }
+      : line
+  ),
+});
 
 /** What someone was saying at a moment stops there. */
 const cutAt = (
@@ -337,11 +348,13 @@ function bringUp(call: CallScript, who: string, at: number, tools: Tools) {
     who,
     text: question.asks,
   });
-  return tools.putIn(asks.call, asks.to + 1, {
+  const told = tools.putIn(asks.call, asks.to + 1, {
     id: `${partId(who)}-told`,
     who: question.who,
     text: question.text,
-  }).call;
+  });
+  // The room closes when it would have, or once they've been told.
+  return { ...told.call, ends: Math.max(call.ends, told.to + 1) };
 }
 
 /** Someone goes back to the audience, and Mabry says what was left to them. */
@@ -379,7 +392,7 @@ function mute(
     if (speaks !== undefined && speaks < at + NOTICES)
       next = push(next, speaks, at + NOTICES - speaks);
   }
-  return next;
+  return { ...next, ends: call.ends };
 }
 
 /** What each lead says of their group once everyone's back. */
@@ -392,11 +405,14 @@ const BROUGHT_BACK: Record<string, string> = {
 
 function split(
   call: CallScript,
-  { groups, minutes }: { groups: number; minutes: number },
+  asked: { groups: number; minutes: number },
   at: number,
   tools: Tools
 ): CallScript {
-  if (breakAt(call, at)) return call;
+  // They're in groups, or on their way to them.
+  if (call.breaks?.some(({ to }) => to > at)) return call;
+  const { minutes } = asked;
+  const groups = Math.min(asked.groups, mostGroups(call, at));
   const nth = (call.breaks ?? []).length + 1;
   const off = tools.putIn(call, at, {
     id: `${BIG}:off-${nth}`,
@@ -407,7 +423,7 @@ function split(
   const to = from + minutes * 60;
   let next: CallScript = {
     ...tools.push(off.call, from, minutes * 60 + 1.5),
-    breaks: [...(call.breaks ?? []), { from, to }],
+    breaks: [...(call.breaks ?? []), { from, to, into: groups }],
   };
   let after = to + 1.5;
   for (const lead of leadsOf(groups)) {
@@ -421,7 +437,7 @@ function split(
     next = put.call;
     after = put.to + 1;
   }
-  return next;
+  return endingAt(next, at, call.ends + minutes * 60);
 }
 
 /** The break a call is in at a moment, if it's in one. */
@@ -452,11 +468,16 @@ export function afterAct(
     case 'split':
       return split(call, act, at, tools);
     case 'more':
-      return now ? tools.push(call, now.to, 120) : call;
-    case 'back':
-      return now && now.to > at + 2
-        ? { ...tools.push(call, now.to, at + 2 - now.to), ends: call.ends }
+      return now
+        ? endingAt(tools.push(call, now.to, 120), at, call.ends + 120)
         : call;
+    case 'back':
+      if (!now || now.to <= at + 2) return call;
+      return endingAt(
+        tools.push(call, now.to, at + 2 - now.to),
+        at,
+        Math.max(call.minutes * 60, call.ends + at + 2 - now.to)
+      );
     default:
       return call;
   }
@@ -490,6 +511,10 @@ const TABLES: Record<string, { name: string; table: string }> = {
   greer: { name: 'The frame', table: 'What four hundred pounds looks like' },
   [ME]: { name: 'Price and orders', table: 'What a shop pays, and when' },
 };
+
+/** As many groups as there's someone to lead: a fourth is Greer's, once there. */
+const mostGroups = ({ moves }: Pick<CallScript, 'moves'>, at: number) =>
+  moves.some(move => move.who === 'greer' && move.at <= at) ? 4 : 3;
 
 /** Who leads, for each number of groups. */
 export const leadsOf = (groups: number) =>
@@ -631,11 +656,7 @@ export function splitAt(
       ? [{ act: value as Act, at, key }]
       : [];
   });
-  const count = acts.findLast(
-    (one): one is typeof one & { act: Extract<Act, { does: 'split' }> } =>
-      one.act.does === 'split'
-  )?.act.groups;
-  const groups = groupsOf(count ?? 3);
+  const groups = groupsOf(pause.into ?? 3);
   const during = acts.filter(({ at }) => at >= from);
   const named = (text: string) => text.replaceAll('{name}', first);
 

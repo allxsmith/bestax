@@ -46,13 +46,17 @@ import {
 import { useMinute } from '../composites/useAgenda';
 import { useWidth } from '../composites/useWidth';
 import { counted, listed } from '../composites/words';
-import { planKey, plansIn, type KeptPlan } from '../data/agenda';
+import {
+  MINUTES_MAX,
+  newId,
+  planKey,
+  plansIn,
+  type KeptPlan,
+} from '../data/agenda';
 import { busyOn, isWeekend, timesFor, type Time } from '../data/busy';
 import { ABOUT_ROOMS, ROOMS } from '../data/rooms';
 import { pollsIn } from '../data/polls';
 import { CORROW, minutesAt, momentOf } from '../data/zones';
-
-const MINUTES_MAX = 120;
 
 const schema = z.object({
   title: z
@@ -186,7 +190,7 @@ export function PlanCall() {
       setIsMissing(true);
       return;
     }
-    const id = `plan-${Math.round(team.getTime()).toString(36)}`;
+    const id = newId('plan');
     const plan: KeptPlan = {
       title: values.title,
       minutes: values.minutes,

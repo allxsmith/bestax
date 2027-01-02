@@ -246,8 +246,9 @@ function InCall({ call }: { call: TeamCall }) {
           }
           onJoin={next => {
             team.setPart(call.id, next);
-            // Reading along is done in the channel, where the words are.
-            if (next === 'reading') void navigate(back);
+            // Reading along is done in the channel, where the words are. A
+            // call with no channel is read here.
+            if (next === 'reading' && channel) void navigate(back);
             else setHasJoined(true);
           }}
           onLeave={() => void navigate(back)}

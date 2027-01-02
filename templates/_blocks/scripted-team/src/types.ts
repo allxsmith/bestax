@@ -226,6 +226,8 @@ export interface CallScript {
 
 /** A stretch of a call in which nobody speaks, in seconds from its opening. */
 export interface CallBreak {
+  /** How many groups it splits into, for an app that has them. */
+  into?: number;
   from: number;
   to: number;
 }

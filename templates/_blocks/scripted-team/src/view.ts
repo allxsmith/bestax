@@ -51,6 +51,8 @@ export interface VisitorMark {
   /** Milliseconds into the visit. */
   at: number;
   rev: number;
+  /** Where it comes among what was done at the same moment, as while paused. */
+  nth?: number;
   /** The window that made it. */
   by: string;
 }

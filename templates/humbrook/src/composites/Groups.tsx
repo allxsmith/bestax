@@ -60,7 +60,14 @@ export function GroupList({ count }: { count: number }) {
   );
 }
 
-export function SplitForm({ onClose }: { onClose: () => void }) {
+export function SplitForm({
+  isGreerIn,
+  onClose,
+}: {
+  /** A fourth group is Greer's to lead. */
+  isGreerIn: boolean;
+  onClose: () => void;
+}) {
   const act = useAct();
   const [groups, setGroups] = useState(3);
   const [minutes, setMinutes] = useState(5);
@@ -82,7 +89,7 @@ export function SplitForm({ onClose }: { onClose: () => void }) {
         <>
           <Paragraph id="split-about" mb="4">
             {DEALERS.length} dealers, shared out evenly. Each group has someone
-            from Marrowby.
+            from Marrowby{isGreerIn ? '.' : ', so a fourth waits for Greer.'}
           </Paragraph>
           <Columns isMobile gap="3">
             <Column>
@@ -91,7 +98,7 @@ export function SplitForm({ onClose }: { onClose: () => void }) {
                 value={groups}
                 onChange={setGroups}
                 min={2}
-                max={4}
+                max={isGreerIn ? 4 : 3}
                 labels={{
                   increase: 'One group more',
                   decrease: 'One group less',

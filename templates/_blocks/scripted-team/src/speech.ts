@@ -135,7 +135,7 @@ export function callHearing(
   // one runs on for what visitors add, up to the length it said.
   const keepsTime = written.isKnock ?? false;
   const full = written.minutes * 60;
-  const latest = Math.max(written.ends, full);
+  let latest = Math.max(written.ends, full);
   const inTime = (next: CallScript) => ({
     ...next,
     ends: keepsTime ? written.ends : Math.min(next.ends, latest),
@@ -159,7 +159,10 @@ export function callHearing(
       callOnHands(at);
       things.shift();
       if (since(at) < 0 || since(at) >= call.ends) continue;
-      call = script.rules?.during?.(call, thing, since(at)) ?? call;
+      const next = script.rules?.during?.(call, thing, since(at)) ?? call;
+      // A call they made longer, or shorter again, has that much more or less.
+      latest += next.ends - call.ends;
+      call = next;
     }
     callOnHands(before);
   };

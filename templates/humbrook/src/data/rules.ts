@@ -8,6 +8,7 @@ import type {
 } from '../blocks/scripted-team';
 import {
   BIG,
+  SOON_ENOUGH,
   accepts,
   callOfPlan,
   messagesOf,
@@ -20,8 +21,6 @@ import { afterAct, bigRoom, type Tools } from './bigRoom';
 
 /** When Mabry says in Dealers that the doors are open, in milliseconds after. */
 const SAYS_SO = 4000;
-/** How far ahead of the big room Greer is still kept by another call. */
-const SOON_ENOUGH = 300_000;
 
 export function rulesFor(
   script: Pick<

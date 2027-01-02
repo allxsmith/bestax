@@ -6,6 +6,8 @@ import {
   BACK_AT,
   nudgeKey,
   partsOfKey,
+  plansIn,
+  pollKey,
   type KeptPoll,
   type Planned,
 } from './agenda';
@@ -46,6 +48,19 @@ export const pollsIn = (kept: readonly KeptThing[]): Poll[] =>
       ? [{ ...(value as KeptPoll), id, asker: who, at }]
       : [];
   });
+
+/**
+ * The calls planned when a question was asked. They answer from their week as
+ * it was then, so the day that is planned in the end doesn't turn into one
+ * they can't make.
+ */
+export const plansBefore = (id: string, kept: readonly KeptThing[]) =>
+  plansIn(
+    kept.slice(
+      0,
+      kept.findIndex(({ key }) => key === pollKey(id))
+    )
+  );
 
 /** When someone answers, whether they have by now or not. */
 export function answersAt(
