@@ -34,7 +34,7 @@ Inside the bestax repository, the folder doesn't run on its own: run
 blocks and scenes, installs it and starts it.
 
 Sign in as the demo account, `demo@example.com` with the password `demo1234`, to see an account
-with orders in it, or make one of your own. The page viewer, the button in the corner, lists every
+with orders in it, or make one of your own. The page viewer, the tab on the right edge, lists every
 page and shows the emails the shop would have sent.
 
 At the checkout, the test cards are listed under the card's fields. One goes through and one is

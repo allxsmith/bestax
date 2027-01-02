@@ -1,5 +1,5 @@
 // "Built with bestax": where the viewer's links go, and where the one beside
-// its button shows.
+// its tab shows.
 
 // bestax's own repository. The template's page is in template.ts.
 export const REPOSITORY = 'https://github.com/allxsmith/bestax';

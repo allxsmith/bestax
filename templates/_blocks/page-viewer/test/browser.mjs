@@ -8,12 +8,20 @@
  * - `desktop`: the button and its name, the panel and its pages in order,
  *   the page open marked, opening a page, the search and its empty state,
  *   Escape clearing a search and then closing the panel, its X closing it,
- *   the button clear of the page's corners, the page's source,
- *   the scheme switch, and that it asks no demo path of a site with no mock.
- * - `phone`: the panel covers the page, picking a page closes it, its X
- *   closes it, and the button is a tab on the edge: in the page's margin,
- *   with room for a finger, a focus ring that shows whole, and on the right
- *   in right-to-left text too.
+ *   the page's source, the scheme switch, and that it asks no demo path of a
+ *   site with no mock.
+ * - `phone`: the panel covers the page, picking a page closes it, and its X
+ *   closes it.
+ * - Both: the button is a tab on the edge of the screen, clear of the page's
+ *   corners and in its margin, with room for a finger, a focus ring that
+ *   shows whole, and on the right in right-to-left text too.
+ * - `hover`: under the pointer and with the focus it slides out to 24px, and
+ *   doesn't slide for a visitor who wants less motion. A pointer presses what
+ *   shows and no more.
+ * - `touch`: a finger has 24px to press, except beside a control of the page's
+ *   that ends there, which keeps all of itself.
+ * - `scrollbars`: where a scrollbar takes room, the tab stands beside it, the page's own or that of a pane that fills the edge,
+ *   which still takes a press, and the tab goes back once the pane is gone.
  * - `live-demo`: on one of the gallery's demo hosts, "Built with bestax"
  *   under the button, at both widths: where it goes, that it covers no more
  *   than the page's margin, has room for a finger and shows its focus ring.
@@ -42,6 +50,9 @@ const REPOSITORY = 'https://github.com/allxsmith/bestax';
 export const SCENARIOS = [
   'desktop',
   'phone',
+  'hover',
+  'touch',
+  'scrollbars',
   'live-demo',
   'hidden',
   'firefox',
@@ -74,7 +85,7 @@ export async function run({
     try {
       for (const scenario of chromiumRuns) {
         await guarded(record, scenario, () =>
-          SCENES[scenario]({ browser, app, record, scenario })
+          SCENES[scenario]({ playwright, browser, app, record, scenario })
         );
       }
     } finally {
@@ -109,8 +120,8 @@ async function guarded(record, scenario, run) {
 }
 
 // The page's own address, the panel and the requests it made, fresh.
-async function open(browser, app, viewport) {
-  const context = await browser.newContext({ viewport });
+async function open(browser, app, viewport, options) {
+  const context = await browser.newContext({ viewport, ...options });
   const page = await context.newPage();
   const asked = [];
   page.on('request', request => {
@@ -178,7 +189,7 @@ async function clearOfCorners({ page, button, record, scenario }) {
   record(
     scenario,
     "the button is on the right edge, clear of the page's corners",
-    width - (box.x + box.width) <= 8 &&
+    Math.round(box.x + box.width) === width &&
       box.y > height * 0.15 &&
       box.y + box.height < height * 0.5,
     box
@@ -193,6 +204,7 @@ async function desktop({ browser, app, record, scenario }) {
   try {
     record(scenario, 'the button has its name', true);
     await clearOfCorners({ page, button, record, scenario });
+    await tabOnTheEdge({ page, button, record, scenario });
     // From the keyboard, since Safari doesn't focus a button it clicks, and
     // focus goes back to the button the panel was opened from.
     await button.focus();
@@ -350,23 +362,38 @@ async function desktop({ browser, app, record, scenario }) {
 // The margin the templates keep on a phone.
 const MARGIN = 16;
 
-// On a phone the button is a tab against the edge of the screen.
+// How far in from the edge of the screen a press lands on `target`, along the
+// middle of it.
+const pressedAcross = target =>
+  target.evaluate(node => {
+    const { top, height } = node.getBoundingClientRect();
+    const at = x =>
+      node.contains(document.elementFromPoint(x, top + height / 2));
+    let reach = 0;
+    while (at(window.innerWidth - reach - 1)) reach += 1;
+    return reach;
+  });
+
+const touched = page =>
+  page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
+
+// The button is a tab against the edge of the screen, at every width.
 async function tabOnTheEdge({ page, button, record, scenario }) {
   const { width } = page.viewportSize();
   const inMargin = box =>
     box.x >= width - MARGIN && Math.round(box.x + box.width) === width;
   const box = await button.boundingBox();
   record(scenario, "the button fits in the page's margin", inMargin(box), box);
-  const taken = await button.evaluate(
-    (node, y) => {
-      const at = x => node.contains(document.elementFromPoint(x, y));
-      let reach = 0;
-      while (at(window.innerWidth - reach - 1)) reach += 1;
-      return reach;
-    },
-    box.y + box.height / 2
+  // It looks for room a moment after the page shows.
+  await page.waitForTimeout(300);
+  const taken = await pressedAcross(button);
+  const wanted = (await touched(page)) ? 24 : 16;
+  record(
+    scenario,
+    `it takes a press ${wanted}px across`,
+    taken === wanted,
+    taken
   );
-  record(scenario, 'it takes a tap 24px across', taken === 24, taken);
 
   await page.keyboard.press('Tab');
   await button.focus();
@@ -389,6 +416,7 @@ async function tabOnTheEdge({ page, button, record, scenario }) {
     ring
   );
   await button.evaluate(node => node.blur());
+  await widthOf(button);
 
   await page.evaluate(() =>
     document.documentElement.setAttribute('dir', 'rtl')
@@ -404,10 +432,12 @@ async function tabOnTheEdge({ page, button, record, scenario }) {
 }
 
 async function phone({ browser, app, record, scenario }) {
-  const { context, page, button } = await open(browser, app, {
-    width: 390,
-    height: 844,
-  });
+  const { context, page, button } = await open(
+    browser,
+    app,
+    { width: 390, height: 844 },
+    { hasTouch: true }
+  );
   try {
     await clearOfCorners({ page, button, record, scenario });
     await tabOnTheEdge({ page, button, record, scenario });
@@ -432,9 +462,190 @@ async function phone({ browser, app, record, scenario }) {
   }
 }
 
+// The button's width once it has slid as far as it will.
+const widthOf = async button => {
+  await button.page().waitForTimeout(300);
+  return Math.round((await button.boundingBox()).width);
+};
+
+async function hover({ browser, app, record, scenario }) {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      reducedMotion,
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${app}/?closed`);
+      const button = page.getByRole('button', { name: BUTTON });
+      await button.waitFor();
+      const slides = await button.evaluate(node =>
+        getComputedStyle(node).transitionProperty.includes('width')
+      );
+      record(
+        scenario,
+        `with motion ${reducedMotion}, its width slides only where motion is welcome`,
+        slides === (reducedMotion === 'no-preference'),
+        slides
+      );
+      const widths = [await widthOf(button)];
+      const box = await button.boundingBox();
+      // Just short of it, over the page, and then on its edge.
+      await page.mouse.move(box.x - 2, box.y + 20);
+      widths.push(await widthOf(button));
+      await page.mouse.move(box.x + 1, box.y + 20);
+      widths.push(await widthOf(button));
+      await page.mouse.move(600, 600);
+      widths.push(await widthOf(button));
+      await page.keyboard.press('Tab');
+      await button.focus();
+      widths.push(await widthOf(button));
+      record(
+        scenario,
+        `with motion ${reducedMotion}, 16px at rest and 24px under the pointer and the focus`,
+        JSON.stringify(widths) === '[16,16,24,16,24]',
+        widths
+      );
+    } finally {
+      await context.close();
+    }
+  }
+}
+
+async function touch({ browser, app, record, scenario }) {
+  const { context, page, button } = await open(
+    browser,
+    app,
+    { width: 820, height: 1180 },
+    { hasTouch: true }
+  );
+  try {
+    record(scenario, 'the screen is one for fingers', await touched(page));
+    const across = async () => {
+      await page.waitForTimeout(300);
+      return pressedAcross(button);
+    };
+    const alone = await across();
+    record(scenario, 'it takes a press 24px across', alone === 24, alone);
+    // A control ending 2px into that, scrolled up to the tab.
+    await page.evaluate(() => {
+      const pane = document.createElement('div');
+      pane.id = 'pane';
+      pane.style.cssText =
+        'position:fixed;inset:0;overflow-y:auto;scrollbar-width:none;';
+      pane.innerHTML =
+        '<div style="height:4000px;padding-top:1500px"><button id="remove" style="display:block;margin:0 22px 0 auto;width:30px;height:30px">x</button></div>';
+      document.getElementById('root').append(pane);
+    });
+    const { y } = await button.boundingBox();
+    const scrollTo = top =>
+      page.evaluate(
+        to => document.getElementById('pane').scrollTo({ top: to }),
+        top
+      );
+    await scrollTo(1500 - y - 10);
+    const beside = await across();
+    record(
+      scenario,
+      "a control of the page's that ends there keeps all of itself",
+      beside === 16,
+      beside
+    );
+    await scrollTo(0);
+    const after = await across();
+    record(scenario, 'and 24px again once it has gone by', after === 24, after);
+  } finally {
+    await context.close();
+  }
+}
+
+// A system that always shows its scrollbars. Playwright hides them, so the
+// scenario launches a browser of its own.
+const SCROLLBAR = 15;
+const SHOWN_SCROLLBARS = `
+  ::-webkit-scrollbar { width: ${SCROLLBAR}px; background: silver; }
+  ::-webkit-scrollbar-thumb { background: gray; }`;
+
+async function scrollbars({ playwright, app, record, scenario }) {
+  const browser = await playwright.chromium.launch({
+    ignoreDefaultArgs: ['--hide-scrollbars'],
+  });
+  const { page, button } = await open(browser, app, {
+    width: 1280,
+    height: 800,
+  });
+  // How far the button stands off the edge of the window, once it rests.
+  const off = async () => {
+    await page.mouse.move(200, 300);
+    await page.mouse.move(300, 300);
+    await page.waitForTimeout(500);
+    const { x, width } = await button.boundingBox();
+    return Math.round(1280 - x - width);
+  };
+  try {
+    await page.addStyleTag({
+      content: `${SHOWN_SCROLLBARS} html { overflow-y: scroll !important; }`,
+    });
+    const wide = await off();
+    record(
+      scenario,
+      "it stands beside the page's own scrollbar",
+      wide === SCROLLBAR,
+      wide
+    );
+    await page.addStyleTag({
+      content: 'html { overflow-y: hidden !important; }',
+    });
+    await page.evaluate(() => {
+      const pane = document.createElement('div');
+      pane.id = 'pane';
+      pane.style.cssText = 'position:fixed;inset:0;overflow-y:auto;';
+      pane.innerHTML = '<div style="height:4000px"></div>';
+      document.getElementById('root').append(pane);
+    });
+    const pane = await off();
+    record(
+      scenario,
+      "it stands beside a pane's scrollbar",
+      pane === SCROLLBAR,
+      pane
+    );
+    const { y, height } = await button.boundingBox();
+    const hit = await page.evaluate(
+      ([y, bar]) => {
+        const at = x => document.elementFromPoint(window.innerWidth - x, y);
+        return [at(1).id, at(bar).id, at(bar + 1).id];
+      },
+      [y + height / 2, SCROLLBAR]
+    );
+    record(
+      scenario,
+      'the scrollbar takes its own presses beside it',
+      hit[0] === 'pane' && hit[1] === 'pane' && hit[2] !== 'pane',
+      hit
+    );
+    // A frame with a gap round it, as a chat's window may have.
+    await page.evaluate(() => {
+      document.getElementById('pane').style.inset = '12px';
+    });
+    const inset = await off();
+    record(
+      scenario,
+      "it stands beside a pane's scrollbar a little in from the edge",
+      inset === SCROLLBAR + 12,
+      inset
+    );
+    await page.evaluate(() => document.getElementById('pane').remove());
+    const gone = await off();
+    record(scenario, 'it goes back once the pane is gone', gone === 0, gone);
+  } finally {
+    await browser.close();
+  }
+}
+
 // The page at a live demo's address, answered from the build.
-async function openLive(browser, app, viewport) {
-  const context = await browser.newContext({ viewport });
+async function openLive(browser, app, viewport, hasTouch) {
+  const context = await browser.newContext({ viewport, hasTouch });
   await context.route(`${LIVE_DEMO}/**`, async route => {
     const { pathname, search } = new URL(route.request().url());
     const response = await context.request.get(`${app}${pathname}${search}`);
@@ -448,11 +659,16 @@ async function openLive(browser, app, viewport) {
 }
 
 async function liveDemo({ browser, app, record, scenario }) {
-  for (const [at, viewport, widest] of [
-    ['on a wide screen', { width: 1280, height: 800 }, 28],
-    ['on a phone', { width: 390, height: 844 }, MARGIN],
+  for (const [at, viewport, hasTouch] of [
+    ['on a wide screen', { width: 1280, height: 800 }, false],
+    ['on a phone', { width: 390, height: 844 }, true],
   ]) {
-    const { context, page, button } = await openLive(browser, app, viewport);
+    const { context, page, button } = await openLive(
+      browser,
+      app,
+      viewport,
+      hasTouch
+    );
     try {
       const credit = page.getByRole('link', { name: CREDIT, exact: true });
       const [box, above] = [
@@ -463,7 +679,7 @@ async function liveDemo({ browser, app, record, scenario }) {
         scenario,
         `${at}, it sits under the button, in the page's margin`,
         box.y >= above.y + above.height &&
-          viewport.width - box.x <= widest &&
+          viewport.width - box.x <= MARGIN &&
           box.y + box.height < viewport.height * 0.6,
         box
       );
@@ -471,18 +687,15 @@ async function liveDemo({ browser, app, record, scenario }) {
         node => node.scrollHeight <= node.clientHeight + 1
       );
       record(scenario, `${at}, its words fit in it`, words);
-      const taken = await credit.evaluate(
-        (node, y) => {
-          let across = 0;
-          for (let x = 0; x < 60; x++) {
-            const hit = document.elementFromPoint(window.innerWidth - x - 1, y);
-            if (node.contains(hit)) across += 1;
-          }
-          return across;
-        },
-        box.y + box.height / 2
+      await page.waitForTimeout(300);
+      const taken = await pressedAcross(credit);
+      const wanted = hasTouch ? 24 : 16;
+      record(
+        scenario,
+        `${at}, it takes a press ${wanted}px across`,
+        taken === wanted,
+        taken
       );
-      record(scenario, `${at}, it takes a tap 24px across`, taken >= 24, taken);
       record(
         scenario,
         `${at}, it opens the template's page and keeps the referrer`,
@@ -533,4 +746,12 @@ async function hidden({ browser, app, record, scenario }) {
   }
 }
 
-const SCENES = { desktop, phone, 'live-demo': liveDemo, hidden };
+const SCENES = {
+  desktop,
+  phone,
+  hover,
+  touch,
+  scrollbars,
+  'live-demo': liveDemo,
+  hidden,
+};
