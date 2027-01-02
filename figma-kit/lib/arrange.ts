@@ -2,6 +2,7 @@
 // the panel to its edges, and something small stands in the middle.
 const clear = (c: string) => /, 0\)$|^transparent$/.test(c);
 type Box = { l: number; t: number; r: number; b: number };
+const ALL: Box = { l: -1e9, t: -1e9, r: 1e9, b: 1e9 };
 /** What an element paints itself, without its children. */
 function paints(e: Element, panel: string) {
   const s = getComputedStyle(e);
@@ -19,29 +20,38 @@ function paints(e: Element, panel: string) {
 }
 function ink(panel: Element, color: string): Box | null {
   const o: Box = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
-  const add = (r: DOMRect) => {
-    if (r.width < 1 || r.height < 1) return;
-    o.l = Math.min(o.l, r.left);
-    o.t = Math.min(o.t, r.top);
-    o.r = Math.max(o.r, r.right);
-    o.b = Math.max(o.b, r.bottom);
+  const within = (r: DOMRect, c: Box): Box => ({
+    l: Math.max(r.left, c.l),
+    t: Math.max(r.top, c.t),
+    r: Math.min(r.right, c.r),
+    b: Math.min(r.bottom, c.b),
+  });
+  const add = (r: DOMRect, c: Box) => {
+    const q = within(r, c);
+    if (q.r - q.l < 1 || q.b - q.t < 1) return;
+    o.l = Math.min(o.l, q.l);
+    o.t = Math.min(o.t, q.t);
+    o.r = Math.max(o.r, q.r);
+    o.b = Math.max(o.b, q.b);
   };
-  const go = (e: Element) => {
+  const go = (e: Element, seen: Box) => {
     const s = getComputedStyle(e);
     if (s.display === 'none' || s.visibility === 'hidden') return;
     const how = paints(e, color),
       box = e.getBoundingClientRect();
-    if (how && how !== 'same') add(box);
+    if (how && how !== 'same') add(box, seen);
     if (e.tagName.toLowerCase() === 'svg') return;
+    // what a scrolling box cuts off takes no room
+    const cut = s.overflowX === 'visible' ? seen : within(box, seen);
     for (const c of e.childNodes) {
       if (c.nodeType === 3 && (c as Text).data.trim()) {
         const r = document.createRange();
         r.selectNodeContents(c);
-        for (const q of r.getClientRects()) add(q);
-      } else if (c.nodeType === 1) go(c as Element);
+        for (const q of r.getClientRects()) add(q, cut);
+      } else if (c.nodeType === 1) go(c as Element, cut);
     }
   };
-  for (const c of panel.children) go(c);
+  for (const c of panel.children) go(c, ALL);
   return o.r < 0 ? null : o;
 }
 export function arrange(
@@ -81,7 +91,8 @@ export function arrange(
     return 'fill';
   }
   const q = ink(panel, color);
-  if (!q || how === 'start' || q.r - q.l > (R - L) * 0.92) return 'start';
+  if (!q || how === 'start') return 'start';
+  if (how !== 'center' && q.r - q.l > (R - L) * 0.92) return 'start';
   const w = q.r - q.l;
   if (panel.children.length === 1 && near(q.l, L)) {
     const root = panel.firstElementChild as HTMLElement,

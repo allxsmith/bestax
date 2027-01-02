@@ -18,8 +18,8 @@ export default kit({
     <Box name="title side" style={col(0, { width: 760, height: 960, padding: 96, justifyContent: 'space-between' })}>
       <Box name="logo" style={{ ...svg(source(logo).replace('width="400" height="400"', 'viewBox="35 10 330 380" width="132" height="152"'), 132, 152) }} />
       <Box name="name" style={col(24)}>
-        <P name="title" style={{ fontSize: 128, fontWeight: 700, lineHeight: 1, color: c('text-strong') }}>bestax</P>
-        <P name="edition" style={{ fontSize: 40, lineHeight: 1.25 }}>Library edition</P>
+        {/* the stem of the b starts 7 px inside its box at this size */}<P name="title" style={{ marginLeft: -7, fontSize: 128, fontWeight: 700, lineHeight: 1, color: c('text-strong') }}>bestax</P>
+        <P name="edition" style={{ fontSize: 40, lineHeight: 1.25 }}>Design system for React</P>
       </Box>
       <Box name="facts" style={row(48)}><Fact n={String(parts)} label="components" /><Fact n={String(templates)} label="templates" /><Fact n={String(Object.keys(icons).length)} label="icons" /><Fact n={lib.version} label="bestax-bulma" /></Box>
       <Box name="links" style={row(32)}><Link to="https://bestax.io" style={{ fontSize: 24, lineHeight: 1.5 }} /><Link to="https://github.com/allxsmith/bestax" style={{ fontSize: 24, lineHeight: 1.5 }} /></Box>
