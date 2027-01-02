@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Skelderby world",
+  "description": "A made-up ferry company's teams, services, packages and open security findings, which every dashboard about them reads from one place.",
+  "internal": true
+}
