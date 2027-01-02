@@ -210,7 +210,9 @@ export function ClaimSteps() {
   const claimed = !inHand && account !== null && hasClaimed(account, now);
   const isIn = account !== null && !shut;
   const open = inHand ? 3 : !isIn ? 0 : claimed || !isHuman ? 1 : 2;
-  const end = arrival(claim, now);
+  // What the notice and the bucket speak of: the claim in hand, or one that failed.
+  const shown = inHand ?? (claim?.state === 'failed' ? claim : null);
+  const end = arrival(shown, now);
   const flow: Flow = {
     open,
     isWet:
@@ -218,7 +220,7 @@ export function ClaimSteps() {
       (level !== null && level.left >= DROP && level.reservoir >= DROP),
     isPouring: inHand !== null && inHand.state !== 'settled',
   };
-  const notice = noticeOf(faucet, now);
+  const notice = noticeOf({ ...faucet, claim: shown }, now);
   const next = claimed && account?.nextClaimAt;
 
   // The next step takes the focus from the button that went with the last, and
@@ -240,11 +242,11 @@ export function ClaimSteps() {
 
   const words = notice
     ? `${notice.title}. ${notice.text}`
-    : claim
+    : shown
       ? `${end.title}. ${end.text}`
       : '';
   // Said when it's news, and not each time the minutes in it change.
-  const told = notice?.title ?? (claim ? end.title : '');
+  const told = notice?.title ?? (shown ? end.title : '');
   const spokenRef = useRef({ told: '', refused });
   useEffect(() => {
     const was = spokenRef.current;
@@ -395,7 +397,7 @@ export function ClaimSteps() {
             )}
             {claim?.state === 'settled' && (
               <Link as={RouterLink} to={`/claims/${claim.id}`}>
-                See your claim
+                {inHand ? 'See your claim' : 'See your last claim'}
               </Link>
             )}
           </div>

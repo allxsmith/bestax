@@ -9,7 +9,7 @@
 
 /* global document, window, getComputedStyle */
 
-export const SCENARIOS = ['claim', 'states', 'claims', 'widths'];
+export const SCENARIOS = ['claim', 'states', 'again', 'claims', 'widths'];
 
 const PAGES = ['/', '/claims', '/claims/T-18203', '/rules', '/privacy', '/no'];
 
@@ -36,7 +36,7 @@ export async function run({
           `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${name}${detail ? ` :: ${detail}` : ''}`
         );
       };
-    const open = async (path = '/', options = {}) => {
+    const open = async (path = '/', options = {}, ready) => {
       const context = await browser.newContext({
         viewport: { width: 1280, height: 900 },
         reducedMotion: 'reduce',
@@ -50,6 +50,7 @@ export async function run({
         if (message.type() === 'error' && !/404/.test(message.text()))
           errors.push(`${path}: ${message.text()}`);
       });
+      await ready?.(page);
       await page.goto(`${root}${path}`);
       await page.locator('main h1').waitFor();
       return page;
@@ -304,6 +305,54 @@ export async function run({
         record(
           'all back to working starts again with no notice',
           (await notice(page).count()) === 0 && (await openValves(page)) === 0
+        );
+        await page.context().close();
+      },
+
+      async again() {
+        const record = recorder('again');
+        // The demo's clock never gets to the next day, so the day is made
+        // shorter in the built code than a claim takes to arrive.
+        const day = /(nextClaimAt:([\w$]+)&&new Date\(\2\.getTime\(\)\+)[\w$]+/;
+        let isShort = false;
+        const page = await open('/', {}, each =>
+          each.route('**/*.js', async route => {
+            const response = await route.fetch();
+            const body = await response.text();
+            if (day.test(body)) isShort = true;
+            await route.fulfill({
+              response,
+              body: body.replace(day, (_, start) => `${start}2e4`),
+            });
+          })
+        );
+        if (!isShort) throw new Error('The wait isn’t in the build');
+        await signIn(page);
+        await answer(page);
+        await page.getByRole('button', { name: /^Send me/ }).click();
+        const last = page.getByRole('link', { name: 'See your last claim' });
+        await last.waitFor();
+        record(
+          'once the wait is over the steps open again, with the last claim’s link',
+          (await openValves(page)) === 1 &&
+            (await page.locator('#bucket').innerText()) === '0.5 test ETH',
+          await page.locator('#bucket').innerText()
+        );
+        await answer(page, '13');
+        await notice(page)
+          .filter({ hasText: 'That check didn’t pass' })
+          .waitFor();
+        record('a check that fails then is told', true);
+        await answer(page);
+        await page.getByRole('button', { name: /^Send me/ }).waitFor();
+        record('the link stays past the check', await last.isVisible());
+        // The demo's payout gives one claim, and refuses the second.
+        await page.getByRole('button', { name: /^Send me/ }).click();
+        await notice(page).filter({ hasText: 'claim' }).waitFor();
+        record(
+          'and so is a payout that says no',
+          (await openValves(page)) === 2,
+          await notice(page).innerText()
         );
         await page.context().close();
       },
