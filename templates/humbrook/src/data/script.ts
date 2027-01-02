@@ -3,6 +3,9 @@
 // in sitting where Casey does.
 import {
   marrowby,
+  push,
+  putIn,
+  speakingTime,
   type ScriptedKnock,
   type TeamChannel,
   type TeamScript,
@@ -12,6 +15,7 @@ import { EARLIER, corrow } from './earlier';
 import { BOARD, BOARD_BEATS, BOARD_POSTS, BOARD_REPLIES } from './board';
 import { ASKED, ASKED_TOPICS } from './needs';
 import { PAST_CALLS } from './pastCalls';
+import { rulesFor } from './rules';
 
 /** The seat the visitor takes. */
 export const ME = 'casey';
@@ -89,7 +93,7 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
     ),
   });
   const channels = [...marrowby.channels, ...DIRECT_CHANNELS];
-  return {
+  const script: TeamScript = {
     ...marrowby,
     // Windows signed in to one account share a visit.
     id: `humbrook-${user.id}`,
@@ -112,4 +116,6 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
     },
     knocks: KNOCKS,
   };
+  const rules = rulesFor(script, ME, { push, putIn, speakingTime });
+  return { ...script, rules };
 }

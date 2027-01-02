@@ -3,5 +3,6 @@
 // channel and has its record at /app/call/<id>. What Jot wrote about one, if
 // anything, goes in jot.ts.
 import type { CallScript } from '../blocks/scripted-team';
+import { MONDAY } from './monday';
 
-export const PAST_CALLS: CallScript[] = [];
+export const PAST_CALLS: CallScript[] = [...MONDAY];

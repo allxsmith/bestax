@@ -24,6 +24,7 @@ import {
   type Reads,
   type Seen,
 } from './data/keep';
+import { DEALERS } from './data/dealers';
 import { forgetRatings } from './data/rating';
 import { ME, SEAT, scriptFor } from './data/script';
 
@@ -108,11 +109,16 @@ function Frame({
   );
   const people = useMemo(
     () =>
-      team.script.people.map(({ id, name, first }) => ({
+      [
+        ...team.script.people,
+        ...DEALERS.filter(
+          ({ id }) => !team.script.people.some(person => person.id === id)
+        ),
+      ].map(({ id, name, first }) => ({
         id,
         name,
         first,
-        about: about(id),
+        about: about(id) || 'Guest, dealer',
         picture: picture(id),
       })),
     // A team's people are the same for as long as it's there.
