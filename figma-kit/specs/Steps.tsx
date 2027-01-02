@@ -28,7 +28,7 @@ const near = (el: Element) => el.closest('.steps')!;
 const flat = (el: Element) => !near(el).matches('.is-vertical');
 const number = (el: Element) => { const n = el.querySelector('[data-num]') ?? (el.querySelector('.steps-marker i') ? null : el.querySelector('.steps-marker')); return n?.textContent?.trim() ? n : null; };
 const text = { label: '.steps-title', stepNumber: (el: Element) => el.matches('.is-completed') ? null : number(el), completedIcon: (el: Element) => el.matches('.is-completed') ? number(el) : null };
-const marker = { hasNumber: number, icon: { sel: '.steps-marker .icon', def: false } };
+const marker = { hasNumber: number, hasIcon: { sel: '.steps-marker .icon', def: false } };
 const focus = { isFocused: { sel: '[data-ring]', def: false } };
 const line = (k: 'before' | 'after') => (el: Element) => el.querySelector(`[data-line=${k}]`) ?? (el.querySelector('[data-line]') ? null : (k === 'before' ? el.previousElementSibling : el.nextElementSibling) ? el : null);
 const toVariant = (...axes: string[]) => (p: any, el: Element) => { const c = near(el).classList; const v: V = { color: COLORS.find(x => c.contains('is-' + x)) ?? 'default', size: SIZES.find(x => c.contains('is-' + x)) ?? 'normal', rounded: String(c.contains('is-rounded')), state: p.isActive ? 'active' : p.isCompleted ? 'completed' : 'upcoming', labelPosition: ['right', 'left', 'bottom'].find(x => c.contains('has-label-' + x)) ?? 'bottom' }; return Object.fromEntries(axes.map(a => [a, v[a]])); };
@@ -37,7 +37,7 @@ const colors = ['default', ...COLORS] as const;
 const list = (el: Element) => el.querySelector('.steps-list');
 const items = [{ label: 'Account' }, { label: 'Profile' }, { label: 'Settings' }, { label: 'Complete' }];
 /** Which step is active or done comes from the `value` of Steps, and so does its number. */
-const coded: KitSet['code'] = (_v, p) => <Step label={p.on('hasLabel') ? p.text('label') : undefined} icon={p.on('icon') ? <Icon name={p.icon('icon name')} /> : undefined} completedIcon={p.text('completedIcon', '✓')} {...p.none('stepNumber', 'hasNumber', 'hasLineBefore', 'hasLineAfter', 'isFocused')} />;
+const coded: KitSet['code'] = (_v, p) => <Step label={p.on('hasLabel') ? p.text('label') : undefined} icon={p.on('hasIcon') ? <Icon name={p.icon('icon')} /> : undefined} completedIcon={p.text('completedIcon', '✓')} {...p.none('stepNumber', 'hasNumber', 'hasLineBefore', 'hasLineAfter', 'isFocused')} />;
 export default kit({
   name: 'Steps', group: 'Components',
   sets: [
@@ -45,17 +45,17 @@ export default kit({
       code: coded,
       of: Step, when: (_p, el) => flat(el) && !/has-label-(left|right)/.test(near(el).className), description: 'One step in a horizontal row, with its label below the marker. Fill the width, and every step takes an equal share.',
       axes: { color: colors, size: SIZES, rounded: ['true', 'false'], state: ['upcoming', 'active', 'completed'] }, width: 160, render: horizontal, root: seg, toVariant: toVariant('color', 'size', 'rounded', 'state'),
-      text, show: { ...marker, hasLabel: '.steps-content', hasLineBefore: line('before'), hasLineAfter: line('after'), ...focus }, swap: { 'icon name': '.steps-marker .icon' } },
+      text, show: { ...marker, hasLabel: '.steps-content', hasLineBefore: line('before'), hasLineAfter: line('after'), ...focus }, swap: { icon: '.steps-marker .icon' } },
     { name: 'Components/Steps/Step/Side label',
-      code: (_v, p) => <Step label={p.text('label')} icon={p.on('icon') ? <Icon name={p.icon('icon name')} /> : undefined} completedIcon={p.text('completedIcon', '✓')} {...p.none('stepNumber', 'hasNumber', 'hasLineBefore', 'hasLineAfter', 'isFocused')} />,
+      code: (_v, p) => <Step label={p.text('label')} icon={p.on('hasIcon') ? <Icon name={p.icon('icon')} /> : undefined} completedIcon={p.text('completedIcon', '✓')} {...p.none('stepNumber', 'hasNumber', 'hasLineBefore', 'hasLineAfter', 'isFocused')} />,
       of: Step, when: (_p, el) => flat(el) && /has-label-(left|right)/.test(near(el).className) && /is-rounded/.test(near(el).className) && !/is-(small|medium|large)/.test(near(el).className), description: 'One step in a horizontal row, with its label on the line beside the marker: `labelPosition` right or left.',
       axes: { color: colors, labelPosition: ['right', 'left'], state: ['upcoming', 'active', 'completed'] }, width: 200, render: side, root: seg, toVariant: toVariant('color', 'labelPosition', 'state'),
-      text, show: { ...marker, hasLineBefore: line('before'), hasLineAfter: line('after'), ...focus }, swap: { 'icon name': '.steps-marker .icon' } },
+      text, show: { ...marker, hasLineBefore: line('before'), hasLineAfter: line('after'), ...focus }, swap: { icon: '.steps-marker .icon' } },
     { name: 'Components/Steps/Step/Vertical',
       code: coded,
       of: Step, when: (_p, el) => !flat(el) && /is-rounded/.test(near(el).className), description: 'One step in a vertical list. Fill the width, and a long label wraps. Turn `hasLineAfter` off on the last one.',
       axes: { color: colors, size: SIZES, labelPosition: ['right', 'left', 'bottom'], state: ['upcoming', 'active', 'completed'] }, width: 160, render: vertical, root: seg, toVariant: toVariant('color', 'size', 'labelPosition', 'state'),
-      text, show: { ...marker, hasLabel: '.steps-content', hasLineAfter: line('after'), ...focus }, swap: { 'icon name': '.steps-marker .icon' } },
+      text, show: { ...marker, hasLabel: '.steps-content', hasLineAfter: line('after'), ...focus }, swap: { icon: '.steps-marker .icon' } },
     { name: 'Components/Steps',
       code: (_v, p) => ({ value: () => {}, items: undefined, hasNavigation: p.on('hasNavigation'), children: p.parts('items'), prevLabel: p.on('hasNavigation') ? p.text('prevLabel', 'Previous') : undefined, nextLabel: p.on('hasNavigation') ? p.text('nextLabel', 'Next') : undefined }),
       of: Steps, when: p => p.rounded !== false && p.hasMarker !== false && (p.vertical ? p.labelPosition === 'right' : !p.labelPosition || p.labelPosition === 'bottom'), description: 'The steps of a journey and where someone is in it. Add or remove steps inside the slot.',

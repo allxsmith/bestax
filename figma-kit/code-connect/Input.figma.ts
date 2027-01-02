@@ -14,10 +14,10 @@ const state = instance.getEnum('state', {
   loading: 'loading',
   filled: 'filled',
 });
-const iconLeftGlyph = glyph(instance, 'icon left');
-const iconLeft = instance.getBoolean('iconLeft');
-const iconRightGlyph = glyph(instance, 'icon right');
-const iconRight = instance.getBoolean('iconRight');
+const iconLeft = glyph(instance, 'iconLeft');
+const hasIconLeft = instance.getBoolean('hasIconLeft');
+const iconRight = glyph(instance, 'iconRight');
+const hasIconRight = instance.getBoolean('hasIconRight');
 const placeholder = instance.getString('placeholder');
 const value = instance.getString('value');
 
@@ -49,8 +49,8 @@ export default {
       isFocused: state === 'focused',
       disabled: state === 'disabled',
       isLoading: state === 'loading',
-      iconLeftName: iconLeft && iconLeftGlyph.name,
-      iconRightName: iconRight && state !== 'loading' && iconRightGlyph.name,
+      iconLeftName: hasIconLeft && iconLeft.name,
+      iconRightName: hasIconRight && state !== 'loading' && iconRight.name,
       placeholder: state !== 'filled' && placeholder,
       defaultValue: state === 'filled' && value,
     })

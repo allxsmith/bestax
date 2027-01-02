@@ -8,19 +8,19 @@ import { code, from, glyph, jsx } from './jsx';
 
 const instance = figma.selectedInstance;
 const label = instance.getString('label');
-const iconName = glyph(instance, 'icon name');
-const icon = instance.getBoolean('icon');
+const icon = glyph(instance, 'icon');
+const hasIcon = instance.getBoolean('hasIcon');
 const completedIcon = instance.getString('completedIcon');
 
 export default {
   example: code(
     jsx('Steps.Step', {
       label,
-      icon: icon && jsx('Icon', iconName),
+      icon: hasIcon && jsx('Icon', icon),
       completedIcon: completedIcon !== '✓' && completedIcon,
     })
   ),
-  imports: [...from('@allxsmith/bestax-bulma', icon && 'Icon', 'Steps')],
+  imports: [...from('@allxsmith/bestax-bulma', hasIcon && 'Icon', 'Steps')],
   id: 'Components/Steps/Step/Side label',
   metadata: { nestable: true },
 };

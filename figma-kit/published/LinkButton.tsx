@@ -8,8 +8,8 @@ const set = (name: string, variant: 'text' | 'ghost' | 'underline', description:
   render: v => <LinkButton variant={variant} color={val(v.color)} size={v.size as 'small'} isDisabled={v.state === 'disabled'} isLoading={v.state === 'loading'}>{body}</LinkButton>,
   force: v => ({ ':root': pseudo[v.state] ?? [] }),
   text: { children: el => el.querySelector(':scope > span:not(.icon)') ?? (el.children.length ? null : el) },
-  show: { iconLeft: { sel: '.icon:first-child', def: false }, iconRight: { sel: '.icon:last-child:not(:first-child)', def: false } },
-  swap: { 'icon left': '.icon:first-child', 'icon right': '.icon:last-child:not(:first-child)' },
+  show: { hasIconLeft: { sel: '.icon:first-child', def: false }, hasIconRight: { sel: '.icon:last-child:not(:first-child)', def: false } },
+  swap: { iconLeft: '.icon:first-child', iconRight: '.icon:last-child:not(:first-child)' },
 });
 export default kit({
   name: 'LinkButton', group: 'Elements',
@@ -25,7 +25,7 @@ export default kit({
   ],
   docs: {
     summary: 'A button that looks like text, for the actions that matter less.',
-    anatomy: [['button', 'The clickable box. It has the height and padding of a Button, with no border.'], ['icon', 'Optional, on either side. Turn it on with `iconLeft` or `iconRight`.'], ['label', 'The `children` property.']],
+    anatomy: [['button', 'The clickable box. It has the height and padding of a Button, with no border.'], ['icon', 'Optional, on either side. Turn it on with `hasIconLeft` or `hasIconRight`.'], ['label', 'The `children` property.']],
     usage: ['Choose the set by `variant`: Text, Ghost or Underline.', 'Use it for the less important action beside a Button, such as Cancel, Skip or Undo.', 'To go to another page, use Link. In code, `as` can also make a LinkButton a link.'],
     dos: ['Start the label with a verb.', 'Use one variant across a product.'],
     donts: ["Don't use it for the main action of a page.", "Don't put it inside a sentence. Its padding opens gaps in the line."],

@@ -15,12 +15,12 @@ export default kit({
   name: 'SegmentedControl', group: 'Components',
   sets: [
     { name: 'Components/SegmentedControl/Segment',
-      code: (_v, p) => ({ value: () => {}, children: <>{p.on('icon') && <Icon name={p.icon('icon name')} />}{p.on('hasLabel') && (p.on('icon') ? <span>{p.text('children')}</span> : p.text('children'))}</> }),
+      code: (_v, p) => ({ value: () => {}, children: <>{p.on('hasIcon') && <Icon name={p.icon('icon')} />}{p.on('hasLabel') && (p.on('hasIcon') ? <span>{p.text('children')}</span> : p.text('children'))}</> }),
       of: Seg, when: (_p, el) => !!el.parentElement?.matches('.has-addons'), description: 'One option in the row. `color` is the fill of the checked segment, and unchecked is every other one.',
       axes: { color: ['unchecked', ...fills], position: ['first', 'middle', 'last'], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'disabled'] }, cols: 'state',
       render: one, root: h => h.querySelector('[data-seg]'),
       toVariant: (p, el) => { const r = el.parentElement!; const s = r.className.match(/are-(small|medium|large)/)?.[1]; const on = el.getAttribute('aria-checked') === 'true'; return { color: on ? fills.find(c => el.classList.contains('is-' + c)) ?? 'link' : 'unchecked', size: s ?? 'normal', position: !el.previousElementSibling ? 'first' : !el.nextElementSibling ? 'last' : 'middle', state: p.isDisabled || p.disabled ? 'disabled' : p.isFocused ? 'focused' : p.isHovered ? 'hovered' : 'default' }; },
-      text: { children: label }, show: { hasLabel: label, icon: { sel: '.icon', def: false } }, swap: { 'icon name': '.icon' } },
+      text: { children: label }, show: { hasLabel: label, hasIcon: { sel: '.icon', def: false } }, swap: { icon: '.icon' } },
     { name: 'Components/SegmentedControl',
       code: (_v, p) => ({ defaultValue: undefined, value: () => {}, onChange: () => {}, children: p.parts('children') }),
       of: SegmentedControl, when: p => p.hasAddons !== false, description: 'A row of segments where one is always on. Add, remove or swap segments inside the slot.',
@@ -36,7 +36,7 @@ export default kit({
   ],
   docs: {
     summary: 'A row of buttons where only one can be on, such as a list or board view. Picking one changes the page right away.',
-    anatomy: [['row', 'The `children` slot. Segments touch, and neighbors share a border.'], ['segment', 'One option. Set its `position` so the outer corners are rounded and the inner ones are square.'], ['label', 'The `children` text of a segment. Turn it off with `hasLabel` for an icon on its own.'], ['icon', 'Optional. Turn it on with `icon` and choose it with `icon name`.']],
+    anatomy: [['row', 'The `children` slot. Segments touch, and neighbors share a border.'], ['segment', 'One option. Set its `position` so the outer corners are rounded and the inner ones are square.'], ['label', 'The `children` text of a segment. Turn it off with `hasLabel` for an icon on its own.'], ['icon', 'Optional. Turn it on with `icon` and choose it with `icon`.']],
     usage: ['To check another segment, set its `color` to the fill and set the old one to unchecked. Keep one checked.', 'For more or fewer segments, edit the slot. The first takes `position` first, the last takes last, and the rest take middle.', 'For `hasAddons` off, place Button instances side by side with a 12 px gap: Solid with the color for the checked one, default for the rest.', '`isCentered` and `isRight` set where the row sits in its container. Align the instance in its parent instead.', 'Use Tabs when each choice opens its own panel, and Radios when the choice is sent with a form.'],
     dos: ['Use two to five options with labels of one or two words.', 'Show the result of a choice at once, without a Save button.'],
     donts: ["Don't leave the row with nothing checked once someone has picked.", "Don't use it to go to another page."],

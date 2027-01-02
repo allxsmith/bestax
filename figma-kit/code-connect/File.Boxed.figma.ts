@@ -7,10 +7,10 @@ import { code, from, glyph, jsx } from './jsx';
 
 const instance = figma.selectedInstance;
 const buttonLabel = instance.getString('buttonLabel');
-const iconLeftGlyph = glyph(instance, 'icon left');
-const iconLeft = instance.getBoolean('iconLeft');
-const iconRightGlyph = glyph(instance, 'icon right');
-const iconRight = instance.getBoolean('iconRight');
+const iconLeft = glyph(instance, 'iconLeft');
+const hasIconLeft = instance.getBoolean('hasIconLeft');
+const iconRight = glyph(instance, 'iconRight');
+const hasIconRight = instance.getBoolean('hasIconRight');
 const hasName = instance.getBoolean('hasName');
 const fileName = instance.getString('fileName');
 
@@ -18,8 +18,8 @@ export default {
   example: code(
     jsx('File', {
       buttonLabel: buttonLabel !== 'Choose a file…' && buttonLabel,
-      iconLeft: iconLeft && jsx('Icon', iconLeftGlyph),
-      iconRight: iconRight && jsx('Icon', iconRightGlyph),
+      iconLeft: hasIconLeft && jsx('Icon', iconLeft),
+      iconRight: hasIconRight && jsx('Icon', iconRight),
       isBoxed: true,
       color: instance.getEnum('color', {
         default: undefined,
@@ -48,7 +48,7 @@ export default {
     ...from(
       '@allxsmith/bestax-bulma',
       'File',
-      (iconLeft || iconRight) && 'Icon'
+      (hasIconLeft || hasIconRight) && 'Icon'
     ),
   ],
   id: 'Form/File/Boxed',

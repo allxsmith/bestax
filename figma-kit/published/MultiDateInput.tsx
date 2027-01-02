@@ -27,7 +27,7 @@ export default kit({
       render: v => <MultiDateInput aria-label="Dates" placeholder="Pick dates" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? DAYS : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
-      text: words(), show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
+      text: words(), show: { hasIconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { iconLeft: '.icon.is-left', triggerIconName: '.dateinput-trigger .icon' } },
     { name: 'Form/MultiDateInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: MultiDateInput, at: '.picker-popover', when: p => key(p.value ?? p.defaultValue) === key(DAYS) && !p.min && !p.maxSelected && !p.shouldDisableDate && !p.granularity && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: one month with every picked day filled, and ready-made lists beside it when `presets` is on.',

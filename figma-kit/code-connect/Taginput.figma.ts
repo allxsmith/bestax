@@ -16,8 +16,8 @@ const state = instance.getEnum('state', {
   filled: 'filled',
 });
 const placeholder = instance.getString('placeholder');
-const iconName = glyph(instance, 'icon name');
-const icon = instance.getBoolean('icon');
+const icon = glyph(instance, 'icon');
+const hasIcon = instance.getBoolean('hasIcon');
 
 export default {
   example: code(
@@ -25,7 +25,7 @@ export default {
       value: state === 'filled' && raw('value'),
       onChange: state === 'filled' && raw('handleChange'),
       placeholder: state !== 'filled' && placeholder,
-      icon: icon && iconName.name,
+      icon: hasIcon && icon.name,
       size: instance.getEnum('size', {
         normal: undefined,
         small: 'small',

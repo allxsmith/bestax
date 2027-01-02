@@ -13,8 +13,8 @@ const state = instance.getEnum('state', {
   disabled: 'disabled',
   loading: 'loading',
 });
-const iconLeftGlyph = glyph(instance, 'icon left');
-const iconLeft = instance.getBoolean('iconLeft');
+const iconLeft = glyph(instance, 'iconLeft');
+const hasIconLeft = instance.getBoolean('hasIconLeft');
 const value = instance.getString('value');
 
 export default {
@@ -47,7 +47,7 @@ export default {
         isFocused: state === 'focused',
         disabled: state === 'disabled',
         isLoading: state === 'loading',
-        iconLeftName: iconLeft && iconLeftGlyph.name,
+        iconLeftName: hasIconLeft && iconLeft.name,
       },
       [jsx('option', {}, [value])]
     )

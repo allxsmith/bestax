@@ -16,7 +16,7 @@ export default kit({
       code: (v, p) => { const typed = v.state === 'filled' || v.state === 'visible'; return { placeholder: typed ? undefined : p.text('placeholder'), defaultValue: v.state === 'visible' ? p.text('value') : undefined, value: v.state === 'filled' ? () => {} : undefined, onChange: v.state === 'filled' ? () => {} : undefined }; },
       description: 'A password with a button that shows what was typed.', axes: { color: C, size: ['normal', 'small', 'medium', 'large'], state: STATES },
       render: v => <PasswordInput {...pick(v)} iconLeftName="lock" size={size(v.size)} controlSize={size(v.size)} />,
-      show: { iconLeft: { sel: '.icon.is-left', def: false } }, swap: { 'icon left': '.icon.is-left' }, ownSvg: true, when: p => p.variant !== 'text' },
+      show: { hasIconLeft: { sel: '.icon.is-left', def: false } }, swap: { iconLeft: '.icon.is-left' }, ownSvg: true, when: p => p.variant !== 'text' },
     { ...base, name: 'Form/PasswordInput/Text',
       code: (v, p) => { const typed = v.state === 'filled' || v.state === 'visible'; return { placeholder: typed ? undefined : p.text('placeholder'), defaultValue: v.state === 'visible' ? p.text('value') : undefined, value: v.state === 'filled' ? () => {} : undefined, onChange: v.state === 'filled' ? () => {} : undefined, labels: { show: p.text('show', 'Show'), hide: p.text('hide', 'Hide') } }; },
       description: 'The text variant: the words Show and Hide in place of the eye.', axes: { color: C, state: STATES },
@@ -29,7 +29,7 @@ export default kit({
   ],
   docs: {
     summary: 'Takes a password, and lets people check what they typed.',
-    anatomy: [['input', 'The field. Its text is the `placeholder` property, and the `value` property in the visible state.'], ['toggle', 'Shows or hides the password. An eye, or the words `show` and `hide` in the Text set.'], ['icon', 'Optional, on the left. Turn it on with `iconLeft`.']],
+    anatomy: [['input', 'The field. Its text is the `placeholder` property, and the `value` property in the visible state.'], ['toggle', 'Shows or hides the password. An eye, or the words `show` and `hide` in the Text set.'], ['icon', 'Optional, on the left. Turn it on with `hasIconLeft`.']],
     usage: ['Choose the set: PasswordInput with the eye, or Text with Show and Hide. In code that is the `variant` prop.', 'The visible state shows the password and a crossed eye.', 'Put a label above and help text below with Field, as in the examples.', 'In code it hides the password again when the form is sent.'],
     dos: ['Say the rules for a new password next to the field.', 'Let people paste, so password managers work.'],
     donts: ["Don't ask for the password twice. The button lets people check it.", "Don't take the button away, on a phone most of all."],

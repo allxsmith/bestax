@@ -41,7 +41,7 @@ export default kit({
       render: v => <TimeInput aria-label="Time" placeholder="Pick a time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? at(9, 30) : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : p.value || p.defaultValue || p.bind?.value ? 'filled' : 'default' }),
-      text: words(), show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.timeinput-trigger .icon' } },
+      text: words(), show: { hasIconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { iconLeft: '.icon.is-left', triggerIconName: '.timeinput-trigger .icon' } },
     { name: 'Form/TimeInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: TimeInput, at: '.picker-popover', when: p => p.defaultValue?.getTime?.() === at(9, 30).getTime(), description: 'The panel the field opens: a wheel for each part of the time, and the buttons that keep or drop it.',

@@ -15,11 +15,11 @@ const state = instance.getEnum('state', {
   disabled: 'disabled',
   loading: 'loading',
 });
-const iconLeftGlyph = glyph(instance, 'icon left');
-const iconLeft = instance.getBoolean('iconLeft');
+const iconLeft = glyph(instance, 'iconLeft');
+const hasIconLeft = instance.getBoolean('hasIconLeft');
 const children = instance.getString('children');
-const iconRight = instance.getBoolean('iconRight');
-const iconRightGlyph = glyph(instance, 'icon right');
+const hasIconRight = instance.getBoolean('hasIconRight');
+const iconRight = glyph(instance, 'iconRight');
 
 export default {
   example: code(
@@ -50,16 +50,16 @@ export default {
         isLoading: state === 'loading',
       },
       [
-        iconLeft && jsx('Icon', iconLeftGlyph),
-        iconLeft || iconRight ? jsx('span', {}, [children]) : children,
-        iconRight && jsx('Icon', iconRightGlyph),
+        hasIconLeft && jsx('Icon', iconLeft),
+        hasIconLeft || hasIconRight ? jsx('span', {}, [children]) : children,
+        hasIconRight && jsx('Icon', iconRight),
       ]
     )
   ),
   imports: [
     ...from(
       '@allxsmith/bestax-bulma',
-      (iconLeft || iconRight) && 'Icon',
+      (hasIconLeft || hasIconRight) && 'Icon',
       'LinkButton'
     ),
   ],

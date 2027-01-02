@@ -27,7 +27,7 @@ export default kit({
       render: v => <DateRangeInput aria-label="Dates" placeholder="Pick a date" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? TRIP : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { '.daterangeinput-field': ['hover'] } : v.state === 'focused' ? { '.daterangeinput-field': ['focus-within'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
-      text: { ...ends('start'), ...ends('end') }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
+      text: { ...ends('start'), ...ends('end') }, show: { hasIconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { iconLeft: '.icon.is-left', triggerIconName: '.dateinput-trigger .icon' } },
     { name: 'Form/DateRangeInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: DateRangeInput, at: '.picker-popover', when: p => same(p) && (p.monthsToShow ?? 1) === 1, description: 'The panel the field opens: one month with the picked days joined, and ready-made ranges beside it when `presets` is on.',

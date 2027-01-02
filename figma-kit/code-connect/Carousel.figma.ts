@@ -7,8 +7,8 @@ import { code, from, jsx, parts, raw } from './jsx';
 
 const instance = figma.selectedInstance;
 const indicator = instance.getBoolean('indicator');
-const arrowNext = instance.getBoolean('arrow next');
-const arrowPrev = instance.getBoolean('arrow prev');
+const nextArrow = instance.getBoolean('next arrow');
+const previousArrow = instance.getBoolean('previous arrow');
 const indicatorInside = instance.getBoolean('indicatorInside');
 const overlayControls = instance.getBoolean('overlayControls');
 
@@ -18,7 +18,7 @@ export default {
       'Carousel',
       {
         indicator: !indicator && raw('false'),
-        arrow: !(arrowPrev || arrowNext) && raw('false'),
+        arrow: !(previousArrow || nextArrow) && raw('false'),
         indicatorStyle: instance.getEnum('indicatorStyle', {
           dots: undefined,
           circles: 'circles',

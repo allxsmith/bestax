@@ -17,8 +17,8 @@ const state = instance.getEnum('state', {
   visible: 'visible',
 });
 const value = instance.getString('value');
-const iconLeftGlyph = glyph(instance, 'icon left');
-const iconLeft = instance.getBoolean('iconLeft');
+const iconLeft = glyph(instance, 'iconLeft');
+const hasIconLeft = instance.getBoolean('hasIconLeft');
 
 export default {
   example: code(
@@ -41,7 +41,7 @@ export default {
       defaultValue: state === 'visible' && value,
       value: state === 'filled' && raw('value'),
       onChange: state === 'filled' && raw('handleChange'),
-      iconLeftName: iconLeft && iconLeftGlyph.name,
+      iconLeftName: hasIconLeft && iconLeft.name,
       size: instance.getEnum('size', {
         normal: undefined,
         small: 'small',

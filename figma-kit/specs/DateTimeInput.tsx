@@ -59,7 +59,7 @@ export default kit({
       render: v => <DateTimeInput aria-label="Date and time" placeholder="Pick a date and time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? WHEN : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
-      text: words(), show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.datetimeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.datetimeinput-trigger .icon' } },
+      text: words(), show: { hasIconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.datetimeinput-trigger', def: true } }, swap: { iconLeft: '.icon.is-left', triggerIconName: '.datetimeinput-trigger .icon' } },
     { name: 'Form/DateTimeInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: DateTimeInput, at: '.picker-popover', when: p => filled(p)?.getTime?.() === WHEN.getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.enableSeconds && p.hourFormat !== '12' && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: a month and the time under it. `timeOpen` shows the wheels over the calendar.',

@@ -16,8 +16,8 @@ const state = instance.getEnum('state', {
   disabled: 'disabled',
   loading: 'loading',
 });
-const iconLeftGlyph = glyph(instance, 'icon left');
-const iconLeft = instance.getBoolean('iconLeft');
+const iconLeft = glyph(instance, 'iconLeft');
+const hasIconLeft = instance.getBoolean('hasIconLeft');
 const children = instance.getString('children');
 
 export default {
@@ -46,13 +46,13 @@ export default {
         isLoading: state === 'loading',
       },
       [
-        iconLeft && jsx('Icon', iconLeftGlyph),
-        iconLeft ? jsx('span', {}, [children]) : children,
+        hasIconLeft && jsx('Icon', iconLeft),
+        hasIconLeft ? jsx('span', {}, [children]) : children,
       ]
     )
   ),
   imports: [
-    ...from('@allxsmith/bestax-bulma', iconLeft && 'Icon', 'ToggleButton'),
+    ...from('@allxsmith/bestax-bulma', hasIconLeft && 'Icon', 'ToggleButton'),
   ],
   id: 'Elements/ToggleButton/Text',
   metadata: { nestable: true },

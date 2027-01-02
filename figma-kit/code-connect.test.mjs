@@ -102,9 +102,9 @@ describe('the code of a set', () => {
   it('writes icons and imports them only where they show', async () => {
     const { code, imports } = await codeOf('Elements/Button/Solid', {
       variant: { color: 'primary', size: 'large' },
-      on: { iconLeft: true },
+      on: { hasIconLeft: true },
       text: { children: 'Save' },
-      icons: { 'icon left': { name: 'check' } },
+      icons: { iconLeft: { name: 'check' } },
     });
     assert.equal(
       code,

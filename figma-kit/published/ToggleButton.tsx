@@ -13,7 +13,7 @@ export default kit({
   name: 'ToggleButton', group: 'Elements',
   sets: [
     set('Text', 'A button with a label that stays pressed until it is pressed again.', (p, el) => words(el), body, {
-      text: { children: el => el.querySelector(':scope > span:not(.icon)') ?? (el.children.length ? null : el) }, show: { iconLeft: { sel: '.icon:first-child', def: false } }, swap: { 'icon left': '.icon:first-child' } }),
+      text: { children: el => el.querySelector(':scope > span:not(.icon)') ?? (el.children.length ? null : el) }, show: { hasIconLeft: { sel: '.icon:first-child', def: false } }, swap: { iconLeft: '.icon:first-child' } }),
     set('Icon', 'A toggle with only an icon, for toolbars.', (p, el) => !words(el), <Icon name="star" />, { swap: { icon: '.icon' }, code: () => ({ 'aria-label': 'Favorite' }) }),
   ],
   examples: [
@@ -23,7 +23,7 @@ export default kit({
   ],
   docs: {
     summary: 'A button that stays pressed until you press it again, such as Bold or Mute.',
-    anatomy: [['button', 'A plain Button while it is off. It fills with `color` while it is on.'], ['icon', 'Optional. Turn it on with `iconLeft`, or use the Icon set for an icon alone.'], ['label', 'The `children` property.']],
+    anatomy: [['button', 'A plain Button while it is off. It fills with `color` while it is on.'], ['icon', 'Optional. Turn it on with `hasIconLeft`, or use the Icon set for an icon alone.'], ['label', 'The `children` property.']],
     usage: ['`pressed` is the on state.', '`color` shows only while it is pressed. The default is link.', 'Put toggles that belong together in Buttons, joined with `hasAddons` for a toolbar.', 'For `isRounded`, bind the corner radius of the instance to radius/rounded.'],
     dos: ['Keep the label the same in both states. Mute stays Mute.', 'Use it for things that change at once.'],
     donts: ["Don't use it for a setting saved with a form. Use Checkbox or Switch.", "Don't use it where only one of the set can be on. Use SegmentedControl."],

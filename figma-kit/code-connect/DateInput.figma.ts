@@ -18,10 +18,10 @@ const state = instance.getEnum('state', {
 });
 const clearable = instance.getBoolean('clearable');
 const value = instance.getString('value');
-const iconLeftGlyph = glyph(instance, 'icon left');
-const iconLeft = instance.getBoolean('iconLeft');
+const iconLeft = glyph(instance, 'iconLeft');
+const hasIconLeft = instance.getBoolean('hasIconLeft');
 const triggerIcon = instance.getBoolean('triggerIcon');
-const triggerIconGlyph = glyph(instance, 'trigger icon');
+const triggerIconName = glyph(instance, 'triggerIconName');
 
 export default {
   example: code(
@@ -52,15 +52,15 @@ export default {
       isLoading: state === 'loading',
       clearable,
       defaultValue: state === 'filled' && date(value),
-      iconLeftName: iconLeft
-        ? iconLeftGlyph.name !== 'calendar' && iconLeftGlyph.name
+      iconLeftName: hasIconLeft
+        ? iconLeft.name !== 'calendar' && iconLeft.name
         : raw("''"),
       triggerIcon: !(triggerIcon || state === 'loading') && raw('false'),
       triggerIconName:
         triggerIcon &&
         state !== 'loading' &&
-        triggerIconGlyph.name !== 'chevron-down' &&
-        triggerIconGlyph.name,
+        triggerIconName.name !== 'chevron-down' &&
+        triggerIconName.name,
     })
   ),
   imports: [...from('@allxsmith/bestax-bulma', 'DateInput')],

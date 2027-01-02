@@ -6,8 +6,8 @@ const set = (name: string, description: string, colors: readonly string[], when:
   name: 'Elements/Button/' + name, of: Button, when: (p, el) => when(p) && !!el.textContent?.trim(), description, axes: { color: colors, size: sizes, state: ['default', 'hovered', 'focused', 'active', 'disabled', 'loading'] }, cols: 'state',
   render: v => <Button color={val(v.color)} size={v.size as 'small'} {...state(v.state)} {...extra(v)}>{body}</Button>,
   text: { children: el => el.querySelector(':scope > span:not(.icon)') ?? (el.children.length ? null : el) },
-  show: { iconLeft: { sel: '.icon:first-child', def: false }, iconRight: { sel: '.icon:last-child:not(:first-child)', def: false } },
-  swap: { 'icon left': '.icon:first-child', 'icon right': '.icon:last-child:not(:first-child)' },
+  show: { hasIconLeft: { sel: '.icon:first-child', def: false }, hasIconRight: { sel: '.icon:last-child:not(:first-child)', def: false } },
+  swap: { iconLeft: '.icon:first-child', iconRight: '.icon:last-child:not(:first-child)' },
   // Buttons sizes its buttons from outside
   toVariant: (p, el) => (p.size ? {} : { size: ['small', 'medium', 'large'].find(s => el.closest('.buttons.are-' + s)) ?? 'normal' }),
 });
@@ -28,7 +28,7 @@ export default kit({
   ],
   docs: {
     summary: 'Starts an action: save, send, delete. Built in every Bulma color, size and state.',
-    anatomy: [['button', 'The clickable box. Its padding, border and corner radius come from the Dimensions variables.'], ['icon', 'Optional, on either side. Turn it on with `iconLeft` or `iconRight` and swap it with `icon left` or `icon right`.'], ['label', 'The `children` property.']],
+    anatomy: [['button', 'The clickable box. Its padding, border and corner radius come from the Dimensions variables.'], ['icon', 'Optional, on either side. Turn it on with `hasIconLeft` or `hasIconRight` and swap it with `iconLeft` or `iconRight`.'], ['label', 'The `children` property.']],
     usage: ['Choose the set by style: Solid, Light, Outlined, Inverted or Text. In code these are the `isLight`, `isOutlined` and `isInverted` props.', 'For `isRounded`, bind the corner radius of the instance to radius/rounded.', 'For `isFullWidth`, set the instance to fill its container.'],
     dos: ['Start the label with a verb that says what happens.', 'Use one solid color button per view for the main action.', 'Use danger for actions that delete or cannot be undone.'],
     donts: ["Don't use a button to go to another page. Use Link.", "Don't put two solid color buttons side by side."],

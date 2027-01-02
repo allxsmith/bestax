@@ -18,8 +18,8 @@ const position = instance.getEnum('position', {
   middle: 'middle',
   last: 'last',
 });
-const iconName = glyph(instance, 'icon name');
-const icon = instance.getBoolean('icon');
+const icon = glyph(instance, 'icon');
+const hasIcon = instance.getBoolean('hasIcon');
 const children = instance.getString('children');
 const hasLabel = instance.getBoolean('hasLabel');
 
@@ -34,13 +34,13 @@ export default {
         isDisabled: position === 'first' && state === 'disabled',
       },
       [
-        icon && jsx('Icon', iconName),
-        hasLabel && (icon ? jsx('span', {}, [children]) : children),
+        hasIcon && jsx('Icon', icon),
+        hasLabel && (hasIcon ? jsx('span', {}, [children]) : children),
       ]
     )
   ),
   imports: [
-    ...from('@allxsmith/bestax-bulma', icon && 'Icon', 'SegmentedControl'),
+    ...from('@allxsmith/bestax-bulma', hasIcon && 'Icon', 'SegmentedControl'),
   ],
   id: 'Components/SegmentedControl/Segment',
   metadata: { nestable: true },

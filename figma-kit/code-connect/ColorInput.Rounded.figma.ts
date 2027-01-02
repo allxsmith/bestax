@@ -8,7 +8,7 @@ import { code, from, glyph, jsx, raw } from './jsx';
 const instance = figma.selectedInstance;
 const value = instance.getString('value');
 const triggerIcon = instance.getBoolean('triggerIcon');
-const triggerIconGlyph = glyph(instance, 'trigger icon');
+const triggerIconName = glyph(instance, 'triggerIconName');
 
 export default {
   example: code(
@@ -38,8 +38,8 @@ export default {
       triggerIcon: !triggerIcon && raw('false'),
       triggerIconName:
         triggerIcon &&
-        triggerIconGlyph.name !== 'chevron-down' &&
-        triggerIconGlyph.name,
+        triggerIconName.name !== 'chevron-down' &&
+        triggerIconName.name,
       isRounded: true,
     })
   ),

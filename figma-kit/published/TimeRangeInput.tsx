@@ -32,7 +32,7 @@ export default kit({
       render: v => <TimeRangeInput aria-label="Times" placeholder="Time" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? SHIFT : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { '.daterangeinput-field': ['hover'] } : v.state === 'focused' ? { '.daterangeinput-field': ['focus-within'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : filled(p) ? 'filled' : 'default' }),
-      text: { ...ends('start'), ...ends('end') }, show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.timeinput-trigger .icon' } },
+      text: { ...ends('start'), ...ends('end') }, show: { hasIconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.timeinput-trigger', def: true } }, swap: { iconLeft: '.icon.is-left', triggerIconName: '.timeinput-trigger .icon' } },
     { name: 'Form/TimeRangeInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: TimeRangeInput, at: '.picker-popover', when: p => { const v = p.value ?? p.defaultValue; return v?.[0]?.getTime?.() === SHIFT[0].getTime() && v?.[1]?.getTime?.() === SHIFT[1].getTime(); }, description: 'The panel the field opens: a set of wheels for each end, and the buttons that keep or drop the times.',

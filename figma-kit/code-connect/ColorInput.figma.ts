@@ -19,7 +19,7 @@ const state = instance.getEnum('state', {
 });
 const value = instance.getString('value');
 const triggerIcon = instance.getBoolean('triggerIcon');
-const triggerIconGlyph = glyph(instance, 'trigger icon');
+const triggerIconName = glyph(instance, 'triggerIconName');
 
 export default {
   example: code(
@@ -54,8 +54,8 @@ export default {
       triggerIconName:
         triggerIcon &&
         state !== 'loading' &&
-        triggerIconGlyph.name !== 'chevron-down' &&
-        triggerIconGlyph.name,
+        triggerIconName.name !== 'chevron-down' &&
+        triggerIconName.name,
     })
   ),
   imports: [...from('@allxsmith/bestax-bulma', 'ColorInput')],

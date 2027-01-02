@@ -13,7 +13,7 @@ const draw = (h: HTMLElement) => { h.querySelectorAll<HTMLElement>('.file-icon')
 const named = (el: Element) => !!el.querySelector('.file-name');
 const base = {
   of: File, at: '.file', root: (h: HTMLElement) => h.querySelector('.file'), act: draw,
-  text: { buttonLabel: words }, show: { iconLeft: left, iconRight: { sel: right, def: false } }, swap: { 'icon left': left, 'icon right': right },
+  text: { buttonLabel: words }, show: { hasIconLeft: left, hasIconRight: { sel: right, def: false } }, swap: { iconLeft: left, iconRight: right },
 };
 const name = { text: { ...base.text, fileName: '.file-name' } };
 const full = (p: any) => !!(p.isFullwidth ?? p.isFullWidth);

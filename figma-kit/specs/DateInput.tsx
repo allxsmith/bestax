@@ -36,7 +36,7 @@ export default kit({
       render: v => <DateInput aria-label="Date" placeholder="Pick a date" color={val(v.color)} size={size(v.size)} controlSize={size(v.size)} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} clearable defaultValue={v.state === 'filled' ? d(18) : undefined} />, root: h => h.querySelector('.control'),
       force: v => v.state === 'hovered' ? { 'input.input': ['hover'] } : v.state === 'focused' ? { 'input.input': ['focus', 'focus-visible'] } : undefined,
       toVariant: p => ({ state: p.disabled ? 'disabled' : p.isLoading ? 'loading' : has(p) ? 'filled' : 'default' }),
-      text: words(), show: { iconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { 'icon left': '.icon.is-left', 'trigger icon': '.dateinput-trigger .icon' } },
+      text: words(), show: { hasIconLeft: { sel: '.icon.is-left', def: true }, clearable: { sel: '.picker-clear', def: false }, triggerIcon: { sel: '.dateinput-trigger', def: true } }, swap: { iconLeft: '.icon.is-left', triggerIconName: '.dateinput-trigger .icon' } },
     { name: 'Form/DateInput/Panel',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color }),
       of: DateInput, at: '.picker-popover', when: p => has(p)?.getTime?.() === d(18).getTime() && !p.min && !p.weekNumbers && !p.shouldDisableDate && !p.granularity && (!p.presets || p.presets.map((x: any) => x.label).join() === PRESETS.map(x => x.label).join()), description: 'The panel the field opens: one month, with ready-made dates beside it when `presets` is on.',

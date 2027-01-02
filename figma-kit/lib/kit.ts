@@ -26,8 +26,8 @@ export const pickerCode = (icon: string, ...texts: string[]) => (v: V, p: CodePr
   const filled = v.state === 'filled', busy = v.state === 'loading', dates = texts.map(t => p.date(t));
   return {
     placeholder: filled ? undefined : p.text(texts[0]), defaultValue: filled ? (dates.length > 1 ? dates : dates[0]) : undefined,
-    iconLeftName: p.on('iconLeft') ? p.icon('icon left', icon) : '', triggerIcon: busy || p.on('triggerIcon'),
-    triggerIconName: !busy && p.on('triggerIcon') ? p.icon('trigger icon', 'chevron-down') : undefined,
+    iconLeftName: p.on('hasIconLeft') ? p.icon('iconLeft', icon) : '', triggerIcon: busy || p.on('triggerIcon'),
+    triggerIconName: !busy && p.on('triggerIcon') ? p.icon('triggerIconName', 'chevron-down') : undefined,
   };
 };
 export interface KitSet {
