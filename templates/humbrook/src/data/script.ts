@@ -11,6 +11,7 @@ import { DIRECT, DIRECT_REPLIES, directId } from './direct';
 import { EARLIER, corrow } from './earlier';
 import { BOARD, BOARD_BEATS, BOARD_POSTS, BOARD_REPLIES } from './board';
 import { ASKED, ASKED_TOPICS } from './needs';
+import { PAST_CALLS } from './pastCalls';
 
 /** The seat the visitor takes. */
 export const ME = 'casey';
@@ -96,6 +97,7 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
       person.id === ME ? { ...person, name, first } : person
     ),
     channels,
+    calls: [...(marrowby.calls ?? []), ...PAST_CALLS],
     earlier: [
       ...EARLIER,
       ...marrowby.earlier,

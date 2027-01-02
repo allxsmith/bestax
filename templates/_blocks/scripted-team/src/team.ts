@@ -23,6 +23,7 @@ import type {
   KnockAsk,
   TeamAttachment,
   TeamCall,
+  TeamDecision,
   TeamScript,
   TeamView,
 } from './types';
@@ -95,7 +96,12 @@ export interface Team {
   post: (
     channel: string,
     text: string,
-    options?: { thread?: string; attachments?: TeamAttachment[] }
+    options?: {
+      thread?: string;
+      attachments?: TeamAttachment[];
+      /** The spoken line it answers, by the line's id. */
+      quotes?: string;
+    }
   ) => string | undefined;
   /** Tells the other windows this visitor is typing. Call it at each key. */
   setTyping: (channel: string, isTyping: boolean) => void;
@@ -126,6 +132,15 @@ export interface Team {
    * what it first said. Blank text, or someone else's message, changes nothing.
    */
   edit: (message: string, text: string) => void;
+  /**
+   * Confirms or declines something a call may have decided, by an id of the
+   * app's own, or with null leaves it undecided again. Every visitor has the
+   * same answer to it, and the last one stands.
+   */
+  setDecision: (
+    id: string,
+    what: Pick<TeamDecision, 'state' | 'owner'> | null
+  ) => void;
   /** Goes back to the start, with what visitors did gone, in every window. */
   restart: () => void;
   /** How many times it has gone back to the start, from here or elsewhere. */
@@ -481,7 +496,7 @@ export function createTeam({
   const addPost = (
     what: Pick<
       VisitorPost,
-      'channel' | 'text' | 'thread' | 'attachments' | 'sayIn'
+      'channel' | 'text' | 'thread' | 'attachments' | 'quotes' | 'sayIn'
     >
   ) => {
     look();
@@ -683,9 +698,15 @@ export function createTeam({
       return all;
     },
     getTime: () => script.start + Math.floor(at / 1000) * 1000,
-    post: (channel, text, { thread, attachments } = {}) => {
+    post: (channel, text, { thread, attachments, quotes } = {}) => {
       if (!text.trim() && !attachments?.length) return undefined;
-      return addPost({ channel, text: text.trim(), thread, attachments });
+      return addPost({
+        channel,
+        text: text.trim(),
+        thread,
+        attachments,
+        quotes,
+      });
     },
     setTyping: (channel, isTyping) => setTypingIn(isTyping ? channel : null),
     setHand: (isUp, callId = script.call.id) => {
@@ -757,6 +778,14 @@ export function createTeam({
       if (mine?.who !== me || !text.trim() || mine.text === text.trim()) return;
       setMark(JSON.stringify(['edit', me, message]), true, {
         edit: { message, text: text.trim() },
+      });
+    },
+    setDecision: (id, what) => {
+      const key = JSON.stringify(['decision', id]);
+      const known = marks.get(key);
+      if (!what && !known?.isOn) return;
+      setMark(key, what !== null, {
+        decision: what ? { id, ...what } : known?.decision,
       });
     },
     restart: () => {

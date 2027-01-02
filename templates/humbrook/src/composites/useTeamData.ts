@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import {
   timeIn,
-  useCall,
+  useCalls,
   useMyTimeZone,
   useTeam,
   useTeamView,
@@ -160,33 +160,32 @@ interface Said {
 
 /**
  * What has been said so far, in the calls the visitor can read. A sentence
- * counts once it's over. Only people in a channel can read its calls, so
- * nothing leads to one of anyone else's.
+ * counts once it's over. A call they can't read has no lines, and nothing
+ * leads to one.
  */
 export function useSaid(): Said[] {
-  const { script, me } = useTeam();
-  const call = useCall();
-  const { title, channel, openedAt } = script.call;
-  const canRead = useChannels()
-    .find(({ id }) => id === channel)
-    ?.members.includes(me);
-  const over = canRead ? call.lines.filter(({ isOver }) => isOver) : [];
-  // The call changes several times a second, and what was said only as a
+  const calls = useCalls();
+  const over = calls.flatMap(call =>
+    call.lines.filter(({ isOver }) => isOver).map(line => ({ line, call }))
+  );
+  // A live call changes several times a second, and what was said only as a
   // sentence ends.
-  const key = over.map(({ id }) => id).join(' ');
+  const key = over.map(({ line }) => line.id).join(' ');
   return useMemo(
     () =>
-      over.map(({ id, who, text, from }) => ({
-        id,
-        who,
-        text,
-        channel,
-        call: title,
-        from,
-        at: openedAt + from * 1000,
-      })),
+      over
+        .map(({ line: { id, who, text, from }, call }) => ({
+          id,
+          who,
+          text,
+          channel: call.channel,
+          call: call.title ?? 'a call',
+          from,
+          at: call.openedAt + from * 1000,
+        }))
+        .sort((a, b) => a.at - b.at),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, channel, title, openedAt]
+    [key]
   );
 }
 

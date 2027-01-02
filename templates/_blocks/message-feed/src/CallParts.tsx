@@ -104,6 +104,70 @@ export function CallCard({
   );
 }
 
+/** Names in a sentence: "Greer, Yusra and you". */
+export const listed = (names: string[]) =>
+  names.length > 1
+    ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+    : names.join();
+
+/** What a call that's over folds into: what it took, who was there, what came of it. */
+export function EndedCall({
+  call,
+  endedAt,
+  talked,
+  followed,
+  picture,
+  summary,
+  actions,
+}: {
+  call: FeedCall;
+  /** The time it ended, as the feed writes times. */
+  endedAt: string;
+  /** The names of those who said something, and of those who didn't. */
+  talked: string[];
+  followed: string[];
+  picture?: ReactNode;
+  summary?: ReactNode;
+  actions: ReactNode;
+}) {
+  const they = (names: string[], did: string) =>
+    names.length > 0 && ` ${capital(listed(names))} ${did}.`;
+  return (
+    <div className="message-feed-ended">
+      <div className="message-feed-ended-head">
+        <div>
+          <Title as="h3" textSize="5" mb="1">
+            {call.title}
+          </Title>
+          <Paragraph mb="0">
+            It took <Strong>{clockTime(call.seconds)}</Strong> of {call.minutes}{' '}
+            {call.minutes === 1 ? 'minute' : 'minutes'}, and ended at {endedAt}.
+          </Paragraph>
+          <Paragraph mb="0">
+            {call.isPrivate && (
+              <>
+                <Icon name="lock" size="small" mr="1" />
+                Only the people in it can read it.
+              </>
+            )}
+            {they(talked, 'talked')}
+            {they(followed, 'followed along')}
+          </Paragraph>
+        </div>
+        {picture && (
+          <div className="message-feed-ended-picture" aria-hidden="true">
+            {picture}
+          </div>
+        )}
+      </div>
+      {summary && <div className="message-feed-ended-summary">{summary}</div>}
+      <div className="message-feed-ended-actions">{actions}</div>
+    </div>
+  );
+}
+
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+
 /** A private call as anyone else sees it: who, and for how long. */
 export function ClosedCall({ call, names }: { call: FeedCall; names: string }) {
   return (

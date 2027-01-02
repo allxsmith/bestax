@@ -13,6 +13,7 @@ import type {
   KnockAnswer,
   KnockAsk,
   PresenceState,
+  TeamDecision,
   TeamMessage,
   TeamPresence,
   TeamScript,
@@ -21,8 +22,8 @@ import type {
 
 /**
  * Something a visitor changes: a hand in a call or a reaction, on or off, the
- * words of a message of theirs, their part in a call, or a knock. Windows agree on the change with the
- * highest `rev`.
+ * words of a message of theirs, their part in a call, a knock, or what was
+ * decided. Windows agree on the change with the highest `rev`.
  */
 export interface VisitorMark {
   key: string;
@@ -42,6 +43,8 @@ export interface VisitorMark {
   knock?: KnockAsk & { id: string };
   /** Set for what was done about a knock. */
   door?: { knock: string; does: KnockAnswer | 'stop' | 'hold' | 'release' };
+  /** Set for something confirmed or declined. Off again, it's undecided. */
+  decision?: Pick<TeamDecision, 'id' | 'state' | 'owner'>;
   /** Milliseconds into the visit. */
   at: number;
   rev: number;
@@ -144,7 +147,16 @@ export function timelineOf(
   const typed = posts.filter(
     ({ id }) => !heard.some(({ said }) => said.has(id))
   );
-  for (const { id, channel, who, at, text, thread, attachments } of typed)
+  for (const {
+    id,
+    channel,
+    who,
+    at,
+    text,
+    thread,
+    attachments,
+    quotes,
+  } of typed)
     messages.push({
       id,
       channel,
@@ -153,13 +165,15 @@ export function timelineOf(
       text,
       thread,
       attachments,
+      quotes,
     });
   const unanswered = typed.filter(
     post => !heard.some(({ answered }) => answered.has(post.id))
   );
   for (const answer of answersTo(script, unanswered)) {
-    const { id, channel, who, at, text, thread, react, typingFrom } = answer;
-    messages.push({ id, channel, who, at: start + at, text, thread });
+    const { id, channel, who, at, text, thread, quotes, react, typingFrom } =
+      answer;
+    messages.push({ id, channel, who, at: start + at, text, thread, quotes });
     // The typing line is the channel's, and an answer in a thread isn't there.
     if (!thread) typing.push({ who, channel, from: typingFrom, to: at });
     if (react) reactions.push({ message: id, ...react });
@@ -355,5 +369,8 @@ export function viewAt(
     typing: typingAt(timeline, at, isPaused, typing),
     people: peopleAt(script, timeline, at, guests, marks),
     knocks: knocksAt(script, timeline.knocks, me, at),
+    decisions: marks.flatMap(({ who, isOn, decision, at: when }) =>
+      isOn && decision ? [{ ...decision, who, at: script.start + when }] : []
+    ),
   };
 }

@@ -24,6 +24,7 @@ import {
   type Reads,
   type Seen,
 } from './data/keep';
+import { forgetRatings } from './data/rating';
 import { ME, SEAT, scriptFor } from './data/script';
 
 /** Folds the list to a rail of icons, and opens it out again. */
@@ -134,6 +135,7 @@ function Frame({
     startAgain: () => {
       team.restart();
       setDrafts({});
+      forgetRatings(userId);
     },
     seen,
     setSeen: next => {

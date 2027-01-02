@@ -18,6 +18,8 @@ export interface VisitorPost {
   text: string;
   thread?: string;
   attachments?: TeamAttachment[];
+  /** The spoken line it answers, by the line's id. The team's answer goes there too. */
+  quotes?: string;
   /** Milliseconds into the visit. */
   at: number;
   /** The browser's own time, which orders posts made while the team is paused. */
@@ -32,6 +34,7 @@ export interface TimedAnswer {
   who: string;
   channel: string;
   thread?: string;
+  quotes?: string;
   text: string;
   typingFrom: number;
   at: number;
@@ -195,7 +198,7 @@ export function answersTo(
     const replies = script.replies[post.channel];
     if (!replies) continue;
     const thread = post.thread ?? (replies.inReplies ? post.id : undefined);
-    const place = JSON.stringify([post.who, post.channel, thread]);
+    const place = JSON.stringify([post.who, post.channel, thread, post.quotes]);
     const before = latest.get(place);
     const goesOn = before !== undefined && post.at < before.timed.typingFrom;
     if (goesOn) before.takeBack();
@@ -222,6 +225,7 @@ export function answersTo(
       who: answer.who,
       channel: post.channel,
       thread,
+      quotes: post.quotes,
       text: answer.text,
       typingFrom,
       at,
