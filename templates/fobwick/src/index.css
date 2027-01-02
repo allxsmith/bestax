@@ -1,0 +1,972 @@
+/* Fobwick's colors: black wire on a white gallery wall, a pale wood floor, and
+   pieces cut in red, yellow, blue and black. Bulma's own variables come first,
+   then the drawing's. */
+:root {
+  --bulma-family-primary: 'Jost Variable', system-ui, sans-serif;
+  --bulma-radius: 0.25rem;
+
+  --bulma-primary-h: 0deg;
+  --bulma-primary-s: 0%;
+  --bulma-primary-l: 8%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 8%;
+  --bulma-link-h: 0deg;
+  --bulma-link-s: 0%;
+  --bulma-link-l: 8%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 8%;
+  --bulma-scheme-h: 42deg;
+  --bulma-scheme-s: 20%;
+  --bulma-scheme-main-l: 100%;
+  --bulma-background-l: 92%;
+  --bulma-border-l: 83%;
+  --bulma-border-weak-l: 83%;
+  --bulma-text-h: 0deg;
+  --bulma-text-s: 0%;
+  --bulma-text-l: 8%;
+  --bulma-text-strong-l: 8%;
+
+  --fobwick-page: light-dark(#fbfaf7, #211f20);
+  --fobwick-card: light-dark(#ffffff, #2c292a);
+  --fobwick-soft: light-dark(#f0ede6, #383435);
+  --fobwick-line: light-dark(#dad5ca, #4d4849);
+  --fobwick-ink: light-dark(#151515, #f7f3ea);
+  --fobwick-quiet: light-dark(#5d5a54, #c2bbb4);
+  --fobwick-red: light-dark(#d3241c, #ee4b3e);
+  --fobwick-yellow: light-dark(#f6b90a, #f8c43a);
+  --fobwick-blue: light-dark(#1b4fa3, #5c94ee);
+  --fobwick-on-color: light-dark(#ffffff, #211f20);
+  --fobwick-on-yellow: #151515;
+  --fobwick-red-text: light-dark(#c01f18, #ff8276);
+  --fobwick-floor: light-dark(#e6e0d4, #151314);
+  --fobwick-shade: light-dark(rgb(0 0 0 / 7%), rgb(0 0 0 / 31%));
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 42deg;
+  --bulma-primary-s: 45%;
+  --bulma-primary-l: 94%;
+  --bulma-primary-invert-l: 13%;
+  --bulma-primary-on-scheme-l: 94%;
+  --bulma-link-h: 42deg;
+  --bulma-link-s: 45%;
+  --bulma-link-l: 94%;
+  --bulma-link-invert-l: 13%;
+  --bulma-link-on-scheme-l: 94%;
+  --bulma-scheme-h: 340deg;
+  --bulma-scheme-s: 4%;
+  --bulma-scheme-main-l: 17%;
+  --bulma-background-l: 21%;
+  --bulma-border-l: 29%;
+  --bulma-border-weak-l: 29%;
+  --bulma-text-h: 42deg;
+  --bulma-text-s: 45%;
+  --bulma-text-l: 94%;
+  --bulma-text-strong-l: 94%;
+}
+
+/* The same again for a visitor whose system is dark and who picked nothing. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 42deg;
+    --bulma-primary-s: 45%;
+    --bulma-primary-l: 94%;
+    --bulma-primary-invert-l: 13%;
+    --bulma-primary-on-scheme-l: 94%;
+    --bulma-link-h: 42deg;
+    --bulma-link-s: 45%;
+    --bulma-link-l: 94%;
+    --bulma-link-invert-l: 13%;
+    --bulma-link-on-scheme-l: 94%;
+    --bulma-scheme-h: 340deg;
+    --bulma-scheme-s: 4%;
+    --bulma-scheme-main-l: 17%;
+    --bulma-background-l: 21%;
+    --bulma-border-l: 29%;
+    --bulma-border-weak-l: 29%;
+    --bulma-text-h: 42deg;
+    --bulma-text-s: 45%;
+    --bulma-text-l: 94%;
+    --bulma-text-strong-l: 94%;
+  }
+}
+
+/* Bulma works this one out again for each scheme, so each scheme hears of it. */
+:root,
+:root[data-theme] {
+  --bulma-text-weak: var(--fobwick-quiet);
+}
+
+html,
+body {
+  background: var(--fobwick-page);
+}
+
+body {
+  color: var(--fobwick-ink);
+  font-size: 1.125rem;
+  line-height: 1.45;
+  overflow-x: clip;
+}
+
+:focus-visible,
+.button:focus-visible {
+  border-radius: var(--bulma-radius);
+  box-shadow: none;
+  outline: 3px solid var(--fobwick-blue);
+  outline-offset: 3px;
+}
+
+.button:focus-visible {
+  border-radius: 999px;
+}
+
+main:focus,
+.swap-steps:focus {
+  outline: none;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.wrap {
+  margin-inline: auto;
+  max-width: 84rem;
+  padding-inline: 1rem;
+  width: 100%;
+}
+
+.whole {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+.is-quiet.is-quiet {
+  color: var(--fobwick-quiet);
+}
+
+.sr-only {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.title.heading-1,
+.title.heading-2,
+.title.heading-3,
+.title.step-name {
+  color: inherit;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.title.heading-1 {
+  font-size: 2.4375rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  max-width: 56.25rem;
+}
+
+.title.heading-2 {
+  font-size: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.title.heading-3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.lead.lead {
+  color: var(--fobwick-quiet);
+  font-size: 1.25rem;
+  margin: 1rem 0 0;
+  max-width: 41.25rem;
+}
+
+.button.is-primary.big-button {
+  border-radius: 999px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  height: 3rem;
+  padding-inline: 1.75rem;
+}
+
+.button.text-button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--fobwick-ink);
+  font-size: inherit;
+  font-weight: inherit;
+  height: auto;
+  min-height: 1.75rem;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+  vertical-align: baseline;
+}
+
+/* ---- The bar across the top ---- */
+
+.top {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.top-brand {
+  align-items: center;
+  color: var(--fobwick-ink);
+  display: flex;
+  font-size: 1.75rem;
+  font-weight: 600;
+  gap: 0.75rem;
+  height: 4.5rem;
+  letter-spacing: -0.03em;
+}
+
+.mark {
+  fill: none;
+  stroke: var(--fobwick-ink);
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.mark :is(.is-red, .is-yellow, .is-blue) {
+  stroke: none;
+}
+
+.is-red {
+  fill: var(--fobwick-red);
+}
+
+.is-yellow {
+  fill: var(--fobwick-yellow);
+}
+
+.is-blue {
+  fill: var(--fobwick-blue);
+}
+
+.top-pages {
+  display: flex;
+  gap: 1.75rem;
+  order: 1;
+  width: 100%;
+}
+
+.top-pages a {
+  align-items: center;
+  color: var(--fobwick-quiet);
+  display: flex;
+  height: 3rem;
+  position: relative;
+  white-space: nowrap;
+}
+
+.top-pages a:hover {
+  color: var(--fobwick-ink);
+}
+
+.top-pages a[aria-current] {
+  color: var(--fobwick-ink);
+  font-weight: 600;
+}
+
+.top-pages a[aria-current]::after {
+  background: var(--fobwick-red);
+  border-radius: 50%;
+  content: '';
+  height: 0.5rem;
+  inset-block-end: 0;
+  inset-inline-start: calc(50% - 0.25rem);
+  position: absolute;
+  width: 0.5rem;
+}
+
+.top-end {
+  align-items: center;
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.top-end .button {
+  background: none;
+  border-color: transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--fobwick-ink);
+  height: 2.75rem;
+  width: 2.75rem;
+}
+
+.top-end .button:hover {
+  background: var(--fobwick-soft);
+}
+
+.top-company {
+  color: var(--fobwick-quiet);
+  display: none;
+  margin-inline-end: 0.75rem;
+}
+
+.top-me {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  height: 2.5rem;
+  margin-inline-start: 0.25rem;
+  width: 2.5rem;
+}
+
+/* ---- Which key ---- */
+
+.key-picker {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-block: 0.75rem 0.25rem;
+  position: relative;
+  scrollbar-width: none;
+}
+
+.key-picker a {
+  align-items: center;
+  background: var(--fobwick-soft);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  color: var(--fobwick-ink);
+  display: flex;
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+  white-space: nowrap;
+}
+
+.key-picker a:hover {
+  border-color: var(--fobwick-line);
+}
+
+.key-picker a[aria-current] {
+  background: none;
+  border-color: var(--fobwick-ink);
+  font-weight: 600;
+}
+
+.key-picker a:focus-visible {
+  border-radius: 999px;
+  outline-offset: -3px;
+}
+
+/* ---- One key ---- */
+
+.key-head {
+  padding-block-start: 1.75rem;
+}
+
+.shows.shows {
+  background: var(--fobwick-card);
+  border: 2px solid var(--fobwick-ink);
+  border-radius: 999px;
+  display: grid;
+  gap: 0;
+  grid-template-columns: 1fr 1fr 1.35fr;
+  margin-block: 1.5rem 0;
+  padding: 0.25rem;
+}
+
+.shows .button.button.button {
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  height: 2.5rem;
+  margin: 0;
+  padding-inline: 0.25rem;
+}
+
+.shows .button.button:not([aria-checked='true']) {
+  background: none;
+  color: var(--fobwick-quiet);
+}
+
+.shows .button.button:not([aria-checked='true']):hover {
+  color: var(--fobwick-ink);
+}
+
+.stage {
+  margin-block-start: 1.5rem;
+  overflow: hidden;
+}
+
+.stage-wide {
+  display: none;
+  margin-inline: auto;
+  max-width: 76.75rem;
+  padding-inline: 1.5rem;
+}
+
+.stage-phone {
+  padding-inline: 1rem;
+}
+
+.mobile {
+  display: block;
+  overflow: visible;
+  width: 100%;
+}
+
+.floor {
+  fill: var(--fobwick-floor);
+}
+
+.wires {
+  fill: none;
+  stroke: var(--fobwick-ink);
+  stroke-linecap: round;
+  stroke-width: 2.4;
+}
+
+.mobile.is-phone .wires {
+  stroke-width: 1.8;
+}
+
+.piece-shade {
+  fill: var(--fobwick-shade);
+}
+
+.piece-cut {
+  fill: var(--piece);
+}
+
+.piece-number {
+  fill: var(--on-piece);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.piece {
+  --piece: var(--fobwick-red);
+  --on-piece: var(--fobwick-on-color);
+}
+
+.piece.is-paint-1 {
+  --piece: var(--fobwick-yellow);
+  --on-piece: var(--fobwick-on-yellow);
+}
+
+.piece.is-paint-2 {
+  --piece: var(--fobwick-blue);
+}
+
+.piece.is-paint-3 {
+  --piece: var(--fobwick-ink);
+}
+
+.piece.is-outline {
+  --piece: var(--fobwick-page);
+  --on-piece: var(--fobwick-ink);
+}
+
+.piece.is-outline .piece-cut {
+  stroke: var(--fobwick-ink);
+}
+
+/* A piece drops as if its wire were cut, and bounces once. */
+.mobile :is(.piece, .piece-number) {
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.9, 0.4);
+  transition-timing-function: linear(
+    0,
+    0.03 8%,
+    0.25 25%,
+    0.56 37%,
+    1 50%,
+    0.94 58%,
+    0.92 64%,
+    0.95 72%,
+    1 82%,
+    0.99 90%,
+    1
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile :is(.piece, .piece-number) {
+    transition: none;
+  }
+}
+
+.key-face {
+  fill: var(--fobwick-ink);
+  stroke: var(--fobwick-ink);
+  stroke-width: 2.5;
+}
+
+.key-mark {
+  fill: none;
+  stroke: var(--fobwick-on-color);
+  stroke-linecap: round;
+  stroke-width: 3.6;
+}
+
+.is-off .key-face {
+  fill: var(--fobwick-page);
+  stroke-dasharray: 6 5;
+}
+
+.is-new .key-face {
+  fill: var(--fobwick-card);
+}
+
+:is(.is-off, .is-new) .key-mark {
+  stroke: var(--fobwick-ink);
+}
+
+.names text {
+  fill: var(--fobwick-ink);
+}
+
+.names .name-key {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.names .name-word {
+  fill: var(--fobwick-quiet);
+  font-size: 16px;
+}
+
+.names .name-use {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.names .name-effect {
+  font-size: 16.5px;
+}
+
+.key-words {
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: 3rem;
+}
+
+.key-words > section {
+  align-self: start;
+}
+
+.hanging,
+.hanging ul,
+.wall,
+.swap-steps {
+  list-style: none;
+  margin: 0;
+}
+
+.hanging {
+  margin-block-start: 1.25rem;
+}
+
+.hanging > li {
+  border-block-start: 2px solid var(--fobwick-ink);
+  padding-block: 1.25rem;
+  scroll-margin-block-start: 1rem;
+}
+
+.hanging p {
+  margin: 0;
+}
+
+.hanging-use {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+
+.hanging-fate {
+  color: var(--fobwick-quiet);
+  grid-column: 2;
+  padding-block-start: 0.25rem;
+}
+
+.hanging-fate.is-stopped {
+  color: var(--fobwick-red-text);
+  font-weight: 600;
+}
+
+.hanging ul li {
+  align-items: center;
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: 40px minmax(0, 1fr);
+  margin-block-start: 0.75rem;
+  margin-inline-start: 1.5rem;
+}
+
+.hanging ul li > :last-child {
+  grid-column: 2;
+}
+
+.piece-icon {
+  flex-shrink: 0;
+}
+
+.wall-label {
+  background: var(--fobwick-card);
+  border-radius: 4px;
+  box-shadow: 0 2px 18px rgb(0 0 0 / 10%);
+  padding: 1.25rem;
+}
+
+.wall-label > p {
+  margin: 0.25rem 0 0;
+}
+
+.wall-label .facts {
+  --bulma-description-list-column-gap: 0.75rem;
+  --bulma-description-list-divider-color: var(--fobwick-line);
+  --bulma-description-list-gap: 0.625rem;
+  --bulma-description-list-label-color: var(--fobwick-quiet);
+
+  border-block-start: 1px solid var(--fobwick-line);
+  margin-block: 1.25rem;
+  padding-block: 0.625rem;
+}
+
+.wall-label .facts dt {
+  min-width: 5.5rem;
+}
+
+.wall-label > .wall-hurry {
+  margin-block-start: 1rem;
+}
+
+.wall-hurry a {
+  color: var(--fobwick-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+.wall-note {
+  margin-block-start: 1.25rem;
+  padding-inline: 0.25rem;
+}
+
+/* ---- All keys ---- */
+
+.page {
+  padding-block-start: 1.5rem;
+}
+
+.wall {
+  display: grid;
+  gap: 3.5rem 2rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: 2.5rem;
+}
+
+.frame {
+  background: var(--fobwick-card);
+  border: 1px solid var(--fobwick-line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.frame .stage-wide,
+.frame .stage-phone {
+  max-width: none;
+  padding: 0;
+}
+
+.frame .piece.is-outline {
+  --piece: var(--fobwick-card);
+}
+
+.wall-card {
+  position: relative;
+}
+
+.wall-card > p {
+  margin: 0;
+}
+
+.wall-name {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-between;
+  margin-block: 1rem 0.25rem;
+}
+
+.wall-name a {
+  color: inherit;
+}
+
+/* The whole card is its link. */
+.wall-name a::after {
+  border-radius: 4px;
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.wall-name a:focus-visible {
+  outline: none;
+}
+
+.wall-name a:focus-visible::after {
+  outline: 3px solid var(--fobwick-blue);
+  outline-offset: 5px;
+}
+
+.wall-card:hover .frame {
+  border-color: var(--fobwick-ink);
+}
+
+.wall-unknown {
+  align-content: center;
+  border: 1px dashed var(--fobwick-quiet);
+  border-radius: 4px;
+  display: grid;
+  padding: 1.25rem;
+}
+
+.wall-unknown > p {
+  margin: 0.75rem 0 0;
+}
+
+/* ---- Replace it ---- */
+
+.swap {
+  display: grid;
+  gap: 2.25rem 3.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block-start: 2.25rem;
+}
+
+.swap .frame {
+  align-self: start;
+}
+
+.swap-steps li {
+  border-block-start: 2px solid var(--fobwick-ink);
+  color: var(--fobwick-quiet);
+  display: grid;
+  gap: 0 1.25rem;
+  grid-template-columns: 44px minmax(0, 1fr);
+  padding-block: 1.25rem;
+}
+
+.swap-steps li.is-now,
+.swap-steps li.is-done {
+  color: var(--fobwick-ink);
+}
+
+.swap-steps p {
+  margin: 0;
+}
+
+.title.step-name {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.step-number {
+  border: 2px solid var(--fobwick-line);
+  border-radius: 50%;
+  display: grid;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  height: 44px;
+  place-items: center;
+  width: 44px;
+}
+
+.is-now > .step-number {
+  border-color: var(--fobwick-ink);
+}
+
+.is-done > .step-number {
+  background: var(--fobwick-blue);
+  border-color: var(--fobwick-blue);
+  color: var(--fobwick-on-color);
+}
+
+.swap-steps .big-button {
+  margin-block-start: 1rem;
+}
+
+/* ---- The foot of the page ---- */
+
+.foot {
+  border-block-start: 1px solid var(--fobwick-line);
+  color: var(--fobwick-quiet);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  justify-content: space-between;
+  margin-block-start: 4rem;
+  padding-block: 2rem;
+}
+
+@media (min-width: 640px) {
+  .wrap {
+    padding-inline: 1.5rem;
+  }
+
+  .hanging-use {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+
+  .hanging-fate {
+    grid-column: auto;
+  }
+
+  .hanging ul li {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    margin-inline-start: 3.5rem;
+  }
+
+  .hanging ul li > :last-child {
+    grid-column: auto;
+  }
+
+  .wall-label {
+    padding: 1.75rem;
+  }
+
+  .shows.shows {
+    display: inline-flex;
+  }
+
+  .shows .button.button.button {
+    padding-inline: 1.25rem;
+  }
+
+  .top-brand {
+    height: 5.5rem;
+  }
+}
+
+@media (min-width: 701px) {
+  .title.heading-1 {
+    font-size: 3.25rem;
+  }
+
+  .title.heading-2 {
+    font-size: 2rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .stage-wide {
+    display: block;
+  }
+
+  .stage-phone {
+    display: none;
+  }
+
+  .wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wall-unknown {
+    align-self: start;
+    aspect-ratio: 1000 / 560;
+    padding: 2rem;
+  }
+}
+
+/* Between a phone and a desk, the drawing is small, so its names are larger in it. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .names .name-use {
+    font-size: 20.5px;
+    transform: translateY(calc(var(--line) * 4px));
+  }
+
+  .names .name-effect {
+    transform: translateY(calc(7px + var(--line) * 6px));
+  }
+
+  .names .name-effect,
+  .names .name-word {
+    font-size: 20px;
+  }
+}
+
+@media (min-width: 901px) {
+  .title.heading-1 {
+    font-size: 4.125rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .top-brand {
+    margin-inline-end: 2.75rem;
+  }
+
+  .top-pages {
+    gap: 2.25rem;
+    order: 0;
+    width: auto;
+  }
+
+  .key-head {
+    align-items: flex-end;
+    display: flex;
+    gap: 2.5rem;
+    justify-content: space-between;
+  }
+
+  .shows.shows {
+    flex-shrink: 0;
+    margin: 0;
+  }
+
+  .key-words {
+    gap: 4rem;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .swap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .swap .frame {
+    inset-block-start: 1.5rem;
+    position: sticky;
+  }
+}
+
+@media (min-width: 1280px) {
+  .top-company {
+    display: block;
+  }
+
+  .wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

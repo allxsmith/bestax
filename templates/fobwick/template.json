@@ -1,0 +1,41 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Leaked keys",
+  "description": "What stops if a leaked key is turned off, drawn as a mobile hanging from it. Drop it all on the floor, or move each piece to a new key first.",
+  "kind": "dashboard/admin",
+  "industries": ["technology/cybersecurity"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "One key" },
+    { "path": "/keys/backup", "title": "Another key" },
+    { "path": "/keys", "title": "All keys" },
+    { "path": "/replace/refund", "title": "Replace it" }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory", "skelderby-world"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@fontsource-variable/jost": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "security",
+    "secrets",
+    "leaked-keys",
+    "key-rotation",
+    "dependencies",
+    "mobile-drawing",
+    "checklist",
+    "command-palette",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": { "name": "bestax" }
+  },
+  "license": "MIT",
+  "added": "2027-01-02"
+}
