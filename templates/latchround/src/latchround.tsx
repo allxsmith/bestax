@@ -80,8 +80,8 @@ interface Latchround extends Loaded {
   tried: string[];
   setIsGiven: (key: string, isGiven: boolean) => void;
   ask: (isAsked: boolean) => Promise<void>;
-  /** Whether the scanner didn't take the last change. */
-  hasFailed: boolean;
+  /** How many changes in a row the scanner didn't take. */
+  failures: number;
   /** Whether you changed anything, and what puts it all as it was. */
   isChanged: boolean;
   startOver: () => Promise<void>;
@@ -116,13 +116,13 @@ function Provider({
   const { revalidate } = useRevalidator();
   const { keys, next } = loaded;
   const [givenIds, setGivenIds] = useState(view.read);
-  const [hasFailed, setHasFailed] = useState(false);
+  const [failures, setFailures] = useState(0);
   // What failed on one page isn't told again on the next.
   const { key } = useLocation();
   const [shownKey, setShownKey] = useState(key);
   if (shownKey !== key) {
     setShownKey(key);
-    setHasFailed(false);
+    setFailures(0);
   }
   const given = useMemo(
     () =>
@@ -144,9 +144,9 @@ function Provider({
     async (isAsked: boolean) => {
       try {
         await scanner.ask(isAsked);
-        setHasFailed(false);
+        setFailures(0);
       } catch {
-        setHasFailed(true);
+        setFailures(so => so + 1);
       }
       reads += 1;
       try {
@@ -165,7 +165,7 @@ function Provider({
     tried,
     setIsGiven: (id, isGiven) => give(withId(givenIds, id, isGiven)),
     ask,
-    hasFailed,
+    failures,
     isChanged: given.length > 0 || next.isAsked,
     startOver: async () => {
       give([]);

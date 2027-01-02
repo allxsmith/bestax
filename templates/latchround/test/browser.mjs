@@ -60,6 +60,21 @@ const plan = page => page.locator('.plan').getAttribute('aria-label');
 
 const AS_IT_WAS = 'Last night’s scan never reached 40 of 66 pages';
 
+/** What the notice covers as each link and button of the page gets the focus. */
+const covered = notice =>
+  notice.evaluate(async one => {
+    const found = [];
+    for (const each of [
+      ...document.querySelectorAll('main :is(a, button)'),
+    ].toReversed()) {
+      each.focus();
+      await new Promise(resolve => window.requestAnimationFrame(resolve));
+      if (each.getBoundingClientRect().top < one.getBoundingClientRect().bottom)
+        found.push(each.textContent);
+    }
+    return found;
+  });
+
 const SCENARIOS = {
   /** A sign-in lights the rooms behind it, and the page says what's left. */
   async 'lights-the-rooms'({ browser, app, expect }) {
@@ -318,6 +333,16 @@ const SCENARIOS = {
       (await comes(async () => (await notice.count()) === 1)) &&
         (await notice.innerText()).startsWith('The scanner didn’t take that.')
     );
+    await notice.evaluate(one => one.setAttribute('data-told', ''));
+    await ask.press('Enter');
+    expect(
+      'a second one is told again',
+      await comes(
+        async () =>
+          (await notice.count()) === 1 &&
+          (await notice.getAttribute('data-told')) === null
+      )
+    );
     await page.setViewportSize({ width: 390, height: 640 });
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight)
@@ -345,9 +370,22 @@ const SCENARIOS = {
     await turn(page, 'down');
     await page.getByRole('button', { name: 'Call it off' }).press('Enter');
     await comes(async () => (await notice.count()) === 1);
-    await turn(page);
+    await page.setViewportSize({ width: 390, height: 640 });
     await page.getByRole('link', { name: 'Findings' }).press('Enter');
     await reads(page, 'Six findings, three in the dark');
+    expect(
+      'the next page only says it may be out of date',
+      await comes(async () =>
+        (await notice.innerText()).startsWith('The scanner didn’t answer')
+      )
+    );
+    const under = await covered(notice);
+    expect('and covers nothing that gets the focus', under.length === 0, {
+      under,
+    });
+    await turn(page);
+    await page.getByRole('link', { name: 'Never reached' }).press('Enter');
+    await reads(page, '40 pages nobody looked at');
     expect(
       'the next page asks again, and leaves the notice behind',
       await comes(async () => (await notice.count()) === 0)
