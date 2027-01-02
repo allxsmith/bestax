@@ -45,8 +45,10 @@ export function Cloth() {
       </div>
       {desk.teams.map(({ id, name, usual }) => {
         const mine = jobs.filter(job => job.team === id);
-        // A fix that starts past the cloth has no patch to lay a link over.
-        const shown = mine.filter(job => job.start < DAYS);
+        // A fix with no room left on the cloth has no patch for a link.
+        const shown = mine.filter(
+          job => job.start < DAYS && (!width || x(job.start) <= width - 12)
+        );
         const further = mine.length - shown.length;
         const moved = hours[id] - usual;
         return (
@@ -84,7 +86,7 @@ export function Cloth() {
               ) : (
                 <ol aria-label={`${name}’s fixes, in order`}>
                   {shown.map(job => {
-                    const from = Math.min(x(job.start), width - 12);
+                    const from = x(job.start);
                     const across = Math.max(
                       12,
                       Math.min(x(job.end), width) - from
@@ -125,8 +127,8 @@ export function Cloth() {
                   {further > 0 && (
                     <li>
                       <Span visibility="sr-only">
-                        {further} more {s(further, 'starts', 'start')} after
-                        these six weeks
+                        {further} more {s(further, 'goes', 'go')} on past the
+                        cloth
                       </Span>
                     </li>
                   )}
