@@ -4,7 +4,7 @@
  *
  *   pnpm --filter @allxsmith/bestax-docs browser-test fobwick
  */
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, window */
 
 const PHONE = { width: 390, height: 844 };
 const DESK = { width: 1440, height: 900 };
@@ -67,6 +67,24 @@ const depthOf = async (page, number) => {
 const focused = page =>
   page.evaluate(() => document.activeElement?.textContent.trim() ?? '');
 const done = page => page.getByRole('button', { name: /^Done with/ });
+/** Makes the made-up key store fail, or answer again. */
+const turn = (page, mood = '') =>
+  page.evaluate(now => localStorage.setItem('fobwick-store', now), mood);
+/** What stays under the notice when it gets the focus there. */
+const covered = notice =>
+  notice.evaluate(async one => {
+    const found = [];
+    for (const each of document.querySelectorAll('main :is(a, button)')) {
+      if (!each.checkVisibility()) continue;
+      document.activeElement?.blur();
+      window.scrollBy(0, each.getBoundingClientRect().top);
+      each.focus();
+      await new Promise(resolve => window.requestAnimationFrame(resolve));
+      if (each.getBoundingClientRect().top < one.getBoundingClientRect().bottom)
+        found.push(each.textContent);
+    }
+    return found;
+  });
 
 const SCENARIOS = {
   async falling(tools) {
@@ -79,6 +97,12 @@ const SCENARIOS = {
     expect(
       'says what stops',
       (await heading(page)) === 'Turn off the refund key and five things stop'
+    );
+    expect(
+      'and how it got out',
+      await page
+        .getByText('The refund key was left in an old script.')
+        .isVisible()
     );
     expect('everything hangs', (await depthOf(page, 1)) < 0.6);
     await look(page, 'Off now');
@@ -285,6 +309,74 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  /** A key store that fails keeps what it said before, and says so. */
+  async failing(tools) {
+    const { expect } = tools;
+    const { page, errors } = await open(tools, '/replace/refund');
+    const notice = page.getByRole('alert');
+    await turn(page, 'down');
+    await done(page).press('Enter');
+    expect(
+      'a step it did not take is told',
+      await settles(async () =>
+        (await notice.allInnerTexts())
+          .join()
+          .startsWith('The key store didn’t take all of that.')
+      )
+    );
+    expect(
+      'and the steps stay as they were',
+      (await page.getByRole('button', { name: /^Undo “/ }).count()) === 0
+    );
+    await notice.evaluate(one => one.setAttribute('data-told', ''));
+    await done(page).press('Enter');
+    expect(
+      'a second one is told again',
+      await settles(
+        async () =>
+          (await notice.count()) === 1 &&
+          (await notice.getAttribute('data-told')) === null
+      )
+    );
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    );
+    expect(
+      'on a phone it is in view from the foot of the page',
+      await settles(() =>
+        notice.evaluate(one => {
+          const { top, bottom } = one.getBoundingClientRect();
+          return window.scrollY > 0 && top >= 0 && bottom <= window.innerHeight;
+        })
+      )
+    );
+    const under = await covered(notice);
+    expect('and covers nothing that gets the focus', under.length === 0, under);
+    await turn(page);
+    await done(page).press('Enter');
+    expect(
+      'once it is back the step goes through and the notice leaves',
+      await settles(
+        async () =>
+          (await notice.count()) === 0 &&
+          (await page.getByRole('button', { name: /^Undo “/ }).count()) === 1
+      )
+    );
+    await turn(page, 'down');
+    await done(page).press('Enter');
+    await settles(async () => (await notice.count()) === 1);
+    await turn(page);
+    await page.getByRole('link', { name: 'All keys' }).press('Enter');
+    await reads(page, 'Five keys out in the open');
+    expect(
+      'the next page leaves the notice behind',
+      await settles(async () => (await notice.count()) === 0)
+    );
+    expect('no errors', errors.length === 0, errors);
+    await page.context().close();
+  },
+
   async finding(tools) {
     const { expect } = tools;
     const { page, go, errors } = await open(tools, '/keys');
@@ -305,7 +397,9 @@ const SCENARIOS = {
       await reads(page, 'Replace the backup key')
     );
     await page.keyboard.press('ControlOrMeta+k');
-    await page.getByRole('combobox').fill('rota');
+    const search = page.getByRole('combobox');
+    await settles(() => search.evaluate(el => el === document.activeElement));
+    await search.fill('rota');
     await page.keyboard.press('Enter');
     expect(
       'the search finds what uses a key',

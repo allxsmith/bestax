@@ -54,7 +54,7 @@ function wordsFor(key: Key, show: Show, { moved, isOff }: Progress) {
   return {
     title: `Turn off the ${inside(key.name)} and ${inside(things(count))} ${count > 1 ? 'stop' : 'stops'}`,
     text: count
-      ? `${findingOf(key).title}. It has to go, but not before what hangs from it has somewhere else to hang.`
+      ? `${key.story} It has to go, but not before what hangs from it has somewhere else to hang.`
       : hasIdle
         ? 'Nothing anyone would miss hangs from it any more. Move or retire the rest, and it can go.'
         : 'Everything hangs from the new key now. After a quiet day, this one can go.',

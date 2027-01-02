@@ -13,7 +13,7 @@ import {
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { COMPANY, ME } from './blocks/skelderby-world';
-import { useFocusAfter } from './composites/hooks.ts';
+import { keepClearOf, useFocusAfter } from './composites/hooks.ts';
 import { Mark } from './composites/Mark.tsx';
 import { SearchDialog } from './composites/SearchDialog.tsx';
 import { FobwickProvider, useFobwick } from './fobwick.tsx';
@@ -51,7 +51,7 @@ function Pages() {
 function Frame() {
   const [isSearching, setIsSearching] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
-  const { isStarted, startOver, hasFailed, isStale } = useFobwick();
+  const { isStarted, startOver, failures, isStale } = useFobwick();
   const focusAfter = useFocusAfter(mainRef, isStarted);
   return (
     <>
@@ -76,10 +76,11 @@ function Frame() {
       </header>
       <SearchDialog open={isSearching} onOpenChange={setIsSearching} />
       <main id="main" tabIndex={-1} ref={mainRef}>
-        {(hasFailed || isStale) && (
-          <div className="wrap">
-            <Notification color="danger" role="alert" mb="0" mt="4">
-              {hasFailed &&
+        {(failures > 0 || isStale) && (
+          <div className="wrap notice" ref={keepClearOf}>
+            {/* A new one each time, so a second failure is told too. */}
+            <Notification key={failures} color="danger" role="alert" mb="0">
+              {failures > 0 &&
                 'The key store didn’t take all of that. Try it again. '}
               {isStale &&
                 'The key store didn’t answer, so this may be out of date.'}

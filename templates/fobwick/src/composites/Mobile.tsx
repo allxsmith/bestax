@@ -331,7 +331,7 @@ export function Mobile({
               <g className="names">
                 {linesOf(part.use.name, 15).map((line, at, lines) => (
                   <text
-                    key={line}
+                    key={at}
                     className="name-use"
                     style={lineAt(at - (lines.length - 1) / 2)}
                     x={x + size.big / 2 + 22}
@@ -344,7 +344,7 @@ export function Mobile({
                   linesOf(cut.effect.name, part.below.length > 1 ? 15 : 20).map(
                     (line, at) => (
                       <text
-                        key={`${cut.n} ${line}`}
+                        key={`${cut.n} ${at}`}
                         className="name-effect"
                         style={lineAt(at)}
                         textAnchor="middle"

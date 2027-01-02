@@ -10,6 +10,7 @@ const KEYS: Key[] = [
     id: 'refund',
     name: 'Refund key',
     word: 'heron',
+    story: 'The refund key was left in an old script.',
     finding: 'F-121',
     opens: 'Sends refunds, up to $10,000 a day',
     made: '2024-02-08',
@@ -42,6 +43,7 @@ const KEYS: Key[] = [
     id: 'backup',
     name: 'Backup key',
     word: 'anvil',
+    story: 'The backup key has never been changed.',
     finding: 'F-129',
     opens: 'Reads every backup',
     made: '2023-04-19',
@@ -76,6 +78,7 @@ const KEYS: Key[] = [
     id: 'ship',
     name: 'Shipping key',
     word: 'barley',
+    story: 'The shipping key was printed in build output.',
     finding: 'F-137',
     opens: 'Puts new versions on every site',
     made: '2026-09-02',
@@ -101,6 +104,7 @@ const KEYS: Key[] = [
     id: 'times',
     name: 'Timetable key',
     word: 'quill',
+    story: 'The timetable key was printed in build output.',
     finding: 'F-137',
     opens: 'Changes sailing times',
     made: '2025-11-20',
@@ -133,6 +137,7 @@ const KEYS: Key[] = [
     id: 'texts',
     name: 'Message key',
     word: 'tansy',
+    story: 'The message key was printed in build output.',
     finding: 'F-137',
     opens: 'Sends texts and email as Skelderby',
     made: '2026-01-14',
@@ -185,17 +190,33 @@ function readSteps(): Record<string, number> {
 
 let steps = readSteps();
 
+/** `down` under this key in the browser's storage shows how the app copes. */
+const MOOD = 'fobwick-store';
+
+/** Answers as a key store over a network would, or not at all. */
+async function answer<T>(give: () => T): Promise<T> {
+  let isDown = false;
+  try {
+    isDown = localStorage.getItem(MOOD) === 'down';
+  } catch {
+    // Storage is blocked, so it's up.
+  }
+  if (isDown) throw new Error('The key store is down');
+  return give();
+}
+
 /** The steps you've done stay in this browser. Nothing is ever turned off. */
 export const mockKeyStore: KeyStore = {
   now: () => NOW,
-  keys: async () => KEYS,
-  done: async () => steps,
-  setDone: async (key, done) => {
-    steps = { ...steps, [key]: done };
-    try {
-      localStorage.setItem(STEPS, JSON.stringify(steps));
-    } catch {
-      // Storage is blocked, so it lasts as long as the page.
-    }
-  },
+  keys: () => answer(() => KEYS),
+  done: () => answer(() => steps),
+  setDone: (key, done) =>
+    answer(() => {
+      steps = { ...steps, [key]: done };
+      try {
+        localStorage.setItem(STEPS, JSON.stringify(steps));
+      } catch {
+        // Storage is blocked, so it lasts as long as the page.
+      }
+    }),
 };

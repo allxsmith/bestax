@@ -970,3 +970,11 @@ p {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* What went wrong stays in view, as the button that failed may be far down. */
+.notice {
+  position: sticky;
+  z-index: 5;
+  inset-block-start: 0.5rem;
+  margin-block-start: 1rem;
+}

@@ -124,7 +124,7 @@ function ReplacePage({ hangs }: { hangs: Key }) {
           <ol className="swap-steps" ref={listRef} tabIndex={-1}>
             {steps.map((step, index) => (
               <StepRow
-                key={step.title}
+                key={step.moves ?? step.title}
                 step={step}
                 index={index}
                 done={done}

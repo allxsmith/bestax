@@ -30,6 +30,8 @@ export interface Key {
   name: string;
   /** The made-up word it "ends in". */
   word: string;
+  /** How it got out, in a sentence. */
+  story: string;
   /** The finding about it. */
   finding: string;
   /** What someone who holds it can do. */
