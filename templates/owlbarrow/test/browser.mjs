@@ -1,0 +1,444 @@
+/**
+ * Owlbarrow in Chromium and WebKit, against a build of its project
+ * (`browser-test owlbarrow`): the same day with and without what's missing;
+ * silences worked out from the counts; an alert and a silence taken, given
+ * back, closed and opened, by press and by keyboard, and kept after a reload;
+ * sources silenced and the watches that go blind; the search; and no page
+ * scrolls sideways.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, window, getComputedStyle */
+
+const WIDTHS = [320, 390, 768, 820, 1024, 1216, 1440];
+const PAGES = [
+  '/',
+  '/?show=came',
+  '/alerts',
+  '/alerts/L-88',
+  '/alerts/L-85',
+  '/sources',
+  '/sources/doors',
+  '/sources/boats',
+  '/cover',
+  '/nowhere',
+];
+
+async function open(browser, url, path = '/', options = {}) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+    ...options,
+  });
+  const page = await context.newPage();
+  await page.goto(`${url.replace(/\/$/, '')}${path}`);
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  return page;
+}
+
+/** Whether it holds within a few seconds: a page shows a change a moment later. */
+async function until(check) {
+  for (let tries = 0; tries < 50; tries += 1) {
+    if (await check()) return true;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return false;
+}
+const title = page => page.getByRole('heading', { level: 1 });
+/** Whether the page's heading comes to say this. */
+const says = (page, words) =>
+  until(
+    async () => (await title(page).innerText()).replace(/\s+/g, ' ') === words
+  );
+const focused = locator =>
+  until(() => locator.evaluate(node => node === document.activeElement));
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const card = (page, name) => page.getByRole('region', { name, exact: true });
+const SCENARIOS = {
+  async 'the-last-day'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    expect(
+      'it opens on what went silent',
+      await says(page, 'Door badges went silent at 2:10 AM')
+    );
+    const drawing = page.getByRole('img', { name: /^Lines from each source/ });
+    const words = await drawing.getAttribute('aria-label');
+    expect(
+      'the drawing says so in words',
+      words.includes(
+        'Door badges: 4,565 lines, silent from 2:10 AM until now'
+      ) &&
+        words.includes('Boat tracker') &&
+        words.includes('silent from 2:20 PM to 3:00 PM'),
+      words
+    );
+    expect(
+      'and how much is missing',
+      await page.getByText('About 2,240 lines missing').isVisible()
+    );
+    const blind = card(page, 'What nobody could have seen');
+    expect(
+      'three watches couldn’t see',
+      (await blind.getByText(/^(half )?blind$/).count()) === 3
+    );
+    await page
+      .getByRole('radio', { name: 'What came in' })
+      .check({ force: true });
+    expect(
+      'the same day as it came looks calm',
+      await says(page, 'One new alert, and a quiet night')
+    );
+    expect('with no card for the night', (await blind.count()) === 0);
+    await page.reload();
+    expect(
+      'the address keeps the pick',
+      await says(page, 'One new alert, and a quiet night')
+    );
+    await page.getByRole('link', { name: 'Door badges' }).first().click();
+    expect(
+      'a hill’s name opens its source',
+      await says(page, 'Door badges: nothing for 6 hours 50 minutes')
+    );
+    await page.context().close();
+  },
+
+  async 'taking-a-silence'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const night = card(page, 'What nobody could have seen');
+    const press = night.getByRole('button');
+    await press.focus();
+    await page.keyboard.press('Enter');
+    expect(
+      'it’s yours',
+      await until(() => night.getByText('You have it now.').isVisible())
+    );
+    expect('the focus stays on the button', await focused(press));
+    expect(
+      'which gives it back',
+      (await press.innerText()).trim() === 'Give it back'
+    );
+    await page.reload();
+    expect(
+      'it stays after a reload',
+      await until(() => night.getByText('You have it now.').isVisible())
+    );
+    await press.click();
+    expect(
+      'and goes back',
+      await until(() => night.getByText('Nobody has it yet.').isVisible())
+    );
+    await page.context().close();
+  },
+
+  async 'an-alert'({ browser, url, expect }) {
+    const page = await open(browser, url, '/alerts');
+    expect(
+      'one is nobody’s',
+      await says(page, 'Five alerts, one that nobody has')
+    );
+    const first = page
+      .getByRole('list', { name: 'Alerts' })
+      .getByRole('listitem')
+      .first();
+    expect(
+      'raised while a source was silent, it says so',
+      await first.getByText('Door badges: silent at the time').isVisible()
+    );
+    await first.getByRole('button', { name: /^Take it/ }).click();
+    expect(
+      'taken from the list',
+      await says(page, 'Five alerts, and somebody has each')
+    );
+    await first
+      .getByRole('link', { name: 'A build started at 3:12 AM' })
+      .click();
+    await says(page, 'A build started at 3:12 AM');
+    const log = card(page, 'What the logs say').getByRole('listitem');
+    const lines = await log.allInnerTexts();
+    expect(
+      'the hole sits between the lines before it and after it',
+      /2:09 AM/.test(lines[1]) &&
+        /Nothing from the doors after this/.test(lines[2]) &&
+        /3:08 AM/.test(lines[3]),
+      lines
+    );
+    await button(page, 'Close it').click();
+    const field = page.getByRole('textbox', { name: 'How did it end?' });
+    expect('closing asks how it ended', await focused(field));
+    await page.keyboard.press('Enter');
+    expect(
+      'and needs an answer',
+      (await until(() =>
+        page.getByText('Say how it ended, in a few words.').isVisible()
+      )) && (await field.getAttribute('aria-invalid')) === 'true'
+    );
+    await button(page, 'Cancel').click();
+    expect(
+      'canceling goes back to its button',
+      await focused(button(page, 'Close it'))
+    );
+    await button(page, 'Close it').click();
+    await field.fill('The night guard, testing');
+    await page.keyboard.press('Enter');
+    expect('closed, the heading has the focus', await focused(title(page)));
+    await page.reload();
+    expect(
+      'it stays closed after a reload',
+      await until(() =>
+        page.getByText('Closed. The night guard, testing').isVisible()
+      )
+    );
+    await button(page, 'Open it again').click();
+    await button(page, 'Give it back').click();
+    expect(
+      'opened again and given back, nobody has it',
+      await until(() => page.getByText(/No one has it\.$/).isVisible())
+    );
+    await page.context().close();
+  },
+
+  async 'the-sources'({ browser, url, expect }) {
+    const page = await open(browser, url, '/sources');
+    expect('how many talk', await says(page, 'Eleven talking, one silent'));
+    const rows = page
+      .getByRole('table', { name: 'Sources' })
+      .locator('tbody tr');
+    expect(
+      'the silent one comes first',
+      /Door badges[\s\S]*2:10 AM/.test(await rows.first().innerText())
+    );
+    await page.getByRole('link', { name: 'Boat tracker' }).click();
+    expect(
+      'one whose lines came late is talking',
+      await says(page, 'Boat tracker is talking')
+    );
+    expect(
+      'with nothing missing',
+      await until(
+        async () =>
+          (await page.getByText('Came late', { exact: true }).count()) > 0 &&
+          (await page.getByText(/^Missing/).count()) === 0
+      )
+    );
+    await page.context().close();
+  },
+
+  async 'what-covers-what'({ browser, url, expect }) {
+    for (const width of [1440, 390]) {
+      const page = await open(browser, url, '/cover', {
+        viewport: { width, height: 844 },
+      });
+      const press = name => page.locator('main').getByRole('button', { name });
+      expect(
+        `it starts as it really is, at ${width}`,
+        await says(page, '3 of 12 watches go blind')
+      );
+      await press('Payments').click();
+      await press('Port screens').click();
+      expect('two more', await says(page, '6 of 12 watches go blind'));
+      await page.reload();
+      expect(
+        'kept after a reload',
+        await says(page, '6 of 12 watches go blind')
+      );
+      for (const name of ['Payments', 'Port screens', 'Door badges'])
+        await press(name).click();
+      expect('with none silent', await says(page, 'All 12 watches can see'));
+      expect(
+        'and its button says so',
+        (await press('Door badges').getAttribute('aria-pressed')) === 'false'
+      );
+      await button(page, 'Back to how it is').click();
+      expect('back', await says(page, '3 of 12 watches go blind'));
+      expect('with the focus on the heading', await focused(title(page)));
+      await page.context().close();
+    }
+  },
+
+  async 'the-page-viewer'({ browser, url, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await open(browser, url, '/', { colorScheme });
+      const colors = await page
+        .locator('.float-button')
+        .first()
+        .evaluate(node => {
+          const probe = document.createElement('canvas').getContext('2d');
+          const light = color => {
+            probe.fillStyle = color;
+            probe.fillRect(0, 0, 1, 1);
+            const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+            return 0.2 * r + 0.7 * g + 0.1 * b;
+          };
+          return [
+            light(getComputedStyle(node).backgroundColor),
+            light(getComputedStyle(node.querySelector('.icon')).color),
+          ];
+        });
+      expect(
+        `its button’s icon shows, ${colorScheme}`,
+        Math.abs(colors[0] - colors[1]) > 100,
+        colors
+      );
+      await page.context().close();
+    }
+  },
+
+  async 'the-search'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await page.keyboard.press('ControlOrMeta+k');
+    const field = page.getByRole('combobox');
+    expect('a shortcut opens it', await until(() => field.isVisible()));
+    await field.fill('boat');
+    const hit = page.getByRole('option').first();
+    expect(
+      'it finds a source',
+      await until(async () => /Boat tracker/.test(await hit.innerText()))
+    );
+    await page.keyboard.press('Enter');
+    expect('and goes there', await says(page, 'Boat tracker is talking'));
+    await button(page, 'Search').click();
+    await page.keyboard.press('Escape');
+    expect(
+      'closing it goes back to its button',
+      await focused(button(page, 'Search'))
+    );
+    await page.context().close();
+  },
+
+  async 'what-the-browser-keeps'({ browser, url, expect }) {
+    const page = await open(browser, url, '/alerts');
+    for (const junk of ['{', '7', '{"alerts":3,"silences":{},"ended":[4]}']) {
+      await page.evaluate(text => {
+        localStorage.setItem('owlbarrow', text);
+        localStorage.setItem('owlbarrow-silenced', text);
+      }, junk);
+      await page.reload();
+      expect(
+        `junk in storage is ignored: ${junk}`,
+        await says(page, 'Five alerts, one that nobody has')
+      );
+    }
+    await page.goto(`${url.replace(/\/$/, '')}/cover`);
+    expect(
+      'on the last page too',
+      await says(page, '3 of 12 watches go blind')
+    );
+    await page.context().close();
+    const shut = await browser.newContext();
+    await shut.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new Error('blocked');
+        },
+      });
+    });
+    const other = await shut.newPage();
+    await other.goto(`${url.replace(/\/$/, '')}/alerts`);
+    await other.getByRole('button', { name: /^Take it/ }).click();
+    expect(
+      'with storage blocked, an alert can still be taken',
+      await says(other, 'Five alerts, and somebody has each')
+    );
+    await shut.close();
+  },
+
+  async 'the-way-in-and-back'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await page.getByRole('link', { name: 'Skip to the page' }).focus();
+    await page.keyboard.press('Enter');
+    expect(
+      'the skip link goes to the page',
+      await focused(page.locator('main'))
+    );
+    for (const path of ['/nowhere', '/alerts/L-1', '/sources/constructor']) {
+      await page.goto(`${url.replace(/\/$/, '')}${path}`);
+      expect(`${path} says there’s no page`, await says(page, 'No page here'));
+    }
+    await page.context().close();
+  },
+
+  async 'it-fits'({ browser, url, expect }) {
+    for (const width of WIDTHS) {
+      const page = await open(browser, url, '/', {
+        viewport: { width, height: 844 },
+      });
+      for (const path of PAGES) {
+        await page.goto(`${url.replace(/\/$/, '')}${path}`);
+        await title(page).waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(150);
+        const over = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        );
+        expect(`${path} at ${width}`, over <= 0, over);
+      }
+      await page.goto(`${url.replace(/\/$/, '')}/cover`);
+      await title(page).waitFor();
+      const isSeen = await until(() =>
+        page.locator('.site-nav [aria-current]').evaluate(link => {
+          const { left, right } = link.getBoundingClientRect();
+          return left >= 0 && right <= document.documentElement.clientWidth;
+        })
+      );
+      expect(`the page you’re on shows in the bar at ${width}`, isSeen);
+      await page.context().close();
+    }
+  },
+
+  async 'the-schemes'({ browser, url, expect }) {
+    const page = await open(browser, url, '/', { colorScheme: 'light' });
+    const lightness = () =>
+      page.evaluate(() => {
+        const [r, g, b] = getComputedStyle(document.body)
+          .backgroundColor.match(/[\d.]+/g)
+          .map(Number);
+        return (r + g + b) / 3;
+      });
+    expect('a light page', (await lightness()) > 200);
+    await button(page, 'Switch to dark mode').click();
+    expect('turns dark', await until(async () => (await lightness()) < 60));
+    await page.reload();
+    expect('and stays dark', await until(async () => (await lightness()) < 60));
+    await page.context().close();
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  // Safari gives a clicked button no focus, so the two are both tried.
+  for (const type of ['chromium', 'webkit']) {
+    const browser = await playwright[type].launch();
+    try {
+      for (const name of Object.keys(SCENARIOS)) {
+        if (scenarios.length && !scenarios.includes(name)) continue;
+        log?.(`owlbarrow: ${name}, ${type}`);
+        const expect = (step, ok, detail) => {
+          if (!ok)
+            log?.(
+              `  failed: ${step}${detail === undefined ? '' : ` (${JSON.stringify(detail)})`}`
+            );
+          results.push({
+            scenario: `${name}, ${type}`,
+            step,
+            ok: Boolean(ok),
+            detail: ok ? undefined : JSON.stringify(detail),
+          });
+        };
+        try {
+          await SCENARIOS[name]({ browser, url, expect });
+        } catch (error) {
+          expect(
+            'runs',
+            false,
+            String(error).split('\n').slice(0, 4).join(' ')
+          );
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+  return results;
+}

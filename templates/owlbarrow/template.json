@@ -1,0 +1,64 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Threat monitoring dashboard",
+  "description": "Twelve log sources drawn as hills over a day, with night sky where one went silent, the alerts of that day, and what nobody could have seen.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/cybersecurity"],
+  "style": ["editorial"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "The last day"
+    },
+    {
+      "path": "/alerts",
+      "title": "Alerts"
+    },
+    {
+      "path": "/alerts/L-88",
+      "title": "An alert"
+    },
+    {
+      "path": "/sources",
+      "title": "Sources"
+    },
+    {
+      "path": "/sources/doors",
+      "title": "A source"
+    },
+    {
+      "path": "/cover",
+      "title": "What covers what"
+    }
+  ],
+  "blocks": ["color-scheme", "scroll-memory", "skelderby-world"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@fontsource-variable/commissioner": "^6.0.3",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3"
+  },
+  "tags": [
+    "security",
+    "monitoring",
+    "alerts",
+    "logs",
+    "incidents",
+    "charts",
+    "search",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-02"
+}
