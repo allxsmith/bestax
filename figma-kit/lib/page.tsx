@@ -59,7 +59,7 @@ export function start(all: KitSet[]) {
     const skin = k.skin && (el.matches(k.skin.q) ? el : [...el.querySelectorAll(k.skin.q)].find(e => e.getBoundingClientRect().width > 1)), sc = skin && W.cssOf(skin); // the box or the bars inside a component whose own frame draws nothing
     if (sc) { const b = W.hex(sc.backgroundColor), l = W.hex(sc.borderTopColor); if (k.skin.st && ['Top', 'Right', 'Bottom', 'Left'].every(q => !parseFloat(sc[`border${q}Width`]) || W.hex(sc[`border${q}Color`]).endsWith('00'))) n.ovc['@line'] = '~#00000000|border|'; else if (k.skin.bg !== undefined && !close(b, val(k.skin.bg))) n.ovc['@bg'] = `~${b}|bg|`; if (k.skin.st && parseFloat(sc.borderTopWidth) > 0 && !close(l, val(k.skin.st))) n.ovc['@line'] = `~${l}|border|`; }
     const paintBg = () => { const h = W.hex(c.backgroundColor); if (h.endsWith('00')) n.nb = 1; else n.ovc['@bg'] = `~${h}|bg|`; };
-    if (k.bg !== undefined && !k.gr && c.backgroundImage === 'none' && !close(W.hex(c.backgroundColor), val(k.bg))) paintBg();
+    if (k.bg !== undefined && !k.gr && el.tagName !== 'PROGRESS' /* its track is a part of its own */ && c.backgroundImage === 'none' && !close(W.hex(c.backgroundColor), val(k.bg))) paintBg();
     if (k.bgv && c.backgroundImage === 'none' && !close(W.hex(c.backgroundColor), k.bgv[dim])) paintBg();
     if (n.ovc['@bg'] && /Carousel\/Arrow$/.test(n.set)) n.ovc['@mark'] = `~${W.hex(W.cssOf(el.querySelector('svg') ?? el).color)}|icon|`;
     if (k.bw && bw.some((w, i) => Math.abs((W.hex(c[`border${['Top', 'Right', 'Bottom', 'Left'][i]}Color`]).endsWith('00') ? 0 : w) - k.bw[i]) > 0.6)) return 'another border';

@@ -1,5 +1,6 @@
 // use_figma: run once over the file when nobody else writes to it. Safe to run again.
-// Set PAGES first, to the page names of this call: const PAGES = ['Button', 'Card'];  DRY = true only counts.
+// Set the section first, its divider and the one after it: const FROM = '--- FORM ---', TO = '--- LAYOUT ---';  DRY = true only counts.
+// (By section, because two pages are called Changelog.)
 //   layers with the name of an HTML tag get a word a designer knows (the same words as nameOf in lib/walk.js)
 //   an underline sits where a browser draws it (see runtime/NOTES.md)
 //   no shadow shows through a see-through box, as in a browser
@@ -8,8 +9,8 @@ const WORDS = { p: 'paragraph', span: 'text', div: 'box', li: 'item', ul: 'list'
 const word = n => { const [, t, o] = n.match(/^([a-z0-9]+?)(-offset)?$/) ?? []; return t && WORDS[t] ? WORDS[t] + (o ? ' offset' : '') : null; };
 const OWN = { LinkButton: .2 }; // pages whose underlines have a distance of their own, in em; the templates with one are drawn again instead
 const all = [];
-for (const PAGE of PAGES) {
-  const page = figma.root.children.find(p => p.name === PAGE); if (!page) { all.push({ page: PAGE, missing: true }); continue; } await figma.setCurrentPageAsync(page);
+const P = [...figma.root.children], at = n => P.findIndex(p => p.name === n); for (const page of P.slice(at(FROM) + 1, at(TO))) {
+  const PAGE = page.name; await figma.setCurrentPageAsync(page);
   const out = { page: PAGE, layers: 0, named: 0, shadows: 0, underlines: 0 }; const stack = [...page.children];
   while (stack.length) { const x = stack.pop(); out.layers++;
     const w = x.type === 'COMPONENT' || x.type === 'COMPONENT_SET' ? null : word(x.name); if (w && w !== x.name) { out.named++; if (!DRY) x.name = w; }

@@ -13,6 +13,8 @@ const dayProps = (v: V): any => { const p = { defaultMonth: DEC, color: v.color,
 const cellOf = (h: Element, s: string) => { const all = [...h.querySelectorAll('.dateinput-month-cell')]; return all.find(e => s === 'today' ? e.classList.contains('is-today') : /^selected/.test(s) ? e.classList.contains('is-selected') : /^in-range/.test(s) ? e.classList.contains('is-in-range') : e.textContent === 'May') ?? null; };
 // cells keep the width the grid gave them, and a year list keeps only the years its scroll shows
 const even = (h: Element) => h.querySelectorAll<HTMLElement>('.dateinput-cell').forEach(e => { e.style.margin = '0'; }); // a day fills its column, so the auto margins do nothing but spread a week that starts or ends with blank days
+// a small day is narrower than its column. The names and the days keep the same middles at any width when both spread from edge to edge
+const spread = (h: Element) => { even(h); for (const g of h.querySelectorAll<HTMLElement>('.dateinput.is-small .dateinput-grid')) { const names = [...g.querySelectorAll<HTMLElement>('.dateinput-day-name')], w = names[0].getBoundingClientRect().width, day = g.querySelector<HTMLElement>('.dateinput-cell')!.getBoundingClientRect().width; names.forEach(e => { e.style.cssText += `;flex:none;width:${w}px`; }); for (const r of g.querySelectorAll<HTMLElement>('.dateinput-day-names, .dateinput-week')) r.style.cssText += `;display:flex;justify-content:space-between;gap:0;padding-inline:${r.matches('.dateinput-week') ? (w - day) / 2 : 0}px`; } };
 const fix = (h: Element) => {
   even(h); h.querySelectorAll<HTMLElement>('.dateinput-month-cell, .dateinput-year-cell').forEach(e => { e.style.width = e.getBoundingClientRect().width + 'px'; });
   const first = h.querySelector<HTMLElement>('.dateinput-year-cell'); let box = first?.parentElement ?? null; while (box && box !== h && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement; if (!box || box === h) return;
@@ -22,6 +24,8 @@ const values = (mode: string, g?: string) => mode === 'range' ? (g === 'year' ? 
 // a month drawn with the kit's own dates becomes an instance of Form/Calendar/Month; any other dates stay single days. The pickers' months have another header (both arrows in a group), so they don't count
 const SHOWN: Record<string, string> = { '18': 'single', '16,18,22': 'multiple', '21,24': 'range' };
 const shown = (el: Element) => { const c = [...el.querySelectorAll('button.dateinput-cell')]; return c.length !== 42 || el.querySelector('.dateinput-nav-group') || (el.closest('.calendar-months')?.querySelectorAll('.dateinput').length ?? 1) > 1 || el.querySelector(':disabled, .is-disabled, .dateinput-cell-content, [role=rowheader]') || el.querySelector('.dateinput-month-label')?.textContent?.trim() !== 'December 2026' ? undefined : SHOWN[c.filter(e => e.classList.contains('is-selected')).map(e => e.textContent!.trim()).join()]; };
+// as wide as it is, and its month follows when it gets wider, as with isFullwidth
+const wide = (h: Element) => { const c = h.querySelector<HTMLElement>('.calendar')!; c.style.width = c.offsetWidth + 'px'; c.classList.add('is-fullwidth'); };
 const PRESETS = [{ label: 'Tomorrow', value: d(16) }, { label: 'Next Monday', value: d(21) }, { label: 'End of year', value: d(31) }];
 const sizes = ['normal', 'small', 'medium', 'large'];
 export default kit({
@@ -48,13 +52,13 @@ export default kit({
       code: 'Calendar draws its months. See Form/Calendar.',
       of: MonthGrid, at: '.dateinput', expose: false, when: (_, el) => !!shown(el), description: 'One month: its heading, the weekday names and the days. Form/Calendar holds one. The date pickers have their own, Form/DateInput/Month, with both arrows after the name.',
       axes: { color: COLORS, selectionMode: ['single', 'multiple', 'range'], size: sizes }, cols: 'size',
-      render: v => <Calendar defaultMonth={DEC} color={v.color as 'link'} size={size(v.size)} selectionMode={v.selectionMode as any} defaultValue={values(v.selectionMode) as any} />, root: h => h.querySelector('.dateinput'), act: h => { even(h); only(h, h.querySelector('.dateinput')); },
+      render: v => <Calendar defaultMonth={DEC} color={v.color as 'link'} size={size(v.size)} selectionMode={v.selectionMode as any} defaultValue={values(v.selectionMode) as any} />, root: h => h.querySelector('.dateinput'), act: h => { spread(h); only(h, h.querySelector('.dateinput')); },
       toVariant: (p, el) => ({ color: p.color ?? 'primary', size: p.size ?? 'normal', selectionMode: shown(el) ?? 'single' }), text: { month: '.dateinput-month-label' } },
     { name: 'Form/Calendar',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color, defaultMonth: undefined }),
       of: Calendar, when: () => false, description: 'A month on the page, not behind an input, where a click picks a day, several days or a range.',
       axes: { color: COLORS, selectionMode: ['single', 'multiple', 'range'], size: sizes }, cols: 'size',
-      render: v => <Calendar defaultMonth={DEC} color={v.color as 'link'} size={size(v.size)} selectionMode={v.selectionMode as any} defaultValue={values(v.selectionMode) as any} /> },
+      render: v => <Calendar defaultMonth={DEC} color={v.color as 'link'} size={size(v.size)} selectionMode={v.selectionMode as any} defaultValue={values(v.selectionMode) as any} />, act: wide },
     { name: 'Form/Calendar/Granularity',
       code: v => ({ color: v.color === 'primary' ? undefined : v.color, defaultMonth: undefined }),
       of: Calendar, expose: false, when: () => false, description: 'The calendar that picks a week, a month, a quarter or a year instead of a day.',

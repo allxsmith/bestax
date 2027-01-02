@@ -61,3 +61,24 @@ its text style off, or it gets a most width. An instance whose words fill it get
 Figma's automatic underline sits 2 to 3 px lower than a browser's. Measured in Chrome with Inter: the line starts 1 px under
 the baseline up to 20 px text, 2 px at 24 and 32, 3 px at 48, and is 1 px thick up to 16 px, 2 px at 20 and 24, 3 px at 32.
 `under()` sets both, and `uo` in a payload is a distance the CSS sets itself (LinkButton, some templates).
+
+## Templates: repairs made by hand in Figma
+
+The scripts can't draw these yet, so they were set in the file after drawing. Drawing one of these templates again loses them. Do them again then, or teach the scripts first. A repair the scripts have learned leaves this list.
+
+| Template | What was set |
+| --- | --- |
+| hotel, rent, tropico | letter spacing by size and weight. They ask for a system font or one they never load, and Figma has Inter |
+| login, wedding-planner | words inside fields and buttons back to Inter. A field inside a Field slot takes the template's font |
+| wedding-planner | the heart |
+| developer-portfolio | the dark glow behind the hero title, desktop and dark |
+| restaurant, salon | the hero title is narrower, so it breaks where the browser breaks it: restaurant desktop and dark, salon phone |
+| waitlist | the frame `backdrop` in the page and in the closing box: grid, wash and fade |
+| gym | the mask `fade` in the hero, desktop and dark |
+| link-page | the mask `fade` over the stars, dark |
+| hemlark, link-page, settlewood, tallypost, humbrook | "clip content" is on for swatches and a status dot. Figma draws an inner shadow with a spread only on a frame that clips |
+| tallypost | "clip content" is off on the two tab rows. A clipping frame paints its line over its children |
+| gableway, rolestead | 8 px on both sides of the heart and bookmark buttons |
+| sales-analytics | the phone bar is 390 by 52 |
+
+One mask per branch: a mask inside a masked frame switches the outer one off in Figma's pictures.
