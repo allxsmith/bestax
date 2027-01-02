@@ -331,6 +331,12 @@ export interface CartesianChartProps extends ChartBaseProps, ChartLegendProps {
    * tooltip where the chart has one.
    */
   showLabels?: boolean;
-  /** Props passed to Recharts' `Tooltip`, after the chart's own. */
+  /**
+   * Props passed to Recharts' `Tooltip`, after the chart's own.
+   * `labelFormatter` formats the tooltip heading in `AreaChart`, `BarChart`,
+   * `ComposedChart`, `LineChart` and `RadarChart`. `formatter` is not read by
+   * the built-in tooltip content; use `valueFormatter` to format values, or
+   * `tooltipProps.content` to render a custom tooltip.
+   */
   tooltipProps?: Partial<TooltipProps> | undefined;
 }

@@ -331,7 +331,14 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
               tooltipProps,
               formatValueTick: format,
               formatRightTick: rightFormat,
-              tooltipContent: rowsTooltip(series, colors, hidden, formatOf),
+              tooltipContent: rowsTooltip(
+                series,
+                colors,
+                hidden,
+                formatOf,
+                [],
+                tooltipProps?.labelFormatter
+              ),
               // Recharts draws a ComposedChart's cursor as a line above
               // every mark, bars or not: it draws a band only in a BarChart.
               cursor: 'line',

@@ -6,6 +6,7 @@ import {
   XAxis,
   YAxis,
   type TooltipContentProps,
+  type TooltipProps,
 } from 'recharts';
 import {
   BAND_FILL_OPACITY,
@@ -165,22 +166,36 @@ export const rowsTable = (
  * A series' bands follow it, each written as its range where the row holds
  * both bounds, and both are written in the format `formatOf` gives the series.
  */
+/**
+ * The tooltip heading for a hovered category, formatted with `labelFormatter`
+ * when one is given, as Recharts calls it.
+ */
+export const tooltipTitle = (
+  props: Pick<TooltipContentProps, 'label' | 'payload'>,
+  labelFormatter?: TooltipProps['labelFormatter']
+): React.ReactNode => {
+  const { label, payload } = props;
+  if (labelFormatter) return labelFormatter(label, payload ?? []);
+  return label === undefined ? undefined : String(label);
+};
+
 export const rowsTooltip =
   (
     series: CartesianChartSeries[],
     colors: string[],
     hidden: string[],
     formatOf: SeriesFormat,
-    bands: ChartBand[] = []
+    bands: ChartBand[] = [],
+    labelFormatter?: TooltipProps['labelFormatter']
   ) =>
   (props: TooltipContentProps) => {
-    const { active, payload, label } = props;
+    const { active, payload } = props;
     const row = payload?.[0]?.payload as ChartRow | undefined;
     if (!active || !row) return null;
     return (
       <ChartTooltip
         placement={props}
-        title={label === undefined ? undefined : String(label)}
+        title={tooltipTitle(props, labelFormatter)}
         rows={series.flatMap((item, index): ChartTooltipRow[] => {
           if (hidden.includes(item.name)) return [];
           const format = formatOf(item);
