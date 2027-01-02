@@ -214,7 +214,7 @@ export function CallRecord({ call: ended }: { call: TeamCall }) {
   const when = `${longDay(dayOf(ended.openedAt, timeZone))} at ${timeIn(ended.openedAt, timeZone)}`;
   const place = other ? `your messages with ${channel?.name}` : call.channel;
   const readers = ended.isPrivate
-    ? 'Only the two of you'
+    ? `Only ${other ? 'the two of you' : 'the people in it'}`
     : `Everyone in ${channel?.name}`;
   const toc = moments.length > 0 && (
     <Moments moments={moments} isFolded={isPhone} />

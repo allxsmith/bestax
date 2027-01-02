@@ -12,6 +12,9 @@
     { "path": "/", "title": "Needs you" },
     { "path": "/sign-in", "title": "Sign in" },
     { "path": "/sign-up", "title": "Sign up" },
+    { "path": "/app/agenda", "title": "The agenda" },
+    { "path": "/app/agenda/plan", "title": "Plan a call" },
+    { "path": "/app/agenda/ask", "title": "Ask which day suits" },
     { "path": "/app/noticeboard", "title": "The noticeboard" },
     { "path": "/app/search", "title": "Search" },
     { "path": "/app/files", "title": "Files" },
@@ -21,6 +24,7 @@
     { "path": "/app/c/haywain/wiring", "title": "Replies" },
     { "path": "/app/d/mabry", "title": "A direct message" },
     { "path": "/app/call/label-proof", "title": "A call" },
+    { "path": "/app/call/dealer-questions", "title": "A big room" },
     { "path": "/app/new", "title": "New message" },
     { "path": "/app/you", "title": "You" },
     { "path": "/app/account/security", "title": "Security" }
@@ -52,6 +56,8 @@
     "channels",
     "threads",
     "calls",
+    "calendar",
+    "scheduling",
     "command-menu",
     "search",
     "theme-toggle"

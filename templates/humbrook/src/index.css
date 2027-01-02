@@ -1016,7 +1016,7 @@
 .phone-tabs {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   border-block-start: 1px solid var(--bulma-border);
   background: var(--bulma-scheme-main-bis);
   padding-block-end: env(safe-area-inset-bottom);

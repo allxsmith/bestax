@@ -167,7 +167,7 @@ function InCall({ call }: { call: TeamCall }) {
   };
   const other = directWith(call.channel);
   const readers = call.isPrivate
-    ? 'Only the two of you can read it'
+    ? `Only ${other ? 'the two of you' : 'the people in it'} can read it`
     : `Everyone in ${channel?.name} can read it`;
   const draw = (id: string, doing: Doing) => (
     <TeamTile

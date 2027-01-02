@@ -113,6 +113,8 @@
   background: var(--live-call-tint);
   color: var(--bulma-primary-on-scheme);
   line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .agenda-week .event-calendar-event.is-event-block:has([data-state='over']) {
@@ -275,7 +277,7 @@
 }
 
 .agenda-plan {
-  --bulma-affix-offset-vertical: 5rem;
+  --bulma-affix-offset-vertical: calc(5.25rem + env(safe-area-inset-bottom));
   --bulma-affix-offset-horizontal: 1rem;
 }
 
@@ -948,6 +950,16 @@
     display: none;
   }
 
+  /* A word less for the call's name, which its icon still says. */
+  .big-room .live-call-ring {
+    display: none;
+  }
+
+  .big-role.tag > span:last-child {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
   .agenda-plan .button,
   .team-page-foot > .button {
     height: 2.875rem;
@@ -965,6 +977,11 @@
   .free-time-row {
     grid-template-columns: 1.75rem minmax(0, 1fr);
     gap: 0.5rem;
+  }
+
+  /* The names are read out, and the faces say who. */
+  .free-time-row > div {
+    grid-column: 2;
   }
 
   .free-time-picked {

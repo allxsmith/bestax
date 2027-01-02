@@ -4,7 +4,8 @@
  * humbrook`), signed in as the demo's first account: what a visitor writes
  * and how wide they drag the columns outlast a reload, the ways round the app
  * go where they say and take the focus along, a call can be asked in, joined
- * and knocked for, and leaves a record whose decisions a person confirms, and
+ * and knocked for, and leaves a record whose decisions a person confirms, a
+ * call is planned for an hour that suits, the big room is run and sat in, and
  * no page runs past the window. All run in Chromium, and those in WEBKIT in
  * WebKit too.
  *
@@ -15,6 +16,7 @@ import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const HAYWAIN = '/app/c/haywain';
 const CALL = '/app/call/label-proof';
+const BIG_ROOM = '/app/call/dealer-questions';
 
 /** A signed-in page at `width`, with the mock API's worker in charge. */
 async function signedIn(browser, app, width, options = {}) {
@@ -52,6 +54,19 @@ const focused = page =>
       held?.textContent?.trim()
     );
   });
+
+/** Picks people by their first names in a form's Who. */
+async function pickWho(page, names) {
+  const who = page.getByRole('combobox', { name: 'Who' });
+  for (const name of names) {
+    await who.fill(name);
+    await page
+      .getByRole('option', { name: new RegExp(name) })
+      .first()
+      .click();
+  }
+  await page.keyboard.press('Escape');
+}
 
 /** Whether `test` comes true within some seconds. */
 async function comes(test, seconds = 6) {
@@ -1467,10 +1482,256 @@ const SCENARIOS = {
     }
     await page.close();
   },
+
+  /** A call planned at a time that suits everyone is on the agenda and in its channel. */
+  async 'plans-a-call'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1440);
+    await page.goto(`${app}/app/agenda`);
+    await page.getByRole('link', { name: 'Plan a call' }).first().click();
+    await page.getByRole('button', { name: 'Put it on the agenda' }).click();
+    expect(
+      'without a reason it isn’t sent',
+      page.url().endsWith('/app/agenda/plan')
+    );
+    await page.getByLabel('What it’s about').fill('Launch day, hour by hour');
+    await pickWho(page, ['Greer', 'Perrin', 'Yusra', 'Joss']);
+    const times = page.getByRole('radiogroup', {
+      name: 'Times that could work',
+    });
+    const found = await times.innerText();
+    expect(
+      'the times are in both time zones',
+      /1:30 PM Corrow\s+10:30 AM Saltern Bay/.test(found) &&
+        /3:00 PM Corrow\s+12:00 PM Saltern Bay/.test(found),
+      found
+    );
+    await page.getByRole('button', { name: 'Put it on the agenda' }).click();
+    await page
+      .getByRole('heading', { name: 'Launch day, hour by hour', level: 1 })
+      .waitFor();
+    await page.getByRole('link', { name: 'Haywain launch' }).last().click();
+    const message = said(page, 'Launch day, hour by hour');
+    await message.first().waitFor();
+    expect(
+      'its channel has it, with both times',
+      /1:30 PM Corrow\s+10:30 AM Saltern Bay/.test(
+        await message.first().innerText()
+      )
+    );
+    await page.goto(`${app}/app/agenda`);
+    const event = page
+      .locator('.agenda-week')
+      .getByRole('button', { name: /Launch day, hour by hour/ });
+    await event.waitFor();
+    expect('and so has the agenda, after a reload', true);
+    await event.click();
+    await page.getByRole('button', { name: 'Call it off' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Call it off' })
+      .click();
+    await page.getByRole('heading', { name: 'This call is off' }).waitFor();
+    await page.goto(`${app}/app/agenda`);
+    await page.locator('.agenda-week').getByText('Dealer').first().waitFor();
+    expect(
+      'called off, it’s gone from the agenda',
+      (await event.count()) === 0
+    );
+    await page.close();
+  },
+
+  /** The clock the agenda is on moves its hours, and never the calls. */
+  async 'reads-both-clocks'({ browser, app, expect }) {
+    // Somebody's own clock, in a third place, changes nothing.
+    const page = await signedIn(browser, app, 1440, {
+      timezoneId: 'Asia/Tokyo',
+    });
+    await page.goto(`${app}/app/agenda`);
+    const event = page
+      .locator('.agenda-week')
+      .getByRole('button', { name: /Dealer questions/ });
+    const name = () =>
+      event.evaluate(one => one.getAttribute('aria-label') ?? one.textContent);
+    await event.waitFor();
+    const corrow = await name();
+    await page.getByRole('radio', { name: 'Saltern Bay time' }).click();
+    expect(
+      'two in Corrow is eleven in Saltern Bay',
+      /2:00/.test(corrow) &&
+        (await comes(async () => /11:00/.test(await name()))),
+      [corrow, await name()]
+    );
+    await page.close();
+  },
+
+  /** Nobody's hour suits, so the team is asked, and the best day is planned. */
+  async 'asks-which-day'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1440);
+    await page.goto(`${app}/app/agenda/ask`);
+    await page.getByLabel('What it’s about').fill('Photo day for the Haywain');
+    await pickWho(page, ['Greer', 'Mabry', 'Edda', 'Ludo']);
+    for (const day of ['14', '18', '19'])
+      await page
+        .locator('.plan-fields')
+        .getByText(day, { exact: true })
+        .first()
+        .click();
+    await page.getByRole('button', { name: 'Ask them' }).click();
+    const row = name =>
+      page.getByRole('row').filter({ hasText: name }).first().innerText();
+    await page.getByRole('row').filter({ hasText: 'Greer' }).waitFor();
+    expect('nobody has said at first', /Not yet/.test(await row('Greer')));
+    expect(
+      'then an answer comes, in words as well as marks',
+      await comes(async () => /Can’t/.test(await row('Greer')), 15)
+    );
+    await page.getByRole('button', { name: 'Nudge Edda' }).click();
+    expect(
+      'a nudge brings the one who’s away',
+      await comes(async () => !/Not yet/.test(await row('Edda')), 20),
+      await row('Edda')
+    );
+    const plan = page.getByRole('link', {
+      name: /^Plan it for Monday the 18th/,
+    });
+    await plan.waitFor({ timeout: 20000 });
+    await plan.click();
+    expect(
+      'the day most can come is ready to plan',
+      (await page.getByLabel('What it’s about').inputValue()) ===
+        'Photo day for the Haywain' &&
+        /Monday at 1:00 PM/.test(await page.locator('main').innerText())
+    );
+    await page.close();
+  },
+
+  /** A host opens the big room, brings someone up, mutes, splits it and ends it. */
+  async 'hosts-the-big-room'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1440);
+    await page.goto(`${app}${BIG_ROOM}`);
+    await page.getByRole('button', { name: 'Start early' }).click();
+    const stage = page.getByRole('region', { name: 'On the stage' });
+    await stage.getByText('Host, you').waitFor();
+    expect('a host comes in on the stage', true);
+    await page
+      .getByRole('button', { name: 'Bring up Rowan' })
+      .click({ timeout: 20000 });
+    expect(
+      'the focus goes to the list as the button goes',
+      await comes(async () => (await focused(page)) === 'Hands up', 2),
+      await focused(page)
+    );
+    await page
+      .locator('.live-call-tile[data-person=rowan]')
+      .waitFor({ timeout: 20000 });
+    expect('who is asked up comes up', true);
+    await stage.getByRole('button', { name: 'Mute Joss' }).click();
+    await stage.getByText('Muted').waitFor();
+    expect(
+      'someone muted can’t be unmuted by a host',
+      (await page.getByRole('button', { name: /Unmute/ }).count()) === 0
+    );
+    await page.getByRole('button', { name: 'Split into groups' }).click();
+    await page.getByRole('button', { name: 'Split the room' }).click();
+    await page
+      .getByRole('heading', { name: /^Three groups, back together/ })
+      .waitFor({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Go to your group' }).click();
+    await page.getByText(/There you are/).waitFor({ timeout: 20000 });
+    await page.getByLabel('Type what you’d say').fill('Two weeks from order.');
+    await page.keyboard.press('Enter');
+    await page.getByText('Two weeks from order.').waitFor();
+    await page.getByRole('button', { name: 'Leave the group' }).click();
+    await page.getByRole('button', { name: 'Bring everyone back' }).click();
+    await page
+      .getByRole('button', { name: 'End it for everyone' })
+      .waitFor({ timeout: 20000 });
+    await page.getByRole('radio', { name: 'Words so far' }).click();
+    expect(
+      'what was said in a group stays there',
+      !(await page.locator('.call-words').first().innerText()).includes(
+        'Two weeks from order.'
+      )
+    );
+    await page.getByRole('radio', { name: 'Running it' }).click();
+    await page.getByRole('button', { name: 'End it for everyone' }).click();
+    await page.getByRole('button', { name: 'End the call' }).click();
+    await page
+      .getByText(/^Ended/)
+      .or(page.getByRole('heading', { name: 'Dealer questions' }))
+      .first()
+      .waitFor();
+    expect(
+      'it ends, and leaves its record',
+      await comes(async () => (await stage.count()) === 0)
+    );
+    await page.close();
+  },
+
+  /** Someone in the audience asks, puts a hand up and is called on. */
+  async 'sits-in-the-audience'({ browser, app, expect }) {
+    for (const width of [1440, 390]) {
+      const page = await signedIn(browser, app, width);
+      await page.goto(`${app}${BIG_ROOM}`);
+      await page.getByRole('button', { name: 'Start early' }).click();
+      if (width === 390)
+        await page.getByRole('button', { name: /^Hands/ }).click();
+      await page.getByRole('button', { name: 'Sit in the audience' }).click();
+      const audience = page.locator('.audience');
+      await audience.getByText('You', { exact: true }).waitFor();
+      expect(
+        `a seat shows you in the audience at ${width}`,
+        (await page
+          .getByRole('button', { name: /^(Mute|Bring up)/ })
+          .count()) === 0
+      );
+      await page.getByRole('button', { name: /^(Raise hand|Hand)$/ }).click();
+      await page
+        .getByRole('button', { name: 'Go up' })
+        .click({ timeout: 90000 });
+      await page.locator('.live-call-tile[data-person=casey]').waitFor();
+      expect(`a hand leads to the stage at ${width}`, true);
+      await page.close();
+    }
+  },
+
+  /** No page of the agenda runs past the window, and each is read at any width. */
+  async 'fits-the-agenda'({ browser, app, expect }) {
+    for (const width of [1440, 820, 390, 320]) {
+      const page = await signedIn(browser, app, width);
+      for (const to of [
+        'agenda',
+        'agenda/plan',
+        'agenda/ask',
+        'call/dealer-questions',
+      ]) {
+        await page.goto(`${app}/app/${to}`);
+        await page.getByRole('heading', { level: 1 }).first().waitFor();
+        await page.waitForTimeout(300);
+        const over = await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth
+        );
+        expect(`${to} fits ${width}`, over <= 0, over);
+      }
+      await page.goto(`${app}/app/agenda`);
+      await page.locator('.agenda-week, .agenda-strip').first().waitFor();
+      const isWeek = (await page.locator('.agenda-week').count()) > 0;
+      expect(
+        `a day at a time below a laptop's width, at ${width}`,
+        isWeek === width > 1023
+      );
+      await page.close();
+    }
+  },
 };
 
 /** The calls, and the pages beside the channels, which WebKit runs as well. */
 const WEBKIT = [
+  'plans-a-call',
+  'reads-both-clocks',
+  'asks-which-day',
+  'hosts-the-big-room',
+  'sits-in-the-audience',
   'answers-what-waits',
   'catches-up',
   'puts-up-news',

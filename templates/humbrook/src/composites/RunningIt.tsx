@@ -1,5 +1,5 @@
 // What a host has beside the stage: the hands that are up, and who is on it.
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import {
   Box,
   Button,
@@ -48,6 +48,17 @@ export function useIsAsked(call: TeamCall) {
     });
 }
 
+/** Does something in the call. The button may go with it, and the focus then
+    goes to the name of the list it was in. */
+function useActHere(here: RefObject<HTMLElement | null>) {
+  const act = useAct();
+  return (does: Act) => {
+    const list = here.current?.closest('section');
+    act(does);
+    requestAnimationFrame(() => focusIfLost(list?.querySelector('h2')));
+  };
+}
+
 function HandCard({
   call,
   who,
@@ -58,12 +69,12 @@ function HandCard({
   isFirst: boolean;
 }) {
   const team = useTeam();
-  const act = useAct();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const act = useActHere(boxRef);
   const isAsked = useIsAsked(call)(who);
   const { people } = useHumbrook();
   const person = people.find(({ id }) => id === who);
   const [text, setText] = useState<string>();
-  const boxRef = useRef<HTMLDivElement>(null);
   const first = person?.first;
   const answer = () => {
     if (!text?.trim()) return;
@@ -152,11 +163,11 @@ function HandCard({
 export function RunningIt({ call }: { call: TeamCall }) {
   const { me } = useTeam();
   const { kept } = useTeamView();
-  const act = useAct();
+  const stageRef = useRef<HTMLElement>(null);
+  const act = useActHere(stageRef);
   const { people, person } = useHumbrook();
   const isAsked = useIsAsked(call);
   const [isEnding, setIsEnding] = useState(false);
-  const handsRef = useRef<HTMLElement>(null);
   const hands = handsUp(call).filter(({ who }) => who !== me);
   const onStage = call.people.filter(({ part }) => part === 'talking');
   const sentDown = call.people.filter(
@@ -169,7 +180,7 @@ export function RunningIt({ call }: { call: TeamCall }) {
   const nameOf = (who: string) => people.find(({ id }) => id === who)?.first;
   return (
     <div className="running">
-      <section aria-labelledby="running-hands" ref={handsRef}>
+      <section aria-labelledby="running-hands">
         <Flex justifyContent="space-between" mb="2">
           <Title as="h2" id="running-hands" textSize="6" mb="0" tabIndex={-1}>
             Hands up
@@ -191,9 +202,9 @@ export function RunningIt({ call }: { call: TeamCall }) {
           Whoever you bring up is asked, and comes up by themselves.
         </Paragraph>
       </section>
-      <section aria-labelledby="running-stage">
+      <section aria-labelledby="running-stage" ref={stageRef}>
         <Flex justifyContent="space-between" alignItems="center" mb="1">
-          <Title as="h2" id="running-stage" textSize="6" mb="0">
+          <Title as="h2" id="running-stage" textSize="6" mb="0" tabIndex={-1}>
             On the stage
           </Title>
           <Button
@@ -249,12 +260,7 @@ export function RunningIt({ call }: { call: TeamCall }) {
                       color="ghost"
                       icon={<Icon name="arrow-down" size="small" />}
                       aria-label={`Send ${nameOf(who)} back to the audience`}
-                      onClick={() => {
-                        act({ does: 'down', who });
-                        requestAnimationFrame(() =>
-                          focusIfLost(handsRef.current?.querySelector('h2'))
-                        );
-                      }}
+                      onClick={() => act({ does: 'down', who })}
                     />
                   )}
                 </>

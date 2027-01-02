@@ -708,11 +708,19 @@ describe('asking which day suits', () => {
   });
 
   it('finds the day most can come', () => {
-    const counts = days.map(
-      day => 1 + poll.who.filter(who => saysOf(who, day) === 'yes').length
+    const counts = poll.days.map(
+      at =>
+        1 +
+        poll.who.filter(who => saysOf(who, at, 60, 'casey', AGENDA) === 'yes')
+          .length
     );
     assert.equal(bestOf(counts), 1, 'Monday');
     assert.equal(bestOf([1, 1, 1]), undefined);
+    assert.deepEqual(
+      poll.days.map(at => saysOf('greer', at, 60, 'casey', AGENDA)),
+      ['no', 'yes', 'yes'],
+      'as Greer’s own afternoons show'
+    );
   });
 });
 

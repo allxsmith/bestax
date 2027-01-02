@@ -28,6 +28,16 @@ when you write.
   taken back. Its notes were written in advance, and the record says so.
 - **Replies and people:** a column beside the conversation on a wide window, over it on a tablet,
   and a page of its own on a phone. The width you drag it to is kept.
+- **An agenda:** the week's calls by month, week or day, on either workshop's clock, each opening its
+  lobby, the call itself or its record. On a phone it's a day at a time.
+- **Planning a call:** what it's about, who, how long, in which room and who can read along. Beside
+  it is everyone's afternoon and the times that suit them all, in both time zones. What you plan
+  stands on the agenda and in its channel, and opens when its time comes.
+- **Asking which day suits:** pick a few days, and the answers come in one by one. The day most can
+  make is one press from the agenda.
+- **A big room:** a stage and an audience of 18. A host brings people up, mutes, ends it, and splits
+  the room into groups that come back together by themselves. Or sit in the audience and put your
+  hand up. Nobody is unmuted or put on the stage by someone else: they're asked.
 - **A noticeboard:** pictures and news for the whole team, with reactions, and replies that arrive
   under each post. It says who will see a post before it goes up.
 - **Search:** messages, what was said in calls, files and people in one list, found in other words
@@ -62,7 +72,7 @@ button on the right edge, lists every page and the demo accounts.
 
 ## What is kept
 
-What you post, edit, react to, say, answer and confirm is kept in your browser, by account, with how far
+What you post, plan, edit, react to, say, answer and confirm is kept in your browser, by account, with how far
 the day had got and what you had read, so a reload goes on from there. The widths you drag, your
 backdrop and what you let the team see of you are kept too. A picture you put up is made small
 first and stays in the browser with the rest. When the browser has no room for it, the page says so
@@ -88,7 +98,11 @@ page reads. To put a real team behind it:
    the notes in `src/data/catchup.ts`, and search, which `src/data/search.ts` does in the browser
    over what's loaded. `src/composites/useTeamData.ts` is where the pages read all three.
 5. Store the pictures people put up, which `src/data/picture.ts` shrinks into the message itself.
-6. Check on the server who may read a channel and who may change a message. The app hides what
+6. Keep the agenda on your server: the team's own calls are in `src/data/agenda.ts`, when people are
+   busy in `src/data/busy.ts`, and their answers to a poll in `src/data/polls.ts`. What opens a
+   planned call and what a host does in the big room are rules in `src/data/rules.ts`, which your
+   call service takes over.
+7. Check on the server who may read a channel and who may change a message. The app hides what
    isn't yours, and that isn't a check.
 
 Jot's notes are in `src/data/jot.ts`. Have your own service write them in that shape, each with the

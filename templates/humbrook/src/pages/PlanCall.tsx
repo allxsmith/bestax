@@ -229,7 +229,7 @@ export function PlanCall() {
         placeholder="Launch day, hour by hour"
       />
       <WhoField bind={form.field('who')} />
-      <Columns isMobile gap="3" mb="0">
+      <Columns gap="3" mb="0">
         <Column>
           <Numberinput
             label="How many minutes"

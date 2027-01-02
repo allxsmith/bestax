@@ -2,9 +2,15 @@
 // would have their answers from them. Here they come from how their week
 // goes, a little after the question does.
 import type { KeptThing } from '../blocks/scripted-team';
-import { BACK_AT, nudgeKey, partsOfKey, type KeptPoll } from './agenda';
-import { LAUNCH_DAY } from './busy';
-import { momentOf } from './zones';
+import {
+  BACK_AT,
+  nudgeKey,
+  partsOfKey,
+  type KeptPoll,
+  type Planned,
+} from './agenda';
+import { busyOn } from './busy';
+import { minutesAt, momentOf } from './zones';
 
 export type Says = 'yes' | 'no' | 'maybe';
 
@@ -15,16 +21,10 @@ export interface Poll extends KeptPoll {
   at: number;
 }
 
-/** What someone says of a day of the week, where it isn't yes. */
-const WEEKS: Record<string, Partial<Record<number, Says>>> = {
-  greer: { 4: 'no' },
-  mabry: { 2: 'no' },
-  ludo: { 2: 'maybe', 5: 'maybe' },
-  joss: { 3: 'maybe', 5: 'no' },
-  perrin: { 1: 'maybe' },
-  yusra: { 3: 'no' },
-  edda: { 4: 'maybe' },
-};
+const NOON = 12 * 60 * 60_000;
+
+/** Whose week has a day of the week they aren't sure of, free or not. */
+const UNSURE: Record<string, number> = { ludo: 2, joss: 3, perrin: 1 };
 
 /** How long each takes to see it, in seconds. */
 const SEES: Record<string, number> = {
@@ -58,11 +58,25 @@ export function answersAt(
   return Math.min(seen, nudge === undefined ? Infinity : nudge + NUDGED * 1000);
 }
 
-/** What someone says of a day, 2027-01-18. */
-export function saysOf(who: string, day: string): Says {
-  if (day === LAUNCH_DAY) return 'no';
+/**
+ * What someone says of a time: no where their day is taken, which is what the
+ * page that plans a call shows of it too.
+ */
+export function saysOf(
+  who: string,
+  at: number,
+  minutes: number,
+  me: string,
+  plans: readonly Planned[]
+): Says {
+  const from = minutesAt(at);
+  const day = new Date(at - from * 60_000 + NOON).toISOString().slice(0, 10);
+  const isTaken = busyOn(day, who, me, plans).some(
+    one => one.from < from + minutes && from < one.to
+  );
+  if (isTaken) return 'no';
   const weekday = new Date(momentOf(day, 12 * 60)).getUTCDay();
-  return WEEKS[who]?.[weekday] ?? 'yes';
+  return UNSURE[who] === weekday ? 'maybe' : 'yes';
 }
 
 /**

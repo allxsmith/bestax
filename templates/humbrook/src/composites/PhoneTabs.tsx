@@ -18,7 +18,7 @@ export function PhoneTabs() {
   // The pages with no tab of their own are reached from Talk's list.
   const active =
     tabs.find(({ to }) => to === pathname)?.to ??
-    (pathname.startsWith('/app/agenda/') ? '/app/agenda' : '/app');
+    (/^\/app\/(agenda|call)\//.test(pathname) ? '/app/agenda' : '/app');
   return (
     <nav className="phone-tabs" aria-label="Humbrook">
       {tabs.map(({ to, icon, name, count }) => (

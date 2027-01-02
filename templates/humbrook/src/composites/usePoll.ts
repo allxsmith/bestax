@@ -1,8 +1,7 @@
 import { useTeam, useTeamTime, useTeamView } from '../blocks/scripted-team';
+import { plansIn } from '../data/agenda';
 import { answersAt, pollsIn, saysOf, type Poll } from '../data/polls';
-import { CORROW } from '../data/zones';
 import type { PollRow } from './PollTable';
-import { dayOf } from './days';
 
 /** A question of days with the answers so far, from whoever asked it on. */
 export function usePoll(
@@ -13,6 +12,7 @@ export function usePoll(
   const now = useTeamTime();
   const poll = pollsIn(kept).find(one => one.id === id);
   if (!poll) return undefined;
+  const plans = plansIn(kept);
   const rows = [poll.asker, ...poll.who].map((who): PollRow => {
     // Whoever asks can come on any of the days they ask about.
     if (who === poll.asker || who === me)
@@ -21,7 +21,7 @@ export function usePoll(
       who,
       says:
         answersAt(poll, who, kept) <= now
-          ? poll.days.map(at => saysOf(who, dayOf(at, CORROW)))
+          ? poll.days.map(at => saysOf(who, at, poll.minutes, me, plans))
           : undefined,
     };
   });

@@ -258,11 +258,12 @@ function FirstHand({ call }: { call: TeamCall }) {
   const act = useAct();
   const { people } = useHumbrook();
   const isAsked = useIsAsked(call);
+  const cardRef = useRef<HTMLDivElement>(null);
   const first = handsUp(call).find(({ who }) => who !== me)?.who;
   if (!first) return null;
   const name = people.find(({ id }) => id === first)?.first;
   return (
-    <div className="first-hand">
+    <div className="first-hand" ref={cardRef}>
       <Disc id={first} />
       <div>
         <Strong>{name}’s hand is up</Strong>
@@ -276,7 +277,14 @@ function FirstHand({ call }: { call: TeamCall }) {
         <Button
           size="small"
           color="primary"
-          onClick={() => act({ does: 'up', who: first })}
+          onClick={() => {
+            act({ does: 'up', who: first });
+            requestAnimationFrame(() =>
+              focusIfLost(
+                cardRef.current?.closest('.big-room')?.querySelector('h1')
+              )
+            );
+          }}
         >
           Bring up<Span visibility="sr-only"> {name}</Span>
         </Button>
@@ -380,7 +388,7 @@ function Room({
           <Tag className="big-role" isRounded>
             <Icon name={isHost ? 'star' : 'chair'} size="small" />
             <span>
-              {isPhone
+              {!isWide
                 ? role
                 : isHost
                   ? 'You’re a host'
@@ -420,12 +428,23 @@ function Room({
     <Words call={call} isTalking={isTalking} takesFocus={!isWide} />
   );
   const sit = isHost ? (
-    <Button onClick={() => onSeat('audience')}>
+    <Button
+      size={isPhone ? 'small' : undefined}
+      onClick={() => {
+        setOver(undefined);
+        onSeat('audience');
+      }}
+    >
       <Icon name="chair" size="small" />
       <span>Sit in the audience</span>
     </Button>
   ) : (
-    <Button onClick={() => onSeat('host')}>
+    <Button
+      onClick={() => {
+        setOver(undefined);
+        onSeat('host');
+      }}
+    >
       <Icon name="star" size="small" />
       <span>{isPhone ? 'Host' : 'Back to hosting'}</span>
     </Button>
@@ -569,7 +588,7 @@ function Room({
                 {isPhone
                   ? 'Hand'
                   : isHandUp
-                    ? `Your hand is up, ${ORDER[nth] ?? 'last'} in line`
+                    ? `${isWide ? 'Your hand is' : 'Hand'} up, ${ORDER[nth] ?? 'last'} in line`
                     : 'Raise hand'}
               </span>
             </ToggleButton>
@@ -593,7 +612,7 @@ function Room({
           {isHost && (
             <Button onClick={() => setIsSplitting(true)}>
               <Icon name="people-group" size="small" />
-              <span>{isPhone ? 'Groups' : 'Split into groups'}</span>
+              <span>{isWide ? 'Split into groups' : 'Groups'}</span>
             </Button>
           )}
           <ToggleButton
