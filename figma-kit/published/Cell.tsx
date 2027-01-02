@@ -5,7 +5,9 @@ const Ph = ({ children, h }: { children: string; h: number }) => <div data-kit-n
 export default kit({
   name: 'Cell', group: 'Grid',
   sets: [{
-    name: 'Grid/Cell', of: Cell, axes: { rowSpan: ['1', '2', '3'], colSpan: ['1', '2', '3', '4'] }, cols: 'colSpan', width: w, board: 3600,
+    name: 'Grid/Cell',
+      code: v => ({ rowSpan: v.rowSpan === '1' ? undefined : Number(v.rowSpan), colSpan: v.colSpan === '1' ? undefined : Number(v.colSpan) }),
+      of: Cell, axes: { rowSpan: ['1', '2', '3'], colSpan: ['1', '2', '3', '4'] }, cols: 'colSpan', width: w, board: 3600,
     description: 'One cell of a Grid. The size shown is the one it has in a grid of 4 columns that is 1344 pixels wide, with rows of 96 pixels.',
     render: v => <Cell><div data-slot="" data-kit-name="children" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}><Ph h={h(v)}>Cell</Ph></div></Cell>,
     slots: { children: el => el.querySelector(':scope > [data-slot]') ?? el },

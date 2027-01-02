@@ -8,7 +8,9 @@ const COLS = ['auto', '1', '2', '3', '4', '5', '6', '8', '12'];
 export default kit({
   name: 'Grid', group: 'Grid',
   sets: [{
-    name: 'Grid/Grid', of: Grid, axes: { fixedCols: COLS, gap: GAPS }, cols: 'fixedCols', width: ROW,
+    name: 'Grid/Grid',
+      code: (v, p) => <Grid isFixed={v.fixedCols !== 'auto'} fixedCols={v.fixedCols === 'auto' ? undefined : (Number(v.fixedCols) as 3)} gap={v.gap === 'default' ? undefined : (v.gap as '3')}>{p.parts('children')}</Grid>,
+      of: Grid, axes: { fixedCols: COLS, gap: GAPS }, cols: 'fixedCols', width: ROW,
     description: 'Cells in even columns that move on to the next row. Drop Cell instances in the slot, as wide as the placeholders.',
     render: v => { const n = v.fixedCols === 'auto' ? Math.floor((ROW + gap(v)) / (144 + gap(v))) : +v.fixedCols, w = Math.floor((ROW - (n - 1) * gap(v)) / n); return <div data-kit-name="grid"><div data-slot="" data-kit-name="children" style={{ display: 'flex', flexWrap: 'wrap', gap: gap(v) }}>{Array.from({ length: n * 2 }, (_, i) => <div key={i} data-kit-name="cell" style={{ flex: 'none', width: w }}><Ph /></div>)}</div></div>; },
     slots: { children: el => el.querySelector(':scope > [data-slot]') ?? grid(el) },

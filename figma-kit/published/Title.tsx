@@ -9,7 +9,9 @@ const near = (fs: string) => PX[fs] ?? Object.entries(PX).sort((a, b) => Math.ab
 export default kit({
   name: 'Title', group: 'Elements',
   sets: [{
-    name: 'Elements/Title', of: Title, when: (p, el) => asDrawn(p, el) && room(el), width: 400, description: 'A heading. `size` runs from 1, the largest, to 6. With no size it looks like 3.',
+    name: 'Elements/Title',
+      code: () => ({ mb: undefined }),
+      of: Title, when: (p, el) => asDrawn(p, el) && room(el), width: 400, description: 'A heading. `size` runs from 1, the largest, to 6. With no size it looks like 3.',
     axes: { size: ['default', '1', '2', '3', '4', '5', '6'], isSpaced: ['false', 'true'], hasSkeleton: ['false', 'true'] },
     render: v => { const t = <Title size={v.size === 'default' ? undefined : v.size as '1'} isSpaced={v.isSpaced === 'true'} hasSkeleton={v.hasSkeleton === 'true'} mb={v.isSpaced === 'true' ? '0' : undefined}><span>Title</span></Title>; return v.isSpaced === 'true' ? <div data-kit-name="spaced" style={{ paddingBottom: 'var(--bulma-block-spacing)' }}>{t}</div> : t; },
     text: { children: el => el.querySelector('span') ?? el },

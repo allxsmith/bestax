@@ -2,7 +2,9 @@ import { Select } from '@allxsmith/bestax-bulma';
 import { kit, val, COLORS } from 'kit';
 export default kit({
   name: 'Select', group: 'Form',
-  sets: [{ name: 'Form/Select', of: Select, axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'disabled', 'loading'] },
+  sets: [{ name: 'Form/Select',
+      code: (_v, p) => ({ children: <option>{p.text('value')}</option> }),
+      of: Select, axes: { color: ['default', ...COLORS], size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'disabled', 'loading'] },
     render: v => <Select aria-label="Select" color={val(v.color)} size={v.size === 'normal' ? undefined : val(v.size)} controlSize={v.size === 'normal' ? undefined : val(v.size)} isHovered={v.state === 'hovered'} isFocused={v.state === 'focused'} disabled={v.state === 'disabled'} isLoading={v.state === 'loading'} iconLeftName="globe"><option>Choose one</option></Select>,
     at: '.control, .select', when: (_, el) => !el.matches('.has-icons-left > .select'), root: h => h.querySelector('.control'),
     text: { value: el => el.querySelector('select') }, show: { iconLeft: { sel: '.icon.is-left', def: false } }, swap: { 'icon left': '.icon.is-left' },

@@ -15,9 +15,13 @@ export default kit({
   sets: [
     { name: 'Components/Avatar/Initials', of: Avatar, when: (p, el) => !!el.querySelector('.avatar-initials'), description: 'An avatar with one or two letters, from `name` or `initials`.', axes: { color: colors, shape: SHAPES, size: SIZES }, gap: 16,
       render: v => <Avatar initials="AR" alt="Ana Ruiz" color={val(v.color)} shape={v.shape as 'circle'} size={v.size as '48x48'} />, text: { initials: '.avatar-initials' }, toVariant: look },
-    { name: 'Components/Avatar/Image', of: Avatar, when: (p, el) => !!el.querySelector('img'), description: 'An avatar with a picture. Select the image layer and change its fill to use a photo.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
+    { name: 'Components/Avatar/Image',
+      code: v => ({ href: v.state === 'focused' ? '#' : undefined }),
+      of: Avatar, when: (p, el) => !!el.querySelector('img'), description: 'An avatar with a picture. Select the image layer and change its fill to use a photo.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
       root: h => h.querySelector('.avatar'), render: v => <><Open /><Avatar className="kit-open" src={PHOTO} alt="Ana Ruiz" shape={v.shape as 'circle'} size={v.size as '48x48'} href="#" /></>, force: v => v.state === 'focused' ? ring : undefined, names: { img: 'image' }, toVariant: (p, el) => ({ size: look(p, el).size }) },
-    { name: 'Components/Avatar/Icon', of: Avatar, when: (p, el) => !el.querySelector('.avatar-initials, img') && !colors.some(c => el.classList.contains('is-' + c)), description: 'An avatar with an icon, for when there is no picture and no name.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
+    { name: 'Components/Avatar/Icon',
+      code: (v, p) => ({ icon: <Icon name={p.icon('icon')} />, href: v.state === 'focused' ? '#' : undefined }),
+      of: Avatar, when: (p, el) => !el.querySelector('.avatar-initials, img') && !colors.some(c => el.classList.contains('is-' + c)), description: 'An avatar with an icon, for when there is no picture and no name.', axes: { shape: SHAPES, state: ['default', 'focused'], size: SIZES }, gap: 16,
       root: h => h.querySelector('.avatar'), render: v => <><Open /><Avatar className="kit-open" icon={<i className="fas fa-user" />} alt="Guest" shape={v.shape as 'circle'} size={v.size as '48x48'} href="#" /></>, force: v => v.state === 'focused' ? ring : undefined, swap: { icon: 'i' }, toVariant: (p, el) => ({ size: look(p, el).size }) },
   ],
   examples: [
@@ -28,7 +32,7 @@ export default kit({
   docs: {
     summary: 'A small picture, set of initials or icon that stands for a person, a team or a company.',
     anatomy: [['avatar', 'The clipped box. Its corner radius comes from `shape`.'], ['content', 'One of three: a picture, up to two initials, or an icon.']],
-    usage: ['Use Image when there is a photo, Initials when there is a name, and Icon when there is neither. In code the component falls back in that order on its own.', 'In code, an avatar with a `name` and no `color` picks one of the six theme colors from the name, and always the same one. Pick any of them here.', 'The Icon set is drawn in the default grey. For another `color`, bind its fill and its icon to that color.', 'A number for `size` gives any other size. The text is the size divided by 2.5.'],
+    usage: ['Use Image when there is a photo, Initials when there is a name, and Icon when there is neither. In code the component falls back in that order on its own.', 'In code, an avatar with a `name` and no `color` picks one of the six theme colors from the name, and always the same one. Pick any of them here.', 'The Icon set is drawn in the default gray. For another `color`, bind its fill and its icon to that color.', 'A number for `size` gives any other size. The text is the size divided by 2.5.'],
     dos: ['Keep one shape for one kind of thing: circles for people, rounded for teams.', 'Show the name in text near the avatar when people need to know who it is.'],
     donts: ["Don't use the color of an avatar to carry meaning.", "Don't put more than two letters in it."],
     states: ['focused is the ring an avatar with an `href` gets from the keyboard. One without a link has no states.', 'A linked Initials avatar gets the same ring.'],

@@ -12,9 +12,13 @@ const positions = ['top', 'bottom', 'left', 'right'] as const;
 export default kit({
   name: 'Tooltip', group: 'Components',
   sets: [
-    { name: 'Components/Tooltip/Bubble', of: Tooltip, at: '.tooltip-content', when: (p, el) => !plain(p) && shown(el), root: h => h.querySelector('.tooltip-content'), gap: 32, description: 'The tooltip alone, with its arrow. Place it 9 pixels from what it explains, at the side it is named for.', cols: 'position', axes: { color: ['default', ...COLORS, 'dark', 'light'], size: ['normal', 'small', 'medium', 'large'], square: ['false', 'true'], position: positions },
+    { name: 'Components/Tooltip/Bubble',
+      code: () => ({ active: undefined, children: () => {} }),
+      of: Tooltip, at: '.tooltip-content', when: (p, el) => !plain(p) && shown(el), root: h => h.querySelector('.tooltip-content'), gap: 32, description: 'The tooltip alone, with its arrow. Place it 9 pixels from what it explains, at the side it is named for.', cols: 'position', axes: { color: ['default', ...COLORS, 'dark', 'light'], size: ['normal', 'small', 'medium', 'large'], square: ['false', 'true'], position: positions },
       render: v => <div style={room}><Tooltip active animated={false} label="Save a copy" color={val(v.color) as 'link'} size={v.size === 'normal' ? undefined : v.size as 'small'} square={v.square === 'true'} position={v.position as 'top'}><span style={{ width: 20, height: 20 }} /></Tooltip></div>, text: { label: ':root' }, toVariant: p => ({ position: p.position ?? 'top' }) },
-    { name: 'Components/Tooltip', of: Tooltip, when: (p, el) => plain(p) && shown(el.querySelector(':scope > .tooltip-content')), root: h => grows(h.querySelector('.tooltip')!), gap: 130, pad: 260, description: 'What is explained, and the tooltip over it. Put any component in the trigger slot.', cols: 'position', axes: { dashed: ['false', 'true'], multiline: ['false', 'true'], position: positions },
+    { name: 'Components/Tooltip',
+      code: (_v, p) => ({ active: undefined, children: p.slot('trigger') }),
+      of: Tooltip, when: (p, el) => plain(p) && shown(el.querySelector(':scope > .tooltip-content')), root: h => grows(h.querySelector('.tooltip')!), gap: 130, pad: 260, description: 'What is explained, and the tooltip over it. Put any component in the trigger slot.', cols: 'position', axes: { dashed: ['false', 'true'], multiline: ['false', 'true'], position: positions },
       render: v => <div style={room}><Tooltip active animated={false} label="Save a copy" position={v.position as 'top'} multiline={v.multiline === 'true'} dashed={v.dashed === 'true'}>{v.dashed === 'true' ? <span>SKU</span> : <Button>Copy</Button>}</Tooltip></div>, slots: { trigger }, text: { label: '.tooltip-content' }, toVariant: p => ({ position: p.position ?? 'top' }) },
   ],
   examples: [

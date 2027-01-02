@@ -5,7 +5,9 @@ const asDrawn = (p: any, el: Element) => { const s = getComputedStyle(el); retur
 export default kit({
   name: 'OrderedList', group: 'Elements',
   sets: [{
-    name: 'Elements/OrderedList', of: OrderedList, when: asDrawn, description: 'A numbered list. The slot holds ListItems. type picks numbers, letters or Roman numerals.', width: 320, gap: 48, expose: false,
+    name: 'Elements/OrderedList',
+      code: (_v, p) => ({ children: p.parts('children') }),
+      of: OrderedList, when: asDrawn, description: 'A numbered list. The slot holds ListItems. type picks numbers, letters or Roman numerals.', width: 320, gap: 48, expose: false,
     axes: { type: ['default', 'a', 'A', 'i', 'I'] },
     render: v => <OrderedList type={val(v.type)}><div data-kit-slot="" data-kit-name="children"><ListItem>First step</ListItem><ListItem>Second step</ListItem><ListItem>Third step</ListItem></div></OrderedList>,
     slots: { children: el => el.querySelector(':scope > [data-kit-slot]') ?? el },

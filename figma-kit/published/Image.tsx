@@ -7,7 +7,9 @@ const asDrawn = (p: any, el: Element) => { const s = getComputedStyle(el), img =
 export default kit({
   name: 'Image', group: 'Elements',
   sets: [{
-    name: 'Elements/Image', of: Image, when: asDrawn, description: 'A frame that holds a picture at a fixed size or a ratio. Set an image fill on the picture layer.', width: v => box(v.size)[0], gap: 24,
+    name: 'Elements/Image',
+      code: (v, p) => <Image src={(() => {}) as any} alt={(() => {}) as any} size={val(v.size)} isRounded={v.isRounded === 'true'} {...p.none('children')} />,
+      of: Image, when: asDrawn, description: 'A frame that holds a picture at a fixed size or a ratio. Set an image fill on the picture layer.', width: v => box(v.size)[0], gap: 24,
     axes: { size: ['default', ...FIXED, ...RATIO], isRounded: ['false', 'true'] },
     render: v => { const r = v.isRounded === 'true' ? 'var(--bulma-radius-rounded)' : undefined; return <Image size={val(v.size)} alt="" style={{ display: 'flex', width: box(v.size)[0], height: box(v.size)[1] }}><div data-kit-slot="" data-kit-name="children" style={{ flex: '1 1 0', display: 'flex', borderRadius: r, overflow: 'hidden' }}><div data-kit-name="picture" style={{ flex: '1 1 0', background: 'var(--bulma-background-active)', borderRadius: r }} /></div></Image>; },
     slots: { children: el => el.querySelector(':scope > [data-kit-slot]') ?? el },

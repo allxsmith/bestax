@@ -3,7 +3,9 @@ import { kit } from 'kit';
 const stage = (node: React.ReactNode, height: number) => <div style={{ position: 'relative', height, transform: 'translate(0,0)' }}>{node}</div>;
 export default kit({
   name: 'Modal', group: 'Components',
-  sets: [{ name: 'Components/Modal', of: Modal, axes: { type: ['card', 'content'] }, solo: true, width: 1000, root: h => h.querySelector('.modal'),
+  sets: [{ name: 'Components/Modal',
+      code: () => ({ active: () => {} }),
+      of: Modal, axes: { type: ['card', 'content'] }, solo: true, width: 1000, root: h => h.querySelector('.modal'),
     render: v => stage(v.type === 'card' ? <Modal active type="card" lockScroll={false} onClose={() => {}} modalCardTitle="Modal title" modalCardFoot={<Buttons><Button color="primary">Save changes</Button><Button>Cancel</Button></Buttons>}><p>Put any content here.</p></Modal> : <Modal active type="content" lockScroll={false} onClose={() => {}}><Box>Put any content here.</Box></Modal>, 620),
     text: { modalCardTitle: '.modal-card-title' }, slots: { children: el => el.querySelector('.modal-card-body, .modal-content'), modalCardFoot: '.modal-card-foot' },
     toVariant: p => ({ type: p.type ?? (p.modalCardTitle || p.modalCardFoot ? 'card' : 'content') }) }],

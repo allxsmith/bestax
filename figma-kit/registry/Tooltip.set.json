@@ -1,7 +1,7 @@
 {
  "component": "Tooltip",
  "page": "Tooltip",
- "docs": "42:59475",
+ "docs": "101:4506",
  "sets": {
   "Components/Tooltip/Bubble": "35:122469",
   "Components/Tooltip": "35:122654"

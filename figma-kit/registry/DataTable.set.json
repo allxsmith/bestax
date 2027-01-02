@@ -1,7 +1,7 @@
 {
  "component": "DataTable",
  "page": "DataTable",
- "docs": "79:2394",
+ "docs": "98:98506",
  "sets": {
   "Components/DataTable/HeaderCell": "41:96176",
   "Components/DataTable/Cell": "41:96273",
