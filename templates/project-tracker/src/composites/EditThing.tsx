@@ -92,13 +92,13 @@ function EditForm({ thing, onClose }: { thing: Thing; onClose: () => void }) {
               n: thing.n,
               days: Number(days),
               due: day,
-              // A new date can belong to another shelf.
+              // A new date can belong to another shelf, or come after them all.
               shelf:
                 day === null
                   ? null
                   : day === thing.due
                     ? thing.shelf
-                    : (shelfFor(board, day)?.id ?? thing.shelf),
+                    : (shelfFor(board, day)?.id ?? null),
             }),
           `${rest.title} is changed.`
         );

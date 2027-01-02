@@ -663,6 +663,18 @@ const SCENARIOS = {
       'due on the opening day, it’s on the last shelf',
       await shows(main(page).getByText('Last shelf', { exact: true }))
     );
+    await page.getByRole('button', { name: 'More to do with it' }).click();
+    await page.getByRole('menuitem', { name: 'Change it' }).click();
+    await due.press('ControlOrMeta+a');
+    await due.pressSequentially('06202027');
+    await page.keyboard.press('Tab');
+    await button(page, 'Save').click();
+    await shows(main(page).getByText('Sunday, June 20'));
+    await go(page, 'Next shelf');
+    expect(
+      'due after every shelf, it waits for one',
+      await shows(button(main(page), 'Put on: Labels in large print'))
+    );
     await page.context().close();
   },
 
