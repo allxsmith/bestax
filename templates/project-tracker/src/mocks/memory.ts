@@ -156,7 +156,9 @@ export function inMemory(): BoardService {
         };
         if (was.stage === 'done' && now.stage !== 'done')
           // Something taken back out has at least a day left in it.
-          now.did = now.stage === 'todo' ? 0 : Math.min(now.did, now.days - 1);
+          now.did =
+            place.did ??
+            (now.stage === 'todo' ? 0 : Math.min(now.did, now.days - 1));
         const due = place.dues?.[n];
         if (due !== undefined) now.due = due;
         if (was.shelf !== now.shelf) {

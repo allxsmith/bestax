@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Kbd, Modal, Switch, toast } from '@allxsmith/bestax-bulma';
-import { useKept } from '../hooks';
 import { currentShelf, thingOf } from '../reading';
 import { keepFocus } from './keepFocus';
 import { useWork } from '../work';
@@ -59,15 +58,19 @@ export function Keys({
   isOpen,
   onOpenChange,
   onFind,
+  isOn,
+  onTurn,
 }: {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onFind: () => void;
+  /** Whether they're on, which the sheet has a switch for. */
+  isOn: boolean;
+  onTurn: (isOn: boolean) => void;
 }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { board, send } = useWork();
-  const [isOn, setIsOn] = useKept('tallshelf-keys', true);
   const wentRef = useRef(-Infinity);
 
   useEffect(() => {
@@ -145,7 +148,7 @@ export function Keys({
       <p className="keys-note is-quiet">
         M and D work on the book or the row you’re on.
       </p>
-      <Switch checked={isOn} onChange={event => setIsOn(event.target.checked)}>
+      <Switch checked={isOn} onChange={event => onTurn(event.target.checked)}>
         Use these keys
       </Switch>
     </Modal>

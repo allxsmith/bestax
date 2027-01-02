@@ -25,6 +25,8 @@ interface Bar {
   from: number;
   to: number;
   row: number;
+  /** What's written on it. */
+  name: string;
 }
 
 /** What's planned, each ending on the day it's due, packed into rows. */
@@ -37,15 +39,18 @@ function barsOf(board: Board, area: string, days: string[]): Bar[] {
     .map(thing => {
       const on = days.findLastIndex(day => day <= thing.due!);
       const to = Math.max(1, on + 1);
-      return { thing, from: Math.max(0, to - thing.days), to };
+      return {
+        thing,
+        from: Math.max(0, to - thing.days),
+        to,
+        // Due before the chart starts, it says the day it can't stand on.
+        name: on < 0 ? `${thing.title}, ${monthDay(thing.due!)}` : thing.title,
+      };
     })
     .sort((a, b) => a.from - b.from || a.to - b.to)
     .map(bar => {
       // Its name can be wider than its days, so it takes that much room.
-      const need = Math.max(
-        bar.to - bar.from,
-        bar.thing.title.length * 0.185 + 0.35
-      );
+      const need = Math.max(bar.to - bar.from, bar.name.length * 0.185 + 0.35);
       let row = rows.findIndex(end => end <= bar.from);
       if (row < 0) row = rows.push(0) - 1;
       rows[row] = bar.from + need;
@@ -202,13 +207,13 @@ function Chart() {
             {area.name}
           </h2>
           <ul>
-            {bars.map(({ thing, from, to, row }) => {
+            {bars.map(({ thing, from, to, row, name }) => {
               const left = xOf(from) + 2;
               const wide = (to - from) * unit - 4;
               // A name near the end is pulled back, so it stays on the chart.
               const past = Math.max(
                 0,
-                left + 12 + thing.title.length * 7.1 + 14 - (width - 8)
+                left + 12 + name.length * 7.1 + 14 - (width - 8)
               );
               return (
                 <li key={thing.n} style={{ left, top: top + 14 + row * ROW }}>
@@ -219,9 +224,7 @@ function Chart() {
                     className={`bar${isLate(board, thing) ? ' is-late' : ''}`}
                     style={{ ...colors(thing), width: wide }}
                   >
-                    <span style={{ marginInlineStart: 6 - past }}>
-                      {thing.title}
-                    </span>
+                    <span style={{ marginInlineStart: 6 - past }}>{name}</span>
                   </Link>
                 </li>
               );

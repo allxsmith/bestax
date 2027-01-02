@@ -98,7 +98,14 @@ export function CalendarPage() {
   useTitle('Calendar');
 
   const today = board.now.date;
-  const earliest = mondayOf(board.shelves[0]!.starts);
+  // A thing can be due before the first shelf starts.
+  const earliest = mondayOf(
+    board.things.reduce(
+      (first, { due, shelf }) =>
+        shelf !== null && due !== null && due < first ? due : first,
+      board.shelves[0]!.starts
+    )
+  );
   const latest = daysOn(mondayOf(opening(board).date), -21);
   const last = latest > earliest ? latest : earliest;
   const usual = daysOn(mondayOf(today), -7);

@@ -84,6 +84,13 @@ export function Shelf({
     (isPlanned ? 170 : 300) / Math.max(1, daysIn(off))
   );
 
+  // A stack that would stand over the page's head scrolls instead.
+  const offHigh = off.reduce(
+    (total, { days }) => total + Math.max(days * offUnit, 26),
+    0
+  );
+  const offMost = isPlanned ? 220 : 340;
+
   return (
     <div
       ref={ref}
@@ -180,7 +187,11 @@ export function Shelf({
           <strong className="shelf-over">
             {many(over, 'day')} {over === 1 ? 'doesn’t' : 'don’t'} fit
           </strong>
-          <ol aria-label="What doesn’t fit">
+          <ol
+            aria-label="What doesn’t fit"
+            className={offHigh > offMost ? 'is-crowded' : undefined}
+            style={offHigh > offMost ? { maxHeight: offMost } : undefined}
+          >
             {off.map((thing, index) => (
               <li
                 key={thing.n}

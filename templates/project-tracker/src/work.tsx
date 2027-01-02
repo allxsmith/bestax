@@ -75,22 +75,24 @@ export function useStory(n: number) {
   };
 }
 
-/** Draws the page once there's a board to draw, and keeps it up with the service. */
-export function WorkProvider({
-  children,
-  waiting,
-}: {
-  children: ReactNode;
-  waiting: (state: { failed: boolean; again: () => void }) => ReactNode;
-}) {
+/** The board as the service last gave it. */
+function useBoard() {
   const [board, setBoard] = useState<Board>();
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
-  const [said, setSaid] = useState<{ id: string; text: string }[]>([]);
+  // Numbers each board as it's asked for or sent, so an older one that comes
+  // late never takes the place of a newer one.
+  const askedRef = useRef(0);
+  const shownRef = useRef(0);
+  const show = useCallback((next: Board, asked: number) => {
+    if (asked < shownRef.current) return;
+    shownRef.current = asked;
+    setBoard(next);
+  }, []);
 
   useEffect(() => {
     let isOn = true;
-    const stop = service.watch(setBoard);
+    const stop = service.watch(next => show(next, (askedRef.current += 1)));
     service.list().then(
       first => isOn && setBoard(was => was ?? first),
       () => isOn && setFailed(true)
@@ -99,11 +101,49 @@ export function WorkProvider({
       isOn = false;
       stop();
     };
-  }, [tries]);
+  }, [show, tries]);
 
-  // Tells `send` its change is on the page, so the focus can go to what's new.
-  const [drawn, setDrawn] = useState<() => void>();
-  useEffect(() => drawn?.(), [drawn]);
+  // Who waits for a board to be on the page, and for which.
+  const [drawn, setDrawn] = useState(0);
+  const drawsRef = useRef(0);
+  const waitingRef = useRef<{ at: number; done: () => void }[]>([]);
+  useEffect(() => {
+    const were = waitingRef.current;
+    waitingRef.current = were.filter(({ at }) => at > drawn);
+    for (const { at, done } of were) if (at <= drawn) done();
+  }, [drawn]);
+
+  return {
+    board,
+    failed,
+    again: useCallback(() => {
+      setFailed(false);
+      setTries(was => was + 1);
+    }, []),
+    /** Reads it again, and settles once the page shows it, so the focus can go to what's new. */
+    refresh: useCallback(async () => {
+      const asked = (askedRef.current += 1);
+      const now = await service.list();
+      await new Promise<void>(done => {
+        const at = (drawsRef.current += 1);
+        waitingRef.current.push({ at, done });
+        show(now, asked);
+        setDrawn(at);
+      });
+    }, [show]),
+  };
+}
+
+/** Draws the page once there's a board to draw, and keeps it up with the service. */
+export function WorkProvider({
+  children,
+  waiting,
+}: {
+  children: ReactNode;
+  waiting: (state: { failed: boolean; again: () => void }) => ReactNode;
+}) {
+  const { board, failed, again, refresh } = useBoard();
+  const [said, setSaid] = useState<{ id: string; text: string }[]>([]);
 
   const say = useCallback(
     (text: string) =>
@@ -124,18 +164,14 @@ export function WorkProvider({
       // The pages show it before anything says it's done. The change went
       // even when this doesn't, and the watcher brings it later.
       try {
-        const now = await service.list();
-        await new Promise<void>(done => {
-          setBoard(now);
-          setDrawn(() => done);
-        });
+        await refresh();
       } catch {
         // As above.
       }
       say(done);
       return true;
     },
-    [say]
+    [refresh, say]
   );
 
   const value = useMemo(
@@ -149,13 +185,7 @@ export function WorkProvider({
       {value ? (
         <Context.Provider value={value}>{children}</Context.Provider>
       ) : (
-        waiting({
-          failed,
-          again: () => {
-            setFailed(false);
-            setTries(was => was + 1);
-          },
-        })
+        waiting({ failed, again })
       )}
     </>
   );

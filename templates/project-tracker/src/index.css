@@ -41,10 +41,10 @@
   --bulma-radius-large: 0.75rem;
   --bulma-size-7: 0.875rem;
 
-  --tallshelf-page: #fbf3f1;
+  --tallshelf-page: hsl(var(--bulma-scheme-h), var(--bulma-scheme-s), 96.5%);
   --tallshelf-wall: #f3cfc8;
-  --tallshelf-soft: #f9ebe8;
-  --tallshelf-line: #ead2cd;
+  --tallshelf-soft: var(--bulma-background);
+  --tallshelf-line: var(--bulma-border);
   --tallshelf-wood: #d9a566;
   --tallshelf-wood-edge: #b98244;
   --tallshelf-wood-low: #8a5c2c;
@@ -102,10 +102,8 @@
   --bulma-text-weak-l: 71.8%;
   --bulma-text-weak: #c4abb8;
 
-  --tallshelf-page: #1b1018;
+  --tallshelf-page: hsl(var(--bulma-scheme-h), var(--bulma-scheme-s), 8.5%);
   --tallshelf-wall: #34202f;
-  --tallshelf-soft: #33222f;
-  --tallshelf-line: #4a3544;
   --tallshelf-wood: #a87843;
   --tallshelf-wood-edge: #7d552b;
   --tallshelf-wood-low: #4f3419;
@@ -155,10 +153,8 @@
     --bulma-text-weak-l: 71.8%;
     --bulma-text-weak: #c4abb8;
 
-    --tallshelf-page: #1b1018;
+    --tallshelf-page: hsl(var(--bulma-scheme-h), var(--bulma-scheme-s), 8.5%);
     --tallshelf-wall: #34202f;
-    --tallshelf-soft: #33222f;
-    --tallshelf-line: #4a3544;
     --tallshelf-wood: #a87843;
     --tallshelf-wood-edge: #7d552b;
     --tallshelf-wood-low: #4f3419;
@@ -1062,6 +1058,16 @@ main:focus-visible {
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
+}
+
+.shelf-off ol.is-crowded {
+  width: 100%;
+  overflow: hidden auto;
+}
+
+.is-crowded > li {
+  flex-shrink: 0;
+  max-width: 92%;
 }
 
 .areas {

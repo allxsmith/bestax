@@ -17,6 +17,7 @@ import { AddBox } from './composites/AddBox';
 import { Face, Mark } from './composites/art';
 import { Keys } from './composites/Keys';
 import { PAGES } from './composites/places';
+import { useKept } from './hooks';
 import type { FrameContext } from './pages/Next';
 import { personOf } from './reading';
 import { useWork, WorkProvider } from './work';
@@ -44,6 +45,7 @@ function Frame() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isFinding, setIsFinding] = useState(false);
   const [isShowingKeys, setIsShowingKeys] = useState(false);
+  const [hasKeys, setHasKeys] = useKept('tallshelf-keys', true);
   const find = useCallback(() => setIsFinding(true), []);
   const you = personOf(board, board.you);
   return (
@@ -109,9 +111,11 @@ function Frame() {
         isOpen={isShowingKeys}
         onOpenChange={setIsShowingKeys}
         onFind={find}
+        isOn={hasKeys}
+        onTurn={setHasKeys}
       />
       <main id="main" tabIndex={-1}>
-        <Outlet context={{ find } satisfies FrameContext} />
+        <Outlet context={{ find, hasKeys } satisfies FrameContext} />
       </main>
       <footer className="site-foot">
         <span>

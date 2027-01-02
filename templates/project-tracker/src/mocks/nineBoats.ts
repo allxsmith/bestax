@@ -225,10 +225,10 @@ export const nineBoats = (): Board => ({
     { n: 3, title: 'Draw the floor plan', guess: 2, took: 2 },
     { n: 1, title: 'Agree the nine loans', guess: 5, took: 8 },
     { n: 5, title: 'Clear the hall', guess: 3, took: 5 },
-    { n: 10, title: 'Write the wall text', guess: 4, took: 5 },
+    { n: 12, title: 'Measure the hall doors', guess: 1, took: 1 },
     { n: 9, title: 'Put the nine boats in order', guess: 2, took: 1 },
     { n: 14, title: 'Book the crane', guess: 2, took: 2 },
-    { n: 12, title: 'Measure the hall doors', guess: 1, took: 1 },
+    { n: 10, title: 'Write the wall text', guess: 4, took: 5 },
   ],
 });
 

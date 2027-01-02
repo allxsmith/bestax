@@ -24,6 +24,8 @@ import { NotFound } from './NotFound';
 export interface FrameContext {
   /** Opens the box that finds or adds. */
   find: () => void;
+  /** Whether the single keys are on. */
+  hasKeys: boolean;
 }
 
 /** Something to put on the shelf, with arrows where its order can change. */

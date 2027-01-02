@@ -6,6 +6,7 @@ import {
   type DragEvent,
   type ReactNode,
 } from 'react';
+import { useOutletContext } from 'react-router';
 import { Button, Icon, Kbd, Title } from '@allxsmith/bestax-bulma';
 import type { Stage, Thing } from '../board';
 import { Plank } from '../composites/art';
@@ -21,6 +22,7 @@ import {
 } from '../reading';
 import { useWork } from '../work';
 import { many, ordinal } from '../write';
+import type { FrameContext } from './Next';
 
 const UNIT = 25;
 
@@ -40,6 +42,7 @@ const Hint = ({ keys, children }: { keys: ReactNode; children: string }) => (
 
 export function Piles() {
   const { board, say, send } = useWork();
+  const { hasKeys } = useOutletContext<FrameContext>();
   const isDesktop = useIsDesktop();
   const colors = useBookColors();
   const [params, pick] = usePicked();
@@ -70,8 +73,10 @@ export function Piles() {
     stage: thing.stage,
     under: restOf(thing.stage).indexOf(thing),
   });
-  const place = ({ stage, under }: Spot, n: number) =>
-    `“${STAGE_NAMES[stage]}”, ${ordinal(under + 1)} of ${restOf(stage, n).length + 1} from the bottom`;
+  const place = ({ stage, under }: Spot, n: number) => {
+    const others = restOf(stage, n).length;
+    return `“${STAGE_NAMES[stage]}”, ${ordinal(Math.min(under, others) + 1)} of ${others + 1} from the bottom`;
+  };
 
   const pickUp = (thing: Thing, byKey: boolean) => {
     const spot = spotOf(thing);
@@ -81,14 +86,17 @@ export function Piles() {
     );
   };
 
+  /** Gives back whether it's there now. */
   const putAt = async (n: number, spot: Spot) => {
     const thing = books.find(each => each.n === n);
-    if (!thing) return;
+    if (!thing) return true;
     const was = spotOf(thing);
-    if (was.stage === spot.stage && was.under === spot.under)
-      return say(`${thing.title} is where it was.`);
+    if (was.stage === spot.stage && was.under === spot.under) {
+      say(`${thing.title} is where it was.`);
+      return true;
+    }
     const pile = restOf(spot.stage, n);
-    await send(
+    return send(
       to =>
         to.move([n], {
           stage: spot.stage,
@@ -115,8 +123,8 @@ export function Piles() {
     if (!held) return;
     const { n, spot } = held;
     if (!isDesktop) pick({ pile: spot.stage });
-    await putAt(n, spot);
-    setHeld(undefined);
+    // It stays in the hand when it didn't go, to put down again.
+    if (await putAt(n, spot)) setHeld(undefined);
   };
   const leave = () => {
     if (inHand) {
@@ -176,7 +184,12 @@ export function Piles() {
         const key = event.key.toLowerCase();
         if (key === 'g') wentRef.current = event.timeStamp;
         // An M just after a G goes to my work, as Keys has it.
-        if (key !== 'm' || !thing || event.timeStamp - wentRef.current < 1500)
+        if (
+          !hasKeys ||
+          key !== 'm' ||
+          !thing ||
+          event.timeStamp - wentRef.current < 1500
+        )
           return;
         act.pickUp(thing, true);
       } else if (event.key === 'ArrowLeft') act.shift({ pile: -1 });
@@ -196,7 +209,7 @@ export function Piles() {
     };
     document.addEventListener('keydown', press, true);
     return () => document.removeEventListener('keydown', press, true);
-  }, [isHolding, findBook]);
+  }, [hasKeys, isHolding, findBook]);
 
   /** The place in a pile under the pointer, counted from the bottom. */
   const spotUnder = (event: DragEvent<HTMLElement>, stage: Stage): Spot => ({

@@ -797,6 +797,153 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'the-odd-ones'({ browser, url, expect }) {
+    const page = await open(browser, url, '/things/18');
+    const edit = async () => {
+      await page.getByRole('button', { name: 'More to do with it' }).click();
+      await page.getByRole('menuitem', { name: 'Change it' }).click();
+    };
+    const due = page.getByLabel('Due', { exact: true });
+    const type = async text => {
+      await due.press('ControlOrMeta+a');
+      await due.pressSequentially(text);
+      await page.keyboard.press('Tab');
+    };
+    await edit();
+    await type('06/12/0099');
+    expect(
+      'a year of two figures is refused',
+      await until(
+        async () => (await due.getAttribute('aria-invalid')) === 'true'
+      )
+    );
+    await button(page, 'Choose date').click();
+    await page.getByRole('gridcell', { name: '21', exact: true }).click();
+    expect(
+      'and a day picked from the calendar clears that',
+      await until(async () => !(await due.getAttribute('aria-invalid')))
+    );
+    await type('05072027');
+    await button(page, 'Save').click();
+    await shows(main(page).getByText('Friday, May 7'));
+    await go(page, 'Our work');
+    const ways = page.getByRole('navigation', {
+      name: 'Ways to see the work',
+    });
+    await link(ways, 'Timeline').click();
+    expect(
+      'due before the timeline starts, its bar says when',
+      await shows(main(page).getByText('Fit the nine cases, May 7'))
+    );
+    await link(ways, 'Calendar').click();
+    await button(main(page), 'A week earlier').click();
+    expect(
+      'and the calendar goes back to it',
+      await shows(main(page).getByRole('link', { name: /^Fit the nine cases/ }))
+    );
+
+    await page.keyboard.press('n');
+    const box = page.getByRole('combobox');
+    await box.fill('Varnish the oars by Friday 2 days');
+    expect(
+      'a day’s name can come before the size',
+      await until(async () =>
+        /2 days[^]*Friday, May 21/.test(
+          await page.getByRole('option').first().innerText()
+        )
+      )
+    );
+    await box.press('Escape');
+
+    await link(ways, 'List').click();
+    await page
+      .getByRole('columnheader', { name: 'Due' })
+      .getByRole('button')
+      .click();
+    await page.setViewportSize({ width: 800, height: 900 });
+    expect(
+      'a narrow list keeps the order that was picked',
+      await until(async () =>
+        /May 21/.test(
+          await main(page).locator('li[data-thing]').first().innerText()
+        )
+      )
+    );
+    await page.context().close();
+
+    // Three days of the cradles are done, whatever pile they're in.
+    const undone = await open(browser, url, '/things/15');
+    await undone.getByRole('button', { name: 'More to do with it' }).click();
+    await undone.getByRole('menuitem', { name: /Not started/ }).click();
+    await go(undone, 'How it’s going');
+    const lead = main(undone).getByText('19 days of work done');
+    const before = await shows(lead);
+    await go(undone, 'Our work');
+    await link(
+      undone.getByRole('navigation', { name: 'Ways to see the work' }),
+      'List'
+    ).click();
+    await tick(main(undone), 'Mark Build nine cradles done');
+    await button(main(undone), 'Undo').click();
+    await said(undone, 'isn’t done after all');
+    await go(undone, 'How it’s going');
+    expect(
+      'taking back a tick leaves the days that were done',
+      before && (await shows(lead))
+    );
+    await undone.context().close();
+
+    const piles = await open(browser, url, '/piles');
+    const book = piles.locator('.piles [data-thing="18"]');
+    await book.focus();
+    await piles.keyboard.press('m');
+    await piles.keyboard.press('ArrowRight');
+    await piles.context().setOffline(true);
+    await piles.keyboard.press('Enter');
+    await shows(piles.getByText('That didn’t go through.').first());
+    const hand = piles.getByRole('region', { name: 'In your hand' });
+    expect('a book that didn’t go stays in the hand', await shows(hand));
+    await piles.context().setOffline(false);
+    await piles.keyboard.press('Enter');
+    expect(
+      'and goes down on a second try',
+      (await until(async () => !(await hand.count()))) &&
+        (await said(piles, 'Fit the nine cases is in “In hand”'))
+    );
+    await piles.keyboard.press('?');
+    const keys = piles.getByRole('dialog', { name: 'Every shortcut' });
+    await tick(keys, 'Use these keys');
+    await piles.keyboard.press('Escape');
+    await until(async () => !(await keys.isVisible()));
+    await book.focus();
+    await piles.keyboard.press('m');
+    await piles.waitForTimeout(300);
+    expect('with the keys off, M picks nothing up', !(await hand.count()));
+    await piles.context().close();
+
+    const next = await open(browser, url, '/next');
+    await next.keyboard.press('n');
+    const line = next.getByRole('combobox');
+    for (let n = 1; n <= 24; n += 1) {
+      await line.fill(`Errand number ${n} 2 days by Jun 2`);
+      await line.press('Shift+Enter');
+      await until(async () => (await line.inputValue()) === '');
+      await said(next, `Errand number ${n} is added`);
+    }
+    await line.press('Escape');
+    const off = main(next).getByRole('list', { name: 'What doesn’t fit' });
+    await off.waitFor();
+    expect(
+      'a tall stack of what doesn’t fit stays under the page’s head',
+      await off.evaluate(
+        list =>
+          list.getBoundingClientRect().top >
+          document.querySelector('.shelf').getBoundingClientRect().top - 40
+      )
+    );
+    await next.context().close();
+  },
+
   async 'no-network-is-said'({ browser, url, expect }) {
     // The stand-in service answers after a moment, and not without a network.
     const context = await browser.newContext({

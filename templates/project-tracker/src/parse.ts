@@ -42,14 +42,15 @@ function readDay(text: string, today: string): string | null {
     ? MONTHS.indexOf(named[1]!) + 1
     : Number(slashed?.[1] ?? 0);
   const date = Number(named?.[2] ?? slashed?.[2] ?? 0);
-  const year = Number(today.slice(0, 4));
   if (month < 1 || month > 12 || date < 1) return null;
-  if (date > new Date(year, month, 0).getDate()) return null;
-  const day = `${year}-${two(month)}-${two(date)}`;
+  const thisYear = Number(today.slice(0, 4));
   // One that's just gone by is late, and one long gone is next year's.
-  return daysOn(day, 180) < today
-    ? `${year + 1}-${two(month)}-${two(date)}`
-    : day;
+  for (const year of [thisYear, thisYear + 1]) {
+    const day = `${year}-${two(month)}-${two(date)}`;
+    const isThere = date <= new Date(year, month, 0).getDate();
+    if (isThere && daysOn(day, 180) >= today) return day;
+  }
+  return null;
 }
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -117,7 +118,7 @@ export function parse(board: Board, line: string): Parsed {
     }
   );
   take(
-    /\sby ([a-z]+\.? \d{1,2}|\d{1,2}\/\d{1,2}|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tue|wed|thu|fri|sat|sun)(?=\s|$)/gi,
+    /\sby (today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tue|wed|thu|fri|sat|sun|[a-z]+\.? \d{1,2}|\d{1,2}\/\d{1,2})(?=\s|$)/gi,
     text => {
       due = readDay(text, today);
       return due !== null;

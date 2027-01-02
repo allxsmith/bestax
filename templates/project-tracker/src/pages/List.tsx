@@ -171,6 +171,15 @@ export function List() {
 
   const by = sort[0];
 
+  /** The same order as the table's, for the list a narrow screen has. */
+  const inOrder = by
+    ? [...rows].sort(
+        (a, b) =>
+          (a.due ?? '9999').localeCompare(b.due ?? '9999') *
+          (by.direction === 'descending' ? -1 : 1)
+      )
+    : rows;
+
   const columns: DataTableColumn<Thing>[] = [
     {
       id: 'done',
@@ -374,7 +383,7 @@ export function List() {
             />
           ) : rows.length ? (
             <ul className="lines">
-              {rows.map(thing => (
+              {inOrder.map(thing => (
                 <li key={thing.n} data-thing={thing.n}>
                   <Checkbox
                     aria-label={`Mark ${thing.title} done`}

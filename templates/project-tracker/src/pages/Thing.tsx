@@ -133,8 +133,9 @@ function Say({ n, again }: { n: number; again: () => Promise<void> }) {
         }, 'It’s in the talk.');
         setIsSending(false);
         if (!went) return;
-        setText('');
-        setFile(undefined);
+        // What was written since stays.
+        setText(now => (now === text ? '' : now));
+        setFile(now => (now === file ? undefined : now));
       }}
     >
       <div className="say-line">

@@ -121,6 +121,8 @@ export interface Draft {
 export interface Place {
   shelf?: number | null;
   stage?: Stage;
+  /** The days of it that are done, to put back what a tick took. */
+  did?: number;
   /** The thing it goes in front of, or null for last. */
   before?: number | null;
   /**
