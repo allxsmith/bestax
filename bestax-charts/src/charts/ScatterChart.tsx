@@ -500,7 +500,7 @@ export const ScatterChart = forwardRef<HTMLElement, ScatterChartProps>(
               axisLine={axisLine}
               tickFormatter={formatX}
               height={xAxisLabel ? 50 : 30}
-              label={xAxisTitle(xAxisLabel)}
+              label={xAxisTitle(xAxisLabel, xAxisProps?.orientation)}
               {...xAxisProps}
             />
             <YAxis

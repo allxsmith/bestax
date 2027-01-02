@@ -247,12 +247,18 @@ export interface CartesianPartsOptions extends Pick<
   cursor: 'band' | 'line';
 }
 
-/** The title under an x axis, as Recharts' `XAxis` takes its `label`. */
-export const xAxisTitle = (value: string | undefined) =>
+/** The title beside an x axis, as Recharts' `XAxis` takes its `label`. */
+export const xAxisTitle = (
+  value: string | undefined,
+  orientation: 'top' | 'bottom' = 'bottom'
+) =>
   value
     ? {
         value,
-        position: 'insideBottom' as const,
+        position:
+          orientation === 'top'
+            ? ('insideTop' as const)
+            : ('insideBottom' as const),
         offset: 0,
         fill: chartTokens.text,
         fontSize: 12,
@@ -353,7 +359,7 @@ export function cartesianParts({
 }: CartesianPartsOptions) {
   const vertical = orientation === 'vertical';
   const axisLine = { stroke: chartTokens.axis };
-  const xLabel = xAxisTitle(xAxisLabel);
+  const xLabel = xAxisTitle(xAxisLabel, xAxisProps?.orientation);
   return (
     <>
       {grid === 'none' ? null : (

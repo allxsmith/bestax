@@ -435,6 +435,10 @@ export const XAxisOnTop: Story = {
   args: { xAxisProps: { orientation: 'top' } },
 };
 
+export const XAxisOnTopWithTitle: Story = {
+  args: { xAxisLabel: 'Hour', xAxisProps: { orientation: 'top' } },
+};
+
 export const Unit: Story = {
   args: { unit: ' pages', showLabels: true, showTable: true },
 };
