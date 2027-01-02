@@ -683,7 +683,7 @@ const SCENARIOS = {
           node =>
             window.innerWidth === 390 &&
             parseFloat(document.documentElement.style.scrollPaddingBlockStart) >
-              node.getBoundingClientRect().height
+              node.getBoundingClientRect().bottom
         )
       )
     );
