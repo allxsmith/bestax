@@ -6,6 +6,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -116,6 +117,11 @@ export function useTileDrag({
   const [dragging, setDragging] = useState<Dragging>();
   const [sizing, setSizing] = useState<Sizing>();
   const stopRef = useRef<() => void>(undefined);
+  // The board can change while a tile is held, so its end goes to the newest.
+  const endRef = useRef({ onLand, onSize });
+  useLayoutEffect(() => {
+    endRef.current = { onLand, onSize };
+  });
   useEffect(() => () => stopRef.current?.(), [isArranging]);
 
   /** Follows one pointer from its press to its end. */
@@ -232,7 +238,7 @@ export function useTileDrag({
         end: isKept => {
           tile.style.transform = '';
           setDragging(undefined);
-          if (isKept && landing) onLand(key, landing);
+          if (isKept && landing) endRef.current.onLand(key, landing);
         },
       };
     });
@@ -279,7 +285,7 @@ export function useTileDrag({
         },
         end: isKept => {
           setSizing(undefined);
-          if (isKept && size !== from) onSize(key, size);
+          if (isKept && size !== from) endRef.current.onSize(key, size);
         },
       };
     });

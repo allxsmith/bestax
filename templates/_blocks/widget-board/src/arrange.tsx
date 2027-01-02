@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import {
+  Block,
   Box,
   Button,
   Container,
@@ -65,7 +66,9 @@ export function ArrangeBar({
       <Container>
         <Flex alignItems="center" gap="1">
           <Paragraph className="widget-bar-words" mb="0">
-            <Strong>Arranging {name}.</Strong>{' '}
+            <Strong>
+              Arranging<Span className="widget-bar-name"> {name}</Span>.
+            </Strong>{' '}
             <Span className="widget-bar-hint">
               Drag a handle, or focus it and use the <Kbd>arrow keys</Kbd> to
               move and <Kbd>Shift</Kbd> with them to resize.
@@ -115,7 +118,13 @@ function PickerList({
         value={words}
         onChange={event => setWords(event.target.value)}
       />
-      {found.length ? (
+      {/* Always here, since a region that comes with its words isn't read out. */}
+      <Paragraph mt={found.length ? '0' : '4'} role="status">
+        {found.length
+          ? ''
+          : `No widget has “${words.trim()}” in its name or its line.`}
+      </Paragraph>
+      {found.length > 0 && (
         <ul className="widget-picker-list" role="list">
           {found.map(widget => (
             <li key={widget.id}>
@@ -141,10 +150,6 @@ function PickerList({
             </li>
           ))}
         </ul>
-      ) : (
-        <Paragraph mt="4" role="status">
-          No widget has “{words.trim()}” in its name or its line.
-        </Paragraph>
       )}
     </>
   );
@@ -192,15 +197,11 @@ export function WidgetPickerButton({ board }: { board: WidgetBoardState }) {
         <Icon name="plus" />
         <span>Add a widget</span>
       </Button>
-      <Button
-        className="widget-picker-over"
-        color="ghost"
-        isFullwidth
-        mt="2"
-        onClick={board.startOver}
-      >
-        Start over
-      </Button>
+      <Block className="widget-picker-over" mt="2">
+        <Button color="ghost" isFullwidth onClick={board.startOver}>
+          Start over
+        </Button>
+      </Block>
       {isOpen && (
         <Modal
           active
