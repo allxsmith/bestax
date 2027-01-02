@@ -9,6 +9,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { md, s } from '../blocks/skelderby-world';
 import { sayIt, useSaid, useTitle } from '../composites/hooks.ts';
+import { RouteList } from '../composites/RouteList.tsx';
 import { Fen } from '../fen/Fen.tsx';
 import { useGapmarsh } from '../gapmarsh.tsx';
 import type { Place, Point } from '../inventory.ts';
@@ -87,11 +88,11 @@ function Opened({ place }: { place: Place }) {
   useTitle(place.name);
   const { places, ways, points, asItIs } = useGapmarsh();
   const gates = points.filter(point => point.place === place.id);
-  const passing = asItIs.routes.filter(route =>
-    place.kind === 'data'
-      ? endOf(route) === place.id
-      : route.some(({ to }) => to === place.id)
-  ).length;
+  const isData = place.kind === 'data';
+  const routes = asItIs.routes.filter(route =>
+    isData ? endOf(route) === place.id : route.some(({ to }) => to === place.id)
+  );
+  const passing = routes.length;
   const nameOf = (id: string) => places.find(one => one.id === id)!;
   const touches = ways.flatMap(({ from, to, why }) =>
     to === place.id
@@ -132,12 +133,13 @@ function Opened({ place }: { place: Place }) {
               <p className={passing ? 'count is-open' : 'count is-safe'}>
                 {passing
                   ? `${passing} ${s(passing, 'way')} in ${
-                      place.kind === 'data'
+                      isData
                         ? `${s(passing, 'leads', 'lead')} here`
                         : `${s(passing, 'passes', 'pass')} through here`
                     }`
                   : 'It leads to no data that we know'}
               </p>
+              {passing > 0 && <RouteList routes={routes} hasEnd={!isData} />}
               <Link to="/first" className="go">
                 What to close first
                 <Icon name="arrow-right" size="small" />

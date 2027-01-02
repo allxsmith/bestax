@@ -37,7 +37,7 @@
   --gapmarsh-shore: light-dark(#e3cfa0, #8d7f50);
   --gapmarsh-grass: light-dark(#5f6b25, #c5cf7c);
   --gapmarsh-plank: light-dark(#4d3519, #e7cf9d);
-  --gapmarsh-sunk: light-dark(#96934f, #4b4f28);
+  --gapmarsh-sunk: light-dark(#96934f, #7a7f48);
   --gapmarsh-label: light-dark(#272610, #16170c);
   --gapmarsh-pole: #4d3519;
   --gapmarsh-heron: #f2f5f3;
@@ -628,11 +628,11 @@ strong {
 .legend .gate-sign,
 .legend-way {
   flex-shrink: 0;
-  width: 1.5rem;
+  width: 2.375rem;
 }
 
-.legend-way {
-  width: 2.375rem;
+.legend .gate-sign {
+  height: 1.5rem;
 }
 
 @container (min-width: 34rem) {
@@ -648,6 +648,10 @@ strong {
     justify-content: space-between;
     gap: 0.75rem;
     font-size: 1.0625rem;
+  }
+
+  .legend .gate-sign {
+    width: 1.5rem;
   }
 }
 
@@ -709,7 +713,7 @@ strong {
 }
 
 /* What to close first, a step at a time. */
-.steps {
+.page > .steps {
   margin-block: 2.25rem 0;
   list-style: none;
 }
@@ -780,6 +784,7 @@ strong {
 .routes > li {
   justify-content: space-between;
   gap: 1rem;
+  align-items: flex-start;
   padding-block: 0.4375rem;
 }
 
@@ -797,6 +802,7 @@ strong {
 
 .routes > li > span {
   flex-shrink: 0;
+  padding-block: 0.3125rem;
 }
 
 .routes .icon {

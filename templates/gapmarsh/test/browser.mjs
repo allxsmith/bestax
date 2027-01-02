@@ -257,6 +257,24 @@ const SCENARIOS = {
         { heading: await heading(page), count: await text(page, '.count') }
       );
     }
+    await page.goto(`${app}/places/payments`);
+    await reads(page, 'Payments');
+    const rows = (await page.locator('.routes > li').allInnerTexts()).map(one =>
+      one.replace(/\s+/g, ' ')
+    );
+    expect(
+      'Payments lists its ways, the shortest first, with their findings',
+      rows.join('; ') ===
+        'Build server Staff network F-116; Freight desk Staff network F-123; Gate test server Ports network Staff network F-119; Screen editor Ports network Staff network F-126',
+      { rows }
+    );
+    await page.goto(`${app}/places/staff`);
+    await reads(page, 'Staff network');
+    expect(
+      'the staff network lists the ones that pass it, and where they end',
+      (await page.locator('.routes > li').count()) === 16 &&
+        (await text(page, '.routes > li')).includes('Payments')
+    );
     for (const id of ['outside', 'nowhere', 'toString']) {
       await page.goto(`${app}/places/${id}`);
       expect(
