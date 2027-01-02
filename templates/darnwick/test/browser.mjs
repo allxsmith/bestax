@@ -171,6 +171,94 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'the-page-stays-put'({ browser, url, expect }) {
+    const page = await open(browser, url, '/', {
+      viewport: { width: 390, height: 844 },
+    });
+    const more = button(page, 'One hour more for Crew tools');
+    await more.scrollIntoViewIfNeeded();
+    const before = (await more.boundingBox()).y;
+    await more.click();
+    await until(() =>
+      page
+        .getByRole('group', { name: 'Crew tools, hours a week' })
+        .innerText()
+        .then(text => text.trim() !== '8h')
+    );
+    await page.waitForTimeout(200);
+    const after = (await more.boundingBox()).y;
+    expect(
+      'changing hours leaves the button under the finger',
+      Math.abs(after - before) < 40,
+      [before, after]
+    );
+    expect('and the focus on the button', await focused(more));
+    await page.context().close();
+  },
+
+  async 'the-sentences-hold'({ browser, url, expect }) {
+    const keep = kept =>
+      page.evaluate(
+        text => localStorage.setItem('darnwick', text),
+        JSON.stringify(kept)
+      );
+    const page = await open(browser, url);
+    await keep({ promises: { Urgent: 16, High: 28 } });
+    await page.reload();
+    const offer = page.locator('.plan-offer p');
+    expect(
+      'a loan that would make its lender late doesn’t promise otherwise',
+      await until(
+        async () =>
+          (await offer.innerText()).trim() ===
+          'Ports can lend Payments seven hours a week.'
+      ),
+      await offer.innerText()
+    );
+    await keep({ done: ['F-118', 'F-115', 'F-127'], hours: { crew: 1 } });
+    await page.reload();
+    expect(
+      'with nothing late before, the headline doesn’t say still',
+      await says(page, 'Four fixes run late. It was none.'),
+      await title(page).innerText()
+    );
+    await keep({ hours: { ports: 11 } });
+    await page.goto(`${url.replace(/\/$/, '')}/findings/F-145`);
+    expect(
+      'a fix starts the working day after the one before it',
+      await until(() => page.getByText('starts May 3').isVisible())
+    );
+    await page.context().close();
+  },
+
+  async 'the-page-viewer'({ browser, url, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await open(browser, url, '/', { colorScheme });
+      const colors = await page
+        .locator('.float-button')
+        .first()
+        .evaluate(node => {
+          const probe = document.createElement('canvas').getContext('2d');
+          const light = color => {
+            probe.fillStyle = color;
+            probe.fillRect(0, 0, 1, 1);
+            const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
+            return 0.2 * r + 0.7 * g + 0.1 * b;
+          };
+          return [
+            light(getComputedStyle(node).backgroundColor),
+            light(getComputedStyle(node.querySelector('.icon')).color),
+          ];
+        });
+      expect(
+        `its button’s icon shows, ${colorScheme}`,
+        Math.abs(colors[0] - colors[1]) > 100,
+        colors
+      );
+      await page.context().close();
+    }
+  },
+
   async 'the-patches-in-words'({ browser, url, expect }) {
     const page = await open(browser, url);
     const last = page.getByRole('link', { name: /^F-145, / });

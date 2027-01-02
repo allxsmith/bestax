@@ -23,7 +23,7 @@ import { SeverityMark } from '../composites/Stitches';
 import { Timeline } from '../composites/Timeline';
 import { useDesk } from '../composites/desk';
 import { useTitle } from '../composites/hooks';
-import { dayOf, teamOf, withMore, type Job } from '../data/plan';
+import { teamOf, withMore, type Job } from '../data/plan';
 import type { Fix } from '../data/tracker';
 import { NotFound } from './NotFound';
 
@@ -111,6 +111,7 @@ function Finding({ fix }: { fix: Fix }) {
             </DescriptionList>
             <Link to={`/teams/${its.id}`} className="more">
               The plan for {its.name}
+              <Icon name="arrow-right" size="small" />
             </Link>
           </Panel>
           {job && <MoreHours job={job} />}
@@ -145,7 +146,7 @@ function Turn({ job }: { job: Job }) {
     : 'ends in time';
   return ahead === 0
     ? `It’s first in line for ${name}, so it starts today and ${ends}.`
-    : `${words(ahead)} ${s(ahead, 'fix', 'fixes')} from ${name} ${s(ahead, 'comes', 'come')} first, so this one starts ${md(dayOf(Math.floor(job.start)))} and ${ends}.`;
+    : `${words(ahead)} ${s(ahead, 'fix', 'fixes')} from ${name} ${s(ahead, 'comes', 'come')} first, so this one starts ${md(job.startOn)} and ${ends}.`;
 }
 
 /** What a few hours more a week would do for it. */

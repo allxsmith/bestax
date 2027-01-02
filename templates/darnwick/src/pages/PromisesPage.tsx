@@ -9,7 +9,6 @@ import {
 } from '@allxsmith/bestax-bulma';
 import {
   COMPANY,
-  PROMISE,
   SEVERITIES,
   low,
   s,
@@ -33,10 +32,20 @@ const WHY: Record<Severity, string> = {
 
 export function PromisesPage() {
   useTitle('Promises');
-  const { desk, hours, jobs, history, setPromise, putPromisesBack } = useDesk();
+  const {
+    desk,
+    hours,
+    jobs,
+    history,
+    usualPromises,
+    setPromise,
+    putPromisesBack,
+  } = useDesk();
   const { promises, fixes } = desk;
   const headId = useId();
-  const isChanged = SEVERITIES.some(one => promises[one] !== PROMISE[one]);
+  const isChanged = SEVERITIES.some(
+    one => promises[one] !== usualPromises[one]
+  );
   const late = lateOf(jobs).map(job => job.fix.id);
   const bySeverity = lateOf(plan(desk, hours, { order: 'severity' })).map(
     job => job.fix.id
@@ -44,7 +53,8 @@ export function PromisesPage() {
   const isSame =
     late.length === bySeverity.length &&
     late.every(id => bySeverity.includes(id));
-  const aWeek = Math.round(sum(history.found) / history.weeks.length);
+  const weeks = history.weeks.length;
+  const aWeek = weeks && Math.round(sum(history.found) / weeks);
 
   const unknown = [
     {
@@ -53,7 +63,7 @@ export function PromisesPage() {
     },
     {
       name: 'What turns up tomorrow',
-      text: `New findings aren’t in it. The last ${low(history.weeks.length)} weeks brought about ${low(aWeek)} a week.`,
+      text: `New findings aren’t in it.${weeks ? ` The last ${low(weeks)} ${s(weeks, 'week')} brought about ${low(aWeek)} a week.` : ''}`,
     },
     {
       name: 'Who’s away',

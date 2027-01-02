@@ -3,6 +3,7 @@ import { low, team } from '../blocks/skelderby-world';
 import type { Loan } from '../data/plan';
 import { Panel } from './Panel';
 import { useDesk } from './desk';
+import { holdFocus } from './useFocusKept';
 
 /** A mark for each fix late now, filled for the ones still late with a loan. */
 const Marks = ({ count, of }: { count: number; of: number }) => (
@@ -44,7 +45,10 @@ export function Lending({ loans, late }: { loans: Loan[]; late: number }) {
                 </div>
                 <Button
                   aria-label={`Lend ${to} ${loan.hours} hours from ${from}`}
-                  onClick={() => lendHours(loan)}
+                  onClick={event => {
+                    holdFocus(event);
+                    lendHours(loan);
+                  }}
                 >
                   Lend
                 </Button>

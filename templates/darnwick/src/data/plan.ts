@@ -45,6 +45,8 @@ export interface Job {
   /** Working days from this morning to where it starts and where it ends. */
   start: number;
   end: number;
+  /** The day it's started. */
+  startOn: Date;
   /** Working days to the end of the day it's due. */
   due: number;
   dueOn: Date;
@@ -104,13 +106,16 @@ export function plan(
         const start = at;
         at += (fix.hours * slack) / perDay;
         const due = workdays(on);
-        // The working day it ends in. Sums of fractions land a hair past one.
+        // The working days it starts and ends in. Sums of fractions land a hair
+        // to either side of one.
+        const first = Math.floor(start + 1e-9);
         const last = Math.max(0, Math.ceil(at - 1e-9) - 1);
         return {
           fix,
           team: team.id,
           start,
           end: at,
+          startOn: dayOf(first),
           due,
           dueOn: on,
           doneOn: dayOf(last),

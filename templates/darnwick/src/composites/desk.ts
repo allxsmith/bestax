@@ -2,7 +2,7 @@
 import { createContext, useContext } from 'react';
 import type { Severity, TeamId } from '../blocks/skelderby-world';
 import type { Desk, Hours, Job, Loan } from '../data/plan';
-import type { Fix, History } from '../data/tracker';
+import type { Fix, History, Promises } from '../data/tracker';
 import type { Said } from './hooks';
 
 export interface DeskValue {
@@ -11,6 +11,8 @@ export interface DeskValue {
   /** Every fix, done ones too. */
   fixes: Fix[];
   history: History;
+  /** The days each severity has before anyone changes them. */
+  usualPromises: Promises;
   hours: Hours;
   usual: Hours;
   jobs: Job[];

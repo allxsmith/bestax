@@ -1,4 +1,5 @@
 import { Icon, IconButton, Span, classNames } from '@allxsmith/bestax-bulma';
+import { holdFocus } from './useFocusKept';
 
 /**
  * A number with a button either side. A button at its limit stays where the
@@ -34,7 +35,10 @@ export function Stepper({
         aria-label={name}
         aria-disabled={isOut || undefined}
         icon={<Icon name={icon} size="small" />}
-        onClick={isOut ? undefined : () => onChange(next)}
+        onClick={event => {
+          holdFocus(event);
+          if (!isOut) onChange(next);
+        }}
       />
     );
   };

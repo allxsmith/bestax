@@ -28,7 +28,7 @@ export function Cloth() {
   const { desk, jobs, before, isMoved, hours } = useDesk();
   const isSmall = useIsPhone();
   const [widthRef, width] = useWidth<HTMLDivElement>();
-  const { top, patch } = clothSize(isSmall);
+  const { height, top, patch } = clothSize(isSmall);
   const x = (day: number) => (day / DAYS) * width;
 
   return (
@@ -63,7 +63,9 @@ export function Cloth() {
                 <HoursStepper id={id} />
               </div>
             </div>
-            <div className="cloth-strip">
+            {/* As tall before its width is known, so going back to this page
+                lands where it was left. */}
+            <div className="cloth-strip" style={{ minHeight: height }}>
               {width > 0 && (
                 <Strip
                   jobs={mine}

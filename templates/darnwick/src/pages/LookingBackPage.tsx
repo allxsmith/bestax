@@ -1,4 +1,10 @@
-import { Container, Paragraph, Progress, Title } from '@allxsmith/bestax-bulma';
+import {
+  Container,
+  EmptyState,
+  Paragraph,
+  Progress,
+  Title,
+} from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
 import { SEVERITIES, low, md, sum } from '../blocks/skelderby-world';
 import { GuessedAndTook } from '../composites/GuessedAndTook';
@@ -11,6 +17,17 @@ export function LookingBackPage() {
   const {
     history: { weeks, found, fixes },
   } = useDesk();
+  if (fixes.length === 0)
+    return (
+      <Container className="page-width">
+        <EmptyState
+          titleAs="h1"
+          title="Nothing to look back on yet"
+          description="Once a few fixes are finished, this says how the guesses held up."
+          py="6"
+        />
+      </Container>
+    );
   const late = fixes.filter(fix => fix.isLate).length;
   const over = fixes.filter(fix => fix.took > fix.guess).length;
   const off = Math.round(

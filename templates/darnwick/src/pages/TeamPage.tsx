@@ -14,7 +14,7 @@ import { Panel } from '../composites/Panel';
 import { Spool } from '../composites/Spool';
 import { useDesk } from '../composites/desk';
 import { useInView, useTitle } from '../composites/hooks';
-import { dayOf, lateOf, shortest } from '../data/plan';
+import { lateOf, shortest } from '../data/plan';
 import { NotFound } from './NotFound';
 
 export function TeamPage() {
@@ -96,7 +96,7 @@ function TeamPlan({ id }: { id: TeamId }) {
                   <span className="is-quiet">
                     {job.fix.hours} {s(job.fix.hours, 'hour')},{' '}
                     <span className="is-whole">
-                      {md(dayOf(Math.floor(job.start)))} to {md(job.doneOn)}
+                      {md(job.startOn)} to {md(job.doneOn)}
                     </span>
                   </span>
                 </div>

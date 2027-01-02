@@ -54,6 +54,7 @@ export const tracker: Tracker = {
   teams: () => call('teams'),
   findings: () => call('findings'),
   promises: () => call('promises'),
+  usualPromises: () => call('promises/usual'),
   history: async () => {
     const past = await call<{ weeks: string[]; found: number[]; fixes: [] }>(
       'history'
@@ -66,7 +67,8 @@ export const tracker: Tracker = {
 };
 ```
 
-A change shows at once. If your service turns it down, the page says so and reads everything again.
+A change shows at once, and changes reach your service one at a time, in the order they were made. If
+it turns one down, the page reads everything again and says so.
 
 `src/data/plan.ts` works out the dates: one fix at a time for each team, soonest due first, at its
 weekly hours over five days. The teams, services and findings come from

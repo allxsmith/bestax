@@ -25,8 +25,8 @@ import { Panel } from '../composites/Panel';
 import { ShortGuesses } from '../composites/ShortGuesses';
 import { useDesk } from '../composites/desk';
 import { useTitle } from '../composites/hooks';
-import { useFocusKept } from '../composites/useFocusKept';
-import { lateOf, offers } from '../data/plan';
+import { holdFocus, useFocusKept } from '../composites/useFocusKept';
+import { lateOf, lend, offers, plan } from '../data/plan';
 import { hoursInWords, lateInWords, movedInWords } from '../data/write';
 
 export function PlanPage() {
@@ -42,7 +42,8 @@ export function PlanPage() {
 
   // The headline's second line: what moved hours did, or what they could do.
   let then = '';
-  if (isMoved && late.length !== was) then = `It was ${low(was)}.`;
+  if (isMoved && late.length !== was)
+    then = `It was ${was ? low(was) : 'none'}.`;
   else if (best && !isMoved)
     then =
       best.late === late.length
@@ -52,7 +53,10 @@ export function PlanPage() {
   const offer = best && {
     from: team(best.from).name,
     to: team(best.to).name,
-    isFree: !late.some(job => job.team === best.from),
+    // Counted with the hours lent, since lending them can make it late.
+    isFree: !lateOf(plan(desk, lend(hours, best))).some(
+      job => job.team === best.from
+    ),
   };
   const lent = movedInWords(hours, usual);
 
@@ -66,7 +70,7 @@ export function PlanPage() {
             hours.
           </Paragraph>
           <Title as="h1" id={headId} tabIndex={-1} mb="0">
-            {lateInWords(late.length, { still: isMoved && late.length > 0 })}.
+            {lateInWords(late.length, { still: isMoved && was > 0 })}.
             {then && (
               <>
                 <br />
@@ -89,12 +93,23 @@ export function PlanPage() {
             </Paragraph>
             <Buttons mb="0">
               {best && (
-                <Button color="primary" onClick={() => lendHours(best)}>
+                <Button
+                  color="primary"
+                  onClick={event => {
+                    holdFocus(event);
+                    lendHours(best);
+                  }}
+                >
                   Lend the {hoursInWords(best.hours)}
                 </Button>
               )}
               {isMoved && (
-                <Button onClick={putHoursBack}>
+                <Button
+                  onClick={event => {
+                    holdFocus(event);
+                    putHoursBack();
+                  }}
+                >
                   <Icon name="rotate-left" />
                   <span>Put them back</span>
                 </Button>

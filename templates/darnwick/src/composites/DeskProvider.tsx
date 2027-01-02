@@ -12,45 +12,26 @@ import {
   Paragraph,
 } from '@allxsmith/bestax-bulma';
 import {
-  PROMISE,
   SEVERITIES,
   team as teamNamed,
   type TeamId,
 } from '../blocks/skelderby-world';
 import { hoursOf, lateOf, lend, plan, usualOf, type Hours } from '../data/plan';
-import type {
-  Fix,
-  History,
-  Promises,
-  TeamHours,
-  Tracker,
-} from '../data/tracker';
+import { inTurn, readAll, type Read } from '../data/saves';
+import type { Tracker } from '../data/tracker';
 import { hoursInWords, lateInWords } from '../data/write';
 import { DeskContext, type DeskValue } from './desk';
-
-interface Read {
-  teams: TeamHours[];
-  fixes: Fix[];
-  promises: Promises;
-  history: History;
-}
-
-const readAll = async (tracker: Tracker): Promise<Read> => {
-  const [teams, fixes, promises, history] = await Promise.all([
-    tracker.teams(),
-    tracker.findings(),
-    tracker.promises(),
-    tracker.history(),
-  ]);
-  return { teams, fixes, promises, history };
-};
 
 const UNSAVED =
   'That didn’t save, so the plan is back to what the tracker holds. Try it again in a moment.';
 
+const UNKNOWN =
+  'That didn’t save, and the tracker isn’t answering, so the plan here may not be what it holds.';
+
 /**
  * Reads the tracker once and keeps the plan. A change shows at once and is
- * sent to the tracker, and one that doesn't save is taken back.
+ * sent to the tracker, one after another so the last one made is the last one
+ * saved, and one that doesn't save is taken back.
  */
 export function DeskProvider({
   tracker,
@@ -75,9 +56,18 @@ export function DeskProvider({
   }, [tracker]);
   useEffect(load, [load]);
 
+  const save = useMemo(
+    () =>
+      inTurn(tracker, held => {
+        if (held) setRead(held);
+        setProblem(held ? UNSAVED : UNKNOWN);
+      }),
+    [tracker]
+  );
+
   const value = useMemo<DeskValue | null>(() => {
     if (!read) return null;
-    const { teams, promises, history } = read;
+    const { teams, promises, usualPromises, history } = read;
     const fixes = read.fixes;
     const desk = { teams, promises, fixes: fixes.filter(fix => !fix.isDone) };
     const hours = hoursOf(teams);
@@ -92,10 +82,7 @@ export function DeskProvider({
       setRead(now => now && { ...now, ...next });
       setProblem(null);
       say(text);
-      send().catch(() => {
-        setProblem(UNSAVED);
-        load();
-      });
+      save(send);
     };
     const howLate = (after: Partial<typeof desk>, at = hours) =>
       `${lateInWords(lateOf(plan({ ...desk, ...after }, at)).length)}.`;
@@ -112,6 +99,7 @@ export function DeskProvider({
       desk,
       fixes,
       history,
+      usualPromises,
       hours,
       usual,
       jobs: plan(desk, hours),
@@ -140,12 +128,16 @@ export function DeskProvider({
         );
       },
       putPromisesBack: () => {
-        const moved = SEVERITIES.filter(one => promises[one] !== PROMISE[one]);
+        const moved = SEVERITIES.filter(
+          one => promises[one] !== usualPromises[one]
+        );
         change(
-          { promises: PROMISE },
-          `The days are back as they were. ${howLate({ promises: PROMISE })}`,
+          { promises: usualPromises },
+          `The days are back as they were. ${howLate({ promises: usualPromises })}`,
           () =>
-            Promise.all(moved.map(one => tracker.setPromise(one, PROMISE[one])))
+            Promise.all(
+              moved.map(one => tracker.setPromise(one, usualPromises[one]))
+            )
         );
       },
       markDone: (fix, isDone) => {
@@ -159,7 +151,7 @@ export function DeskProvider({
         );
       },
     };
-  }, [read, said, problem, tracker, load]);
+  }, [read, said, problem, tracker, save]);
 
   if (!value)
     return (

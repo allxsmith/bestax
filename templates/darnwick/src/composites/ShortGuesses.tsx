@@ -59,7 +59,8 @@ export function ShortGuesses() {
         </strong>{' '}
         {times === '1'
           ? 'This is the plan above.'
-          : `Fixes here have taken ${taken.toFixed(2)} times their guess on average.`}
+          : history.fixes.length > 0 &&
+            `Fixes here have taken ${taken.toFixed(2)} times their guess on average.`}
       </Paragraph>
     </Panel>
   );

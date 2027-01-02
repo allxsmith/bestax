@@ -70,6 +70,9 @@ export const browserTracker: Tracker = {
   async promises() {
     return { ...PROMISE, ...read().promises };
   },
+  async usualPromises() {
+    return PROMISE;
+  },
   async history() {
     return HISTORY;
   },

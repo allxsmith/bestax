@@ -47,6 +47,8 @@ export interface Tracker {
   teams(): Promise<TeamHours[]>;
   findings(): Promise<Fix[]>;
   promises(): Promise<Promises>;
+  /** The days each severity has before anyone changes them. */
+  usualPromises(): Promise<Promises>;
   history(): Promise<History>;
   setHours(team: TeamId, hours: number): Promise<void>;
   markDone(id: string, isDone: boolean): Promise<void>;
