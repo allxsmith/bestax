@@ -25,6 +25,8 @@ export interface Taken {
   how: How;
   at: number;
   person?: number;
+  /** It paid all that was owed just then. */
+  isLast?: boolean;
 }
 
 export interface Count {
@@ -80,6 +82,7 @@ const schema = z.object({
       how,
       at: whole,
       person: whole.optional(),
+      isLast: z.boolean().optional(),
     })
   ),
   givenBack: z.array(
@@ -231,11 +234,12 @@ export function sendOrder(place: string) {
   return order;
 }
 
-export const addTaken = (taken: Omit<Taken, 'id' | 'at'>) => {
-  const { now } = kitchen.read();
-  change({
-    taken: [...store.read().taken, { ...taken, id: newId(), at: now }],
-  });
+export const addTaken = (added: Omit<Taken, 'id' | 'at' | 'isLast'>) => {
+  const { now, tabs, orders, taken } = room();
+  const tab = tabs.find(({ id }) => id === added.tab);
+  const isLast =
+    tab !== undefined && billOf(tab, orders, taken).owed <= added.cents;
+  change({ taken: [...taken, { ...added, id: newId(), at: now, isLast }] });
 };
 export const addGivenBack = (given: Omit<GivenBack, 'id' | 'at'>) => {
   const { now } = kitchen.read();

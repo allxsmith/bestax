@@ -77,17 +77,25 @@ export function sharesOf(
 ): Share[] {
   const { isEven, whose } = tab.split ?? EVENLY;
   const people = Array.from({ length: tab.people }, (_, at) => at);
-  const payments = people.map(person =>
-    taken.filter(each => each.tab === tab.id && each.person === person)
-  );
-  // More can be ordered once everybody has paid, and they all share that again.
-  const round = bill.owed
-    ? Math.min(...payments.map(({ length }) => length))
-    : 0;
-  const paidBy = (person: number) => payments[person]!.slice(round).at(-1);
+  // More can be ordered once it's all paid, and then they all share that,
+  // whoever had nothing to pay before too.
+  let since: Taken[] = [];
+  let isMore = false;
+  const payments = taken.filter(each => each.tab === tab.id);
+  payments.forEach((payment, at) => {
+    since.push(payment);
+    const isPaid =
+      payment.isLast ||
+      people.every(one => since.some(({ person }) => person === one));
+    if (isPaid && (bill.owed || at < payments.length - 1)) {
+      since = [];
+      isMore = true;
+    }
+  });
+  const paidBy = (one: number) => since.find(({ person }) => person === one);
   const unpaid = people.filter(person => !paidBy(person));
   const parts = new Map<number, number>();
-  if (isEven || round || !unpaid.length) {
+  if (isEven || isMore || !unpaid.length) {
     shareOut(bill.owed, Math.max(1, unpaid.length)).forEach((cents, at) =>
       parts.set(unpaid[at]!, cents)
     );

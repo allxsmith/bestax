@@ -274,6 +274,22 @@ const SCENARIOS = {
       );
     });
     await page.context().close();
+    const other = await open(browser, url, '/pay/table-4/split');
+    await check.now('and by somebody who had nothing before', async () => {
+      await pick(other, 'By what they had');
+      const whose = other.getByRole('combobox', { name: /^Who had/ });
+      await shows(whose.first());
+      for (const each of await whose.all()) await each.selectOption('First');
+      await button(other, 'First: Cash').click();
+      await shows(other.getByText(/^Everybody has paid\./));
+      await other.goto(at(url, '/till/table-4'));
+      await key(other, 'Coffee').click();
+      await button(other, 'Send to the kitchen').click();
+      await other.goto(at(url, '/pay/table-4/split'));
+      const shares = other.locator('.shares li');
+      return (await has(shares.nth(0), '$1.38')) && has(shares.nth(1), '$1.37');
+    });
+    await other.context().close();
   },
 
   async split({ browser, url, check }) {

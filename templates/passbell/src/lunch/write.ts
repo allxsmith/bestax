@@ -280,11 +280,11 @@ export function splitText(
   already = 0
 ) {
   const people = `${Word(shares.length)} ${shares.length === 1 ? 'person' : 'people'}`;
-  const unpaid = shares.filter(({ how }) => !how);
+  const unpaid = shares.filter(({ how, cents }) => !how && cents);
   const amounts = (unpaid.length ? unpaid : shares).map(({ cents }) => cents);
   const least = Math.min(...amounts);
   const odd = amounts.filter(cents => cents > least).length;
-  const paid = shares.length - unpaid.length;
+  const paid = shares.filter(({ how }) => how).length;
   const progress = !paid
     ? already
       ? `${money(already)} is paid already.`

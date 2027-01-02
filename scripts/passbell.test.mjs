@@ -255,6 +255,42 @@ describe('the money', () => {
     expect(shares.some(({ how }) => how)).toBe(false);
   });
 
+  it('shares it with somebody who had nothing to pay before', () => {
+    const before = line('coffee');
+    const tab = {
+      ...table7,
+      people: 2,
+      draft: [before],
+      split: { isEven: false, whose: { [`${before.id}:0`]: 0 } },
+    };
+    expect(bills.sharesOf(tab, bill(tab), []).map(each => each.cents)).toEqual([
+      275, 0,
+    ]);
+    const paid = [
+      {
+        id: 'a',
+        tab: tab.id,
+        cents: 275,
+        how: 'cash',
+        at: OPENS_AT,
+        person: 0,
+        isLast: true,
+      },
+    ];
+    expect(bills.sharesOf(tab, bill(tab, paid), paid)).toEqual([
+      { person: 0, cents: 275, how: 'cash' },
+      { person: 1, cents: 0 },
+    ]);
+    expect(
+      write.splitText(bills.sharesOf(tab, bill(tab, paid), paid), false).text
+    ).toBe('Everybody has paid.');
+    const more = { ...tab, draft: [before, { ...before, id: 'later' }] };
+    expect(bills.sharesOf(more, bill(more, paid), paid)).toEqual([
+      { person: 0, cents: 138 },
+      { person: 1, cents: 137 },
+    ]);
+  });
+
   it('shares what was everybody’s as evenly as the whole', () => {
     const table3 = FIRST_TABS.find(({ place }) => place === 'table-3');
     const cents = isEven =>
