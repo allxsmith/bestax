@@ -1195,7 +1195,10 @@ const SCENARIOS = {
     await page.getByRole('button', { name: 'End the call' }).click();
     await page.waitForURL('**/app/d/mabry');
     const words = page.getByText('“Thanks for picking up');
-    const ended = page.locator('.message-feed-ended');
+    // Frames has a call of its own that is over.
+    const ended = page
+      .locator('.message-feed-ended')
+      .filter({ hasText: 'check the teal with me' });
     await ended.waitFor();
     expect('which folds once it is over', (await words.count()) === 0);
     await ended.getByRole('button', { name: 'Show the words' }).click();
