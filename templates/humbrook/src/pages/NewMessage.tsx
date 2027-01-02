@@ -53,7 +53,7 @@ export function NewMessage() {
           icon={<Icon name="xmark" />}
           aria-label="Close"
         />
-        <Title as="h1" textSize="5" mb="0">
+        <Title as="h1" textSize="5" mb="0" tabIndex={-1}>
           New message
         </Title>
       </Flex>

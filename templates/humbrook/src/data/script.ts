@@ -3,6 +3,7 @@
 // in sitting where Casey does.
 import {
   marrowby,
+  type ScriptedKnock,
   type TeamChannel,
   type TeamScript,
 } from '../blocks/scripted-team';
@@ -39,6 +40,33 @@ const DIRECT_CHANNELS: TeamChannel[] = TEAMMATES.map(person => ({
 export const isTeammate = (id?: string) =>
   TEAMMATES.some(person => person.id === id);
 
+/** Mabry, on the visitor's door a little way into the visit. */
+const KNOCKS: ScriptedKnock[] = [
+  {
+    id: 'teal',
+    from: 'mabry',
+    to: ME,
+    at: 40,
+    waits: 60,
+    reason: 'Can you check the teal with me?',
+    minutes: 3,
+    channel: directId('mabry'),
+    isPrivate: true,
+    writeIn: directId('mabry'),
+    says: {
+      soon: 'Ten minutes, then. It’ll be drier, which helps.',
+      writing:
+        'In writing is fine. Under the lamp it’s greener than the chip. Do I go ahead, or wait for daylight?',
+      missed:
+        'I knocked, but you had your hands full. Under the lamp the teal’s greener than the chip. Do I go ahead, or wait for daylight?',
+    },
+    lines: [
+      'Thanks for picking up. I’ve got the panel in front of me.',
+      'Under the lamp it’s greener than the chip. By the window it’s spot on. Which one do I trust?',
+    ],
+  },
+];
+
 export function scriptFor(user: { id: string; name: string }): TeamScript {
   const name = user.name.trim() || SEAT;
   const [first] = name.split(/\s+/);
@@ -63,5 +91,6 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
     anywhere: Object.fromEntries(
       TEAMMATES.map(({ id }) => [id, DIRECT_REPLIES[directId(id)]])
     ),
+    knocks: KNOCKS,
   };
 }

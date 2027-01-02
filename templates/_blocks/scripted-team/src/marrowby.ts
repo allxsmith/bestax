@@ -7,6 +7,7 @@
 import type {
   CallScript,
   EarlierMessage,
+  TeamDoor,
   TeamReplies,
   TeamScript,
 } from './types';
@@ -17,6 +18,83 @@ const OPENED = START - 60_000;
 /** A time on the day in the first workshop, which is five hours behind UTC. */
 const corrow = (day: number, hour: number, minute: number) =>
   Date.UTC(2027, 0, day, hour + 5, minute);
+
+/** What the people in the label call say to a visitor, out loud. */
+const aloud: TeamReplies = {
+  topics: [
+    {
+      hears: ['weigh*', 'heavy', 'heavi*', 'lb', 'pounds', 'battery'],
+      says: [
+        {
+          who: 'greer',
+          text: '{name}’s asking what the bike weighs. Sixty-two pounds, without the battery.',
+        },
+        {
+          who: 'greer',
+          text: 'And four hundred is what it carries, {name}, not what it weighs. That’s why the line has to be clear.',
+        },
+      ],
+    },
+    {
+      hears: ['address', 'web', 'website', 'site', 'missing', 'drop*'],
+      says: [
+        {
+          who: 'perrin',
+          text: 'The web address stays on the box, {name}. It’s only off the label.',
+        },
+      ],
+    },
+    {
+      hears: ['print*', 'late', 'two', 'deadline', 'proof', 'when'],
+      says: [
+        {
+          who: 'perrin',
+          text: 'They hold the press for us until two, {name}. Corrow time, not mine.',
+        },
+      ],
+    },
+    {
+      hears: ['color*', 'teal', 'paint*', 'green*'],
+      says: [
+        {
+          who: 'greer',
+          text: '{name}’s asking about the color. It’s the same teal as the frame, and I’ve held them together.',
+        },
+      ],
+    },
+    {
+      hears: ['number', 'edge', 'read*', 'size', 'small', 'big*', 'font'],
+      says: [
+        {
+          who: 'greer',
+          text: 'I can read it at arm’s length, {name}, and I’m not wearing the good glasses.',
+        },
+      ],
+    },
+    {
+      hears: ['dealer*', 'shop*', 'launch*', 'friday', 'pack'],
+      says: [
+        {
+          who: 'yusra',
+          text: 'Yes, {name}, the dealers get the same label. The pack goes out Friday at noon.',
+        },
+      ],
+    },
+  ],
+  asked: [
+    {
+      who: 'yusra',
+      text: 'Good question, {name}. I don’t know, so I’m writing it on the wall.',
+    },
+    { who: 'perrin', text: 'I’ll ask the printer that, {name}. They’re next.' },
+    { who: 'greer', text: 'I’d want to measure it before I said, {name}.' },
+  ],
+  told: [
+    { who: 'yusra', text: 'Thanks, {name}. That helps.' },
+    { who: 'greer', text: 'Agreed.' },
+    { who: 'perrin', text: 'Noted, {name}. In pen.' },
+  ],
+};
 
 const call: CallScript = {
   id: 'label-proof',
@@ -239,6 +317,7 @@ const call: CallScript = {
       from: 226,
       to: 230,
       text: 'And it was four.',
+      late: 'Nearly.',
     },
   ],
   moves: [
@@ -255,6 +334,81 @@ const call: CallScript = {
   shares: [{ who: 'perrin', what: 'The two labels', from: 62, to: 151 }],
   hands: [{ who: 'ludo', from: 105, to: 111 }],
   soundOnly: [{ who: 'edda', from: 137, to: 172 }],
+  answers: aloud,
+  callsOn: { who: 'yusra', text: '{name}, your hand’s up. Go ahead.' },
+};
+
+// Nobody else can read it, so what they say isn't written down here either.
+const between: CallScript = {
+  id: 'between-two',
+  title: 'A word before three',
+  minutes: 3,
+  channel: 'front-desk',
+  isPrivate: true,
+  afterCall: true,
+  openedBy: 'yusra',
+  openedAt: START + 205_000,
+  ends: 95,
+  lines: [],
+  moves: [
+    { at: 0, who: 'yusra', part: 'talking' },
+    { at: 0, who: 'greer', part: 'talking' },
+  ],
+  shares: [],
+  hands: [],
+  soundOnly: [],
+};
+
+/** How each of them answers a knock. */
+const doors: Record<string, TeamDoor> = {
+  greer: {
+    now: 'Come in. I’ve put the file down, so you have both my ears.',
+    soon: 'I’m in a call just now. Give me ten minutes and I’ll knock on your door.',
+    writing: 'Loud in here. Put it in writing and I’ll read it at the bench.',
+    bye: 'That’s our time. Back to the jig.',
+  },
+  edda: {
+    now: 'Hello! I’m in the doorway of the train, so talk fast.',
+    soon: 'I’m in a call already, seat and all. Ten minutes and I’ll knock.',
+    writing:
+      'No signal worth talking on. Put it in writing and it’ll reach me.',
+    bye: 'That’s time. Tunnel coming.',
+  },
+  mabry: {
+    now: 'Hi! Gloves off, door open. What is it?',
+    soon: 'I’m in a call. Ten minutes, then I’ll knock.',
+    writing:
+      'The gun’s full, so I can’t stop. Write it down and I’ll answer between coats.',
+    bye: 'That’s our time. Gloves back on.',
+  },
+  perrin: {
+    now: 'Hello, yes, I’m here. The kettle’s on, don’t mind it.',
+    soon: 'I’m in a call. Give me ten minutes and I’ll knock on yours.',
+    writing:
+      'I’m on the other line with a customer. Write to me and I’ll answer here.',
+    bye: 'That’s our time. Nice to hear you.',
+  },
+  yusra: {
+    now: 'You have me, and the whole room. Go on.',
+    soon: 'I’m in a call. Ten minutes, and then I’m yours.',
+    writing:
+      'I’m running between rooms. Put it in writing and I won’t forget it.',
+    bye: 'That’s what we said, so I’ll let you go.',
+  },
+  ludo: {
+    now: 'Come in, mind the cables.',
+    soon: 'I still owe this call an answer. Ten minutes, then I’ll knock.',
+    writing:
+      'I’ve a soldering iron in one hand. Write it and I’ll read it with the other.',
+    bye: 'Time’s up. The iron’s hot anyway.',
+  },
+  joss: {
+    now: 'You caught me sitting down. What do you need?',
+    soon: 'I’m in a call, believe it or not. Ten minutes.',
+    writing:
+      'Both hands full of boxes. Put it in writing and I’ll read it between vans.',
+    bye: 'That’s time. The next van won’t load itself.',
+  },
 };
 
 const earlier: EarlierMessage[] = [
@@ -1271,6 +1425,7 @@ export const marrowby: TeamScript = {
     },
     {
       kind: 'post',
+      afterCall: true,
       at: 178,
       typing: 5,
       id: 'printer-yes',
@@ -1280,6 +1435,7 @@ export const marrowby: TeamScript = {
     },
     {
       kind: 'react',
+      afterCall: true,
       at: 182,
       message: 'printer-yes',
       who: 'yusra',
@@ -1287,6 +1443,7 @@ export const marrowby: TeamScript = {
     },
     {
       kind: 'react',
+      afterCall: true,
       at: 184,
       message: 'printer-yes',
       who: 'edda',
@@ -1294,6 +1451,7 @@ export const marrowby: TeamScript = {
     },
     {
       kind: 'post',
+      afterCall: true,
       at: 196,
       typing: 7,
       id: 'battery-wording',
@@ -1303,6 +1461,7 @@ export const marrowby: TeamScript = {
     },
     {
       kind: 'react',
+      afterCall: true,
       at: 201,
       message: 'battery-wording',
       who: 'greer',
@@ -1319,7 +1478,7 @@ export const marrowby: TeamScript = {
     },
     {
       kind: 'post',
-      at: 250,
+      at: 258,
       typing: 5,
       id: 'bakery-order',
       channel: 'orders',
@@ -1328,7 +1487,7 @@ export const marrowby: TeamScript = {
     },
     {
       kind: 'react',
-      at: 255,
+      at: 263,
       message: 'bakery-order',
       who: 'joss',
       emoji: '🥖',
@@ -1370,4 +1529,6 @@ export const marrowby: TeamScript = {
   ],
   replies,
   call,
+  calls: [between],
+  doors,
 };

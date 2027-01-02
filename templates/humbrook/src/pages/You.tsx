@@ -31,7 +31,7 @@ export function You() {
 
   return (
     <Block className="you" mb="0">
-      <Title as="h1" textSize="3">
+      <Title as="h1" textSize="3" tabIndex={-1}>
         You
       </Title>
       <Media mb="6">

@@ -21,6 +21,8 @@ export interface Humbrook {
   openForm: (form: 'channel' | 'invite') => void;
   /** Whether this account may invite people to the team. */
   canInvite: boolean;
+  /** Opens the form for a call, with who it's for if that's known. */
+  knockOn: (person?: string) => void;
   /** Whether the calendar over the conversation is open. */
   isPickingDay: boolean;
   setIsPickingDay: (isOpen: boolean) => void;
@@ -34,6 +36,10 @@ export function useHumbrook(): Humbrook {
   if (!humbrook) throw new Error('useHumbrook needs the AppLayout around it');
   return humbrook;
 }
+
+/** The address of a call. */
+export const callAddress = (id: string) =>
+  `/app/call/${encodeURIComponent(id)}`;
 
 /** The address of a channel, or of the messages with one person. */
 export const addressOf = (channel: string) =>

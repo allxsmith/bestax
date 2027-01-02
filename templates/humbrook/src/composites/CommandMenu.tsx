@@ -46,7 +46,7 @@ export function CommandMenu({
   const width = useWidth();
   const { pause, play } = useTeam();
   const { isPaused, channels, messages, people } = useTeamView();
-  const { person, picture, setIsPickingDay, openForm, canInvite } =
+  const { person, picture, setIsPickingDay, knockOn, openForm, canInvite } =
     useHumbrook();
   const { scheme } = useColorMode();
   const about = useAbout();
@@ -103,6 +103,15 @@ export function CommandMenu({
       group: 'Do',
       icon: <Icon name={isPaused ? 'play' : 'pause'} size="small" />,
       onSelect: isPaused ? play : pause,
+    },
+    {
+      id: 'call',
+      label: 'Knock on someone’s door',
+      keywords: ['call', 'talk', 'ring'],
+      group: 'Do',
+      icon: <Icon name="phone" size="small" />,
+      // The menu hands the focus back as it closes, then the form takes it.
+      onSelect: () => setTimeout(() => knockOn()),
     },
     ...(isTalking
       ? [

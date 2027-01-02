@@ -16,14 +16,19 @@ import {
   type Note,
   type Visit,
 } from './link';
+import { callsAt, handsIn, partOf } from './callsNow';
 import type {
   CallNow,
+  CallPart,
+  KnockAnswer,
+  KnockAsk,
   MadeChannel,
+  TeamCall,
   TeamChannel,
   TeamScript,
   TeamView,
 } from './types';
-import { timelineOf, viewAt, type VisitorMark } from './view';
+import { partsIn, timelineOf, viewAt, type VisitorMark } from './view';
 
 /** How often the page looks at the clock, in milliseconds. */
 const LOOK = 250;
@@ -82,6 +87,8 @@ export interface Team {
   getView: () => TeamView;
   /** The call now. With `isStill`, a line comes whole, at one loudness. */
   getCall: (isStill?: boolean) => CallNow;
+  /** Every call that has opened, the ended ones too, as this window may show them. */
+  getCalls: (isStill?: boolean) => TeamCall[];
   /** The time in the visit, to the second, in milliseconds since the epoch. */
   getTime: () => number;
   /** Posts a message, and returns its id. Blank text posts nothing. */
@@ -98,8 +105,26 @@ export interface Team {
   addChannel: (channel: TeamChannel) => void;
   /** Tells the other windows this visitor is typing. Call it at each key. */
   setTyping: (channel: string, isTyping: boolean) => void;
-  /** Raises or lowers this visitor's hand in the call. */
-  setHand: (isUp: boolean) => void;
+  /** Raises or lowers this visitor's hand in the call, or in another by its id. */
+  setHand: (isUp: boolean, callId?: string) => void;
+  /**
+   * Changes how someone is in a live call, or takes them out of it with null.
+   * Left out, `who` is this window's person, who has one call to talk or
+   * listen in at a time. Nobody lets themselves into a private call but a guest.
+   */
+  setPart: (callId: string, part: CallPart | null, who?: string) => void;
+  /** Says something in a live call this visitor talks in, and returns its id. */
+  say: (callId: string, text: string) => string | undefined;
+  /** Knocks on someone's door, and returns the knock's id. */
+  knock: (ask: KnockAsk) => string;
+  /** Answers a knock that waits on this visitor's door. */
+  answerKnock: (id: string, answer: KnockAnswer) => void;
+  /** Takes back this visitor's knock, or the call it was put off to. */
+  stopKnock: (id: string) => void;
+  /** Keeps a knock on this visitor's door waiting, without asking for anything. */
+  holdKnock: (id: string) => void;
+  /** Lets this visitor's held knocks ask again. */
+  releaseKnocks: () => void;
   /** Adds this visitor's reaction to a message, or takes it back. */
   react: (message: string, emoji: string) => void;
   /**
@@ -197,10 +222,12 @@ export function createTeam({
   /** The made channels, in the same order in every window. */
   const channels = () =>
     [...made.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-  const timeIt = () => timelineOf(script, [...posts.values()], channels());
-  let timeline = timeIt();
+  const plan = () =>
+    timelineOf(script, [...posts.values()], [...marks.values()], channels());
+  let timeline = plan();
   const draw = () =>
     viewAt(script, timeline, at, {
+      me,
       isPaused: visit.isPaused,
       isShared: link !== null,
       made: channels(),
@@ -224,6 +251,7 @@ export function createTeam({
   let view = draw();
   let viewedAt = at;
   const calls = new Map<boolean, { key: string; call: CallNow }>();
+  const allCalls = new Map<boolean, { key: string; calls: TeamCall[] }>();
 
   const isRunning = () => !visit.isPaused && !visit.isHeld;
   const reached = () =>
@@ -277,7 +305,10 @@ export function createTeam({
       view = draw();
       viewedAt = at;
     }
-    if (hasChanged) calls.clear();
+    if (hasChanged) {
+      calls.clear();
+      allCalls.clear();
+    }
     listeners.forEach(listener => listener());
   };
 
@@ -337,18 +368,19 @@ export function createTeam({
 
   const keepPosts = (given: readonly VisitorPost[]) => {
     for (const post of given) posts.set(post.id, post);
-    timeline = timeIt();
+    timeline = plan();
   };
   const keepChannels = (given: readonly MadeChannel[] = []) => {
     for (const channel of given) {
       const known = made.get(channel.id);
       made.set(channel.id, known ? firstMade(known, channel) : channel);
     }
-    timeline = timeIt();
+    timeline = plan();
   };
   const keepMark = (mark: VisitorMark) => {
     const known = marks.get(mark.key);
     marks.set(mark.key, known ? laterMark(known, mark) : mark);
+    timeline = plan();
   };
 
   /**
@@ -397,7 +429,15 @@ export function createTeam({
     }
     for (const mark of early.marks) {
       const rev = (marks.get(mark.key)?.rev ?? 0) + 1;
-      const again = { ...mark, at, rev };
+      const again = {
+        ...mark,
+        at,
+        rev,
+        firstAt:
+          mark.firstAt === undefined
+            ? undefined
+            : (marks.get(mark.key)?.firstAt ?? at),
+      };
       keepMark(again);
       send({ kind: 'mark', visitId: visit.id, mark: again });
     }
@@ -466,17 +506,77 @@ export function createTeam({
   const setMark = (
     key: string,
     isOn: boolean,
-    what: Pick<VisitorMark, 'reaction' | 'edit'> = {}
+    what: Partial<Omit<VisitorMark, 'key' | 'isOn' | 'at' | 'rev' | 'by'>> = {}
   ) => {
     look();
     const rev = (marks.get(key)?.rev ?? 0) + 1;
     const mark = { key, who: me, isOn, ...what, at, rev, by: windowId };
     marks.set(key, mark);
+    timeline = plan();
     early.marks.push(mark);
     send({ kind: 'mark', visitId: visit.id, mark });
     save();
     tell(true);
   };
+
+  /** Keeps and sends what this visitor wrote, said or did in a call. */
+  const addPost = (
+    what: Pick<VisitorPost, 'channel' | 'text' | 'thread' | 'sayIn'>
+  ) => {
+    look();
+    setTypingIn(null);
+    const post: VisitorPost = {
+      id: `${windowId}-${++madeIds}`,
+      who: me,
+      ...what,
+      at,
+      sent: clock.now(),
+    };
+    keepPosts([post]);
+    early.posts.push(post);
+    send({ kind: 'post', visitId: visit.id, post });
+    save();
+    tell(true);
+    return post.id;
+  };
+
+  /** A call by its id while it's live. */
+  const liveCall = (id: string) => {
+    look();
+    const seconds = (one: { openedAt: number }) =>
+      (script.start + at - one.openedAt) / 1000;
+    return timeline.calls.find(
+      call => call.id === id && seconds(call) >= 0 && seconds(call) < call.ends
+    );
+  };
+  const partIn = (id: string, who: string) =>
+    partOf(script, timeline, at, id, who, [...marks.values()], guests());
+  const choosePart = (call: string, who: string, part: CallPart | null) => {
+    setMark(`part:${call}:${who}`, part !== null, {
+      who,
+      part: { call, part },
+    });
+    // Whoever gets to talk has no need of the hand they put up for it.
+    const key = call === script.call.id ? `hand:${who}` : `hand:${call}:${who}`;
+    const { isOn, hand, firstAt } = marks.get(key) ?? {};
+    if (part === 'talking' && isOn) setMark(key, false, { who, hand, firstAt });
+  };
+
+  /** A knock on this visitor's door that is still to be answered. */
+  const waiting = (id: string) => {
+    look();
+    return draw().knocks.find(
+      knock =>
+        knock.id === id &&
+        knock.to === me &&
+        ['waiting', 'held'].includes(knock.state)
+    );
+  };
+  const setDoor = (
+    knock: string,
+    does: NonNullable<VisitorMark['door']>['does'],
+    key: string = does
+  ) => setMark(`door:${knock}:${key}`, true, { door: { knock, does } });
 
   const setTypingIn = (channel: string | null) => {
     stopTyping?.();
@@ -587,7 +687,9 @@ export function createTeam({
     },
     getView: () => view,
     getCall: (isStill = false) => {
-      const { call, start } = script;
+      const { start } = script;
+      // With what visitors did in it, and the script's own times otherwise.
+      const call = timeline.calls[0];
       const seconds = (start + at - call.openedAt) / 1000;
       const key = seconds >= call.ends ? 'over' : String(Math.floor(at / LOOK));
       const known = calls.get(isStill);
@@ -595,33 +697,35 @@ export function createTeam({
       const now = callAt(call, seconds, {
         isStill,
         guests: guests(),
-        hands: [...marks.values()]
-          .filter(mark => mark.isOn && !mark.reaction && !mark.edit)
-          .map(mark => ({ who: mark.who, at: start + mark.at })),
+        parts: partsIn(script, call.id, [...marks.values()], guests()),
+        hands: handsIn(script, call.id, [...marks.values()]),
       });
       calls.set(isStill, { key, call: now });
       return now;
     },
+    getCalls: (isStill = false) => {
+      const now = (script.start + at) / 1000;
+      // With none live nothing in them moves, so the page isn't told to draw.
+      const opened = timeline.calls.filter(call => call.openedAt / 1000 <= now);
+      const isLive = opened.some(
+        call => now < call.openedAt / 1000 + call.ends
+      );
+      const key = isLive ? String(Math.floor(at / LOOK)) : `-${opened.length}`;
+      const known = allCalls.get(isStill);
+      if (known?.key === key) return known.calls;
+      const all = callsAt(script, timeline, at, {
+        me,
+        marks: [...marks.values()],
+        guests: guests(),
+        isStill,
+      });
+      allCalls.set(isStill, { key, calls: all });
+      return all;
+    },
     getTime: () => script.start + Math.floor(at / 1000) * 1000,
     post: (channel, text, { thread } = {}) => {
       if (!text.trim()) return undefined;
-      look();
-      setTypingIn(null);
-      const post: VisitorPost = {
-        id: `${windowId}-${++madeIds}`,
-        who: me,
-        channel,
-        text: text.trim(),
-        thread,
-        at,
-        sent: clock.now(),
-      };
-      keepPosts([post]);
-      early.posts.push(post);
-      send({ kind: 'post', visitId: visit.id, post });
-      save();
-      tell(true);
-      return post.id;
+      return addPost({ channel, text: text.trim(), thread });
     },
     addChannel: ({ id, name, icon, about, members }) => {
       if (made.has(id) || script.channels.some(one => one.id === id)) return;
@@ -634,7 +738,61 @@ export function createTeam({
       tell(true);
     },
     setTyping: (channel, isTyping) => setTypingIn(isTyping ? channel : null),
-    setHand: isUp => setMark(`hand:${me}`, isUp),
+    setHand: (isUp, callId = script.call.id) => {
+      look();
+      const isMain = callId === script.call.id;
+      const key = isMain ? `hand:${me}` : `hand:${callId}:${me}`;
+      setMark(key, isUp, {
+        hand: isMain ? undefined : callId,
+        firstAt: marks.get(key)?.firstAt ?? at,
+      });
+    },
+    setPart: (callId, part, who = me) => {
+      const call = liveCall(callId);
+      if (!call) return;
+      const isIn = (id: string) => partIn(id, who) !== undefined;
+      if (call.isPrivate && !isIn(callId) && !(isGuest && who === me)) return;
+      if (part === partIn(callId, who) || (!part && !isIn(callId))) return;
+      if (who === me && part && part !== 'reading')
+        for (const { id, isKnock } of timeline.calls) {
+          const now =
+            id !== callId && liveCall(id) ? partIn(id, me) : undefined;
+          if (now && now !== 'reading')
+            choosePart(id, me, isKnock ? null : 'reading');
+        }
+      choosePart(callId, who, part);
+    },
+    say: (callId, text) => {
+      const call = liveCall(callId);
+      if (!call || !text.trim() || partIn(callId, me) !== 'talking')
+        return undefined;
+      return addPost({
+        channel: call.channel,
+        text: text.trim(),
+        sayIn: callId,
+      });
+    },
+    knock: ask => {
+      const id = `${windowId}-${++madeIds}`;
+      setMark(`knock:${id}`, true, { knock: { ...ask, id } });
+      return id;
+    },
+    answerKnock: (id, answer) => {
+      if (waiting(id)) setDoor(id, answer, 'answer');
+    },
+    stopKnock: id => {
+      look();
+      const knock = view.knocks.find(one => one.id === id);
+      if (knock?.from === me && ['waiting', 'soon'].includes(knock.state))
+        setDoor(id, 'stop');
+    },
+    holdKnock: id => {
+      if (waiting(id)?.state === 'waiting') setDoor(id, 'hold');
+    },
+    releaseKnocks: () => {
+      for (const { id, to, state } of view.knocks)
+        if (to === me && state === 'held') setDoor(id, 'release');
+    },
     react: (message, emoji) => {
       const isOn = view.messages
         .find(({ id }) => id === message)
