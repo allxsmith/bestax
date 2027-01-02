@@ -5,13 +5,13 @@ import {
   Button,
   Icon,
   IconButton,
-  Notification,
   Paragraph,
   SkipLink,
   StatusRegion,
   Theme,
 } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
+import { PaleNotice } from './blocks/pale-tones';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { COMPANY, ME, s, words } from './blocks/skelderby-world';
 import {
@@ -87,18 +87,12 @@ function Frame() {
       <main id="main" tabIndex={-1} ref={mainRef}>
         {(hasFailed || isStale) && (
           <div className="wrap">
-            <Notification
-              className="notice"
-              color="danger"
-              isLight
-              role="alert"
-              mb="0"
-            >
+            <PaleNotice color="danger" role="alert" mb="0">
               {hasFailed &&
                 'The scanner didn’t take all of that. Try it again. '}
               {isStale &&
                 'The scanner didn’t answer, so this may be out of date.'}
-            </Notification>
+            </PaleNotice>
           </div>
         )}
         <Outlet />

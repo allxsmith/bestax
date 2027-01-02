@@ -15,7 +15,13 @@
     { "path": "/packages", "title": "Packages" },
     { "path": "/rules", "title": "House rules" }
   ],
-  "blocks": ["color-scheme", "lost-focus", "scroll-memory", "skelderby-world"],
+  "blocks": [
+    "color-scheme",
+    "lost-focus",
+    "pale-tones",
+    "scroll-memory",
+    "skelderby-world"
+  ],
   "dependencies": {
     "@allxsmith/bestax-bulma": "^5.104.0",
     "@allxsmith/bestax-charts": "^1.10.2",

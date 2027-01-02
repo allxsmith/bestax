@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   useLoaderData,
+  useLocation,
   useRevalidator,
   type ShouldRevalidateFunctionArgs,
 } from 'react-router';
@@ -25,6 +26,8 @@ interface Loaded {
 }
 
 let last: Loaded | undefined;
+/** Whether the scanner owes an answer, so the next page asks it again. */
+let isOwed = false;
 
 /** Reads the scanner before a page shows, and again after each change. */
 export async function loadScanner(): Promise<Loaded> {
@@ -35,8 +38,10 @@ export async function loadScanner(): Promise<Loaded> {
       scanner.sent(),
     ]);
     last = { alerts, packages, sent, isStale: false };
+    isOwed = false;
     return last;
   } catch (error) {
+    isOwed = true;
     if (last) return { ...last, isStale: true };
     throw error;
   }
@@ -47,13 +52,14 @@ let reads = 0;
 
 /**
  * Only a change you make reads the scanner again, not each page you open. A
- * read that a new page cut short still gets done.
+ * read that failed is tried again on the next page, and one that a new page
+ * cut short still gets done.
  */
 export const scannerReloads = ({
   currentUrl,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) =>
-  reads > 0 || currentUrl.href === nextUrl.href;
+  isOwed || reads > 0 || currentUrl.href === nextUrl.href;
 
 interface Siftmere extends Loaded, Sifted {
   /** The sieves out of your own view. */
@@ -81,6 +87,13 @@ export function SiftmereProvider({ children }: { children: ReactNode }) {
     view.read().filter(id => SIEVES.some(sieve => sieve.id === id))
   );
   const [hasFailed, setHasFailed] = useState(false);
+  // What failed on one page isn't told again on the next.
+  const { key } = useLocation();
+  const [shownKey, setShownKey] = useState(key);
+  if (shownKey !== key) {
+    setShownKey(key);
+    setHasFailed(false);
+  }
   const sifted = useMemo(() => sift(alerts, lifted), [alerts, lifted]);
 
   const lift = useCallback((ids: string[]) => {

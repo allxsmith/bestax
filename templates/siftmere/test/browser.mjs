@@ -276,6 +276,19 @@ const SCENARIOS = {
         (await comes(async () => (await notice.count()) === 0))
     );
     await turn(page, 'down');
+    await page
+      .getByRole('button', { name: /^Undo / })
+      .first()
+      .press('Enter');
+    await comes(async () => (await notice.count()) === 1);
+    await turn(page);
+    await page.getByRole('link', { name: 'The sieves' }).press('Enter');
+    await reads(page, '168 alerts. 9 to read.');
+    expect(
+      'the next page asks again, and leaves the notice behind',
+      await comes(async () => (await notice.count()) === 0)
+    );
+    await turn(page, 'down');
     await page.reload();
     expect(
       'with nothing said before, the page says it didn’t answer',
