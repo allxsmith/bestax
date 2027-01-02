@@ -134,7 +134,8 @@ import { ConfigProvider } from '@allxsmith/bestax-bulma';
   (`library || iconLibrary || 'fa'`), so set it here instead of on each `<Icon>`.
 - `classPrefix` — namespaces every Bulma class (e.g. `bulma-`) to avoid collisions with other CSS.
 
-Nest `Theme` and `ConfigProvider` together at the root (order doesn't matter).
+Nest `Theme` and `ConfigProvider` together at the root. With a `classPrefix`, `ConfigProvider` goes on
+the outside, since `Theme` reads the prefix for `preset`, `colorMode` and values given per scheme.
 
 ## References
 

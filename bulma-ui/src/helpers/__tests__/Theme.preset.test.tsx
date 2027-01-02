@@ -116,6 +116,29 @@ describe('Theme preset', () => {
     );
   });
 
+  it('puts the prefix in selectors and nowhere else', () => {
+    const own = {
+      id: 'own',
+      name: 'Own',
+      css: [
+        "@import url('print.css');",
+        '@layer look.base { a[href$=".pdf"].tag { color: red } }',
+        '@media (min-width: 40.5rem) { .card:hover { content: ".x" } }',
+        ".card { background: url('/img/paper.png') }",
+      ].join('\n'),
+    };
+    render(
+      <ConfigProvider classPrefix="bestax-">
+        <Theme isRoot preset={own}>
+          app
+        </Theme>
+      </ConfigProvider>
+    );
+    expect(preset()).toBe(
+      own.css.replace('.tag', '.bestax-tag').replace(/\.card/g, '.bestax-card')
+    );
+  });
+
   it("keeps Bulma's names under a prefix a selector can't hold", () => {
     render(
       <ConfigProvider classPrefix="a:b-">

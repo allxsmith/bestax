@@ -952,16 +952,27 @@ const selectorPrefix = (classPrefix: string) =>
 
 /**
  * A `preset`'s stylesheet for a build with the class prefix, which its
- * classes and Bulma's scheme attribute both take. In a theme's CSS a dot with
- * a letter after it only ever starts a class.
+ * classes and Bulma's scheme attribute both take. Only selectors change: a
+ * declaration, such as one with a `url()`, a quoted attribute value and a
+ * cascade layer's name can hold a dot and a letter too.
  */
 const presetCss = (css: string, classPrefix: string): string => {
   const prefix = selectorPrefix(classPrefix);
-  return prefix
-    ? css
-        .replace(/\.(?=[a-z])/g, `.${prefix}`)
-        .replace(/\[data-theme/g, `[data-${prefix}theme`)
-    : css;
+  if (!prefix) {
+    return css;
+  }
+  // What stands before a `{`: a rule's selectors, or an at-rule's own words.
+  return css.replace(/[^{};]+(?=\{)/g, prelude =>
+    prelude.includes('@layer')
+      ? prelude
+      : prelude.replace(
+          /"[^"]*"|'[^']*'|\[data-theme|\.(?=[A-Za-z_-])/g,
+          token => {
+            if (token === '.') return `.${prefix}`;
+            return token === '[data-theme' ? `[data-${prefix}theme` : token;
+          }
+        )
+  );
 };
 
 /**

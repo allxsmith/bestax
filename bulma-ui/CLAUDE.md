@@ -107,8 +107,9 @@ the same files.
 - The objects stay out of `src/index.ts`, so an app carries only the themes it imports.
 - `index.ts` exports nothing but types of its own and the themes, since `dist/themes.d.cts` is a copy
   of its declaration, as the constants' is.
-- A dot with a letter after it in a theme's CSS has to start a class: `Theme` and the build put the
-  class prefix there. `scripts/stylesheet-build.test.mjs` holds the two to the same result.
+- In a theme's CSS, a dot with a letter after it has to start a class, since the build puts the class
+  prefix there. `Theme` takes anyone's CSS, so it looks at selectors alone.
+  `scripts/stylesheet-build.test.mjs` holds the two to the same result.
 - `docs/CLAUDE.md` ("The Themes section") has the shape of a theme's stylesheet and how to add one.
 
 ## Naming and reuse
