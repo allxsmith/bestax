@@ -23,7 +23,7 @@ function NextFree({ plumber }: { plumber: string }) {
   return (
     <Link
       as={RouterLink}
-      to={next ? `/book?time=${next.id}` : '/book'}
+      to={next ? `/book?time=${encodeURIComponent(next.id)}` : '/book'}
       className="more"
     >
       {next

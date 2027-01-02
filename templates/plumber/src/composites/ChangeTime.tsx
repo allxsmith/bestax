@@ -17,7 +17,9 @@ export function ChangeTime({
   onClose: () => void;
   onMoved: (visit: Visit) => void;
 }) {
-  const { value: slots, hasFailed, failures, reload } = useLoaded(visits.times);
+  const { value, hasFailed, failures, reload } = useLoaded(visits.times);
+  // After a reading that failed, the times from the one before can't be relied on.
+  const slots = hasFailed ? undefined : value;
   const [picked, setPicked] = useState('');
   const [isMoving, setIsMoving] = useState(false);
   const [problem, setProblem] = useState<string>();

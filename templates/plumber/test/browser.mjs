@@ -336,6 +336,8 @@ export async function run({
         const late = await open();
         await holdDiary(late);
         await late.getByRole('link', { name: 'Book a visit' }).first().click();
+        await fillIn(late);
+        await late.getByLabel('Your name').fill('');
         await bookIt(late).click();
         await late.getByText('Tell us who to ask for').waitFor();
         await late.keyboard.type('Posy');
@@ -354,6 +356,42 @@ export async function run({
           await late.getByLabel('Your name').inputValue()
         );
         await late.context().close();
+
+        const kept = await open();
+        await kept.getByRole('link', { name: 'Book a visit' }).first().click();
+        await fillIn(kept, 'Quillstow');
+        await press(time(kept, 'Monday', '8 to 10'));
+        await kept.getByRole('link', { name: 'Prices' }).first().click();
+        await kept.getByRole('heading', { name: /what it costs/ }).waitFor();
+        await holdDiary(kept);
+        await kept.getByRole('link', { name: 'Book a visit' }).first().click();
+        await kept.getByText('Looking in the diary').waitFor();
+        await bookIt(kept).click();
+        await kept.evaluate(() => {
+          window.answer();
+          window.answer = null;
+        });
+        await time(kept, 'Monday', '8 to 10').waitFor({ state: 'attached' });
+        await bookIt(kept).click();
+        await kept.getByText(/We’re in Quillstow on/).waitFor();
+        record('a time kept from before waits for the diary too', true);
+
+        await kept.getByLabel('Town').selectOption('Harrowmede');
+        await press(time(kept, 'Monday', '10 to noon'));
+        await bookIt(kept).click();
+        await kept.waitForFunction(() => window.answer);
+        await kept.evaluate(() =>
+          window.answer(Promise.reject(new Error('No answer')))
+        );
+        await kept.getByText(/can’t see the others right now/).waitFor();
+        record(
+          'a time that has gone, with no diary to pick another from, is told',
+          (await kept.getByRole('radio').count()) === 0 &&
+            (await kept.getByRole('button', { name: 'Try again' }).count()) ===
+              1,
+          await focused(kept)
+        );
+        await kept.context().close();
       },
 
       async full() {
@@ -457,13 +495,7 @@ export async function run({
         );
         record('once it’s there, the focus goes to its heading', true);
 
-        await page.getByRole('link', { name: 'Who we are' }).first().click();
-        await page
-          .getByRole('heading', {
-            level: 1,
-            name: /Two plumbers and a van each/,
-          })
-          .waitFor();
+        // Straight from one visit to another, so nothing of the first is left.
         await page.evaluate(() => {
           window.isDown = true;
           window.history.pushState(null, '', '/visit/nobody');

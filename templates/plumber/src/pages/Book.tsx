@@ -52,10 +52,15 @@ const schemaFor = (slots: Slot[] | undefined, hasJobs: boolean) =>
         : z.string().trim().min(1, 'Tell us what’s wrong'),
     })
     .superRefine(({ slotId, town }, check) => {
-      const message = townProblem(
-        town,
-        slots?.find(({ id }) => id === slotId)?.start
-      );
+      const slot = slots?.find(({ id }) => id === slotId);
+      // A time kept from before can't be booked until the diary has it too.
+      if (slotId && !slot)
+        check.addIssue({
+          code: 'custom',
+          path: ['slotId'],
+          message: 'Pick a time',
+        });
+      const message = townProblem(town, slot?.start);
       if (message) check.addIssue({ code: 'custom', path: ['town'], message });
     });
 
@@ -65,7 +70,9 @@ export function Book() {
   const { picks, bill, draft, keepDraft } = usePicks();
   const [search] = useSearchParams();
   const asked = search.get('time');
-  const { value: slots, hasFailed, failures, reload } = useLoaded(visits.times);
+  const { value, hasFailed, failures, reload } = useLoaded(visits.times);
+  // After a reading that failed, the times from the one before can't be relied on.
+  const slots = hasFailed ? undefined : value;
   const [problem, setProblem] = useState<{ text: string; count: number }>();
   /** Says what stopped a booking, again when it's the same as before. */
   const tell = (text: string) =>
@@ -129,7 +136,9 @@ export function Book() {
         isGone
           ? left?.length
             ? 'Somebody has just taken that time. We’ve picked our next free one, so look at it before you book.'
-            : `Somebody has just taken that time, and we have no other to show you. Call ${PHONE}.`
+            : left
+              ? `Somebody has just taken that time, and we have no other to show you. Call ${PHONE}.`
+              : `Somebody has just taken that time, and we can’t see the others right now. Try again, or call ${PHONE}.`
           : `That didn’t go through, and nothing is booked. Try again, or call ${PHONE}.`
       );
       // Nothing was booked, so the button goes back to work.
@@ -139,7 +148,7 @@ export function Book() {
 
   // Until the diary answers there may still be a time to pick.
   const stop = () => {
-    if (slots ? !slots.length : hasFailed)
+    if (hasFailed || slots?.length === 0)
       tell(`We need a time before we can book it. Call ${PHONE}.`);
   };
 

@@ -70,8 +70,7 @@ const Afternoon = ({ visit, round }: { visit: Visit; round: Round }) => (
 );
 
 /** A visit that is booked: the van on its day, and the details before it. */
-export function VisitPage() {
-  const { id = '' } = useParams();
+function OneVisit({ id }: { id: string }) {
   const load = useCallback(async () => {
     const visit = await visits.find(id);
     return { visit, round: visit && (await visits.where(id)) };
@@ -194,4 +193,10 @@ export function VisitPage() {
       )}
     </Container>
   );
+}
+
+/** The visit in the address. Another one starts afresh, with nothing of the last. */
+export function VisitPage() {
+  const { id = '' } = useParams();
+  return <OneVisit key={id} id={id} />;
 }
