@@ -43,6 +43,8 @@ function publishedStylesheets(): Array<{ file: string; source: string }> {
   const files = new Set<string>();
   for (const entry of Object.values(manifest.exports)) {
     const target = entry?.default;
+    // The ready-made themes are written in CSS, not Sass.
+    if (target?.startsWith('./dist/themes/')) continue;
     if (target?.endsWith('.css')) {
       files.add(target.replace(/^\.\/dist\//, '').replace(/\.css$/, '.scss'));
     }

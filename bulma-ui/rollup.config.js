@@ -8,6 +8,7 @@ import {
   relative,
   resolve as resolvePath,
 } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import typescript from '@rollup/plugin-typescript';
 import commonjs from '@rollup/plugin-commonjs';
@@ -809,8 +810,9 @@ export const hasModuleSpecifiers = text => {
 };
 
 /**
- * Write `dist/constants.d.cts`, the `types` target for the `require`
- * condition of the `./constants` export.
+ * Write a subpath's `.d.cts`, the `types` target for the `require` condition
+ * of an export such as `./constants`, whose reasons these are; `./themes` has
+ * the same ones.
  *
  * One `types` target cannot describe both conditions here. This package is
  * `"type": "module"`, so TypeScript reads a `.d.ts` as ESM, and a
@@ -837,11 +839,9 @@ export const hasModuleSpecifiers = text => {
  * on its own reaches the check below, which is why the check is here rather
  * than being left to the test.
  */
-const constantsCjsTypes = () => ({
-  name: 'bestax-constants-cjs-types',
+const subpathCjsTypes = (from, to) => ({
+  name: 'bestax-subpath-cjs-types',
   async writeBundle() {
-    const from = 'dist/types/helpers/bulmaClassHelpers.d.ts';
-    const to = 'dist/constants.d.cts';
     let declaration;
     try {
       declaration = await readFile(from, 'utf8');
@@ -859,8 +859,7 @@ const constantsCjsTypes = () => ({
       throw new Error(
         `${from} now has module specifiers, so copying it to a .d.cts no ` +
           'longer describes a CommonJS module, and any relative target would ' +
-          'move with the copy. Keep that file import-free, which the ' +
-          './constants export depends on anyway.'
+          'move with the copy. Keep that file import-free.'
       );
     }
     await writeFile(to, declaration, 'utf8');
@@ -936,6 +935,82 @@ export const stylesheetBuild = (input, file, options = {}) => ({
     // The bundle is empty by design: the stylesheet is what it builds.
     if (warning.code === 'EMPTY_BUNDLE') return;
     warn(warning);
+  },
+});
+
+/** Where the ready-made themes' stylesheets are. */
+const THEMES_DIR = 'src/themes';
+
+/** A theme's stylesheet for the prefixed builds, whose prefix is `bestax-`. */
+const prefixedTheme = css =>
+  css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\.(?=[a-z])/g, '.bestax-')
+    .replaceAll('[data-theme', '[data-bestax-theme');
+
+/** A theme's CSS, compressed, with its source map. */
+const compileTheme = (source, url) => {
+  const { css, sourceMap } = sass.compileString(source, {
+    syntax: 'css',
+    style: 'compressed',
+    url,
+    sourceMap: true,
+    sourceMapIncludeSources: true,
+  });
+  return { css, sourceMap };
+};
+
+/**
+ * Serves each theme's stylesheet to src/themes/index.ts as text, compressed.
+ * Vite does the same with `?raw` for the tests and Storybook, uncompressed.
+ */
+const themeText = () => ({
+  name: 'bestax-theme-text',
+  async load(id) {
+    if (!id.endsWith('.css?raw')) return null;
+    const file = id.slice(0, -'?raw'.length);
+    this.addWatchFile(file);
+    const { css } = compileTheme(
+      await readFile(file, 'utf8'),
+      pathToFileURL(file)
+    );
+    return `export default ${JSON.stringify(css)};`;
+  },
+  resolveId(source, importer) {
+    return source.endsWith('.css?raw')
+      ? resolvePath(dirname(importer), source)
+      : null;
+  },
+});
+
+/**
+ * Writes each theme's stylesheet to `dist/themes/<id>.css`, and the one for
+ * the prefixed builds to `dist/themes/prefixed/<id>.css`.
+ */
+const themeStylesheets = () => ({
+  name: 'bestax-theme-stylesheets',
+  async generateBundle() {
+    for (const file of await readdir(THEMES_DIR)) {
+      if (!file.endsWith('.css')) continue;
+      const path = resolvePath(THEMES_DIR, file);
+      const source = await readFile(path, 'utf8');
+      for (const [fileName, text] of [
+        [`themes/${file}`, source],
+        [`themes/prefixed/${file}`, prefixedTheme(source)],
+      ]) {
+        const { css, sourceMap } = compileTheme(text, pathToFileURL(path));
+        this.emitFile({
+          type: 'asset',
+          fileName,
+          source: `${css}\n\n/*# sourceMappingURL=${file}.map */`,
+        });
+        this.emitFile({
+          type: 'asset',
+          fileName: `${fileName}.map`,
+          source: JSON.stringify({ ...sourceMap, file }),
+        });
+      }
+    }
   },
 });
 
@@ -1062,13 +1137,18 @@ export default commandLineArgs => {
           // as ESM.
           chunkFileNames: '[name]-[hash].cjs',
           banner: aiBanner,
-          // `constantsCjsTypes` reads a declaration the MAIN bundle's pass
+          // `subpathCjsTypes` reads a declaration the MAIN bundle's pass
           // writes — this config emits none — so it belongs on a config that
           // runs after that one. Rollup builds the configs in the array in
           // order, which is what makes that true. It sits on the OUTPUT rather
           // than in this config's plugin array only because `writeBundle` is an
           // output hook; either would run late enough.
-          plugins: [constantsCjsTypes()],
+          plugins: [
+            subpathCjsTypes(
+              'dist/types/helpers/bulmaClassHelpers.d.ts',
+              'dist/constants.d.cts'
+            ),
+          ],
         },
         {
           dir: 'dist',
@@ -1101,6 +1181,48 @@ export default commandLineArgs => {
       // `useMemo` would otherwise inline React into a bundle whose whole
       // purpose is not needing it.
       external: ['react', 'react-dom', 'react/jsx-runtime'],
+    },
+    // The ready-made themes: their own entry, which holds no React, and each
+    // theme's stylesheet. Declarations come from the main bundle's pass, as
+    // the constants' do.
+    {
+      input: `${THEMES_DIR}/index.ts`,
+      output: [
+        {
+          dir: 'dist',
+          format: 'cjs',
+          sourcemap: true,
+          entryFileNames: 'themes.cjs',
+          // As the main bundle's chunks are named, and for its reason.
+          chunkFileNames: '[name]-[hash].cjs',
+          banner: aiBanner,
+          plugins: [
+            subpathCjsTypes(
+              'dist/types/themes/index.d.ts',
+              'dist/themes.d.cts'
+            ),
+            themeStylesheets(),
+          ],
+        },
+        {
+          dir: 'dist',
+          format: 'esm',
+          sourcemap: true,
+          entryFileNames: 'themes.esm.js',
+          banner: aiBanner,
+        },
+      ],
+      plugins: [
+        themeText(),
+        typescript({
+          tsconfig: './tsconfig.json',
+          declaration: false,
+          declarationMap: false,
+          declarationDir: undefined,
+          outDir: undefined,
+          include: [`${THEMES_DIR}/*.ts`],
+        }),
+      ],
     },
     // SCSS extras bundle
     stylesheetBuild('src/scss/extras.scss', 'dist/extras.css'),

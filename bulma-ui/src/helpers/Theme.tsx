@@ -16,6 +16,7 @@ import {
   writeSchemeAttribute,
 } from './themeAttributes';
 import { useClientLayoutEffect } from './useClientLayoutEffect';
+import type { ThemePreset } from '../themes';
 
 // --- Bulma v1 CSS variables Theme sets (originally generated from
 // CSSVAR_KEYS), in two lists by where Bulma declares them ---
@@ -899,9 +900,69 @@ const setRootThemeRules = (order: number, rules: string): void => {
   renderRootThemeRules();
 };
 
+/** The one `<style>` element the page's ready-made theme is written into. */
+const PRESET_STYLE_ID = 'bestax-bulma-theme-preset';
+
+/**
+ * The stylesheet of every mounted Theme with a `preset`, keyed by render order
+ * as `rootThemeRules` is. A page has one look, and two themes' rules on it
+ * would mix into neither, so only the last one's is written.
+ */
+const presetStyles = new Map<number, string>();
+
+/**
+ * Record one Theme's `preset` stylesheet, where an empty string means it has
+ * none, and write the one that wins. The element sits before the root Themes'
+ * own, so the variables they set apply on top of it whichever came first.
+ */
+const setPresetStyles = (order: number, css: string): void => {
+  if ((presetStyles.get(order) ?? '') === css) {
+    return;
+  }
+  if (css) {
+    presetStyles.set(order, css);
+  } else {
+    presetStyles.delete(order);
+  }
+  let element = document.getElementById(PRESET_STYLE_ID);
+  if (presetStyles.size === 0) {
+    element?.remove();
+    return;
+  }
+  if (!element) {
+    element = document.createElement('style');
+    element.id = PRESET_STYLE_ID;
+    document.head.insertBefore(
+      element,
+      document.head.querySelector(`#${ROOT_STYLE_ID}`)
+    );
+  }
+  element.textContent = presetStyles.get(
+    Math.max(...presetStyles.keys())
+  ) as string;
+};
+
 /** A value given per scheme, rather than as one string. */
 const isSchemeValues = (value: unknown): value is BulmaSchemeValues =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The class prefix, or '' for one a selector can't hold as it stands. */
+const selectorPrefix = (classPrefix: string) =>
+  /^[A-Za-z_][\w-]*$/.test(classPrefix) ? classPrefix : '';
+
+/**
+ * A `preset`'s stylesheet for a build with the class prefix, which its
+ * classes and Bulma's scheme attribute both take. In a theme's CSS a dot with
+ * a letter after it only ever starts a class.
+ */
+const presetCss = (css: string, classPrefix: string): string => {
+  const prefix = selectorPrefix(classPrefix);
+  return prefix
+    ? css
+        .replace(/\.(?=[a-z])/g, `.${prefix}`)
+        .replace(/\[data-theme/g, `[data-${prefix}theme`)
+    : css;
+};
 
 /**
  * The selector of one of Bulma's schemes, as the stylesheet Theme is used
@@ -911,7 +972,7 @@ const isSchemeValues = (value: unknown): value is BulmaSchemeValues =>
  * stands gets the plain names, which `colorMode` writes under any prefix.
  */
 const schemeSelector = (classPrefix: string, scheme: 'light' | 'dark') => {
-  const prefix = /^[A-Za-z_][\w-]*$/.test(classPrefix) ? classPrefix : '';
+  const prefix = selectorPrefix(classPrefix);
   return `[data-${prefix}theme=${scheme}], .${prefix}theme-${scheme}`;
 };
 
@@ -953,6 +1014,8 @@ const schemeRules = (
     ),
   ];
 };
+
+export type { ThemePreset };
 
 /**
  * Props for the Theme component.
@@ -1013,6 +1076,22 @@ export interface ThemeProps extends Omit<
    * so leave this off.
    */
   colorMode?: 'light' | 'dark' | 'system';
+  /**
+   * A ready-made theme for the whole page, in light and dark, imported from
+   * `@allxsmith/bestax-bulma/themes`, such as `fennel`. Like `colorMode`, it's
+   * always global, even on a scoped Theme. The variables this Theme and any
+   * other set apply on top of it. Where several Themes have one, the inner or
+   * later-mounted Theme's is the one the page wears.
+   *
+   * A theme names its fonts but doesn't carry them, so install and import the
+   * packages its page on bestax.io lists. Under a `ConfigProvider`
+   * `classPrefix` it's written for the prefixed build.
+   *
+   * It is written before the browser paints, but a server render has none of
+   * it. An app rendered on the server imports the theme's stylesheet instead
+   * (`@allxsmith/bestax-bulma/themes/fennel.css`).
+   */
+  preset?: ThemePreset | undefined;
   /**
    * Bulma CSS variables to set, by name, such as
    * `{ '--bulma-primary-h': '210' }`. Only Bulma's own variables, the keys
@@ -1176,6 +1255,7 @@ export const Theme: React.FC<ThemeProps> = ({
   className,
   isRoot = false,
   colorMode,
+  preset,
   radius,
   columnGap,
   ...restProps
@@ -1341,6 +1421,29 @@ export const Theme: React.FC<ThemeProps> = ({
   // `data-bestax-theme` and never `data-theme`. Its scheme classes take the
   // prefix too (`.bestax-theme-dark`).
   const classPrefix = useClassPrefix();
+
+  // A name in place of the theme, from code TypeScript doesn't check, has no
+  // stylesheet in it.
+  const hasPresetCss = typeof preset?.css === 'string';
+  if (preset && !hasPresetCss) {
+    warnOnce(
+      'Theme:preset',
+      '[bestax-bulma] <Theme preset>: this takes a theme, not its name, so ' +
+        "nothing is applied. Import one: import { fennel } from '@allxsmith/" +
+        "bestax-bulma/themes', then pass preset={fennel}."
+    );
+  }
+  const presetStyle = useMemo(
+    () => (hasPresetCss ? presetCss(preset.css, classPrefix) : ''),
+    [hasPresetCss, preset, classPrefix]
+  );
+
+  // Written before the browser paints and withdrawn on unmount, in two
+  // effects for the reasons the root rules below give.
+  useClientLayoutEffect(() => {
+    setPresetStyles(rootOrder, presetStyle);
+  }, [rootOrder, presetStyle]);
+  useEffect(() => () => setPresetStyles(rootOrder, ''), [rootOrder]);
 
   // The `:root` rules this Theme contributes, or '' when it contributes none:
   // one block for the plain values, then the rules for each value given per

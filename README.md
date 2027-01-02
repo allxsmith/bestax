@@ -133,17 +133,19 @@ The published packages are versioned and released independently.
 
 Pick one CSS flavor (all shipped with the library — matching `create-bestax -b`):
 
-| Import                                                            | What you get                                                                        |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `@allxsmith/bestax-bulma/bestax.css`                              | **Default.** Bulma v1 + bestax extras                                               |
-| `@allxsmith/bestax-bulma/versions/bestax-prefixed.css`            | All classes prefixed `bestax-` — pair with `<ConfigProvider classPrefix="bestax-">` |
-| `@allxsmith/bestax-bulma/versions/bestax-no-helpers.css`          | Without Bulma helper classes                                                        |
-| `@allxsmith/bestax-bulma/versions/bestax-no-helpers-prefixed.css` | Prefixed, without helpers                                                           |
-| `@allxsmith/bestax-bulma/versions/bestax-no-dark-mode.css`        | Without dark-mode styles                                                            |
-| `@allxsmith/bestax-bulma/extras.css`                              | bestax extras only — for use alongside stock `bulma/css/bulma.min.css`              |
-| `@allxsmith/bestax-bulma/scss/*`                                  | Raw SCSS for full customization                                                     |
+| Import                                                            | What you get                                                                                       |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `@allxsmith/bestax-bulma/bestax.css`                              | **Default.** Bulma v1 + bestax extras                                                              |
+| `@allxsmith/bestax-bulma/versions/bestax-prefixed.css`            | All classes prefixed `bestax-` — pair with `<ConfigProvider classPrefix="bestax-">`                |
+| `@allxsmith/bestax-bulma/versions/bestax-no-helpers.css`          | Without Bulma helper classes                                                                       |
+| `@allxsmith/bestax-bulma/versions/bestax-no-helpers-prefixed.css` | Prefixed, without helpers                                                                          |
+| `@allxsmith/bestax-bulma/versions/bestax-no-dark-mode.css`        | Without dark-mode styles                                                                           |
+| `@allxsmith/bestax-bulma/extras.css`                              | bestax extras only — for use alongside stock `bulma/css/bulma.min.css`                             |
+| `@allxsmith/bestax-bulma/themes/fennel.css`                       | A ready-made [theme](https://bestax.io/themes), loaded after `bestax.css`; one file for each theme |
+| `@allxsmith/bestax-bulma/scss/*`                                  | Raw SCSS for full customization                                                                    |
 
 - **Dark mode:** `<Theme colorMode="dark">` (or `"system"` to follow the OS) — [docs](https://bestax.io/docs/api/helpers/theme)
+- **Ready-made themes:** import one's stylesheet, as above, or use `<Theme isRoot preset={fennel}>`, with `fennel` from `@allxsmith/bestax-bulma/themes` ([all of them](https://bestax.io/themes), [docs](https://bestax.io/docs/guides/features/themes))
 - **Brand colors, fonts, radius:** the [`Theme`](https://bestax.io/docs/api/helpers/theme) component overrides Bulma's `--bulma-*` CSS variables (globally with `isRoot`, or scoped to a subtree). Default primary color is `#1e6b99`
 - **Class prefixing & icon defaults:** [`ConfigProvider`](https://bestax.io/docs/api/helpers/config) sets `classPrefix` and `iconLibrary` for a whole tree
 - **CSS variables reference:** [docs](https://bestax.io/docs/guides/features/css-variables)

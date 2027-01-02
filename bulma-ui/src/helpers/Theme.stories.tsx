@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Theme, type ThemeProps } from './Theme';
+import * as themes from '../themes';
 import { ConfigProvider } from './Config';
 import { Block } from '../elements/Block';
 import Box from '../elements/Box';
 import Title from '../elements/Title';
 import Button from '../elements/Button';
+import { Control } from '../form/Control';
+import { Field } from '../form/Field';
+import { Select } from '../form/Select';
+import { Switch } from '../form/Switch';
 import { Buttons } from '../elements/Buttons';
 import { Notification } from '../elements/Notification';
 import { Paragraph } from '../elements/Paragraph';
@@ -72,6 +77,69 @@ const sunsetVars = {
   '--bulma-warning-l': '54%',
   '--bulma-warning-invert-l': '10%',
 } satisfies ThemeProps['bulmaVars'];
+
+const PresetDemo = () => {
+  const all = Object.values(themes);
+  const [id, setId] = useState('fennel');
+  const preset = all.find(theme => theme.id === id);
+  return (
+    <Theme isRoot preset={preset}>
+      <Box>
+        <Title size="3">{preset?.name ?? 'No theme'}</Title>
+        <Paragraph mb="4">
+          The <code>preset</code> prop takes a ready-made theme and puts it on
+          the whole page, in light and dark.
+        </Paragraph>
+        <Field label="Theme" labelProps={{ htmlFor: 'preset' }}>
+          <Control>
+            <Select
+              id="preset"
+              value={id}
+              onChange={event => setId(event.target.value)}
+            >
+              <option value="">None</option>
+              {all.map(theme => (
+                <option key={theme.id} value={theme.id}>
+                  {theme.name}
+                </option>
+              ))}
+            </Select>
+          </Control>
+        </Field>
+        <Buttons>
+          <Button color="primary">Primary</Button>
+          <Button color="link">Link</Button>
+          <Button color="info">Info</Button>
+          <Button color="warning">Warning</Button>
+        </Buttons>
+        <Switch defaultChecked>Reminders</Switch>
+      </Box>
+    </Theme>
+  );
+};
+
+/**
+ * A ready-made theme, imported from `@allxsmith/bestax-bulma/themes` and
+ * handed to `preset`. Pick another to see the page change. The fonts aren't
+ * part of a theme, so this shows each in the fonts this page has.
+ */
+export const ReadyMadeTheme: Story = {
+  parameters: {
+    docs: {
+      ...ownFrame(460).docs,
+      source: {
+        language: 'tsx',
+        code: `import { Theme } from '@allxsmith/bestax-bulma';
+import { fennel } from '@allxsmith/bestax-bulma/themes';
+
+<Theme isRoot preset={fennel}>
+  <App />
+</Theme>`,
+      },
+    },
+  },
+  render: () => <PresetDemo />,
+};
 
 /**
  * A palette set through one `bulmaVars` object. With `isRoot`, Theme writes

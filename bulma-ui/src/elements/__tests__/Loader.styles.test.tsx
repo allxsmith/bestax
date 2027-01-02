@@ -89,6 +89,8 @@ function publishedStylesheets(): string[] {
   const targets = new Set<string>();
   for (const entry of Object.values(manifest.exports)) {
     const target = entry?.default;
+    // The ready-made themes are written in CSS, not Sass.
+    if (target?.startsWith('./dist/themes/')) continue;
     if (target?.endsWith('.css')) targets.add(target);
   }
   return [...targets]
