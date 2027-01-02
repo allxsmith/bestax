@@ -561,6 +561,43 @@ const SCENES = {
     expect('a message typed in the call opens it, with the focus', true);
   },
 
+  /** What the channel types while a private call runs isn't part of it. */
+  async 'keeps-a-private-call-apart'({ open, expect }) {
+    for (const [query, isIn] of [
+      ['', true],
+      ['?call=private', false],
+    ]) {
+      const page = await open(1280, query);
+      await box(page).fill('The long jig is free.');
+      await page.keyboard.press('Enter');
+      const words = { hasText: 'The long jig is free.' };
+      await feed(page).locator('.content', words).waitFor();
+      const inCall = await feed(page)
+        .locator('.message-feed-call .content', words)
+        .count();
+      expect(
+        `a message typed beside ${isIn ? 'an open call is in it' : 'a private call is not in it'}`,
+        inCall > 0 === isIn
+      );
+    }
+  },
+
+  /** On a phone the way to the newest keeps off the buttons under it. */
+  async 'keeps-the-arrow-at-the-edge'({ open, expect }) {
+    const page = await open(390);
+    await feed(page).evaluate(node => {
+      node.closest('.scroll-area-viewport').scrollTop = 0;
+    });
+    const arrow = page.locator('.chat-thread-jump').first();
+    await arrow.waitFor();
+    const { x, width } = await arrow.boundingBox();
+    expect(
+      'the arrow is at the right edge',
+      x + width > 360 && x + width <= 390,
+      String(x)
+    );
+  },
+
   async 'stays-open-for-a-reader'({ open, expect }) {
     const page = await open();
     const words = page.locator('.message-feed-voice');

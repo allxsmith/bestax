@@ -1,7 +1,14 @@
 /** The calls of a visit at one moment, as one person's window may show them. */
 import { callAt, callPeople } from './call';
 import type { RaisedHand, TeamCall, TeamScript } from './types';
-import { guestsIn, partsIn, type Timeline, type VisitorMark } from './view';
+import {
+  guestsIn,
+  membersOf,
+  partsIn,
+  readsCall,
+  type Timeline,
+  type VisitorMark,
+} from './view';
 
 /** The hands visitors have up in one call. */
 export const handsIn = (
@@ -41,7 +48,6 @@ export function callsAt(
     isStill: boolean;
   }
 ): TeamCall[] {
-  const isGuest = script.people.some(one => one.id === me && one.isGuest);
   return timeline.calls
     .filter(({ openedAt }) => openedAt <= script.start + at)
     .sort((a, b) => a.openedAt - b.openedAt)
@@ -56,13 +62,8 @@ export function callsAt(
         guests: guestsIn(script, id, guests),
         hands: handsIn(script, id, marks),
       });
-      const joined = call.moves.filter(one => one.part && one.at <= seconds);
-      const members = [...new Set([...joined, ...parts].map(({ who }) => who))];
-      // A guest reads the calls they were asked into, whatever channel they're in.
-      const isOpenToMe = isGuest
-        ? guestsIn(script, id, [me]).length > 0
-        : !isPrivate;
-      const canRead = isOpenToMe || members.includes(me);
+      const members = membersOf(call, seconds, parts);
+      const canRead = readsCall(script, call, members, me);
       const seen = {
         ...now,
         id,

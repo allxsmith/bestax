@@ -12,6 +12,15 @@
   min-height: 0;
 }
 
+/* At the edge on a phone, off the buttons a call's entry ends in. */
+@media screen and (max-width: 768px) {
+  .message-feed-thread .button.chat-thread-jump {
+    left: auto;
+    inset-inline-end: 0.75rem;
+    transform: none;
+  }
+}
+
 .message-feed-thread {
   flex: 1 1 0;
 }

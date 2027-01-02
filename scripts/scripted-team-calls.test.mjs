@@ -502,6 +502,66 @@ describe('a private call', () => {
     assert.equal(callOf(rowan, id).title, REASON);
   });
 
+  it('keeps what is typed in it from everyone outside, in a shared channel', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const ludo = visit(clock, 'ludo');
+    const id = casey.knock(ask('mabry', { channel: LAUNCH, reason: REASON }));
+    clock.advance(6 * SECOND);
+    assert.equal(callOf(casey, id).channel, LAUNCH);
+    const typed = casey.post(LAUNCH, 'Is the secret crate too long?', {
+      call: id,
+    });
+    clock.advance(SECOND);
+    const [line] = callOf(casey, id).lines;
+    casey.post(LAUNCH, 'The secret drawing says so.', { quotes: line.id });
+    casey.post(LAUNCH, 'And a secret thread.', { thread: typed });
+    clock.advance(60 * SECOND);
+    const mine = casey.getView().messages;
+    assert.equal(mine.find(one => one.id === typed).call, id);
+    assert.equal(mine.filter(({ text }) => /secret/.test(text)).length, 3);
+    const secret = mine.filter(
+      one => one.quotes === line.id || one.thread === typed || one.id === typed
+    );
+    const seen = ludo.getView().messages;
+    for (const { id } of secret) assert.ok(!seen.some(one => one.id === id));
+    assert.ok(
+      !JSON.stringify([ludo.getView(), ludo.getCalls()]).match(/secret/)
+    );
+  });
+
+  it('keeps what was said in it too late to be heard', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const ludo = visit(clock, 'ludo');
+    const id = casey.knock(ask('mabry', { channel: LAUNCH, minutes: 3 }));
+    clock.advance(6 * SECOND);
+    while (callOf(casey, id).seconds < 177) clock.advance(SECOND);
+    // The second has to wait for the first, which is past the end.
+    casey.say(id, 'One more thing about the rack before we have to go.');
+    const said = casey.say(id, 'And one last secret.');
+    clock.advance(20 * SECOND);
+    assert.ok(casey.getView().messages.some(one => one.id === said));
+    assert.ok(!ludo.getView().messages.some(one => one.id === said));
+  });
+
+  it('holds nothing of what the channel writes meanwhile', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const ludo = visit(clock, 'ludo');
+    const id = casey.knock(ask('mabry', { channel: 'frames' }));
+    clock.advance(6 * SECOND);
+    const beside = ludo.post('frames', 'The long jig is free.');
+    const own = casey.post('frames', 'Thanks, I’ll take it.');
+    clock.advance(SECOND);
+    assert.equal(callOf(casey, id).isLive, true);
+    for (const team of [casey, ludo])
+      for (const post of [beside, own]) {
+        const message = team.getView().messages.find(one => one.id === post);
+        assert.equal(message.call, undefined);
+      }
+  });
+
   it('between two of the team is there after the label call', () => {
     const { clock, team } = at(200);
     assert.equal(callOf(team, 'between-two'), undefined);

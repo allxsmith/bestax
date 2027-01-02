@@ -444,6 +444,40 @@ describe('a planned call', () => {
   });
 });
 
+describe('what is typed in a call', () => {
+  const sees = ({ team }, text) =>
+    team.getView().messages.some(one => one.text === text);
+
+  it('in a private one shows to its people and nobody else', () => {
+    const mine = visit({ windowId: 'a' });
+    const ludo = visit({ clock: mine.clock, me: 'ludo', windowId: 'b' });
+    const yusra = visit({ clock: mine.clock, me: 'yusra', windowId: 'c' });
+    mine.team.keep(planKey('plan-a'), plan({ channel: '' }));
+    mine.team.keep(startKey('plan-a'), true);
+    mine.wait(40);
+    const { channel } = mine.call('plan-a');
+    mine.team.post(channel, 'Who has the van?', { call: 'plan-a' });
+    mine.wait(2);
+    assert.ok(sees(mine, 'Who has the van?'));
+    assert.ok(sees(ludo, 'Who has the van?'), 'Ludo is in it');
+    assert.ok(!sees(yusra, 'Who has the van?'), 'Yusra isn’t');
+  });
+
+  it('in the big room shows to the team and to the guest in its audience', () => {
+    const mine = visit({ windowId: 'a' });
+    const yusra = visit({ clock: mine.clock, me: 'yusra', windowId: 'b' });
+    const guest = visit({ clock: mine.clock, me: 'rowan', windowId: 'c' });
+    mine.team.keep(startKey(BIG), true);
+    mine.wait(4);
+    mine.team.post('dealers', 'Ivo, two weeks.', { call: BIG });
+    mine.wait(2);
+    for (const one of [yusra, guest]) {
+      assert.ok(one.room().canRead);
+      assert.ok(sees(one, 'Ivo, two weeks.'));
+    }
+  });
+});
+
 describe('what the visit keeps', () => {
   const done = team => {
     team.keep(planKey('plan-a'), plan({ who: ['greer', 'ludo'] }));

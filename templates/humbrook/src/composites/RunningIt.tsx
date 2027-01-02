@@ -67,7 +67,7 @@ function HandCard({
   const first = person?.first;
   const answer = () => {
     if (!text?.trim()) return;
-    team.post(call.channel, `${first}, ${text.trim()}`);
+    team.post(call.channel, `${first}, ${text.trim()}`, { call: call.id });
     act({ does: 'answer', who });
   };
   return (

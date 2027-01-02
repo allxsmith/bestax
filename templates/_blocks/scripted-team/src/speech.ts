@@ -186,7 +186,8 @@ export function callHearing(
       : post.channel === call.channel &&
         !post.thread &&
         !post.quotes &&
-        !call.isPrivate;
+        // A private call hears only what was typed in it, and no other does.
+        (post.call === call.id || (!post.call && !call.isPrivate));
     if (!isHere || at < 0 || at >= call.ends) continue;
 
     let from = at + READING;
