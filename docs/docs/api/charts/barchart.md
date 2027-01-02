@@ -676,6 +676,7 @@ stylesheet of its own.
 - In the gallery, Manufacturing and Quality: [A Day's Orders](../../guides/library/charts/gallery/manufacturing.md#a-days-orders), [Where a Line Loses Time](../../guides/library/charts/gallery/manufacturing.md#where-a-line-loses-time)
 - In the gallery, Customer Support: [Backlog by Age](../../guides/library/charts/gallery/customer-support.md#backlog-by-age)
 - In the gallery, Machine Learning: [What Moved One Prediction](../../guides/library/charts/gallery/machine-learning.md#what-moved-one-prediction)
+- In the gallery, Retail: [Weeks of Stock Left](../../guides/library/charts/gallery/retail.md#weeks-of-stock-left), [Visitors and Sales by Hour](../../guides/library/charts/gallery/retail.md#visitors-and-sales-by-hour)
 - [Recharts: BarChart](https://recharts.github.io/en-US/api/BarChart/)
 - [Storybook: BarChart Stories](https://bestax.io/storybook/?path=/docs/charts-barchart--docs)
 

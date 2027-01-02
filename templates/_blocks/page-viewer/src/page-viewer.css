@@ -1,34 +1,82 @@
 /*
- * The viewer's button on a phone, and the "Built with bestax" tab under it,
- * neither of which a helper prop gives. The classes are unprefixed, as in the
- * stylesheet every template loads.
+ * The viewer's button, a tab on the edge of the screen, and the "Built with
+ * bestax" tab under it, neither of which a helper prop gives. The classes are
+ * unprefixed, as in the stylesheet every template loads.
  */
 
-/* A tab against the right edge of the screen, narrow enough for the page's
-   margin, so it covers what the page holds as little as it can. It's on the
-   right in either writing direction, as its corner is. The place it floats at
-   keeps clear of a screen's cutout, which would leave the tab standing off
-   the edge, so it reaches back over that and pads its icon out of it. */
+/* A tab against the right edge of the screen, narrow enough for the margin a
+   page keeps on a phone, so it covers what the page holds as little as it can.
+   It's a quarter of the way down, since the corners belong to the template: a
+   chat keeps Send in one and a panel its buttons in another, and neither
+   scrolls out from under what floats there. It's on the right in either
+   writing direction. The place it floats at keeps clear of a screen's cutout,
+   which would leave the tab standing off the edge, so it reaches back over
+   that and pads its icon out of it. Where a pane's scrollbar takes the edge,
+   it stands beside the scrollbar (useTabRoom.ts). */
 .affix.page-viewer-tab-place {
   --bulma-affix-offset-vertical: 25%;
-  --bulma-affix-offset-horizontal: calc(-1 * env(safe-area-inset-right, 0px));
+  --bulma-affix-offset-horizontal: calc(
+    var(--page-viewer-clear, 0px) - env(safe-area-inset-right, 0px)
+  );
 }
 
 .button.float-button.page-viewer-tab {
-  width: calc(16px + env(safe-area-inset-right, 0px));
+  --page-viewer-tab-width: 16px;
+
+  /* Over the bridge its tooltip lays toward it for the pointer, which reaches
+     into what takes a press. */
+  z-index: 1;
+  width: calc(var(--page-viewer-tab-width) + env(safe-area-inset-right, 0px));
   min-width: 0;
   height: 48px;
   padding: 0 env(safe-area-inset-right, 0px) 0 0;
   border: 0;
   border-radius: 8px 0 0 8px;
+
+  /* An edge in the page's own color: it shows where the art behind the tab is
+     as dark or as light as the tab, and is lost in the page elsewhere. The
+     side on the screen's edge needs none. */
+  --bulma-float-button-shadow:
+    inset 1px 0 var(--bulma-scheme-main), inset 0 1px var(--bulma-scheme-main),
+    inset 0 -1px var(--bulma-scheme-main), var(--bulma-shadow);
   font-size: 11px;
 }
 
-/* A finger needs more than the tab shows: 24px across. */
-.button.float-button.page-viewer-tab::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 0 -8px;
+/* Bulma's icon is a box wider than the tab, which would take presses meant for
+   a scrollbar beside it. */
+.button.float-button.page-viewer-tab .icon {
+  width: 16px;
+}
+
+/* A finger needs more than the tab shows: 24px across, or only what shows
+   while one of the page's controls ends in that strip (useTabRoom.ts). */
+@media (pointer: coarse) {
+  .button.float-button.page-viewer-tab::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: calc(var(--page-viewer-reach) + env(safe-area-inset-right, 0px));
+  }
+}
+
+/* It slides out under the pointer and with the focus. A pointer presses only
+   what shows, and a finger has none to hold over it. */
+@media (hover: hover) {
+  .button.float-button.page-viewer-tab:hover {
+    --page-viewer-tab-width: 24px;
+  }
+}
+
+.button.float-button.page-viewer-tab:focus-visible {
+  --page-viewer-tab-width: 24px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button.float-button.page-viewer-tab {
+    transition:
+      width 0.15s ease-out,
+      background-color var(--bulma-duration);
+  }
 }
 
 /* "Built with bestax", on the gallery's live demos: its words run down the
@@ -36,18 +84,8 @@
 .button.float-button.page-viewer-credit {
   writing-mode: vertical-rl;
   height: auto;
-  padding: 10px 0;
-}
-
-.button.float-button.page-viewer-credit:not(.page-viewer-tab) {
-  width: 24px;
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-/* On a phone it keeps clear of a screen's cutout, as the tab does. */
-.button.float-button.page-viewer-credit.page-viewer-tab {
-  padding-right: env(safe-area-inset-right, 0px);
+  line-height: 16px;
+  padding: 10px env(safe-area-inset-right, 0px) 10px 0;
 }
 
 /* Bulma's ring takes the size of the tab's small text and most of its color
@@ -57,11 +95,17 @@
 .button.float-button.page-viewer-tab:focus-visible {
   margin-right: 4px;
   border-radius: 8px;
-}
-
-.button.float-button.page-viewer-tab:focus-visible,
-.button.float-button.page-viewer-credit:focus-visible {
   outline: 2px solid var(--bulma-text-strong);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--bulma-scheme-main);
+}
+
+/* None of it belongs to the template's page, so none of it prints: the tabs,
+   the panel, and the backdrop drawn just before it on a phone. */
+@media print {
+  .affix.page-viewer-tab-place,
+  .sidebar[data-page-viewer],
+  .sidebar-background:has(+ [data-page-viewer]) {
+    display: none;
+  }
 }

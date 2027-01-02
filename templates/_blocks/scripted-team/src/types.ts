@@ -325,6 +325,18 @@ export interface RaisedHand {
   at: number;
 }
 
+/** What people made of something a call may have decided, such as a helper's suggestion. */
+export interface TeamDecision {
+  /** The app's own id for it. */
+  id: string;
+  state: 'confirmed' | 'declined';
+  /** Who has it to do. */
+  owner?: string;
+  /** Who confirmed or declined it, and when, in milliseconds since the epoch. */
+  who: string;
+  at: number;
+}
+
 /** What a page shows, apart from the call and the time of day. */
 export interface TeamView {
   isPaused: boolean;
@@ -338,6 +350,8 @@ export interface TeamView {
   people: TeamPresence[];
   /** Each knock so far that this window's person made or was there for. */
   knocks: TeamKnock[];
+  /** What was confirmed or declined so far, by any visitor. */
+  decisions: TeamDecision[];
 }
 
 /** Someone in the call, as a page shows them now. */

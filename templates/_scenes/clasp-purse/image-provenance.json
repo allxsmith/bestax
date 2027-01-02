@@ -1,0 +1,15 @@
+{
+  "scene": "clasp-purse",
+  "images": [
+    {
+      "path": "test/clasp-purse.svg",
+      "sha256": "bfa553e9b633b714b35182500a996a8e1162874523f12bef0fcfb1e5b89d8aea",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/clasp-purse/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A small leather purse with its brass clasp shut.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

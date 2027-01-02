@@ -1,7 +1,14 @@
 /** The calls of a visit at one moment, as one person's window may show them. */
 import { callAt, callPeople } from './call';
 import type { RaisedHand, TeamCall, TeamScript } from './types';
-import { guestsIn, partsIn, type Timeline, type VisitorMark } from './view';
+import {
+  guestsIn,
+  membersOf,
+  partsIn,
+  readsCall,
+  type Timeline,
+  type VisitorMark,
+} from './view';
 
 /** The hands visitors have up in one call. */
 export const handsIn = (
@@ -11,13 +18,14 @@ export const handsIn = (
 ): RaisedHand[] =>
   marks
     .filter(
-      ({ isOn, reaction, edit, part, knock, door, hand }) =>
+      ({ isOn, reaction, edit, part, knock, door, decision, hand }) =>
         isOn &&
         !reaction &&
         !edit &&
         !part &&
         !knock &&
         !door &&
+        !decision &&
         (hand ?? script.call.id) === call
     )
     .map(({ who, at }) => ({ who, at: script.start + at }));
@@ -53,9 +61,8 @@ export function callsAt(
         guests: guestsIn(script, id, guests),
         hands: handsIn(script, id, marks),
       });
-      const joined = call.moves.filter(one => one.part && one.at <= seconds);
-      const members = [...new Set([...joined, ...parts].map(({ who }) => who))];
-      const canRead = !isPrivate || members.includes(me);
+      const members = membersOf(call, seconds, parts);
+      const canRead = readsCall(script, call, members, me);
       const seen = {
         ...now,
         id,
