@@ -1,0 +1,11 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Home cameras",
+  "description": "A porch camera's picture: the front step with its mat and a potted plant, and a path that runs to a gap in a picket fence between two trees.",
+  "scenes": ["scene-kit"],
+  "kinds": {
+    "porch": "A porch camera's picture: the front step with its mat and a potted plant, and a path that runs to a gap in a picket fence between two trees.",
+    "drive": "A drive camera's picture: a garage at the end of a wide drive, with a tree at either side.",
+    "garden": "A garden camera's picture: a round table with two chairs on the lawn, and lights strung over it from a tree to a shed."
+  }
+}
