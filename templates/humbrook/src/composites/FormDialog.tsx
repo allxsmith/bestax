@@ -58,7 +58,7 @@ export function FormDialog({
       }
     >
       {about && (
-        <Paragraph id={aboutId} className="is-quiet" mb="4">
+        <Paragraph id={aboutId} className="form-dialog-about is-quiet" mb="4">
           {about}
         </Paragraph>
       )}

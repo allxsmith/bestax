@@ -324,6 +324,71 @@
   --bulma-modal-card-body-padding: 0 1.25rem 1.25rem;
   --bulma-modal-card-title-size: var(--bulma-size-5);
   --bulma-modal-content-width: 32.5rem;
+  /* The page stays in sight, in ink rather than in dark paper. */
+  --bulma-modal-background-background-color: rgb(16 27 33 / 50%);
+  /* What's chosen, tinted as the list's open channel is. */
+  --humbrook-chosen: color-mix(
+    in oklab,
+    var(--bulma-primary-on-scheme) 14%,
+    var(--bulma-scheme-main)
+  );
+}
+
+.form-dialog .modal-card {
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-modal-card-head-radius);
+}
+
+.form-dialog .modal-card-title {
+  font-weight: var(--bulma-weight-semibold);
+}
+
+/* A plain cross, in the color of the words beside it. */
+.form-dialog .delete,
+.form-dialog .delete:hover,
+.form-dialog .delete:active {
+  background-color: transparent;
+}
+
+.form-dialog .delete:hover {
+  background-color: var(--bulma-background);
+}
+
+.modal.form-dialog .delete {
+  --bulma-delete-dimensions: 1.5rem;
+}
+
+.form-dialog .tag .delete {
+  --bulma-delete-dimensions: 1.125rem;
+}
+
+.form-dialog .delete::before,
+.form-dialog .delete::after {
+  background-color: var(--bulma-text-weak);
+}
+
+.form-dialog .form-dialog-about {
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+/* One edge for every box you can fill or press. */
+.form-dialog .control > .input,
+.form-dialog .textarea {
+  box-shadow: none;
+}
+
+.form-dialog .control > .input:focus,
+.form-dialog .textarea:focus {
+  box-shadow: 0 0 0 1px var(--bulma-primary-on-scheme);
+}
+
+.form-dialog .control > .input.is-danger {
+  background-color: var(--bulma-scheme-main);
+}
+
+.form-dialog .control > .input.is-danger:focus {
+  box-shadow: 0 0 0 1px var(--bulma-danger);
 }
 
 .form-dialog .modal-card-head {
@@ -339,9 +404,28 @@
 .form-dialog .radio-card {
   --bulma-card-content-padding: 0.75rem 1rem;
   --bulma-card-shadow: none;
+  --bulma-card-radius: var(--bulma-radius);
+}
+
+.form-dialog .radio-card:has(input:checked) {
+  --bulma-card-background-color: var(--humbrook-chosen);
+}
+
+.form-dialog .radio-card-description {
+  font-size: 0.875rem;
+}
+
+.form-dialog .join-as .radios {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
 }
 
 /* Each icon is a square to press. */
+.icon-choice .radios {
+  gap: 0.5rem;
+}
+
 .icon-choice .radio-card {
   --bulma-card-content-padding: 0.5rem;
 }
@@ -355,6 +439,32 @@
 .people-picker .dropdown-menu {
   inset-block: auto 100%;
   padding-block: 0 4px;
+}
+
+/* The next name is typed beside the last one picked. */
+.people-picker .taginput-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.people-picker .tags {
+  display: contents;
+}
+
+.people-picker .input {
+  flex-basis: 2rem;
+  min-width: 2rem;
+}
+
+.people-picker .dropdown-content {
+  border: 1px solid var(--bulma-border);
+}
+
+.people-picker .tag {
+  margin: 0;
+  font-size: 0.875rem;
 }
 
 .people-picker-name {
@@ -470,7 +580,22 @@
     height: 100dvh;
     max-height: none;
     margin: 0;
+    border: 0;
     border-radius: 0;
+  }
+
+  /* Two even rows. */
+  .icon-choice .radios {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .icon-choice .radio-card-content {
+    justify-content: center;
+  }
+
+  .icon-choice .radio-card-body {
+    flex: none;
   }
 
   .page-frame-room {

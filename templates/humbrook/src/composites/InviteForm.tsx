@@ -167,7 +167,11 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
               spellCheck={false}
               required
             />
-            <Radios bind={form.field('role')} label="They join as">
+            <Radios
+              bind={form.field('role')}
+              label="They join as"
+              fieldClassName="join-as"
+            >
               <RadioCard
                 value="member"
                 color="primary"
