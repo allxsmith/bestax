@@ -1,0 +1,1986 @@
+/* The Wrenmouth Bell's colors, in Bulma's own variables: black ink on white
+   paper, brass on its name, and red for what is live and nothing else. After
+   dark the paper is black and what you can press is brass. */
+:root,
+[data-theme='light'] {
+  --bulma-primary-h: 48deg;
+  --bulma-primary-s: 11%;
+  --bulma-primary-l: 9%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 9%;
+  --bulma-link-h: 48deg;
+  --bulma-link-s: 11%;
+  --bulma-link-l: 9%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 9%;
+  --bulma-scheme-h: 49deg;
+  --bulma-scheme-s: 16%;
+  --bulma-scheme-main-l: 100%;
+  --bulma-background-l: 94%;
+  --bulma-border-l: 84%;
+  --bulma-border-weak-l: 88%;
+  --bulma-text-h: 48deg;
+  --bulma-text-s: 9%;
+  --bulma-text-l: 13%;
+  --bulma-text-strong-l: 9%;
+  --bulma-text-weak-l: 35%;
+
+  --bell-band: #ffc62e;
+  --bell-band-ink: #191814;
+  --bell-band-paper: #ffffff;
+  --bell-live: #b8341c;
+  --bell-live-ink: #ffffff;
+  --bell-mark: #ffe48f;
+  --bell-blue: #2a6f9e;
+  --bell-blue-pale: #e3edf3;
+  --bell-red: #c8452f;
+}
+
+:root {
+  --bulma-family-primary: 'Archivo Variable', system-ui, sans-serif;
+  --bulma-size-7: 0.875rem;
+  --bulma-radius: 0.375rem;
+  --bell-read: 'Source Serif 4 Variable', Georgia, serif;
+  --bell-brass: #ffc62e;
+  --bell-radius: 0.1875rem;
+  color-scheme: light dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 44deg;
+  --bulma-primary-s: 100%;
+  --bulma-primary-l: 59%;
+  --bulma-primary-invert-l: 9%;
+  --bulma-primary-on-scheme-l: 59%;
+  --bulma-link-h: 44deg;
+  --bulma-link-s: 100%;
+  --bulma-link-l: 59%;
+  --bulma-link-invert-l: 9%;
+  --bulma-link-on-scheme-l: 59%;
+  --bulma-scheme-main-l: 7%;
+  --bulma-background-l: 12%;
+  --bulma-border-l: 21%;
+  --bulma-border-weak-l: 17%;
+  --bulma-text-s: 16%;
+  --bulma-text-l: 90%;
+  --bulma-text-strong-l: 95%;
+  --bulma-text-weak-l: 67%;
+
+  --bell-band: #1e1d18;
+  --bell-band-ink: #ffc62e;
+  --bell-band-paper: #191814;
+  --bell-live: #ff8a6b;
+  --bell-live-ink: #191814;
+  --bell-mark: #5d4a12;
+  --bell-blue: #4d9fd1;
+  --bell-blue-pale: #1f2a31;
+  --bell-red: #e0674f;
+}
+
+/* The same again for a visitor whose system is dark and who picked nothing. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 44deg;
+    --bulma-primary-s: 100%;
+    --bulma-primary-l: 59%;
+    --bulma-primary-invert-l: 9%;
+    --bulma-primary-on-scheme-l: 59%;
+    --bulma-link-h: 44deg;
+    --bulma-link-s: 100%;
+    --bulma-link-l: 59%;
+    --bulma-link-invert-l: 9%;
+    --bulma-link-on-scheme-l: 59%;
+    --bulma-scheme-main-l: 7%;
+    --bulma-background-l: 12%;
+    --bulma-border-l: 21%;
+    --bulma-border-weak-l: 17%;
+    --bulma-text-s: 16%;
+    --bulma-text-l: 90%;
+    --bulma-text-strong-l: 95%;
+    --bulma-text-weak-l: 67%;
+
+    --bell-band: #1e1d18;
+    --bell-band-ink: #ffc62e;
+    --bell-band-paper: #191814;
+    --bell-live: #ff8a6b;
+    --bell-live-ink: #191814;
+    --bell-mark: #5d4a12;
+    --bell-blue: #4d9fd1;
+    --bell-blue-pale: #1f2a31;
+    --bell-red: #e0674f;
+  }
+}
+
+/* The type. Headlines are Archivo, narrowed on its width axis, which no helper
+   sets; the paper's name is the same letters wider and blacker. */
+.hd {
+  color: var(--bulma-text-strong);
+  font-stretch: 76%;
+  font-weight: 720;
+  letter-spacing: -0.003em;
+  line-height: 1.04;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.hd a,
+.most-read a {
+  color: inherit;
+}
+
+.hd a:hover,
+.most-read a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+}
+
+.word {
+  font-stretch: 88%;
+  font-weight: 880;
+  letter-spacing: -0.025em;
+  line-height: 0.95;
+}
+
+.is-20 {
+  font-size: 1.25rem;
+}
+
+.is-21 {
+  font-size: 1.3125rem;
+}
+
+.is-22 {
+  font-size: 1.375rem;
+}
+
+.is-24 {
+  font-size: 1.5rem;
+}
+
+.is-25 {
+  font-size: 1.5625rem;
+}
+
+.is-27 {
+  font-size: 1.6875rem;
+}
+
+.is-28 {
+  font-size: 1.75rem;
+}
+
+.is-30 {
+  font-size: 1.875rem;
+}
+
+.is-32 {
+  font-size: 2rem;
+}
+
+.is-42,
+.is-44 {
+  font-size: 2.375rem;
+}
+
+.is-lead {
+  font-size: 2.375rem;
+}
+
+.is-story {
+  font-size: 2.625rem;
+}
+
+.is-live,
+.is-section {
+  font-size: 2.875rem;
+}
+
+.is-writer,
+.is-saved {
+  font-size: 3.125rem;
+}
+
+.is-opinion {
+  font-size: 3.5rem;
+}
+
+.read {
+  font-family: var(--bell-read);
+  text-wrap: pretty;
+}
+
+.dek {
+  margin-block-start: 0.375rem;
+  color: var(--bulma-text-weak);
+  font-family: var(--bell-read);
+  text-wrap: pretty;
+}
+
+.is-18 {
+  font-size: 1.125rem;
+}
+
+.is-lead-dek {
+  max-width: 62ch;
+  margin-block-start: 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.is-story-dek {
+  max-width: 56ch;
+  margin-block-start: 1rem;
+  color: var(--bulma-text-weak);
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+
+.is-quiet {
+  color: var(--bulma-text-weak);
+}
+
+.is-ink {
+  color: var(--bulma-text-strong);
+}
+
+.is-strong,
+strong {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+.is-small {
+  font-size: 0.875rem;
+}
+
+.kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.25rem;
+  color: var(--bulma-text-weak);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.kicker a,
+.quiet-link {
+  color: inherit;
+}
+
+.kicker a:hover,
+.quiet-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Buttons lie flat on the paper, in the size of the words round them. */
+.button {
+  box-shadow: none;
+  font-size: 0.9375rem;
+}
+
+.switch {
+  --bulma-switch-background: color-mix(
+    in oklab,
+    var(--bulma-text-strong) 42%,
+    var(--bulma-scheme-main)
+  );
+}
+
+/* Underlined links, and buttons that look like one. */
+.plain-link,
+.button.link-button {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.plain-link {
+  font-size: 0.875rem;
+}
+
+.plain-link .icon {
+  margin-inline-end: 0.25rem;
+  vertical-align: middle;
+}
+
+.plain-link:hover,
+.button.link-button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.button.link-button {
+  height: auto;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 0.875rem;
+}
+
+.button.link-button:focus-visible,
+.button.bare-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.button.bare-button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+.tag.live-tag {
+  gap: 0.25rem;
+  height: 1.375rem;
+  padding-inline: 0.4375rem;
+  border-radius: var(--bell-radius);
+  background: var(--bell-live);
+  color: var(--bell-live-ink);
+  font-size: 0.78125rem;
+  font-weight: 700;
+}
+
+.tag.live-tag .icon {
+  width: auto;
+  height: auto;
+  margin: 0;
+  font-size: 0.6875rem;
+}
+
+.tag.then-tag {
+  height: 1.5rem;
+  border-radius: var(--bell-radius);
+  background: var(--bell-mark);
+  color: var(--bulma-text-strong);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+mark {
+  background: var(--bell-mark);
+  color: var(--bulma-text-strong);
+}
+
+mark.is-new {
+  margin-inline: -0.2em;
+  padding: 0.12em 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* The frame of a page. A short one keeps the foot at the window's. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1;
+}
+
+.page-width {
+  width: 100%;
+  max-width: 77.5rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+.page-body {
+  padding-block: 1.75rem 3.5rem;
+}
+
+.block-gap {
+  margin-block-start: 3rem;
+}
+
+main:focus,
+main [tabindex='-1']:focus {
+  outline: none;
+}
+
+main:focus-visible {
+  outline: 3px solid var(--bulma-text-strong);
+  outline-offset: -3px;
+}
+
+.is-wide-only,
+.around.is-wide-only,
+.section-list.is-wide-only {
+  display: none;
+}
+
+.with-aside,
+.section-top,
+.opinion-top,
+.saved-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+}
+
+.aside-stack {
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+}
+
+.three-up,
+.around {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+.has-rule {
+  margin-block-start: 2.5rem;
+  padding-block-start: 2rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.ruled-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-block-end: 1.25rem;
+  padding-block-start: 0.625rem;
+  border-block-start: 3px solid var(--bulma-text-strong);
+}
+
+.soft-box {
+  padding: 1.25rem;
+  border-radius: var(--bell-radius);
+  background: var(--bulma-background);
+}
+
+.box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.soft-band {
+  border-block-end: 1px solid var(--bulma-border);
+  background: var(--bulma-background);
+}
+
+/* The masthead: the paper's name on its band, and the sections under it. */
+.band {
+  background: var(--bell-band);
+  color: var(--bell-band-ink);
+}
+
+.band-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+}
+
+.brand {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: inherit;
+  font-size: clamp(1rem, calc(9.6vw - 0.90625rem), 1.4375rem);
+  white-space: nowrap;
+}
+
+.brand:hover {
+  color: inherit;
+}
+
+.brand-mark {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.band-day {
+  display: none;
+  font-size: 0.84375rem;
+  line-height: 1.4;
+  text-align: end;
+}
+
+.band-day .is-strong {
+  color: inherit;
+}
+
+.band-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.button.band-button {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+
+.button.band-button:hover {
+  background: color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.band .button:focus-visible,
+.brand:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.button.band-subscribe {
+  margin-inline-start: 0.5rem;
+  border-color: transparent;
+  background: var(--bell-band-ink);
+  color: var(--bell-band-paper);
+  font-weight: 600;
+}
+
+.section-bar {
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.section-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.section-list {
+  display: flex;
+  gap: 1.5rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* On a phone the sections run off the window's edge, so there's more to see. */
+@media screen and (max-width: 768px) {
+  .section-list {
+    gap: 1.25rem;
+    margin-inline-end: -1.25rem;
+    padding-inline-end: 1.25rem;
+  }
+}
+
+.section-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-block: 0.625rem;
+  border-block-end: 3px solid transparent;
+  color: var(--bulma-text-strong);
+  font-size: 0.90625rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.section-list a:hover {
+  border-color: var(--bulma-border);
+}
+
+.section-list a:focus-visible {
+  outline-offset: -3px;
+}
+
+.section-list a.is-here {
+  border-color: var(--bell-brass);
+}
+
+.phone-menu {
+  padding-block: 1.25rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.phone-menu-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.5rem;
+}
+
+.phone-menu-list a {
+  display: block;
+  padding-block: 0.625rem;
+  border-block-end: 1px solid var(--bulma-border);
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+.phone-menu-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-start: 1.25rem;
+}
+
+.footer.page-foot {
+  padding: 2rem 0;
+  border-block-start: 3px solid var(--bulma-text-strong);
+  background: none;
+  font-size: 0.875rem;
+}
+
+.page-foot-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.page-foot .word {
+  color: var(--bulma-text-strong);
+  font-size: 1.5rem;
+}
+
+.page-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.page-foot-links a {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+.page-foot-links a:hover {
+  text-decoration: underline;
+}
+
+/* The day so far. An old front page takes another color, and its line stays at
+   the top of the window however far down the page is read. */
+.day-head,
+.day-band {
+  background: var(--bulma-background);
+}
+
+.day-head.is-past,
+.day-band.is-past {
+  background: var(--bell-mark);
+}
+
+/* What a link or the Tab key scrolls to stops under the bar, not behind it. */
+:root:has(.day-head.is-past) {
+  scroll-padding-block-start: 5.5rem;
+}
+
+.day-head.is-past {
+  position: sticky;
+  z-index: 20;
+  inset-block-start: 0;
+}
+
+.day-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding-block: 1rem 0.5rem;
+}
+
+.day-head.is-past .day-head-row {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+}
+
+.day-head .link-button,
+.day-head .plain-link {
+  flex: none;
+}
+
+.day-title {
+  color: var(--bulma-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.day-note,
+.day-updated {
+  font-size: 0.875rem;
+}
+
+.day-head:not(.is-past) .day-note {
+  display: none;
+  color: var(--bulma-text-weak);
+}
+
+.day-band {
+  padding-block: 0.5rem 1rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.day-line {
+  position: relative;
+  height: 3.125rem;
+  margin-inline: 0.625rem;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.day-line::before,
+.day-line::after {
+  position: absolute;
+  inset-block-start: 0.5625rem;
+  inset-inline-start: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: var(--bell-radius);
+  background: color-mix(in oklab, var(--bulma-text-strong) 22%, transparent);
+  content: '';
+}
+
+.day-line::after {
+  width: calc(var(--at) * 100%);
+  background: var(--bulma-text-strong);
+}
+
+.day-line .field,
+.day-line .control,
+.day-line .radios {
+  position: static;
+  display: block;
+}
+
+.day-stop {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--at) * 100%);
+}
+
+.day-stop .radio.styled-radio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  width: 10rem;
+  margin: 0 0 0 -5rem;
+  color: var(--bulma-text-weak);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* The dot is the radio's own ring, drawn over its input. */
+.day-stop .radio.styled-radio .check {
+  width: 1.3125rem;
+  height: 1.3125rem;
+  margin: 0;
+  border: 3px solid var(--bulma-text-strong);
+  border-radius: 50%;
+  background: var(--bulma-scheme-main);
+  box-shadow: none;
+}
+
+.day-stop .radio.styled-radio .check::before {
+  display: none;
+}
+
+.day-stop.is-before .radio.styled-radio .check {
+  background: var(--bulma-text-strong);
+}
+
+.day-stop.is-picked .radio.styled-radio .check {
+  background: var(--bell-brass);
+  outline: 4px solid color-mix(in oklab, var(--bell-brass) 45%, transparent);
+}
+
+.day-stop .radio.styled-radio input:focus-visible + .check {
+  outline: 3px solid var(--bulma-text-strong);
+  outline-offset: 3px;
+}
+
+.day-stop .control-label {
+  display: block;
+  padding: 0;
+  margin: 0;
+}
+
+.day-time,
+.day-news {
+  display: block;
+  white-space: nowrap;
+}
+
+.day-stop.is-picked .day-time {
+  color: var(--bulma-text-strong);
+  font-weight: 700;
+}
+
+.day-stop.is-picked .day-news {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+/* The first and last hours' words start and end where their dots do. */
+.day-stop:first-child .radio.styled-radio {
+  align-items: flex-start;
+  margin-inline-start: -0.65625rem;
+  text-align: start;
+}
+
+.day-stop:last-child .radio.styled-radio {
+  align-items: flex-end;
+  margin-inline-start: -9.34375rem;
+  text-align: end;
+}
+
+.day-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* Pictures. */
+.art {
+  overflow: hidden;
+  border-radius: var(--bell-radius);
+  background: var(--bulma-background);
+}
+
+.art.is-wide {
+  aspect-ratio: 16 / 9;
+}
+
+.art.is-plain {
+  aspect-ratio: 3 / 2;
+}
+
+.art.is-row {
+  aspect-ratio: 1;
+}
+
+.art.is-banner {
+  aspect-ratio: 4 / 3;
+}
+
+figcaption {
+  margin-block-start: 0.5rem;
+  color: var(--bulma-text-weak);
+  font-size: 0.84375rem;
+}
+
+/* The front page. */
+.lead-words {
+  margin-block-start: 1rem;
+}
+
+.lead-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-block-start: 1rem;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.feed {
+  --bulma-timeline-gap: 1rem;
+  --bulma-timeline-dot-size: 0.875rem;
+  --bulma-timeline-rail-size: 1.625rem;
+  --bulma-timeline-rail-center: 0.4375rem;
+  --bulma-timeline-time-size: 0.8125rem;
+  --bulma-timeline-line-color: color-mix(
+    in oklab,
+    var(--bulma-text-strong) 16%,
+    var(--bulma-background)
+  );
+  font-size: 0.96875rem;
+  line-height: 1.4;
+}
+
+.feed .timeline-marker {
+  border: 3px solid var(--bulma-text-strong);
+  background: var(--bulma-scheme-main);
+}
+
+.feed .timeline-item:first-child .timeline-marker {
+  background: var(--bell-brass);
+}
+
+.weather {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-block-end: 0.5rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--bulma-border);
+  font-size: 0.84375rem;
+  text-align: center;
+}
+
+.weather li {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.weather .icon {
+  font-size: 1.25rem;
+}
+
+.most-read {
+  counter-reset: read;
+}
+
+.most-read li {
+  text-wrap: balance;
+  display: grid;
+  grid-template-columns: 2.125rem minmax(0, 1fr);
+  align-items: start;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--bulma-border);
+  color: var(--bulma-text-strong);
+  counter-increment: read;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.most-read li:first-child {
+  padding-block-start: 0;
+}
+
+.most-read li::before {
+  color: var(--bulma-text-weak);
+  content: counter(read);
+  font-size: 1.625rem;
+  font-stretch: 76%;
+  font-weight: 720;
+  line-height: 0.85;
+}
+
+/* A story on a page of them. The headline's link covers all of it. */
+.story-card,
+.story-row,
+.column-row {
+  position: relative;
+}
+
+.card-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.story-card .art {
+  margin-block-end: 0.75rem;
+}
+
+.story-list > * {
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.story-list > :last-child {
+  border-block-end: 0;
+}
+
+.story-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
+
+.story-list > :first-child {
+  padding-block-start: 0;
+}
+
+.story-row.has-action {
+  grid-template-columns: 5.5rem minmax(0, 1fr) 2.5rem;
+}
+
+.story-action {
+  z-index: 1;
+}
+
+/* A saved story's picture comes first, and its button last. */
+.story-row.has-action .art {
+  order: -1;
+}
+
+/* Faces. */
+.face {
+  display: block;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--bulma-background);
+}
+
+.face.is-medium {
+  width: 4rem;
+  height: 4rem;
+}
+
+.face.is-large {
+  width: 6rem;
+  height: 6rem;
+}
+
+.face.is-huge {
+  width: 10rem;
+  height: 10rem;
+}
+
+.face > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.face > svg:not([class*='bxs']) {
+  padding: 22%;
+  background: var(--bell-brass);
+  color: #191814;
+}
+
+.byline {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.90625rem;
+  line-height: 1.4;
+}
+
+.bylines {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* A story's own page. */
+.story-head {
+  max-width: 56.25rem;
+}
+
+.story-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.is-story-body {
+  margin-block-start: 2rem;
+}
+
+.story-words {
+  max-width: 43rem;
+}
+
+.story-words > .read {
+  margin-block-start: 1.5rem;
+  color: var(--bulma-text-strong);
+  font-size: 1.15625rem;
+  line-height: 1.68;
+}
+
+.story-words > :first-child {
+  margin-block-start: 0;
+}
+
+.story-words > .hd {
+  margin-block-start: 2.25rem;
+}
+
+.story-words > .story-art {
+  margin-block-start: 1.75rem;
+}
+
+.since {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--bell-radius);
+  background: var(--bulma-background);
+  font-size: 0.90625rem;
+}
+
+.since .is-new {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+.correction {
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--bulma-border);
+  font-size: 0.90625rem;
+}
+
+/* The live page. */
+.live-head,
+.charts-head,
+.subscribe-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  padding-block: 2rem;
+}
+
+.ticks {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+
+.ticks.read {
+  font-size: 1.125rem;
+}
+
+.ticks li {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.ticks .icon {
+  flex: none;
+  margin-block-start: 0.3em;
+}
+
+.live-tools > :not(:last-child) {
+  margin: 0;
+}
+
+.facts {
+  border-block: 1px solid var(--bulma-border);
+  --bulma-description-list-gap: 0.625rem;
+  --bulma-description-list-divider-color: var(--bulma-border);
+  --bulma-description-list-value-color: var(--bulma-text-strong);
+}
+
+.description-list.facts {
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-block: 0.625rem;
+}
+
+.facts dd {
+  font-weight: 600;
+  text-align: end;
+}
+
+.live-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.button.held {
+  margin-block-start: 1.25rem;
+  border-color: transparent;
+  background: var(--bell-mark);
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+.live-update {
+  display: grid;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+  padding-block: 1.5rem;
+  border-block-end: 1px solid var(--bulma-border);
+  scroll-margin-block-start: 1rem;
+}
+
+.live-update:focus-visible {
+  outline: 2px solid var(--bulma-text-strong);
+  outline-offset: 4px;
+}
+
+.live-update > div > .read {
+  color: var(--bulma-text-strong);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.live-update .art {
+  margin-block-start: 1rem;
+}
+
+.live-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: 0.75rem;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.live-list + .button {
+  margin-block-start: 1.5rem;
+}
+
+/* A section's front. */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
+}
+
+.harbor-now {
+  display: grid;
+  gap: 1px;
+  margin-block-end: 2rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bell-radius);
+  background: var(--bulma-border);
+  font-size: 0.90625rem;
+}
+
+.harbor-now > div {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-content: start;
+  column-gap: 0.75rem;
+  padding: 1rem;
+  background: var(--bulma-scheme-main);
+}
+
+.harbor-now .icon {
+  grid-row: span 2;
+  color: var(--bulma-text-weak);
+}
+
+.harbor-now dt {
+  color: var(--bulma-text-weak);
+}
+
+.harbor-now dd {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+/* A story in charts. */
+.charts-head {
+  padding-block: 0;
+}
+
+.charts-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: 1.25rem;
+}
+
+.charts-body {
+  max-width: 53.75rem;
+  margin-inline: auto;
+}
+
+.chart-story {
+  margin-block-start: 3rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 3px solid var(--bulma-text-strong);
+}
+
+.chart-box {
+  margin-block-start: 1.25rem;
+}
+
+/* The numbers open under their chart. */
+.chart-box .table-container {
+  margin-block-start: 1rem;
+}
+
+.chart-box th {
+  white-space: nowrap;
+}
+
+/*
+ * A table's first heading is a field of the data, in lower case there. The
+ * charts take a name for it, which they'd also write along the axis.
+ */
+.chart-box th::first-letter {
+  text-transform: uppercase;
+}
+
+.chart-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: 0.75rem;
+  color: var(--bulma-text-weak);
+  font-size: 0.84375rem;
+}
+
+.chart-foot .button {
+  flex: none;
+}
+
+.charts-more {
+  margin-block-start: 3.5rem;
+}
+
+/* Opinion. */
+.opinion-top {
+  padding-block-end: 2.5rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.column-row {
+  display: flex;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
+
+.letters {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.letters blockquote {
+  color: var(--bulma-text-strong);
+  font-size: 1.375rem;
+  line-height: 1.4;
+}
+
+.poll {
+  align-self: start;
+  padding: 1.5rem;
+}
+
+.poll-rows {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.poll-rows .icon {
+  margin-inline-start: 0.375rem;
+}
+
+.poll-rows li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.25rem;
+}
+
+.poll-rows .is-mine span {
+  font-weight: 700;
+}
+
+.poll-rows .progress {
+  --bulma-progress-value-background-color: var(--bulma-text-weak);
+  --bulma-progress-bar-background-color: var(--bulma-border);
+  height: 0.625rem;
+  margin: 0;
+}
+
+.poll-rows .is-mine .progress {
+  --bulma-progress-value-background-color: var(--bell-brass);
+}
+
+.poll .radios {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+}
+
+/* A writer. */
+.writer-head {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+  padding-block-end: 2.25rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.writer-head .read {
+  max-width: 60ch;
+  margin-block-start: 0.5rem;
+  line-height: 1.6;
+}
+
+.beat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.beat a {
+  display: block;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: 999px;
+  color: var(--bulma-text-strong);
+  font-size: 0.90625rem;
+  font-weight: 600;
+}
+
+.beat a:hover {
+  border-color: var(--bulma-text-strong);
+}
+
+/* The search's field is a headline of its own. */
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-block-end: 3px solid var(--bulma-text-strong);
+}
+
+.search-field > .icon {
+  font-size: 1.375rem;
+}
+
+.search-field .field,
+.search-field .control {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.search-field .input {
+  height: 4rem;
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--bulma-text-strong);
+  font-size: 1.875rem;
+  font-stretch: 76%;
+  font-weight: 720;
+}
+
+.search-field .input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The line under it thickens, in ink, so it shows on white and on black. */
+.search-field:focus-within {
+  box-shadow: 0 4px 0 var(--bulma-text-strong);
+}
+
+.search-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 1.25rem 2rem;
+}
+
+.search-tools .field {
+  margin: 0;
+}
+
+.search-start {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+}
+
+.search-tools > [role='status'] {
+  margin-inline-start: auto;
+}
+
+.results .dek {
+  max-width: 62ch;
+}
+
+/* Paper's brass, which a dark page keeps, with ink on it in both schemes. */
+.brass-band,
+.brass-box {
+  background: var(--bell-brass);
+  color: var(--bulma-text-strong);
+}
+
+.brass-box {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+  margin-block-start: 3rem;
+  padding: 1.5rem;
+  border-radius: var(--bell-radius);
+}
+
+.brass-band .read,
+.brass-box .read {
+  color: inherit;
+}
+
+.brass-box .read {
+  margin-block-start: 0.5rem;
+}
+
+.brass-box .input {
+  border-color: var(--bulma-text-strong);
+  border-radius: var(--bulma-radius) !important;
+  background: #ffffff;
+}
+
+.brass-box .field.has-addons {
+  gap: 0.5rem;
+}
+
+.brass-box .button {
+  border-radius: var(--bulma-radius) !important;
+  border-color: transparent;
+  background: var(--bulma-text-strong);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* The plans. */
+.plans {
+  display: grid;
+  gap: 1.25rem;
+  margin-block-start: 1.75rem;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius);
+}
+
+.plan.is-picked {
+  border: 2px solid var(--bulma-text-strong);
+}
+
+.plan-price {
+  margin-block-start: 0.5rem;
+  color: var(--bulma-text-weak);
+}
+
+.plan-price strong {
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.plan .ticks {
+  flex: 1;
+  align-content: start;
+  margin-block-end: 1.5rem;
+}
+
+.plans-note {
+  margin-block-start: 1.25rem;
+  text-align: center;
+}
+
+/* Forms, one to a page. */
+.form-page {
+  max-width: 47.5rem;
+}
+
+.paper-form {
+  display: grid;
+  gap: 1.25rem;
+  margin-block-start: 2rem;
+}
+
+.paper-form .field {
+  margin: 0;
+}
+
+.form-page [tabindex='-1'] > .button {
+  margin-block-start: 1.5rem;
+}
+
+.join-plan {
+  margin-block-start: 1rem;
+}
+
+.word-count {
+  margin-block-start: -0.75rem;
+}
+
+.sent-letter {
+  margin-block: 2rem;
+  padding-inline-start: 1.25rem;
+  border-inline-start: 3px solid var(--bell-brass);
+  font-size: 1.25rem;
+  white-space: pre-line;
+}
+
+.corrections li {
+  padding-block: 1.25rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.corrections li:first-child {
+  padding-block-start: 0;
+}
+
+.empty-state .title {
+  font-size: 1.75rem;
+  font-stretch: 76%;
+  font-weight: 720;
+  line-height: 1.1;
+}
+
+/* Saved stories and alerts. */
+.saved-columns {
+  gap: 3rem;
+  margin-block-start: 1.75rem;
+}
+
+.alert-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.alert-list li {
+  padding-block: 1rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.alert-list li:first-child {
+  padding-block-start: 0;
+}
+
+.quiet-hours {
+  margin-block-start: 1.25rem;
+}
+
+.quiet-fields {
+  display: flex;
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+
+@media screen and (max-width: 768px) {
+  /* The buttons at either end line up with the page by their signs. */
+  .band-row > .button:first-child,
+  .band-tools > .button:first-child {
+    width: 2rem;
+  }
+
+  .day-title {
+    white-space: nowrap;
+  }
+
+  .day-head .day-note {
+    display: none;
+  }
+
+  .story-row {
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+  }
+
+  .story-row .hd {
+    font-size: 1.4375rem;
+  }
+
+  .story-row .dek {
+    font-size: 0.9375rem;
+  }
+
+  .story-list:not(.results) .story-row .dek {
+    display: none;
+  }
+
+  .day-news,
+  .day-stop:not(.is-picked, :first-child, :last-child) .day-time,
+  .day-stop.is-picked + .day-stop:last-child .day-time,
+  .day-stop:first-child:has(+ .is-picked) .day-time {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .day-stop:not(.is-picked) .radio.styled-radio {
+    width: 2.5rem;
+    margin-inline-start: -1.25rem;
+  }
+
+  .day-stop:first-child:not(.is-picked) .radio.styled-radio {
+    margin-inline-start: -0.65625rem;
+  }
+
+  .day-stop:last-child:not(.is-picked) .radio.styled-radio {
+    margin-inline-start: -1.84375rem;
+  }
+
+  .day-stop.is-picked {
+    z-index: 2;
+  }
+}
+
+@media screen and (min-width: 769px) {
+  .is-phone {
+    display: none;
+  }
+
+  .around.is-wide-only {
+    display: grid;
+  }
+
+  .button.is-wide-only {
+    display: inline-flex;
+  }
+
+  .section-list.is-wide-only {
+    display: flex;
+    flex: none;
+  }
+
+  .page-width {
+    padding-inline: 2rem;
+  }
+
+  .band-row {
+    gap: 1rem;
+    padding-block: 1.25rem;
+  }
+
+  .brand {
+    gap: 0.75rem;
+    font-size: clamp(2.5rem, 5vw, 3.875rem);
+  }
+
+  .brand-mark {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .is-lead {
+    font-size: 3.75rem;
+  }
+
+  .is-42 {
+    font-size: 2.625rem;
+  }
+
+  .is-44 {
+    font-size: 2.75rem;
+  }
+
+  .is-story {
+    font-size: 4.5rem;
+  }
+
+  .is-live {
+    font-size: 4rem;
+  }
+
+  .is-section {
+    font-size: 5.25rem;
+  }
+
+  .is-writer {
+    font-size: 5rem;
+  }
+
+  .is-saved {
+    font-size: 4.5rem;
+  }
+
+  .is-opinion {
+    font-size: 5.75rem;
+  }
+
+  .form-page .is-story {
+    font-size: 3.5rem;
+  }
+
+  .is-lead-dek {
+    font-size: 1.25rem;
+  }
+
+  .day-head:not(.is-past) .day-note {
+    display: block;
+  }
+
+  .day-head-row > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.5rem;
+  }
+
+  .day-line {
+    height: 4rem;
+    margin-inline: 2.5rem;
+  }
+
+  .day-steps {
+    display: none;
+  }
+
+  .three-up {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .around {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .art.is-banner {
+    aspect-ratio: 2 / 1;
+  }
+
+  .art.is-row {
+    aspect-ratio: 3 / 2;
+  }
+
+  .story-list.is-narrow .art.is-row {
+    aspect-ratio: 1;
+  }
+
+  .story-list:not(.is-narrow) .story-row {
+    grid-template-columns: minmax(0, 1fr) 14.375rem;
+    gap: 1.5rem;
+  }
+
+  .story-list:not(.is-narrow) .story-row.has-action {
+    grid-template-columns: 13rem minmax(0, 1fr) 2.5rem;
+  }
+
+  .story-words > .read {
+    font-size: 1.25rem;
+  }
+
+  .live-update {
+    grid-template-columns: 5.75rem minmax(0, 1fr);
+  }
+
+  .harbor-now {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .writer-head {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .face.is-huge {
+    width: 13rem;
+    height: 13rem;
+  }
+
+  .search-field .input {
+    font-size: 2.25rem;
+  }
+
+  .brass-box {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 2.5rem;
+  }
+
+  .plans {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .section-top {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+/* Between the two the hours are close together, so their news wraps. */
+@media screen and (min-width: 769px) and (max-width: 1023px) {
+  .day-line {
+    height: 5.25rem;
+  }
+
+  .day-stop .control-label {
+    max-width: 7rem;
+  }
+
+  .day-news {
+    white-space: normal;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .page-foot-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .band-day {
+    display: block;
+  }
+
+  .with-aside {
+    grid-template-columns: minmax(0, 1fr) 21.25rem;
+  }
+
+  .is-story-body {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .section-top {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+
+  .opinion-top {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .saved-columns {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+  }
+
+  .live-head {
+    grid-template-columns: minmax(0, 1fr) 27.5rem;
+  }
+
+  .charts-head {
+    grid-template-columns: minmax(0, 1fr) 29.375rem;
+    align-items: end;
+  }
+
+  .subscribe-head {
+    grid-template-columns: minmax(0, 1fr) 30rem;
+  }
+}

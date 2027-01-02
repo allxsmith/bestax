@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Bridge gears",
+  "description": "A teaspoon caught between two great cog wheels under a bridge, beneath a hanging lamp.",
+  "scenes": ["scene-kit"]
+}
