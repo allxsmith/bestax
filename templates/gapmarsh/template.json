@@ -1,0 +1,40 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Exposure map",
+  "description": "A map of every way from the internet to a company's data, drawn as boardwalks over a fen. Close a gate and watch the ways behind it sink.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/cybersecurity"],
+  "style": ["minimal", "playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "The map" },
+    { "path": "/first", "title": "What to close first" },
+    { "path": "/ways", "title": "Every way in" },
+    { "path": "/places/builds", "title": "A place" }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory", "skelderby-world"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@fontsource-variable/alegreya": "^5.3.0",
+    "@fontsource/alegreya-sans": "^5.3.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "security",
+    "exposure",
+    "attack-surface",
+    "map",
+    "network",
+    "command-palette",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": { "name": "bestax" }
+  },
+  "license": "MIT",
+  "added": "2027-01-02"
+}
