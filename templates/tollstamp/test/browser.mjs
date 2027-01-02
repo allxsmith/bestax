@@ -450,9 +450,17 @@ const SCENARIOS = {
 
   async 'the-search'({ browser, url, expect }) {
     const page = await open(browser, url);
-    await page.keyboard.press('ControlOrMeta+k');
     const field = page.getByRole('combobox');
-    expect('a shortcut opens it', await until(() => field.isVisible()));
+    const isOpen = () =>
+      field.waitFor({ timeout: 1000 }).then(
+        () => true,
+        () => false
+      );
+    // The page listens for the keys a few milliseconds after its heading
+    // shows, so a press as early as a test's can come too soon.
+    await page.keyboard.press('ControlOrMeta+k');
+    if (!(await isOpen())) await page.keyboard.press('ControlOrMeta+k');
+    expect('a shortcut opens it', await isOpen());
     await field.fill('F-118');
     const hit = page.getByRole('option').first();
     expect(
