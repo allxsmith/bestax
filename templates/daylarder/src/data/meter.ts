@@ -92,7 +92,12 @@ function partsOf(load: Record<CircuitId, number>, from: Sources) {
   ) as Record<CircuitId, Sources>;
 }
 
-/** A number from 0 to 1 that is the same every time for the same seed. */
+/**
+ * A number from 0 to 1 that is the same every time for the same seed. Its
+ * mixing step is the one in Mulberry32, by Tommy Ettinger (2017), dedicated to
+ * the public domain under
+ * CC0 1.0: https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+ */
 function noise(seed: number) {
   let t = (seed * 2654435761 + 0x6d2b79f5) >>> 0;
   t = Math.imul(t ^ (t >>> 15), t | 1);
