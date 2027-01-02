@@ -137,6 +137,11 @@ body {
   background-color: var(--wren-page);
 }
 
+/* A tick that reads on a primary this dark, and on the pale one at night. */
+.styled-checkbox {
+  --bulma-checkbox-check-color: var(--bulma-primary-invert);
+}
+
 /* On a phone the tabs stand over the page's foot. */
 @media screen and (max-width: 1023px) {
   html.has-tabs {
