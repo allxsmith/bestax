@@ -73,6 +73,12 @@ export const store: ReleaseStore = {
 };
 ```
 
+The demo's visitor and its moment go on every stamp, and with every release that's sent. Before you use
+your own store, put your signed-in user's name and `new Date()` in place of `ME.name` and `NOW` in
+`src/composites/ReleaseProvider.tsx`. Better still, have your service set both itself, since anyone can
+change what a browser sends. `NOW` is also what the pages count days from, and `ME` is who "Waiting on
+you" is for.
+
 A change shows at once, and changes reach your service one at a time. If it turns one down, the page
 reads everything again and says so. Keep the time limit: a change waits for the one before it, so one
 that never ends would hold up the rest. The page only offers to send a release whose boxes are all filled,

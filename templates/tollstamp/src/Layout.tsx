@@ -34,6 +34,8 @@ function Site() {
   const { pathname } = useLocation();
   const { said, problem } = useReleasing();
   const navRef = useInView(pathname);
+  // An address may end in a slash.
+  const here = pathname.replace(/(.)\/+$/, '$1');
   return (
     <>
       <SkipLink href="#main">Skip to the page</SkipLink>
@@ -49,7 +51,7 @@ function Site() {
                 key={to}
                 to={to}
                 aria-current={
-                  (under ? pathname.startsWith(under) : pathname === '/')
+                  here === to || (under && here.startsWith(under))
                     ? 'page'
                     : undefined
                 }

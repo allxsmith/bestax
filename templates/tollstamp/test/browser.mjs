@@ -311,6 +311,23 @@ const SCENARIOS = {
         /Way back tried: no stamp yet/.test(await first()),
       await first()
     );
+    const here = page.locator('.site-nav [aria-current="page"]');
+    for (const [path, name] of [
+      ['/evidence/R-202', 'Past'],
+      ['/evidence', 'Evidence'],
+      ['/evidence/', 'Evidence'],
+      ['/past', 'Past'],
+      ['/', 'Next release'],
+    ]) {
+      await page.goto(at(path));
+      await title(page).waitFor();
+      const marked = await here.allInnerTexts();
+      expect(
+        `the bar marks ${name} at ${path}`,
+        marked.join() === name,
+        marked
+      );
+    }
     await page.goto(url);
     await button(page, 'I’ve tried it. Stamp it').click();
     await says(page, 'Cleared to leave');
