@@ -144,7 +144,7 @@ interface WheelHandle {
 interface WheelProps<T> {
   values: T[];
   index: number;
-  onChange: (nextIndex: number) => void;
+  onChange: (nextIndex: number, direction?: 1 | -1) => void;
   formatLabel: (v: T) => string;
   formatAriaText?: (v: T) => string;
   /**
@@ -399,14 +399,17 @@ const WheelInner = <T,>(
 
   // Update position and fire onChange if the rounded value changed.
   const commitPosition = useCallback(
-    (next: number) => {
+    (next: number, direction?: 1 | -1) => {
       const clamped = clampPosition(next);
       const prevRound = Math.round(positionRef.current);
       const nextRound = Math.round(clamped);
       positionRef.current = clamped;
       setPosition(clamped);
       if (nextRound !== prevRound) {
-        onChange(toActual(nextRound));
+        onChange(
+          toActual(nextRound),
+          direction ?? (nextRound > prevRound ? 1 : -1)
+        );
         tickFeedback();
       }
     },
@@ -449,6 +452,7 @@ const WheelInner = <T,>(
     isSyncingRef.current = false;
   }, [index, N, wrap, cancelRaf]);
   useEffect(() => {
+    if (dragStateRef.current.captured) return;
     syncToIndex();
   }, [syncToIndex]);
   // A wheel at rest shows `index`. A turn that committed nothing, or one the
@@ -466,7 +470,10 @@ const WheelInner = <T,>(
     (delta: number) => {
       if (locked) return;
       cancelRaf();
-      commitPosition(Math.round(positionRef.current) + delta);
+      commitPosition(
+        Math.round(positionRef.current) + delta,
+        delta >= 0 ? 1 : -1
+      );
     },
     [locked, cancelRaf, commitPosition]
   );
@@ -498,13 +505,13 @@ const WheelInner = <T,>(
           e.preventDefault();
           if (locked) break;
           cancelRaf();
-          commitPosition(0);
+          commitPosition(0, 1);
           break;
         case 'End':
           e.preventDefault();
           if (locked) break;
           cancelRaf();
-          commitPosition(N - 1);
+          commitPosition(N - 1, -1);
           break;
         case 'ArrowLeft':
           e.preventDefault();
@@ -1059,7 +1066,7 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
     (to - from + count) % count <= count / 2 ? 1 : -1;
 
   // Hour change — translate displayed value back into 24h.
-  const onHourIndex = (next: number) => {
+  const onHourIndex = (next: number, direction?: 1 | -1) => {
     const display =
       hourValues[Math.max(0, Math.min(hourValues.length - 1, next))];
     let next24 = display;
@@ -1073,7 +1080,7 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
     const allowed = nextValid(
       skipHours,
       next24,
-      turnDir(hourIndex, next, hourValues.length),
+      direction ?? turnDir(hourIndex, next, hourValues.length),
       h =>
         hourExistsOnDate(probeDate, h, value.minutes, value.seconds ?? 0) &&
         isTimeAllowed(h, value.minutes, value.seconds ?? 0)
@@ -1081,25 +1088,25 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
     commit({ hours: allowed });
   };
 
-  const onMinuteIndex = (next: number) => {
+  const onMinuteIndex = (next: number, direction?: 1 | -1) => {
     const m =
       minuteValues[Math.max(0, Math.min(minuteValues.length - 1, next))];
     const allowed = nextValid(
       minuteValues,
       m,
-      turnDir(minuteIndex, next, minuteValues.length),
+      direction ?? turnDir(minuteIndex, next, minuteValues.length),
       mm => isTimeAllowed(value.hours, mm, value.seconds ?? 0)
     );
     commit({ minutes: allowed });
   };
 
-  const onSecondIndex = (next: number) => {
+  const onSecondIndex = (next: number, direction?: 1 | -1) => {
     const s =
       secondValues[Math.max(0, Math.min(secondValues.length - 1, next))];
     const allowed = nextValid(
       secondValues,
       s,
-      turnDir(secondIndex, next, secondValues.length),
+      direction ?? turnDir(secondIndex, next, secondValues.length),
       ss => isTimeAllowed(value.hours, value.minutes, ss)
     );
     commit({ seconds: allowed });

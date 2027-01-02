@@ -715,6 +715,24 @@ describe('TimeInput', () => {
     expect(arg.getHours()).toBe(7);
   });
 
+  it('Home skips a blocked midnight forward to the first allowed hour', () => {
+    const handler = vi.fn();
+    const { getAllByRole } = render(
+      <TimeInput
+        label="Start"
+        inline
+        mobileNative={false}
+        hourFormat="24"
+        defaultValue={new Date(2026, 5, 10, 3, 30)}
+        unselectableTimes={d => d.getHours() === 0}
+        onChange={handler}
+      />
+    );
+    fireEvent.keyDown(getAllByRole('spinbutton')[0], { key: 'Home' });
+    const arg: Date = handler.mock.calls[0][0];
+    expect(arg.getHours()).toBe(1);
+  });
+
   it('Home jumps to the first hour value', () => {
     const handler = vi.fn();
     const { getByRole, getAllByRole } = render(
