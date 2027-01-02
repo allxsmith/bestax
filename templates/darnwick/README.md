@@ -45,6 +45,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
     method: body === undefined ? 'GET' : 'PUT',
     headers: { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
   return (answer.status === 204 ? undefined : await answer.json()) as T;
@@ -68,7 +69,8 @@ export const tracker: Tracker = {
 ```
 
 A change shows at once, and changes reach your service one at a time, in the order they were made. If
-it turns one down, the page reads everything again and says so.
+it turns one down, the page reads everything again and says so. Keep the time limit: a change waits
+for the one before it, so one that never ends would hold up the rest.
 
 `src/data/plan.ts` works out the dates: one fix at a time for each team, soonest due first, at its
 weekly hours over five days. The teams, services and findings come from

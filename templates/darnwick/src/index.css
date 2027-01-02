@@ -218,6 +218,19 @@ main:focus-visible {
   outline-offset: -3px;
 }
 
+/* What didn't save stays in view, as what was pressed may be far down. */
+.site-problem {
+  position: sticky;
+  z-index: 5;
+  inset-block-start: 0;
+  padding-block-start: 0.75rem;
+  pointer-events: none;
+}
+
+.site-problem .notification {
+  pointer-events: auto;
+}
+
 .is-quiet {
   color: var(--bulma-text-weak);
 }

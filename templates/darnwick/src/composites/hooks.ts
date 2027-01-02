@@ -76,3 +76,25 @@ export function useInView(current: string) {
   }, [current]);
   return rowRef;
 }
+
+/**
+ * For a notice that stays in view at the top: what has the focus when it
+ * comes, and what gets it after, scrolls to below it, never under it.
+ */
+export function keepClearOf(notice: HTMLElement | null) {
+  if (!notice) return;
+  const { style } = document.documentElement;
+  const watch = new ResizeObserver(() => {
+    style.scrollPaddingBlockStart = `${notice.offsetHeight + 16}px`;
+    const held = document.activeElement;
+    if (!held?.closest('main') || held.matches('main')) return;
+    const { top, bottom } = held.getBoundingClientRect();
+    const clear = notice.getBoundingClientRect().bottom;
+    if (top < clear && bottom > 0) held.scrollIntoView({ block: 'nearest' });
+  });
+  watch.observe(notice);
+  return () => {
+    watch.disconnect();
+    style.scrollPaddingBlockStart = '';
+  };
+}

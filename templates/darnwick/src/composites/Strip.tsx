@@ -5,6 +5,12 @@ import { stitch } from './Stitches';
 /** The working days the cloth shows: six weeks. */
 export const DAYS = 30;
 
+/** What half a pin's head takes, with a little to spare. */
+const PIN_ROOM = 7;
+
+/** What a pin and the date beside it take. */
+const DATE_ROOM = 90;
+
 /** Whether a patch's due date is close enough to mark. */
 const isPinned = (job: Job) =>
   job.due <= DAYS && (job.late > 0 || job.due - job.end <= 3);
@@ -80,10 +86,24 @@ export function Strip({
   const x = (day: number) => (day / DAYS) * width;
   const middle = top + patch / 2;
   const last = jobs.at(-1);
-  // Where the pins stand, so a date isn't written under the next one.
-  const pins = jobs
-    .filter(job => isPinned(job))
-    .map(job => x(Math.max(0, job.due)));
+  // Where a pin stands: on its day, or as near as its head fits at the ends.
+  const pinAt = (job: Job) =>
+    Math.min(width - PIN_ROOM, Math.max(PIN_ROOM, x(job.due)));
+  const pinned = jobs.filter(job => isPinned(job));
+  // Whether a pin has room for its date: not over another pin, and of the pins
+  // in one place only the last has one.
+  const hasRoom = (job: Job) => {
+    const pin = pinAt(job);
+    const place = pinned.indexOf(job);
+    return pinned.every((other, index) => {
+      const apart = pinAt(other) - pin;
+      if (index === place) return true;
+      if (apart === 0) return index < place;
+      return pin > width - DATE_ROOM
+        ? apart > 0 || apart <= -DATE_ROOM
+        : apart < 0 || apart >= DATE_ROOM;
+    });
+  };
 
   return (
     <svg className="strip" width={width} height={height} aria-hidden="true">
@@ -92,9 +112,9 @@ export function Strip({
         const from = x(job.start) + 1.5;
         const to = Math.max(from + 1, x(job.end) - 1.5);
         const isLate = job.late > 0;
-        const pin = x(Math.max(0, job.due));
-        // Where it turns red: at the pin, or all of it when it's due before it starts.
-        const turn = isLate ? Math.max(from, Math.min(to, pin)) : to;
+        const pin = pinAt(job);
+        // Where it turns red: on the day it's due, or all of it when it's due before it starts.
+        const turn = isLate ? Math.max(from, Math.min(to, x(job.due))) : to;
         const tag = isSmall ? 38 : 46;
         const isTagLate = isLate && turn - from < tag + 10;
         const tagAt = isTagLate ? turn + 6 : from + 5;
@@ -178,14 +198,14 @@ export function Strip({
                   r="5.5"
                   fill="var(--darnwick-late)"
                 />
-                {!isSmall && !pins.some(at => at > pin && at < pin + 86) && (
+                {!isSmall && hasRoom(job) && (
                   <text
                     className="strip-due"
-                    x={pin + (pin > width - 90 ? -10 : 10)}
+                    x={pin + (pin > width - DATE_ROOM ? -10 : 10)}
                     y={top - 12.5}
                     fontSize="13.5"
                     fontWeight="700"
-                    textAnchor={pin > width - 90 ? 'end' : 'start'}
+                    textAnchor={pin > width - DATE_ROOM ? 'end' : 'start'}
                   >
                     due {md(job.dueOn)}
                   </text>
@@ -256,8 +276,11 @@ export function Strip({
   );
 }
 
-/** How tall a strip is, where its patches start, and how tall they are. */
+/**
+ * How tall a strip is, where its patches start, and how tall they are. A late
+ * fix's pin stands 23px above its patch.
+ */
 export const clothSize = (isSmall: boolean) =>
   isSmall
-    ? { height: 68, top: 20, patch: 32 }
+    ? { height: 72, top: 24, patch: 32 }
     : { height: 104, top: 34, patch: 42 };
