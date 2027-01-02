@@ -36,6 +36,8 @@ export function scriptedDay(): AgentService {
     if (!agent) throw new Error(`No agent called ${id}`);
     return agent;
   };
+  /** What it asked that you've dealt with, so the day's list keeps it. */
+  const askedOf = (id: string) => agentOf(id).answered?.question;
   const withAgent = (id: string, change: (agent: Agent) => Agent): Day => ({
     ...day,
     agents: day.agents.map(agent => (agent.id === id ? change(agent) : agent)),
@@ -135,7 +137,7 @@ export function scriptedDay(): AgentService {
       keep(agentOf(id));
       publish(
         logged(
-          withAgent(id, ({ question, ...rest }) => ({
+          withAgent(id, ({ question = askedOf(id), ...rest }) => ({
             ...rest,
             state: 'stopped',
             answered: {
@@ -154,20 +156,31 @@ export function scriptedDay(): AgentService {
     },
 
     async retry(id) {
-      keep(agentOf(id));
+      const agent = agentOf(id);
+      // A question it hadn't come to when you stopped it is ahead of it again.
+      const set =
+        agent.state === 'stopped'
+          ? before.get(id)?.at(-1)?.question
+          : undefined;
+      const ahead = set && set.at > day.now ? set : null;
+      keep(agent);
       publish(
         logged(
-          withAgent(id, ({ question, ...rest }) => ({
+          withAgent(id, ({ question = askedOf(id), answered: _, ...rest }) => ({
             ...rest,
             state: 'working',
             at: day.now,
             end: Math.max(rest.end, day.now + 30),
-            answered: {
-              ...(question ? { question } : {}),
-              answer: { say: 'yes' },
-              at: day.now,
-              words: 'It’s trying again from where it stopped.',
-            },
+            ...(ahead
+              ? { question: ahead }
+              : {
+                  answered: {
+                    ...(question ? { question } : {}),
+                    answer: { say: 'yes' },
+                    at: day.now,
+                    words: 'It’s trying again from where it stopped.',
+                  },
+                }),
           })),
           id,
           'yes',

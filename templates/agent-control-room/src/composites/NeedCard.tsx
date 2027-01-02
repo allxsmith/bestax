@@ -40,22 +40,24 @@ export function useAnswer(agent: Agent) {
 /**
  * The button that was pressed can go once a change is in, so the first one
  * inside `aroundRef` takes the focus, as soon as it can be pressed. With none
- * left, `aroundRef` takes it itself, so give that a tabIndex of -1. `stands`
- * says where things stand, and a new value is a change.
+ * left, `aroundRef` takes it itself, so give that a tabIndex of -1. `elseRef`
+ * stands in for it when it isn't drawn. `stands` says where things stand, and a
+ * new value is a change.
  */
 export function useFocusAfter(
   stands: string,
   isSending: boolean,
   aroundRef: RefObject<HTMLElement | null>,
-  first = 'button'
+  first = 'button',
+  elseRef?: RefObject<HTMLElement | null>
 ) {
   const wasRef = useRef(stands);
   useEffect(() => {
     if (isSending || wasRef.current === stands) return;
     wasRef.current = stands;
-    const around = aroundRef.current;
+    const around = aroundRef.current ?? elseRef?.current;
     focusIfLost(around?.querySelector<HTMLElement>(first) ?? around);
-  }, [stands, isSending, aroundRef, first]);
+  }, [stands, isSending, aroundRef, first, elseRef]);
 }
 
 /** An agent that needs you, with a yes and a no, and your answer once it has one. */

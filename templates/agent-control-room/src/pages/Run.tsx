@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   Box,
@@ -139,7 +139,14 @@ function Steps({
 }
 
 /** The ways on for an agent that's stuck, and what you told it. */
-function WhatNext({ agent }: { agent: Agent }) {
+function WhatNext({
+  agent,
+  elseRef,
+}: {
+  agent: Agent;
+  /** What takes the focus when there's nothing to show here. */
+  elseRef: RefObject<HTMLElement | null>;
+}) {
   const { day } = useDay();
   const { answer, undo, isSending } = useAnswer(agent);
   const ways = (agent.question ?? agent.answered?.question)?.ways ?? [];
@@ -149,7 +156,13 @@ function WhatNext({ agent }: { agent: Agent }) {
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const { answered } = agent;
-  useFocusAfter(standing(agent), isSending, panelRef, 'button, input:checked');
+  useFocusAfter(
+    standing(agent),
+    isSending,
+    panelRef,
+    'button, input:checked',
+    elseRef
+  );
 
   if (answered)
     return (
@@ -257,6 +270,7 @@ function RunOf({ agent, run }: { agent: Agent; run: Run }) {
   const step = steps[picked]!;
   const { id, setup, state, color } = agent;
   const isStuck = state === 'stuck';
+  const stopRef = useRef<HTMLButtonElement>(null);
   const title = agent.answered ? `${setup.name}’s run today` : run.title;
   useTitle(`${setup.name}: ${title}`);
   // Its train's color, lifted on a dark page so the bars stand out.
@@ -294,6 +308,7 @@ function RunOf({ agent, run }: { agent: Agent; run: Run }) {
         ) : null}
         {isStuck || state === 'working' ? (
           <Button
+            ref={stopRef}
             size="large"
             onClick={() =>
               void send(to => to.stop(id), `${setup.name} has stopped.`)
@@ -383,7 +398,7 @@ function RunOf({ agent, run }: { agent: Agent; run: Run }) {
               <Thinks text={run.thinks} />
             </Panel>
           ) : null}
-          <WhatNext agent={agent} />
+          <WhatNext agent={agent} elseRef={stopRef} />
           {state === 'waiting' && agent.question ? (
             <Panel title={agent.question.ask}>
               <p className="is-quiet">{agent.question.why}</p>

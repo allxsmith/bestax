@@ -247,7 +247,43 @@ const SCENARIOS = {
       'a second asks what it should do again',
       await shows(run.getByRole('heading', { name: 'What should it do?' }))
     );
+    // Answered and then stopped, its question stays on the day's list.
+    await main(run).locator('form button[type=submit]').click();
+    await button(main(run), 'Stop it').click();
+    await button(main(run), 'Try again').click();
+    await shows(run.getByText('It’s on its way'));
+    await go(run, /^Waiting for you/);
+    expect(
+      'an answered question outlasts a stop and another try',
+      await shows(
+        main(run)
+          .getByRole('link', { name: /^Website/ })
+          .first()
+      )
+    );
     await run.context().close();
+
+    // One stopped before its question comes to it again.
+    const ahead = await open(browser, url, '/runs/bills');
+    await button(main(ahead), 'Stop it').click();
+    await shows(ahead.getByText('It has stopped'));
+    await go(ahead, 'The line');
+    expect(
+      'a stopped agent’s question isn’t ahead any more',
+      await shows(ahead.getByText(/need you until about 11:20 AM/))
+    );
+    await ahead.goBack();
+    await button(main(ahead), 'Try again').click();
+    expect(
+      'trying again keeps the focus on a button',
+      await focused(button(main(ahead), 'Stop it'))
+    );
+    await go(ahead, 'The line');
+    expect(
+      'and its question is ahead again',
+      await shows(ahead.getByText(/need you until about 10:52 AM/))
+    );
+    await ahead.context().close();
 
     // A paused agent's question waits.
     const paused = await open(browser, url, '/agents/refunds');
