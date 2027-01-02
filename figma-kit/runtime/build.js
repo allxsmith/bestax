@@ -136,7 +136,7 @@ const puts = (x, k, v) => { if (sig(x[k]) !== sig(v)) { x[k] = v; writes++; } };
 const putn = (x, p, v, m) => { put(x, p, v); const q = m[v] && D(m[v]); if (q && x.boundVariables?.[p]?.id !== q.id) { x.setBoundVariable(p, q); writes++; } };
 const size = (x, w, h) => { w = Math.max(.01, w); h = Math.max(.01, h); if (Math.abs(x.width - w) > .05 || Math.abs(x.height - h) > .05) { x.resize(w, h); writes++; } };
 function redeco(x, n) {
-  const t = figma.createFrame(); deco(t, n); for (const p of ['fills', 'strokes']) puts(x, p, t[p]); if (t.strokes.length) { put(x, 'strokeAlign', 'INSIDE'); EDGE.forEach(e => put(x, e, t[e])); if (JSON.stringify(x.dashPattern) !== JSON.stringify(t.dashPattern)) { x.dashPattern = t.dashPattern; writes++; } }
+  const t = figma.createFrame(); deco(t, n); for (const p of ['fills', 'strokes']) puts(x, p, t[p]); if (t.strokes.length) { put(x, 'strokeAlign', 'INSIDE'); if (EDGE.some(e => Math.abs(x[e] - t[e]) > .01)) { EDGE.forEach(e => { x[e] = t[e]; }); EDGE.forEach(e => put(x, e, t[e])); writes++; } /* all four, since a side can read 1 and turn 0 once another is set */ if (JSON.stringify(x.dashPattern) !== JSON.stringify(t.dashPattern)) { x.dashPattern = t.dashPattern; writes++; } }
   CORNER.forEach((c, i) => { const v = Array.isArray(n.r) ? n.r[i] : n.r; putn(x, c, v ?? 0, v && !(n.tv && 'r' in n.tv) ? RA : {}); }); ties(x, n); put(x, 'opacity', t.opacity); if ('clipsContent' in x) put(x, 'clipsContent', t.clipsContent); if (!n.fxs && sigE(x.effects) !== sigE(t.effects)) { x.effects = t.effects; writes++; } t.remove();
 }
 function place(x, n, parent) {
