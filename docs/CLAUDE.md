@@ -332,7 +332,8 @@ themes in `llms.txt`, both through `plugins/theme-gallery.mjs`.
   and the fonts to each other.
 - **The shape of a stylesheet** is the one `theme-css.mjs` reads: a
   `:root, [data-theme='light'], .theme-light` block, a `[data-theme='dark'], .theme-dark` block that
-  also repeats a `var()` whose target it changes, and the same dark values again under
+  also repeats a `var()` whose target it changes and each variable Bulma's own dark block resets,
+  such as `--bulma-shadow`, and the same dark values again under
   `prefers-color-scheme: dark` for `:root:where(:not([data-theme='light'], .theme-light))`, whose
   `:where` lets a root `Theme` change a color on top of it. Those are the selectors `Theme` writes.
   Rules on a component come after, for what no variable on `:root` reaches. A theme is CSS and not a `Theme`, because a `Theme` can't hold the scheme's own

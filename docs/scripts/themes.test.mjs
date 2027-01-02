@@ -42,6 +42,34 @@ const textFloor = id => (id === 'high-contrast' ? 7 : 4.5);
 const cssOf = id =>
   readFileSync(join(DOCS, 'static', themeCssPath(id)), 'utf8');
 
+/** The controls that draw on their fill, and the variable each draws with. */
+const LABELLED = {
+  '.styled-checkbox': '--bulma-checkbox-check-color',
+  '.checkbox-card': '--bulma-checkbox-card-check-color',
+  '.slider': '--bulma-slider-output-color',
+};
+
+/** Whose label color a control takes in each of its colors, by the rule it has. */
+function labelsOn(css, control) {
+  const labels = {};
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [, selectors, body] of rules.matchAll(
+    /^([^{}]+?) \{([^{}]*)\}/gm
+  )) {
+    const label = body
+      .split(`${LABELLED[control]}: var(--bulma-`)[1]
+      ?.split('-invert)')[0];
+    if (!label) continue;
+    for (const selector of selectors.split(',').map(part => part.trim())) {
+      if (selector === control) labels.primary = label;
+      if (selector.startsWith(`${control}.is-`)) {
+        labels[selector.slice(control.length + 4)] = label;
+      }
+    }
+  }
+  return labels;
+}
+
 function libraryCss() {
   let path = null;
   try {
@@ -125,6 +153,21 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
     }
   });
 
+  // Bulma's own dark block sets its values again on a dark section, where the
+  // theme's `:root` rule doesn't reach.
+  it("sets, in the dark block, each of its variables that Bulma's resets", () => {
+    const { light, dark } = themeBlocks(css);
+    const [, body] = /\[data-theme=dark\],\.theme-dark\{([^}]*)\}/.exec(
+      libraryCss()
+    );
+    const resets = [...body.matchAll(/(--[\w-]+):/g)].map(m => m[1]);
+    assert.ok(resets.includes('--bulma-shadow'));
+    assert.deepEqual(
+      resets.filter(variable => variable in light && !(variable in dark)),
+      []
+    );
+  });
+
   it('sets only variables that the library reads', () => {
     const library = libraryCss();
     const set = [...css.matchAll(/^\s+(--[\w-]+):/gm)].map(m => m[1]);
@@ -135,15 +178,11 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
   });
 
   it("draws a checkbox's tick and a slider's value in the fill's label color", () => {
-    const rules = [
-      ...css.matchAll(
-        /^\.styled-checkbox(?:\.is-(\w+))?,\n\.checkbox-card(?:\.is-(\w+))?,\n\.slider(?:\.is-(\w+))? \{\n {2}--bulma-checkbox-check-color: var\(--bulma-(\w+)-invert\);\n {2}--bulma-checkbox-card-check-color: var\(--bulma-(\w+)-invert\);\n {2}--bulma-slider-output-color: var\(--bulma-(\w+)-invert\);\n\}/gm
-      ),
-    ];
-    assert.equal(rules[0]?.[4], 'primary');
-    for (const [, box = 'primary', card, slider, ...labels] of rules) {
-      for (const color of [card ?? 'primary', slider ?? 'primary', ...labels]) {
-        assert.equal(color, box);
+    for (const control of Object.keys(LABELLED)) {
+      const labels = labelsOn(css, control);
+      assert.equal(labels.primary, 'primary', control);
+      for (const [color, label] of Object.entries(labels)) {
+        assert.equal(label, color, `${control} ${color}`);
       }
     }
   });
@@ -181,12 +220,13 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
     for (const [color, { solid, label }] of Object.entries(colors)) {
       reads(`the label of a ${color} button`, label, solid);
     }
-    // A tick's color, and a slider value's, is the label of the color named on
-    // the rule that wins: the one for its own color, or else primary's.
-    for (const [color, { solid }] of Object.entries(colors)) {
-      const own = css.includes(`\n.styled-checkbox.is-${color},`);
-      const { label } = colors[own ? color : 'primary'];
-      reads(`the tick or value on a ${color} fill`, label, solid);
+    // The winning rule is the one for the control's own color, or else primary's.
+    for (const control of Object.keys(LABELLED)) {
+      const labels = labelsOn(css, control);
+      for (const [color, { solid }] of Object.entries(colors)) {
+        const { label } = colors[labels[color] ?? labels.primary];
+        reads(`the label on a ${color} ${control}`, label, solid);
+      }
     }
   });
 });

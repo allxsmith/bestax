@@ -89,6 +89,7 @@
   --bulma-text-l: 80%;
   --bulma-text-strong-l: 97%;
   --bulma-text-weak-l: 64%;
+  --bulma-shadow: 0 0 0 1px var(--bulma-border);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -123,6 +124,7 @@
     --bulma-text-l: 80%;
     --bulma-text-strong-l: 97%;
     --bulma-text-weak-l: 64%;
+    --bulma-shadow: 0 0 0 1px var(--bulma-border);
   }
 }
 

@@ -110,6 +110,12 @@
   --bulma-soft-invert-l: 85%;
   --bulma-focus-h: 184deg;
   --bulma-focus-l: 60%;
+  --bulma-shadow: 0.25rem 0.25rem 0 0 var(--bulma-border);
+  --bulma-focus-s: 100%;
+  --bulma-focus-width: 3px;
+  --bulma-focus-offset: 2px;
+  --bulma-focus-shadow-alpha: 1;
+  --bulma-focus-shadow-size: 0 0 0 2px var(--bulma-scheme-main), 0 0 0 5px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -153,6 +159,12 @@
     --bulma-soft-invert-l: 85%;
     --bulma-focus-h: 184deg;
     --bulma-focus-l: 60%;
+    --bulma-shadow: 0.25rem 0.25rem 0 0 var(--bulma-border);
+    --bulma-focus-s: 100%;
+    --bulma-focus-width: 3px;
+    --bulma-focus-offset: 2px;
+    --bulma-focus-shadow-alpha: 1;
+    --bulma-focus-shadow-size: 0 0 0 2px var(--bulma-scheme-main), 0 0 0 5px;
   }
 }
 
