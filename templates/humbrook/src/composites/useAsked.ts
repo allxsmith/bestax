@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   NavigationType,
   useLocation,
+  useNavigation,
   useNavigationType,
   useSearchParams,
 } from 'react-router';
@@ -31,16 +32,18 @@ export function useAsked() {
 
   const wanted = asked.toString();
   const isSettled = wanted === new URLSearchParams(search).toString();
+  // Nor while another page is opening, which following would call off.
+  const isOpening = useNavigation().state !== 'idle';
   const followRef = useRef<number>(undefined);
   useEffect(() => {
-    if (isSettled) return;
+    if (isSettled || isOpening) return;
     followRef.current = window.setTimeout(
       () => setParams(wanted, { replace: true, state: { isOwn: true } }),
       SETTLES
     );
     return () => clearTimeout(followRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSettled, wanted]);
+  }, [isSettled, isOpening, wanted]);
 
   /** Sets some of it, each to a value, to several or, if empty, to none. */
   const ask = (changes: Record<string, string | string[]>) =>

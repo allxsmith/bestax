@@ -48,7 +48,7 @@ const EMPTY = new Set(
   )
 );
 
-const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu;
+const WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’]\p{L}[\p{L}\p{M}]*)?/gu;
 
 /** A word without its ending, so "loaded" and "loads" are both "load". */
 export function stem(word: string) {

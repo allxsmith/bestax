@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Box, Button, Icon, Span, StatusRegion } from '@allxsmith/bestax-bulma';
-import { KnockCard, type KnockAnswer } from '../blocks/live-call';
+import { KnockCard } from '../blocks/live-call';
 import { clockTime } from '../blocks/message-feed';
 import { focusIfLost } from '../blocks/lost-focus';
 import {
@@ -11,8 +11,8 @@ import {
   useTeam,
   useTeamView,
 } from '../blocks/scripted-team';
-import { directId } from '../data/direct';
 import { addressOf, callAddress, useHumbrook } from './humbrook';
+import { readersOf, useAnswerKnock } from './useKnocks';
 
 /** The way back to a call the visitor is in, from any other page. */
 function InACall() {
@@ -48,15 +48,20 @@ function InACall() {
  * that waits for them, and the way back to a call. This draws every knock.
  */
 export function Doorway() {
-  const { me, answerKnock } = useTeam();
+  const { me } = useTeam();
   const { knocks } = useTeamView();
   const { people } = useHumbrook();
-  const navigate = useNavigate();
+  const answer = useAnswerKnock();
   const timeZone = useMyTimeZone();
   const waiting = knocks.filter(
     ({ to, state }) => to === me && state === 'waiting'
   );
-  const [answered, setAnswered] = useState<{ id: string; text: string }>();
+  // Put off from here or from another page. What was before this opened isn't
+  // news.
+  const putOff = knocks.filter(
+    ({ to, state }) => to === me && state === 'soon'
+  );
+  const [before] = useState(() => putOff.map(({ id }) => id));
   const byId = (id: string) => people.find(person => person.id === id)!;
 
   // The card takes its button with it, whether it was answered or ran out.
@@ -68,18 +73,6 @@ export function Doorway() {
     hadRef.current = count;
   }, [count]);
 
-  const answer = (id: string, from: string, how: KnockAnswer) => {
-    answerKnock(id, how);
-    if (how === 'now') void navigate(callAddress(id));
-    if (how === 'writing')
-      void navigate(addressOf(directId(from)), { state: { isWriting: true } });
-    if (how === 'soon')
-      setAnswered({
-        id,
-        text: `${byId(from).first} will knock again in ten minutes.`,
-      });
-  };
-
   return (
     <>
       <StatusRegion
@@ -88,23 +81,24 @@ export function Doorway() {
             id,
             text: `${byId(from).first} is knocking, at ${timeIn(at, timeZone)}: ${reason}`,
           })),
-          ...(answered
-            ? [{ id: `${answered.id}-answered`, text: answered.text }]
-            : []),
+          ...putOff
+            .filter(({ id }) => !before.includes(id))
+            .map(({ id, from }) => ({
+              id: `${id}-answered`,
+              text: `${byId(from).first} will knock again in ten minutes.`,
+            })),
         ]}
         describe={({ text }) => text}
       />
       <div className="live-call-knocks">
-        {waiting.map(({ id, from, reason, minutes, isPrivate }) => (
+        {waiting.map(knock => (
           <KnockCard
-            key={id}
-            from={byId(from)}
-            reason={reason}
-            minutes={minutes}
-            readers={
-              isPrivate ? 'only the two of you' : 'everyone there can read it'
-            }
-            onAnswer={how => answer(id, from, how)}
+            key={knock.id}
+            from={byId(knock.from)}
+            reason={knock.reason}
+            minutes={knock.minutes}
+            readers={readersOf(knock)}
+            onAnswer={how => answer(knock, how)}
           />
         ))}
         {count === 0 && <InACall />}

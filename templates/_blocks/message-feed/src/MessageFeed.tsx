@@ -1040,7 +1040,14 @@ export function MessageFeed(props: MessageFeedProps) {
     const find = (place: string) =>
       rootRef.current?.querySelector<HTMLElement>(place);
     const exact = find(`[data-${name}="${CSS.escape(value)}"]`);
-    const place = exact ?? (name === 'line' ? find('[data-call]') : null);
+    // A line that isn't here yet will be said in the call that's on, or else it
+    // was in the newest one.
+    const calls =
+      rootRef.current?.querySelectorAll<HTMLElement>('[data-call]') ?? [];
+    const ofLine =
+      [...calls].findLast(call => call.matches('.is-live')) ??
+      [...calls].at(-1);
+    const place = exact ?? (name === 'line' ? ofLine : undefined);
     if (!place) return;
     place.scrollIntoView({
       block: name === 'day' || !exact ? 'start' : 'center',

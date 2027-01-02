@@ -16,6 +16,7 @@ import { NEEDS, type Need } from '../data/needs';
 import type { Findable } from '../data/search';
 import { addressOf, callAddress, linkTo, useHumbrook } from './humbrook';
 import { useAbout } from './useConversations';
+import { useWaitingKnocks } from './useKnocks';
 import { counted, plain, sizeOf, whenSaid } from './words';
 
 /** The channels and the direct messages. */
@@ -67,9 +68,14 @@ export function useNeeds(): Waiting[] {
   );
 }
 
-/** How many of them still wait. */
-export const useWaiting = () =>
-  useNeeds().filter(({ answer }) => answer === undefined).length;
+/** How many of them still wait, with the knocks. */
+export function useWaiting() {
+  const needs = useNeeds();
+  const knocks = useWaitingKnocks();
+  return (
+    knocks.length + needs.filter(({ answer }) => answer === undefined).length
+  );
+}
 
 export type FileKind = 'document' | 'picture' | 'table';
 

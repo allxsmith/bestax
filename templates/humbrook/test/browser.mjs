@@ -44,6 +44,16 @@ const box = (page, to) => page.getByPlaceholder(`Write to ${to}`);
 const said = (page, text) =>
   page.locator('.message-feed-entry').filter({ hasText: text });
 
+/** A page some seconds into the visit, on a clock that the scenario moves. */
+async function secondsIn(browser, app, width, path, seconds) {
+  const page = await signedIn(browser, app, width);
+  await page.clock.install();
+  await page.goto(`${app}${path}`);
+  await page.locator('h1').first().waitFor();
+  await page.clock.runFor(seconds * 1000);
+  return page;
+}
+
 /** The name of what has the focus, or its words. */
 const focused = page =>
   page.evaluate(() => {
@@ -578,9 +588,20 @@ const SCENARIOS = {
     const count = await links.count();
     expect('every channel with news has a note', count >= 7, count);
     for (let k = 0; k < count; k += 1) {
-      await links.nth(k).click();
+      const link = links.nth(k);
+      const href = new URL(await link.getAttribute('href'), app);
+      const source = href.searchParams.get('message');
+      const note = await link.innerText();
+      await link.click();
       const shown = page.locator('.message-feed-entry.is-shown');
-      const found = await comes(async () => (await shown.count()) === 1);
+      const found =
+        Boolean(source) &&
+        (await comes(
+          async () =>
+            (await shown.count()) === 1 &&
+            (await shown.getAttribute('data-message')) === source &&
+            (await shown.innerText()).includes(note.split(', ')[1])
+        ));
       if (!found) expect(`note ${k} leads to its message`, false, page.url());
       await page.goBack();
       await links.first().waitFor();
@@ -639,7 +660,6 @@ const SCENARIOS = {
     });
     const shows = page.getByLabel('What it shows');
     await shows.fill('Something else');
-    await page.getByRole('button', { name: 'Take the picture off' }).click();
     // Sent before the picture has been made small, it waits for it.
     await page.evaluate(() => {
       const draw = HTMLImageElement.prototype.decode;
@@ -648,6 +668,18 @@ const SCENARIOS = {
         return draw.call(this);
       };
     });
+    const takeOff = page.getByRole('button', { name: 'Take the picture off' });
+    await files.setInputFiles({
+      name: 'page-two.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(large, 'base64'),
+    });
+    await takeOff.click();
+    await page.waitForTimeout(2000);
+    expect(
+      'taken off, a picture on its way to replace it stays off too',
+      (await takeOff.count()) === 0
+    );
     await files.setInputFiles({
       name: 'page-one.png',
       mimeType: 'image/png',
@@ -817,6 +849,18 @@ const SCENARIOS = {
       }),
       await hits.allInnerTexts()
     );
+    // Picked at once, before the address has followed what was typed.
+    await search.fill('');
+    await page.waitForURL(url => !url.searchParams.get('q'));
+    await search.pressSequentially('gre');
+    await page.getByRole('option', { name: /Greer Renwick/ }).click();
+    await page.waitForURL('**/app/d/greer');
+    await page.goBack();
+    expect(
+      'Back from a place picked under the box is what was typed',
+      await comes(async () => (await search.inputValue()) === 'gre'),
+      await search.inputValue()
+    );
     await page.close();
   },
 
@@ -859,6 +903,10 @@ const SCENARIOS = {
       await rows.first().waitFor();
       if (width !== 390) {
         await tree.getByText('Orders', { exact: true }).click();
+        await page.getByPlaceholder('Find a file').fill('week');
+        await page
+          .getByRole('combobox', { name: 'Order' })
+          .selectOption('name');
         await rows.filter({ hasText: 'orders-week-2.csv' }).click();
         await page.locator('.message-feed-entry.is-shown').waitFor();
         await page.goBack();
@@ -872,6 +920,15 @@ const SCENARIOS = {
           2
         )
       );
+      if (width !== 390)
+        expect(
+          'with the name and the order asked for',
+          (await page.getByPlaceholder('Find a file').inputValue()) ===
+            'week' &&
+            (await page
+              .getByRole('combobox', { name: 'Order' })
+              .inputValue()) === 'name'
+        );
       await page.close();
     }
   },
@@ -918,6 +975,25 @@ const SCENARIOS = {
       await comes(() =>
         page.getByRole('heading', { name: /^Orders/, level: 2 }).isVisible()
       )
+    );
+    await rows.first().waitFor();
+    // The list beside the page is no link of the page's own.
+    await page.evaluate(() => {
+      const tree = document.querySelector('[role=tree]');
+      [...tree.querySelectorAll('*')]
+        .filter(one => one.childElementCount === 0)
+        .find(one => one.textContent === 'Haywain launch')
+        .click();
+      window.requestAnimationFrame(() =>
+        window.requestAnimationFrame(() =>
+          document.querySelector('.app-frame-nav a[href$="/c/paint"]').click()
+        )
+      );
+    });
+    expect(
+      'and so does a channel from the list',
+      await comes(() => new URL(page.url()).pathname.endsWith('/c/paint')),
+      page.url()
     );
     await page.close();
   },
@@ -1071,6 +1147,20 @@ const SCENARIOS = {
       'a reload leaves you in the call, in your color',
       (await fill.getAttribute('fill')) === color
     );
+    await page.goto(`${app}${HAYWAIN}`);
+    await page.getByRole('button', { name: 'People in this channel' }).click();
+    const me = page
+      .getByRole('region', { name: 'People in this channel' })
+      .getByRole('link', { name: '(you)' });
+    expect(
+      'the channel’s people say you’re in its call',
+      await comes(async () =>
+        (await me.innerText()).includes('Talking in the call')
+      ),
+      await me.innerText()
+    );
+    await page.goto(`${app}${CALL}`);
+    await mine.waitFor();
     await page.getByRole('button', { name: 'Leave' }).click();
     await page.waitForURL(`**${HAYWAIN}`);
     await page.close();
@@ -1078,14 +1168,8 @@ const SCENARIOS = {
 
   /** Each answer to a knock leads somewhere. */
   async 'answers-the-door'({ browser, app, expect }) {
-    const knockAt = async (path, seconds) => {
-      const page = await signedIn(browser, app, 1280);
-      await page.clock.install();
-      await page.goto(`${app}${path}`);
-      await page.locator('h1').first().waitFor();
-      await page.clock.runFor(seconds * 1000);
-      return page;
-    };
+    const knockAt = (path, seconds) =>
+      secondsIn(browser, app, 1280, path, seconds);
     const card = page =>
       page.getByRole('region', { name: 'Mabry is knocking' });
 
@@ -1136,6 +1220,18 @@ const SCENARIOS = {
     expect(
       'and folded if you folded them after that',
       (await words.count()) === 0
+    );
+    await page.goto(`${app}/app/search?q=picking+up`);
+    await page
+      .locator('.hits .hit', { hasText: 'Said in a call' })
+      .filter({ hasText: 'Thanks for picking up. I’ve got' })
+      .click();
+    expect(
+      'and a search finds them',
+      await comes(
+        async () => (await page.locator('.is-spoken.is-shown').count()) === 1
+      ),
+      page.url()
     );
     await page.close();
 
@@ -1205,6 +1301,84 @@ const SCENARIOS = {
       );
       await into.click();
       await page.waitForURL('**/app/call/label-proof');
+      await page.close();
+    }
+  },
+
+  /** A knock waits in Needs you too, and one answer settles it in both. */
+  async 'answers-a-knock-from-needs-you'({ browser, app, expect }) {
+    const card = page =>
+      page.getByRole('region', { name: 'Mabry is knocking' });
+    const row = page =>
+      page.locator('.needs > li').filter({ hasText: 'check the teal with me' });
+    const isSettled = page =>
+      comes(
+        async () =>
+          (await card(page).count()) + (await row(page).count()) === 0 &&
+          (await page.getByText('Five things wait on you').first().isVisible())
+      );
+    for (const width of [390, 1440]) {
+      const open = seconds =>
+        secondsIn(browser, app, width, '/app/needs-you', seconds);
+      let page = await open(30);
+      expect(
+        `nobody knocks at first at ${width}px`,
+        (await row(page).count()) === 0 &&
+          (await page.getByText('Five things wait on you').first().isVisible())
+      );
+      await page.clock.runFor(12_000);
+      await row(page).waitFor();
+      expect(
+        `a knock is one more thing that waits at ${width}px`,
+        await page.getByText('Six things wait on you').first().isVisible()
+      );
+      expect(
+        `and the door shows it too at ${width}px`,
+        (await card(page).count()) === 1
+      );
+      await row(page).getByRole('button', { name: 'In 10 min' }).click();
+      expect(
+        `an answer in the list settles the door at ${width}px`,
+        await isSettled(page)
+      );
+      expect(
+        `and the focus goes to the page’s name at ${width}px`,
+        await comes(async () => (await focused(page)) === 'Needs you'),
+        await focused(page)
+      );
+      await page.clock.runFor(601_000);
+      expect(
+        `and it's back in the list ten minutes on at ${width}px`,
+        await comes(async () => (await row(page).count()) === 1)
+      );
+      await page.close();
+
+      page = await open(42);
+      await card(page).getByRole('button', { name: 'In 10 min' }).click();
+      expect(
+        `an answer at the door settles the list at ${width}px`,
+        await isSettled(page)
+      );
+      await page.close();
+
+      page = await open(42);
+      await row(page).getByRole('button', { name: 'In writing' }).click();
+      await page.waitForURL('**/app/d/mabry');
+      expect(
+        `in writing opens the box from the list at ${width}px`,
+        await comes(async () => (await focused(page)) === 'Write to Mabry'),
+        await focused(page)
+      );
+      await page.close();
+
+      page = await open(42);
+      await row(page).getByRole('button', { name: 'Now' }).click();
+      await page.waitForURL('**/app/call/teal');
+      await page
+        .locator('.live-call')
+        .getByText('Only the two of you can read it')
+        .waitFor();
+      expect(`now opens the call from the list at ${width}px`, true);
       await page.close();
     }
   },
@@ -1968,6 +2142,7 @@ const WEBKIT = [
   'hears-an-answer',
   'joins-with-a-drawing',
   'answers-the-door',
+  'answers-a-knock-from-needs-you',
   'keeps-the-way-into-a-call-clear',
   'knocks-on-a-door',
   'leaves-a-record',
