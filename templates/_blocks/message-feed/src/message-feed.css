@@ -363,6 +363,11 @@
   border-block-start: 1px solid var(--bulma-border);
 }
 
+/* A call nothing came of. */
+.message-feed-ended-summary:empty {
+  display: none;
+}
+
 .message-feed-ended-actions {
   display: flex;
   flex-wrap: wrap;

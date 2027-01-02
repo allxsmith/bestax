@@ -851,14 +851,14 @@
 }
 
 .record.has-no-moments .record-room {
-  grid-template-areas: 'words about';
+  grid-template-areas: 'notes about' 'words about';
   grid-template-columns: minmax(0, 1fr) 17rem;
-  grid-template-rows: auto;
   max-width: 64rem;
 }
 
-.record.has-no-moments .record-notes {
-  display: none;
+.record.has-no-moments:not(:has(.record-notes)) .record-room {
+  grid-template-areas: 'words about';
+  grid-template-rows: auto;
 }
 
 .record-facts {
@@ -1008,8 +1008,12 @@
   }
 
   .record.has-no-moments .record-room {
-    grid-template-areas: 'about' 'words';
+    grid-template-areas: 'notes' 'about' 'words';
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .record.has-no-moments:not(:has(.record-notes)) .record-room {
+    grid-template-areas: 'about' 'words';
   }
 }
 
@@ -1055,4 +1059,9 @@
   --bulma-menu-item-selected-s: 32%;
   --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
   --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+}
+
+/* With nothing decided above it. */
+.record-missed:first-child {
+  margin-block-start: 0;
 }

@@ -605,8 +605,17 @@ const SCENARIOS = {
     await page.clock.runFor(4000);
     await page.getByRole('button', { name: 'End the call' }).click();
     await page.waitForURL('**/app/d/mabry');
-    await page.getByText('“Thanks for picking up').waitFor();
-    expect('whose words stay in your messages', true);
+    const words = page.getByText('“Thanks for picking up');
+    const ended = page.locator('.message-feed-ended');
+    await ended.waitFor();
+    expect('which folds once it is over', (await words.count()) === 0);
+    await ended.getByRole('button', { name: 'Show the words' }).click();
+    await words.waitFor();
+    expect(
+      'with no empty band where nothing came of it',
+      !(await ended.locator('.message-feed-ended-summary').isVisible())
+    );
+    expect('and whose words stay in your messages', true);
     await page.close();
 
     page = await knockAt('/app/c/paint', 42);
@@ -705,6 +714,14 @@ const SCENARIOS = {
       'a call that ended is one entry, with none of its words',
       (await page.locator('.message-feed-voice').count()) === 0
     );
+    await entry.getByRole('button', { name: 'Show the words' }).click();
+    const voices = page.locator('.message-feed-voice');
+    await voices.first().waitFor();
+    await entry.getByRole('link', { name: 'Look at the notes' }).click();
+    await page.locator('.record').waitFor();
+    await page.goBack();
+    await entry.waitFor();
+    expect('coming back finds the words open', (await voices.count()) > 0);
     await entry.getByRole('link', { name: 'Look at the notes' }).click();
     const decided = page.locator('[data-decision=ten-back]');
     await decided.getByRole('link').click();
@@ -771,6 +788,31 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /** On a phone the head's menu opens the people, and takes the focus back. */
+  async 'opens-the-people-on-a-phone'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390);
+    await page.goto(`${app}${HAYWAIN}`);
+    await page.getByRole('button', { name: 'More' }).click();
+    await page
+      .getByRole('menuitem', { name: 'People in this channel' })
+      .click();
+    await page.waitForURL('**?people=1');
+    await page
+      .getByRole('button', { name: /^(Close|Back)/ })
+      .first()
+      .click();
+    await page.waitForURL(url => !url.search);
+    expect(
+      'closing them gives the focus back to the menu',
+      await comes(() =>
+        page.evaluate(
+          () => document.activeElement?.closest('.conversation-more') !== null
+        )
+      )
+    );
+    await page.close();
+  },
+
   /** The list of moments follows the page, and goes to each of them. */
   async 'follows-the-moments'({ browser, app, expect }) {
     for (const width of [390, 1280]) {
@@ -791,6 +833,14 @@ const SCENARIOS = {
             const { top } = node.getBoundingClientRect();
             return top >= 60 && top < 200;
           })
+        )
+      );
+      expect(
+        `and the focus isn't sent to the page's name at ${width}px`,
+        await comes(() =>
+          page.evaluate(
+            () => document.activeElement?.closest('.record-head') === null
+          )
         )
       );
       expect(
@@ -963,6 +1013,7 @@ const IN_A_CALL = [
   'knocks-on-a-door',
   'leaves-a-record',
   'follows-the-moments',
+  'opens-the-people-on-a-phone',
   'keeps-a-call-private',
   'holds-a-call-in-one-hand',
 ];

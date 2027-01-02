@@ -169,11 +169,14 @@ export function RecordWords({
     setReplyingTo(undefined);
   };
 
+  // What was typed about one sentence hangs on it, and isn't drawn again.
+  const hangs = ({ quotes }: { quotes?: string }) =>
+    call.lines.some(({ id }) => id === quotes);
   const items = [
     ...call.lines.map(line => ({ at: line.from, line })),
     ...(call.shares ?? []).map(share => ({ at: share.from, share })),
     ...messages
-      .filter(one => one.call === call.id && !one.thread)
+      .filter(one => one.call === call.id && !one.thread && !hangs(one))
       .map(typed => ({ at: (typed.at - call.openedAt) / 1000, typed })),
   ].sort((a, b) => a.at - b.at);
 
@@ -265,6 +268,7 @@ export function RecordWords({
           <Title
             as="h3"
             id={momentId(moment.id)}
+            tabIndex={-1}
             textSize="6"
             mb="2"
             className="record-moment"

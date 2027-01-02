@@ -54,7 +54,7 @@ export function ToTheSentence({
 
 /** What was decided, or how much of it waits for someone to say so. */
 export function CallOutcome({ call }: { call: FeedCall }) {
-  const notes = useCallNotes(call.id);
+  const notes = useCallNotes(call);
   const whoSaid = useWhoSaid();
   if (!notes) return null;
   const { waiting, confirmed } = notes;
@@ -105,7 +105,7 @@ export function CallOutcome({ call }: { call: FeedCall }) {
           </span>
         </div>
       )}
-      {!waiting.length && !confirmed.length && (
+      {notes.declined.length > 0 && !waiting.length && !confirmed.length && (
         <Paragraph mb="0">Nothing was decided.</Paragraph>
       )}
     </>
@@ -114,7 +114,7 @@ export function CallOutcome({ call }: { call: FeedCall }) {
 
 /** The way into a call's record. */
 export function ToTheRecord({ call }: { call: FeedCall }) {
-  const waits = Boolean(useCallNotes(call.id)?.waiting.length);
+  const waits = Boolean(useCallNotes(call)?.waiting.length);
   if (!call.id) return null;
   return (
     <Button

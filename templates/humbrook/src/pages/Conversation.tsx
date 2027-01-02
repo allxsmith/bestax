@@ -256,7 +256,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
   ) : null;
 
   const { box: columnBox, hold: holdColumn } = useColumnBox();
-  const feedPlace = useFeedPlace();
+  const { box: feedBox, openCalls, onCallToggle } = useFeedPlace();
 
   // On a phone the column covers the conversation, which stays where it was
   // underneath, out of reach.
@@ -269,7 +269,11 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
       className="conversation"
       inert={isCovered}
       onClickCapture={({ target }) => {
-        clickedRef.current = (target as Element).closest('a, button');
+        // The menu folds its items away, so its own button stands for them.
+        const at = target as Element;
+        clickedRef.current =
+          at.closest('.conversation-more')?.querySelector('button') ??
+          at.closest('a, button');
       }}
     >
       <Flex
@@ -384,10 +388,12 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
           </Button>
         </Flex>
       )}
-      <div className="conversation-feed" {...feedPlace}>
+      <div className="conversation-feed" {...feedBox}>
         <FeedWithCalls
           key={latest}
           channel={id}
+          openCalls={openCalls}
+          onCallToggle={onCallToggle}
           {...shared}
           label={other ? `Messages with ${channel.name}` : channel.name}
           readUpTo={readUpTo}

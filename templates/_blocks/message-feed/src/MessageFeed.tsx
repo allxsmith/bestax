@@ -76,6 +76,10 @@ export interface MessageFeedProps {
   isCallOnly?: boolean;
   /** What stands on a call's card, such as the ways into it. */
   callActions?: ReactNode | ((call: FeedCall) => ReactNode);
+  /** The ids of the calls that are over but show their words as the feed comes up. */
+  openCalls?: readonly string[];
+  /** Called as the words of a call that's over show or fold. */
+  onCallToggle?: (id: string, isOpen: boolean) => void;
   /** What came of a call that's over, on its entry, such as what was decided. */
   callSummary?: (call: FeedCall) => ReactNode;
   /** Draws who was in a call that's over, beside their names. */
@@ -564,11 +568,24 @@ function Call({
   newSince: string;
   around: Around;
 }) {
-  const { callActions, callSummary, callPicture, isCallOnly, goTo } =
-    around.props;
+  const {
+    callActions,
+    callSummary,
+    callPicture,
+    isCallOnly,
+    goTo,
+    openCalls,
+    onCallToggle,
+  } = around.props;
+  const { id, isLive } = call;
   const wordsId = useId();
-  const [isOpen, setIsOpen] = useState(call.isLive);
-  if (call.isLive && !isOpen) setIsOpen(true);
+  const [isOpen, setIsOpen] = useState(
+    () => isLive || Boolean(id && openCalls?.includes(id))
+  );
+  if (isLive && !isOpen) setIsOpen(true);
+  useEffect(() => {
+    if (id && !isLive) onCallToggle?.(id, isOpen);
+  }, [id, isLive, isOpen, onCallToggle]);
   // Going to something in it opens it, each time the visitor asks.
   const [went, setWent] = useState<FeedPlace>();
   if (goTo !== went) {

@@ -176,7 +176,7 @@ export function CallRecord({ call: ended }: { call: TeamCall }) {
   const width = useWidth();
   const timeZone = useMyTimeZone();
   const { key, hash } = useLocation();
-  const notes = useCallNotes(ended.id);
+  const notes = useCallNotes(ended);
   const headRef = useRef<HTMLDivElement>(null);
   const channel = script.channels.find(({ id }) => id === ended.channel);
   const other = directWith(ended.channel);
@@ -185,11 +185,17 @@ export function CallRecord({ call: ended }: { call: TeamCall }) {
   const moments = momentsOf(call, notes);
   const isPhone = width === 'phone';
 
-  const marked = call.lines.find(({ id }) => id === idIn(hash))?.id;
+  const goal = idIn(hash);
+  const marked = call.lines.find(({ id }) => id === goal)?.id;
   useEffect(() => {
     const line = marked === undefined ? null : document.getElementById(marked);
     if (!line) {
-      focusIfLost(headRef.current?.querySelector('h1'));
+      // Safari gives a link no focus, so the moment it went to takes it.
+      focusIfLost(
+        document.querySelector<HTMLElement>(
+          `h3[id="${CSS.escape(goal ?? '')}"]`
+        ) ?? headRef.current?.querySelector('h1')
+      );
       return;
     }
     // Under its moment's heading, so the list marks that one, if both fit.
@@ -203,7 +209,7 @@ export function CallRecord({ call: ended }: { call: TeamCall }) {
     line.tabIndex = -1;
     line.focus({ preventScroll: true });
     // Each time they ask for it, the same one too.
-  }, [key, marked]);
+  }, [key, goal, marked]);
 
   const when = `${longDay(dayOf(ended.openedAt, timeZone))} at ${timeIn(ended.openedAt, timeZone)}`;
   const place = other ? `your messages with ${channel?.name}` : call.channel;
@@ -251,47 +257,53 @@ export function CallRecord({ call: ended }: { call: TeamCall }) {
       </Flex>
       <div className="record-room">
         {!isPhone && toc}
-        <div className="record-notes">
-          {isPhone && <CallFaces who={talkersIn(call)} />}
-          {notes && (
-            <>
-              <CallDecisions
-                call={call}
-                notes={notes}
-                owners={(channel?.members ?? [me]).filter(id =>
-                  script.people.some(one => one.id === id && !one.isGuest)
+        {(notes || isPhone) && (
+          <div className="record-notes">
+            {isPhone && <CallFaces who={talkersIn(call)} />}
+            {notes && (
+              <>
+                {notes.order.length > 0 && (
+                  <CallDecisions
+                    call={call}
+                    notes={notes}
+                    owners={(channel?.members ?? [me]).filter(id =>
+                      script.people.some(one => one.id === id && !one.isGuest)
+                    )}
+                  />
                 )}
-              />
-              <section
-                className="record-missed"
-                aria-labelledby="record-missed"
-              >
-                <Flex alignItems="center" gap="2" mb="2">
-                  <span className="jot-mark">
-                    <JotMark />
-                  </span>
-                  <Title as="h2" id="record-missed" textSize="5" mb="0">
-                    If you missed it
-                  </Title>
-                </Flex>
-                <ul>
-                  {notes.catchUps.map(({ id, text, line }) => (
-                    <li key={id}>
-                      {text} <ToTheSentence call={call} line={line} />
-                    </li>
-                  ))}
-                </ul>
-                <Paragraph textSize="7" className="is-quiet" mt="3" mb="0">
-                  <Strong>
-                    Jot’s notes were written in advance for this demo.
-                  </Strong>{' '}
-                  Jot is an AI, and nothing it suggests counts until one of you
-                  confirms it.
-                </Paragraph>
-              </section>
-            </>
-          )}
-        </div>
+                {notes.catchUps.length > 0 && (
+                  <section
+                    className="record-missed"
+                    aria-labelledby="record-missed"
+                  >
+                    <Flex alignItems="center" gap="2" mb="2">
+                      <span className="jot-mark">
+                        <JotMark />
+                      </span>
+                      <Title as="h2" id="record-missed" textSize="5" mb="0">
+                        If you missed it
+                      </Title>
+                    </Flex>
+                    <ul>
+                      {notes.catchUps.map(({ id, text, line }) => (
+                        <li key={id}>
+                          {text} <ToTheSentence call={call} line={line} />
+                        </li>
+                      ))}
+                    </ul>
+                    <Paragraph textSize="7" className="is-quiet" mt="3" mb="0">
+                      <Strong>
+                        Jot’s notes were written in advance for this demo.
+                      </Strong>{' '}
+                      Jot is an AI, and nothing it suggests counts until one of
+                      you confirms it.
+                    </Paragraph>
+                  </section>
+                )}
+              </>
+            )}
+          </div>
+        )}
         <aside className="record-about" aria-label="About the call">
           {!isPhone && <CallFaces who={talkersIn(call)} />}
           <Facts call={call} when={when} readers={readers} notes={notes} />
