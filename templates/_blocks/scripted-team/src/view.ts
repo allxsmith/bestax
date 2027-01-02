@@ -4,8 +4,14 @@
  * same visit always comes out the same.
  */
 import { answersTo, type VisitorPost } from './answers';
-import { callPeople } from './call';
+import { callPeople, type ChosenPart } from './call';
+import { knockChanges, knocksAt, planKnocks, type KnockPlan } from './knocks';
+import { callHearing } from './speech';
 import type {
+  CallPart,
+  CallScript,
+  KnockAnswer,
+  KnockAsk,
   PresenceState,
   TeamMessage,
   TeamPresence,
@@ -14,18 +20,28 @@ import type {
 } from './types';
 
 /**
- * Something a visitor changes: a hand in the call or a reaction, on or off, or
- * the words of a message of theirs. Windows agree on the change with the
+ * Something a visitor changes: a hand in a call or a reaction, on or off, the
+ * words of a message of theirs, their part in a call, or a knock. Windows agree on the change with the
  * highest `rev`.
  */
 export interface VisitorMark {
   key: string;
   who: string;
   isOn: boolean;
-  /** Set for a reaction. A mark with neither this nor an edit is a raised hand. */
+  /** Set for a reaction. A mark with none of these is a hand in the script's call. */
   reaction?: { message: string; emoji: string };
   /** Set for new words in a message. */
   edit?: { message: string; text: string };
+  /** Set for a hand in another call, by that call's id. */
+  hand?: string;
+  /** When the hand first went up, whatever it did since. */
+  firstAt?: number;
+  /** Set for how they are in a call. One who left has no part. */
+  part?: { call: string; part: CallPart | null };
+  /** Set for a knock on someone's door. */
+  knock?: KnockAsk & { id: string };
+  /** Set for what was done about a knock. */
+  door?: { knock: string; does: KnockAnswer | 'stop' | 'hold' | 'release' };
   /** Milliseconds into the visit. */
   at: number;
   rev: number;
@@ -39,20 +55,34 @@ export interface Timeline {
   typing: { who: string; channel: string; from: number; to: number }[];
   reactions: { message: string; who: string; emoji: string; at: number }[];
   presence: { who: string; at: number; state: PresenceState; now: string }[];
+  /** Every call, with what visitors did in it. The script's `call` is first. */
+  calls: CallScript[];
+  knocks: KnockPlan;
   /** Each moment at which something above changes, in order. */
   changes: number[];
 }
 
 export function timelineOf(
   script: TeamScript,
-  posts: readonly VisitorPost[]
+  posts: readonly VisitorPost[],
+  marks: readonly VisitorMark[] = []
 ): Timeline {
-  const { start, call } = script;
+  const { start } = script;
+  const hands = marks.flatMap(({ who, hand, firstAt }) =>
+    firstAt === undefined
+      ? []
+      : [{ call: hand ?? script.call.id, who, at: firstAt }]
+  );
+  const main = callHearing(script, script.call, posts, hands);
+  /** How much longer it runs than written, in seconds. */
+  const over = main.call.ends - script.call.ends;
   const timeline: Timeline = {
     messages: [],
     typing: [],
     reactions: [],
     presence: [],
+    calls: [],
+    knocks: { knocks: [], calls: [], messages: [] },
     changes: [],
   };
   const { messages, typing, reactions, presence } = timeline;
@@ -65,7 +95,8 @@ export function timelineOf(
       );
   }
   for (const beat of script.beats) {
-    const at = beat.at * 1000;
+    const waits = beat.kind !== 'presence' && beat.afterCall;
+    const at = (beat.at + (waits ? over : 0)) * 1000;
     if (beat.kind === 'react') {
       const { message, who, emoji } = beat;
       reactions.push({ message, who, emoji, at });
@@ -87,37 +118,74 @@ export function timelineOf(
         typing.push({ who, channel, from: at - typed * 1000, to: at });
     }
   }
-  for (const { id, channel, who, at, text, thread } of posts)
+  presence.sort((a, b) => a.at - b.at);
+  const heard = [main];
+  // One question has one answer, so a call hears what none before it answered.
+  const hear = (call: CallScript) => {
+    const left = posts.filter(
+      ({ id }) => !heard.some(({ answered }) => answered.has(id))
+    );
+    const next = callHearing(script, call, left, hands);
+    heard.push(next);
+    return next.call;
+  };
+  const written = (script.calls ?? []).map(call =>
+    call.afterCall ? { ...call, openedAt: call.openedAt + over * 1000 } : call
+  );
+  const knocks = planKnocks(script, main.call, written, presence, marks, hear);
+  timeline.knocks = knocks;
+  const calls = heard.map(({ call }) => call);
+  timeline.calls = calls;
+  for (const { typingFrom, at, channel, who, ...message } of knocks.messages) {
+    messages.push({ ...message, channel, who, at: start + at });
+    typing.push({ who, channel, from: typingFrom, to: at });
+  }
+  // What was said in a call is a line of it.
+  const typed = posts.filter(
+    ({ id }) => !heard.some(({ said }) => said.has(id))
+  );
+  for (const { id, channel, who, at, text, thread } of typed)
     messages.push({ id, channel, who, at: start + at, text, thread });
-  for (const answer of answersTo(script, posts)) {
+  const unanswered = typed.filter(
+    post => !heard.some(({ answered }) => answered.has(post.id))
+  );
+  for (const answer of answersTo(script, unanswered)) {
     const { id, channel, who, at, text, thread, react, typingFrom } = answer;
     messages.push({ id, channel, who, at: start + at, text, thread });
     // The typing line is the channel's, and an answer in a thread isn't there.
     if (!thread) typing.push({ who, channel, from: typingFrom, to: at });
     if (react) reactions.push({ message: id, ...react });
   }
-  const opened = call.openedAt - start;
   for (const message of messages) {
-    const since = message.at - call.openedAt;
-    if (
-      message.channel === call.channel &&
-      !message.thread &&
-      since >= 0 &&
-      since < call.ends * 1000
-    )
-      message.duringCall = true;
+    if (message.thread) continue;
+    // What was answered out loud is in the call that answered it.
+    const answeredIn = heard.find(({ answered }) => answered.has(message.id));
+    const call =
+      answeredIn?.call ??
+      calls.findLast(
+        ({ channel, openedAt, ends, isPrivate, moves }) =>
+          channel === message.channel &&
+          message.at >= openedAt &&
+          message.at < openedAt + ends * 1000 &&
+          // What is typed beside a private call isn't in it.
+          (!isPrivate || moves.some(({ who }) => who === message.who))
+      );
+    message.call = call?.id;
+    if (call?.id === script.call.id) message.duringCall = true;
   }
   // A stable sort, so messages of one moment keep the order they came in.
   messages.sort((a, b) => a.at - b.at);
   reactions.sort((a, b) => a.at - b.at);
-  presence.sort((a, b) => a.at - b.at);
   timeline.changes = [
     ...messages.map(({ at }) => at - start),
     ...typing.flatMap(({ from, to }) => [from, to]),
     ...reactions.map(({ at }) => at),
     ...presence.map(({ at }) => at),
-    ...[0, ...call.moves.map(({ at }) => at), call.ends].map(
-      at => opened + at * 1000
+    ...knockChanges(knocks),
+    ...calls.flatMap(({ openedAt, ends, moves }) =>
+      [0, ...moves.map(({ at }) => at), ends].map(
+        at => openedAt - start + at * 1000
+      )
     ),
   ].sort((a, b) => a - b);
   return timeline;
@@ -125,6 +193,8 @@ export function timelineOf(
 
 /** What is so right now beside the timeline: the visitors, and the pause. */
 export interface Around {
+  /** Whose window this is. */
+  me: string;
   isPaused: boolean;
   isShared: boolean;
   marks: readonly VisitorMark[];
@@ -140,14 +210,48 @@ const IN_CALL = {
   reading: 'Reading the call',
 } as const;
 
+/** How visitors chose to be in a call. A guest takes their part with them. */
+export const partsIn = (
+  script: TeamScript,
+  call: string,
+  marks: readonly VisitorMark[],
+  guests: readonly string[]
+): ChosenPart[] =>
+  marks.flatMap(({ who, part }) =>
+    part?.call === call &&
+    (guests.includes(who) ||
+      !script.people.some(({ id, isGuest }) => id === who && isGuest))
+      ? [{ who, part: part.part }]
+      : []
+  );
+
+/** Who a guest's window puts in a call unasked: the script's own. */
+export const guestsIn = (
+  script: TeamScript,
+  call: string,
+  guests: readonly string[]
+) => (call === script.call.id ? guests : []);
+
 function peopleAt(
   script: TeamScript,
   timeline: Timeline,
   at: number,
-  guests: readonly string[]
+  guests: readonly string[],
+  marks: readonly VisitorMark[]
 ): TeamPresence[] {
-  const { call, start } = script;
-  const inCall = callPeople(call, (start + at - call.openedAt) / 1000, guests);
+  // The one someone talks in comes before one they only follow.
+  const inCalls = timeline.calls
+    .flatMap(call =>
+      callPeople(
+        call,
+        (script.start + at - call.openedAt) / 1000,
+        guestsIn(script, call.id, guests),
+        partsIn(script, call.id, marks, guests)
+      ).map(person => ({ ...person, call }))
+    )
+    .sort(
+      (a, b) => Number(b.part === 'talking') - Number(a.part === 'talking')
+    );
   return script.people
     .filter(person => !person.isGuest || guests.includes(person.id))
     .map(person => {
@@ -155,12 +259,12 @@ function peopleAt(
         change => change.who === person.id && change.at <= at
       );
       const { state, now } = last ?? person;
-      const part = inCall.find(({ who }) => who === person.id)?.part;
-      if (!part) return { ...person, state, now };
+      const { part, call } = inCalls.find(({ who }) => who === person.id) ?? {};
+      if (!part || !call) return { ...person, state, now };
       return {
         ...person,
         state: part === 'talking' ? 'call' : 'here',
-        now: IN_CALL[part],
+        now: call.isPrivate ? 'In a private call' : IN_CALL[part],
         callPart: part,
       };
     });
@@ -193,7 +297,7 @@ export function viewAt(
   script: TeamScript,
   timeline: Timeline,
   at: number,
-  { isPaused, isShared, marks, typing, guests }: Around
+  { me, isPaused, isShared, marks, typing, guests }: Around
 ): TeamView {
   const chosen = new Map<string, Map<string, Set<string>>>();
   const reactionsTo = (message: string, emoji: string) => {
@@ -241,6 +345,7 @@ export function viewAt(
           .map(([emoji, who]) => ({ emoji, who: [...who] })),
       })),
     typing: typingAt(timeline, at, isPaused, typing),
-    people: peopleAt(script, timeline, at, guests),
+    people: peopleAt(script, timeline, at, guests, marks),
+    knocks: knocksAt(script, timeline.knocks, me, at),
   };
 }

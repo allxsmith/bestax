@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Outlet, useLocation } from 'react-router';
+import { Outlet, useLocation, useMatch } from 'react-router';
 import {
   AppFrame,
   Icon,
@@ -10,6 +10,8 @@ import { useSession, type User } from './blocks/auth-kit';
 import { ChannelNav } from './blocks/channel-list';
 import { TeamProvider, createTeam, useTeam } from './blocks/scripted-team';
 import { CommandMenu } from './composites/CommandMenu';
+import { Doorway } from './composites/Doorway';
+import { KnockForm } from './composites/KnockForm';
 import { ListColumn } from './composites/ListColumn';
 import { faceOf } from './composites/drawings';
 import { HumbrookContext, type Humbrook } from './composites/humbrook';
@@ -46,12 +48,15 @@ function Frame({
   const width = useWidth();
   const about = useAbout();
   const [isFinding, setIsFinding] = useState(false);
+  const isCalling = Boolean(useMatch('/app/call/:call'));
+  // Who the form for a call opens with, while it's open.
+  const [knocking, setKnocking] = useState<{ on?: string }>();
   // The visit to a page the calendar is open on, so leaving the page shuts it.
   const { key: page } = useLocation();
   const [pickingDayOn, setPickingDayOn] = useState<string>();
   const [reads, setReads] = useState<Reads>(keep.loadReads);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  // The list folds itself on a tablet, until someone says how they want it.
+  // The list folds itself on a tablet and beside a call, until someone says how they want it.
   const [isFolded, setIsFolded] = useState<boolean>();
   useEffect(() => keep.saveReads(reads), [keep, reads]);
 
@@ -116,6 +121,7 @@ function Frame({
     drafts,
     setDraft: (place, text) => setDrafts(now => ({ ...now, [place]: text })),
     find: () => setIsFinding(true),
+    knockOn: on => setKnocking({ on }),
     isPickingDay: pickingDayOn === page,
     setIsPickingDay: isOpen => setPickingDayOn(isOpen ? page : undefined),
     startAgain: () => {
@@ -128,7 +134,7 @@ function Frame({
     <HumbrookContext value={humbrook}>
       <AppFrame
         breakpoint="tablet"
-        navCollapsed={isFolded ?? width === 'tablet'}
+        navCollapsed={isFolded ?? (width === 'tablet' || isCalling)}
         onNavCollapsedChange={setIsFolded}
       >
         {/* A phone has the list as a page of its own. */}
@@ -146,6 +152,10 @@ function Frame({
         </AppFrame.Main>
       </AppFrame>
       <CommandMenu isOpen={isFinding} onOpenChange={setIsFinding} />
+      <Doorway />
+      {knocking && (
+        <KnockForm to={knocking.on} onClose={() => setKnocking(undefined)} />
+      )}
     </HumbrookContext>
   );
 }
