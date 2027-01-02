@@ -49,6 +49,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
     method: body === undefined ? 'GET' : 'PUT',
     headers: { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
   const text = await answer.text();
@@ -73,7 +74,8 @@ export const store: LogStore = {
 
 `counts` is the last day in steps of ten minutes, oldest first, with a row for every step, also the
 ones in which nothing came. A change shows at once, and changes reach your service one at a time. If it
-turns one down, the page reads everything again and says so.
+turns one down, the page reads everything again and says so. Keep the time limit: a change waits for
+the one before it, so one that never ends would hold up the rest.
 
 `src/data/day.ts` finds the silences: no lines for as long as the source's `quiet`. Times are shown in
 UTC, which the demo's made-up day is set in. The teams and services come from
