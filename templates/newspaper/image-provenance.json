@@ -1,0 +1,15 @@
+{
+  "template": "newspaper",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "218012bb7539c7aca6c9759ca4a56b748291cbd0ac32c5c3cf9a6f592339fbcf",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and two paths, a bell and its clapper, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A dark bell on a rounded brass square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

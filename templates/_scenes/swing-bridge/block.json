@@ -1,0 +1,11 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Swing bridge",
+  "description": "A steel swing bridge lying across a harbor from quay to quay, a bus crossing it and a crowd waving from the near quay.",
+  "scenes": ["scene-kit"],
+  "kinds": {
+    "across": "A steel swing bridge lying across a harbor from quay to quay, a bus crossing it and a crowd waving from the near quay.",
+    "stuck": "A steel swing bridge stopped halfway through its turn over a harbor, boats waiting below it and a crowd watching from the near quay.",
+    "open": "A steel swing bridge turned to lie along a harbor, out of the way of the boats, with a small ferry passing it."
+  }
+}
