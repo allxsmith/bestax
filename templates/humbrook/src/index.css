@@ -375,6 +375,8 @@
 /* One edge for every box you can fill or press. */
 .form-dialog .control > .input,
 .form-dialog .textarea {
+  --bulma-input-placeholder-color: var(--bulma-text-weak);
+
   box-shadow: none;
 }
 
@@ -485,7 +487,27 @@
 }
 
 .invite-done {
+  display: flex;
+  gap: 0.5rem;
   margin-block: 0.75rem 1rem;
+}
+
+.invite-done > .icon {
+  flex: none;
+  height: 1.5em;
+}
+
+/* The demo's inbox on the template's own paper, over its color helpers. */
+.invite-emails > .box {
+  background-color: var(--bulma-scheme-main-bis) !important;
+}
+
+.invite-emails .tag {
+  background-color: var(--bulma-scheme-main);
+}
+
+.invite-emails .has-text-grey {
+  color: var(--bulma-text-weak) !important;
 }
 
 .invite-done:focus {

@@ -18,7 +18,9 @@ import {
   teamApi,
   type OutboxMessage,
 } from '../blocks/auth-kit';
+import { useMyTimeZone, useTeam } from '../blocks/scripted-team';
 import { addressesIn } from '../data/channels';
+import { asLocal } from './days';
 import { FormDialog } from './FormDialog';
 
 const MOST = 10;
@@ -56,6 +58,8 @@ function reasonFor(email: string, problem: unknown) {
 /** Invites people to the team by email, through the account kit's own API. */
 export function InviteForm({ onClose }: { onClose: () => void }) {
   const formId = useId();
+  const { getTime } = useTeam();
+  const timeZone = useMyTimeZone();
   const form = useForm({
     schema,
     defaultValues: { emails: '', role: 'member', note: '' },
@@ -65,8 +69,8 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
     useWatch({ control: form.control, name: 'emails' })
   );
   const [sent, setSent] = useState<string[]>([]);
-  // The emails that went, from the demo's inbox, null where there's none.
-  const [inbox, setInbox] = useState<OutboxMessage[] | null>(null);
+  // The emails that went, from the demo's inbox.
+  const [inbox, setInbox] = useState<OutboxMessage[]>([]);
   const [isDone, setIsDone] = useState(false);
   const doneRef = useRef<HTMLDivElement>(null);
   // The button that sent them is gone.
@@ -75,7 +79,9 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
   }, [isDone]);
 
   const emailsSent = sent.length > 0 && (
-    <DemoInbox messages={inbox} limit={sent.length} />
+    <div className="invite-emails">
+      <DemoInbox messages={inbox} limit={sent.length} />
+    </div>
   );
 
   return (
@@ -101,8 +107,8 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
       {isDone ? (
         <>
           <div ref={doneRef} tabIndex={-1} className="invite-done">
+            <Icon name="circle-check" size="small" />
             <Paragraph>
-              <Icon name="circle-check" size="small" mr="2" />
               {countOf(sent)} on the way to {sent.join(', ')}.
             </Paragraph>
           </div>
@@ -127,14 +133,17 @@ export function InviteForm({ onClose }: { onClose: () => void }) {
               }
               const all = [...sent, ...gone];
               setSent(all);
-              const messages = await Promise.all(
-                all.map(email => demoApi.outbox(email))
-              ).catch(() => null);
-              setInbox(
-                messages?.every(each => each !== null)
-                  ? messages.flatMap(each => each.slice(0, 1))
-                  : null
-              );
+              const received = await Promise.all(
+                gone.map(email => demoApi.outbox(email))
+              ).catch(() => []);
+              // They went at the time it is here, not at the browser's.
+              const sentAt = asLocal(getTime(), timeZone);
+              setInbox(before => [
+                ...before,
+                ...received.flatMap(each =>
+                  (each ?? []).slice(0, 1).map(email => ({ ...email, sentAt }))
+                ),
+              ]);
               if (problems.length) {
                 // Those that went leave the field, so a second try is for the rest.
                 form.setValue(

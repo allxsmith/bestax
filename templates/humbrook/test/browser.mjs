@@ -601,6 +601,11 @@ const SCENARIOS = {
         (await dialog.getByText('“Tea at ten”').count()) === 2
       );
       expect(
+        `the emails went at the app's own time at ${width}px`,
+        /0?1:1\d.PM/.test(await dialog.getByTestId('demo-inbox').innerText()),
+        await dialog.getByTestId('demo-inbox').innerText()
+      );
+      expect(
         `what was sent has the focus at ${width}px`,
         await comes(async () =>
           (await focused(page))?.startsWith('2 invitations on the way')
