@@ -190,6 +190,17 @@ const SCENES = {
       holds && top > 0 && top < 300,
       String(top)
     );
+    const second = await open(1440, '?line=l40&earlier');
+    await second.waitForTimeout(400);
+    const [calls, isOn] = await second.evaluate(() => [
+      document.querySelectorAll('.message-feed-call').length,
+      document.activeElement.matches('.message-feed-call.is-live'),
+    ]);
+    expect(
+      'and to the call that is on, where there was one before it',
+      calls === 2 && isOn,
+      String(calls)
+    );
     const line = await open(1440, '?line=l4');
     expect(
       'a line someone asked for is marked',

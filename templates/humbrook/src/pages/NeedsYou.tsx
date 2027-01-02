@@ -16,18 +16,25 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { focusIfLost } from '../blocks/lost-focus';
+import { KNOCK_ANSWERS } from '../blocks/live-call';
 import { Bars, WritingBox, clockTime } from '../blocks/message-feed';
 import {
   timeIn,
   useCall,
   useMyTimeZone,
   useTeam,
+  type TeamKnock,
 } from '../blocks/scripted-team';
 import { Face } from '../composites/Face';
 import { TeamPage } from '../composites/TeamPage';
 import { JotMark } from '../composites/drawings';
 import { addressOf, linkTo, useHumbrook } from '../composites/humbrook';
 import { useUnread } from '../composites/useConversations';
+import {
+  readersOf,
+  useAnswerKnock,
+  useWaitingKnocks,
+} from '../composites/useKnocks';
 import {
   useChannelName,
   useChannels,
@@ -51,6 +58,47 @@ function OpenLink({ need, who }: { need: Waiting; who: string }) {
       </Span>
       <Icon name="arrow-right" size="small" />
     </Button>
+  );
+}
+
+/** A knock that waits for an answer, with the same three the door gives it. */
+function KnockNeed({ knock }: { knock: TeamKnock }) {
+  const answer = useAnswerKnock();
+  const { person } = useHumbrook();
+  const timeZone = useMyTimeZone();
+  return (
+    <li>
+      <Box className="need" mb="0">
+        <Face id={knock.from} />
+        <div className="need-words">
+          <Title as="h2" textSize="6" mb="0">
+            {person(knock.from)?.first ?? 'Someone'}
+            <Span className="is-quiet" textSize="7" textWeight="normal" ml="2">
+              Knocking, {timeIn(knock.at, timeZone)}
+            </Span>
+          </Title>
+          <Paragraph mt="1" mb="0">
+            {knock.reason}
+          </Paragraph>
+          <Paragraph className="is-quiet" textSize="7" mt="1" mb="0">
+            {knock.minutes} minutes, {readersOf(knock)}.
+          </Paragraph>
+          <Buttons mt="3" mb="0">
+            {KNOCK_ANSWERS.map(({ answer: how, icon, name }) => (
+              <Button
+                key={how}
+                size="small"
+                className={how === 'now' ? 'soft-choice' : undefined}
+                onClick={() => answer(knock, how)}
+              >
+                <Icon name={icon} size="small" />
+                <Span>{name}</Span>
+              </Button>
+            ))}
+          </Buttons>
+        </div>
+      </Box>
+    </li>
   );
 }
 
@@ -293,6 +341,7 @@ function CatchUp() {
 /** What waits on the visitor, then what went on without them. */
 export function NeedsYou() {
   const needs = useNeeds();
+  const knocks = useWaitingKnocks();
   const waiting = useWaiting();
   const about =
     waiting === 0
@@ -319,6 +368,11 @@ export function NeedsYou() {
             {needs.map(need => (
               <NeedCard key={need.message} need={need} />
             ))}
+            {/* Last, so one that comes moves no button from under a pointer, and
+                stays clear of its card over the page. */}
+            {knocks.map(knock => (
+              <KnockNeed key={knock.id} knock={knock} />
+            ))}
           </ul>
           <StatusRegion
             items={answered
@@ -327,7 +381,7 @@ export function NeedsYou() {
             describe={() => about}
           />
         </Column>
-        <Column size="two-fifths">
+        <Column sizeDesktop="two-fifths">
           <CatchUp />
         </Column>
       </Columns>

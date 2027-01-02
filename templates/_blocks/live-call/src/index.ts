@@ -20,6 +20,7 @@ export {
   type BackdropPickerProps,
 } from './BackdropPicker';
 export {
+  KNOCK_ANSWERS,
   KnockCard,
   KnockSlip,
   type KnockAnswer,

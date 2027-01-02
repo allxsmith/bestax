@@ -41,6 +41,16 @@ const box = (page, to) => page.getByPlaceholder(`Write to ${to}`);
 const said = (page, text) =>
   page.locator('.message-feed-entry').filter({ hasText: text });
 
+/** A page some seconds into the visit, on a clock that the scenario moves. */
+async function secondsIn(browser, app, width, path, seconds) {
+  const page = await signedIn(browser, app, width);
+  await page.clock.install();
+  await page.goto(`${app}${path}`);
+  await page.locator('h1').first().waitFor();
+  await page.clock.runFor(seconds * 1000);
+  return page;
+}
+
 /** The name of what has the focus, or its words. */
 const focused = page =>
   page.evaluate(() => {
@@ -1050,6 +1060,20 @@ const SCENARIOS = {
       'a reload leaves you in the call, in your color',
       (await fill.getAttribute('fill')) === color
     );
+    await page.goto(`${app}${HAYWAIN}`);
+    await page.getByRole('button', { name: 'People in this channel' }).click();
+    const me = page
+      .getByRole('region', { name: 'People in this channel' })
+      .getByRole('link', { name: '(you)' });
+    expect(
+      'the channel’s people say you’re in its call',
+      await comes(async () =>
+        (await me.innerText()).includes('Talking in the call')
+      ),
+      await me.innerText()
+    );
+    await page.goto(`${app}${CALL}`);
+    await mine.waitFor();
     await page.getByRole('button', { name: 'Leave' }).click();
     await page.waitForURL(`**${HAYWAIN}`);
     await page.close();
@@ -1057,14 +1081,8 @@ const SCENARIOS = {
 
   /** Each answer to a knock leads somewhere. */
   async 'answers-the-door'({ browser, app, expect }) {
-    const knockAt = async (path, seconds) => {
-      const page = await signedIn(browser, app, 1280);
-      await page.clock.install();
-      await page.goto(`${app}${path}`);
-      await page.locator('h1').first().waitFor();
-      await page.clock.runFor(seconds * 1000);
-      return page;
-    };
+    const knockAt = (path, seconds) =>
+      secondsIn(browser, app, 1280, path, seconds);
     const card = page =>
       page.getByRole('region', { name: 'Mabry is knocking' });
 
@@ -1126,6 +1144,84 @@ const SCENARIOS = {
       await comes(async () => (await card(page).count()) === 1)
     );
     await page.close();
+  },
+
+  /** A knock waits in Needs you too, and one answer settles it in both. */
+  async 'answers-a-knock-from-needs-you'({ browser, app, expect }) {
+    const card = page =>
+      page.getByRole('region', { name: 'Mabry is knocking' });
+    const row = page =>
+      page.locator('.needs > li').filter({ hasText: 'check the teal with me' });
+    const isSettled = page =>
+      comes(
+        async () =>
+          (await card(page).count()) + (await row(page).count()) === 0 &&
+          (await page.getByText('Five things wait on you').first().isVisible())
+      );
+    for (const width of [390, 1440]) {
+      const open = seconds =>
+        secondsIn(browser, app, width, '/app/needs-you', seconds);
+      let page = await open(30);
+      expect(
+        `nobody knocks at first at ${width}px`,
+        (await row(page).count()) === 0 &&
+          (await page.getByText('Five things wait on you').first().isVisible())
+      );
+      await page.clock.runFor(12_000);
+      await row(page).waitFor();
+      expect(
+        `a knock is one more thing that waits at ${width}px`,
+        await page.getByText('Six things wait on you').first().isVisible()
+      );
+      expect(
+        `and the door shows it too at ${width}px`,
+        (await card(page).count()) === 1
+      );
+      await row(page).getByRole('button', { name: 'In 10 min' }).click();
+      expect(
+        `an answer in the list settles the door at ${width}px`,
+        await isSettled(page)
+      );
+      expect(
+        `and the focus goes to the page’s name at ${width}px`,
+        await comes(async () => (await focused(page)) === 'Needs you'),
+        await focused(page)
+      );
+      await page.clock.runFor(601_000);
+      expect(
+        `and it's back in the list ten minutes on at ${width}px`,
+        await comes(async () => (await row(page).count()) === 1)
+      );
+      await page.close();
+
+      page = await open(42);
+      await card(page).getByRole('button', { name: 'In 10 min' }).click();
+      expect(
+        `an answer at the door settles the list at ${width}px`,
+        await isSettled(page)
+      );
+      await page.close();
+
+      page = await open(42);
+      await row(page).getByRole('button', { name: 'In writing' }).click();
+      await page.waitForURL('**/app/d/mabry');
+      expect(
+        `in writing opens the box from the list at ${width}px`,
+        await comes(async () => (await focused(page)) === 'Write to Mabry'),
+        await focused(page)
+      );
+      await page.close();
+
+      page = await open(42);
+      await row(page).getByRole('button', { name: 'Now' }).click();
+      await page.waitForURL('**/app/call/teal');
+      await page
+        .locator('.live-call')
+        .getByText('Only the two of you can read it')
+        .waitFor();
+      expect(`now opens the call from the list at ${width}px`, true);
+      await page.close();
+    }
   },
 
   /** A knock needs a reason, and each of them answers in their own way. */
@@ -1348,6 +1444,7 @@ const WEBKIT = [
   'hears-an-answer',
   'joins-with-a-drawing',
   'answers-the-door',
+  'answers-a-knock-from-needs-you',
   'knocks-on-a-door',
   'keeps-a-call-private',
   'holds-a-call-in-one-hand',

@@ -23,6 +23,18 @@ const YOU = 'casey';
 // At ?read=<milliseconds>, read up to that moment.
 const READ =
   Number(new URLSearchParams(window.location.search).get('read')) || READ_UP_TO;
+// At ?earlier, the channel holds a call from before this one too.
+const EARLIER = new URLSearchParams(window.location.search).has('earlier')
+  ? [
+      {
+        ...callAt(0, false),
+        title: 'Morning round',
+        openedAt: NOW - 7_200_000,
+        lines: [],
+        shares: [],
+      },
+    ]
+  : undefined;
 // At ?message=<id>, ?day=<2027-01-11> or ?line=<id>, that place in the feed.
 const [[name, value] = []] = [
   ...new URLSearchParams(window.location.search),
@@ -176,6 +188,7 @@ export default function App() {
             goTo={GO_TO}
             typing={isTyping ? ['greer'] : []}
             call={call}
+            calls={EARLIER}
             onOpenThread={openThread}
             renderShare={() => <LabelsDrawing />}
           />
