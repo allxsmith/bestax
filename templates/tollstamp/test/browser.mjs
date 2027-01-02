@@ -448,6 +448,65 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'two-tries-at-once'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    // The first read fails. The second is held up after it has read the
+    // releases, until `letGo`.
+    await page.route('**/assets/*.js', async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        /async checks\(\)\s*\{/,
+        start =>
+          `${start}window.asked=(window.asked??0)+1;if(window.asked===1)throw new Error('down');if(window.asked===2)await new Promise(done=>{window.letGo=done});`
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.goto(url);
+    const again = page.getByRole('button', { name: 'Try again' });
+    await again.click();
+    await again.click();
+    await page.getByRole('button', { name: 'I’ve tried it. Stamp it' }).click();
+    const isCleared = () =>
+      page.getByRole('heading', { name: 'Cleared to leave' }).isVisible();
+    await until(isCleared);
+    expect(
+      'three reads were asked for',
+      (await page.evaluate(() => window.asked)) === 3
+    );
+    await page.evaluate(() => window.letGo());
+    await page.waitForTimeout(300);
+    expect('an older read takes nothing back', await isCleared());
+    await page.context().close();
+  },
+
+  async 'wanted-another-day'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    let found = 0;
+    await page.route('**/assets/*.js', async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        /async releases\(\)\{return ([^}]*)\}/,
+        (_, all) => {
+          found += 1;
+          return `async releases(){return ${all}.map(one=>({...one,wanted:new Date(+one.wanted+864e5)}))}`;
+        }
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.goto(url);
+    await page.getByRole('button', { name: 'I’ve tried it. Stamp it' }).click();
+    expect(
+      'a release wanted tomorrow says the day',
+      (await until(async () =>
+        (await page.locator('.next-lead').innerText())
+          .replace(/\s+/g, ' ')
+          .includes('It’s wanted Apr 13, 2:00 PM, and')
+      )) && found === 1,
+      found
+    );
+    await page.context().close();
+  },
+
   async 'a-change-that-fails'({ browser, url, expect }) {
     const page = await open(browser, url);
     // The built page, with a change that fails while `isDown` is set, as a

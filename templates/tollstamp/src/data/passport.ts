@@ -1,5 +1,6 @@
 /** What the pages work out from a release and the company's checks. */
 import {
+  NOW,
   low,
   md,
   s,
@@ -99,7 +100,7 @@ export function leadOf(checks: Check[], release: Release) {
       .map(stamp => stamp.says)
       .join('. ')}. It can’t go like this.`;
   if (state === 'cleared')
-    return `All ${low(all)} boxes are filled.${travels} It’s wanted at ${clock(release.wanted)}, and it goes when somebody sends it.`;
+    return `All ${low(all)} boxes are filled.${travels} It’s wanted ${daysTo(release.wanted, NOW) === 0 ? `at ${clock(release.wanted)}` : moment(release.wanted)}, and it goes when somebody sends it.`;
   const short = missing(checks, release).length;
   const owner = whose(release.service);
   return `${owner[0]!.toUpperCase()}${owner.slice(1)} next release has ${short === all ? 'none' : low(all - short)} of its ${low(all)} boxes filled. It can’t go until the last ${short === 1 ? 'one is' : `${low(short)} are`}.`;
