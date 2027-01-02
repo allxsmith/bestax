@@ -246,9 +246,10 @@ export function Fen({ closed, onPress, at, isSmall = false }: FenProps) {
         if (!way) return null;
         const [x, y] = curves.get(way)!.gate;
         const isClosed = closed.includes(point);
+        // From the left even in a right-to-left page: the drawing doesn't mirror.
         const style = {
-          insetInlineStart: `${(x / width) * 100}%`,
-          insetBlockStart: `${(y / height) * 100}%`,
+          left: `${(x / width) * 100}%`,
+          top: `${(y / height) * 100}%`,
         };
         if (!onPress)
           return (

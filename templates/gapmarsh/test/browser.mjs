@@ -499,6 +499,30 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /** In a right-to-left page, each gate still stands on its boardwalk. */
+  async 'reads-from-the-right'({ browser, app, expect }) {
+    const page = await open(browser, `${app}/`);
+    const gates = () =>
+      page.locator('.fen').evaluate(fen => {
+        const { left } = fen.querySelector('svg').getBoundingClientRect();
+        return [...fen.querySelectorAll('button')].map(
+          gate => gate.getBoundingClientRect().left - left
+        );
+      });
+    const before = await gates();
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl';
+    });
+    const after = await gates();
+    expect(
+      'no gate leaves its place on the drawing',
+      before.length === 6 &&
+        before.every((left, at) => Math.abs(left - after[at]) < 1),
+      { before, after }
+    );
+    await page.close();
+  },
+
   /** Nothing runs past the window, whatever its width. */
   async 'fits-the-window'({ browser, app, expect }) {
     const page = await browser.newPage();
