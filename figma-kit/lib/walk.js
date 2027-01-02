@@ -115,7 +115,7 @@ const WEIGHT = { 100: 'Thin', 200: 'Extra Light', 300: 'Light', 400: 'Regular', 
 const family = f => { if (globalThis.__kitFamily) return globalThis.__kitFamily(f); const l = f.toLowerCase(); return /inconsolata|monospace/.test(l.split(',')[0]) || /mono/.test(l.split(',')[0]) ? 'Inconsolata' : 'Inter'; };
 function segStyle(s, role, hue, el) {
   const o = { f: family(s.fontFamily), w: +s.fontWeight || 400, s: px(s.fontSize), c: `~${hex(s.color)}|${role}|${hue}` };
-  if (o.w === 800 && !el?.closest('.title')) o.nt = 1; // as heavy as a title, in the font of the text
+  if (o.w === 800 && !el?.closest('.title, [data-kit-title]')) o.nt = 1; // as heavy as a title, in the font of the text
   if (s.fontStyle === 'italic') o.i = 1;
   const d = s.textDecorationLine; if (/underline/.test(d)) { o.d = 'U'; if (px(s.textUnderlineOffset)) o.uo = +px(s.textUnderlineOffset).toFixed(2); /* its own distance, the usual one is in build.js */ } else if (/line-through/.test(d)) o.d = 'S';
   const ls = px(s.letterSpacing); if (ls) o.ls = +ls.toFixed(3); globalThis.__kitWidth?.(o, s.fontStretch);

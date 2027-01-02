@@ -7,7 +7,7 @@ type Style = { n: string; fam: string; w: string; size: number; sv: string | nul
 const styles = tokens.text as Style[]; const named = (g: string) => styles.filter(s => s.n.startsWith(g + '/')); const vars = tokens.vars.filter(v => v.c === 'Typography');
 const look = (s: Style) => ({ fontFamily: c(s.fam === 'Inter' ? 'family-primary' : 'family-code'), fontSize: s.size, fontWeight: W[s.w], lineHeight: s.lh / 100, color: c(s.n.startsWith('Title') ? 'text-strong' : 'text') });
 const Facts = ({ s }: { s: Style }) => <Box name="facts" style={col(4, { width: 340, flexShrink: 0 })}><Strong>{s.n}</Strong><P name="values" style={{ color: c('text-weak') }}>{`${s.size} on ${px(s.size * s.lh / 100)}, ${s.w}${s.sv ? ', ' + s.sv : ''}`}</P></Box>;
-const Row = ({ s, sample }: { s: Style; sample: string }) => <Box name={s.n} style={row(32, { padding: '16px 0', alignItems: 'center', ...line })}><Facts s={s} /><P name="sample" style={{ flex: 1, minWidth: 0, ...look(s) }}>{sample}</P></Box>;
+const Row = ({ s, sample }: { s: Style; sample: string }) => <Box name={s.n} style={row(32, { padding: '16px 0', alignItems: 'center', ...line })}><Facts s={s} /><p data-kit-name="sample" data-kit-title={s.n.startsWith('Title') || undefined} style={{ flex: 1, minWidth: 0, ...look(s) }}>{sample}</p></Box>;
 const Table = ({ g, sample }: { g: string; sample: string }) => <Box name={g} style={col(0)}>{named(g).map(s => <Row key={s.n} s={s} sample={sample} />)}</Box>;
 export default kit({
   name: 'Typography', group: 'Foundations', page: 'Typography', sets: [],
