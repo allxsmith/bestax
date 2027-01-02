@@ -545,7 +545,7 @@ Use `defaultValue` for internal state management:
 - Has `aria-valuenow`, `aria-valuemin`, and `aria-valuemax` attributes, with `aria-valuenow` left off while the field holds no number, or a number outside `min` and `max` that's still being typed
 - The increase and decrease buttons are named "Increase value" and "Decrease value", in both variants, and `labels` names them in the page's language
 - Arrow keys increment/decrement the value
-- With `editable={false}` the input is read-only, so nothing can be typed in, but the arrow keys and the buttons still change the value. A screen reader announces the field as read-only all the same, so say that the buttons set it in its label, or in its `message` where it renders one
+- With `editable={false}` the input is read-only, so nothing can be typed in, but the arrow keys and the buttons still change the value. When `required` is also set (without `readOnly`), the input drops native `readonly` for `aria-readonly="true"` and `inputMode="none"` so browser form validation still stops an empty field while typing, pasting, cutting, dropping, and focused mouse-wheel stepping remain blocked. A screen reader announces the field as read-only all the same, so say that the buttons set it in its label, or in its `message` where it renders one
 - With `allowEmpty`, a cleared field has no `aria-valuenow`, as any field with no number, and neither button is disabled for being at `min` or `max`
 - With `readOnly` the input is read-only and stays in the tab order, both buttons are disabled, and the arrow keys change nothing, so what a screen reader announces as read-only can't be changed
 - A focused input with `editable={false}` shows Bulma's focus ring, as one you can type in does

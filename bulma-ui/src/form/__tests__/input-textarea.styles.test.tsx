@@ -181,6 +181,28 @@ describe.each([
       expect(outlineOf(el, sheet(), true)['outline-style']).toBe('none');
     });
 
+    // #3425: a required Numberinput with editable={false} drops native readonly
+    // for aria-readonly="true" so form validation runs, and still keeps the
+    // read-only look at rest, Bulma's focus ring, and the forced-colors outline.
+    it('gives a required non-editable Numberinput (aria-readonly) the read-only look, focus ring, and forced-colors outline (#3425)', () => {
+      const atRest = fieldOf(
+        <Numberinput label="Count" required editable={false} />,
+        `input.${prefix}input`
+      );
+      expect(atRest).not.toHaveAttribute('readonly');
+      expect(atRest).toHaveAttribute('aria-readonly', 'true');
+      expect(shadowOf(atRest, sheet())).toBe('none');
+
+      const el = focus(atRest);
+      expect(outlineOf(el, sheet(), true)).toEqual(OUTLINE);
+
+      const ring = shadowOf(
+        focus(fieldOf(<InputBase aria-label="Typed" />)),
+        sheet()
+      );
+      expect(shadowOf(el, sheet())).toBe(ring);
+    });
+
     // Bulma's `[readonly]` rule, which drops the inset shadow, drops its focus
     // ring too, so the partial draws it again (#2128).
     it.each(READ_ONLY)(

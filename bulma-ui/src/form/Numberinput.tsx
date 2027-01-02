@@ -515,8 +515,19 @@ const NumberinputControl = forwardRef<HTMLInputElement, NumberinputAnyProps>(
     // anything else is held as a draft. Under `allowEmpty` a cleared field is
     // reported too. A number input also reads '' for text that isn't a number
     // yet, such as a lone `-`, which `badInput` tells apart.
+    // A browser leaves a read-only input out of constraint validation, so a
+    // required non-editable field drops native readOnly while staying
+    // non-typeable with aria-readonly and inputMode="none" (#3425). Explicit
+    // readOnly and disabled stay excluded from validation.
+    const nonEditableValidation =
+      !editable && !!props.required && readOnly === undefined && !disabled;
+    const inputReadOnly = nonEditableValidation
+      ? false
+      : (readOnly ?? !editable);
+
     const handleInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (nonEditableValidation) return;
         const text = e.target.value;
         if (allowEmpty && text === '' && !e.target.validity?.badInput) {
           clearValue();
@@ -529,7 +540,14 @@ const NumberinputControl = forwardRef<HTMLInputElement, NumberinputAnyProps>(
           setDraft({ over: currentValue, text });
         }
       },
-      [allowEmpty, currentValue, clearValue, clampValue, updateValue]
+      [
+        nonEditableValidation,
+        allowEmpty,
+        currentValue,
+        clearValue,
+        clampValue,
+        updateValue,
+      ]
     );
 
     // Handle keyboard
@@ -629,6 +647,29 @@ const NumberinputControl = forwardRef<HTMLInputElement, NumberinputAnyProps>(
       );
     }, []);
 
+    // In browsers, scrolling the mouse wheel over a focused number input
+    // without native readOnly steps its value. A non-passive listener blocks
+    // that while nonEditableValidation is active, without blocking page scroll
+    // when the field is unfocused (#3425).
+    useEffect(() => {
+      if (!nonEditableValidation) return;
+      const input = inputRef.current as HTMLInputElement;
+      const stopWheel = (e: WheelEvent) => {
+        if (document.activeElement === input) {
+          e.preventDefault();
+        }
+      };
+      const stopBeforeInput = (e: Event) => {
+        e.preventDefault();
+      };
+      input.addEventListener('wheel', stopWheel, { passive: false });
+      input.addEventListener('beforeinput', stopBeforeInput);
+      return () => {
+        input.removeEventListener('wheel', stopWheel);
+        input.removeEventListener('beforeinput', stopBeforeInput);
+      };
+    }, [nonEditableValidation]);
+
     // Use combined ref
     const combinedRef = useMergedRef(inputRef, ref);
 
@@ -644,7 +685,9 @@ const NumberinputControl = forwardRef<HTMLInputElement, NumberinputAnyProps>(
           max={max}
           step={step}
           disabled={disabled}
-          readOnly={readOnly ?? !editable}
+          readOnly={inputReadOnly}
+          inputMode={nonEditableValidation ? 'none' : undefined}
+          aria-readonly={nonEditableValidation || undefined}
           onChange={handleInputChange}
           // A draft is no value yet, so the field reports what it holds.
           aria-valuenow={draft ? undefined : currentValue}
@@ -665,9 +708,44 @@ const NumberinputControl = forwardRef<HTMLInputElement, NumberinputAnyProps>(
           // left, before a form or a caller's own handler reads it. A
           // caller's `onKeyDown` still takes the place of the arrow keys'.
           onKeyDown={event => {
+            if (
+              nonEditableValidation &&
+              (event.key === 'Backspace' ||
+                event.key === 'Delete' ||
+                (event.key.length === 1 &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
+                  !event.altKey))
+            ) {
+              event.preventDefault();
+            }
             if (event.key === 'Enter') commit();
             (props.onKeyDown ?? handleKeyDown)(event);
           }}
+          onPaste={
+            nonEditableValidation
+              ? event => {
+                  event.preventDefault();
+                  props.onPaste?.(event);
+                }
+              : props.onPaste
+          }
+          onCut={
+            nonEditableValidation
+              ? event => {
+                  event.preventDefault();
+                  props.onCut?.(event);
+                }
+              : props.onCut
+          }
+          onDrop={
+            nonEditableValidation
+              ? event => {
+                  event.preventDefault();
+                  props.onDrop?.(event);
+                }
+              : props.onDrop
+          }
           onBlur={event => {
             commit();
             props.onBlur?.(event);
