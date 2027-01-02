@@ -1,0 +1,76 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Plumber",
+  "description": "A plumber's site that draws its price as a run of copper pipe: pick what's wrong, see what it costs, and book a time.",
+  "kind": "marketing-site/small-business",
+  "industries": ["real-estate/home-services"],
+  "style": ["bold", "playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Prices"
+    },
+    {
+      "path": "/water-everywhere",
+      "title": "Water everywhere"
+    },
+    {
+      "path": "/book",
+      "title": "Book a visit"
+    },
+    {
+      "path": "/visit/posy",
+      "title": "On the way"
+    },
+    {
+      "path": "/said",
+      "title": "What people said"
+    },
+    {
+      "path": "/who",
+      "title": "Who we are"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "lost-focus",
+    "pale-tones",
+    "scroll-memory",
+    "site-navbar"
+  ],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.103.0",
+    "@allxsmith/bestax-charts": "^1.10.0",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/anybody": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-hook-form": "^7.93.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "plumber",
+    "electrician",
+    "trades",
+    "quote",
+    "price-calculator",
+    "booking",
+    "emergency",
+    "reviews"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-02"
+}
