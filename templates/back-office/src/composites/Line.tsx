@@ -108,9 +108,9 @@ function WideLine({ line, ghost }: { line: LineDay[]; ghost?: LineDay[] }) {
     ]);
   const lowAt = line.indexOf(lowestOf(line));
   const firstAt = line.findIndex(({ left }) => left < 0);
-  // The first short day and the lowest have a flag each, where both fit.
+  // The first short day has the flag, and the lowest has one too where both fit.
   const flagsAt = [firstAt, lowAt].filter(
-    (at, index) => firstAt >= 0 && (index === 1 || lowAt - at > 2)
+    (at, index) => firstAt >= 0 && (index === 0 || at - firstAt > 2)
   );
 
   // Papers keep to the right of their day when a pole stands in it, and a

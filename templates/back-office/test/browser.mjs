@@ -524,6 +524,26 @@ const SCENARIOS = {
       )) &&
         (await title(page)) === 'The line touches the ground on Monday the 18th'
     );
+    const flags = async () =>
+      (await main(page).locator('.line-short').allInnerTexts()).join(', ');
+    expect(
+      'the line flags both days',
+      await until(async () =>
+        /^\$517 short, \$[\d,]+ short$/.test(await flags())
+      )
+    );
+    // A day later there's only room for one.
+    await onLine(page, / out on Monday, October 25, /).click();
+    await label(page, 'Pay it on').selectOption('2027-10-19');
+    await button(page, 'Move it').click();
+    expect(
+      'and close together, the flag is on the day the title names',
+      (await shows(
+        main(page).getByText(
+          /^You’d be \$517 short that day and \$[\d,]+ short on Tuesday the 19th, if/
+        )
+      )) && (await flags()) === '$517 short'
+    );
     await page.context().close();
   },
 
