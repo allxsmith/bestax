@@ -115,6 +115,16 @@ describe.each(THEMES)('$name', ({ id, name, packages, display }) => {
     assert.deepEqual(systemDark, dark);
   });
 
+  // A `var()` is worked out on the element that declares it, so a dark section
+  // in a light page would keep the light value of one it only inherits.
+  it('points again, in the dark block, at each value the block changes', () => {
+    const { light, dark } = themeBlocks(css);
+    for (const [variable, value] of Object.entries(light)) {
+      const target = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
+      if (target in dark) assert.ok(variable in dark, variable);
+    }
+  });
+
   it('sets only variables that the library reads', () => {
     const library = libraryCss();
     const set = [...css.matchAll(/^\s+(--[\w-]+):/gm)].map(m => m[1]);
@@ -190,7 +200,7 @@ describe('a root Theme on top', () => {
       assert.deepEqual(
         roots.map(selector => selector.trim()),
         [
-          ':root',
+          ":root,\n[data-theme='light'],\n.theme-light",
           "[data-theme='dark'],\n.theme-dark",
           ":root:where(:not([data-theme='light'], .theme-light))",
         ],

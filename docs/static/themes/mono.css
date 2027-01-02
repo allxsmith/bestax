@@ -1,6 +1,8 @@
 /* Mono, a bestax theme. Import it after bestax.css.
    https://bestax.io/themes/mono */
-:root {
+:root,
+[data-theme='light'],
+.theme-light {
   --bulma-family-primary: 'Geist Variable', system-ui, sans-serif;
   --bulma-radius-small: 0;
   --bulma-radius: 0;
@@ -60,6 +62,9 @@
   --bulma-primary-l: 96%;
   --bulma-primary-invert-l: 8%;
   --bulma-primary-on-scheme-l: 96%;
+  --bulma-link-l: var(--bulma-primary-l);
+  --bulma-link-invert-l: var(--bulma-primary-invert-l);
+  --bulma-link-on-scheme-l: var(--bulma-primary-on-scheme-l);
   --bulma-info-h: 214deg;
   --bulma-info-s: 90%;
   --bulma-info-l: 68%;
@@ -91,6 +96,9 @@
     --bulma-primary-l: 96%;
     --bulma-primary-invert-l: 8%;
     --bulma-primary-on-scheme-l: 96%;
+    --bulma-link-l: var(--bulma-primary-l);
+    --bulma-link-invert-l: var(--bulma-primary-invert-l);
+    --bulma-link-on-scheme-l: var(--bulma-primary-on-scheme-l);
     --bulma-info-h: 214deg;
     --bulma-info-s: 90%;
     --bulma-info-l: 68%;

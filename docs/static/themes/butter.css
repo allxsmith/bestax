@@ -1,6 +1,8 @@
 /* Butter, a bestax theme. Import it after bestax.css.
    https://bestax.io/themes/butter */
-:root {
+:root,
+[data-theme='light'],
+.theme-light {
   --bulma-family-primary: 'Schibsted Grotesk Variable', system-ui, sans-serif;
   --bulma-body-background-color: hsl(45deg 80% 83%);
 

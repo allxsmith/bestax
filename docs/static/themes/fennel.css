@@ -1,6 +1,8 @@
 /* Fennel, a bestax theme. Import it after bestax.css.
    https://bestax.io/themes/fennel */
-:root {
+:root,
+[data-theme='light'],
+.theme-light {
   --bulma-family-primary: 'Figtree Variable', system-ui, sans-serif;
   --bulma-body-background-color: var(--bulma-scheme-main-bis);
 
@@ -57,6 +59,11 @@
   --bulma-primary-l: 71%;
   --bulma-primary-invert-l: 8%;
   --bulma-primary-on-scheme-l: 71%;
+  --bulma-link-h: var(--bulma-primary-h);
+  --bulma-link-s: var(--bulma-primary-s);
+  --bulma-link-l: var(--bulma-primary-l);
+  --bulma-link-invert-l: var(--bulma-primary-invert-l);
+  --bulma-link-on-scheme-l: var(--bulma-primary-on-scheme-l);
   --bulma-info-s: 58%;
   --bulma-info-l: 62%;
   --bulma-info-invert-l: 8%;
@@ -92,6 +99,11 @@
     --bulma-primary-l: 71%;
     --bulma-primary-invert-l: 8%;
     --bulma-primary-on-scheme-l: 71%;
+    --bulma-link-h: var(--bulma-primary-h);
+    --bulma-link-s: var(--bulma-primary-s);
+    --bulma-link-l: var(--bulma-primary-l);
+    --bulma-link-invert-l: var(--bulma-primary-invert-l);
+    --bulma-link-on-scheme-l: var(--bulma-primary-on-scheme-l);
     --bulma-info-s: 58%;
     --bulma-info-l: 62%;
     --bulma-info-invert-l: 8%;

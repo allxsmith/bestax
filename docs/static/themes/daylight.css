@@ -1,6 +1,8 @@
 /* Daylight, a bestax theme. Import it after bestax.css.
    https://bestax.io/themes/daylight */
-:root {
+:root,
+[data-theme='light'],
+.theme-light {
   --bulma-family-primary: 'Instrument Sans Variable', system-ui, sans-serif;
   --bulma-radius-small: 0.25rem;
   --bulma-radius: 0.5rem;

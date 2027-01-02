@@ -5,12 +5,12 @@
  * contrast it holds each theme to.
  *
  * It reads the shape the theme files are written in, not CSS at large: a
- * `:root` block, a `[data-theme='dark'], .theme-dark` block, and the dark one
- * again for readers whose system picks the scheme.
+ * block for `:root` and whatever names the light scheme, one for whatever names
+ * the dark scheme, and the dark one again for readers whose system picks it.
  */
 
 const BLOCKS = {
-  light: /^:root \{([^}]*)\}/m,
+  light: /^:root,\n\[data-theme='light'\],\n\.theme-light \{([^}]*)\}/m,
   dark: /^\[data-theme='dark'\],\n\.theme-dark \{([^}]*)\}/m,
   systemDark:
     /^@media \(prefers-color-scheme: dark\) \{\s*:root:where\(:not\(\[data-theme='light'\], \.theme-light\)\) \{([^}]*)\}\s*\}/m,

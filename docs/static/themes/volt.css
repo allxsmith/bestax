@@ -1,6 +1,8 @@
 /* Volt, a bestax theme. Import it after bestax.css.
    https://bestax.io/themes/volt */
-:root {
+:root,
+[data-theme='light'],
+.theme-light {
   --bulma-family-primary: 'Geist Variable', system-ui, sans-serif;
   --bulma-radius-small: 0.125rem;
   --bulma-radius: 0.1875rem;

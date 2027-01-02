@@ -1,6 +1,8 @@
 /* High Contrast, a bestax theme. Import it after bestax.css.
    https://bestax.io/themes/high-contrast */
-:root {
+:root,
+[data-theme='light'],
+.theme-light {
   --bulma-family-primary:
     'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   --bulma-radius-small: 0.25rem;
@@ -103,6 +105,7 @@
   --bulma-text-l: 100%;
   --bulma-text-strong-l: 100%;
   --bulma-text-weak-l: 86%;
+  --bulma-text-light-l: var(--bulma-text-weak-l);
   --bulma-soft-l: 12%;
   --bulma-soft-invert-l: 85%;
   --bulma-focus-h: 184deg;
@@ -145,6 +148,7 @@
     --bulma-text-l: 100%;
     --bulma-text-strong-l: 100%;
     --bulma-text-weak-l: 86%;
+    --bulma-text-light-l: var(--bulma-text-weak-l);
     --bulma-soft-l: 12%;
     --bulma-soft-invert-l: 85%;
     --bulma-focus-h: 184deg;
