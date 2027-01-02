@@ -4,6 +4,7 @@
 //   node kit.mjs record '<json>'             record the ids Figma returned and publish each spec for reuse
 //   node kit.mjs diff <Name> <set#|doc> <figma.png>   compare a Figma screenshot with the browser's
 import { createRequire } from 'node:module';
+import { plainNames } from './lib/words.mjs';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { KIT, ROOT, buildCss } from './lib/css.mjs';
@@ -99,7 +100,7 @@ async function extract() {
   const reg = Object.assign({}, ...regs().map(r => r.sets)); const ic = json(join(KIT, 'registry/icons.json'), {}); const im = json(join(KIT, 'registry/images.json'), {}); const own2 = new Set(P.sets.map(s => s.name));
   P.deps = Object.fromEntries([...deps].filter(d => !own2.has(d)).map(d => [d, reg[d]])); P.icons = Object.fromEntries([...icons].map(i => [i, ic[i]])); P.images = Object.fromEntries([...images].map(i => [i, im[new URL(i, 'http://kit.local').href]?.hash]));
   const noIcon = Object.entries(P.icons).filter(([, v]) => !v).map(([k]) => k), noImg = Object.entries(P.images).filter(([, v]) => !v).map(([k]) => k); const fonts = new Set(); const s = JSON.stringify(P); for (const m of s.matchAll(/"f":"([^"]+)","w":(\d+)(?:[^{}]*?"i":(1))?/g)) fonts.add(`${m[1]}|${m[2]}|${m[3] ?? 0}`); P.fonts = [...fonts]; P.ids = Object.fromEntries(Object.entries(json(join(KIT, 'registry', name + '.set.json'), { sets: {} }).sets));
-  writeFileSync(join(dir, 'payload.json'), JSON.stringify(P)); const svg = toSvg(P); writeFileSync(join(dir, 'payload.svg'), svg);
+  plainNames(P.sets); plainNames(P.frames); writeFileSync(join(dir, 'payload.json'), JSON.stringify(P)); const svg = toSvg(P); writeFileSync(join(dir, 'payload.svg'), svg);
   console.log(JSON.stringify({ ...(specMeta.screens?.length ? { screens: P.frames.filter(f => f.t && f.name !== 'Docs').map((f, i) => `screen${i} ${f.name}: ${Math.round(f.t.w)}x${Math.round(f.t.h)}`) } : {}), sets: P.sets.map(x => `${x.name}: ${x.variants.length} variants ${x.size.map(Math.round).join('x')}`), payloadKB: Math.round(svg.length / 1024), newVars: P.newVars.length, instances: [...deps], missingIcons: noIcon, missingImages: noImg, warnings: [...warnings], errors }, null, 1)); if (errors.length || P.sets.some(x => x.variants.some(v => !v))) process.exitCode = 1;
 }
 /** node kit.mjs record '<the JSON build.js returned>'   keeps the ids and publishes each spec for reuse */

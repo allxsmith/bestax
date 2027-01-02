@@ -3,17 +3,17 @@
  "page": "Site navigation",
  "sets": {},
  "frames": {
-  "Site navbar": "124:627",
-  "Site navbar / Dark": "124:682",
-  "Site footer": "124:729",
-  "Site footer / Dark": "124:833",
-  "Site search": "124:931",
-  "Site search / Dark": "124:977",
-  "Docs sidebar": "124:1023",
-  "Docs sidebar / Dark": "124:1382",
-  "Color scheme": "124:1697",
-  "Color scheme / Dark": "124:1755",
-  "Error page": "124:1813",
-  "Error page / Dark": "124:1983"
+  "Site navbar": "128:119596",
+  "Site navbar / Dark": "128:119651",
+  "Site footer": "128:119698",
+  "Site footer / Dark": "128:119802",
+  "Site search": "128:119900",
+  "Site search / Dark": "128:119946",
+  "Docs sidebar": "128:119992",
+  "Docs sidebar / Dark": "128:120351",
+  "Color scheme": "128:120666",
+  "Color scheme / Dark": "128:120724",
+  "Error page": "128:120782",
+  "Error page / Dark": "128:120952"
  }
 }
