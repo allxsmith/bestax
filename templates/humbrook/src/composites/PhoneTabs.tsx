@@ -1,18 +1,24 @@
 import { Link, useLocation } from 'react-router';
 import { Icon, Span, Tag } from '@allxsmith/bestax-bulma';
+import { Bars } from '../blocks/message-feed';
+import { useAgenda } from './useAgenda';
 import { useWaiting } from './useTeamData';
 
 /** The ends of the app, along the bottom of a phone. */
 export function PhoneTabs() {
   const { pathname } = useLocation();
   const waiting = useWaiting();
+  const isLive = useAgenda().some(({ state }) => state === 'live');
   const tabs = [
     { to: '/app/needs-you', icon: 'hand', name: 'Needs you', count: waiting },
     { to: '/app', icon: 'comment-dots', name: 'Talk', count: 0 },
+    { to: '/app/agenda', icon: 'phone', name: 'Calls', count: 0 },
     { to: '/app/you', icon: 'user', name: 'You', count: 0 },
   ];
   // The pages with no tab of their own are reached from Talk's list.
-  const active = tabs.find(({ to }) => to === pathname)?.to ?? '/app';
+  const active =
+    tabs.find(({ to }) => to === pathname)?.to ??
+    (pathname.startsWith('/app/agenda/') ? '/app/agenda' : '/app');
   return (
     <nav className="phone-tabs" aria-label="Humbrook">
       {tabs.map(({ to, icon, name, count }) => (
@@ -29,9 +35,17 @@ export function PhoneTabs() {
                 {count}
               </Tag>
             )}
+            {name === 'Calls' && isLive && (
+              <Tag color="warning" isRounded aria-hidden="true">
+                <Bars />
+              </Tag>
+            )}
           </span>
           <span>
             {name}
+            {name === 'Calls' && isLive && (
+              <Span visibility="sr-only">, one is live</Span>
+            )}
             {count > 0 && <Span visibility="sr-only">, {count} waiting</Span>}
           </span>
         </Link>

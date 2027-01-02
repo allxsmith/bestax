@@ -3,6 +3,7 @@ import '@allxsmith/bestax-bulma/bestax.css';
 import '@fontsource-variable/hanken-grotesk';
 import '@fontsource-variable/newsreader';
 import './index.css';
+import './agenda.css';
 import { configureAuth, startApp } from './blocks/auth-kit';
 import { HumbrookMark } from './blocks/humbrook-mark';
 import { TeamAtWork } from './composites/drawings.tsx';

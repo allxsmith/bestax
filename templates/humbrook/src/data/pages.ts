@@ -18,6 +18,13 @@ export const PAGES: AppPage[] = [
     keywords: ['questions', 'decisions', 'waiting', 'catch up', 'missed'],
   },
   {
+    id: 'agenda',
+    name: 'Agenda',
+    icon: 'calendar',
+    to: '/app/agenda',
+    keywords: ['calls', 'calendar', 'week', 'meetings', 'plan'],
+  },
+  {
     id: 'noticeboard',
     name: 'Noticeboard',
     icon: 'thumbtack',

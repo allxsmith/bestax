@@ -19,7 +19,10 @@ export function TeamPage({
   name,
   about,
   isTab = false,
+  backTo = '/app',
+  actions,
   aside,
+  foot,
   children,
 }: {
   icon: string;
@@ -28,8 +31,14 @@ export function TeamPage({
   about: string;
   /** Whether a phone's tabs lead here, so it needs no way back. */
   isTab?: boolean;
+  /** Where a phone's way back leads. */
+  backTo?: string;
+  /** What can be done from the page's head. */
+  actions?: ReactNode;
   /** What stands still beside the page on a wide window. */
   aside?: ReactNode;
+  /** What stays at the foot of the page, in place of a phone's tabs. */
+  foot?: ReactNode;
   children: ReactNode;
 }) {
   const width = useWidth();
@@ -48,10 +57,12 @@ export function TeamPage({
         {width === 'phone' && !isTab && (
           <IconButton
             as={Link}
-            to="/app"
+            to={backTo}
             color="ghost"
             icon={<Icon name="chevron-left" />}
-            aria-label="Back to the list"
+            aria-label={
+              backTo === '/app' ? 'Back to the list' : 'Back to the agenda'
+            }
           />
         )}
         <span className="conversation-icon" aria-hidden="true">
@@ -65,6 +76,7 @@ export function TeamPage({
             {about}
           </Paragraph>
         </div>
+        {actions}
         <PauseTeam className="conversation-pause" />
       </Flex>
       <div className="team-page">
@@ -74,7 +86,8 @@ export function TeamPage({
           {children}
         </div>
       </div>
-      {width === 'phone' && <PhoneTabs />}
+      {foot && <div className="team-page-foot">{foot}</div>}
+      {width === 'phone' && !foot && <PhoneTabs />}
     </div>
   );
 }

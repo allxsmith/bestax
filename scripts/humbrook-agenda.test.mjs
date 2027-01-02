@@ -17,7 +17,9 @@ import { createTeam } from '../templates/_blocks/scripted-team/src/team.ts';
 import {
   AGENDA,
   BIG,
+  absentKey,
   actKey,
+  nudgeKey,
   offKey,
   planKey,
   plansIn,
@@ -31,8 +33,19 @@ import {
   leadsOf,
   splitAt,
 } from '../templates/humbrook/src/data/bigRoom.ts';
+import {
+  LAUNCH_DAY,
+  busyOn,
+  timesFor,
+} from '../templates/humbrook/src/data/busy.ts';
 import { DEALERS } from '../templates/humbrook/src/data/dealers.ts';
 import { MONDAY } from '../templates/humbrook/src/data/monday.ts';
+import {
+  answersAt,
+  bestOf,
+  pollsIn,
+  saysOf,
+} from '../templates/humbrook/src/data/polls.ts';
 import { rulesFor } from '../templates/humbrook/src/data/rules.ts';
 import {
   SALTERN,
@@ -584,5 +597,93 @@ describe('the week', () => {
   it('has dealers of 18 different names', () => {
     assert.equal(new Set(DEALERS.map(({ id }) => id)).size, 18);
     assert.equal(new Set(DEALERS.map(({ name }) => name)).size, 18);
+  });
+});
+
+describe('the free hours', () => {
+  const TUESDAY = '2027-01-12';
+  const now = Date.UTC(2027, 0, 12, 18, 17);
+  const four = ['casey', 'greer', 'perrin', 'yusra', 'joss'];
+  const hoursOf = (day, who = four) =>
+    who.map(one => busyOn(day, one, 'casey', AGENDA));
+
+  it('has the times that suit five on Tuesday, the best first', () => {
+    assert.deepEqual(timesFor(TUESDAY, 30, hoursOf(TUESDAY), now), [
+      { from: 13 * 60 + 30, needs: undefined, lunch: undefined },
+      { from: 15 * 60, needs: 'Desk time', lunch: 'Saltern Bay' },
+    ]);
+  });
+
+  it('has none that has been, on a weekend or on launch day', () => {
+    const late = now + 4 * 60 * 60 * SECOND;
+    assert.deepEqual(timesFor(TUESDAY, 30, hoursOf(TUESDAY), late), []);
+    assert.deepEqual(timesFor('2027-01-16', 30, [], now), []);
+    assert.deepEqual(timesFor(LAUNCH_DAY, 30, hoursOf(LAUNCH_DAY), now), []);
+  });
+
+  it('names what fills the visitor’s hours, and nobody else’s', () => {
+    const mine = busyOn(TUESDAY, 'casey', 'casey', AGENDA);
+    assert.ok(mine.some(({ what }) => what === 'Dealer questions'));
+    for (const who of four.slice(1))
+      for (const one of busyOn(TUESDAY, who, 'casey', AGENDA))
+        assert.equal(one.what, undefined);
+  });
+});
+
+describe('asking which day suits', () => {
+  const days = ['2027-01-14', '2027-01-18', '2027-01-19'];
+  const poll = {
+    title: 'Photo day for the Haywain',
+    minutes: 60,
+    channel: 'haywain',
+    who: ['greer', 'mabry', 'edda', 'ludo'],
+    days: days.map(day => momentOf(day, 13 * 60)),
+    by: momentOf('2027-01-13', 17 * 60),
+  };
+
+  it('has answers come one at a time, and a nudge bring one sooner', () => {
+    const { team, clock, wait } = visit();
+    wait(5);
+    team.keep(pollKey('p'), poll);
+    wait(1);
+    const [one] = pollsIn(team.getView().kept);
+    assert.equal(one.asker, 'casey');
+    const at = who => answersAt(one, who, team.getView().kept);
+    assert.ok(at('greer') > clock.now() && at('greer') < at('mabry'));
+    const before = at('edda');
+    team.keep(nudgeKey('p', 'edda'), true);
+    wait(1);
+    assert.ok(at('edda') < before);
+  });
+
+  it('finds the day most can come', () => {
+    const counts = days.map(
+      day => 1 + poll.who.filter(who => saysOf(who, day) === 'yes').length
+    );
+    assert.equal(bestOf(counts), 1, 'Monday');
+    assert.equal(bestOf([1, 1, 1]), undefined);
+  });
+});
+
+describe('saying you can’t make it', () => {
+  it('tells the host in a message, and again when you can', () => {
+    const { team, wait } = visit();
+    const call = AGENDA.find(
+      ({ hosts, who, at }) =>
+        !hosts.includes('casey') && who.includes('casey') && at > TWO
+    );
+    wait(5);
+    team.keep(absentKey(call.id), true);
+    wait(1);
+    const said = () =>
+      team
+        .getView()
+        .messages.filter(({ id }) => id === `absent-${call.id}`)
+        .map(({ text }) => text);
+    assert.match(said()[0], /can’t make it/);
+    team.keep(absentKey(call.id), false);
+    wait(1);
+    assert.equal(said().length, 1);
+    assert.match(said()[0], /after all/);
   });
 });

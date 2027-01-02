@@ -7,6 +7,7 @@ import type {
   KeptThing,
   TeamReplies,
 } from '../blocks/scripted-team';
+import { directId } from './direct';
 import { corrow } from './earlier';
 
 /** The seat the visitor takes, as in script.ts. */
@@ -232,6 +233,7 @@ export function accepts(
     case 'seat':
       return value === 'audience' || (value === 'host' && isHost(id, who));
     case 'absent':
+      return typeof value === 'boolean';
     case 'nudge':
       return value === true;
     case 'act':
@@ -443,6 +445,22 @@ export function messagesOf(
               who,
               at,
               text: `${plan.title} is off. I’ll find another time if we still need it.`,
+            },
+          ]
+        : [];
+    }
+    if (kind === 'absent') {
+      const plan = AGENDA.find(one => one.id === id);
+      return plan && !plan.hosts.includes(who)
+        ? [
+            {
+              id: `absent-${id}`,
+              channel: directId(plan.hosts[0]),
+              who,
+              at,
+              text: value
+                ? `I can’t make it to ${plan.title}. Tell me how it goes.`
+                : `I can make it to ${plan.title} after all.`,
             },
           ]
         : [];

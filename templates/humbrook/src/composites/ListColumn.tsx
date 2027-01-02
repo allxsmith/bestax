@@ -17,7 +17,7 @@ import { useUnread } from './useConversations';
 import { useWaiting } from './useTeamData';
 
 /** The pages a phone's tabs lead to, which its list leaves out. */
-const TABS = ['needs-you', 'you'];
+const TABS = ['needs-you', 'agenda', 'you'];
 
 /** The team's list: Find, the pages, the channels, the people, and the two clocks. */
 export function ListColumn({ hasPlaces = true }: { hasPlaces?: boolean }) {
@@ -30,7 +30,9 @@ export function ListColumn({ hasPlaces = true }: { hasPlaces?: boolean }) {
   const channel = useMatch('/app/c/:id/*')?.params.id;
   const person = useMatch('/app/d/:id/*')?.params.id;
   const { pathname } = useLocation();
-  const page = PAGES.find(({ to }) => to === pathname)?.id;
+  const page = PAGES.find(
+    ({ to }) => to === pathname || pathname.startsWith(`${to}/`)
+  )?.id;
   const waiting = useWaiting();
   const clocks = script.places.map(({ name, timeZone }) => ({
     name,

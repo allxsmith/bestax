@@ -48,6 +48,8 @@ export const callAddress = (id: string) =>
  * noticeboard.
  */
 export function addressOf(channel: string) {
+  // A private call someone planned isn't in any channel.
+  if (!channel) return '/app/agenda';
   if (channel === BOARD) return '/app/noticeboard';
   return channel.startsWith('dm-')
     ? `/app/d/${channel.slice(3)}`
@@ -60,4 +62,6 @@ export const linkTo = ({
   channel,
   thread,
 }: Pick<TeamMessage, 'id' | 'channel' | 'thread'>) =>
-  `${addressOf(channel)}${thread && channel !== BOARD ? `/${encodeURIComponent(thread)}` : ''}?message=${encodeURIComponent(id)}`;
+  !channel
+    ? addressOf(channel)
+    : `${addressOf(channel)}${thread && channel !== BOARD ? `/${encodeURIComponent(thread)}` : ''}?message=${encodeURIComponent(id)}`;

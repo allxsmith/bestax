@@ -94,6 +94,20 @@ export function CommandMenu({
       // The menu hands the focus back as it closes, then the form takes it.
       onSelect: () => setTimeout(() => knockOn()),
     },
+    {
+      id: '/app/agenda/plan',
+      label: 'Plan a call',
+      keywords: ['meeting', 'schedule', 'agenda', 'later'],
+      group: 'Do',
+      icon: <Icon name="calendar-plus" size="small" />,
+    },
+    {
+      id: '/app/agenda/ask',
+      label: 'Ask which day suits',
+      keywords: ['poll', 'days', 'agenda'],
+      group: 'Do',
+      icon: <Icon name="calendar-check" size="small" />,
+    },
     ...(isTalking
       ? [
           {

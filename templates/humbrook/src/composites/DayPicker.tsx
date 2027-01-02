@@ -22,6 +22,9 @@ export function DayPicker({
   onOpenChange,
   onPick,
   isOverPage,
+  max: latest = today,
+  label = 'Jump to a day',
+  note = 'Days with a dot have messages here.',
 }: {
   /** The dates with messages, as 2027-01-08. */
   days: Set<string>;
@@ -31,16 +34,21 @@ export function DayPicker({
   onOpenChange: (isOpen: boolean) => void;
   onPick: (day: string) => void;
   isOverPage: boolean;
+  /** The last day it goes to. @defaultValue today */
+  max?: string;
+  label?: string;
+  /** What the dots stand for. */
+  note?: string;
 }) {
   const [min, max] = useMemo(
-    () => [[...days].sort()[0] ?? today, today].map(toDate),
-    [days, today]
+    () => [[...days].sort()[0] ?? today, latest].map(toDate),
+    [days, today, latest]
   );
   const calendar = (
     <>
       <Calendar
         key={picked ?? today}
-        aria-label="Days in this channel"
+        aria-label="Days"
         locale="en-US"
         value={toDate(picked ?? today)}
         min={min}
@@ -58,7 +66,7 @@ export function DayPicker({
         }}
       />
       <Paragraph textSize="7" className="is-quiet" mt="2" mb="0">
-        Days with a dot have messages here.
+        {note}
       </Paragraph>
     </>
   );
@@ -67,7 +75,7 @@ export function DayPicker({
       <Modal
         active={isOpen}
         onClose={() => onOpenChange(false)}
-        aria-label="Jump to a day"
+        aria-label={label}
       >
         <div className="day-picker day-picker-over">{calendar}</div>
       </Modal>
@@ -78,13 +86,13 @@ export function DayPicker({
       onOpenChange={onOpenChange}
       position="bottom-right"
       trapFocus
-      ariaLabel="Jump to a day"
+      ariaLabel={label}
       contentClassName="day-picker"
       trigger={
         <IconButton
           color="ghost"
           icon={<Icon name="calendar-day" />}
-          aria-label="Jump to a day"
+          aria-label={label}
         />
       }
     >

@@ -47,7 +47,7 @@ import { directWith } from '../data/direct';
 import { CallRecord } from './CallRecord';
 
 /** What was said and typed in the call, and the box to add to it. */
-function Words({
+export function Words({
   call,
   isTalking,
   takesFocus,

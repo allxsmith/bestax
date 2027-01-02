@@ -22,13 +22,16 @@ import { PageFrame } from './composites/PageFrame.tsx';
 import { directId } from './data/direct.ts';
 import { isChannel } from './data/script.ts';
 import { HOME } from './data/pages.ts';
-import { CallPage } from './pages/CallPage.tsx';
+import { Agenda } from './pages/Agenda.tsx';
+import { AskDays } from './pages/AskDays.tsx';
 import { ChannelPage, DirectPage } from './pages/Conversation.tsx';
 import { Files } from './pages/Files.tsx';
 import { NeedsYou } from './pages/NeedsYou.tsx';
 import { NewMessage } from './pages/NewMessage.tsx';
 import { Noticeboard } from './pages/Noticeboard.tsx';
 import { People } from './pages/People.tsx';
+import { PlanCall } from './pages/PlanCall.tsx';
+import { CallRoute } from './pages/PlannedCall.tsx';
 import { Search } from './pages/Search.tsx';
 import { Talk } from './pages/Talk.tsx';
 import { You } from './pages/You.tsx';
@@ -78,6 +81,17 @@ export function createAppRouter() {
               Component: NeedsYou,
               ...page('Needs you', 'App'),
             },
+            { path: 'agenda', Component: Agenda, ...page('Agenda', 'App') },
+            {
+              path: 'agenda/plan',
+              Component: PlanCall,
+              ...page('Plan a call', 'App'),
+            },
+            {
+              path: 'agenda/ask/:poll?',
+              Component: AskDays,
+              ...page('Ask which day suits', 'App'),
+            },
             {
               path: 'noticeboard',
               Component: Noticeboard,
@@ -98,7 +112,11 @@ export function createAppRouter() {
               Component: DirectPage,
               ...page('Direct message', 'App'),
             },
-            { path: 'call/:call', Component: CallPage, ...page('Call', 'App') },
+            {
+              path: 'call/:call',
+              Component: CallRoute,
+              ...page('Call', 'App'),
+            },
             {
               path: 'new',
               Component: NewMessage,

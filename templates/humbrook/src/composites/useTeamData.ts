@@ -14,7 +14,7 @@ import { BOARD } from '../data/board';
 import { directWith } from '../data/direct';
 import { NEEDS, type Need } from '../data/needs';
 import type { Findable } from '../data/search';
-import { addressOf, linkTo, useHumbrook } from './humbrook';
+import { addressOf, callAddress, linkTo, useHumbrook } from './humbrook';
 import { useAbout } from './useConversations';
 import { counted, plain, sizeOf, whenSaid } from './words';
 
@@ -27,6 +27,7 @@ export function useChannelName() {
   const { person } = useHumbrook();
   return (id: string) => {
     if (id === BOARD) return 'the noticeboard';
+    if (!id) return 'a private call';
     const other = directWith(id);
     return other
       ? `your messages with ${person(other)?.first ?? 'someone'}`
@@ -153,6 +154,7 @@ interface Said {
   text: string;
   channel: string;
   call: string;
+  callId: string;
   /** Seconds into it. */
   from: number;
   at: number;
@@ -180,6 +182,7 @@ export function useSaid(): Said[] {
           text,
           channel: call.channel,
           call: call.title ?? 'a call',
+          callId: call.id,
           from,
           at: call.openedAt + from * 1000,
         }))
@@ -227,16 +230,20 @@ export function useFindables(): Found[] {
           to: linkTo(message),
           where: `${first(message.who)} in ${nameOf(message.channel)}, ${when(message.at)}`,
         })),
-      ...said.map(({ id, who, text, channel, call, from, at }): Found => ({
-        id,
-        kind: 'said',
-        text,
-        who,
-        channel,
-        at,
-        to: `${addressOf(channel)}?line=${encodeURIComponent(id)}`,
-        where: `${first(who)}, ${clockTime(from)} into ${call}, ${nameOf(channel)}, ${when(at)}`,
-      })),
+      ...said.map(
+        ({ id, who, text, channel, call, callId, from, at }): Found => ({
+          id,
+          kind: 'said',
+          text,
+          who,
+          channel,
+          at,
+          to: channel
+            ? `${addressOf(channel)}?line=${encodeURIComponent(id)}`
+            : `${callAddress(callId)}#${encodeURIComponent(id)}`,
+          where: `${first(who)}, ${clockTime(from)} into ${call}, ${nameOf(channel)}, ${when(at)}`,
+        })
+      ),
       ...files.map(
         ({ id, name, detail, icon, picture, who, channel, at, to }): Found => ({
           id,

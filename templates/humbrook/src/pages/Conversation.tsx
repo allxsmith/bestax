@@ -51,6 +51,7 @@ import { RepliesColumn } from '../composites/RepliesColumn';
 import { dayOf, longDay } from '../composites/days';
 import { LabelsDrawing } from '../composites/drawings';
 import { SentPicture } from '../composites/SentPicture';
+import { UnderMessage } from '../composites/UnderMessage';
 import { KnockSlips } from '../composites/KnockSlips';
 import { useFeedCalls } from '../composites/calls';
 import { addressOf, callAddress, useHumbrook } from '../composites/humbrook';
@@ -240,6 +241,7 @@ function Conversation({ id, thread }: { id: string; thread?: string }) {
     onReact: team.react,
     onEdit: team.edit,
     renderPicture: picture => <SentPicture {...picture} />,
+    renderUnder: ({ id }) => <UnderMessage id={id} />,
   };
   const members = people.filter(
     one => one.id !== me && channel.members.includes(one.id)

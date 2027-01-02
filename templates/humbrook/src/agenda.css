@@ -1,0 +1,1037 @@
+/* The agenda, planning a call, asking which day suits, and the big room. What
+   no component or helper draws, in Bulma's variables like index.css. */
+:root {
+  /* What is live, behind words: amber let into the page. */
+  --agenda-live: color-mix(
+    in srgb,
+    var(--bulma-warning) 22%,
+    var(--bulma-scheme-main)
+  );
+}
+
+.agenda-week .event-calendar {
+  --bulma-event-calendar-background-color: hsl(
+    var(--bulma-scheme-h) var(--bulma-scheme-s) var(--humbrook-raised-l)
+  );
+  --bulma-event-calendar-slot-height: 2rem;
+  /* A line for each hour is enough. */
+  --bulma-event-calendar-slot-line-color: transparent;
+
+  border: 0;
+  background: none;
+}
+
+.agenda-week .event-calendar-header {
+  padding: 0 0 0.75rem;
+  border: 0;
+}
+
+.agenda-title {
+  flex: 1 1 auto;
+  color: var(--bulma-text-strong);
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.agenda-week .event-calendar-header .button:not(.is-small) {
+  --bulma-control-size: var(--bulma-size-small);
+}
+
+.agenda-week .event-calendar-event .message-feed-bars {
+  margin-inline-end: 0.25rem;
+}
+
+.plan-fields p > a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.agenda-week :is(.event-calendar-time, .event-calendar-month) {
+  overflow: hidden;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-event-calendar-background-color);
+}
+
+/* No call lasts a day. */
+.agenda-week .event-calendar-all-day {
+  display: none;
+}
+
+.agenda-week .event-calendar-day-head > span {
+  display: inline;
+  margin-inline: 0.125rem;
+  color: var(--bulma-text);
+  font-size: var(--bulma-size-7);
+  font-weight: var(--bulma-weight-medium);
+}
+
+/* The calendar marks today, and the time, by the browser's clock. The visit
+   has its own day. */
+.agenda-week .event-calendar-now {
+  display: none;
+}
+
+.agenda-week .is-today > .event-calendar-day-number > span:first-child {
+  background: none;
+  color: inherit;
+}
+
+.agenda-week
+  [aria-current='date']
+  > .event-calendar-day-number
+  > span:first-child {
+  border-color: var(--bulma-primary-on-scheme);
+  background: var(--live-call-tint);
+  color: var(--bulma-primary-on-scheme);
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.agenda-week[data-today='0'] .event-calendar-day-head:nth-child(2),
+.agenda-week[data-today='1'] .event-calendar-day-head:nth-child(3),
+.agenda-week[data-today='2'] .event-calendar-day-head:nth-child(4),
+.agenda-week[data-today='3'] .event-calendar-day-head:nth-child(5),
+.agenda-week[data-today='4'] .event-calendar-day-head:nth-child(6),
+.agenda-week[data-today='5'] .event-calendar-day-head:nth-child(7),
+.agenda-week[data-today='6'] .event-calendar-day-head:nth-child(8) {
+  background: var(--live-call-tint);
+}
+
+.agenda-week.has-now .event-calendar-time-grid::after {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% * var(--agenda-now));
+  inset-inline-start: calc(100% / var(--agenda-columns) * var(--agenda-column));
+  width: calc(100% / var(--agenda-columns));
+  border-block-start: 2px solid var(--bulma-warning);
+  content: '';
+  pointer-events: none;
+}
+
+.agenda-week .event-calendar-event.is-event-block {
+  border: 1px solid transparent;
+  border-radius: var(--bulma-radius);
+  background: var(--live-call-tint);
+  color: var(--bulma-primary-on-scheme);
+  line-height: 1.2;
+}
+
+.agenda-week .event-calendar-event.is-event-block:has([data-state='over']) {
+  background: var(--bulma-background);
+  color: var(--bulma-text);
+}
+
+.agenda-week .event-calendar-event.is-event-block:has([data-state='live']) {
+  border-color: var(--bulma-warning);
+  background: var(--agenda-live);
+  color: var(--bulma-text-strong);
+}
+
+.agenda-week .event-calendar-event.is-event-block:has([data-state='big']) {
+  background: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+}
+
+.agenda-week .event-calendar-event.is-event-block:hover {
+  border-color: currentcolor;
+}
+
+.columns > .column.agenda-today {
+  flex: 0 0 20.5rem;
+}
+
+.agenda-cards {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.agenda-card.is-live.box,
+.hand-card.is-first.box,
+.first-hand {
+  border-color: var(--bulma-warning);
+  background: var(--agenda-live);
+}
+
+.agenda-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.agenda-card-words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.agenda-card .title > :first-child:is(span) {
+  margin-inline-end: 0.375rem;
+}
+
+.agenda-faces {
+  display: flex;
+  flex: none;
+}
+
+.agenda-faces > span + span {
+  margin-inline-start: -0.375rem;
+}
+
+.both-times {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  font-size: 0.875rem;
+}
+
+.agenda-card.is-live .is-quiet {
+  color: var(--bulma-text);
+}
+
+.agenda-cards .soft-choice,
+.hand-card .soft-choice {
+  border-color: transparent;
+  background: var(--live-call-tint);
+  box-shadow: none;
+  color: var(--bulma-primary-on-scheme);
+}
+
+/* A day at a time. */
+.agenda-days {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.agenda-strip > ul {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.125rem;
+}
+
+.agenda-strip button[aria-pressed] {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  width: 100%;
+  padding-block: 0.375rem;
+  border: 1px solid transparent;
+  border-radius: var(--bulma-radius-large);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.agenda-strip button > span {
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+}
+
+.agenda-strip button > strong {
+  color: inherit;
+  font-weight: var(--bulma-weight-medium);
+}
+
+.agenda-strip button > i {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+}
+
+.agenda-strip button > .has-calls {
+  background: var(--bulma-primary-on-scheme);
+}
+
+.agenda-strip button[aria-pressed]:hover,
+.agenda-strip button.is-today {
+  border-color: var(--bulma-border);
+}
+
+.agenda-strip button[aria-pressed='true'] {
+  border-color: var(--bulma-primary);
+  background: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+}
+
+.agenda-strip button[aria-pressed='true'] > :is(span, strong) {
+  color: inherit;
+}
+
+.agenda-strip button[aria-pressed='true'] > .has-calls {
+  background: currentcolor;
+}
+
+.agenda-strip button[aria-pressed]:focus-visible {
+  outline: 3px solid var(--bulma-link-on-scheme);
+  outline-offset: 2px;
+}
+
+.agenda-row-time {
+  display: grid;
+  flex: 0 0 5rem;
+}
+
+.agenda-plan {
+  --bulma-affix-offset-vertical: 5rem;
+  --bulma-affix-offset-horizontal: 1rem;
+}
+
+/* The foot of a page that ends in a button. */
+.team-page-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.plan-summary {
+  flex: 1 1 12rem;
+  font-size: 0.875rem;
+}
+
+.plan-summary.is-missing {
+  color: var(--bulma-danger-on-scheme);
+  font-weight: var(--bulma-weight-medium);
+}
+
+/* Planning a call, and asking which day. */
+.plan {
+  max-width: 69rem;
+  margin-inline: auto;
+}
+
+.plan > .column:first-child:not(:last-child) {
+  flex: 0 1 28rem;
+}
+
+.plan-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.plan-fields :is(.field, .columns) {
+  margin-block-end: 0;
+}
+
+.plan-fields > .plan-room {
+  margin-block-start: -0.75rem;
+}
+
+.plan-day {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.button.is-in-words {
+  display: inline;
+  height: auto;
+  padding: 0;
+  border: 0;
+  color: var(--bulma-link-text);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  vertical-align: baseline;
+}
+
+.free-time-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.free-time-row > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.free-time-row > div {
+  position: relative;
+  height: 1.5rem;
+  border-radius: var(--bulma-radius-small);
+  background: var(--bulma-scheme-main);
+}
+
+.free-time-row > div > * {
+  position: absolute;
+  inset-block: 0;
+}
+
+.free-time-row > div > span {
+  overflow: hidden;
+  padding-inline: 0.5rem;
+  border-radius: var(--bulma-radius-small);
+  background: var(--bulma-background);
+  font-size: var(--bulma-size-7);
+  line-height: 1.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What can move is lighter than what can't. */
+.free-time-row > div > .is-soft {
+  border: 1px dashed var(--bulma-border);
+  background: none;
+  line-height: 1.375rem;
+}
+
+.free-time-row hr {
+  height: auto;
+  margin: 0;
+  border-inline-start: 1px solid var(--bulma-border-weak);
+  background: none;
+}
+
+.free-time-hours {
+  margin-block-end: 0.5rem;
+}
+
+.free-time-hours > span,
+.free-time-hours > div > span {
+  display: block;
+  padding: 0;
+  background: none;
+  color: var(--bulma-text-weak);
+  font-size: var(--bulma-size-7);
+  line-height: 1.25;
+}
+
+.free-time-hours > div {
+  height: 2.25rem;
+  background: none;
+}
+
+.free-time-people {
+  position: relative;
+}
+
+.free-time-people > ul {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.free-time-picked {
+  position: absolute;
+  inset-block: -0.25rem;
+  inset-inline: 6.25rem 0;
+  pointer-events: none;
+}
+
+.free-time-picked > span {
+  position: absolute;
+  inset-block: 0;
+  border: 2px solid var(--bulma-primary-on-scheme);
+  border-radius: var(--bulma-radius);
+  background: hsl(
+    var(--bulma-primary-h) var(--bulma-primary-s) var(--bulma-primary-l) / 16%
+  );
+}
+
+/* Which day suits whom. */
+.poll-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.poll-table {
+  overflow-x: auto;
+  margin-block-start: 1rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
+
+.poll-table .table {
+  background: none;
+}
+
+.poll-table .table :is(td, th) {
+  padding: 0.4375rem 0.5rem;
+  border-color: var(--bulma-border);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.poll-table .table :is(th[scope='row'], td:first-child) {
+  font-weight: var(--bulma-weight-normal);
+  text-align: start;
+}
+
+.poll-table .table .is-best {
+  background: var(--live-call-tint);
+}
+
+.poll-table .table :is(thead .is-best, tfoot .is-best strong) {
+  color: var(--bulma-primary-on-scheme);
+}
+
+.poll-who {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.poll-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  font-size: 0.75rem;
+}
+
+.poll-mark.is-yes {
+  background: var(--live-call-tint);
+  color: var(--bulma-primary-on-scheme);
+}
+
+.poll-mark.is-no {
+  background: var(--bulma-background);
+}
+
+.poll-mark.is-maybe {
+  border-color: var(--bulma-text-weak);
+}
+
+.poll-page {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.under-message.box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bulma-border);
+  box-shadow: none;
+}
+
+.under-message > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.under-message .both-times {
+  font-size: inherit;
+}
+
+/* A planned call, before it opens. */
+.planned-call {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.planned-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1.25rem;
+  margin-block-start: 1rem;
+  font-size: 0.875rem;
+}
+
+.planned-facts > dt {
+  color: var(--bulma-text-weak);
+}
+
+.planned-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+}
+
+.planned-people > li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* The big room, in the window's height, with its own parts scrolling. */
+.live-call.big-room {
+  height: 100dvh;
+}
+
+.big-lobby {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem;
+  align-items: start;
+  max-width: 62rem;
+  margin: clamp(0rem, 8vh, 6rem) auto 0;
+}
+
+.big-lobby-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.big-lobby .live-call-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.big-lobby .live-call-tiles > .live-call-tile:nth-child(n) {
+  grid-column: auto;
+  aspect-ratio: 4 / 5;
+}
+
+.dealer-tile {
+  display: grid;
+  place-items: center;
+}
+
+.audience ul {
+  display: grid;
+  grid-template-columns: repeat(var(--audience-columns, 9), minmax(0, 1fr));
+  gap: 0.5rem 0.25rem;
+}
+
+.audience li {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  min-width: 0;
+  font-size: var(--bulma-size-7);
+  line-height: 1.3;
+}
+
+.audience li > span:last-child {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audience-face {
+  position: relative;
+  border-radius: 50%;
+}
+
+.has-hand > .audience-face {
+  outline: 2px solid var(--bulma-warning);
+  outline-offset: 1px;
+}
+
+.audience-face > .icon {
+  position: absolute;
+  inset-block-start: -0.375rem;
+  inset-inline-end: -0.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--bulma-warning);
+  color: var(--bulma-warning-invert);
+  font-size: 0.625rem;
+}
+
+.big-stage {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.big-stage > :is(.audience, .first-hand) {
+  flex: none;
+  margin: 0 1.25rem 1rem;
+}
+
+.big-stage > .live-call-stage {
+  min-height: 12rem;
+  padding-block-end: 1rem;
+}
+
+.big-room .live-call-others:empty {
+  display: none;
+}
+
+.big-role.tag {
+  flex: none;
+  gap: 0.25rem;
+  background: var(--live-call-tint);
+  color: var(--bulma-primary-on-scheme);
+}
+
+.big-side .call-words.panel {
+  flex: 1 1 0;
+  border: 0;
+}
+
+/* Its tab says the same. */
+.big-side .call-words > .call-words-head {
+  display: none;
+}
+
+.big-side .live-call-segments {
+  flex: 1 1 0;
+}
+
+.big-side .live-call-segments > .button {
+  flex: 1 1 auto;
+}
+
+.running {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1.5rem;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.running > section {
+  width: 100%;
+}
+
+.running-hands {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.hand-card.box {
+  --bulma-box-padding: 0.75rem;
+  --bulma-box-shadow: none;
+
+  display: flex;
+  gap: 0.75rem;
+  border: 1px solid var(--bulma-border);
+}
+
+.hand-card.is-first.box {
+  border-color: var(--bulma-warning);
+}
+
+.hand-card > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.running-stage > li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-block: 0.5rem;
+}
+
+.running-stage > li + li {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.running-stage > li > span:nth-child(2) {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.say-box {
+  display: flex;
+  flex: 0 1 24rem;
+  gap: 0.5rem;
+}
+
+.say-box > .field,
+.say-box > .control {
+  flex: 1 1 0;
+  margin: 0;
+}
+
+.first-hand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--bulma-warning);
+  border-radius: var(--bulma-radius-large);
+}
+
+.first-hand > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The room in groups. */
+.groups-room {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  max-width: 84rem;
+  margin-inline: auto;
+}
+
+.groups-name,
+.in-group-name {
+  flex: 1 1 14rem;
+}
+
+:is(.groups, .running) .title:focus {
+  outline: none;
+}
+
+.group-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+}
+
+.group-card.box {
+  --bulma-box-shadow: none;
+  --bulma-box-padding: 1rem;
+
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  height: 100%;
+  border: 1px solid var(--bulma-border);
+}
+
+.is-mine > .group-card.box {
+  border-color: var(--bulma-primary-on-scheme);
+}
+
+.group-people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.group-people > li {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  font-size: var(--bulma-size-7);
+}
+
+.group-table {
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-background);
+}
+
+.groups-foot {
+  align-items: center;
+}
+
+.groups-foot > span:not(.icon) {
+  flex: 1 1 0;
+}
+
+.groups-away {
+  display: grid;
+  flex: 1 1 0;
+  place-content: center;
+  justify-items: center;
+  padding: 2rem;
+  text-align: center;
+}
+
+.group-list {
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
+
+.group-list > li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.group-list > li + li {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.group-list > li > span:nth-child(2) {
+  flex: 1 1 0;
+}
+
+.in-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.in-group-words {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.in-group-words > li {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.in-group-words > li > span:last-child {
+  display: grid;
+  font-family: var(--humbrook-voice);
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.in-group-words strong {
+  font-family: var(--bulma-family-primary);
+  font-size: 0.875rem;
+}
+
+.in-group-words > .is-note > span:last-child {
+  color: var(--bulma-text-weak);
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+
+.in-group > .say-box {
+  position: sticky;
+  inset-block-end: 0;
+  flex: none;
+  padding-block: 0.75rem;
+  background: var(--bulma-scheme-main);
+}
+
+@media screen and (min-width: 769px) {
+  /* Three on the stage stand side by side. */
+  .big-room .live-call-tiles[data-count='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .big-room .live-call-tiles[data-count='3'] > .live-call-tile:nth-child(n) {
+    grid-column: auto;
+  }
+}
+
+@media screen and (max-width: 1023px) {
+  .big-lobby {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    max-width: 40rem;
+    margin-block-start: 0;
+  }
+
+  .big-lobby .live-call-tiles > .live-call-tile:nth-child(n) {
+    aspect-ratio: 5 / 4;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .agenda-days {
+    gap: 1.25rem;
+    padding-block-end: 4rem;
+  }
+
+  .agenda-strip > .button {
+    display: none;
+  }
+
+  .agenda-plan .button,
+  .team-page-foot > .button {
+    height: 2.875rem;
+  }
+
+  .team-page-foot {
+    padding-block-end: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  .team-page-foot > .button,
+  .plan-summary {
+    flex: 1 1 100%;
+  }
+
+  .free-time-row {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .free-time-picked {
+    inset-inline-start: 2.25rem;
+  }
+
+  .free-time-name,
+  .free-time-hours > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  /* No room for a word, which a screen reader has all the same. */
+  .free-time-people .free-time-row > div > span {
+    padding-inline: 0;
+    text-indent: 100%;
+  }
+
+  .under-message.box {
+    flex-wrap: wrap;
+  }
+
+  .audience ul {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .big-stage {
+    overflow-y: auto;
+  }
+
+  .big-stage > :is(.audience, .first-hand) {
+    margin-inline: 0.75rem;
+  }
+
+  .big-stage > .live-call-stage {
+    flex: 1 0 26rem;
+  }
+
+  .groups-room {
+    padding: 0.875rem;
+  }
+
+  .group-people {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .groups-foot {
+    flex-wrap: wrap;
+  }
+}
+
+@media (forced-colors: active) {
+  .agenda-strip button[aria-pressed='true'],
+  .free-time-picked > span,
+  .poll-table .is-best,
+  .is-mine > .group-card.box {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .free-time-row > div > span,
+  .poll-mark {
+    border: 1px solid CanvasText;
+  }
+
+  .agenda-strip button > .has-calls {
+    border: 3px solid CanvasText;
+  }
+}

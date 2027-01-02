@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Outlet, useLocation, useMatch } from 'react-router';
 import {
   AppFrame,
@@ -56,7 +62,10 @@ function Frame({
   const width = useWidth();
   const about = useAbout();
   const [isFinding, setIsFinding] = useState(false);
-  const isCalling = Boolean(useMatch('/app/call/:call'));
+  const callId = useMatch('/app/call/:call')?.params.call;
+  // One that's only planned is a page like any other.
+  const isOpen = () => team.getCalls().some(({ id }) => id === callId);
+  const isCalling = useSyncExternalStore(team.subscribe, isOpen, isOpen);
   // Who the form for a call opens with, while it's open.
   const [knocking, setKnocking] = useState<{ on?: string }>();
   // The visit to a page the calendar is open on, so leaving the page shuts it.

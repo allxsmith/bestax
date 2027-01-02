@@ -19,7 +19,7 @@ import { focusIfLost } from '../blocks/lost-focus';
 import { Bars, WritingBox, clockTime } from '../blocks/message-feed';
 import {
   timeIn,
-  useCall,
+  useCalls,
   useMyTimeZone,
   useTeam,
 } from '../blocks/scripted-team';
@@ -188,15 +188,16 @@ function NeedCard({ need }: { need: Waiting }) {
 
 /** That a call is on in a channel. It renders several times a second. */
 function LiveNow({ channel }: { channel: string }) {
-  const { script } = useTeam();
-  const { isLive, seconds } = useCall();
-  if (!isLive || script.call.channel !== channel) return null;
+  const call = useCalls().find(
+    one => one.isLive && one.canRead && one.channel === channel
+  );
+  if (!call) return null;
   return (
     <Span className="live-now" textSize="7">
       <Bars />
       <Span>
-        Live: {script.call.title}
-        <Span className="live-now-time">, {clockTime(seconds)}</Span>
+        Live: {call.title}
+        <Span className="live-now-time">, {clockTime(call.seconds)}</Span>
       </Span>
     </Span>
   );
