@@ -800,6 +800,20 @@ main:focus-visible {
   white-space: nowrap;
 }
 
+.moves .is-under .move-ends {
+  justify-content: flex-end;
+}
+
+/* Both ends on one side: the nearer bar lies on the farther one, and its far
+   edge is marked. */
+.moves .is-under .move-bar span + span {
+  border-inline-start: 3px solid var(--bulma-scheme-main);
+}
+
+.moves .is-over .move-bar span + span {
+  border-inline-end: 3px solid var(--bulma-scheme-main);
+}
+
 .move-ends strong {
   color: var(--bulma-text-strong);
 }

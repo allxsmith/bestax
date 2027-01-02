@@ -191,6 +191,8 @@ function Versions() {
     leaving !== undefined &&
     leaving.id !== inUse &&
     versions.some(({ id }) => id === leaving.id);
+  // Then the question is over, even if that version comes back.
+  if (leaving && !canLeave) setLeaving(undefined);
   const navigate = useNavigate();
   const headRef = useRef<HTMLDivElement>(null);
   // Removing a version takes its button away, which the dialog would have

@@ -407,9 +407,21 @@ const SCENARIOS = {
         await until(async () => !(await dialog.isVisible()));
         await named(other, 'Second');
         await shows(one.getByRole('heading', { level: 3, name: 'Second' }));
-        const isAskedAgain = await dialog.isVisible();
+        let isAskedAgain = await dialog.isVisible();
         await button(other, 'Remove Second').click();
         await other.getByRole('button', { name: 'Remove it' }).click();
+        // Starting over brings back a version with the id it had.
+        await button(one, 'Remove A leaner life').click();
+        await shows(dialog);
+        await button(other, 'Remove A leaner life').click();
+        await other.getByRole('button', { name: 'Remove it' }).click();
+        await until(async () => !(await dialog.isVisible()));
+        await other.getByRole('link', { name: 'What we assume' }).click();
+        await button(other, 'Start the demo over').click();
+        await shows(button(one, 'Remove A leaner life'));
+        isAskedAgain ||= await dialog.isVisible();
+        await menu(other, 'What if').click();
+        await button(other, 'Use it: Out early').click();
         return asked && !isAskedAgain;
       }
     );
@@ -482,8 +494,15 @@ const SCENARIOS = {
         const ends = [...row.querySelectorAll('strong')].map(each =>
           Number(each.textContent)
         );
+        const line = row.querySelector('.move-bar span');
+        const words = [...row.querySelectorAll('.move-ends > span')];
         return (
           ends.every(end => end < plan) &&
+          words.every(
+            each =>
+              each.getBoundingClientRect().right <=
+              line.getBoundingClientRect().right + 1
+          ) &&
           [...row.querySelectorAll('.move-bar span')].every(
             bar => bar.offsetWidth > 2 && bar.matches('.is-worse')
           )

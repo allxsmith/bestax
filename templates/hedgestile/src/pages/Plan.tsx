@@ -67,35 +67,60 @@ function Movers() {
       className="is-filling"
     >
       <ul className="moves">
-        {moves.map(({ name, worse, better }) => (
-          <li key={name}>
-            <p className="move-name">{name}</p>
-            <div className="move-bar" aria-hidden="true">
-              {/* Each runs from the plan to where it ends, and both can be on
+        {moves.map(({ name, worse, better }) => {
+          const side =
+            better.lasts < lasts
+              ? 'is-under'
+              : worse.lasts > lasts
+                ? 'is-over'
+                : undefined;
+          // The bar that goes farther is drawn first, so the other shows on it.
+          const bars = side === 'is-over' ? [better, worse] : [worse, better];
+          return (
+            <li key={name} className={side}>
+              <p className="move-name">{name}</p>
+              <div className="move-bar" aria-hidden="true">
+                {/* Each runs from the plan to where it ends, and both can be on
                   the same side of it. */}
-              {[worse, better].map(end => (
-                <span
-                  key={end.text}
-                  className={end.lasts < lasts ? 'is-worse' : 'is-better'}
-                  style={{
-                    left: `${Math.min(here, place(end.lasts))}%`,
-                    width: `${Math.abs(here - place(end.lasts))}%`,
-                  }}
-                />
-              ))}
-            </div>
-            <p className="move-ends">
-              {/* Each stays on its own side of the plan, or comes in from the
+                {bars.map(end => (
+                  <span
+                    key={end.text}
+                    className={end.lasts < lasts ? 'is-worse' : 'is-better'}
+                    style={{
+                      left: `${Math.min(here, place(end.lasts))}%`,
+                      width: `${Math.abs(here - place(end.lasts))}%`,
+                    }}
+                  />
+                ))}
+              </div>
+              <p className="move-ends">
+                {/* Each stays on its own side of the plan, or comes in from the
                   edge when there's no room for it there. */}
-              <span style={{ width: `max(5.5rem, ${here}%)` }}>
-                <strong>{worse.lasts}</strong> {worse.text}
-              </span>{' '}
-              <span>
-                <strong>{better.lasts}</strong> {better.text}
-              </span>
-            </p>
-          </li>
-        ))}
+                <span
+                  style={{
+                    width: side ? undefined : `max(5.5rem, ${here}%)`,
+                    marginInlineStart:
+                      side === 'is-over'
+                        ? `min(${here}%, 100% - 11rem)`
+                        : undefined,
+                  }}
+                >
+                  <strong>{worse.lasts}</strong> {worse.text}
+                </span>{' '}
+                <span
+                  style={{
+                    marginInlineEnd:
+                      side === 'is-under'
+                        ? `min(${100 - here}%, 100% - 11rem)`
+                        : undefined,
+                  }}
+                >
+                  <strong>{better.lasts}</strong> {better.text}
+                </span>
+              </p>
+            </li>
+          );
+        })}
       </ul>
       <p className="sheet-foot is-quiet">
         The line between the colors is the plan, at {lasts}. The scale runs from{' '}
