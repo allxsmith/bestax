@@ -24,7 +24,7 @@ export interface VisitorPost {
   at: number;
   /** The browser's own time, which orders posts made while the team is paused. */
   sent: number;
-  /** Set for something typed in a call, by the call's id. Only who is in a private one sees it. */
+  /** Set for something typed in a call, by the call's id. Only who can read that call sees it. */
   call?: string;
   /** Set for something said in a call, by the call's id. */
   sayIn?: string;
@@ -200,7 +200,8 @@ export function answersTo(
     const replies = script.replies[post.channel];
     if (!replies) continue;
     const thread = post.thread ?? (replies.inReplies ? post.id : undefined);
-    const place = JSON.stringify([post.who, post.channel, thread, post.quotes]);
+    const { who, channel, quotes, call } = post;
+    const place = JSON.stringify([who, channel, thread, quotes, call]);
     const before = latest.get(place);
     const goesOn = before !== undefined && post.at < before.timed.typingFrom;
     if (goesOn) before.takeBack();

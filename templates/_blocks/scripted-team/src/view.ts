@@ -58,13 +58,20 @@ export interface VisitorMark {
 /** Everything the script and the posts will do. Times are ms into the visit. */
 export interface Timeline {
   messages: Omit<TeamMessage, 'reactions'>[];
-  typing: { who: string; channel: string; from: number; to: number }[];
+  typing: {
+    who: string;
+    channel: string;
+    from: number;
+    to: number;
+    /** What they type, by its id, where not everyone may know of it. */
+    message?: string;
+  }[];
   reactions: { message: string; who: string; emoji: string; at: number }[];
   presence: { who: string; at: number; state: PresenceState; now: string }[];
   /** Every call, with what visitors did in it. The script's `call` is first. */
   calls: CallScript[];
   knocks: KnockPlan;
-  /** The private call each message that is only its people's belongs to, by the message's id. */
+  /** The call each message that only its readers see belongs to, by the message's id. */
   kept: Map<string, string>;
   /** Each moment at which something above changes, in order. */
   changes: number[];
@@ -196,7 +203,10 @@ export function timelineOf(
       answer;
     messages.push({ id, channel, who, at: start + at, text, thread, quotes });
     // The typing line is the channel's, and an answer in a thread isn't there.
-    if (!thread) typing.push({ who, channel, from: typingFrom, to: at });
+    if (!thread)
+      typing.push({ who, channel, from: typingFrom, to: at, message: id });
+    const asked = typedIn.get(id.replace(/-answer$/, ''));
+    if (asked) timeline.kept.set(id, asked.id);
     if (react) reactions.push({ message: id, ...react });
   }
   for (const message of messages) {
@@ -219,13 +229,11 @@ export function timelineOf(
   }
   // Apart from `kept` above, which is what the app keeps.
   const held = timeline.kept;
-  const isPrivate = (id: string | undefined) =>
-    calls.some(one => one.id === id && one.isPrivate);
   for (const { id, quotes } of messages) {
     const call =
       typedIn.get(id) ??
       calls.find(({ lines }) => lines.some(line => line.id === quotes));
-    if (call && isPrivate(call.id)) held.set(id, call.id);
+    if (call) held.set(id, call.id);
   }
   // The replies to a message are as private as it is.
   for (const { id, thread } of messages) {
@@ -358,14 +366,14 @@ function peopleAt(
  * while the team is paused. A visitor may.
  */
 function typingAt(
-  timeline: Timeline,
+  typing: Timeline['typing'],
   at: number,
   isPaused: boolean,
   visitors: Around['typing']
 ): TeamView['typing'] {
   const scripted = isPaused
     ? []
-    : timeline.typing.filter(({ from, to }) => from <= at && at < to);
+    : typing.filter(({ from, to }) => from <= at && at < to);
   const all = [...scripted, ...visitors];
   return all
     .filter(
@@ -416,14 +424,12 @@ export function viewAt(
       : { text: edited, isEdited: true };
   };
   const mayRead = new Map(
-    timeline.calls
-      .filter(({ isPrivate }) => isPrivate)
-      .map(call => {
-        const parts = partsIn(script, call.id, marks, guests);
-        const seconds = (script.start + at - call.openedAt) / 1000;
-        const members = membersOf(call, seconds, parts);
-        return [call.id, readsCall(script, call, members, me)];
-      })
+    timeline.calls.map(call => {
+      const parts = partsIn(script, call.id, marks, guests);
+      const seconds = (script.start + at - call.openedAt) / 1000;
+      const members = membersOf(call, seconds, parts);
+      return [call.id, readsCall(script, call, members, me)];
+    })
   );
   /** Whether a message is this person's to see. Their own always is. */
   const isOpen = ({ id, who }: { id: string; who: string }) => {
@@ -442,7 +448,15 @@ export function viewAt(
           .filter(([, who]) => who.size > 0)
           .map(([emoji, who]) => ({ emoji, who: [...who] })),
       })),
-    typing: typingAt(timeline, at, isPaused, typing),
+    typing: typingAt(
+      timeline.typing.filter(
+        ({ who, message }) =>
+          message === undefined || isOpen({ id: message, who })
+      ),
+      at,
+      isPaused,
+      typing
+    ),
     people: peopleAt(script, timeline, at, guests, marks),
     knocks: knocksAt(script, timeline.knocks, me, at),
     decisions: marks.flatMap(({ who, isOn, decision, at: when }) =>

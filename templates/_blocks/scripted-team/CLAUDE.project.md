@@ -35,10 +35,11 @@ const team = createTeam({ script: marrowby, me: 'casey' });
 - **`post(channel, text, { quotes })`** answers one spoken line, by its id. It's a message of the
   channel like any other, its `quotes` says what it hangs on, and the team's answer to it hangs there
   too. It can be in a `thread` as well.
-- **`post(channel, text, { call })`** types something in a call, by its id. In a private call give it
-  each time: without it, the message is the channel's, for everyone in it to read. What is typed in a
-  private call, a reply to one of its lines, and what is said there too late to be heard are left out
-  of everyone else's `messages`, and so are the replies to them.
+- **`post(channel, text, { call })`** types something in a call, by its id. Give it each
+  time: without it, the message is the channel's, for everyone in it to read. What is typed in a call,
+  a reply to one of its lines, and what is said there too late to be heard are left out of `messages`
+  for whoever can't read that call, and so are the answers and replies to them. In a private call
+  that's everyone outside it. In any other it's a guest who wasn't asked into it.
 - **`useCall()`** gives the call as it stands: the lines so far, who speaks and how loudly, the
   shared screen, the hands up, and who is down to sound only. Its `counts` are counted from its
   `people`. It renders several times a second, so read it only in the parts that show the call, and

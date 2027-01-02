@@ -450,17 +450,34 @@ describe('what is typed in a call', () => {
 
   it('in a private one shows to its people and nobody else', () => {
     const mine = visit({ windowId: 'a' });
-    const ludo = visit({ clock: mine.clock, me: 'ludo', windowId: 'b' });
+    const joss = visit({ clock: mine.clock, me: 'joss', windowId: 'b' });
     const yusra = visit({ clock: mine.clock, me: 'yusra', windowId: 'c' });
-    mine.team.keep(planKey('plan-a'), plan({ channel: '' }));
+    mine.team.keep(
+      planKey('plan-a'),
+      plan({ channel: '', who: ['joss', 'perrin'] })
+    );
     mine.team.keep(startKey('plan-a'), true);
     mine.wait(40);
     const { channel } = mine.call('plan-a');
     mine.team.post(channel, 'Who has the van?', { call: 'plan-a' });
     mine.wait(2);
     assert.ok(sees(mine, 'Who has the van?'));
-    assert.ok(sees(ludo, 'Who has the van?'), 'Ludo is in it');
+    assert.ok(sees(joss, 'Who has the van?'), 'Joss is in it');
     assert.ok(!sees(yusra, 'Who has the van?'), 'Yusra isn’t');
+  });
+
+  it('in an open one shows to the team, and not to a guest', () => {
+    const mine = visit({ windowId: 'a' });
+    const yusra = visit({ clock: mine.clock, me: 'yusra', windowId: 'b' });
+    const guest = visit({ clock: mine.clock, me: 'rowan', windowId: 'c' });
+    mine.team.keep(planKey('plan-a'), plan());
+    mine.team.keep(startKey('plan-a'), true);
+    mine.wait(4);
+    assert.equal(guest.call('plan-a').canRead, false);
+    mine.team.post('haywain', 'Who has the van?', { call: 'plan-a' });
+    mine.wait(2);
+    assert.ok(sees(yusra, 'Who has the van?'));
+    assert.ok(!sees(guest, 'Who has the van?'));
   });
 
   it('in the big room shows to the team and to the guest in its audience', () => {

@@ -530,6 +530,69 @@ describe('a private call', () => {
     );
   });
 
+  it('and any other holds what is typed in it from a guest outside', () => {
+    const clock = handClock();
+    const script = {
+      ...marrowby,
+      calls: [
+        ...(marrowby.calls ?? []),
+        {
+          ...marrowby.call,
+          id: 'open-one',
+          channel: 'orders',
+          openedAt: marrowby.start,
+          lines: marrowby.call.lines.map(one => ({
+            ...one,
+            id: `open-${one.id}`,
+          })),
+          moves: [{ at: 0, who: 'greer', part: 'talking' }],
+        },
+      ],
+    };
+    const open = me => visit(clock, me, { script });
+    const casey = open('casey');
+    const ludo = open('ludo');
+    const rowan = open('rowan');
+    clock.advance(40 * SECOND);
+    assert.equal(callOf(rowan, 'open-one').canRead, false);
+    const typed = casey.post('orders', 'A secret order number?', {
+      call: 'open-one',
+    });
+    const [line] = callOf(casey, 'open-one').lines;
+    const quoting = casey.post('orders', 'As you said.', { quotes: line.id });
+    const reply = casey.post('orders', 'The secret one.', { thread: typed });
+    const beside = casey.post('orders', 'Crate nine is packed.');
+    const isTypingTo = team =>
+      team.getView().typing.some(one => one.channel === 'orders');
+    let wasTyping = false;
+    for (let k = 0; k < 90; k++) {
+      clock.advance(SECOND);
+      wasTyping ||= isTypingTo(ludo);
+      // Nor is there a sign of an answer that only the others will see.
+      for (const { id } of rowan.getView().messages)
+        assert.ok(![typed, quoting, reply].includes(id));
+    }
+    const ids = team => team.getView().messages.map(({ id }) => id);
+    // The team sees all of it, and the channel's own goes on for everyone.
+    for (const id of [typed, quoting, reply, beside])
+      assert.ok(ids(ludo).includes(id));
+    assert.ok(ids(rowan).includes(beside));
+    const held = ids(ludo).filter(id => !ids(rowan).includes(id));
+    const answers = ids(ludo).filter(id => /^casey.*-answer$/.test(id));
+    assert.ok(answers.length > 0, 'the team answered in writing');
+    for (const id of answers)
+      assert.equal(held.includes(id), id !== `${beside}-answer`);
+    // A guest asked into a call reads what is typed in it.
+    const { channel, id } = marrowby.call;
+    const asked = casey.post(channel, 'Rowan, is it warm enough?', {
+      call: id,
+    });
+    clock.advance(SECOND);
+    assert.equal(callOf(rowan, id).canRead, true);
+    assert.ok(ids(rowan).includes(asked));
+    assert.ok(wasTyping);
+  });
+
   it('keeps what was said in it too late to be heard', () => {
     const clock = handClock();
     const casey = visit(clock);

@@ -102,7 +102,7 @@ export interface Team {
       attachments?: TeamAttachment[];
       /** The spoken line it answers, by the line's id. */
       quotes?: string;
-      /** The call it's typed in, by its id. In a private one, only who is in it sees it. */
+      /** The call it's typed in, by its id. Only who can read that call sees it. */
       call?: string;
     }
   ) => string | undefined;
