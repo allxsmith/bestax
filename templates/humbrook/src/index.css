@@ -115,6 +115,7 @@
 }
 
 .message-feed-writing .textarea,
+.record-words .textarea,
 .command-search .input {
   --bulma-input-placeholder-color: var(--bulma-text-weak);
 }
@@ -450,8 +451,9 @@
     display: none;
   }
 
+  /* Over the size the title's own class sets. */
   .conversation-name > .title {
-    font-size: 1.125rem;
+    font-size: 1rem !important;
   }
 }
 
@@ -850,6 +852,15 @@
   grid-area: about;
 }
 
+/* Beside the words as they scroll, where the window is tall enough for it. */
+@media screen and (min-width: 1216px) and (min-height: 700px) {
+  .record-about {
+    position: sticky;
+    inset-block-start: calc(var(--record-head) + 1.5rem);
+    align-self: start;
+  }
+}
+
 .record.has-no-moments .record-room {
   grid-template-areas: 'notes about' 'words about';
   grid-template-columns: minmax(0, 1fr) 17rem;
@@ -864,6 +875,10 @@
 .record-facts {
   margin-block: 1rem;
   font-size: var(--bulma-size-small);
+}
+
+.record-facts .record-people {
+  margin-block: -0.25rem;
 }
 
 .record-people {
@@ -1041,6 +1056,11 @@
 }
 
 @media (forced-colors: active) {
+  /* A see-through edge is drawn here, and only the marked one has any. */
+  .record-line {
+    border-color: Canvas;
+  }
+
   .record-line.is-marked {
     border-color: Highlight;
   }
