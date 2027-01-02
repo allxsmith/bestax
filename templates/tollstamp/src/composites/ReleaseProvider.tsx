@@ -19,10 +19,10 @@ import type { Release, ReleaseStore, Stamp } from '../data/store';
 import { ReleasingContext, type ReleasingValue } from './releasing';
 
 const UNSAVED =
-  'That didn’t save, so this is back to what the store holds. Try it again in a moment.';
+  'We couldn’t tell if that saved, so this now shows what the store holds. If your change isn’t there, try it again in a moment.';
 
 const UNKNOWN =
-  'That didn’t save, and the store isn’t answering, so what’s here may not be what it holds.';
+  'We couldn’t tell if that saved, and the store isn’t answering, so what’s here may not be what it holds.';
 
 /**
  * Reads the store once and keeps the releases. A change shows at once and is
