@@ -879,6 +879,10 @@ main .button.is-dark {
   overflow-wrap: anywhere;
 }
 
+.is-finding > .is-quiet strong {
+  color: var(--bulma-text-strong);
+}
+
 .looks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -936,7 +940,7 @@ main .button.is-dark {
   }
 
   .looks {
-    grid-template-columns: repeat(auto-fill, 8.375rem);
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   }
 }
 

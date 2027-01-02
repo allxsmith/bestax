@@ -386,6 +386,64 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /** A scanner that has only just been plugged in has nothing to show. */
+  async 'waits-for-a-first-scan'({ browser, app, expect }) {
+    const page = await open(browser, `${app}/`);
+    await turn(page, 'new');
+    for (const address of ['', 'scans', 'findings/F-124']) {
+      await page.goto(`${app}/${address}`);
+      expect(
+        `/${address} says no scan has run yet`,
+        await reads(page, 'No scan has run yet'),
+        { heading: await heading(page) }
+      );
+    }
+    await page.close();
+  },
+
+  /** A website drops a page, and the finding on it stays. */
+  async 'keeps-a-finding-whose-page-went'({ browser, app, expect }) {
+    const page = await open(browser, `${app}/`);
+    await turn(page, 'moved');
+    await page.goto(`${app}/findings/F-124`);
+    await page.locator('.verdict p').waitFor();
+    expect(
+      'it says the page isn’t on the plan any more',
+      (await text(page, '.verdict p')) ===
+        'Its page isn’t on the plan any more, so no scan can look for it. Ask Booking whether it moved or went away.',
+      { says: await text(page, '.verdict p') }
+    );
+    await page.close();
+  },
+
+  /** Undoing a change made after "Show it on the plan" leaves the plan alone. */
+  async 'undoes-without-a-jump'({ browser, app, expect }) {
+    const page = await open(browser, `${app}/scans`);
+    await page.getByRole('button', { name: 'Scan now' }).press('Enter');
+    await page.getByRole('button', { name: 'Call it off' }).waitFor();
+    await page.getByRole('link', { name: 'Findings' }).press('Enter');
+    await page
+      .getByRole('link', { name: 'A booking opens for the wrong person' })
+      .press('Enter');
+    await page
+      .getByRole('link', { name: 'Show it on the plan' })
+      .press('Enter');
+    const isOnPlan = async () =>
+      (await focused(page)).startsWith('The plan, with Your trips outlined');
+    expect('the plan has the focus', await comes(isOnPlan));
+    await page
+      .getByRole('button', { name: 'Undo all your changes' })
+      .press('Enter');
+    expect(
+      'after an undo, the page has it and not the plan',
+      (await comes(() =>
+        page.evaluate(() => document.activeElement.tagName === 'MAIN')
+      )) && !(await comes(isOnPlan, 1)),
+      { focused: await focused(page) }
+    );
+    await page.close();
+  },
+
   /** What the browser kept may be garbled. */
   async 'survives-bad-storage'({ browser, app, expect }) {
     const page = await open(browser, `${app}/`);

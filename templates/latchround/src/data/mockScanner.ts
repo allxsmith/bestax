@@ -184,7 +184,11 @@ const SCANS: Scan[] = [
   scan('2027-03-12', 'customer'),
 ];
 
-/** `down` or `slow` under this key in the browser's storage shows how the app copes. */
+/**
+ * A word under this key in the browser's storage shows how the app copes with
+ * a scanner that is `down` or `slow`, one so `new` it has no scan yet, or a
+ * website that `moved` a page a finding is on.
+ */
 const MOOD = 'latchround-scanner';
 const SLOW = 700;
 
@@ -196,21 +200,31 @@ function mood() {
   }
 }
 
-/** Answers as a scanner over a network would: in its own time, or not at all. */
+/**
+ * Answers as a scanner over a network would: in its own time or not at all,
+ * and with objects of its own each time.
+ */
 async function answer<T>(give: () => T): Promise<T> {
   const now = mood();
   if (now === 'slow') await new Promise(resolve => setTimeout(resolve, SLOW));
   if (now === 'down') throw new Error('The scanner is down');
-  return give();
+  return structuredClone(give());
 }
+
+const MOVED = '/trips/one';
+const withoutMoved = (one: Room): Room => ({
+  ...one,
+  pages: one.pages.filter(({ address }) => address !== MOVED),
+});
 
 const asked = kept('latchround-asked');
 
 /** What you ask for stays in this browser, and nothing is scanned. */
 export const mockScanner: Scanner = {
-  rooms: () => answer(() => ROOMS),
+  rooms: () =>
+    answer(() => (mood() === 'moved' ? ROOMS.map(withoutMoved) : ROOMS)),
   keys: () => answer(() => KEYS),
-  scans: () => answer(() => SCANS),
+  scans: () => answer(() => (mood() === 'new' ? [] : SCANS)),
   findings: () => answer(() => FINDINGS),
   next: () =>
     answer(() => ({
