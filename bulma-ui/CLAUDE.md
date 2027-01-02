@@ -11,6 +11,7 @@ npm package so consumers can build the styles themselves.
 - `src/layout/` — page structure (Container, Section, Hero, …)
 - `src/columns/` — flexbox column system; `src/grid/` — CSS Grid system
 - `src/helpers/` — the shared helper-prop system (`useBulmaClasses`), `Theme`, `Config`
+- `src/themes/` — the ready-made themes (see "The `./themes` subpath" below)
 - `src/scss/` — SCSS for the "extras" (components beyond stock Bulma) + flavor builds
 - `src/skill-examples/` — Storybook stories showcasing agent-generated output of the `skills/`
 - `src/index.ts` — the public API; everything exported here is public forever (semver)
@@ -95,6 +96,21 @@ These keep it working, and each of them failed once:
   `scripts/constants-subpath.test.mjs` both refuse if that stops being true,
   and the test typechecks a real node16 CommonJS consumer rather than
   asserting the map's shape.
+
+## The `./themes` subpath
+
+`src/themes/<id>.css` is the one source of each ready-made theme. The build publishes it as
+`./themes/<id>.css`, as `./themes/prefixed/<id>.css` for the prefixed builds, and, through
+`src/themes/index.ts`, as the object `Theme`'s `preset` takes. The docs site's Themes section reads
+the same files.
+
+- The objects stay out of `src/index.ts`, so an app carries only the themes it imports.
+- `index.ts` exports nothing but types of its own and the themes, since `dist/themes.d.cts` is a copy
+  of its declaration, as the constants' is.
+- In a theme's CSS, a dot with a letter after it has to start a class, since the build puts the class
+  prefix there. `Theme` takes anyone's CSS, so it looks at selectors alone.
+  `scripts/stylesheet-build.test.mjs` holds the two to the same result.
+- `docs/CLAUDE.md` ("The Themes section") has the shape of a theme's stylesheet and how to add one.
 
 ## Naming and reuse
 

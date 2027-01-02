@@ -1,7 +1,7 @@
 /**
  * The Themes section's pages, and each theme as text for agents, from the list
- * in src/components/ThemeGallery/themes.mjs and the stylesheets in
- * static/themes/. plugins/themes.js adds the pages to the site, and
+ * in src/components/ThemeGallery/themes.mjs and the stylesheets bestax-bulma
+ * ships, in bulma-ui/src/themes/. plugins/themes.js adds the pages to the site, and
  * plugins/llms.js lists the themes in llms.txt.
  */
 
@@ -10,9 +10,10 @@ import { join } from 'node:path';
 import {
   THEMES,
   THEMES_PATH,
-  themeCssPath,
-  themeImports,
+  themeCssCode,
   themePath,
+  themePresetCode,
+  themeSource,
 } from '../src/components/ThemeGallery/themes.mjs';
 import { themeSwatch } from '../src/components/ThemeGallery/theme-css.mjs';
 import {
@@ -34,10 +35,7 @@ const on = (site, path) => `${site}${path.slice(1)}`;
  */
 export function loadThemes(root) {
   return THEMES.map(({ template, ...theme }) => {
-    const css = readFileSync(
-      join(root, 'docs', 'static', `${themeCssPath(theme.id)}`),
-      'utf8'
-    );
+    const css = readFileSync(join(root, themeSource(theme.id)), 'utf8');
     const origin = template && {
       path: templatePath(template),
       title: JSON.parse(
@@ -76,7 +74,7 @@ export function themeRoutes(themes) {
   ];
 }
 
-/** A theme as text: what it is, and everything to paste. */
+/** A theme as text: what it is, both ways to use it, and its CSS. */
 export function themeText(theme, site) {
   return [
     `# ${theme.name}, a bestax theme`,
@@ -88,7 +86,7 @@ export function themeText(theme, site) {
         ]
       : []),
     '',
-    'It is one stylesheet of Bulma variables, for light and dark, loaded after the library’s.',
+    'It comes with @allxsmith/bestax-bulma, for light and dark. Install its fonts, then import its stylesheet or hand it to Theme, not both.',
     '',
     '## Install its fonts',
     '',
@@ -96,13 +94,21 @@ export function themeText(theme, site) {
     `npm install ${theme.packages.join(' ')}`,
     '```',
     '',
-    '## Import it in the app’s entry file',
+    '## Import its stylesheet',
     '',
     '```tsx',
-    themeImports(theme),
+    themeCssCode(theme),
     '```',
     '',
-    `## ${theme.id}.css`,
+    '## Or set it with Theme, in an app that isn’t rendered on a server',
+    '',
+    '```tsx',
+    themePresetCode(theme),
+    '```',
+    '',
+    '## Its CSS, to start a theme of your own from',
+    '',
+    `The [themes guide](${on(site, '/docs/guides/features/themes.md')}) says how. To use ${theme.name} as it is, don’t copy this.`,
     '',
     '```css',
     theme.css.trimEnd(),
@@ -121,7 +127,9 @@ export const themeTexts = (themes, site) =>
 /** The section of llms.txt that lists the themes. */
 export const themesSection = (themes, site) =>
   [
-    '## Themes, each one stylesheet',
+    '## Themes that come with bestax-bulma',
+    '',
+    'Put one on by importing its stylesheet, or with `<Theme isRoot preset={fennel}>`; each page has the code.',
     '',
     ...themes.map(
       theme =>

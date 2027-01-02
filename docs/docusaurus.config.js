@@ -150,7 +150,7 @@ const config = {
     './plugins/templates.js',
     // Adds the Themes section: each theme in
     // src/components/ThemeGallery/themes.mjs, with its stylesheet in
-    // static/themes/.
+    // bulma-ui/src/themes/.
     './plugins/themes.js',
     [
       // docusaurus-plugin-llms, which takes these options, followed by a note

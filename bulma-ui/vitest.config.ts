@@ -61,6 +61,9 @@ export default defineConfig({
     // too.
     hookTimeout: 30_000,
     setupFiles: ['@testing-library/jest-dom/vitest'],
+    // Vitest empties the CSS a test imports. The ready-made themes are text
+    // the code holds, so those come through.
+    css: { include: [/\/src\/themes\/[\w-]+\.css/] },
     projects: [
       {
         extends: true,

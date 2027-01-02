@@ -64,8 +64,9 @@ document.documentElement.style.setProperty('--bulma-scheme-h', '210deg');
 ## Starting from a Ready-Made Theme
 
 The [Themes](/themes) pages have whole looks built from these variables: colors, type, corners and
-shadows, for light and dark, with one made for high contrast. Each is one stylesheet. Copy it into
-your app, import it after `bestax.css`, and change any variable in it.
+shadows, for light and dark, with one made for high contrast. They come with bestax-bulma, so you put
+one on with a CSS import or `Theme`'s `preset` prop. [Themes](./themes.md) shows both, and how to make
+a theme of your own.
 
 ## Using the Theme Component
 

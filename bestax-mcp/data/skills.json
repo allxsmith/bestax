@@ -118,7 +118,7 @@
     },
     {
       "name": "bestax-theming",
-      "description": "Customize colors, branding, dark mode, and visual tokens of an app built with @allxsmith/bestax-bulma. Use when changing the primary/brand color, recoloring components, overriding Bulma --bulma-* CSS variables, setting fonts/radius/spacing tokens, adding light/dark mode, or configuring the app-wide icon library / class prefix via ConfigProvider.",
+      "description": "Customize colors, branding, dark mode, and visual tokens of an app built with @allxsmith/bestax-bulma. Use when changing the primary/brand color, recoloring components, overriding Bulma --bulma-* CSS variables, setting fonts/radius/spacing tokens, adding light/dark mode, picking a ready-made theme, or configuring the app-wide icon library / class prefix via ConfigProvider.",
       "promptName": "theming",
       "dir": "bestax-theming",
       "references": [

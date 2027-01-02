@@ -2145,8 +2145,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Theme } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 43,
-      "exampleCount": 13
+      "propCount": 44,
+      "exampleCount": 14
     },
     {
       "name": "ThinkingMark",

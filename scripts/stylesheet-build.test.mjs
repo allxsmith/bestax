@@ -44,11 +44,16 @@ describe("bulma-ui's stylesheets", () => {
         'build` first, or the whole gate with `pnpm all`.'
     );
     assert.ok(targets.length > 0, 'the exports map names no stylesheet');
-    // A target with a `*` stands for each Sass entry point it matches.
+    // A target with a `*` stands for each ready-made theme, on its own and
+    // for the prefixed builds.
+    const themes = readdirSync(join(PACKAGE, 'src/themes'))
+      .filter(file => file.endsWith('.css'))
+      .map(file => file.replace(/\.css$/, ''));
+    assert.ok(themes.length > 0, 'there is no theme');
     const files = targets.flatMap(target =>
       target.includes('*')
-        ? readdirSync(join(PACKAGE, 'src/scss/versions')).map(entry =>
-            target.replaceAll('*', entry.replace(/\.scss$/, ''))
+        ? themes.flatMap(id =>
+            [id, `prefixed/${id}`].map(name => target.replaceAll('*', name))
           )
         : [target]
     );
@@ -57,6 +62,30 @@ describe("bulma-ui's stylesheets", () => {
       assert.match(css, /\{[^}]+\}/, `${file} holds no rules`);
       assert.ok(existsSync(join(PACKAGE, `${file}.map`)), `${file} has no map`);
     }
+  });
+});
+
+describe('a theme in code and its stylesheet', () => {
+  const themes = Object.values(createRequire(MANIFEST)('./dist/themes.cjs'));
+  const sheet = file =>
+    readFileSync(join(PACKAGE, 'dist/themes', file), 'utf8').split(
+      '\n\n/*# sourceMappingURL'
+    )[0];
+
+  it.each(themes)('$id: hold the same rules', ({ id, css }) => {
+    assert.equal(css, sheet(`${id}.css`));
+  });
+
+  // `Theme` puts a prefix in as it renders, and the build in the file.
+  it.each(themes)('$id: take the prefix in the same places', ({ id, css }) => {
+    const prefixed = sheet(`prefixed/${id}.css`);
+    assert.equal(
+      prefixed,
+      css
+        .replace(/\.(?=[a-z])/g, '.bestax-')
+        .replaceAll('[data-theme', '[data-bestax-theme')
+    );
+    assert.match(prefixed, /\.bestax-slider/);
   });
 });
 

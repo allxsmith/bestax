@@ -5,8 +5,7 @@
  * plugins/theme-gallery.mjs works the pages out from the list of themes and
  * their stylesheets. Each page's data goes to its route alone, as the template
  * gallery's does. Once the site is built, each theme is also written as text
- * beside its page (/themes/<id>.md), for agents. The stylesheets themselves
- * are static files, so the site serves each at /themes/<id>.css.
+ * beside its page (/themes/<id>.md), for agents.
  */
 
 const { mkdir, writeFile } = require('fs/promises');
@@ -48,7 +47,7 @@ function themesPlugin(context) {
     },
 
     getPathsToWatch() {
-      return [path.join(context.siteDir, 'static', 'themes', '*.css')];
+      return [path.join(root, 'bulma-ui', 'src', 'themes', '*.css')];
     },
   };
 }

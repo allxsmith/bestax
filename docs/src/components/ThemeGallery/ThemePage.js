@@ -1,22 +1,24 @@
 import { lazy } from 'react';
 import Link from '@docusaurus/Link';
-import useBaseUrl from '@docusaurus/useBaseUrl';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import CodeBlock from '@theme/CodeBlock';
+import Details from '@theme/Details';
 import InstallLine from '@site/src/components/InstallLine';
 import MountWhenNear from '@site/src/components/MountWhenNear';
 import Breadcrumbs from '@site/src/components/TemplateGallery/Breadcrumbs';
 import {
   THEMES_PATH,
-  themeCssPath,
-  themeImports,
+  themeCssCode,
   themePath,
+  themePresetCode,
 } from './themes.mjs';
 import styles from './styles.module.css';
 
 // Loaded as the preview comes near, as on the section's home.
 const ThemePreview = lazy(() => import('./ThemePreview'));
+
+const GUIDE = '/docs/guides/features/themes';
 
 const SCHEMES = [
   { id: 'light', label: 'Light' },
@@ -51,8 +53,6 @@ function Previews({ theme }) {
 
 /** A theme's own page, at /themes/<id>: what it looks like and its code. */
 export default function ThemePage({ theme, previous, next }) {
-  const file = `${theme.id}.css`;
-  const href = useBaseUrl(themeCssPath(theme.id));
   return (
     <Layout
       title={`${theme.name} theme`}
@@ -89,46 +89,59 @@ export default function ThemePage({ theme, previous, next }) {
         <Heading as="h2" id="use-it" className={styles.sectionTitle}>
           Use it
         </Heading>
-        <ol className={styles.steps}>
-          <li>
-            <p>Install its fonts:</p>
-            <InstallLine command={`add ${theme.packages.join(' ')}`} />
-          </li>
-          <li>
-            <p>
-              Save the stylesheet below as <code>{file}</code> beside your
-              app&rsquo;s entry file, or{' '}
-              <a href={href} download={file} data-noBrokenLinkCheck>
-                download it
-              </a>
-              .
-            </p>
-            <CodeBlock language="css" title={file} className={styles.code}>
-              {theme.css}
-            </CodeBlock>
-          </li>
-          <li>
-            <p>Import the fonts and the theme after the library&rsquo;s CSS:</p>
-            <CodeBlock language="tsx" title="main.tsx">
-              {themeImports(theme)}
-            </CodeBlock>
-          </li>
-        </ol>
         <p>
-          The theme follows the reader&rsquo;s system, and{' '}
-          <Link to="/docs/api/components/colormodetoggle">ColorModeToggle</Link>{' '}
-          lets them pick. For one scheme only, put <code>data-theme</code> on{' '}
-          <code>&lt;html&gt;</code>. Each value is a Bulma variable, so change
-          any of them, or set one on top with{' '}
-          <Link to="/docs/api/helpers/theme">Theme</Link>; the{' '}
-          <Link to="/docs/guides/features/css-variables">
-            CSS variables guide
-          </Link>{' '}
-          says what each one does. With a prefixed build, add the prefix to the
-          component classes at the end of the file, such as <code>.title</code>,
-          and to <code>data-theme</code>, <code>theme-dark</code> and{' '}
-          <code>theme-light</code>.
+          {theme.name} comes with bestax-bulma. First install its{' '}
+          {theme.fonts.length > 1 ? 'fonts' : 'font'}:
         </p>
+        <div className={styles.install}>
+          <InstallLine command={`add ${theme.packages.join(' ')}`} />
+        </div>
+        <p>Then put it on your app in one of two ways.</p>
+        <Heading as="h3" id="with-the-stylesheet">
+          Import its stylesheet
+        </Heading>
+        <p>
+          Import the theme&rsquo;s CSS after the library&rsquo;s. That&rsquo;s
+          all it takes, and it works on pages rendered on a server too.
+        </p>
+        <CodeBlock language="tsx" title="main.tsx">
+          {themeCssCode(theme)}
+        </CodeBlock>
+        <Heading as="h3" id="with-the-prop">
+          Or set it with Theme
+        </Heading>
+        <p>
+          For an app that sets its look in code, hand the theme to{' '}
+          <Link to="/docs/api/helpers/theme">Theme</Link>, with no stylesheet of
+          its own to import. Your app carries only the theme it imports, and can
+          change themes while it runs. It&rsquo;s applied once the app&rsquo;s
+          script runs, so a page rendered on a server should import the
+          stylesheet instead.
+        </p>
+        <CodeBlock language="tsx" title="main.tsx">
+          {themePresetCode(theme)}
+        </CodeBlock>
+        <p>
+          Either way it follows the reader&rsquo;s system, and{' '}
+          <Link to="/docs/api/components/colormodetoggle">ColorModeToggle</Link>{' '}
+          lets them pick light or dark. To change a color or two, set it on{' '}
+          <Link to="/docs/api/helpers/theme">Theme</Link>, which applies on top.
+          The <Link to={GUIDE}>themes guide</Link> has the rest, prefixed builds
+          included.
+        </p>
+        <Heading as="h2" id="roll-your-own" className={styles.sectionTitle}>
+          Roll your own
+        </Heading>
+        <p>
+          A theme is a CSS file of Bulma variables.{' '}
+          <Link to={`${GUIDE}#roll-your-own`}>Roll your own theme</Link> builds
+          one step by step, or start from this one.
+        </p>
+        <Details summary={<summary>{theme.name}&rsquo;s CSS</summary>}>
+          <CodeBlock language="css" className={styles.code}>
+            {theme.css}
+          </CodeBlock>
+        </Details>
         <nav className={styles.pager} aria-label="More themes">
           <Link to={themePath(previous.id)}>← {previous.name}</Link>
           <Link to={THEMES_PATH}>All themes</Link>
