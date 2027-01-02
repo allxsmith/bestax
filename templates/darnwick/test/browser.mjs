@@ -350,7 +350,7 @@ const SCENARIOS = {
         .evaluateAll(links =>
           links.map(link => Math.round(link.getBoundingClientRect().left))
         );
-      const further = list.getByText(/^\d more starts? after these six weeks$/);
+      const further = list.getByText(/^\d more go(es)? on past the cloth$/);
       const said = (await further.count()) ? await further.innerText() : '';
       expect(
         `no two patches share a place at ${width}`,
@@ -362,6 +362,25 @@ const SCENARIOS = {
         places.length + Number.parseInt(said, 10) === 5,
         said
       );
+      const shared = [];
+      for (let hours = 1; hours <= 12; hours += 1) {
+        await page.evaluate(
+          kept => localStorage.setItem('darnwick', kept),
+          JSON.stringify({ hours: { payments: hours, ports: hours } })
+        );
+        await page.reload();
+        await patches(page).first().waitFor();
+        const stacked = await page.locator('.cloth ol').evaluateAll(lists =>
+          lists.flatMap(one => {
+            const at = [...one.querySelectorAll('a')].map(link =>
+              link.getBoundingClientRect().left.toFixed(1)
+            );
+            return at.filter((left, place) => at.indexOf(left) !== place);
+          })
+        );
+        if (stacked.length) shared.push(hours);
+      }
+      expect(`nor at any other hours at ${width}`, !shared.length, shared);
       await page.context().close();
     }
   },
@@ -656,6 +675,18 @@ const SCENARIOS = {
         })
       )
     );
+    // The page measures the notice again a moment after the window narrows.
+    expect(
+      'the page keeps its height clear',
+      await until(() =>
+        notice.evaluate(
+          node =>
+            window.innerWidth === 390 &&
+            parseFloat(document.documentElement.style.scrollPaddingBlockStart) >
+              node.getBoundingClientRect().bottom
+        )
+      )
+    );
     const under = await notice.evaluate(async node => {
       const covered = [];
       const all = [...document.querySelectorAll('main :is(a, button)')];
@@ -883,6 +914,27 @@ const SCENARIOS = {
       cut = await cutPins(page);
       expect(`at ${width}, with short promises`, cut.length === 0, cut);
       const crossed = await crossedDates(page);
+      // And where they come due near the cloth's last day, whose pins have
+      // their dates on the other side.
+      const teams = ['booking', 'payments', 'ports', 'platform', 'crew'];
+      for (const [High, Medium] of [
+        [25, 60],
+        [45, 65],
+        [50, 50],
+        [50, 65],
+        [60, 60],
+      ]) {
+        await page.evaluate(
+          kept => localStorage.setItem('darnwick', kept),
+          JSON.stringify({
+            hours: Object.fromEntries(teams.map(team => [team, 2])),
+            promises: { Urgent: High - 5, High, Medium, Low: Medium },
+          })
+        );
+        await page.reload();
+        await heads.first().waitFor();
+        crossed.push(...(await crossedDates(page)));
+      }
       expect(`at ${width}, no date is over another`, !crossed.length, crossed);
       await page.context().close();
     }
