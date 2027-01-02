@@ -664,7 +664,7 @@ export const Heatmap = forwardRef<HTMLElement, HeatmapProps>(
               tickLine={false}
               axisLine={false}
               height={xAxisLabel ? 50 : 30}
-              label={xAxisTitle(xAxisLabel)}
+              label={xAxisTitle(xAxisLabel, xAxisProps?.orientation)}
               {...xAxisProps}
               // A tick per category, unless the caller lists some. Recharts
               // takes a band-scaled category axis' ticks from every entry, a

@@ -22,6 +22,7 @@ import {
   referenceLineElements,
   rowsTable,
   rowsTooltip,
+  xAxisTitle,
 } from '../cartesian';
 import type { ChartReferenceLine } from '../../types';
 
@@ -403,5 +404,25 @@ describe('cartesian parts', () => {
         .querySelector('.recharts-tooltip-cursor')
         ?.getAttribute('stroke')
     ).toContain('--bulma-chart-axis-color');
+  });
+
+  it('places the x axis title inside the top when the axis is at the top, and inside the bottom otherwise', () => {
+    expect(xAxisTitle(undefined)).toBeUndefined();
+    expect(xAxisTitle(undefined, 'top')).toBeUndefined();
+    expect(xAxisTitle('Column')).toMatchObject({
+      value: 'Column',
+      position: 'insideBottom',
+      offset: 0,
+    });
+    expect(xAxisTitle('Column', 'bottom')).toMatchObject({
+      value: 'Column',
+      position: 'insideBottom',
+      offset: 0,
+    });
+    expect(xAxisTitle('Column', 'top')).toMatchObject({
+      value: 'Column',
+      position: 'insideTop',
+      offset: 0,
+    });
   });
 });
