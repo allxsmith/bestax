@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, vi } from 'vitest';
 import { handClock } from '../templates/_blocks/scripted-team/src/clock.ts';
 import { marrowby } from '../templates/_blocks/scripted-team/src/marrowby.ts';
-import { callHearing } from '../templates/_blocks/scripted-team/src/speech.ts';
+import {
+  callHearing,
+  push,
+} from '../templates/_blocks/scripted-team/src/speech.ts';
 import { createTeam } from '../templates/_blocks/scripted-team/src/team.ts';
 
 const SECOND = 1000;
@@ -716,5 +719,168 @@ describe('what a call leaves behind', () => {
     assert.equal(shut.canRead, false);
     assert.equal(shut.title, undefined);
     assert.deepEqual(shut.lines, []);
+  });
+});
+
+describe('what an app keeps in the visit', () => {
+  const meeting = {
+    ...marrowby.call,
+    id: 'stand-up',
+    title: 'Stand-up',
+    lines: [
+      { id: 'up-1', who: 'ludo', from: 2, to: 5, text: 'Morning.' },
+      { id: 'up-2', who: 'ludo', from: 30, to: 33, text: 'Anything else?' },
+    ],
+    moves: [{ at: 0, who: 'ludo', part: 'talking' }],
+    shares: [],
+    hands: [],
+    soundOnly: [],
+    breaks: [],
+    callsOn: undefined,
+    minutes: 10,
+    ends: 600,
+  };
+  const rules = {
+    accepts: ({ key, value, who }) =>
+      who !== 'rowan' &&
+      ((key === 'meet' && value === true) ||
+        (key === 'pause' && Number.isFinite(value))),
+    adds: kept =>
+      kept
+        .filter(({ key }) => key === 'meet')
+        .map(({ at: openedAt, who }) => ({
+          calls: [{ ...meeting, openedAt }],
+          messages: [
+            {
+              id: 'met',
+              channel: LAUNCH,
+              who,
+              at: openedAt,
+              text: 'Meet now.',
+            },
+          ],
+        }))[0] ?? {},
+    during: (call, { key, value }, seconds) =>
+      key === 'pause' && call.id === 'stand-up'
+        ? {
+            ...push(call, seconds, value),
+            breaks: [{ from: seconds, to: seconds + value }],
+          }
+        : call,
+  };
+  const ruled = { ...script, rules };
+  const keys = team => team.getView().kept.map(({ key }) => key);
+
+  it('turns into a call and a message, and goes when it is let go', () => {
+    const { clock, team } = at(5, { script: ruled });
+    team.keep('meet', true);
+    clock.advance(SECOND);
+    assert.ok(callOf(team, 'stand-up').isLive);
+    assert.ok(written(team, LAUNCH).includes('casey: Meet now.'));
+    team.keep('meet', null);
+    clock.advance(SECOND);
+    assert.deepEqual(keys(team), []);
+    assert.equal(callOf(team, 'stand-up'), undefined);
+  });
+
+  it('keeps nothing the rules refuse, or with no rules at all', () => {
+    const { team } = at(5, { script: ruled });
+    team.keep('meet', 'yes');
+    team.keep('other', true);
+    assert.deepEqual(keys(team), []);
+    const plain = at(5).team;
+    plain.keep('meet', true);
+    assert.deepEqual(keys(plain), []);
+  });
+
+  it('is from when it was first kept, however often it is', () => {
+    const { clock, team } = at(5, { script: ruled });
+    team.keep('meet', true);
+    const [{ at: first }] = team.getView().kept;
+    clock.advance(4 * SECOND);
+    team.keep('meet', true);
+    assert.equal(team.getView().kept[0].at, first);
+  });
+
+  it('changes what is still to come, and nobody speaks in a break', () => {
+    const { clock, team } = at(5, { script: ruled });
+    team.keep('meet', true);
+    clock.advance(20 * SECOND);
+    team.keep('pause', 60);
+    clock.advance(40 * SECOND);
+    const during = callOf(team, 'stand-up');
+    assert.deepEqual(
+      during.lines.map(({ id }) => id),
+      ['up-1']
+    );
+    assert.equal(during.breaks.length, 1);
+    clock.advance(40 * SECOND);
+    assert.ok(callOf(team, 'stand-up').lines.some(({ id }) => id === 'up-2'));
+  });
+
+  it('is the same in another window, and a guest’s is refused there too', () => {
+    const { clock, team } = at(5, { script: ruled });
+    const guest = visit(clock, 'rowan', { script: ruled });
+    guest.keep('meet', true);
+    clock.advance(SECOND);
+    assert.deepEqual(keys(team), []);
+    team.keep('meet', true);
+    clock.advance(SECOND);
+    assert.deepEqual(keys(guest), ['meet']);
+    assert.equal(
+      callOf(guest, 'stand-up').openedAt,
+      callOf(team, 'stand-up').openedAt
+    );
+  });
+
+  it('comes back from storage, less what can’t be read', () => {
+    let saved;
+    const { clock, team } = at(5, {
+      script: ruled,
+      onSave: now => (saved = now),
+    });
+    team.keep('meet', true);
+    clock.advance(10 * SECOND);
+    team.stop();
+    const [good] = saved.marks.filter(({ kept }) => kept);
+    const bad = [
+      { ...good, key: 'a', kept: { key: 'pause', value: 'long' } },
+      { ...good, key: 'b', kept: { key: 3, value: true } },
+      { ...good, key: 'c', kept: null },
+      { ...good, key: 'd', who: 'nobody' },
+    ];
+    const again = at(1, {
+      script: ruled,
+      saved: { ...saved, marks: [...saved.marks, ...bad] },
+    }).team;
+    assert.deepEqual(keys(again), ['meet']);
+    assert.ok(callOf(again, 'stand-up').isLive);
+  });
+
+  it('takes a knocker’s call first, and they knock again after it', () => {
+    const { clock, team } = at(45, {
+      script: {
+        ...ruled,
+        rules: {
+          ...rules,
+          adds: kept => ({
+            calls: kept.map(({ at: openedAt }) => ({
+              ...meeting,
+              openedAt,
+              minutes: 1,
+              ends: 60,
+              lines: [],
+              moves: [{ at: 0, who: 'mabry', part: 'talking' }],
+            })),
+          }),
+        },
+      },
+    });
+    assert.equal(knockOf(team, 'teal'), 'waiting');
+    team.keep('meet', true);
+    clock.advance(2 * SECOND);
+    assert.equal(knockOf(team, 'teal'), 'stopped');
+    clock.advance(70 * SECOND);
+    assert.equal(team.getView().knocks.at(-1).state, 'waiting');
   });
 });

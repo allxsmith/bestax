@@ -65,6 +65,26 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   `answerKnock`, `stopKnock`, and `holdKnock` with `releaseKnocks` for quiet hours, are the
   visitor's own. `useTeamView().knocks` has each with its `state`. A held one doesn't ring and doesn't run out.
 
+### What an app keeps in the visit
+
+Something the team knows nothing of, such as a call a visitor planned, can live in the visit too, so
+both windows have it, it's saved with the rest, and `restart` clears it.
+
+- **`useTeam().keep(key, value)`** keeps plain data by a name of the app's own, and `null` lets go of
+  it. Keeping the same thing twice changes nothing. `useTeamView().kept` lists what's kept, each with
+  whose it is and when.
+- **The script's `rules`** say what that comes to. `accepts` is asked about every thing, whether a
+  visitor just kept it or it came back from storage or from another window, so check the whole value
+  there, and check `who`, so a guest can't keep what only a host may. What it refuses is dropped.
+  Without rules nothing is kept.
+- **`adds`** gives the calls and the messages that come of it, and **`during`** gives back a live call
+  as it goes on after one. Change only what comes after that moment: `push` moves the rest of a call,
+  and `putIn` puts a line in at the next quiet moment.
+- Every window works the visit out for itself, so keep all three pure: nothing read from a clock, a
+  random number or the page, and nothing changed that was handed in.
+- **`breaks`** on a call are stretches when everyone in it is somewhere else, as when a big call
+  splits into groups. Nobody speaks until one is over, and questions wait for it.
+
 ### The clock
 
 One clock drives all of it. Every visit starts at the script's `start`, and the page is worked out

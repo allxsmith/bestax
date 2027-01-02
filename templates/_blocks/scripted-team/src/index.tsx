@@ -36,6 +36,7 @@ export {
   type TeamClock,
 } from './clock';
 export { marrowby } from './marrowby';
+export { push, putIn, speakingTime } from './speech';
 export {
   createTeam,
   type SavedVisit,

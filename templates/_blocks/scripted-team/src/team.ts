@@ -16,6 +16,7 @@ import {
   type Visit,
 } from './link';
 import { callsAt, handsIn, partOf } from './callsNow';
+import { thingIn } from './kept';
 import type {
   CallNow,
   CallPart,
@@ -141,6 +142,13 @@ export interface Team {
     id: string,
     what: Pick<TeamDecision, 'state' | 'owner'> | null
   ) => void;
+  /**
+   * Keeps something of the app's own in the visit, by a name for it, or with
+   * null lets go of it. It's plain data, every window of the visit has it, and
+   * the last thing kept by a name stands. The script's `rules` say what may be
+   * kept and by whom, and what they refuse isn't.
+   */
+  keep: (key: string, value: unknown) => void;
   /** Goes back to the start, with what visitors did gone, in every window. */
   restart: () => void;
   /** How many times it has gone back to the start, from here or elsewhere. */
@@ -787,6 +795,22 @@ export function createTeam({
       setMark(key, what !== null, {
         decision: what ? { id, ...what } : known?.decision,
       });
+    },
+    keep: (key, value) => {
+      look();
+      const name = JSON.stringify(['kept', key]);
+      const isOn = value !== null;
+      const known = marks.get(name);
+      if (!isOn && !known?.isOn) return;
+      // The same thing kept again is the one that's there, from when it was.
+      if (
+        isOn &&
+        known?.isOn &&
+        JSON.stringify(known.kept?.value) === JSON.stringify(value)
+      )
+        return;
+      const kept = { key, value: isOn ? value : known?.kept?.value };
+      if (thingIn(script, { who: me, at }, kept)) setMark(name, isOn, { kept });
     },
     restart: () => {
       posts.clear();

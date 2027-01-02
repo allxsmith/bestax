@@ -17,4 +17,8 @@ reactions, and the calls it held, with what was said and what was typed in the o
   can't hide what the page already holds.
 - **`isCallOnly`** draws the words of the calls with no card, day or other message, for a column
   beside a call. Hand it only that call and its messages.
+- **`renderUnder`** draws what hangs on a message, under its words: a call it planned, or a question
+  it put to the channel. It's the app's own, so the feed needs no kind of message for each. Say what
+  matters in the message's own text too, since that's what search, a notification and a screen
+  reader's first read have. Return nothing for every other message.
 - A spoken line is silent to a screen reader until it asks for them, and is read once it's over.

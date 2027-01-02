@@ -117,6 +117,11 @@ export interface MessageFeedProps {
     picture: Extract<FeedAttachment, { kind: 'picture' }>
   ) => ReactNode;
   /**
+   * Draws what stands under a message's words, such as the call it planned or
+   * the question it put to the channel. Return nothing for any other message.
+   */
+  renderUnder?: (message: FeedMessage) => ReactNode;
+  /**
    * Draws what was shown in the call. The feed never dims it: a screen
    * someone shares looks as it does on theirs, in either scheme.
    */
@@ -390,6 +395,7 @@ function Typed({
           props={around.props}
         />
       ))}
+      {around.props.renderUnder?.(message)}
       <Reactions message={message} around={around} />
       {last && (
         <Flex alignItems="center" gap="2" mt="1" flexWrap="wrap">

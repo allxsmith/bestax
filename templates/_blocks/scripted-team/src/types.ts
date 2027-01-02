@@ -220,6 +220,51 @@ export interface CallScript {
   afterCall?: boolean;
   /** Whether a knock opened it, so it ends as either of the two leaves. */
   isKnock?: boolean;
+  /** While everyone in it is somewhere else, and nothing is said. */
+  breaks?: CallBreak[];
+}
+
+/** A stretch of a call in which nobody speaks, in seconds from its opening. */
+export interface CallBreak {
+  from: number;
+  to: number;
+}
+
+/** Something an app keeps in a visit, by a name of its own. */
+export interface KeptThing {
+  key: string;
+  value: unknown;
+  /** The id of whoever's window kept it. */
+  who: string;
+  /** When it was kept, in milliseconds since the epoch. */
+  at: number;
+}
+
+/**
+ * What an app's own things do to the visit. Every window works the visit out
+ * for itself, so these depend on nothing but what they're handed, and change
+ * nothing they're given.
+ */
+export interface TeamRules {
+  /**
+   * Whether something is what the app keeps by that name, and whether its
+   * visitor may keep it. What isn't taken is as good as never kept: it may
+   * have come from the browser's storage, or from another window.
+   */
+  accepts: (thing: KeptThing) => boolean;
+  /**
+   * The calls and the messages that come of what was kept. `call` is the
+   * script's own as it goes on now. Each keeps its id for as long as it's there.
+   */
+  adds?: (
+    kept: readonly KeptThing[],
+    call: CallScript
+  ) => { calls?: CallScript[]; messages?: EarlierMessage[] };
+  /**
+   * A live call after something was kept `seconds` into it. What was said by
+   * then stays as it was. `push` and `putIn` move what comes after.
+   */
+  during?: (call: CallScript, thing: KeptThing, seconds: number) => CallScript;
 }
 
 export interface TeamScript {
@@ -243,6 +288,8 @@ export interface TeamScript {
   knocks?: ScriptedKnock[];
   /** How each person answers a knock, by their id. */
   doors?: Record<string, TeamDoor>;
+  /** What the app keeps in the visit, and what comes of it. */
+  rules?: TeamRules;
 }
 
 /** The three ways to answer a knock. */
@@ -317,6 +364,8 @@ export interface TeamCall extends CallNow {
   canRead: boolean;
   /** What was shown so far, and how many seconds in. */
   shares: { who: string; what: string; from: number }[];
+  /** The breaks it has had, with when the last one ends. */
+  breaks: CallBreak[];
 }
 
 /** Someone as a page shows them now. */
@@ -359,6 +408,8 @@ export interface TeamView {
   knocks: TeamKnock[];
   /** What was confirmed or declined so far, by any visitor. */
   decisions: TeamDecision[];
+  /** What the app keeps in the visit, in the order it was kept. */
+  kept: KeptThing[];
 }
 
 /** Someone in the call, as a page shows them now. */

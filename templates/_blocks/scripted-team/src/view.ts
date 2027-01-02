@@ -6,6 +6,7 @@
 import { answersTo, type VisitorPost } from './answers';
 import { callPeople, type ChosenPart } from './call';
 import { knockChanges, knocksAt, planKnocks, type KnockPlan } from './knocks';
+import { keptIn } from './kept';
 import { callHearing } from './speech';
 import type {
   CallPart,
@@ -22,8 +23,8 @@ import type {
 
 /**
  * Something a visitor changes: a hand in a call or a reaction, on or off, the
- * words of a message of theirs, their part in a call, a knock, or what was
- * decided. Windows agree on the change with the highest `rev`.
+ * words of a message of theirs, their part in a call, a knock, what was
+ * decided, or something the app keeps. Windows agree on the change with the highest `rev`.
  */
 export interface VisitorMark {
   key: string;
@@ -45,6 +46,8 @@ export interface VisitorMark {
   door?: { knock: string; does: KnockAnswer | 'stop' | 'hold' | 'release' };
   /** Set for something confirmed or declined. Off again, it's undecided. */
   decision?: Pick<TeamDecision, 'id' | 'state' | 'owner'>;
+  /** Set for something the app keeps, whatever that is. */
+  kept?: { key: string; value: unknown };
   /** Milliseconds into the visit. */
   at: number;
   rev: number;
@@ -76,7 +79,9 @@ export function timelineOf(
       ? []
       : [{ call: hand ?? script.call.id, who, at: firstAt }]
   );
-  const main = callHearing(script, script.call, posts, hands);
+  const kept = keptIn(script, marks);
+  const main = callHearing(script, script.call, posts, hands, kept);
+  const added = script.rules?.adds?.(kept, main.call) ?? {};
   /** How much longer it runs than written, in seconds. */
   const over = main.call.ends - script.call.ends;
   const timeline: Timeline = {
@@ -89,7 +94,10 @@ export function timelineOf(
     changes: [],
   };
   const { messages, typing, reactions, presence } = timeline;
-  for (const { reactions: given = [], ...message } of script.earlier) {
+  for (const { reactions: given = [], ...message } of [
+    ...script.earlier,
+    ...(added.messages ?? []),
+  ]) {
     messages.push(message);
     const at = message.at - start;
     for (const { emoji, who } of given)
@@ -128,11 +136,11 @@ export function timelineOf(
     const left = posts.filter(
       ({ id }) => !heard.some(({ answered }) => answered.has(id))
     );
-    const next = callHearing(script, call, left, hands);
+    const next = callHearing(script, call, left, hands, kept);
     heard.push(next);
     return next.call;
   };
-  const written = (script.calls ?? []).map(call =>
+  const written = [...(script.calls ?? []), ...(added.calls ?? [])].map(call =>
     call.afterCall ? { ...call, openedAt: call.openedAt + over * 1000 } : call
   );
   const knocks = planKnocks(script, main.call, written, presence, marks, hear);
@@ -372,5 +380,6 @@ export function viewAt(
     decisions: marks.flatMap(({ who, isOn, decision, at: when }) =>
       isOn && decision ? [{ ...decision, who, at: script.start + when }] : []
     ),
+    kept: keptIn(script, marks),
   };
 }

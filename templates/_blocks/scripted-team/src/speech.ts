@@ -8,6 +8,7 @@ import { answerFrom, byOrder, isAsked, type VisitorPost } from './answers';
 import { callPeople } from './call';
 import type {
   CallScript,
+  KeptThing,
   SpokenLine,
   TeamAnswer,
   TeamReplies,
@@ -25,8 +26,8 @@ export function speakingTime(text: string): number {
   return Math.min(12, Math.max(1.5, 0.6 + words / 2.5));
 }
 
-/** Moves everything from `at` on later by `by` seconds. */
-function push(call: CallScript, at: number, by: number): CallScript {
+/** Moves everything from `at` on later by `by` seconds, or sooner if that's negative. */
+export function push(call: CallScript, at: number, by: number): CallScript {
   const later = (time: number) => (time >= at ? time + by : time);
   const spans = <T extends { from: number; to: number }>(list: T[]) =>
     list.map(one => ({ ...one, from: later(one.from), to: later(one.to) }));
@@ -36,21 +37,24 @@ function push(call: CallScript, at: number, by: number): CallScript {
     shares: spans(call.shares),
     hands: spans(call.hands),
     soundOnly: spans(call.soundOnly),
+    breaks: call.breaks && spans(call.breaks),
     moves: call.moves.map(move => ({ ...move, at: later(move.at) })),
     ends: call.ends + by,
   };
 }
 
-/** When a voice can be heard from `wanted` on, once whoever is talking stops. */
+/** When a voice can be heard from `wanted` on, once whoever is talking stops and a break is over. */
 function whenQuiet(call: CallScript, wanted: number): number {
   let at = wanted;
-  for (const line of [...call.lines].sort((a, b) => a.from - b.from))
+  for (const line of [...call.lines, ...(call.breaks ?? [])].sort(
+    (a, b) => a.from - b.from
+  ))
     if (line.from < at + 0.3 && line.to > at - 0.3) at = line.to + 0.3;
   return at;
 }
 
 /** Puts a line in at the first quiet moment, and holds back what follows it. */
-function putIn(
+export function putIn(
   call: CallScript,
   wanted: number,
   line: Pick<SpokenLine, 'id' | 'who' | 'text'>
@@ -96,6 +100,10 @@ function saidBy(replies: TeamReplies, who: Set<string>): TeamReplies {
   };
 }
 
+/** When the last thing anyone has to say is said. The quiet after it can give way. */
+const lastOf = (call: CallScript) =>
+  Math.max(...call.lines.filter(one => !one.isFixed).map(({ to }) => to));
+
 export interface HeardCall {
   call: CallScript;
   /** The ids of the posts that are lines in it. */
@@ -116,7 +124,8 @@ export function callHearing(
   script: TeamScript,
   written: CallScript,
   posts: readonly VisitorPost[],
-  hands: readonly FirstHand[]
+  hands: readonly FirstHand[],
+  kept: readonly KeptThing[] = []
 ): HeardCall {
   let call = written;
   const said = new Set<string>();
@@ -141,8 +150,20 @@ export function callHearing(
   const waiting = hands
     .filter(hand => hand.call === call.id)
     .sort((a, b) => a.at - b.at || (a.who < b.who ? -1 : 1));
-  /** Calls on each hand that went up before a moment of the visit. */
+  const things = [...kept];
+  /** Lets in what was kept, and calls on hands, up to a moment of the visit. */
   const callOn = (before: number) => {
+    while (things.length && things[0].at - script.start <= before) {
+      const thing = things[0];
+      const at = thing.at - script.start;
+      callOnHands(at);
+      things.shift();
+      if (since(at) < 0 || since(at) >= call.ends) continue;
+      call = script.rules?.during?.(call, thing, since(at)) ?? call;
+    }
+    callOnHands(before);
+  };
+  const callOnHands = (before: number) => {
     while (waiting.length && waiting[0].at <= before) {
       const { who, at } = waiting.shift()!;
       const host = call.callsOn;
@@ -200,7 +221,7 @@ export function callHearing(
     });
     // By the call's full length, so what was answered still was once one of
     // them has left.
-    if (keepsTime ? put.to > full - 6 : put.call.ends > latest) continue;
+    if (keepsTime ? put.to > full - 6 : lastOf(put.call) > latest) continue;
     call = inTime(put.call);
     used.set(answer, (used.get(answer) ?? 0) + 1);
     if (put.from < call.ends) answered.add(post.id);

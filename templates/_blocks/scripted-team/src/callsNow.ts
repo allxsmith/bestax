@@ -11,7 +11,7 @@ export const handsIn = (
 ): RaisedHand[] =>
   marks
     .filter(
-      ({ isOn, reaction, edit, part, knock, door, decision, hand }) =>
+      ({ isOn, reaction, edit, part, knock, door, decision, kept, hand }) =>
         isOn &&
         !reaction &&
         !edit &&
@@ -19,6 +19,7 @@ export const handsIn = (
         !knock &&
         !door &&
         !decision &&
+        kept === undefined &&
         (hand ?? script.call.id) === call
     )
     .map(({ who, at }) => ({ who, at: script.start + at }));
@@ -76,11 +77,21 @@ export function callsAt(
       };
       if (canRead) {
         const shares = call.shares.filter(({ from }) => from <= now.seconds);
-        return { ...seen, title, shares };
+        const breaks = (call.breaks ?? []).filter(
+          ({ from }) => from <= now.seconds
+        );
+        return { ...seen, title, shares, breaks };
       }
       // Who is in it and for how long, and nothing of why or what.
       const speaking = undefined;
-      return { ...seen, lines: [], speaking, sharing: undefined, shares: [] };
+      return {
+        ...seen,
+        lines: [],
+        speaking,
+        sharing: undefined,
+        shares: [],
+        breaks: [],
+      };
     });
 }
 
