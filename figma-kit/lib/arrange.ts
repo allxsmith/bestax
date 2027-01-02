@@ -6,7 +6,8 @@ const ALL: Box = { l: -1e9, t: -1e9, r: 1e9, b: 1e9 };
 /** What an element paints itself, without its children. */
 function paints(e: Element, panel: string) {
   const s = getComputedStyle(e);
-  if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return '';
+  if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0)
+    return '';
   if (/^(img|video|canvas|svg)$/i.test(e.tagName)) return 'picture';
   if (s.backgroundImage !== 'none') return 'fill';
   if (!clear(s.backgroundColor) && s.backgroundColor !== panel) return 'fill';
@@ -16,7 +17,13 @@ function paints(e: Element, panel: string) {
       parseFloat((s as any)[`border${q}Width`]) > 0 &&
       !clear((s as any)[`border${q}Color`])
   ).length;
-  return sides === 4 ? 'line' : sides ? 'edge' : clear(s.backgroundColor) ? '' : 'same';
+  return sides === 4
+    ? 'line'
+    : sides
+      ? 'edge'
+      : clear(s.backgroundColor)
+        ? ''
+        : 'same';
 }
 function ink(panel: Element, color: string): Box | null {
   const o: Box = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
