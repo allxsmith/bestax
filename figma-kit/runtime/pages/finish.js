@@ -5,7 +5,6 @@
 //   a layer named like a variable ('spacing/4', 'weight/bold', 'primary/base') is bound to that variable
 //   a text layer named 'link https://…' becomes a link
 //   the logo's blues point at the Brand variables
-//   on Icons, the frame moves above the icons
 // The file's thumbnail is set by hand, since the tool doesn't allow it: right-click the Cover frame, Set as thumbnail.
 const cols = await figma.variables.getLocalVariableCollectionsAsync(); const CN = Object.fromEntries(cols.map(c => [c.id, c.name])); const V = {}, B = {};
 for (const v of await figma.variables.getLocalVariablesAsync()) { const c = CN[v.variableCollectionId]; if (/^(Semantic|Dimensions|Typography|Brand)$/.test(c)) V[v.name] = v; /* the theme collections have the same names */ if (c === 'Brand') { const q = Object.values(v.valuesByMode)[0]; B[hex(q)] = v; } if (c === 'Primitives' && v.name === 'grey/white') B['#ffffff'] = v; }
@@ -34,6 +33,5 @@ for (const f of frames) for (const n of f.findAll(x => !x.id.includes(';'))) {
   }
   if ((n.type === 'VECTOR' || n.type === 'RECTANGLE') && PAGE === 'Cover') for (const p of ['fills', 'strokes']) { const q = n[p]; if (Array.isArray(q) && q.some(x => x.type === 'SOLID' && !x.boundVariables?.color && B[hex(x.color)])) { n[p] = q.map(x => x.type === 'SOLID' && !x.boundVariables?.color && B[hex(x.color)] ? paint(B[hex(x.color)]) : x); out.brand++; } }
 }
-if (PAGE === 'Icons') { const f = page.children.find(n => n.name === 'Icons' && n.type === 'FRAME'), ic = page.children.filter(n => n.type === 'COMPONENT' && n.name.startsWith('Icon/')); const x = Math.min(...ic.map(n => n.x)), y = Math.min(...ic.map(n => n.y)); f.x = x - 80; f.y = y - 80 - f.height; out.icons = [ic.length, x, y, f.x, f.y]; }
 all.push(out); }
 return all;

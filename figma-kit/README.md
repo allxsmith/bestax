@@ -32,6 +32,34 @@ first. After it, every id and instance holds:
   uses the component, until that frame is pushed again.
 - A call draws for about a minute. What is left comes back as `left`: pass that string again in PAYLOADS.
 
+## Documentation frames and the Assets panel
+
+```bash
+node kit.mjs doc <A,B,C>              # only looks: out/<Name>/look.png, and where each example was put
+node kit.mjs assets [A,B,C]           # descriptions, what an icon swap offers first and what fits a slot: out/assets-1.paste.js …
+node kit.mjs about                    # the head of each pattern and template page and the labels over its frames: out/about-1.paste.js …
+```
+
+- `lib/docpage.tsx` lays out the frame, from `docs` in the spec and the props in `registry/types.json`. `registry/prop-words.json`
+  has the wording of a prop where the library's own is written for developers, and `null` for one a designer has no use for.
+- `lib/arrange.ts` puts each example in its panel: a banner or an overlay fills it, anything smaller stands in the middle.
+  `place: 'fill' | 'center' | 'start'` on an example decides it by hand.
+- A layer named `link https://…` becomes a link.
+- `registry/prefer.json` lists the icons a swap offers first and the components that fit each slot.
+- `about` takes its words from `template.json` and `block.json` under `templates/`, `registry/pattern-pages.json` and
+  `registry/page-names.json`, and counts both into `registry/counts.json`. Run its scripts after a frame on those pages got another
+  height, since they also set the room between the rows.
+- After `build.js` drew a new set or added variants, run `runtime/sheets.js` on its page: it lays the variants out as a sheet with
+  the names of rows and columns beside it. `check` then needs to know where they are: `runtime/at.js`, and `node kit.mjs at '<json>'`.
+- `runtime/pages/icons.js` lays out the Icons page, `runtime/pages/colors.js` the boards on Colors, and `runtime/pages/finish.js`
+  ties the samples on the guide pages to their variables.
+
+## Names
+
+- A property has the name of the React prop. What switches a part on is `has` and the part, such as `hasFooter` and `footer`, unless React
+  has a prop for it, such as `triggerIcon` and `triggerIconName`.
+- A name with a space in it, such as `digit 1`, is a part of the drawing that no prop stands for.
+
 ## Changing the converter
 
 `node regress.mjs save` before an edit to `lib/`, `node regress.mjs check <Names|all>` after it: it extracts again and lists
