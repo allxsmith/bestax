@@ -5921,7 +5921,10 @@ async function invitationNotes(scenario, { browser, app, record }) {
     await frame.goto(`${app}/`);
     await frame.getByRole('heading', { name: APP_NAME }).waitFor();
     await signInAs(OWNER.email);
-    const [mine, theirs] = ['same.sender@example.com', 'new.sender@example.com'];
+    const [mine, theirs] = [
+      'same.sender@example.com',
+      'new.sender@example.com',
+    ];
     const mineId = await invite(mine);
     const theirsId = await invite(theirs);
     const sent = await emailTo(mine);

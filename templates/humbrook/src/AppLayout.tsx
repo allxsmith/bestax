@@ -134,7 +134,7 @@ function Frame({
     startAgain: () => {
       team.restart();
       setDrafts({});
-      forgetRatings(userId);
+      forgetRatings(user.id);
     },
   };
 

@@ -20,6 +20,7 @@ import {
   timeIn,
   useMyTimeZone,
   useTeam,
+  useTeamView,
   type TeamCall,
 } from '../blocks/scripted-team';
 import { CallDecisions } from '../composites/CallDecisions';
