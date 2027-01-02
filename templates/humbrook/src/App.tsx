@@ -21,6 +21,7 @@ import { AppLayout } from './AppLayout.tsx';
 import { PageFrame } from './composites/PageFrame.tsx';
 import { directId } from './data/direct.ts';
 import { isChannel } from './data/script.ts';
+import { CallPage } from './pages/CallPage.tsx';
 import { ChannelPage, DirectPage } from './pages/Conversation.tsx';
 import { NewMessage } from './pages/NewMessage.tsx';
 import { Talk } from './pages/Talk.tsx';
@@ -78,6 +79,7 @@ export function createAppRouter() {
               Component: DirectPage,
               ...page('Direct message', 'App'),
             },
+            { path: 'call/:call', Component: CallPage, ...page('Call', 'App') },
             {
               path: 'new',
               Component: NewMessage,

@@ -169,11 +169,12 @@ export async function run({
     await casey.getByRole('button', { name: 'Play the team' }).click();
     await guest.getByRole('button', { name: 'Pause the team' }).waitFor();
 
-    await guest.getByRole('textbox').fill('Will the old lab');
+    // A remark, which is answered in writing. Their call answers a question.
+    await guest.getByRole('textbox').fill('Use up the old lab');
     const typing = casey.getByText('Rowan is typing', { exact: true });
     await typing.waitFor({ timeout: 3000 });
     record('typing in one shows in the other', true);
-    await guest.getByRole('textbox').fill('Will the old labels do?');
+    await guest.getByRole('textbox').fill('Use up the old labels first.');
     await guest.getByRole('textbox').press('Enter');
     await guest.getByRole('button', { name: 'Hand up' }).click();
     await casey.getByText('Rowan has a hand up').waitFor({ timeout: 3000 });
@@ -183,7 +184,7 @@ export async function run({
     await casey.waitForTimeout(9000);
     const count = async (page, text) =>
       (await logText(page)).split(text).length - 1;
-    for (const text of ['Will the old labels do?', 'after the clear coat'])
+    for (const text of ['Use up the old labels first.', 'after the clear coat'])
       record(
         `both show it once: ${text}`,
         (await count(casey, text)) === 1 && (await count(guest, text)) === 1
