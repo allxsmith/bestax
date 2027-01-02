@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
-import { buildCss, ROOT } from './lib/css.mjs';
+import { join } from 'node:path';
+import { buildCss, KIT, ROOT } from './lib/css.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 const { chromium } = createRequire(ROOT + '/bulma-ui/package.json')(
   'playwright'
@@ -76,7 +77,7 @@ const shadow = mode =>
     });
   }, mode);
 writeFileSync(
-  'cache/shadows.json',
+  join(KIT, 'cache/shadows.json'),
   JSON.stringify(
     { light: await shadow('light'), dark: await shadow('dark') },
     null,
@@ -87,7 +88,10 @@ const light = await read('light'),
   dark = await read('dark');
 await b.close();
 const rows = Object.keys(light).map(n => ({ n, l: light[n], d: dark[n] }));
-writeFileSync('cache/tokens-probe.json', JSON.stringify(rows, null, 1));
+writeFileSync(
+  join(KIT, 'cache/tokens-probe.json'),
+  JSON.stringify(rows, null, 1)
+);
 const col = rows.filter(r => r.l.color);
 const dim = rows.filter(r => r.l.px);
 const rest = rows.filter(r => !r.l.color && !r.l.px);

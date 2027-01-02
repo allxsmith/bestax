@@ -8,7 +8,7 @@ const FA = join(
   ROOT,
   'bulma-ui/node_modules/@fortawesome/fontawesome-free/svgs'
 );
-const used = readFileSync(join(KIT, 'cache/icon-names.txt'), 'utf8')
+const used = readFileSync(join(KIT, 'registry/icon-names.txt'), 'utf8')
   .split('\n')
   .filter(Boolean);
 const common =
@@ -119,10 +119,19 @@ const add = (st, n) => {
 for (const n of [...new Set([...used, ...common])].sort()) add('solid', n);
 for (const n of regular.sort()) add('regular', n);
 for (const n of [...new Set([...brands, ...used])].sort()) add('brands', n);
-writeFileSync(
-  join(KIT, 'registry/icons.json'),
-  JSON.stringify(Object.fromEntries(list.map(i => [i.k, 1])))
-);
-const svg = toSvg({ icons: list });
+// registry/icons.json holds the id each icon has in Figma, so only the ones it lacks go out
+const ids = JSON.parse(readFileSync(join(KIT, 'registry/icons.json'), 'utf8'));
+const fresh = list.filter(i => !ids[i.k]);
+if (!fresh.length) {
+  console.log('nothing new,', list.length, 'icons are in Figma');
+  process.exit();
+}
+const svg = toSvg({ icons: fresh });
 writeFileSync(join(KIT, 'out/icons.svg'), svg);
-console.log(list.length, 'icons', Math.round(svg.length / 1024), 'KB');
+console.log(
+  fresh.length,
+  'new icons of',
+  list.length,
+  Math.round(svg.length / 1024),
+  'KB. Add their ids to registry/icons.json once they are drawn.'
+);

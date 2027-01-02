@@ -118,20 +118,30 @@ for (const z of P.more)
         z.css.startsWith('raw:') ? z.css.slice(4) : `var(${z.css})`
       );
   }
-let linked = 0;
-const lost = [];
-for (const [k, m, n] of P.links) {
+let linked = 0,
+  freed = 0;
+const lost = [],
+  byId = new Map(Object.values(V).map(v => [v.id, v])),
+  ours = new Set(Object.values(C).map(x => x.c.id));
+const themed = x =>
+  x?.type === 'VARIABLE_ALIAS' &&
+  ours.has(byId.get(x.id)?.variableCollectionId);
+for (const [k, m, n, stock] of P.links) {
   const v = V[k];
   if (!v) {
     lost.push(k);
     continue;
   }
-  if (!n) continue;
-  const c = COL[CN[v.variableCollectionId]];
-  const go = () => set(v, c.modes[m].modeId, to(V[A + '|' + n]));
+  const c = COL[CN[v.variableCollectionId]],
+    mode = c.modes[m].modeId;
+  if (!n && !themed(v.valuesByMode[mode])) continue;
+  // no theme changes it any more: back to its stock value
+  const go = () =>
+    set(v, mode, n ? to(V[A + '|' + n]) : val(v.resolvedType, stock));
   if (c.name === 'Typography') await loaded(go);
   else go();
-  linked++;
+  if (n) linked++;
+  else freed++;
 }
 // what an earlier version of the themes needed and this one does not
 const keep = new Set(P.vars.map(x => x[0])),
@@ -148,6 +158,7 @@ return {
   made: made.length,
   writes,
   linked,
+  freed,
   lost: lost.slice(0, 20),
   nlost: lost.length,
   old: old.slice(0, 20),

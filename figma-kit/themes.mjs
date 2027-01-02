@@ -192,6 +192,7 @@ function payload() {
         v.every(h => h === own)
           ? null
           : add('COLOR', `${m}/${name}`, v, stock[i], css),
+        stock[i],
       ]);
     }
   };
@@ -282,6 +283,7 @@ function payload() {
       z.v.every(x => x === z.v[0])
         ? null
         : add(z.t ?? 'FLOAT', z.n, z.v, z.v[0], z.css),
+      z.v[0],
     ]);
   }
   const P = {

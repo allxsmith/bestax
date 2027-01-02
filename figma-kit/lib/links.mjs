@@ -289,6 +289,13 @@ export function links(P, Q, { copies } = {}) {
         )
       ),
       g = group(ops);
+    // what links.js has no way to change
+    for (const v of q?.variants ?? [])
+      if (!s.variants.some(x => x.v === v.v))
+        left.push(`${i} ${s.name} ${v.v}: gone`);
+    const head = x => JSON.stringify({ ...x, variants: 0 });
+    if (q && head(s) !== head(q))
+      left.push(`${i} ${s.name}: other properties or words about it`);
     if (g.length)
       out.sets.push({
         id: P.ids[s.name],
@@ -297,6 +304,8 @@ export function links(P, Q, { copies } = {}) {
         ops: g,
       });
   });
+  for (const q of Q.sets)
+    if (!P.sets.some(s => s.name === q.name)) left.push(`${q.name}: gone`);
   P.frames.forEach((f, i) => {
     if (!f.t) return;
     const g = take(f.t, Q.frames[i]?.t, `f${i} ${f.name}`);

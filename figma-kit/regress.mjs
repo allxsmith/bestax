@@ -10,10 +10,11 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { canon } from './lib/canon.mjs';
 const KIT = dirname(fileURLToPath(import.meta.url)),
   KEEP = join(KIT, 'cache', 'regress');
 const mode = process.argv[2],
-  only = process.argv[3]?.split(',');
+  only = process.argv[3] === 'all' ? null : process.argv[3]?.split(',');
 const names = readdirSync(join(KIT, 'specs'))
   .filter(f => f.endsWith('.tsx'))
   .map(f => f.slice(0, -4))
@@ -31,13 +32,26 @@ if (mode === 'save') {
   console.log(c, 'payloads saved');
   process.exit();
 }
-const vars = s =>
-  JSON.stringify(JSON.parse(s), (k, v) =>
-    v && v.k === 'k' && (v.r || v.ts || v.no || v.nl)
-      ? { ...v, r: undefined, ts: undefined, no: undefined, nl: undefined }
-      : v
-  ).replace(/"(c|bg)":(\d+)/g, '"$1":#'); // indexes into the variable list may move
+// a payload's trees with names for its variable numbers, which may move, and without what a copy of a component says by itself
+const trees = P => {
+  const name = canon({ dims: [], deps: {}, ids: {}, images: {}, ...P });
+  const bare = t =>
+    JSON.parse(JSON.stringify(t), (k, v) =>
+      v && v.k === 'k' && (v.r || v.ts || v.no || v.nl)
+        ? { ...v, r: undefined, ts: undefined, no: undefined, nl: undefined }
+        : v
+    );
+  return new Map(
+    P.sets.flatMap(s =>
+      s.variants.map(v => [`${s.name} ${v.v}`, v.t && name(bare(v.t))])
+    )
+  );
+};
 const todo = names.filter(n => existsSync(kept(n)));
+if (!todo.length) {
+  console.error('nothing to compare: run node regress.mjs save first');
+  process.exit(1);
+}
 let bad = 0;
 const one = n =>
   new Promise(done => {
@@ -52,27 +66,17 @@ const one = n =>
       o += d;
     });
     p.on('close', code => {
-      const a = JSON.parse(readFileSync(kept(n))),
-        b = JSON.parse(readFileSync(file(n)));
-      let same = 0,
-        all = 0;
-      const diff = [];
-      b.sets.forEach((s, i) =>
-        s.variants.forEach((v, j) => {
-          all++;
-          if (!v) {
-            diff.push(`${s.name} variant ${j} missing`);
-            return;
-          }
-          if (
-            a.sets[i]?.variants[j] &&
-            vars(JSON.stringify(a.sets[i].variants[j].t)) ===
-              vars(JSON.stringify(v.t))
-          )
-            same++;
-          else if (diff.length < 3) diff.push(`${s.name} ${v.v}`);
-        })
-      );
+      const a = trees(JSON.parse(readFileSync(kept(n)))),
+        b = trees(JSON.parse(readFileSync(file(n))));
+      const keys = [...new Set([...a.keys(), ...b.keys()])],
+        other = keys.filter(k => !b.get(k) || a.get(k) !== b.get(k)),
+        all = keys.length,
+        same = all - other.length,
+        diff = other
+          .slice(0, 3)
+          .map(k =>
+            !b.get(k) ? `${k} is gone` : !a.has(k) ? `${k} is new` : k
+          );
       if (code || same !== all) {
         bad++;
         console.log(
@@ -89,3 +93,4 @@ await Promise.all(
   })
 );
 console.log(`${todo.length - bad} of ${todo.length} specs unchanged`);
+if (bad) process.exitCode = 1;

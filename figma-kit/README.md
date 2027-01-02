@@ -55,6 +55,8 @@ node kit.mjs about                    # the head of each pattern and template pa
 - `runtime/pages/pickers.js` keeps the variables of one component or template out of Figma's pickers, and writes a line for
   each text style. Run it after `runtime/tokens.js` or `runtime/themes.js`. `runtime/pages/names.js` names the layers of
   imported drawings; run it last.
+- `node icons.mjs` collects the icons that Figma lacks, from `registry/icon-names.txt` and its own lists. `registry/icons.json` has the
+  id of each one that is there.
 - `runtime/pages/icons.js` lays out the Icons page, `runtime/pages/colors.js` the boards on Colors, and `runtime/pages/finish.js`
   ties the samples on the guide pages to their variables.
 
@@ -67,7 +69,13 @@ node kit.mjs about                    # the head of each pattern and template pa
 ## Changing the converter
 
 `node regress.mjs save` before an edit to `lib/`, `node regress.mjs check <Names|all>` after it: it extracts again and lists
-every variant that came out different.
+every variant that came out different. It fails when one did.
+
+```bash
+pnpm -C .. exec vitest run --root figma-kit kit.test.mjs
+```
+
+tests what would otherwise go wrong in silence: a change that is not seen, and a script that undoes another one's work.
 
 ## The spec
 
@@ -209,3 +217,10 @@ Figma, used to recognise it inside others · `cache/` and `out/` are generated a
 
 The pattern specs also read `cache/looks.json` and `cache/plain.ts`, which say what each component shows by itself. In a fresh
 clone, extract the components first, then run `node lib/looks.mjs`. Run it again after a component changed.
+
+## What comes from elsewhere
+
+- **Icons** are Font Awesome Free, CC BY 4.0. The kit reads them from the installed package, so this folder holds only their names.
+  The Icons page in Figma carries the credit. Keep it there.
+- **Pictures** in `assets/img/scenes/` are the repository's own drawings, exported as JPEG because Figma takes no live scene: the probes from
+  `templates/error-pages`, the others from `templates/_scenes`.

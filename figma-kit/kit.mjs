@@ -18,6 +18,7 @@ import { dirname, extname, join } from 'node:path';
 import { KIT, ROOT, buildCss } from './lib/css.mjs';
 import { templateParts } from './lib/blocks-plugin.mjs';
 import { Colors, makeLayout, zip } from './lib/layout.mjs';
+import { canon } from './lib/canon.mjs';
 import { readable } from './lib/types.mjs';
 import { toSvg } from './lib/payload.mjs';
 import { plain, themes } from './lib/themes.mjs';
@@ -1065,49 +1066,6 @@ function at() {
   writeFileSync(f, JSON.stringify(a));
   console.log(Object.keys(a).length, 'sets');
 }
-/** A drawn tree with names in place of this payload's own variable numbers, so two payloads can be compared. */
-function canon(P) {
-  const v = i => (typeof i === 'number' ? (P.vars[i] ?? i) : i),
-    t = x =>
-      typeof x === 'number'
-        ? (P.dims?.[x] ?? x)
-        : x && typeof x === 'object'
-          ? Array.isArray(x)
-            ? x.map(t)
-            : Object.fromEntries(Object.entries(x).map(([k, y]) => [k, t(y)]))
-          : x;
-  const go = n =>
-    Array.isArray(n)
-      ? n.map(go)
-      : n && typeof n === 'object'
-        ? Object.fromEntries(
-            Object.entries(n).map(([k, x]) => [
-              k,
-              k === 'tv'
-                ? t(x)
-                : k === 'bg' || k === 'ink' || k === 'c'
-                  ? typeof x === 'number'
-                    ? v(x)
-                    : go(x)
-                  : k === 'oc'
-                    ? x.map(([a, c]) => [a, v(c)])
-                    : k === 'inks'
-                      ? x.map(([h, r, i]) => [h, r, v(i)])
-                      : k === 'gr'
-                        ? x.map(g => ({
-                            ...g,
-                            s: g.s.map(([p, i]) => [p, v(i)]),
-                          }))
-                        : k === 'set'
-                          ? x + '@' + (P.deps[x] ?? P.ids[x] ?? '')
-                          : k === 'img'
-                            ? x + '@' + P.images[x]
-                            : go(x),
-            ])
-          )
-        : n;
-  return n => JSON.stringify(go(n));
-}
 /** The words each text property starts with: what the first variant that shows it says, as runtime/build.js takes them. */
 function firstWords(s) {
   const o = {},
@@ -1606,11 +1564,7 @@ async function linksOf() {
       console.log(
         `// ${n}: ${jobs} links, ${Math.round(kb)} KB${left.length ? `; build.js for ${left.length}: ${left.slice(0, 3).join(' ; ')}` : ''}`
       );
-    if (!left.length)
-      copyFileSync(
-        join(KIT, 'out', n, 'payload.json'),
-        join(KIT, 'cache/sent', n + '.json')
-      );
+    o.whole = !left.length;
     if (!jobs) continue;
     if (size + kb > 700 && packs.at(-1).length) {
       packs.push([]);
@@ -1629,7 +1583,9 @@ async function linksOf() {
     const fd = new FormData();
     fd.append(
       'file',
-      new Blob([toSvg(p)], { type: 'image/svg+xml' }),
+      new Blob([toSvg(p.map(({ whole: _whole, ...o }) => o))], {
+        type: 'image/svg+xml',
+      }),
       'links.svg'
     );
     const j = await (
@@ -1637,8 +1593,16 @@ async function linksOf() {
     )
       .json()
       .catch(() => ({}));
-    if (j.placedOnNodeId) ids.push(j.placedOnNodeId);
-    else
+    if (j.placedOnNodeId) {
+      ids.push(j.placedOnNodeId);
+      // what `linked` records: only what went out, and only where build.js has nothing left to do
+      for (const o of p)
+        if (o.whole)
+          copyFileSync(
+            join(KIT, 'out', o.component, 'payload.json'),
+            join(KIT, 'cache/sent', o.component + '.json')
+          );
+    } else
       console.log(
         'FAILED',
         p.map(o => o.component).join(),
