@@ -9,21 +9,32 @@ import type {
   SpokenLine,
 } from './types';
 
+/** How a visitor chose to be in a call. One who left has no part. */
+export interface ChosenPart {
+  who: string;
+  part: CallPart | null;
+}
+
 /** Who is in the call `seconds` after it opened, and how. */
 export function callPeople(
   call: CallScript,
   seconds: number,
-  guests: readonly string[]
+  guests: readonly string[],
+  parts: readonly ChosenPart[] = []
 ): CallPerson[] {
   if (seconds < 0 || seconds >= call.ends) return [];
-  const parts = new Map<string, CallPart>();
+  const now = new Map<string, CallPart>();
   for (const { at, who, part } of [...call.moves].sort((a, b) => a.at - b.at)) {
     if (at > seconds) break;
-    if (part) parts.set(who, part);
-    else parts.delete(who);
+    if (part) now.set(who, part);
+    else now.delete(who);
   }
-  for (const guest of guests) parts.set(guest, 'reading');
-  return [...parts].map(([who, part]) => ({
+  for (const guest of guests) now.set(guest, 'reading');
+  for (const { who, part } of parts) {
+    if (part) now.set(who, part);
+    else now.delete(who);
+  }
+  return [...now].map(([who, part]) => ({
     who,
     part,
     isSoundOnly: call.soundOnly.some(
@@ -55,6 +66,8 @@ export interface CallOptions {
   hands?: readonly RaisedHand[];
   /** Guests with a window open. */
   guests?: readonly string[];
+  /** How visitors chose to be in it, which stands over the script. */
+  parts?: readonly ChosenPart[];
   /** Gives each line whole as it starts, at one loudness, for reduced motion. */
   isStill?: boolean;
 }
@@ -63,19 +76,33 @@ export interface CallOptions {
 export function callAt(
   call: CallScript,
   seconds: number,
-  { hands = [], guests = [], isStill = false }: CallOptions = {}
+  { hands = [], guests = [], parts = [], isStill = false }: CallOptions = {}
 ): CallNow {
   const isLive = seconds >= 0 && seconds < call.ends;
   const lines: HeardLine[] = call.lines
-    .filter(line => line.from <= seconds)
+    .filter(line => line.from <= seconds && line.from < call.ends)
     .map(line => {
+      // Someone who leaves in the middle of a line has said only that much.
+      if (!isLive && line.to > call.ends) {
+        const text = `${heardOf(line, call.ends)}…`;
+        return { ...line, text, heard: text, isOver: true };
+      }
       const isOver = line.to <= seconds;
       const heard = isOver || isStill ? line.text : heardOf(line, seconds);
       return { ...line, heard, isOver };
     });
-  const people = callPeople(call, seconds, guests);
+  const inIt = callPeople(call, seconds, guests, parts);
   const counts = { talking: 0, listening: 0, reading: 0 };
-  for (const { part } of people) counts[part] += 1;
+  for (const { part } of inIt) counts[part] += 1;
+  const up: RaisedHand[] = isLive
+    ? [
+        ...call.hands
+          .filter(({ from, to }) => from <= seconds && seconds < to)
+          .map(({ who, from }) => ({ who, at: call.openedAt + from * 1000 })),
+        // A guest who has gone took their hand with them.
+        ...hands.filter(hand => inIt.some(({ who }) => who === hand.who)),
+      ].sort((a, b) => a.at - b.at)
+    : [];
   const now = isLive ? lines.find(line => !line.isOver) : undefined;
   const share = call.shares.find(
     ({ from, to }) => from <= seconds && seconds < to
@@ -90,16 +117,13 @@ export function callAt(
       level: isStill ? (now.loud ?? 1) : levelOf(now, seconds),
     },
     sharing: isLive && share ? { who: share.who, what: share.what } : undefined,
-    hands: isLive
-      ? [
-          ...call.hands
-            .filter(({ from, to }) => from <= seconds && seconds < to)
-            .map(({ who, from }) => ({ who, at: call.openedAt + from * 1000 })),
-          // A guest who has gone took their hand with them.
-          ...hands.filter(hand => people.some(({ who }) => who === hand.who)),
-        ].sort((a, b) => a.at - b.at)
-      : [],
-    people,
+    hands: up,
+    people: inIt.map(person => {
+      const hand = up.find(({ who }) => who === person.who);
+      return hand
+        ? { ...person, handAt: (hand.at - call.openedAt) / 1000 }
+        : person;
+    }),
     counts,
   };
 }

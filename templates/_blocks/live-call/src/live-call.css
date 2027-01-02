@@ -1,0 +1,885 @@
+/* The band behind words over a picture, and the tint of what is picked. */
+:root {
+  --live-call-band: hsl(202deg 42% 7%);
+  --live-call-tint: color-mix(
+    in srgb,
+    var(--bulma-primary-on-scheme) 14%,
+    var(--bulma-scheme-main)
+  );
+}
+
+/* What no component or helper draws: a call's grid of tiles, what sits on
+   them, the captions, and the room a knock takes. Colors are Bulma's, but for
+   the band behind words laid over a picture, which is dark in either scheme. */
+.live-call {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.live-call-head {
+  flex: none;
+  min-height: 3.75rem;
+  padding: 0.5rem 1rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.live-call-ring {
+  --bulma-ring-progress-size: 2.75rem;
+
+  flex: none;
+}
+
+.live-call-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  height: 0.875rem;
+}
+
+.live-call-bars > span {
+  width: 0.1875rem;
+  height: 45%;
+  border-radius: 1px;
+  background: currentcolor;
+}
+
+.live-call-bars > span:nth-child(2) {
+  height: 100%;
+}
+
+.live-call-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.live-call-name > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-call-name > .title:focus {
+  outline: none;
+}
+
+.live-call-place {
+  margin-inline-start: 0.75rem;
+}
+
+.live-call-readers {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.live-call-stage {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  padding: 1.25rem;
+}
+
+.live-call-picture {
+  display: flex;
+  flex: 1 1 0;
+  gap: 1rem;
+  min-height: 0;
+}
+
+/* Two across for up to four, and three for more, with a short last row in the
+   middle: each tile is two of the grid's columns. */
+.live-call-tiles {
+  display: grid;
+  flex: 1 1 0;
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  min-width: 0;
+}
+
+.live-call-tiles > .live-call-tile {
+  grid-column: span 2;
+}
+
+.live-call-tiles[data-count='1'] > .live-call-tile {
+  grid-column: 1 / -1;
+}
+
+.live-call-tiles[data-count='3'] > :nth-child(3) {
+  grid-column: 2 / span 2;
+}
+
+.live-call-tiles:has(> :nth-child(5)) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.live-call-tiles[data-count='5'] > :nth-child(4) {
+  grid-column: 2 / span 2;
+}
+
+.live-call-tiles[data-count='7'] > :nth-child(7) {
+  grid-column: 3 / span 2;
+}
+
+.live-call-tile {
+  position: relative;
+  min-height: 0;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-background);
+  outline: 3px solid transparent;
+  outline-offset: 2px;
+}
+
+.live-call-tile.is-speaking {
+  outline-color: var(--bulma-warning);
+}
+
+.live-call-person,
+.live-call-person > * {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* A drawing reaches a pixel past its tile, or rounding can show its edge. */
+.live-call-person > svg {
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  border-radius: 0;
+}
+
+.live-call-person > .live-call-voice {
+  display: grid;
+  place-items: center;
+}
+
+.live-call-voice > * {
+  width: 5rem;
+  max-width: 45%;
+  height: auto;
+}
+
+.live-call-tag,
+.live-call-mark {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 1rem);
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--bulma-radius);
+  font-size: var(--bulma-size-7);
+  font-weight: var(--bulma-weight-medium);
+}
+
+.live-call-tag {
+  inset-block-end: 0.5rem;
+  inset-inline-start: 0.5rem;
+  background: hsl(202deg 42% 7% / 82%);
+  color: #fff;
+}
+
+.live-call-tag > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-call-speaking {
+  font-weight: var(--bulma-weight-normal);
+}
+
+.live-call-mark {
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  background: var(--bulma-warning);
+  color: var(--bulma-warning-invert);
+}
+
+.live-call-meter {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 2px;
+  height: 0.875rem;
+}
+
+.live-call-meter > span {
+  width: 3px;
+  height: 40%;
+  border-radius: 1px;
+  background: hsl(0deg 0% 100% / 35%);
+}
+
+.live-call-meter > :nth-child(2) {
+  height: 55%;
+}
+
+.live-call-meter > :nth-child(3) {
+  height: 70%;
+}
+
+.live-call-meter > :nth-child(4) {
+  height: 85%;
+}
+
+.live-call-meter > :nth-child(5) {
+  height: 100%;
+}
+
+.live-call-meter > .is-on {
+  background: var(--bulma-warning);
+}
+
+/* A shared screen has the room, and the people stand beside it. Its colors
+   are its own, in either scheme. */
+.live-call-share {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.live-call-share > div {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--bulma-radius-large);
+}
+
+.live-call-share > div > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.live-call-share > figcaption {
+  position: absolute;
+  inset-block-end: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--bulma-radius);
+  background: hsl(202deg 42% 7% / 82%);
+  color: #fff;
+  font-size: var(--bulma-size-7);
+}
+
+.is-sharing .live-call-tiles {
+  flex: 0 0 12.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-sharing .live-call-tiles > .live-call-tile:nth-child(n) {
+  grid-column: auto;
+}
+
+.live-call-captions {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.875rem 1.25rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--live-call-band);
+  color: #fff;
+}
+
+.live-call-captions .strong,
+.live-call-captions strong {
+  margin-inline-end: 0.5rem;
+  color: hsl(0deg 0% 100% / 82%);
+  font-size: var(--bulma-size-7);
+}
+
+.live-call-caption {
+  font-family: var(--live-call-voice, inherit);
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+
+/* Out of sight until the keyboard gets to it, since sighted readers have the
+   captions. */
+.live-call-read-out:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.live-call-read-out {
+  align-self: flex-start;
+}
+
+.live-call-others {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  font-size: var(--bulma-size-7);
+}
+
+.live-call-others > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.live-call-others-name {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.live-call-others ul,
+.live-call-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.live-call-chips {
+  margin-block-end: 0.5rem;
+}
+
+.live-call-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border-radius: var(--bulma-radius-rounded);
+  background: var(--bulma-background);
+  color: var(--bulma-text);
+  font-size: var(--bulma-size-7);
+}
+
+.live-call-chip-picture {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.live-call-chip-picture > *,
+.live-call-knock-picture > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.live-call-controls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1.25rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.live-call-actions {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* Segments in one box, the picked one a pill inside it. */
+.live-call-segments {
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  padding: 0.1875rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
+
+/* As specific as Bulma's own rule for joined buttons, which squares them. */
+.live-call-segments > .button:nth-child(n):nth-last-child(n) {
+  height: 2.25rem;
+  margin: 0;
+  border: 0;
+  border-radius: var(--bulma-radius);
+  box-shadow: none;
+}
+
+.live-call-segments > .button:not(.is-primary) {
+  background: none;
+}
+
+.live-call-ways .tag {
+  min-width: 1.375rem;
+  height: 1.375rem;
+  margin-inline-start: 0.5rem;
+  padding-inline: 0.375rem;
+  background: var(--bulma-background);
+}
+
+.live-call-ways .is-primary .tag {
+  background: hsl(0deg 0% 100% / 22%);
+  color: inherit;
+}
+
+.live-call-actions > .button {
+  border-radius: var(--bulma-radius-large);
+  box-shadow: none;
+}
+
+/* On, and not the thing to press next, which is solid. */
+.live-call-actions > .button[aria-pressed='true'] {
+  border: 1px solid var(--bulma-primary-on-scheme);
+  background: var(--live-call-tint);
+  color: var(--bulma-primary-on-scheme);
+}
+
+/* The lobby: how you look on one side, and how you come in on the other. */
+.live-call-lobby {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2rem;
+}
+
+.live-call-lobby-room {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem;
+  width: 100%;
+  max-width: 60rem;
+  margin: auto auto 0;
+}
+
+.live-call-lobby-side {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.live-call-lobby .live-call-tile {
+  aspect-ratio: 7 / 5;
+}
+
+/* Under the ways in, which take the second half. */
+.live-call-lobby-foot {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 60rem;
+  margin: 1.25rem auto auto;
+  padding-inline-start: calc(min(100%, 60rem) / 2 + 1.25rem);
+}
+
+.live-call-note {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.live-call-note.is-boxed {
+  padding: 0.75rem 1rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-background);
+}
+
+.live-call-note.is-boxed > .icon {
+  height: 1.5em;
+}
+
+/* Cards one under the other, the picked one tinted. */
+.live-call-cards {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.live-call-cards > .radio-card.card {
+  --bulma-card-shadow: none;
+  --bulma-card-radius: var(--bulma-radius-large);
+  --bulma-card-content-padding: 0.75rem 1rem;
+  --bulma-radio-card-checked-border-width: 1px;
+  --bulma-radio-card-active-color: var(--bulma-primary-on-scheme);
+}
+
+.live-call-cards > .radio-card.card:has(input:checked) {
+  --bulma-card-background-color: var(--live-call-tint);
+}
+
+.live-call-cards .radio-card-title .icon {
+  margin-inline-end: 0.375rem;
+}
+
+.live-call-cards .radio-card-description {
+  font-size: 0.875rem;
+}
+
+.live-call-door-count {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 1rem;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+/* Seven across, each a swatch over its name, with a ring round the picked one
+   in place of a card. */
+.live-call-backdrops .field:has(.live-call-swatches),
+.live-call-swatches.field {
+  margin-block-end: 0;
+}
+
+.live-call-swatches {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.live-call-swatches > .radio-card.card {
+  --bulma-card-shadow: none;
+  --bulma-card-background-color: transparent;
+  --bulma-card-content-background-color: transparent;
+  --bulma-card-content-padding: 0;
+
+  min-width: 0;
+  font-size: var(--bulma-size-7);
+  text-align: center;
+}
+
+.live-call-swatches .radio-card-content::before {
+  content: none;
+}
+
+.live-call-swatches .radio-card-body {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.live-call-swatches .radio-card-title {
+  font-weight: var(--bulma-weight-normal);
+  line-height: 1.25;
+}
+
+.live-call-swatch {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  height: 2.5rem;
+  border-radius: var(--bulma-radius);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.live-call-swatch.is-open {
+  border: 1px dashed var(--bulma-text-weak);
+}
+
+.live-call-swatches input:checked ~ * .live-call-swatch {
+  outline-color: var(--bulma-primary-on-scheme);
+}
+
+.live-call-swatches input:focus-visible ~ * .live-call-swatch {
+  outline: 3px solid var(--bulma-link-on-scheme);
+  outline-offset: 4px;
+}
+
+/* A knock: in the corner under the page's head, clear of the newest messages
+   and of the box they're written in. */
+.live-call-knocks {
+  position: fixed;
+  z-index: 30;
+  inset-block-start: 4.5rem;
+  inset-inline-end: 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+  width: min(26rem, calc(100vw - 1rem));
+}
+
+.live-call-knock {
+  border: 1px solid var(--bulma-warning);
+}
+
+.live-call-knock-picture {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.live-call-knock-answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-block-start: 0.875rem;
+}
+
+.live-call-knock-answers > .button {
+  padding-inline: 0.25rem;
+}
+
+.live-call-slip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
+
+.live-call-slip.is-waiting {
+  border-color: var(--bulma-warning);
+}
+
+.live-call-slip > div {
+  flex: 1 1 12rem;
+}
+
+/* On a line of its own, where the words leave no room beside them. */
+.live-call-slip > .button {
+  margin-inline-start: auto;
+}
+
+.live-call-slip-mark > .loading {
+  --bulma-loading-icon-size-small: 1.5rem;
+  --bulma-loading-overlay-opacity: 0;
+}
+
+.live-call-slip-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+}
+
+@media screen and (max-width: 1023px) {
+  .live-call-lobby-room {
+    gap: 1.5rem;
+  }
+
+  .live-call-lobby-foot {
+    padding-inline-start: calc(50% + 0.75rem);
+  }
+
+  /* The name needs the room, and the icon keeps the words as its own. */
+  .live-call-readers > span:not(.icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* A phone: the call fills the screen, with nothing under a thumb's size. */
+@media screen and (max-width: 768px) {
+  .live-call-head {
+    padding-inline: 0.5rem;
+  }
+
+  .live-call-place {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .live-call-head {
+    gap: 0.5rem;
+  }
+
+  .live-call-name > .title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 1rem;
+    white-space: normal;
+  }
+
+  .live-call-stage {
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .live-call-picture,
+  .live-call-tiles {
+    gap: 0.625rem;
+  }
+
+  .live-call-picture {
+    flex-direction: column;
+  }
+
+  .live-call-speaking,
+  .live-call-others-name {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .live-call-share {
+    flex: none;
+  }
+
+  .live-call-share > div {
+    flex: none;
+  }
+
+  .live-call-share > div > * {
+    height: auto;
+  }
+
+  .live-call-share > figcaption {
+    position: static;
+    padding: 0.375rem 0 0;
+    background: none;
+    color: inherit;
+  }
+
+  .is-sharing .live-call-tiles {
+    flex: 1 1 0;
+    grid-template-columns: repeat(var(--live-call-count), minmax(0, 1fr));
+  }
+
+  .live-call-others {
+    gap: 0.375rem;
+  }
+
+  .live-call-captions {
+    order: 1;
+    min-height: 6.5rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .live-call-caption {
+    font-size: 1.125rem;
+  }
+
+  .live-call-controls {
+    padding: 0.625rem 0.75rem calc(0.625rem + env(safe-area-inset-bottom));
+  }
+
+  .live-call-ways {
+    width: 100%;
+  }
+
+  .live-call-ways > .button {
+    flex: 1 1 0;
+    height: 2.875rem;
+    padding-inline: 0.25rem;
+  }
+
+  .live-call-actions {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    width: 100%;
+  }
+
+  .live-call-actions > .button {
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 4rem;
+    padding-inline: 0.125rem;
+    font-size: var(--bulma-size-7);
+  }
+
+  .live-call-actions > .button > .icon {
+    margin: 0;
+  }
+
+  .live-call-lobby {
+    padding: 1rem;
+    padding-block-end: 0;
+  }
+
+  .live-call-lobby-room {
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: 0;
+  }
+
+  .live-call-lobby .live-call-tile {
+    aspect-ratio: 2 / 1;
+  }
+
+  .live-call-lobby-foot {
+    position: sticky;
+    inset-block-end: 0;
+    width: auto;
+    margin-block-end: 0;
+    margin-inline: -1rem;
+    padding: 0.75rem 1rem;
+    border-block-start: 1px solid var(--bulma-border);
+    background: var(--bulma-scheme-main);
+  }
+
+  .live-call-lobby-foot > .button:first-child {
+    flex: 1 1 auto;
+  }
+
+  .live-call-knocks {
+    inset-inline: 0.5rem;
+    width: auto;
+  }
+
+  .live-call-knock-answers > .button {
+    height: 3rem;
+  }
+}
+
+/* The narrowest phones: words before icons. */
+@media screen and (max-width: 360px) {
+  .live-call-head .live-call-ring,
+  .live-call-segments > .button > .icon,
+  .live-call-knock-answers > .button > .icon {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .live-call-segments > .is-primary,
+  .live-call-actions > .button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .live-call-swatches input:checked ~ * .live-call-swatch {
+    outline-color: Highlight;
+  }
+
+  .live-call-tile {
+    border: 1px solid CanvasText;
+  }
+
+  .live-call-tile.is-speaking {
+    outline-color: Highlight;
+  }
+
+  .live-call-tag,
+  .live-call-captions,
+  .live-call-chip {
+    border: 1px solid CanvasText;
+  }
+
+  .live-call-meter > .is-on {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
