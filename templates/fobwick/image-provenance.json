@@ -1,0 +1,15 @@
+{
+  "template": "fobwick",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "640032b06a3f332eadf71e4d3910bb6a7ef407e13dcb33faecf63a239da14199",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: a rounded square, a circle and five paths. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Fobwick's mark: a small mobile on a pale tile, with a red disc, a yellow drop and a blue wedge hanging from black wire.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
