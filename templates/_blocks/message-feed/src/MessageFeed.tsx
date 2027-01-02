@@ -758,13 +758,15 @@ export function MessageFeed(props: MessageFeedProps) {
     : [...(others ?? []), ...(call ? [call] : [])].sort(
         (a, b) => a.openedAt - b.openedAt
       );
-  const callWith = (at: number) =>
-    calls.findLast(
+  const callWith = ({ at, call: id }: FeedMessage) => {
+    const open = calls.filter(
       one =>
         (one.canRead ?? true) &&
         at >= one.openedAt &&
         (one.isLive || at < one.openedAt + one.seconds * 1000)
     );
+    return open.find(one => id !== undefined && one.id === id) ?? open.at(-1);
+  };
 
   const parts: ReactNode[] = [];
   let day = '';
@@ -775,7 +777,7 @@ export function MessageFeed(props: MessageFeedProps) {
     readUpTo === undefined || thread
       ? undefined
       : shown.find(message => message.at > readUpTo && message.who !== you);
-  const newCall = firstNew && callWith(firstNew.at);
+  const newCall = firstNew && callWith(firstNew);
   const isNewInCall =
     newCall !== undefined &&
     readUpTo !== undefined &&
@@ -818,7 +820,7 @@ export function MessageFeed(props: MessageFeedProps) {
             // Another call starts with its own switch for reading it out.
             key={key}
             call={one}
-            typed={shown.filter(({ at }) => callWith(at) === one)}
+            typed={shown.filter(message => callWith(message) === one)}
             newFrom={isNew && isNewInCall ? firstNew?.at : undefined}
             newSince={newSince}
             around={around}
@@ -831,7 +833,7 @@ export function MessageFeed(props: MessageFeedProps) {
     }
   };
   for (const message of shown) {
-    if (callWith(message.at) || props.isCallOnly) continue;
+    if (callWith(message) || props.isCallOnly) continue;
     drawCalls(message.at);
     start(message.at);
     if (message === firstNew) mark();

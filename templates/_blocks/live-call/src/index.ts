@@ -11,6 +11,7 @@ import './live-call.css';
 
 export { CallHead, type CallHeadProps } from './CallHead';
 export { CallStage, type CallStageProps } from './CallStage';
+export { ReadOut, type ReadOutProps } from './ReadOut';
 export { CallControls, type CallControlsProps } from './CallControls';
 export { CallLobby, type CallLobbyProps } from './CallLobby';
 export {

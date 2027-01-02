@@ -20,6 +20,7 @@ import {
   CallHead,
   CallLobby,
   CallStage,
+  ReadOut,
   type Call,
   type Doing,
   type Part,
@@ -55,9 +56,10 @@ function Words({
 }) {
   const team = useTeam();
   const { messages } = useTeamView();
-  const { people } = useHumbrook();
+  const { people, drafts, setDraft } = useHumbrook();
   const timeZone = useMyTimeZone();
-  const [text, setText] = useState('');
+  // Kept with the other drafts, for when the box is closed and opened again.
+  const draft = `call-${call.id}`;
   const boxRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (takesFocus) boxRef.current?.focus();
@@ -89,8 +91,8 @@ function Words({
         <PausedNotice mb="2" />
         <Composer
           ref={boxRef}
-          value={text}
-          onChange={setText}
+          value={drafts[draft] ?? ''}
+          onChange={text => setDraft(draft, text)}
           allowFiles={false}
           placeholder={asks}
           aria-label={asks}
@@ -280,7 +282,6 @@ function InCall({ call }: { call: TeamCall }) {
             call={view}
             people={people}
             you={me}
-            said={call.lines.filter(({ isOver }) => isOver)}
             renderPerson={draw}
             renderShare={() => <LabelsDrawing />}
             hasCaptions={hasCaptions}
@@ -291,6 +292,10 @@ function InCall({ call }: { call: TeamCall }) {
           <Words call={call} isTalking={isTalking} takesFocus={!isWide} />
         )}
       </div>
+      <ReadOut
+        people={people}
+        said={call.lines.filter(({ isOver }) => isOver)}
+      />
       <CallControls
         call={view}
         part={part}
@@ -352,10 +357,13 @@ export function CallPage() {
       one !== call &&
       one.isLive &&
       one.people.some(({ who, part }) => who === me && part !== 'reading')
-  )?.id;
+  );
+  // Another call of two ends, as it does when they leave it.
+  const otherId = elsewhere?.id;
+  const otherPart = elsewhere?.isKnock ? null : 'reading';
   useEffect(() => {
-    if (isTaken && elsewhere) setPart(elsewhere, 'reading');
-  }, [isTaken, elsewhere, setPart]);
+    if (isTaken && otherId) setPart(otherId, otherPart);
+  }, [isTaken, otherId, otherPart, setPart]);
 
   if (call?.canRead) return <InCall key={call.id} call={call} />;
   const names = call?.members

@@ -1,12 +1,5 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
-import {
-  Icon,
-  Paragraph,
-  Span,
-  StatusRegion,
-  Strong,
-  ToggleButton,
-} from '@allxsmith/bestax-bulma';
+import { type CSSProperties, type ReactNode } from 'react';
+import { Icon, Paragraph, Span, Strong } from '@allxsmith/bestax-bulma';
 import type { Call, CallPerson, Doing } from './types';
 
 /** How many tiles a phone has room for, and beside a shared screen. */
@@ -19,8 +12,6 @@ export interface CallStageProps {
   people: CallPerson[];
   /** The id of the person looking. */
   you: string;
-  /** What was said so far, for a screen reader that asks for it. */
-  said: { id: string; who: string; text: string }[];
   /** Draws someone in their tile, which it fills. */
   renderPerson: (id: string, doing: Doing) => ReactNode;
   /** Draws what is shared. */
@@ -57,21 +48,17 @@ function shownOf(
 /**
  * The people talking, in their tiles, with what is shared, the words as they
  * are said, and everyone else by name. The words under the tiles are silent
- * for a screen reader until it asks for them.
+ * for a screen reader. `ReadOut` reads them out to one that asks.
  */
 export function CallStage({
   call,
   people,
   you,
-  said,
   renderPerson,
   renderShare,
   hasCaptions,
   isCompact = false,
 }: CallStageProps) {
-  const [isRead, setIsRead] = useState(false);
-  // What was said before they asked, which isn't read again.
-  const [before, setBefore] = useState<Set<string>>(new Set());
   const nameOf = (id: string) =>
     people.find(person => person.id === id)?.first ?? id;
   const mine = (id: string) => (id === you ? ' (you)' : '');
@@ -185,21 +172,6 @@ export function CallStage({
           )}
         </div>
       )}
-      <ToggleButton
-        size="small"
-        className="live-call-read-out"
-        pressed={isRead}
-        onPressedChange={next => {
-          setBefore(new Set(said.map(({ id }) => id)));
-          setIsRead(next);
-        }}
-      >
-        Screen reader: read out what is said
-      </ToggleButton>
-      <StatusRegion
-        items={isRead ? said.filter(({ id }) => !before.has(id)) : []}
-        describe={({ who, text }) => `${nameOf(who)} said: ${text}`}
-      />
       <div className="live-call-others">
         {rest.length > 0 && <ul aria-label="Also talking">{chips(rest)}</ul>}
         {others.map(

@@ -26,7 +26,7 @@ function TalkPage() {
   const { knockOn } = useHumbrook();
   return (
     <div className="talk">
-      <Title as="h1" visibility="sr-only">
+      <Title as="h1" visibility="sr-only" tabIndex={-1}>
         Talk
       </Title>
       <div className="talk-list" ref={place}>

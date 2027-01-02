@@ -46,7 +46,7 @@ interface PlannedKnock extends KnockAsk {
 
 export interface KnockPlan {
   knocks: PlannedKnock[];
-  /** The calls they open. */
+  /** The calls they open, and the script's own beside its first. */
   calls: CallScript[];
   /** What is written in answer to them. */
   messages: {
@@ -95,7 +95,10 @@ function callOf(
   const { id, from, to, minutes } = knock;
   const full = minutes * 60;
   const left = marks
-    .filter(({ part }) => part?.call === id && part.part === null)
+    .filter(
+      ({ who, part }) =>
+        part?.call === id && part.part === null && [from, to].includes(who)
+    )
     .map(mark => Math.max(0, (mark.at - opens) / 1000));
   const teammate = script.doors?.[from] ? from : to;
   let at = 1.5;
@@ -139,16 +142,58 @@ function callOf(
   };
 }
 
-/** Every knock there is or will be, the script's and the visitors'. */
+/**
+ * Every knock there is or will be, the script's and the visitors', with the
+ * calls they open. It goes through the visit in order, so each thing is settled
+ * by what came before it, and someone in a call of two isn't anywhere else:
+ * their own knock, and a call the script has them in, wait until it's over.
+ */
 export function planKnocks(
   script: TeamScript,
-  calls: readonly CallScript[],
+  main: CallScript,
+  written: readonly CallScript[],
   presence: Presence,
-  marks: readonly VisitorMark[]
+  marks: readonly VisitorMark[],
+  /** The call with what visitors say in it, asked for once as it opens. */
+  hear: (call: CallScript) => CallScript
 ): KnockPlan {
   const plan: KnockPlan = { knocks: [], calls: [], messages: [] };
+  const due: { at: number; run: () => void }[] = [];
+  const then = (at: number, run: () => void) => {
+    if (at < Infinity) due.push({ at, run });
+  };
+  const open = (call: CallScript) => plan.calls.push(hear(call));
+  const calls = () => [main, ...plan.calls];
   const done = (id: string, ...does: string[]) =>
     marks.find(({ door }) => door?.knock === id && does.includes(door.does));
+
+  /** Until when someone is busy talking in one of `these`, if they are. */
+  const busyUntil = (
+    who: string,
+    at: number,
+    these = calls()
+  ): number | undefined => {
+    const until = these
+      .filter(call =>
+        callPeople(call, (script.start + at - call.openedAt) / 1000, []).some(
+          one => one.who === who && one.part === 'talking'
+        )
+      )
+      .map(call => call.openedAt - script.start + call.ends * 1000);
+    // On the way to the door is as good as there.
+    const coming = plan.knocks
+      .filter(
+        knock =>
+          knock.state === 'now' &&
+          [knock.from, knock.to].includes(who) &&
+          knock.at <= at &&
+          at < knock.until
+      )
+      .map(knock => knock.until);
+    const all = [...until, ...coming];
+    return all.length ? Math.max(...all) : undefined;
+  };
+
   const write = (
     { id, writeIn }: PlannedKnock,
     who: string,
@@ -177,6 +222,12 @@ export function planKnocks(
     hello: readonly string[],
     round = 1
   ) => {
+    const busy = busyUntil(knock.from, at);
+    if (busy !== undefined) {
+      const later = busy + TO_THE_DOOR;
+      then(later, () => onVisitor(knock, later, waits, says, hello, round));
+      return;
+    }
     const heldAt = done(knock.id, 'hold')?.at;
     const release = done(knock.id, 'release')?.at;
     const releasedAt =
@@ -187,84 +238,143 @@ export function planKnocks(
       (heldAt === undefined ? at : (releasedAt ?? Infinity)) + waits;
     const answer = done(knock.id, 'now', 'soon', 'writing');
     const isAnswered = answer && answer.at >= at && answer.at < gaveUp;
+    const until = isAnswered ? answer.at : gaveUp;
+    const state = isAnswered ? (answer.door?.does as KnockAnswer) : 'missed';
     const planned: PlannedKnock = {
       ...knock,
       at,
       heldAt,
       releasedAt,
-      until: isAnswered ? answer.at : gaveUp,
-      state: isAnswered ? (answer.door?.does as KnockAnswer) : 'missed',
+      until,
+      // Nobody is on their way to a visitor's door once they stand at it.
+      state: 'missed',
     };
     plan.knocks.push(planned);
-    const { state, until, from } = planned;
-    if (state === 'missed') {
-      if (until < Infinity) write(planned, from, until, says.missed);
-    } else if (state === 'now') {
-      plan.calls.push(callOf(script, planned, until, hello, marks));
-    } else if (state === 'writing') {
-      write(planned, from, until, says.writing);
-    } else if (state === 'soon') {
-      planned.againAt = until + IN_A_WHILE;
-      write(planned, from, until, says.soon);
-      const id = `${knock.id.replace(/~\d+$/, '')}~${round + 1}`;
-      onVisitor(
-        { ...knock, id },
-        planned.againAt,
-        WAITS_AGAIN,
-        says,
-        hello,
-        round + 1
-      );
-    }
+    then(until, () => {
+      // They found each other before it was answered.
+      if (planned.state === 'stopped') return;
+      planned.state = state;
+      const { from } = planned;
+      if (state === 'missed') write(planned, from, until, says.missed);
+      else if (state === 'writing') write(planned, from, until, says.writing);
+      else if (state === 'now')
+        open(callOf(script, planned, until, hello, marks));
+      else {
+        planned.againAt = until + IN_A_WHILE;
+        write(planned, from, until, says.soon);
+        const again = planned.againAt;
+        const id = `${knock.id.replace(/~\d+$/, '')}~${round + 1}`;
+        then(again, () =>
+          onVisitor(
+            { ...knock, id },
+            again,
+            WAITS_AGAIN,
+            says,
+            hello,
+            round + 1
+          )
+        );
+      }
+    });
   };
 
-  for (const { at, waits, says, lines, ...knock } of script.knocks ?? [])
-    onVisitor(knock, at * 1000, waits * 1000, says, lines);
-
-  const asked = marks
-    .filter(({ knock }) => knock)
-    .sort((a, b) => a.at - b.at || (a.key < b.key ? -1 : 1));
-  for (const { knock: ask, who, at } of asked) {
-    if (!ask) continue;
+  /** A visitor's knock on a teammate's door. */
+  const onTeammate = (
+    ask: KnockAsk & { id: string },
+    who: string,
+    at: number
+  ) => {
     const comes = at + TO_THE_DOOR;
     const stoppedAt = done(ask.id, 'stop')?.at;
+    const state =
+      busyUntil(ask.to, at) === undefined
+        ? answerOf(script, calls(), presence, ask.to, at)
+        : 'soon';
     const planned: PlannedKnock = {
       ...ask,
       from: who,
       at,
       until: comes,
-      state: answerOf(script, [...calls, ...plan.calls], presence, ask.to, at),
+      state,
     };
     plan.knocks.push(planned);
-    if (stoppedAt !== undefined && stoppedAt < comes) {
-      planned.until = stoppedAt;
+    const stop = (when: number) => {
+      planned.until = when;
       planned.state = 'stopped';
-      continue;
+    };
+    if (stoppedAt !== undefined && stoppedAt < comes) {
+      stop(stoppedAt);
+      return;
     }
     const door = script.doors?.[ask.to];
     const hello = door ? [door.now] : [];
-    if (planned.state === 'now') {
-      plan.calls.push(callOf(script, planned, comes, hello, marks));
-    } else if (planned.state === 'writing') {
-      write(planned, ask.to, at, door?.writing);
-    } else {
+    if (state === 'writing') write(planned, ask.to, at, door?.writing);
+    else if (state === 'now')
+      then(comes, () => {
+        // The visitor let them in first, so they're talking already.
+        if (busyUntil(ask.to, comes) !== undefined) {
+          stop(comes);
+          return;
+        }
+        for (const other of plan.knocks)
+          if (
+            other.from === ask.to &&
+            other.to === who &&
+            other.until > comes
+          ) {
+            other.until = comes;
+            other.state = 'stopped';
+          }
+        open(callOf(script, planned, comes, hello, marks));
+      });
+    else {
       write(planned, ask.to, at, door?.soon);
       const againAt = comes + IN_A_WHILE;
       if (stoppedAt !== undefined && stoppedAt < againAt) {
-        planned.until = stoppedAt;
-        planned.state = 'stopped';
-        continue;
+        stop(stoppedAt);
+        return;
       }
       planned.againAt = againAt;
-      onVisitor(
-        { ...ask, id: `${ask.id}~2`, from: ask.to, to: who },
-        againAt,
-        WAITS_AGAIN,
-        { soon: door?.soon, writing: door?.writing },
-        hello,
-        2
+      const back = { ...ask, id: `${ask.id}~2`, from: ask.to, to: who };
+      const says = { soon: door?.soon, writing: door?.writing };
+      then(againAt, () =>
+        onVisitor(back, againAt, WAITS_AGAIN, says, hello, 2)
       );
     }
+  };
+
+  /** A call the script has. It waits for whoever a knock has taken. */
+  const onCall = (call: CallScript, at: number) => {
+    const knocked = plan.calls.filter(({ isKnock }) => isKnock);
+    const busy = call.moves
+      .filter(({ part }) => part === 'talking')
+      .map(({ who }) => busyUntil(who, at, knocked) ?? 0);
+    const until = Math.max(0, ...busy);
+    if (!until) open({ ...call, openedAt: script.start + at });
+    else then(until + TO_THE_DOOR, () => onCall(call, until + TO_THE_DOOR));
+  };
+
+  for (const call of written) {
+    const at = call.openedAt - script.start;
+    then(at, () => onCall(call, at));
+  }
+  for (const { at, waits, says, lines, ...knock } of script.knocks ?? [])
+    then(at * 1000, () =>
+      onVisitor(knock, at * 1000, waits * 1000, says, lines)
+    );
+  const asked = marks
+    .filter(({ knock }) => knock)
+    .sort((a, b) => a.at - b.at || (a.key < b.key ? -1 : 1));
+  for (const { knock, who, at } of asked)
+    if (knock) then(at, () => onTeammate(knock, who, at));
+
+  while (due.length) {
+    const first = Math.min(...due.map(({ at }) => at));
+    const [next] = due.splice(
+      due.findIndex(({ at }) => at === first),
+      1
+    );
+    next.run();
   }
   return plan;
 }

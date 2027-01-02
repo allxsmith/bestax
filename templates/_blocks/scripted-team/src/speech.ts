@@ -54,7 +54,7 @@ function putIn(
   call: CallScript,
   wanted: number,
   line: Pick<SpokenLine, 'id' | 'who' | 'text'>
-): { call: CallScript; to: number } {
+): { call: CallScript; from: number; to: number } {
   const from = whenQuiet(call, wanted);
   const to = from + speakingTime(line.text);
   const next = Math.min(
@@ -71,7 +71,13 @@ function putIn(
     { ...line, from, to },
   ];
   return {
-    call: { ...held, lines: lines.sort((a, b) => a.from - b.from) },
+    call: {
+      ...held,
+      lines: lines.sort((a, b) => a.from - b.from),
+      // It stays open for the line, when that's the last thing said.
+      ends: Math.max(held.ends, to + 1),
+    },
+    from,
     to,
   };
 }
@@ -119,9 +125,12 @@ export function callHearing(
   // A call someone knocked for ends when it said it would, and the written
   // one runs on for what visitors add, up to the length it said.
   const keepsTime = written.isKnock ?? false;
-  const latest = Math.max(written.ends, written.minutes * 60);
-  const inTime = (next: CallScript) =>
-    keepsTime ? { ...next, ends: written.ends } : next;
+  const full = written.minutes * 60;
+  const latest = Math.max(written.ends, full);
+  const inTime = (next: CallScript) => ({
+    ...next,
+    ends: keepsTime ? written.ends : Math.min(next.ends, latest),
+  });
   const named = (text: string, id: string) =>
     text.replaceAll(
       '{name}',
@@ -141,7 +150,9 @@ export function callHearing(
       const id = `${call.id}:hand-${who}`;
       const text = named(host.text, who);
       const line = { id, who: host.who, text };
-      call = inTime(putIn(call, since(at) + 1.5, line).call);
+      const put = putIn(call, since(at) + 1.5, line);
+      // Up too late to be called on.
+      if (put.from < call.ends) call = inTime(put.call);
     }
   };
 
@@ -157,6 +168,8 @@ export function callHearing(
     if (post.sayIn) {
       const { id, who, text } = post;
       const put = putIn(call, at, { id, who, text });
+      // Too late to be heard, so it's a message like any other.
+      if (put.from >= (keepsTime ? written.ends : latest)) continue;
       call = inTime(put.call);
       said.add(id);
       // Ahead of what was held back for it.
@@ -181,11 +194,12 @@ export function callHearing(
       who: answer.who,
       text: named(answer.text, post.who),
     });
-    if (keepsTime ? put.to > written.ends - 6 : put.call.ends > latest)
-      continue;
+    // By the call's full length, so what was answered still was once one of
+    // them has left.
+    if (keepsTime ? put.to > full - 6 : put.call.ends > latest) continue;
     call = inTime(put.call);
     used.set(answer, (used.get(answer) ?? 0) + 1);
-    answered.add(post.id);
+    if (put.from < call.ends) answered.add(post.id);
   }
   callOn(Infinity);
   return {

@@ -10,6 +10,7 @@ import { createTeam } from '../templates/_blocks/scripted-team/src/team.ts';
 
 const SECOND = 1000;
 const LABEL = marrowby.call.id;
+const LAUNCH = marrowby.call.channel;
 
 /** Every channel open on the line between windows. */
 let open;
@@ -514,4 +515,114 @@ it('hears nothing in a call nobody added to', () => {
   const { call, said, answered } = callHearing(script, script.call, [], []);
   assert.deepEqual(call, script.call);
   assert.deepEqual([said.size, answered.size], [0, 0]);
+});
+
+describe('calls that would run into each other', () => {
+  const knocked = (to, seconds, more) => {
+    const { clock, team } = at(seconds);
+    const id = team.knock(ask(to, more));
+    clock.advance(6 * SECOND);
+    assert.equal(callOf(team, id).isLive, true);
+    return { clock, team, id };
+  };
+
+  it('keep what was answered once one of them has left', () => {
+    const { clock, team, id } = knocked('mabry', 5, { minutes: 3 });
+    clock.advance(10 * SECOND);
+    const mine = team.say(id, 'Is it greener under the lamp?');
+    const isAnswered = () =>
+      callOf(team, id).lines.some(
+        line => line.id === `${mine}-aloud` && line.isOver
+      );
+    for (let k = 0; k < 40 && !isAnswered(); k++) clock.advance(SECOND / 2);
+    assert.ok(isAnswered());
+    team.setPart(id, null);
+    clock.advance(SECOND);
+    assert.equal(callOf(team, id).isLive, false);
+    assert.ok(isAnswered());
+  });
+
+  it('keep what is said as they end', () => {
+    const { clock, team } = at(167);
+    team.setPart(LABEL, 'talking');
+    const last = team.say(LABEL, 'Thanks all');
+    clock.advance(8 * SECOND);
+    assert.equal(callOf(team).lines.find(({ id }) => id === last).isOver, true);
+
+    // Left before it could be said, so it's written down instead.
+    const { clock: later, team: two, id } = knocked('mabry', 5);
+    later.advance(2 * SECOND);
+    const unsaid = two.say(id, 'One more thing');
+    two.setPart(id, null);
+    later.advance(SECOND);
+    assert.ok(two.getView().messages.some(message => message.id === unsaid));
+  });
+
+  it('hold back the knock of someone who is talking with them', () => {
+    const { clock, team, id } = knocked('mabry', 5);
+    clock.advance(60 * SECOND);
+    assert.equal(knockOf(team, 'teal'), undefined);
+    team.setPart(id, null);
+    clock.advance(6 * SECOND);
+    assert.equal(knockOf(team, 'teal'), 'waiting');
+    // In the order they were made, so the last is the one to show.
+    assert.deepEqual(
+      team.getView().knocks.map(one => one.id),
+      [id, 'teal']
+    );
+  });
+
+  it('drop a knock that waits, once they’re in a call together', () => {
+    const { clock, team } = at(41);
+    const id = team.knock(ask('mabry'));
+    clock.advance(6 * SECOND);
+    assert.equal(callOf(team, id).isLive, true);
+    assert.equal(knockOf(team, 'teal'), 'stopped');
+    clock.advance(100 * SECOND);
+    assert.deepEqual(
+      written(team, 'dm-mabry').filter(text => text.includes('knocked')),
+      []
+    );
+  });
+
+  it('hold back a call of the team’s own', () => {
+    const { clock, team, id } = knocked('greer', 172);
+    clock.advance(60 * SECOND);
+    assert.equal(callOf(team, 'between-two'), undefined);
+    team.setPart(id, null);
+    clock.advance(6 * SECOND);
+    assert.equal(callOf(team, 'between-two').isLive, true);
+  });
+
+  it('answer a question once', () => {
+    const { clock, team } = at(5);
+    const id = team.knock(ask('mabry', { channel: LAUNCH, isPrivate: false }));
+    clock.advance(12 * SECOND);
+    const asked = team.post(LAUNCH, 'Does the weight include the battery?');
+    clock.advance(20 * SECOND);
+    const aloud = team
+      .getCalls()
+      .filter(({ lines }) => lines.some(line => line.id === `${asked}-aloud`));
+    assert.deepEqual(
+      aloud.map(call => call.id),
+      [LABEL]
+    );
+    const message = team.getView().messages.find(one => one.id === asked);
+    assert.equal(message.call, LABEL);
+    assert.equal(callOf(team, id).isLive, true);
+  });
+
+  it('end only as one of the two leaves', () => {
+    const clock = handClock();
+    const casey = visit(clock);
+    const rowan = visit(clock, 'rowan');
+    clock.advance(5 * SECOND);
+    const id = casey.knock(ask('mabry', { channel: LAUNCH, isPrivate: false }));
+    clock.advance(8 * SECOND);
+    rowan.setPart(id, 'listening');
+    clock.advance(SECOND);
+    rowan.setPart(id, null);
+    clock.advance(SECOND);
+    assert.equal(callOf(casey, id).isLive, true);
+  });
 });

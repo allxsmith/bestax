@@ -615,11 +615,21 @@ const SCENARIOS = {
     await page.getByText('You said you’d answer in writing.').waitFor();
     await page.close();
 
-    page = await knockAt('/app/c/paint', 42);
+    page = await knockAt('/app/you', 42);
     await card(page).getByRole('button', { name: 'In 10 min' }).click();
     expect(
       'ten minutes sends the card away',
       await comes(async () => (await card(page).count()) === 0)
+    );
+    expect(
+      'and the focus goes to the page’s name',
+      await comes(() =>
+        page
+          .locator('h1')
+          .first()
+          .evaluate(node => node === document.activeElement)
+      ),
+      await focused(page)
     );
     await page.clock.runFor(601_000);
     expect(
@@ -637,6 +647,12 @@ const SCENARIOS = {
       await page.getByRole('button', { name: 'Call', exact: true }).click();
       const about = page.getByLabel('What it’s about');
       if (!reason) {
+        expect(
+          'the form starts on its reason',
+          await comes(() =>
+            about.evaluate(node => node === document.activeElement)
+          )
+        );
         await page.getByRole('button', { name: 'Knock', exact: true }).click();
         await page.getByText('Say what it’s about, so').waitFor();
         expect(
@@ -759,6 +775,22 @@ const SCENARIOS = {
       'Say opens the box',
       await comes(async () => (await focused(page)) === 'Type what you’d say'),
       await focused(page)
+    );
+    await page.getByLabel('Type what you’d say').fill('Keep the weight');
+    const say = page.getByRole('button', { name: 'Say', exact: true });
+    const readOut = page.getByRole('button', { name: 'read out what is said' });
+    await readOut.press('Enter');
+    await say.click();
+    await tiles.first().waitFor();
+    await say.click();
+    expect(
+      'a line half written is still there',
+      (await page.getByLabel('Type what you’d say').inputValue()) ===
+        'Keep the weight'
+    );
+    expect(
+      'and the words are still read out',
+      (await readOut.getAttribute('aria-pressed')) === 'true'
     );
     await page.close();
   },

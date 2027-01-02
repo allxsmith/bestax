@@ -119,28 +119,21 @@ export function timelineOf(
     }
   }
   presence.sort((a, b) => a.at - b.at);
+  const heard = [main];
+  // One question has one answer, so a call hears what none before it answered.
+  const hear = (call: CallScript) => {
+    const left = posts.filter(
+      ({ id }) => !heard.some(({ answered }) => answered.has(id))
+    );
+    const next = callHearing(script, call, left, hands);
+    heard.push(next);
+    return next.call;
+  };
   const written = (script.calls ?? []).map(call =>
-    callHearing(
-      script,
-      call.afterCall
-        ? { ...call, openedAt: call.openedAt + over * 1000 }
-        : call,
-      posts,
-      hands
-    )
+    call.afterCall ? { ...call, openedAt: call.openedAt + over * 1000 } : call
   );
-  const before = [main, ...written];
-  const knocks = planKnocks(
-    script,
-    before.map(({ call }) => call),
-    presence,
-    marks
-  );
+  const knocks = planKnocks(script, main.call, written, presence, marks, hear);
   timeline.knocks = knocks;
-  const heard = [
-    ...before,
-    ...knocks.calls.map(call => callHearing(script, call, posts, hands)),
-  ];
   const calls = heard.map(({ call }) => call);
   timeline.calls = calls;
   for (const { typingFrom, at, channel, who, ...message } of knocks.messages) {
@@ -165,14 +158,18 @@ export function timelineOf(
   }
   for (const message of messages) {
     if (message.thread) continue;
-    const call = calls.findLast(
-      ({ channel, openedAt, ends, isPrivate, moves }) =>
-        channel === message.channel &&
-        message.at >= openedAt &&
-        message.at < openedAt + ends * 1000 &&
-        // What is typed beside a private call isn't in it.
-        (!isPrivate || moves.some(({ who }) => who === message.who))
-    );
+    // What was answered out loud is in the call that answered it.
+    const answeredIn = heard.find(({ answered }) => answered.has(message.id));
+    const call =
+      answeredIn?.call ??
+      calls.findLast(
+        ({ channel, openedAt, ends, isPrivate, moves }) =>
+          channel === message.channel &&
+          message.at >= openedAt &&
+          message.at < openedAt + ends * 1000 &&
+          // What is typed beside a private call isn't in it.
+          (!isPrivate || moves.some(({ who }) => who === message.who))
+      );
     message.call = call?.id;
     if (call?.id === script.call.id) message.duringCall = true;
   }

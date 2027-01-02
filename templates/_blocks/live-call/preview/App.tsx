@@ -8,6 +8,7 @@ import {
   CallStage,
   KnockCard,
   KnockSlip,
+  ReadOut,
   type Call,
   type Doing,
   type Part,
@@ -133,12 +134,12 @@ export default function App() {
             call={call}
             people={PEOPLE}
             you="casey"
-            said={LINES.slice(0, said)}
             renderPerson={draw}
             renderShare={() => <div className="preview-share">The labels</div>}
             hasCaptions={hasCaptions}
             isCompact={isPhone}
           />
+          <ReadOut people={PEOPLE} said={LINES.slice(0, said)} />
           <CallControls
             call={call}
             part={part}

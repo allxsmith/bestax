@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { z } from 'zod';
@@ -71,6 +72,18 @@ export function KnockForm({
   const isPrivate = readers === 'pair' || !place;
   const me = person(ME)?.first;
 
+  // A dialog starts on its button, which is no place to start a form. This
+  // waits for it, and is asked again whenever the fields are put on the page.
+  const { setFocus } = form;
+  const startRef = useCallback(
+    (fields: HTMLDivElement | null) => {
+      if (!fields) return;
+      const frame = requestAnimationFrame(() => setFocus(to ? 'reason' : 'to'));
+      return () => cancelAnimationFrame(frame);
+    },
+    [setFocus, to]
+  );
+
   const send = form.handleSubmit(({ to: whom, reason, minutes }) => {
     team.knock({
       to: whom,
@@ -101,86 +114,91 @@ export function KnockForm({
             A call opens with a reason and a length, so they can choose how to
             answer.
           </Paragraph>
-          <Form
-            form={form}
-            aria-label="Knock on someone’s door"
-            onSubmit={() => void send()}
-          >
-            <Select label="Who" bind={form.field('to')} isFullwidth>
-              {TEAMMATES.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}. {people.find(one => one.id === id)?.now}
-                </option>
-              ))}
-            </Select>
-            <Input
-              label="What it’s about"
-              bind={form.field('reason')}
-              maxLength={REASON_MAX}
-              autoComplete="off"
-              autoFocus
-              message={`Up to ${REASON_MAX} characters. ${them?.first} sees it before answering.`}
-            />
-            <Paragraph id="knock-form-length" textWeight="semibold" mb="2">
-              How long
-            </Paragraph>
-            <FormField
-              name="minutes"
-              control={form.control}
-              render={({ field: { value, onChange, onBlur, ref } }) => (
-                <SegmentedControl
-                  className="live-call-segments knock-form-lengths"
-                  aria-labelledby="knock-form-length"
-                  color="primary"
-                  ref={ref}
-                  value={value}
-                  onChange={onChange}
-                  onBlur={onBlur}
-                >
-                  {LENGTHS.map(minutes => (
-                    <SegmentedControl.Segment key={minutes} value={minutes}>
-                      {minutes} minutes
-                    </SegmentedControl.Segment>
-                  ))}
-                </SegmentedControl>
-              )}
-            />
-            <Radios
-              label="Who can read it"
-              className="live-call-cards"
-              bind={form.field('readers')}
+          <div ref={startRef}>
+            <Form
+              form={form}
+              aria-label="Knock on someone’s door"
+              onSubmit={() => void send()}
             >
-              <RadioCard
-                value="pair"
-                title={
-                  <>
-                    <Icon name="lock" size="small" />
-                    Only the two of you
-                  </>
-                }
-                description={`The words go in your messages with ${them?.first}.`}
-              />
-              <RadioCard
-                value="channel"
-                title={
-                  <>
-                    <Icon name="eye" size="small" />A channel you’re both in
-                  </>
-                }
-                description="Everyone there can read along."
-                disabled={!place}
-              />
-            </Radios>
-            {!isPrivate && (
-              <Select label="Channel" bind={form.field('channel')} isFullwidth>
-                {channels.map(({ id, name }) => (
+              <Select label="Who" bind={form.field('to')} isFullwidth>
+                {TEAMMATES.map(({ id, name }) => (
                   <option key={id} value={id}>
-                    {name}
+                    {name}. {people.find(one => one.id === id)?.now}
                   </option>
                 ))}
               </Select>
-            )}
-          </Form>
+              <Input
+                label="What it’s about"
+                bind={form.field('reason')}
+                maxLength={REASON_MAX}
+                autoComplete="off"
+                message={`Up to ${REASON_MAX} characters. ${them?.first} sees it before answering.`}
+              />
+              <Paragraph id="knock-form-length" textWeight="semibold" mb="2">
+                How long
+              </Paragraph>
+              <FormField
+                name="minutes"
+                control={form.control}
+                render={({ field: { value, onChange, onBlur, ref } }) => (
+                  <SegmentedControl
+                    className="live-call-segments knock-form-lengths"
+                    aria-labelledby="knock-form-length"
+                    color="primary"
+                    ref={ref}
+                    value={value}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                  >
+                    {LENGTHS.map(minutes => (
+                      <SegmentedControl.Segment key={minutes} value={minutes}>
+                        {minutes} minutes
+                      </SegmentedControl.Segment>
+                    ))}
+                  </SegmentedControl>
+                )}
+              />
+              <Radios
+                label="Who can read it"
+                className="live-call-cards"
+                bind={form.field('readers')}
+              >
+                <RadioCard
+                  value="pair"
+                  title={
+                    <>
+                      <Icon name="lock" size="small" />
+                      Only the two of you
+                    </>
+                  }
+                  description={`The words go in your messages with ${them?.first}.`}
+                />
+                <RadioCard
+                  value="channel"
+                  title={
+                    <>
+                      <Icon name="eye" size="small" />A channel you’re both in
+                    </>
+                  }
+                  description="Everyone there can read along."
+                  disabled={!place}
+                />
+              </Radios>
+              {!isPrivate && (
+                <Select
+                  label="Channel"
+                  bind={form.field('channel')}
+                  isFullwidth
+                >
+                  {channels.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Form>
+          </div>
           <div className="live-call-note is-boxed">
             <Icon name={isPrivate ? 'lock' : 'eye'} size="small" />
             <div>

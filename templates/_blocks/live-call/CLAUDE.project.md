@@ -19,8 +19,9 @@ from. The app hands it a `Call` as it stands and draws each person.
 - **Three parts:** `reading`, `listening` and `talking`. Every count is counted from `people`, so
   a number and the names beside it can't disagree.
 - **The captions are silent** to a screen reader, which would read every line over the page's own
-  words. The switch before them, in view once the keyboard gets to it, reads each line out as it
-  ends. Give `said` only lines that are over.
+  words. `ReadOut` is a switch, in view once the keyboard gets to it, that reads each line out as
+  it ends. Give `said` only lines that are over, and keep it on the page as long as the call is:
+  put it beside the stage, not in something a small screen swaps for it.
 - **A phone** passes `isCompact`, and gets four tiles at most, whoever speaks and you among them,
   with the rest as names.
 - **Draw people with `memo`.** A call renders several times a second, and a person changes only
