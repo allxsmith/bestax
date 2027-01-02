@@ -48,6 +48,11 @@ const GO_TO: FeedPlace | undefined =
         ? { line: value }
         : { message: value };
 
+// At ?call=over, the call was over before the page opened, and at
+// ?call=private only the people in it can read it.
+const CALL = new URLSearchParams(window.location.search).get('call');
+const WAS_LIVE = CALL !== 'over';
+
 // The block on its own: an invented bicycle maker's channel, a minute into a
 // call. What you send and what you react to stays on the page, and the
 // buttons at the top move the call along.
@@ -67,13 +72,13 @@ export default function App() {
     });
   };
   const [said, setSaid] = useState(8);
-  const [isLive, setIsLive] = useState(true);
+  const [isLive, setIsLive] = useState(WAS_LIVE);
   const [isTyping, setIsTyping] = useState(true);
   const [isDark, setIsDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches
   );
 
-  const call = callAt(said, isLive);
+  const call = { ...callAt(said, isLive), isPrivate: CALL === 'private' };
   const post = (message: Omit<FeedMessage, 'id' | 'at'>) =>
     setMessages(now => [
       ...now,
@@ -189,6 +194,7 @@ export default function App() {
             typing={isTyping ? ['greer'] : []}
             call={call}
             calls={EARLIER}
+            callSummary={() => 'The right-hand label goes to the printer.'}
             onOpenThread={openThread}
             renderShare={() => <LabelsDrawing />}
           />

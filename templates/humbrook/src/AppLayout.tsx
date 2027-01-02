@@ -9,7 +9,9 @@ import {
 import { useSession, type User } from './blocks/auth-kit';
 import { ChannelNav } from './blocks/channel-list';
 import { TeamProvider, createTeam, useTeam } from './blocks/scripted-team';
+import { ChannelForm } from './composites/ChannelForm';
 import { CommandMenu } from './composites/CommandMenu';
+import { InviteForm } from './composites/InviteForm';
 import { Doorway } from './composites/Doorway';
 import { KnockForm } from './composites/KnockForm';
 import { ListColumn } from './composites/ListColumn';
@@ -17,6 +19,7 @@ import { faceOf } from './composites/drawings';
 import { HumbrookContext, type Humbrook } from './composites/humbrook';
 import { useAbout } from './composites/useConversations';
 import { useWidth } from './composites/useWidth';
+import { forgetRatings } from './data/rating';
 import {
   openKeep,
   saveSeen,
@@ -45,15 +48,17 @@ function FoldButton() {
 
 function Frame({
   keep,
-  userId,
+  user,
 }: {
   keep: ReturnType<typeof openKeep>;
-  userId: string;
+  user: User;
 }) {
   const team = useTeam();
   const width = useWidth();
   const about = useAbout();
   const [isFinding, setIsFinding] = useState(false);
+  const [form, setForm] = useState<'channel' | 'invite'>();
+  const closeForm = () => setForm(undefined);
   const isCalling = Boolean(useMatch('/app/call/:call'));
   // Who the form for a call opens with, while it's open.
   const [knocking, setKnocking] = useState<{ on?: string }>();
@@ -62,7 +67,7 @@ function Frame({
   const [pickingDayOn, setPickingDayOn] = useState<string>();
   const [reads, setReads] = useState<Reads>(keep.loadReads);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [seen, setSeen] = useState<Seen>(() => savedSeen(userId));
+  const [seen, setSeen] = useState<Seen>(() => savedSeen(user.id));
   // The list folds itself on a tablet and beside a call, until someone says how they want it.
   const [isFolded, setIsFolded] = useState<boolean>();
   useEffect(() => keep.saveReads(reads), [keep, reads]);
@@ -128,17 +133,20 @@ function Frame({
     drafts,
     setDraft: (place, text) => setDrafts(now => ({ ...now, [place]: text })),
     find: () => setIsFinding(true),
+    openForm: setForm,
+    canInvite: user.role !== 'member',
     knockOn: on => setKnocking({ on }),
     isPickingDay: pickingDayOn === page,
     setIsPickingDay: isOpen => setPickingDayOn(isOpen ? page : undefined),
     startAgain: () => {
       team.restart();
       setDrafts({});
+      forgetRatings(user.id);
     },
     seen,
     setSeen: next => {
       setSeen(next);
-      saveSeen(userId, next);
+      saveSeen(user.id, next);
     },
     isKept: keep.isKept,
   };
@@ -154,7 +162,7 @@ function Frame({
         {width !== 'phone' && (
           <ChannelNav
             aria-label="Channels and people"
-            storageKey={`humbrook:list:${userId}`}
+            storageKey={`humbrook:list:${user.id}`}
           >
             <FoldButton />
             <ListColumn />
@@ -165,6 +173,8 @@ function Frame({
         </AppFrame.Main>
       </AppFrame>
       <CommandMenu isOpen={isFinding} onOpenChange={setIsFinding} />
+      {form === 'channel' && <ChannelForm onClose={closeForm} />}
+      {form === 'invite' && <InviteForm onClose={closeForm} />}
       <Doorway />
       {knocking && (
         <KnockForm to={knocking.on} onClose={() => setKnocking(undefined)} />
@@ -186,7 +196,7 @@ function Day({ user }: { user: User }) {
   );
   return (
     <TeamProvider team={team}>
-      <Frame keep={keep} userId={user.id} />
+      <Frame keep={keep} user={user} />
     </TeamProvider>
   );
 }

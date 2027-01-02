@@ -4,6 +4,7 @@
  * the same posts shows the same answers and none has to send them.
  */
 import type {
+  MadeChannel,
   TeamAnswer,
   TeamAttachment,
   TeamReplies,
@@ -18,10 +19,14 @@ export interface VisitorPost {
   text: string;
   thread?: string;
   attachments?: TeamAttachment[];
+  /** The spoken line it answers, by the line's id. The team's answer goes there too. */
+  quotes?: string;
   /** Milliseconds into the visit. */
   at: number;
   /** The browser's own time, which orders posts made while the team is paused. */
   sent: number;
+  /** Set for something typed in a call, by the call's id. Only who is in a private one sees it. */
+  call?: string;
   /** Set for something said in a call, by the call's id. */
   sayIn?: string;
 }
@@ -32,6 +37,7 @@ export interface TimedAnswer {
   who: string;
   channel: string;
   thread?: string;
+  quotes?: string;
   text: string;
   typingFrom: number;
   at: number;
@@ -126,6 +132,21 @@ function choose(
   );
 }
 
+/** How a made channel answers: everyone in it once, then everyone again. */
+function madeReplies(
+  { anywhere = {} }: TeamScript,
+  { members }: MadeChannel
+): TeamReplies {
+  const inTurn = (kind: 'asked' | 'told') => {
+    const each = members.map(id => anywhere[id]?.[kind] ?? []);
+    const most = Math.max(0, ...each.map(says => says.length));
+    return Array.from({ length: most }, (_, turn) =>
+      each.flatMap(says => says.slice(turn, turn + 1))
+    ).flat();
+  };
+  return { topics: [], asked: inTurn('asked'), told: inTurn('told') };
+}
+
 /** Whether someone asks something. */
 export const isAsked = (text: string) => isQuestion(text, wordsOf(text));
 
@@ -166,8 +187,12 @@ function whenFree(spells: Spell[], who: string, wanted: number, takes: number) {
  */
 export function answersTo(
   script: TeamScript,
-  posts: readonly VisitorPost[]
+  posts: readonly VisitorPost[],
+  made: readonly MadeChannel[] = []
 ): TimedAnswer[] {
+  const repliesIn = new Map(Object.entries(script.replies));
+  for (const channel of made)
+    repliesIn.set(channel.id, madeReplies(script, channel));
   const people = new Map(script.people.map(person => [person.id, person]));
   const used = new Map<string, Map<TeamAnswer, number>>();
   const spells = new Set<Spell>(
@@ -192,10 +217,10 @@ export function answersTo(
   // Each post is read once, in order, and only an answer nobody has started to
   // type is ever taken back. That's what keeps one that has begun as it is.
   for (const post of [...posts].sort(byOrder)) {
-    const replies = script.replies[post.channel];
+    const replies = repliesIn.get(post.channel);
     if (!replies) continue;
     const thread = post.thread ?? (replies.inReplies ? post.id : undefined);
-    const place = JSON.stringify([post.who, post.channel, thread]);
+    const place = JSON.stringify([post.who, post.channel, thread, post.quotes]);
     const before = latest.get(place);
     const goesOn = before !== undefined && post.at < before.timed.typingFrom;
     if (goesOn) before.takeBack();
@@ -222,6 +247,7 @@ export function answersTo(
       who: answer.who,
       channel: post.channel,
       thread,
+      quotes: post.quotes,
       text: answer.text,
       typingFrom,
       at,

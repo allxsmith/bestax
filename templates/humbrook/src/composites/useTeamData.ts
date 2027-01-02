@@ -20,7 +20,7 @@ import { useWaitingKnocks } from './useKnocks';
 import { counted, plain, sizeOf, whenSaid } from './words';
 
 /** The channels and the direct messages. */
-export const useChannels = () => useTeam().script.channels;
+export const useChannels = () => useTeamView().channels;
 
 /** What a channel is called in a sentence: "Dealers", or "your messages". */
 export function useChannelName() {

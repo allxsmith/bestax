@@ -12,7 +12,9 @@ import type {
   CallScript,
   KnockAnswer,
   KnockAsk,
+  MadeChannel,
   PresenceState,
+  TeamDecision,
   TeamMessage,
   TeamPresence,
   TeamScript,
@@ -21,8 +23,8 @@ import type {
 
 /**
  * Something a visitor changes: a hand in a call or a reaction, on or off, the
- * words of a message of theirs, their part in a call, or a knock. Windows agree on the change with the
- * highest `rev`.
+ * words of a message of theirs, their part in a call, a knock, or what was
+ * decided. Windows agree on the change with the highest `rev`.
  */
 export interface VisitorMark {
   key: string;
@@ -42,6 +44,8 @@ export interface VisitorMark {
   knock?: KnockAsk & { id: string };
   /** Set for what was done about a knock. */
   door?: { knock: string; does: KnockAnswer | 'stop' | 'hold' | 'release' };
+  /** Set for something confirmed or declined. Off again, it's undecided. */
+  decision?: Pick<TeamDecision, 'id' | 'state' | 'owner'>;
   /** Milliseconds into the visit. */
   at: number;
   rev: number;
@@ -58,6 +62,8 @@ export interface Timeline {
   /** Every call, with what visitors did in it. The script's `call` is first. */
   calls: CallScript[];
   knocks: KnockPlan;
+  /** The private call each message that is only its people's belongs to, by the message's id. */
+  kept: Map<string, string>;
   /** Each moment at which something above changes, in order. */
   changes: number[];
 }
@@ -65,7 +71,8 @@ export interface Timeline {
 export function timelineOf(
   script: TeamScript,
   posts: readonly VisitorPost[],
-  marks: readonly VisitorMark[] = []
+  marks: readonly VisitorMark[] = [],
+  made: readonly MadeChannel[] = []
 ): Timeline {
   const { start } = script;
   const hands = marks.flatMap(({ who, hand, firstAt }) =>
@@ -83,6 +90,7 @@ export function timelineOf(
     presence: [],
     calls: [],
     knocks: { knocks: [], calls: [], messages: [] },
+    kept: new Map(),
     changes: [],
   };
   const { messages, typing, reactions, presence } = timeline;
@@ -144,7 +152,16 @@ export function timelineOf(
   const typed = posts.filter(
     ({ id }) => !heard.some(({ said }) => said.has(id))
   );
-  for (const { id, channel, who, at, text, thread, attachments } of typed)
+  for (const {
+    id,
+    channel,
+    who,
+    at,
+    text,
+    thread,
+    attachments,
+    quotes,
+  } of typed)
     messages.push({
       id,
       channel,
@@ -153,13 +170,25 @@ export function timelineOf(
       text,
       thread,
       attachments,
+      quotes,
     });
-  const unanswered = typed.filter(
-    post => !heard.some(({ answered }) => answered.has(post.id))
+  // What was typed in a call, or said too late to be a line of it.
+  const typedIn = new Map(
+    typed.map(post => [
+      post.id,
+      calls.find(({ id }) => id === (post.call ?? post.sayIn)),
+    ])
   );
-  for (const answer of answersTo(script, unanswered)) {
-    const { id, channel, who, at, text, thread, react, typingFrom } = answer;
-    messages.push({ id, channel, who, at: start + at, text, thread });
+  // Nobody outside a private call could answer what was typed in it.
+  const unanswered = typed.filter(
+    post =>
+      !heard.some(({ answered }) => answered.has(post.id)) &&
+      !(post.call && typedIn.get(post.id)?.isPrivate)
+  );
+  for (const answer of answersTo(script, unanswered, made)) {
+    const { id, channel, who, at, text, thread, quotes, react, typingFrom } =
+      answer;
+    messages.push({ id, channel, who, at: start + at, text, thread, quotes });
     // The typing line is the channel's, and an answer in a thread isn't there.
     if (!thread) typing.push({ who, channel, from: typingFrom, to: at });
     if (react) reactions.push({ message: id, ...react });
@@ -168,18 +197,33 @@ export function timelineOf(
     if (message.thread) continue;
     // What was answered out loud is in the call that answered it.
     const answeredIn = heard.find(({ answered }) => answered.has(message.id));
+    const isDuring = ({ channel, openedAt, ends }: CallScript) =>
+      channel === message.channel &&
+      message.at >= openedAt &&
+      message.at < openedAt + ends * 1000;
+    const own = typedIn.get(message.id);
     const call =
       answeredIn?.call ??
-      calls.findLast(
-        ({ channel, openedAt, ends, isPrivate, moves }) =>
-          channel === message.channel &&
-          message.at >= openedAt &&
-          message.at < openedAt + ends * 1000 &&
-          // What is typed beside a private call isn't in it.
-          (!isPrivate || moves.some(({ who }) => who === message.who))
-      );
+      (own && isDuring(own)
+        ? own
+        : // What is typed beside a private call isn't in it.
+          calls.findLast(one => !one.isPrivate && isDuring(one)));
     message.call = call?.id;
     if (call?.id === script.call.id) message.duringCall = true;
+  }
+  const { kept } = timeline;
+  const isPrivate = (id: string | undefined) =>
+    calls.some(one => one.id === id && one.isPrivate);
+  for (const { id, quotes } of messages) {
+    const call =
+      typedIn.get(id) ??
+      calls.find(({ lines }) => lines.some(line => line.id === quotes));
+    if (call && isPrivate(call.id)) kept.set(id, call.id);
+  }
+  // The replies to a message are as private as it is.
+  for (const { id, thread } of messages) {
+    const call = thread === undefined ? undefined : kept.get(thread);
+    if (call) kept.set(id, call);
   }
   // A stable sort, so messages of one moment keep the order they came in.
   messages.sort((a, b) => a.at - b.at);
@@ -205,6 +249,8 @@ export interface Around {
   me: string;
   isPaused: boolean;
   isShared: boolean;
+  /** The channels visitors made, in the order they came. */
+  made: readonly MadeChannel[];
   marks: readonly VisitorMark[];
   /** Other windows' visitors who are typing. */
   typing: { who: string; channel: string }[];
@@ -239,6 +285,30 @@ export const guestsIn = (
   call: string,
   guests: readonly string[]
 ) => (call === script.call.id ? guests : []);
+
+/** Everyone who was in a call by `seconds` into it. */
+export const membersOf = (
+  { moves }: CallScript,
+  seconds: number,
+  parts: readonly ChosenPart[]
+) => {
+  const joined = moves.filter(one => one.part && one.at <= seconds);
+  return [...new Set([...joined, ...parts].map(({ who }) => who))];
+};
+
+/** Whether someone can read a call. A guest reads only those they were asked into. */
+export const readsCall = (
+  script: TeamScript,
+  { id, isPrivate }: CallScript,
+  members: readonly string[],
+  me: string
+) => {
+  const isGuest = script.people.some(one => one.id === me && one.isGuest);
+  return (
+    members.includes(me) ||
+    (isGuest ? guestsIn(script, id, [me]).length > 0 : !isPrivate)
+  );
+};
 
 function peopleAt(
   script: TeamScript,
@@ -305,7 +375,7 @@ export function viewAt(
   script: TeamScript,
   timeline: Timeline,
   at: number,
-  { me, isPaused, isShared, marks, typing, guests }: Around
+  { me, isPaused, isShared, made, marks, typing, guests }: Around
 ): TeamView {
   const chosen = new Map<string, Map<string, Set<string>>>();
   const reactionsTo = (message: string, emoji: string) => {
@@ -340,11 +410,36 @@ export function viewAt(
       ? {}
       : { text: edited, isEdited: true };
   };
+  const mayRead = new Map(
+    timeline.calls
+      .filter(({ isPrivate }) => isPrivate)
+      .map(call => {
+        const parts = partsIn(script, call.id, marks, guests);
+        const seconds = (script.start + at - call.openedAt) / 1000;
+        const members = membersOf(call, seconds, parts);
+        return [call.id, readsCall(script, call, members, me)];
+      })
+  );
+  /** Whether a message is this person's to see. Their own always is. */
+  const isOpen = ({ id, who }: { id: string; who: string }) => {
+    const call = timeline.kept.get(id);
+    return call === undefined || who === me || mayRead.get(call) === true;
+  };
   return {
     isPaused,
     isShared,
+    channels: [
+      ...script.channels,
+      ...made.map(({ id, name, icon, about, members }) => ({
+        id,
+        name,
+        icon,
+        about,
+        members,
+      })),
+    ],
     messages: timeline.messages
-      .filter(message => message.at <= script.start + at)
+      .filter(message => message.at <= script.start + at && isOpen(message))
       .map(message => ({
         ...message,
         ...editOf(message),
@@ -355,5 +450,8 @@ export function viewAt(
     typing: typingAt(timeline, at, isPaused, typing),
     people: peopleAt(script, timeline, at, guests, marks),
     knocks: knocksAt(script, timeline.knocks, me, at),
+    decisions: marks.flatMap(({ who, isOn, decision, at: when }) =>
+      isOn && decision ? [{ ...decision, who, at: script.start + when }] : []
+    ),
   };
 }

@@ -11,6 +11,7 @@ import { DIRECT, DIRECT_REPLIES, directId } from './direct';
 import { EARLIER, corrow } from './earlier';
 import { BOARD, BOARD_BEATS, BOARD_POSTS, BOARD_REPLIES } from './board';
 import { ASKED, ASKED_TOPICS } from './needs';
+import { PAST_CALLS } from './pastCalls';
 
 /** The seat the visitor takes. */
 export const ME = 'casey';
@@ -37,6 +38,10 @@ const DIRECT_CHANNELS: TeamChannel[] = TEAMMATES.map(person => ({
   about: person.role,
   members: [ME, person.id],
 }));
+
+/** Whether someone you can write to goes by that id. */
+export const isTeammate = (id?: string) =>
+  TEAMMATES.some(person => person.id === id);
 
 /** Mabry, on the visitor's door a little way into the visit. */
 const KNOCKS: ScriptedKnock[] = [
@@ -65,10 +70,6 @@ const KNOCKS: ScriptedKnock[] = [
   },
 ];
 
-/** Whether there's a channel by that id, a direct message's included. */
-export const isChannel = (id: string) =>
-  [...marrowby.channels, ...DIRECT_CHANNELS].some(channel => channel.id === id);
-
 /** The replies, with what each person says once they have their answer. */
 const withTopics = (replies: TeamScript['replies']) =>
   Object.fromEntries(
@@ -96,6 +97,7 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
       person.id === ME ? { ...person, name, first } : person
     ),
     channels,
+    calls: [...(marrowby.calls ?? []), ...PAST_CALLS],
     earlier: [
       ...EARLIER,
       ...marrowby.earlier,
@@ -108,6 +110,10 @@ export function scriptFor(user: { id: string; name: string }): TeamScript {
       ...withTopics({ ...marrowby.replies, ...DIRECT_REPLIES }),
       [BOARD]: BOARD_REPLIES,
     },
+    // In a channel you made, people answer as they do when you write to them.
+    anywhere: Object.fromEntries(
+      TEAMMATES.map(({ id }) => [id, DIRECT_REPLIES[directId(id)]])
+    ),
     knocks: KNOCKS,
   };
 }

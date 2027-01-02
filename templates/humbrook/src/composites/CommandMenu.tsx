@@ -39,9 +39,10 @@ export function CommandMenu({
   const submit = useSubmit();
   const { pathname, search: params } = useLocation();
   const width = useWidth();
-  const { script, pause, play } = useTeam();
-  const { isPaused, messages, people } = useTeamView();
-  const { person, picture, setIsPickingDay, knockOn } = useHumbrook();
+  const { pause, play } = useTeam();
+  const { isPaused, channels, messages, people } = useTeamView();
+  const { person, picture, setIsPickingDay, knockOn, openForm, canInvite } =
+    useHumbrook();
   const { scheme } = useColorMode();
   const about = useAbout();
   const nameOf = useChannelName();
@@ -55,7 +56,7 @@ export function CommandMenu({
   const nextScheme = scheme === 'dark' ? 'light' : 'dark';
 
   const actions: CommandAction[] = [
-    ...script.channels
+    ...channels
       .filter(({ id }) => !directWith(id))
       .map(({ id, name, icon, about }) => ({
         id: addressOf(id),
@@ -78,6 +79,27 @@ export function CommandMenu({
       group: 'Pages',
       icon: <Icon name={icon} size="small" />,
     })),
+    {
+      id: 'make-channel',
+      label: 'Make a channel',
+      keywords: ['new', 'add', 'create'],
+      group: 'Do',
+      icon: <Icon name="hashtag" size="small" />,
+      // The menu hands the focus back as it closes, then the form takes it.
+      onSelect: () => setTimeout(() => openForm('channel')),
+    },
+    ...(canInvite
+      ? [
+          {
+            id: 'invite',
+            label: 'Invite people',
+            keywords: ['new', 'add', 'member', 'email'],
+            group: 'Do',
+            icon: <Icon name="user-plus" size="small" />,
+            onSelect: () => setTimeout(() => openForm('invite')),
+          },
+        ]
+      : []),
     {
       id: 'pause',
       label: isPaused ? 'Play the team' : 'Pause the team',

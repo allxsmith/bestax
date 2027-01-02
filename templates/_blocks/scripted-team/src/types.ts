@@ -47,6 +47,13 @@ export interface TeamChannel {
   members: string[];
 }
 
+/** A channel a visitor made, and when, in milliseconds into the visit. */
+export interface MadeChannel extends TeamChannel {
+  at: number;
+  /** The window it was made in. */
+  by: string;
+}
+
 /** Something sent with a message, for the feed to draw. */
 export type TeamAttachment =
   | { kind: 'file'; name: string; size: number }
@@ -236,6 +243,11 @@ export interface TeamScript {
   beats: TeamBeat[];
   /** How each channel answers, by the channel's id. */
   replies: Record<string, TeamReplies>;
+  /**
+   * How each person answers in a channel a visitor makes, by the person's id.
+   * Left out, nobody answers there.
+   */
+  anywhere?: Record<string, Pick<TeamReplies, 'asked' | 'told'>>;
   call: CallScript;
   /** Other calls written in advance. */
   calls?: CallScript[];
@@ -332,11 +344,25 @@ export interface RaisedHand {
   at: number;
 }
 
+/** What people made of something a call may have decided, such as a helper's suggestion. */
+export interface TeamDecision {
+  /** The app's own id for it. */
+  id: string;
+  state: 'confirmed' | 'declined';
+  /** Who has it to do. */
+  owner?: string;
+  /** Who confirmed or declined it, and when, in milliseconds since the epoch. */
+  who: string;
+  at: number;
+}
+
 /** What a page shows, apart from the call and the time of day. */
 export interface TeamView {
   isPaused: boolean;
   /** Whether other windows of this browser can share the visit. */
   isShared: boolean;
+  /** The script's channels, then those visitors made, in the order they came. */
+  channels: TeamChannel[];
   /** Every message so far, thread replies included, oldest first. */
   messages: TeamMessage[];
   /** Who is typing in which channel. Someone writing in a thread isn't listed. */
@@ -345,6 +371,8 @@ export interface TeamView {
   people: TeamPresence[];
   /** Each knock so far that this window's person made or was there for. */
   knocks: TeamKnock[];
+  /** What was confirmed or declined so far, by any visitor. */
+  decisions: TeamDecision[];
 }
 
 /** Someone in the call, as a page shows them now. */

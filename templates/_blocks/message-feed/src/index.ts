@@ -17,7 +17,7 @@ export {
   type FeedPlace,
   type MessageFeedProps,
 } from './MessageFeed';
-export { Bars, CallStrip, countsText, clockTime } from './CallParts';
+export { Bars, CallStrip, Wave, countsText, clockTime } from './CallParts';
 export { WritingBox, type WritingBoxProps } from './WritingBox';
 export { EmojiPicker } from './EmojiPicker';
 export { emojiName } from './emoji';
