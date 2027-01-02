@@ -14,6 +14,12 @@ when you write.
   what is new, and a box that writes markdown. Your own messages can be edited.
 - **A call you can read:** what is said in the Haywain launch call stands in the channel as it's
   said, word by word, with who said it and what they showed, and people type into the same feed.
+- **Being in a call:** a lobby where you pick how you'll look and come in, to read along, listen or
+  talk, then a stage with everyone's drawing, what is shared, captions and the words so far. What
+  you ask is answered out loud. It never asks for your camera or your microphone.
+- **A knock:** a call opens with a reason and a length. Each answer leads somewhere: now, in ten
+  minutes, or in writing. A private call shows who is in it and for how long, and nothing it was
+  about.
 - **Replies and people:** a column beside the conversation on a wide window, over it on a tablet,
   and a page of its own on a phone. The width you drag it to is kept.
 - **A noticeboard:** pictures and news for the whole team, with reactions, and replies that arrive
@@ -25,8 +31,8 @@ when you write.
   the time where they are. The team sees only that you're around until you choose to say more.
 - **Getting around:** a command menu (Ctrl or Cmd with K) over channels, people, what was said
   and what you can do, and a calendar that jumps to any day with messages.
-- **A phone:** the list as a page, tabs along the bottom with a count of what waits, and a button
-  for a new message.
+- **A phone:** the list as a page, tabs along the bottom with a count of what waits, and buttons
+  for a new message and a new call. A call fills the screen.
 - **Accounts:** sign up, sign in with a password or a passkey, two-step sign-in and the error
   pages, from the auth kit.
 
@@ -50,10 +56,11 @@ button on the right edge, lists every page and the demo accounts.
 
 ## What is kept
 
-What you post, edit and react to is kept in your browser, by account, with how far the day had
-got and what you had read, so a reload goes on from there. The widths you drag and what you let the
-team see of you are kept too. A picture you put up is made small first and stays in the browser with
-the rest. When the browser has no room for it, the page says so and leaves it out.
+What you post, edit, react to, say and answer is kept in your browser, by account, with how far
+the day had got and what you had read, so a reload goes on from there. The widths you drag, your
+backdrop and what you let the team see of you are kept too. A picture you put up is made small
+first and stays in the browser with the rest. When the browser has no room for it, the page says so
+and leaves it out.
 A visit in which you wrote nothing isn't kept: the day starts at its start again. "Start the day
 again", on the You page, takes away everything you wrote.
 
@@ -61,11 +68,11 @@ again", on the You page, takes away everything you wrote.
 
 ## Your own team
 
-The team runs on the scripted-team block, whose hooks (`useTeamView`, `useTeam`, `useCall`) every
+The team runs on the scripted-team block, whose hooks (`useTeamView`, `useTeam`, `useCalls`) every
 page reads. To put a real team behind it:
 
-1. Give `src/AppLayout.tsx` a team with the same shape, whose `post`, `edit`, `react` and
-   `setTyping` call your server and whose messages arrive over your own socket or event stream.
+1. Give `src/AppLayout.tsx` a team with the same shape, whose `post`, `edit`, `react`,
+   `setTyping`, `setPart`, `say` and `knock` call your server and whose messages arrive over your own socket or event stream.
 2. Load the channels and people from your API in place of `src/data/script.ts`, which adds the
    week before the visit (`earlier.ts`) and the direct messages (`direct.ts`) to the block's
    script.

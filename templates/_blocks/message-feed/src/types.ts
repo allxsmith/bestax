@@ -30,6 +30,8 @@ export interface FeedMessage {
   thread?: string;
   /** The spoken line it answers, by the line's id. */
   quotes?: string;
+  /** The id of the call it was typed in, where two ran at once. @defaultValue the last one open then */
+  call?: string;
   /** Whether its words were changed after it was sent. */
   isEdited?: boolean;
 }
@@ -51,6 +53,8 @@ export interface FeedLine {
 export type CallPart = 'talking' | 'listening' | 'reading';
 
 export interface FeedCall {
+  /** Tells calls in one channel apart. */
+  id?: string;
   /** What it's about: "Label proof". */
   title: string;
   /** How long it said it would take, in minutes. */
@@ -65,6 +69,15 @@ export interface FeedCall {
   /** Who is in it, and how. The numbers it shows are counted from these. */
   people: { who: string; part: CallPart }[];
   lines: FeedLine[];
+  /** Whether only the people in it can read it, now or later. */
+  isPrivate?: boolean;
+  /**
+   * Whether you can read it. If not, the feed says who is in it and for how
+   * long, and nothing of what it's about or what is said. @defaultValue true
+   */
+  canRead?: boolean;
+  /** Everyone who was in it, for a private call, whoever is in it now. */
+  members?: string[];
   /** What was shown, and how many seconds in. */
   shares?: { id: string; who: string; what: string; from: number }[];
 }

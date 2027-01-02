@@ -4,7 +4,7 @@ import { HumbrookMark } from '../blocks/humbrook-mark';
 import { clockTime } from '../blocks/message-feed';
 import {
   timeIn,
-  useCall,
+  useCalls,
   useTeam,
   useTeamTime,
   useTeamView,
@@ -23,7 +23,7 @@ const TABS = ['needs-you', 'you'];
 export function ListColumn({ hasPlaces = true }: { hasPlaces?: boolean }) {
   const { script, me } = useTeam();
   const { people } = useTeamView();
-  const call = useCall();
+  const calls = useCalls();
   const time = useTeamTime();
   const unread = useUnread();
   const { find, picture } = useHumbrook();
@@ -61,6 +61,7 @@ export function ListColumn({ hasPlaces = true }: { hasPlaces?: boolean }) {
         .map(({ id, name, icon }) => {
           const isQuiet = QUIET.includes(id);
           const { count = 0, mentions } = unread.get(id) ?? {};
+          const call = calls.findLast(one => one.isLive && one.channel === id);
           return {
             id,
             name,
@@ -69,10 +70,10 @@ export function ListColumn({ hasPlaces = true }: { hasPlaces?: boolean }) {
             isUnread: count > 0 && !isQuiet,
             mentions,
             isQuiet,
-            live:
-              call.isLive && script.call.channel === id
-                ? { title: script.call.title, time: clockTime(call.seconds) }
-                : undefined,
+            live: call && {
+              title: call.title ?? 'Private call',
+              time: clockTime(call.seconds),
+            },
           };
         })}
       people={people
