@@ -471,7 +471,10 @@ const SCENARIOS = {
    * it answers, it's kept, and it goes as the day starts again.
    */
   async 'makes-a-channel'({ browser, app, expect }) {
-    const page = await signedIn(browser, app, 1280);
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 844 },
+    });
+    const page = await signedIn(context, app, 1280);
     await page.goto(`${app}${HAYWAIN}`);
     const opener = page.getByRole('button', { name: 'Make a channel' });
     await opener.press('Enter');
@@ -529,7 +532,7 @@ const SCENARIOS = {
       'whoever is in it answers',
       await comes(async () => (await answer.count()) > 0, 20)
     );
-    const second = await page.context().newPage();
+    const second = await context.newPage();
     await second.goto(`${app}/app/c/autumn-show`);
     await said(second, 'Where does the tent go?').waitFor();
     expect('another window has it', true);
@@ -549,14 +552,9 @@ const SCENARIOS = {
     await page.goto(`${app}/app/c/autumn-show`);
     expect(
       'and its address is not found',
-      await comes(
-        async () =>
-          (await page
-            .getByRole('heading', { name: /not|find|found/i })
-            .count()) > 0
-      )
+      await comes(() => page.getByText('Page not found').first().isVisible())
     );
-    await page.close();
+    await context.close();
   },
 
   /** Invitations go out together, and what can't be sent stays to be fixed. */
