@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Box, Button, Icon, StatusRegion } from '@allxsmith/bestax-bulma';
+import { Box, Button, Icon, Span, StatusRegion } from '@allxsmith/bestax-bulma';
 import { KnockCard, type KnockAnswer } from '../blocks/live-call';
 import { clockTime } from '../blocks/message-feed';
 import { focusIfLost } from '../blocks/lost-focus';
@@ -31,9 +31,10 @@ function InACall() {
   if (there.some(place => pathname.startsWith(place))) return null;
   return (
     <Box className="in-a-call" mb="0">
-      <span>
-        {call.title}, {clockTime(call.seconds)}
-      </span>
+      <div>
+        <div>{call.title}</div>
+        <Span textSize="7">Live for {clockTime(call.seconds)}</Span>
+      </div>
       <Button as={Link} to={callAddress(call.id)} color="primary" size="small">
         <Icon name="phone" size="small" />
         <span>Back to the call</span>

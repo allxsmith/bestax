@@ -1111,6 +1111,41 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /** What comes to the door leaves a live call's own button in reach. */
+  async 'keeps-the-way-into-a-call-clear'({ browser, app, expect }) {
+    for (const width of [1440, 820, 390]) {
+      const page = await signedIn(browser, app, width);
+      await page.clock.install();
+      await page.goto(`${app}/app/c/haywain`);
+      await page.locator('h1').first().waitFor();
+      await page.clock.runFor(42_000);
+      const into = page
+        .locator('.message-feed-strip')
+        .getByRole('link', { name: 'Go to the call' });
+      // A trial click fails where something else would take it.
+      const isClear = () =>
+        into.click({ trial: true, timeout: 5000 }).then(
+          () => true,
+          () => false
+        );
+      const card = page.getByRole('region', { name: 'Mabry is knocking' });
+      await card.waitFor();
+      expect(`a knock leaves the button clear at ${width}`, await isClear());
+      await card.getByRole('button', { name: 'Now' }).click();
+      await page.waitForURL('**/app/call/teal');
+      await page.goBack();
+      const back = page.locator('.in-a-call');
+      await back.waitFor();
+      expect(
+        `and so does the way back to another call at ${width}`,
+        await isClear()
+      );
+      await into.click();
+      await page.waitForURL('**/app/call/label-proof');
+      await page.close();
+    }
+  },
+
   /** A knock needs a reason, and each of them answers in their own way. */
   async 'knocks-on-a-door'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
@@ -1741,6 +1776,7 @@ const WEBKIT = [
   'hears-an-answer',
   'joins-with-a-drawing',
   'answers-the-door',
+  'keeps-the-way-into-a-call-clear',
   'knocks-on-a-door',
   'leaves-a-record',
   'follows-the-moments',
