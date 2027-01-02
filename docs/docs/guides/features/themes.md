@@ -14,9 +14,13 @@ color or two on top, or roll your own.
 
 First install the theme's fonts, which its page lists. For Fennel that's one package:
 
+<PackageManagerTabs>
+
 ```bash
-npm install @fontsource-variable/figtree
+pnpm add @fontsource-variable/figtree
 ```
+
+</PackageManagerTabs>
 
 Then put the theme on your app in one of two ways. You only need one of them.
 
@@ -91,7 +95,7 @@ import '@allxsmith/bestax-bulma/versions/bestax-prefixed.css';
 import '@allxsmith/bestax-bulma/themes/prefixed/fennel.css';
 ```
 
-`preset` takes the prefix from the `ConfigProvider` around it, so it needs nothing more.
+`preset` takes the prefix from the `ConfigProvider` around its `Theme`, so it needs nothing more.
 
 ## Roll your own
 
@@ -182,7 +186,7 @@ on the component, after the rest:
 }
 ```
 
-With a prefixed build, your file takes the prefix too: `.bestax-card`, `data-bestax-theme`,
+When you import your file beside a prefixed build, it takes the prefix too: `.bestax-card`, `data-bestax-theme`,
 `.bestax-theme-light` and `.bestax-theme-dark`.
 
 ### 5. Check it
@@ -203,3 +207,6 @@ import harbor from './theme.css?raw';
   <App />
 </Theme>;
 ```
+
+Keep Bulma's own names in a file you hand to `preset`, such as `.card` and `data-theme`. Under a
+`classPrefix`, `Theme` puts the prefix on every class in it.
