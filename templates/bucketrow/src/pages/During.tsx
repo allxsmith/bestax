@@ -23,7 +23,7 @@ const Lines = ({ title, lines }: { title: string; lines: string[] }) => (
 /** How it stood at one time, with what nobody knew yet. */
 export function During() {
   const incident = useLatest();
-  useTitle('During');
+  useTitle(incident ? 'During' : 'Page not found');
   if (!incident) return <NotFound />;
   const {
     minutes: now,

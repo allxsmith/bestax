@@ -47,7 +47,7 @@ function costsOf({ late, checkedByHand, missedBoat }: HungIncident) {
 /** How long each part took, what will change, and what it cost. */
 export function Afterward() {
   const incident = useLatest();
-  useTitle('Afterward');
+  useTitle(incident ? 'Afterward' : 'Page not found');
   if (!incident) return <NotFound />;
   const parts = partsOf(incident);
   const longest = longestOf(parts);

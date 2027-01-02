@@ -66,6 +66,13 @@ const tell = (page, name) =>
 const rows = page => page.locator('.told > li');
 const params = page => new URL(page.url()).searchParams;
 
+/** Types into the search, once its box has the focus. */
+async function searchFor(page, words) {
+  const box = page.getByRole('dialog').getByRole('combobox');
+  await settles(() => box.evaluate(el => el === document.activeElement));
+  await page.keyboard.type(words);
+}
+
 const SCENARIOS = {
   async telling(tools) {
     const { expect } = tools;
@@ -369,7 +376,7 @@ const SCENARIOS = {
     const { expect } = tools;
     const { page, errors } = await open(tools, '/afterward');
     await page.getByRole('button', { name: 'Search' }).click();
-    await page.keyboard.type("hold today's");
+    await searchFor(page, "hold today's");
     await page.getByRole('option', { name: /12 test passes/ }).waitFor();
     await page.keyboard.press('Enter');
     expect(
@@ -390,7 +397,7 @@ const SCENARIOS = {
       })
     );
     await page.keyboard.press('ControlOrMeta+k');
-    await page.keyboard.type('8:21 am');
+    await searchFor(page, '8:21 am');
     expect(
       'a time finds its moment',
       await settles(() =>
