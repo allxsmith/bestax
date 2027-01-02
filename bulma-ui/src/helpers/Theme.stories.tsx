@@ -124,7 +124,7 @@ const PresetDemo = () => {
             </Select>
           </Control>
         </Field>
-        <Buttons>
+        <Buttons mt="5">
           <Button color="primary">Primary</Button>
           <Button color="link">Link</Button>
           <Button color="info">Info</Button>
