@@ -140,7 +140,12 @@
   --bulma-card-radius: var(--bulma-radius-large);
 }
 
-.button {
+/* Each size too, since Bulma gives a sized button corners of its own. */
+.button,
+.button.is-small,
+.button.is-normal,
+.button.is-medium,
+.button.is-large {
   --bulma-control-radius: var(--bulma-radius-rounded);
 }
 
