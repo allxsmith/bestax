@@ -81,10 +81,18 @@ const SCENARIOS = {
       'three watches couldn’t see',
       (await blind.getByText(/^(half )?blind$/).count()) === 3
     );
+    const picks = page.getByRole('radiogroup', { name: 'What to draw' });
+    const top = async () => (await picks.boundingBox()).y;
+    const before = await top();
     await page.getByRole('radio', { name: 'What came in' }).click();
     expect(
       'the same day as it came looks calm',
       await says(page, 'One new alert, and a quiet night')
+    );
+    expect(
+      'and the picks stay where they were',
+      Math.abs((await top()) - before) < 2,
+      [before, await top()]
     );
     expect('with no card for the night', (await blind.count()) === 0);
     await page.reload();
