@@ -75,6 +75,23 @@ const covered = notice =>
     return found;
   });
 
+/**
+ * Gives the window a new size, once the page has drawn for it: a button that
+ * a phone draws in another place would lose a key pressed any sooner.
+ */
+const resize = async (page, width, height) => {
+  await page.setViewportSize({ width, height });
+  await page.waitForFunction(now => window.innerWidth === now, width);
+  await page.evaluate(
+    () =>
+      new Promise(resolve =>
+        window.requestAnimationFrame(() =>
+          window.requestAnimationFrame(resolve)
+        )
+      )
+  );
+};
+
 const SCENARIOS = {
   /** A sign-in lights the rooms behind it, and the page says what's left. */
   async 'lights-the-rooms'({ browser, app, expect }) {
@@ -343,7 +360,7 @@ const SCENARIOS = {
           (await notice.getAttribute('data-told')) === null
       )
     );
-    await page.setViewportSize({ width: 390, height: 640 });
+    await resize(page, 390, 640);
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight)
     );
@@ -354,7 +371,7 @@ const SCENARIOS = {
         return window.scrollY > 0 && top >= 0 && bottom <= window.innerHeight;
       })
     );
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await resize(page, 1440, 900);
     expect(
       'and the page stays, as it was',
       (await ask.count()) === 1 &&
@@ -370,7 +387,7 @@ const SCENARIOS = {
     await turn(page, 'down');
     await page.getByRole('button', { name: 'Call it off' }).press('Enter');
     await comes(async () => (await notice.count()) === 1);
-    await page.setViewportSize({ width: 390, height: 640 });
+    await resize(page, 390, 640);
     await page.getByRole('link', { name: 'Findings' }).press('Enter');
     await reads(page, 'Six findings, three in the dark');
     expect(
