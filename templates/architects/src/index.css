@@ -1,0 +1,1455 @@
+:root {
+  /* Eavesholt's colors, in Bulma's own variables and then the drawings': a pale
+     sky, black line, white walls, and one lime for windows, light and money.
+     Dark mode is the same street at night, with the windows lit. */
+  --bulma-family-primary: 'Funnel Sans Variable', system-ui, sans-serif;
+  --display: 'Funnel Display Variable', system-ui, sans-serif;
+  --bulma-weight-semibold: 600;
+  --bulma-weight-bold: 640;
+  --bulma-radius: 0;
+  --bulma-radius-small: 0;
+
+  --bulma-primary-h: 120deg;
+  --bulma-primary-s: 11%;
+  --bulma-primary-l: 13%;
+  --bulma-primary-invert-l: 96%;
+  --bulma-primary-on-scheme-l: 13%;
+  --bulma-link-h: 120deg;
+  --bulma-link-s: 11%;
+  --bulma-link-l: 13%;
+  --bulma-link-invert-l: 96%;
+  --bulma-link-on-scheme-l: 13%;
+  --bulma-focus-h: 120deg;
+  --bulma-focus-s: 11%;
+  --bulma-focus-l: 13%;
+  --bulma-scheme-h: 108deg;
+  --bulma-scheme-s: 12%;
+  --bulma-scheme-main-l: 96%;
+  --bulma-background-l: 82%;
+  --bulma-border-h: 108deg;
+  --bulma-border-s: 7%;
+  --bulma-border-l: 56%;
+  --bulma-border-weak-l: 56%;
+  --bulma-text-h: 120deg;
+  --bulma-text-s: 11%;
+  --bulma-text-l: 13%;
+  --bulma-text-strong-l: 13%;
+  --bulma-text-weak-l: 33%;
+  --bulma-text-weak: #4f5a4f;
+  --page: #dfe3de;
+  --ink: #1d241d;
+  --rule: rgb(29 36 29 / 40%);
+  --lit: #cdf24a;
+  --wall: #fbfcfa;
+  --shaded: #c3cbc1;
+  --door: #8f9a8d;
+  --tree: #a9b7a4;
+  --level: #9ba699;
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 73deg;
+  --bulma-primary-s: 91%;
+  --bulma-primary-l: 66%;
+  --bulma-primary-invert-l: 8%;
+  --bulma-primary-on-scheme-l: 66%;
+  --bulma-link-h: 73deg;
+  --bulma-link-s: 91%;
+  --bulma-link-l: 66%;
+  --bulma-link-invert-l: 8%;
+  --bulma-link-on-scheme-l: 66%;
+  --bulma-focus-h: 73deg;
+  --bulma-focus-s: 91%;
+  --bulma-focus-l: 66%;
+  --bulma-scheme-h: 102deg;
+  --bulma-scheme-s: 16%;
+  --bulma-scheme-main-l: 13%;
+  --bulma-scheme-main-bis-l: 16%;
+  --bulma-scheme-main-ter-l: 18%;
+  --bulma-background-l: 18%;
+  --bulma-border-h: 102deg;
+  --bulma-border-s: 9%;
+  --bulma-border-l: 46%;
+  --bulma-border-weak-l: 46%;
+  --bulma-text-h: 93deg;
+  --bulma-text-s: 27%;
+  --bulma-text-l: 94%;
+  --bulma-text-strong-l: 94%;
+  --bulma-text-weak-l: 67%;
+  --bulma-text-weak: #a9b5a3;
+  --page: #12170f;
+  --ink: #eef3ea;
+  --rule: rgb(238 243 234 / 40%);
+  --lit: #d4f75a;
+  --wall: #2c3529;
+  --shaded: #3c4838;
+  --door: #566551;
+  --tree: #2b3a27;
+  --level: #4c5946;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 73deg;
+    --bulma-primary-s: 91%;
+    --bulma-primary-l: 66%;
+    --bulma-primary-invert-l: 8%;
+    --bulma-primary-on-scheme-l: 66%;
+    --bulma-link-h: 73deg;
+    --bulma-link-s: 91%;
+    --bulma-link-l: 66%;
+    --bulma-link-invert-l: 8%;
+    --bulma-link-on-scheme-l: 66%;
+    --bulma-focus-h: 73deg;
+    --bulma-focus-s: 91%;
+    --bulma-focus-l: 66%;
+    --bulma-scheme-h: 102deg;
+    --bulma-scheme-s: 16%;
+    --bulma-scheme-main-l: 13%;
+    --bulma-scheme-main-bis-l: 16%;
+    --bulma-scheme-main-ter-l: 18%;
+    --bulma-background-l: 18%;
+    --bulma-border-h: 102deg;
+    --bulma-border-s: 9%;
+    --bulma-border-l: 46%;
+    --bulma-border-weak-l: 46%;
+    --bulma-text-h: 93deg;
+    --bulma-text-s: 27%;
+    --bulma-text-l: 94%;
+    --bulma-text-strong-l: 94%;
+    --bulma-text-weak-l: 67%;
+    --bulma-text-weak: #a9b5a3;
+    --page: #12170f;
+    --ink: #eef3ea;
+    --rule: rgb(238 243 234 / 40%);
+    --lit: #d4f75a;
+    --wall: #2c3529;
+    --shaded: #3c4838;
+    --door: #566551;
+    --tree: #2b3a27;
+    --level: #4c5946;
+  }
+}
+
+html {
+  background: var(--page);
+}
+
+.site {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow-x: clip;
+  background: var(--page);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.site main {
+  flex: 1;
+  outline: none;
+}
+
+.site .container,
+.site .navbar.bar > .container {
+  flex-grow: 0;
+  width: min(79.5rem, 100% - 3rem);
+  max-width: none;
+}
+
+.site p {
+  text-wrap: pretty;
+}
+
+.site strong {
+  color: inherit;
+  font-weight: 640;
+}
+
+.quiet {
+  color: var(--bulma-text-weak);
+}
+
+/* Headings. */
+.site .title {
+  margin-block-end: 0;
+  font-family: var(--display);
+  font-size: 2.375rem;
+  font-weight: 420;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.site h1.title {
+  max-width: 51.25rem;
+  font-size: 4.5rem;
+  outline: none;
+}
+
+.site h3.title {
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.site .lead {
+  max-width: 35rem;
+  color: var(--bulma-text-weak);
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.page {
+  padding-block: 1.25rem 5rem;
+}
+
+.page-head .lead {
+  margin-block-start: 1rem;
+}
+
+.page-head + .button {
+  margin-block-start: 1.75rem;
+}
+
+/* What you press. */
+.site .button {
+  --bulma-button-weight: 600;
+
+  gap: 0.625rem;
+  border-width: 2px;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.site .button .icon {
+  margin-inline: 0 !important;
+}
+
+.site :is(a, .button):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+main .button {
+  min-height: 3.25rem;
+  padding-inline: 1.5rem;
+  font-size: 1.125rem;
+}
+
+main .button:not(.is-primary) {
+  border-color: var(--ink);
+  background: none;
+  color: var(--ink);
+}
+
+main .button:not(.is-primary):hover {
+  background: var(--shaded);
+}
+
+main a:not(.button) {
+  color: inherit;
+}
+
+/* The bar. */
+.navbar.bar {
+  --bulma-navbar-height: 5.5rem;
+  --bulma-navbar-background-color: transparent;
+  --bulma-navbar-item-background-a: 0;
+
+  background: none;
+  box-shadow: none;
+}
+
+.navbar.bar > .container > :is(.navbar-brand, .navbar-menu) {
+  margin-inline: 0;
+}
+
+.bar .navbar-brand > .navbar-item:first-child {
+  padding-inline-start: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 1.5625rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.site .bar .brand svg {
+  flex: none;
+  max-height: none;
+}
+
+/* Both are wider than what's drawn in them, so it's the drawing that ends at
+   the margin. */
+.bar .navbar-burger {
+  margin-inline-end: -0.625rem;
+  color: var(--ink);
+}
+
+.bar .icon-button {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  border-color: transparent;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.bar .button.is-primary {
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+  font-size: 1.125rem;
+}
+
+.site .mark path {
+  fill: var(--wall);
+  stroke: var(--ink);
+  stroke-width: 2.4px;
+}
+
+.site .mark .is-lit {
+  fill: var(--lit);
+}
+
+/* The drawings. */
+.feet,
+.plan,
+.stairs,
+.roof {
+  display: block;
+  overflow: visible;
+}
+
+.feet,
+.plan {
+  width: 100%;
+  height: auto;
+}
+
+.site svg :is(path, rect, circle, ellipse) {
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.site svg :is(.wall, .door, .furniture) {
+  fill: var(--wall);
+  stroke: var(--ink);
+  stroke-width: 1.6px;
+}
+
+.site svg .is-shaded,
+.site svg .furniture {
+  fill: var(--shaded);
+}
+
+.site svg .door {
+  fill: var(--door);
+}
+
+.site svg :is(.window rect, .lit) {
+  fill: var(--lit);
+  stroke: var(--ink);
+  stroke-width: 1px;
+}
+
+.site svg .window path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1px;
+}
+
+.site svg .boards {
+  fill: none;
+  stroke: var(--door);
+  stroke-width: 1px;
+}
+
+.site svg .line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6px;
+}
+
+.site svg .is-thin {
+  stroke-width: 1px;
+}
+
+.site svg .planned :is(.wall, .boards) {
+  fill: none;
+  stroke-dasharray: 6 5;
+}
+
+.site svg .person {
+  fill: var(--ink);
+}
+
+.site svg .tree path {
+  stroke: var(--door);
+  stroke-width: 2px;
+}
+
+.site svg .tree ellipse {
+  fill: var(--tree);
+}
+
+.site svg .height-line {
+  stroke: var(--level);
+  stroke-dasharray: 1.5 7;
+  stroke-linecap: round;
+  stroke-width: 1px;
+}
+
+.site svg text {
+  fill: var(--ink);
+  font-family: var(--bulma-family-primary);
+}
+
+/* The ground runs off both sides of the screen, and the drawing stands on it. */
+.on-ground {
+  position: relative;
+}
+
+.on-ground::after {
+  position: absolute;
+  inset-block-end: -3px;
+  inset-inline: -100vw;
+  height: 3px;
+  background: var(--ink);
+  content: '';
+}
+
+.height-name {
+  position: absolute;
+  inset-inline-start: 0.375rem;
+  color: var(--bulma-text-weak);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+/* The street. */
+.street {
+  margin-block-start: 1rem;
+}
+
+.street .scroll-area-viewport:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+.street-whole {
+  position: relative;
+  overflow: hidden;
+  padding-block-end: 5.5rem;
+}
+
+.street-whole li {
+  position: absolute;
+  inset-block: 0;
+}
+
+.street-whole li a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-block-start: calc(var(--sky) + 0.75rem);
+  color: var(--bulma-text-weak);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.street-whole li a:focus-visible {
+  outline-offset: -3px;
+}
+
+:is(.street-whole, .pieces) strong {
+  color: var(--ink);
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+:is(.street-whole, .pieces) a:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* The small street. The box on it is the slider's own thumb, which Street.tsx
+   moves for a pointer. */
+.small-street {
+  position: relative;
+  cursor: grab;
+  touch-action: pan-y;
+  margin-block-start: 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--bulma-scheme-main);
+  padding-block-start: 0.5rem;
+}
+
+.site svg .ground {
+  stroke: var(--ink);
+  stroke-width: 2px;
+}
+
+.small-street > :not(svg) {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+
+.small-street .slider {
+  height: var(--tall);
+  padding: 0;
+}
+
+.small-street .slider-input {
+  display: block;
+  width: 100%;
+  height: var(--tall);
+  margin: 0;
+  background: none !important;
+  pointer-events: none;
+}
+
+.small-street .slider-input::-webkit-slider-runnable-track {
+  height: 100%;
+}
+
+.small-street .slider-input::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: var(--box);
+  height: var(--tall);
+  border: 4px solid var(--ink);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--lit) 25%, transparent);
+  box-shadow: none;
+  transform: none;
+}
+
+.small-street .slider-input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--box);
+  height: var(--tall);
+  border: 4px solid var(--ink);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--lit) 25%, transparent);
+  box-shadow: none;
+  transform: none;
+}
+
+.small-street .slider-input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
+}
+
+.small-street:active {
+  cursor: grabbing;
+}
+
+.walk {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: 0.625rem;
+  color: var(--bulma-text-weak);
+}
+
+.walk > div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.walk .icon-button {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+}
+
+.walk .icon-button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.walk[hidden],
+.small-street[hidden] {
+  display: none;
+}
+
+/* On a phone, a piece of street each. */
+.pieces {
+  margin-block-start: 0.5rem;
+}
+
+.pieces a {
+  display: block;
+  padding-block: 1.625rem 0.25rem;
+}
+
+.pieces .on-ground {
+  padding-inline-start: 1rem;
+}
+
+.piece-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9375rem 1rem 0;
+  color: var(--bulma-text-weak);
+  line-height: 1.3;
+}
+
+.piece-name > span {
+  text-wrap: balance;
+  display: flex;
+  flex-direction: column;
+}
+
+.piece-name > span:last-child {
+  flex: none;
+  text-align: end;
+}
+
+.pieces strong {
+  line-height: inherit;
+}
+
+.pieces a:focus-visible {
+  outline-offset: -3px;
+}
+
+.site .after-street {
+  display: grid;
+  gap: 2.25rem;
+  padding-block-start: 4rem;
+}
+
+.after-street > * {
+  min-width: 0;
+}
+
+.after-street .title + .lead {
+  margin-block-start: 0.75rem;
+}
+
+/* Yours, beside one that's built. */
+.beside {
+  position: relative;
+}
+
+.after-street .beside {
+  margin-block: 1.25rem 0.75rem;
+  overflow-x: clip;
+}
+
+.site svg .yours rect {
+  fill: color-mix(in srgb, var(--lit) 55%, transparent);
+  stroke: var(--ink);
+  stroke-dasharray: 8 6;
+  stroke-width: 2px;
+}
+
+.site svg .yours path {
+  stroke: var(--ink);
+  stroke-dasharray: 4 5;
+  stroke-width: 1px;
+}
+
+.beside-names {
+  position: relative;
+  height: 2.5rem;
+  margin-block-start: 1rem;
+  white-space: nowrap;
+}
+
+.beside-names strong {
+  position: absolute;
+}
+
+.beside .height-name {
+  inset-inline-start: 0;
+  font-size: 0.8125rem;
+}
+
+/* Rules between rows. */
+.ruled {
+  margin-block-start: 1.25rem;
+}
+
+.ruled > div,
+.lines .description-list-item {
+  border-block-start: 1px solid var(--rule);
+}
+
+.ruled > div {
+  padding-block: 1rem;
+}
+
+.ruled p {
+  margin-block-start: 0.25rem;
+}
+
+.site .lines {
+  display: block;
+}
+
+.lines .description-list-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin: 0;
+  padding-block: 0.75rem;
+}
+
+.lines dt {
+  color: var(--bulma-text-weak);
+  font-weight: 400;
+}
+
+.lines dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 640;
+  text-align: end;
+  text-wrap: balance;
+}
+
+/* A building. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-block-end: 1.25rem;
+  font-weight: 600;
+}
+
+.back .icon {
+  margin-inline: 0;
+}
+
+.building > .on-ground {
+  margin-block-start: 2rem;
+}
+
+.story {
+  display: grid;
+  gap: 2.25rem;
+  padding-block-start: 3.25rem;
+}
+
+.story p {
+  max-width: 42.5rem;
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+
+.story .story-lead {
+  max-width: 48.75rem;
+  margin-block-end: 1.25rem;
+  font-family: var(--display);
+  font-size: 1.9375rem;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.pair {
+  display: grid;
+  gap: 2.5rem;
+  padding-block-start: 3.5rem;
+}
+
+.pair > *,
+.story > * {
+  min-width: 0;
+}
+
+.pair section > p,
+.pair blockquote p {
+  margin-block-start: 1rem;
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+
+.pair section > .plan + .quiet {
+  margin-block-start: 1.25rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.pair section > .tell + .quiet {
+  margin-block-start: 1.25rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.pair .guess ~ .quiet,
+.pair blockquote .quiet {
+  margin-block-start: 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.pair .plan,
+.pair .lines {
+  margin-block-start: 1.25rem;
+}
+
+.stacked {
+  display: grid;
+  align-content: start;
+  gap: 2.5rem;
+}
+
+.site svg :is(.room, .cut) {
+  stroke: var(--ink);
+  stroke-width: 3px;
+}
+
+.site svg .room {
+  fill: var(--wall);
+}
+
+.site svg .room.is-outside {
+  fill: var(--tree);
+}
+
+.site svg .room.is-before {
+  fill: var(--shaded);
+}
+
+.site svg .room-name {
+  font-weight: 640;
+}
+
+.site svg .room-note {
+  fill: var(--bulma-text-weak);
+}
+
+.site svg :is(.is-outside, .is-before) ~ .room-note {
+  fill: var(--ink);
+}
+
+.site svg .doors {
+  stroke: var(--page);
+  stroke-width: 6px;
+}
+
+.site svg .panes {
+  stroke: var(--lit);
+  stroke-width: 6px;
+}
+
+.site svg .dot {
+  fill: var(--ink);
+}
+
+.site svg .cut {
+  fill: none;
+  stroke-width: 5px;
+}
+
+.site svg .cut.is-thin {
+  stroke-width: 4px;
+}
+
+.site svg .light {
+  fill: var(--lit);
+  opacity: 0.42;
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: 3.5rem;
+  border-block: 2px solid var(--ink);
+  padding-block: 1.5rem;
+}
+
+.next strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 2.125rem;
+  font-weight: 420;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.next:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.next .icon {
+  font-size: 1.5rem;
+}
+
+/* How it goes. */
+.stairs {
+  display: none;
+  height: 23rem;
+  margin-block-start: 2.25rem;
+}
+
+.stairs > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.stairs > div > div {
+  border: solid var(--ink);
+  border-width: 2px 1px 4px;
+  background: var(--wall);
+}
+
+.stairs > div:nth-child(even) > div {
+  background: var(--shaded);
+}
+
+.stairs > div:last-child > div {
+  background: var(--lit);
+}
+
+.stairs span {
+  flex: none;
+  height: 2rem;
+  padding: 0.5rem 0 0 0.25rem;
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+
+.site :is(.steps, .people) {
+  display: grid;
+  gap: 0 1.75rem;
+  margin-inline-start: 0;
+  list-style: none;
+  margin-block-start: 2.25rem;
+}
+
+.steps li,
+.people li {
+  border-block-start: 3px solid var(--ink);
+  padding-block: 1rem 1.75rem;
+}
+
+.site :is(.steps, .people) .title {
+  font-size: 1.5rem;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.steps p + p {
+  margin-block-start: 0.625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-long {
+  height: 1.25rem;
+  margin-block-end: 0.75rem;
+  border: 2px solid var(--ink);
+  background: var(--wall);
+}
+
+.steps li:last-child .step-long {
+  background: var(--lit);
+}
+
+.in-all {
+  border-block-start: 2px solid var(--ink);
+  padding-block-start: 1rem;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.how .button {
+  margin-block-start: 1.75rem;
+}
+
+/* Who we are. */
+.roof {
+  height: 5.5rem;
+  margin-block-end: 1rem;
+}
+
+.site .roof path {
+  fill: var(--wall);
+  stroke: var(--ink);
+  stroke-width: 3px;
+}
+
+.site .roof.is-peaks path {
+  fill: var(--lit);
+}
+
+.site .roof.is-steps path {
+  stroke-dasharray: 8 7;
+}
+
+.people p {
+  margin-block-start: 0.25rem;
+}
+
+.people + .pair dd {
+  white-space: nowrap;
+}
+
+.people a {
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 4px;
+}
+
+.people a:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* How big, and a few words about it. */
+.site .pair.is-yours {
+  padding-block-start: 1.5rem;
+}
+
+.sizes {
+  margin-block-start: 1.25rem;
+}
+
+.sizes > div {
+  position: relative;
+}
+
+.sizes .field:has(> .label) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  border-block-start: 1px solid var(--rule);
+  padding-block: 1rem;
+}
+
+.sizes .label {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.sizes .numberinput {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin: 0;
+}
+
+.sizes .numberinput .control {
+  margin: 0;
+}
+
+.sizes .numberinput .button {
+  width: 3rem;
+  min-height: 3rem;
+  height: 3rem;
+  padding: 0;
+}
+
+.sizes .numberinput .icon {
+  font-size: 1.375rem;
+}
+
+.sizes .numberinput .input {
+  width: 6rem;
+  height: 3rem;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  color: var(--ink);
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 640;
+}
+
+.sizes .has-unit .input {
+  padding-inline-end: 2.6875rem;
+  text-align: end;
+}
+
+.sizes .unit {
+  position: absolute;
+  inset-block-start: 1.0625rem;
+  inset-inline-end: 4.5rem;
+  font-size: 1.375rem;
+  font-weight: 640;
+  line-height: 3rem;
+  pointer-events: none;
+}
+
+.site :is(.sizes, .tell) :is(.input, .textarea):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.site .guess {
+  --bulma-box-radius: 0;
+
+  margin-block: 1.5rem 0.75rem;
+  background: var(--lit);
+  box-shadow: none;
+  padding: 1.5rem;
+  color: #1d241d;
+  font-variant-numeric: tabular-nums;
+}
+
+.guess .guess-cost {
+  margin-block: 0.25rem 0.5rem;
+  font-family: var(--display);
+  font-size: 2.25rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.tell {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 1.25rem;
+}
+
+.tell .field {
+  margin: 0;
+}
+
+.two {
+  display: grid;
+  gap: 1rem;
+}
+
+.tell .label {
+  margin-block-end: 0.375rem;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 640;
+}
+
+.tell :is(.input, .textarea) {
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--ink) 50%, transparent);
+  box-shadow: none;
+  padding-inline: 1rem;
+  font-size: 1.125rem;
+}
+
+.tell .input {
+  height: 3.625rem;
+}
+
+.tell .textarea {
+  min-width: 0;
+  padding-block: 0.875rem;
+  resize: vertical;
+}
+
+.tell :is(.input, .textarea)::placeholder {
+  color: var(--bulma-text-weak);
+  opacity: 1;
+}
+
+.tell .help {
+  font-size: 1rem;
+}
+
+.problem {
+  outline: none;
+}
+
+.sent {
+  outline: none;
+}
+
+.sent p {
+  margin-block-start: 1rem;
+}
+
+.sent .button {
+  margin-block-start: 1.5rem;
+}
+
+/* The foot of the page. */
+.site footer {
+  --bulma-footer-background-color: transparent;
+  --bulma-footer-padding: 2.25rem 0;
+
+  border-block-start: 3px solid var(--ink);
+}
+
+footer a {
+  color: inherit;
+}
+
+footer a:hover {
+  text-decoration: underline;
+}
+
+footer .quiet {
+  font-size: 1rem;
+}
+
+@media (min-width: 769px) {
+  .page-head:has(.lead) {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2.5rem;
+  }
+
+  .page-head .lead {
+    flex: none;
+    width: 20.625rem;
+    padding-block-end: 0.5rem;
+  }
+
+  @media (max-width: 1023.98px) {
+    .page-head:has(.lead) {
+      gap: 1.5rem;
+    }
+
+    .page-head .lead {
+      width: 16.25rem;
+    }
+  }
+
+  .how .page-head {
+    display: block;
+  }
+
+  .how .page-head .lead {
+    width: 37.5rem;
+    max-width: 100%;
+  }
+
+  .building .pair,
+  .two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stairs {
+    display: grid;
+  }
+
+  .steps,
+  .people {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .step-long {
+    display: none;
+  }
+
+  .beside-names {
+    font-size: 1.375rem;
+  }
+
+  .after-street .beside-names {
+    font-size: 1.1875rem;
+  }
+
+  .page > .beside .height-name {
+    font-size: 1.125rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .bar .navbar-start {
+    margin-inline: auto 1rem !important;
+  }
+
+  .bar .navbar-start > a.navbar-item {
+    position: relative;
+    background: none;
+    padding-inline: 0.875rem;
+    color: var(--ink) !important;
+    font-size: 1.125rem;
+    font-weight: 400 !important;
+  }
+
+  .bar .navbar-start > a.navbar-item:hover::after,
+  .bar .navbar-start > a.navbar-item[aria-current]::after {
+    position: absolute;
+    inset: auto 0.875rem 1.6rem;
+    height: 2px;
+    background: currentcolor;
+    content: '';
+  }
+
+  .bar .navbar-end {
+    margin-inline-start: 0;
+  }
+
+  .bar .navbar-end .navbar-item {
+    padding-inline-end: 0;
+  }
+
+  .bar .navbar-end .icon-button {
+    margin-inline-end: -1rem;
+  }
+
+  .bar .navbar-end .buttons {
+    flex-wrap: nowrap;
+  }
+
+  .story {
+    grid-template-columns: minmax(0, 1fr) 23.75rem;
+    gap: 3.5rem;
+  }
+
+  .site .after-street {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 3rem;
+  }
+
+  .site .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site .pair.is-yours {
+    gap: 3.5rem;
+    padding-block-start: 2.75rem;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .bar .navbar-menu {
+    border: 2px solid var(--ink);
+    background: var(--bulma-scheme-main);
+    box-shadow: none;
+    margin-block-end: 1.25rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .bar .navbar-menu .navbar-item {
+    color: var(--ink);
+    font-size: 1.125rem;
+  }
+
+  /* The bar has one of its own, beside the burger. */
+  .bar .navbar-end .icon-button {
+    display: none;
+  }
+
+  .bar .navbar-menu .buttons .button {
+    width: 100%;
+  }
+
+  .steps,
+  .people {
+    column-gap: 1rem;
+  }
+
+  .stairs span {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 768.98px) {
+  .site .container,
+  .site .navbar.bar > .container {
+    width: calc(100% - 2rem);
+  }
+
+  .navbar.bar {
+    --bulma-navbar-height: 4.25rem;
+  }
+
+  .site .title {
+    font-size: 1.875rem;
+  }
+
+  .site h1.title {
+    font-size: 2.625rem;
+  }
+
+  .page {
+    padding-block: 0.5rem 3rem;
+  }
+
+  .after-street {
+    padding-block-start: 2.5rem;
+  }
+
+  .after-street .button,
+  .sent .button {
+    width: 100%;
+  }
+
+  .story {
+    padding-block-start: 2rem;
+  }
+
+  .story .story-lead {
+    font-size: 1.5rem;
+  }
+
+  .page > .beside {
+    margin-inline: -1rem;
+  }
+
+  .page > .beside .height-name {
+    inset-inline-start: 0.25rem;
+  }
+
+  .site footer .columns {
+    --bulma-column-gap: 0.75rem;
+  }
+
+  .beside-names {
+    font-size: 1rem;
+  }
+
+  .guess .guess-cost {
+    font-size: 1.75rem;
+  }
+
+  .site .guess {
+    padding: 1.25rem;
+  }
+
+  .roof {
+    height: 5rem;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .site h1.title {
+    font-size: 2.25rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .on-ground::after {
+    background: CanvasText;
+  }
+
+  .small-street .slider-input::-webkit-slider-thumb {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: transparent;
+  }
+}
