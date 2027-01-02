@@ -1,0 +1,15 @@
+{
+  "template": "smart-home",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "926c01d2c0a2854ba3a3e10993ec29ae0c2f6cf9e4cf8a809572e35b76b855b9",
+      "origin": "original",
+      "made": "2027-01-01",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a house and a bird's outline, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Candlewren's mark: a wren in a lit window, shaped like a house.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

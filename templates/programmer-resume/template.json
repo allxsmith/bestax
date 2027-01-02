@@ -1,0 +1,40 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Programmer's resume",
+  "description": "A resume that prints itself: say who it's for with a command or a button, watch the page count, and read it as paper, a manual page, a log or JSON.",
+  "kind": "portfolio/cv",
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Resume" },
+    { "path": "/man", "title": "As a manual page" },
+    { "path": "/log", "title": "As a log" },
+    { "path": "/json", "title": "As JSON" }
+  ],
+  "blocks": ["color-scheme", "file-save", "scroll-memory"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/martian-mono": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-hook-form": "^7.93.0",
+    "react-router": "^8.5.4",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "resume",
+    "cv",
+    "developer",
+    "command-line",
+    "keyboard-shortcuts",
+    "json",
+    "print",
+    "theme-toggle"
+  ],
+  "origin": { "type": "original", "author": { "name": "bestax" } },
+  "license": "MIT",
+  "added": "2027-01-01"
+}

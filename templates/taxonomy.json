@@ -450,7 +450,8 @@
         {
           "id": "web3",
           "label": "Web3",
-          "description": "Blockchains, wallets and the apps built on them."
+          "description": "Blockchains, wallets and the apps built on them.",
+          "intro": "Sites and tools for blockchains. Most visitors know the words and distrust the page, so it has to say plainly what it asks for, never ask for a key, show what was sent and where, and keep its place while the network catches up. Steps, Timeline, CopyButton and a DataTable of transactions do most of that."
         },
         {
           "id": "cybersecurity",
@@ -528,7 +529,8 @@
         {
           "id": "personal-finance",
           "label": "Personal finance",
-          "description": "Budgeting, saving and planning for one person or a household."
+          "description": "Budgeting, saving and planning for one person or a household.",
+          "intro": "One household's money: what comes in, what goes out, what's owed and whether it will last. These apps work when a figure says what it means and when a guess is called one, so they lean on bestax-charts for the years ahead and the months behind, a Slider to try a change before making it, a Table to set two plans side by side, and a short form for each limit or goal."
         },
         {
           "id": "markets",

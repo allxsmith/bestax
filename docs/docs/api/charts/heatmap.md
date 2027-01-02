@@ -503,6 +503,9 @@ variables the charts draw with.
 - In the gallery, Manufacturing and Quality: [Where Defects Land](../../guides/library/charts/gallery/manufacturing.md#where-defects-land)
 - In the gallery, Customer Support: [First Reply by Day and Hour](../../guides/library/charts/gallery/customer-support.md#first-reply-by-day-and-hour)
 - In the gallery, Machine Learning: [Confusion Matrix](../../guides/library/charts/gallery/machine-learning.md#confusion-matrix)
+- In the gallery, Retail: [Bought Together](../../guides/library/charts/gallery/retail.md#bought-together)
+- In the gallery, Travel and Hotels: [Rooms Sold by Night](../../guides/library/charts/gallery/travel-hotels.md#rooms-sold-by-night)
+- In the gallery, Science and Lab: [A Plate of Wells](../../guides/library/charts/gallery/science-lab.md#a-plate-of-wells)
 - [Recharts: ScatterChart](https://recharts.github.io/en-US/api/ScatterChart/)
 - [Storybook: Heatmap Stories](https://bestax.io/storybook/?path=/docs/charts-heatmap--docs)
 

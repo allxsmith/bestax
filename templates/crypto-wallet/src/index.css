@@ -1,0 +1,1652 @@
+:root {
+  /* Purslet's colors, in Bulma's own variables: olive leather for what you
+     press, on a pale lilac page. Orange is only for what is in reach of
+     somebody else, or wrong. The art's colors are in palette.ts. */
+  --bulma-family-primary: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --bulma-primary-h: 71deg;
+  --bulma-primary-s: 57%;
+  --bulma-primary-l: 24%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 22%;
+  --bulma-link-h: 71deg;
+  --bulma-link-s: 58%;
+  --bulma-link-l: 22%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 22%;
+  --bulma-danger-h: 16deg;
+  --bulma-danger-s: 90%;
+  --bulma-danger-l: 37%;
+  --bulma-danger-invert-l: 100%;
+  --bulma-danger-on-scheme-l: 37%;
+  --bulma-scheme-h: 255deg;
+  --bulma-scheme-s: 24%;
+  --bulma-scheme-main-bis-l: 96%;
+  --bulma-background-l: 93%;
+  --bulma-border-h: 253deg;
+  --bulma-border-s: 26%;
+  --bulma-border-l: 88%;
+  --bulma-border-weak-l: 90%;
+  --bulma-text-h: 66deg;
+  --bulma-text-s: 16%;
+  --bulma-text-l: 13%;
+  --bulma-text-strong-l: 12%;
+  --bulma-text-weak: hsl(252deg 8% 39%);
+  --page: hsl(260deg 30% 96.1%);
+  --soft: hsl(260deg 32% 92.5%);
+  --wrong: hsl(16deg 90% 37%);
+  --wrong-tint: hsl(18deg 85% 93%);
+  --good: hsl(71deg 58% 22%);
+  --good-tint: hsl(67deg 49% 87%);
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 68deg;
+  --bulma-primary-s: 55%;
+  --bulma-primary-l: 62%;
+  --bulma-primary-invert-l: 8%;
+  --bulma-primary-on-scheme-l: 68%;
+  --bulma-link-h: 68deg;
+  --bulma-link-s: 58%;
+  --bulma-link-l: 68%;
+  --bulma-link-invert-l: 8%;
+  --bulma-link-on-scheme-l: 68%;
+  --bulma-danger-h: 19deg;
+  --bulma-danger-s: 100%;
+  --bulma-danger-l: 71%;
+  --bulma-danger-invert-l: 10%;
+  --bulma-danger-on-scheme-l: 71%;
+  --bulma-scheme-h: 240deg;
+  --bulma-scheme-s: 11%;
+  --bulma-scheme-main-l: 14%;
+  --bulma-scheme-main-bis-l: 10%;
+  --bulma-scheme-main-ter-l: 18%;
+  --bulma-background-l: 18%;
+  --bulma-border-h: 246deg;
+  --bulma-border-s: 9%;
+  --bulma-border-l: 23%;
+  --bulma-border-weak-l: 21%;
+  --bulma-text-h: 250deg;
+  --bulma-text-s: 20%;
+  --bulma-text-l: 92%;
+  --bulma-text-strong-l: 95%;
+  --bulma-text-weak: hsl(250deg 11% 69%);
+  --page: hsl(240deg 13% 9.5%);
+  --soft: hsl(246deg 11% 18%);
+  --wrong: hsl(19deg 100% 71%);
+  --wrong-tint: hsl(21deg 62% 15.5%);
+  --good: hsl(68deg 58% 68%);
+  --good-tint: hsl(71deg 28% 15%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 68deg;
+    --bulma-primary-s: 55%;
+    --bulma-primary-l: 62%;
+    --bulma-primary-invert-l: 8%;
+    --bulma-primary-on-scheme-l: 68%;
+    --bulma-link-h: 68deg;
+    --bulma-link-s: 58%;
+    --bulma-link-l: 68%;
+    --bulma-link-invert-l: 8%;
+    --bulma-link-on-scheme-l: 68%;
+    --bulma-danger-h: 19deg;
+    --bulma-danger-s: 100%;
+    --bulma-danger-l: 71%;
+    --bulma-danger-invert-l: 10%;
+    --bulma-danger-on-scheme-l: 71%;
+    --bulma-scheme-h: 240deg;
+    --bulma-scheme-s: 11%;
+    --bulma-scheme-main-l: 14%;
+    --bulma-scheme-main-bis-l: 10%;
+    --bulma-scheme-main-ter-l: 18%;
+    --bulma-background-l: 18%;
+    --bulma-border-h: 246deg;
+    --bulma-border-s: 9%;
+    --bulma-border-l: 23%;
+    --bulma-border-weak-l: 21%;
+    --bulma-text-h: 250deg;
+    --bulma-text-s: 20%;
+    --bulma-text-l: 92%;
+    --bulma-text-strong-l: 95%;
+    --bulma-text-weak: hsl(250deg 11% 69%);
+    --page: hsl(240deg 13% 9.5%);
+    --soft: hsl(246deg 11% 18%);
+    --wrong: hsl(19deg 100% 71%);
+    --wrong-tint: hsl(21deg 62% 15.5%);
+    --good: hsl(68deg 58% 68%);
+    --good-tint: hsl(71deg 28% 15%);
+  }
+}
+
+html {
+  background-color: var(--page);
+}
+
+/* ---- Words ---- */
+
+.purslet {
+  min-height: 100vh;
+  color: var(--bulma-text);
+}
+
+.purslet .title {
+  margin: 0;
+  color: var(--bulma-text-strong);
+  font-family: var(--display);
+  /* Its tightest cut, at every size. */
+  font-variation-settings: 'opsz' 96;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--bulma-weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.purslet strong {
+  color: inherit;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.purslet p {
+  text-wrap: pretty;
+}
+
+.purslet .is-size-7 {
+  font-size: 0.875rem !important;
+}
+
+.purslet :is(main, .title, [tabindex='-1']):focus {
+  outline: none;
+}
+
+.is-mono {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.is-quiet a {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.purslet code {
+  background: var(--soft);
+  color: var(--bulma-text-strong);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+.is-quiet {
+  color: var(--bulma-text-weak);
+  font-size: 0.9375rem;
+}
+
+.is-wrong {
+  color: var(--wrong);
+}
+
+.purslet .button.is-small {
+  height: 2.25rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.purslet .button.is-small:not(.is-rounded) {
+  border-radius: var(--bulma-radius);
+}
+
+.purslet .button {
+  box-shadow: none;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.purslet :is(.input, .select select) {
+  box-shadow: none;
+  color: var(--bulma-text-strong);
+}
+
+/* Bulma marks the focus with the shadow taken away above, so it's a ring. */
+:is(.purslet, .modal) :is(.button, .input, .select select):focus-visible {
+  outline: 2px solid var(--bulma-link-text);
+  outline-offset: 2px;
+}
+
+.purslet .input::placeholder {
+  color: var(--bulma-text-weak);
+  opacity: 0.8;
+}
+
+.arrow {
+  font-size: 0.8em;
+  transform: rotate(45deg);
+}
+
+/* ---- The page around the purse ---- */
+
+.purslet .demo-line {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: var(--soft);
+  text-align: center;
+}
+
+.purslet .container {
+  flex: none;
+  width: min(77.5rem, 100% - 2rem);
+  max-width: none !important;
+  margin-inline: auto;
+}
+
+.shell > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 4.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--bulma-text-strong);
+  font-family: var(--display);
+  font-variation-settings: 'opsz' 96;
+  font-size: 1.5625rem;
+  font-weight: var(--bulma-weight-bold);
+  letter-spacing: -0.02em;
+}
+
+.shell > header .icon-button {
+  border-color: transparent;
+  background: none;
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 3rem;
+  padding-block-end: 4rem;
+}
+
+.places.tabs {
+  --bulma-tabs-link-active-border-bottom-color: var(--within);
+  --bulma-tabs-link-active-color: var(--bulma-text-strong);
+  --bulma-tabs-link-color: var(--bulma-text-weak);
+  --bulma-tabs-border-bottom-width: 1px;
+
+  margin-block-end: 1.75rem;
+  overflow-x: auto;
+}
+
+.places.tabs ul {
+  gap: 1.75rem;
+}
+
+.places.tabs a {
+  margin-block-end: -1px;
+  padding: 0.75rem 0 0.625rem;
+  border-block-end-width: 3px;
+  border-block-end-color: transparent;
+  font-weight: var(--bulma-weight-medium);
+}
+
+.places.tabs .is-active a {
+  border-block-end-color: var(--within);
+}
+
+.stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.page-head {
+  margin-block-end: 1.5rem;
+}
+
+.page-head .title {
+  font-size: 2.625rem;
+  line-height: 1.08;
+}
+
+.page-head > p {
+  text-wrap: pretty;
+  max-width: 60ch;
+  margin-block-start: 0.5rem;
+  color: var(--bulma-text-weak);
+  font-size: 1.125rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-block-end: 1rem;
+  color: var(--bulma-text-weak);
+  font-weight: var(--bulma-weight-medium);
+}
+
+.purslet .box {
+  margin: 0;
+  border: 1px solid var(--bulma-border);
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+/* ---- The purse ---- */
+
+.clasp {
+  display: block;
+  margin-block-start: 0.375rem;
+  width: 100%;
+}
+
+.leather {
+  position: relative;
+  margin-block-start: -14px;
+  padding: 1.75rem 1.5rem 2rem;
+  border-radius: 14px 14px 44px 44px;
+  background: linear-gradient(160deg, var(--leather), var(--leather-deep));
+  color: var(--on-leather);
+}
+
+/* The stitching. */
+.leather::before {
+  position: absolute;
+  inset: 9px;
+  border: 1.5px dashed var(--stitch);
+  border-radius: 8px 8px 36px 36px;
+  opacity: 0.55;
+  content: '';
+  pointer-events: none;
+}
+
+.leather > * {
+  position: relative;
+}
+
+/* The account's menu, over the lines under it. */
+.leather > :first-child {
+  z-index: 2;
+}
+
+.account .dropdown-trigger > .button {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+
+.account .dropdown-trigger > .button > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.account .avatar {
+  background: var(--on-leather);
+  color: var(--leather-deep);
+}
+
+.account-name {
+  display: grid;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: start;
+}
+
+.account-name .is-mono {
+  font-size: 0.75rem;
+  font-weight: var(--bulma-weight-normal);
+  opacity: 0.85;
+}
+
+.purslet .network.tag {
+  border: 1px solid color-mix(in srgb, var(--on-leather) 35%, transparent);
+  background: none;
+  color: inherit;
+  font-size: 0.8125rem;
+}
+
+.network.tag::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 50%;
+  background: hsl(66deg 62% 68%);
+  content: '';
+}
+
+.purslet .purse-total.title {
+  margin-block: 1.5rem 1rem;
+  color: inherit;
+  font-size: 2.875rem;
+  line-height: 1;
+}
+
+.purse-total > span {
+  display: block;
+  margin-block-end: 0.375rem;
+  font-family: var(--bulma-family-primary);
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-normal);
+  letter-spacing: normal;
+  opacity: 0.85;
+}
+
+.leather .progress {
+  --bulma-progress-bar-background-color: var(--reachable);
+  --bulma-progress-value-background-color: var(--kept);
+  --bulma-size-normal: 0.625rem;
+
+  --kept: hsl(66deg 62% 68%);
+  --reachable: hsl(20deg 100% 66.5%);
+
+  height: 0.625rem;
+}
+
+/* A gap between your share and theirs. */
+.leather .progress:not([value='100'])::-webkit-progress-value {
+  border-inline-end: 3px solid var(--leather);
+}
+
+.leather .progress:not([value='100'])::-moz-progress-bar {
+  border-inline-end: 3px solid var(--leather);
+}
+
+.purse-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-block-start: 1.25rem;
+}
+
+.purslet .purse-actions .button {
+  height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--on-leather) 50%, transparent);
+  background: none;
+  color: var(--on-leather);
+}
+
+.purse-actions .arrow {
+  margin-inline-end: 0.5rem !important;
+}
+
+.purslet .purse-actions .button:first-child {
+  background: var(--on-leather);
+  color: var(--leather-deep);
+}
+
+.purslet .purse-actions .button:hover {
+  border-color: var(--on-leather);
+}
+
+.leather :focus-visible {
+  outline: 2px solid var(--on-leather);
+  outline-offset: 2px;
+}
+
+.asking {
+  margin-block-start: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--wrong-tint);
+}
+
+.asking svg {
+  flex: none;
+}
+
+.asking p {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.coins {
+  margin-block-start: 0.75rem;
+}
+
+.coins li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.25rem;
+  line-height: 1.3;
+}
+
+.coins li + li {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.coins svg {
+  flex: none;
+}
+
+.coins div {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+
+.coins div:last-child {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.coins div span {
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+/* ---- Who can move it ---- */
+
+.flow-card {
+  padding: 1.5rem;
+}
+
+.flow-sides {
+  display: flex;
+  justify-content: space-between;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.flow-name {
+  fill: var(--bulma-text-strong);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.flow-worth {
+  fill: var(--bulma-text-weak);
+  font-size: 14px;
+}
+
+.sites {
+  margin-block-start: 1.5rem;
+}
+
+.sites li + li {
+  margin-block-start: 0.75rem;
+}
+
+.site {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  line-height: 1.4;
+}
+
+.site > svg {
+  flex: none;
+}
+
+.site-what {
+  flex: 1;
+  min-width: 0;
+}
+
+.site-what > div {
+  text-wrap: pretty;
+}
+
+.site-what > div,
+.site-limit > div:last-child {
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.site-limit {
+  width: 13.25rem;
+}
+
+.site-limit > div:first-child {
+  font-weight: var(--bulma-weight-medium);
+}
+
+.site-worth {
+  width: 5.25rem;
+  font-family: var(--display);
+  font-variation-settings: 'opsz' 96;
+  font-size: 1.25rem;
+  font-weight: var(--bulma-weight-bold);
+  letter-spacing: -0.02em;
+  text-align: end;
+}
+
+.site-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.purslet :is(.modal-card-title, .dialog-title) {
+  font-family: var(--display);
+  font-variation-settings: 'opsz' 96;
+  font-weight: var(--bulma-weight-bold);
+  letter-spacing: -0.02em;
+}
+
+.modal-card-body:last-child {
+  border-radius: 0 0 var(--bulma-modal-card-foot-radius)
+    var(--bulma-modal-card-foot-radius);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-block-start: 1.5rem;
+}
+
+/* ---- The slip ---- */
+
+.slip {
+  filter: drop-shadow(0 2px 7px hsl(250deg 20% 18% / 18%));
+}
+
+/* Its bottom edge is torn: a row of points, the same size on any slip. */
+.purslet .slip .box {
+  --tooth: 18px;
+
+  padding: 1.25rem 1.5rem 2.25rem;
+  border: 0;
+  border-radius: 0;
+  mask:
+    linear-gradient(black 0 0) top / 100% calc(100% - var(--tooth) / 2)
+      no-repeat,
+    conic-gradient(
+        from -45deg at bottom,
+        transparent,
+        black 1deg 89deg,
+        transparent 90deg
+      )
+      bottom / var(--tooth) calc(var(--tooth) / 2) repeat-x;
+  mask-composite: add;
+}
+
+.slip-row {
+  padding-block: 0.75rem;
+}
+
+.slip-row + .slip-row {
+  border-block-start: 1px dashed var(--bulma-border);
+}
+
+.purslet .slip dl {
+  gap: 0;
+}
+
+.slip :is(dt, dd) {
+  margin: 0;
+  padding: 0;
+}
+
+.slip dt {
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-normal);
+}
+
+.slip dd {
+  color: var(--bulma-text-strong);
+  font-family: var(--display);
+  font-variation-settings: 'opsz' 96;
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--bulma-weight-bold);
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+.slip dd.slip-note {
+  color: var(--bulma-text-weak);
+  font-family: var(--bulma-family-primary);
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-normal);
+  letter-spacing: normal;
+}
+
+.checks {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+}
+
+.checks li {
+  display: flex;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.checks .icon {
+  flex: none;
+  height: 1.4em;
+  color: var(--good);
+}
+
+.checks .is-wrong {
+  margin-inline: -0.5rem;
+  padding: 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--wrong-tint);
+  font-weight: var(--bulma-weight-medium);
+}
+
+.checks .is-wrong .icon {
+  color: inherit;
+}
+
+.slip-problem {
+  margin-block-start: 0.75rem;
+  color: var(--wrong);
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.slip-actions {
+  display: flex;
+  gap: 0.625rem;
+  margin-block-start: 1.25rem;
+}
+
+.slip-actions .button {
+  height: 2.75rem;
+}
+
+.slip-actions .button:first-child {
+  flex: 1;
+}
+
+.purslet .slip.is-tight .box {
+  padding: 0.75rem 1.25rem 1.75rem;
+}
+
+.is-tight .slip-row {
+  padding-block: 0.5rem;
+}
+
+.slip.is-tight dd:not(.slip-note) {
+  font-size: 1.125rem;
+}
+
+.is-tight .checks {
+  gap: 0.25rem;
+  margin-block-start: 0.25rem;
+}
+
+.is-tight .checks li {
+  font-size: 0.875rem;
+}
+
+.is-tight .slip-actions {
+  margin-block-start: 0.75rem;
+}
+
+.slip.is-blank .box {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding-block: 3.5rem 4rem;
+  color: var(--bulma-text-weak);
+  text-align: center;
+}
+
+/* ---- Sending ---- */
+
+.send {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+  gap: 2rem;
+}
+
+.send-fields {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.purslet .send-fields > *,
+.purslet .send-fields .field {
+  margin: 0;
+}
+
+.purslet .label {
+  margin-block-end: 0.375rem;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.purslet .help {
+  font-size: 0.875rem;
+}
+
+.purslet .help:not(.is-danger) {
+  color: var(--bulma-text-weak);
+}
+
+.send-fields :is(.input, .select select) {
+  height: 3rem;
+}
+
+.send-fields .select:not(.is-multiple) {
+  height: 3rem;
+}
+
+.send-fields .select::after {
+  border-color: var(--bulma-text-strong) !important;
+}
+
+.send-fields .has-icons-left > .icon {
+  height: 3rem;
+}
+
+.look {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--wrong-tint);
+}
+
+.purslet .look .title {
+  margin-block-end: 0.5rem;
+  color: var(--wrong);
+  font-family: var(--bulma-family-primary);
+  font-size: 1rem;
+  font-weight: var(--bulma-weight-semibold);
+  letter-spacing: normal;
+}
+
+.look p:not(.is-mono) {
+  margin-block: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.look mark {
+  padding-inline: 2px;
+  background: var(--wrong);
+  color: var(--bulma-scheme-main);
+  font-weight: var(--bulma-weight-bold);
+}
+
+.look mark.is-right {
+  background: var(--good);
+}
+
+.what {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.how-much {
+  position: relative;
+}
+
+/* Inside the field, at its end. */
+.how-much > .button {
+  position: absolute;
+  inset-block-start: 2.25rem;
+  inset-inline-end: 0.25rem;
+  color: var(--bulma-link-text);
+}
+
+.how-much .input {
+  padding-inline-end: 6.5rem;
+}
+
+.sent {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding-block: 4rem;
+  text-align: center;
+}
+
+.sent .title {
+  font-size: 2.25rem;
+}
+
+.sent p {
+  margin-block-start: 0.5rem;
+  color: var(--bulma-text-weak);
+  font-size: 1.125rem;
+}
+
+.sent .roundel {
+  width: 4rem;
+  height: 4rem;
+  font-size: 1.5rem;
+}
+
+.sent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+/* ---- A site asking ---- */
+
+.asked {
+  max-width: 460px;
+  margin-inline: auto;
+  padding-block-start: 0.5rem;
+}
+
+.ask-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+  line-height: 1.3;
+}
+
+.ask-head svg {
+  flex: none;
+}
+
+.ask-head .title {
+  font-size: 1.5rem;
+}
+
+.ask-head p.is-mono {
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.ask.is-tight .ask-head {
+  margin-block-end: 0.75rem;
+}
+
+.ask.is-tight .ask-head .title {
+  font-size: 1.125rem;
+}
+
+.ask .tray {
+  margin-block-end: 1rem;
+}
+
+.ask.is-tight .tray {
+  margin-block-end: 0.75rem;
+}
+
+/* A choice in a tray, with the one picked lifted out of it. */
+.purslet .tray {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--soft);
+}
+
+.purslet .tray > .button.button {
+  flex: 1;
+  height: 2.25rem;
+  margin: 0;
+  padding-inline: 0.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: none;
+  box-shadow: none;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-medium);
+}
+
+.purslet .tray > .button.button[aria-checked='true'] {
+  background: var(--bulma-scheme-main);
+  box-shadow: 0 1px 2px hsl(250deg 20% 18% / 15%);
+  color: var(--bulma-text-strong);
+}
+
+.purslet .tray .button:focus-visible {
+  outline: 2px solid var(--bulma-link-text);
+}
+
+/* ---- Your address ---- */
+
+.address {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+/* A code is black on white in both schemes, or a camera can't read it. */
+.purslet .code.box {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  background: white;
+}
+
+.code svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  max-width: 420px;
+  margin-block: 0.5rem 1rem;
+}
+
+.groups > span {
+  padding-block: 0.625rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius);
+  background: var(--bulma-scheme-main);
+  font-size: 1.1875rem;
+  font-weight: var(--bulma-weight-medium);
+  text-align: center;
+}
+
+.address p {
+  max-width: 52ch;
+  color: var(--bulma-text-weak);
+}
+
+.address.is-tight {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.is-tight .groups > span {
+  padding-block: 0.25rem;
+  font-size: 1rem;
+}
+
+.address.is-tight p {
+  font-size: 0.875rem;
+}
+
+/* ---- Activity ---- */
+
+.finder {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.finder > :first-child {
+  flex: 1;
+  margin: 0;
+}
+
+.finder .input {
+  height: 2.75rem;
+}
+
+.purslet .finder .control .icon {
+  height: 2.75rem;
+  color: var(--bulma-text-weak);
+}
+
+.days section {
+  margin-block-start: 1.75rem;
+}
+
+.purslet .days .title {
+  margin-block-end: 0.5rem;
+  color: var(--bulma-text-weak);
+  font-family: var(--bulma-family-primary);
+  font-size: 1rem;
+  font-weight: var(--bulma-weight-semibold);
+  letter-spacing: normal;
+}
+
+.days > :is(.button, .is-quiet, .box) {
+  margin-block-start: 1.5rem;
+}
+
+.move {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1rem;
+  line-height: 1.4;
+}
+
+.move + .move {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.move > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+
+.move > div > div:last-child {
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.move-amount {
+  text-align: end;
+}
+
+.move-amount > div:first-child {
+  font-family: var(--display);
+  font-variation-settings: 'opsz' 96;
+  font-size: 1.125rem;
+  font-weight: var(--bulma-weight-bold);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.roundel {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--bulma-text-strong);
+}
+
+.roundel:is(.is-in, .is-settled) {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.roundel:is(.is-site, .is-failed) {
+  background: var(--wrong-tint);
+  color: var(--wrong);
+}
+
+/* ---- Addresses, networks and recovery ---- */
+
+.rows {
+  margin-block-end: 1.25rem !important;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 1rem;
+  line-height: 1.4;
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.row .roundel {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.row-words {
+  flex: 1;
+  min-width: 11rem;
+}
+
+.row-words > div {
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-inline-start: auto;
+}
+
+.row-actions > * {
+  margin: 0;
+}
+
+.warning {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.purslet .warning {
+  background: var(--wrong-tint);
+  color: var(--bulma-text);
+}
+
+.warning .icon {
+  flex: none;
+  color: var(--wrong);
+}
+
+.purslet .row .tag:not(.is-off) {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.purslet .row .is-off {
+  background: var(--soft);
+  color: var(--bulma-text-weak);
+}
+
+.purslet .row .tag {
+  height: auto;
+  padding: 0.1875rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: var(--bulma-weight-medium);
+}
+
+.purslet .row .tag .icon {
+  margin-inline: -0.25rem 0.125rem;
+  font-size: 0.75em;
+}
+
+/* ---- The extension ---- */
+
+.extension {
+  display: grid;
+  grid-template-columns: 402px minmax(0, 1fr);
+  align-items: start;
+  gap: 2rem;
+}
+
+.extension > section {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.purslet .extension .toolbar-window-frame {
+  width: 100%;
+  background: var(--page);
+}
+
+.extension h2.title {
+  font-size: 1.5rem;
+}
+
+.purslet .toolbar-window {
+  background: var(--page);
+}
+
+.steps-list {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps-list li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0 0.875rem;
+  counter-increment: step;
+  line-height: 1.4;
+}
+
+.steps-list li::before {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+  content: counter(step);
+  font-family: var(--display);
+  font-variation-settings: 'opsz' 96;
+  font-weight: var(--bulma-weight-bold);
+}
+
+.steps-list div {
+  color: var(--bulma-text-weak);
+}
+
+.facts {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-start: 1.75rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+/* ---- The window the extension opens ---- */
+
+.popup {
+  flex: 1;
+  padding: 1rem;
+}
+
+.popup.is-shut {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+}
+
+.popup-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-block-end: 0.75rem;
+}
+
+.popup-head .title {
+  font-size: 1.125rem;
+}
+
+.purslet .popup-order {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  line-height: 1.3;
+}
+
+.popup-order > div {
+  flex: 1;
+}
+
+.popup-order div div {
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.popup-order .button {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.is-compact .leather {
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+
+.purslet .is-compact .purse-total.title {
+  margin-block: 0.75rem;
+  font-size: 2.375rem;
+}
+
+.is-compact .purse-actions {
+  margin-block-start: 0.75rem;
+}
+
+.is-compact .coins {
+  margin-block-start: 0.25rem;
+}
+
+.is-compact .coins li {
+  padding-block: 0.5625rem;
+}
+
+.popup .send-fields {
+  gap: 0.875rem;
+}
+
+.popup .sent .title {
+  font-size: 1.5rem;
+}
+
+/* ---- The shut purse ---- */
+
+.shut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.shut .bxs-button {
+  width: 14.375rem;
+}
+
+.shut .title {
+  margin-block-start: 1.5rem;
+  font-size: 1.5rem;
+}
+
+.shut p:not(.title) {
+  max-width: 30ch;
+  margin-block: 0.25rem 1.25rem;
+  color: var(--bulma-text-weak);
+}
+
+.unlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.25rem;
+  padding: 4rem 1rem;
+}
+
+.unlock .shut .bxs-button {
+  width: 18.125rem;
+}
+
+.unlock .shut .title {
+  margin-block-start: 2rem;
+  font-size: 2.5rem;
+}
+
+.unlock .shut p:not(.title) {
+  max-width: 46ch;
+  margin-block: 0.5rem 1.75rem;
+  font-size: 1.125rem;
+}
+
+.unlock .shut > .button {
+  height: 3rem;
+  padding-inline: 1.75rem;
+}
+
+/* ---- A phone's way around ---- */
+
+.bottom-bar {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-block-end: env(safe-area-inset-bottom);
+  border-block-start: 1px solid var(--bulma-border);
+  background: var(--bulma-scheme-main);
+}
+
+.bottom-bar > a,
+.purslet .bottom-bar .dropdown-trigger .button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 3.75rem;
+  padding: 0;
+  border: 0;
+  border-block-start: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--bulma-text-weak);
+  font-size: 0.75rem;
+  font-weight: var(--bulma-weight-medium);
+}
+
+.bottom-bar :is(.dropdown, .dropdown-trigger) {
+  width: 100%;
+}
+
+.bottom-bar .dropdown-trigger .button > span:first-child {
+  display: contents;
+}
+
+.purslet .bottom-bar .dropdown-trigger .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+}
+
+.bottom-bar .icon {
+  font-size: 1.0625rem;
+}
+
+/* The word says it opens a menu, and the bar has no room for the arrow. */
+.bottom-bar .dropdown-trigger .button > .icon:last-child {
+  display: none;
+}
+
+.purslet .bottom-bar .is-here:is(a),
+.purslet .bottom-bar .is-here .button {
+  border-block-start-color: var(--within);
+  color: var(--bulma-text-strong);
+}
+
+@media (width < 1100px) {
+  .send,
+  .extension {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .extension > section {
+    width: 100%;
+    max-width: 402px;
+  }
+
+  .site {
+    flex-wrap: wrap;
+  }
+
+  .site-what {
+    flex-basis: 12rem;
+  }
+}
+
+@media (width < 900px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block-end: 7rem;
+  }
+
+  .page-head .title {
+    font-size: 2.125rem;
+  }
+
+  .finder {
+    flex-direction: column;
+  }
+}
+
+/* A tablet has room for the coins beside the purse. */
+@media (640px <= width < 900px) {
+  .purse:not(.is-compact) {
+    display: grid;
+    grid-template: auto auto 1fr / 360px minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+
+  .purse:not(.is-compact) > .leather {
+    grid-row: 2 / span 2;
+    align-self: start;
+  }
+
+  .purse:not(.is-compact) > .asking {
+    grid-area: 2 / 2;
+    margin-block-start: -14px;
+  }
+
+  .purse:not(.is-compact) > .coins {
+    grid-area: 3 / 2;
+  }
+
+  .purse:not(.is-compact) > .leather + .coins {
+    grid-row: 2 / span 2;
+    margin-block-start: -14px;
+  }
+
+  .under-purse {
+    margin-block-start: 2.5rem;
+  }
+}
+
+@media (width < 600px) {
+  .flow-card {
+    padding: 1rem;
+  }
+
+  .flow-name {
+    font-size: 12.5px;
+  }
+
+  .flow-worth {
+    font-size: 12px;
+  }
+
+  .address {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .row-actions {
+    margin-inline-start: 0;
+  }
+
+  .site-what {
+    flex-basis: 6.5rem;
+  }
+
+  .site-worth {
+    width: auto;
+  }
+
+  .site-limit {
+    order: 1;
+    width: 100%;
+  }
+
+  .site-actions {
+    order: 2;
+  }
+}
+
+@media (width < 375px) {
+  .flow-name {
+    font-size: 11px;
+  }
+
+  .flow-worth {
+    font-size: 10.5px;
+  }
+
+  .leather {
+    padding-inline: 1.125rem;
+  }
+
+  .purslet .network.tag {
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .purslet .account-name {
+    font-size: 0.8125rem;
+  }
+
+  .purslet .look .is-mono {
+    font-size: 0.8125rem;
+  }
+
+  .what {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

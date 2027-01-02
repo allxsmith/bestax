@@ -1,0 +1,48 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Password manager",
+  "description": "A vault where every password is cut as a key, with a checkup board, a password maker, sharing and a lock screen.",
+  "kind": "app-screens",
+  "industries": ["technology/cybersecurity"],
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Vault" },
+    { "path": "/items/everyday-card", "title": "An item" },
+    { "path": "/items/new", "title": "Add an item" },
+    { "path": "/checkup", "title": "Checkup" },
+    { "path": "/checkup/hemlark", "title": "Change a password" },
+    { "path": "/make", "title": "Make one" },
+    { "path": "/people", "title": "People" },
+    { "path": "/settings", "title": "Locking and devices" },
+    { "path": "/locked", "title": "Locked" }
+  ],
+  "blocks": ["color-scheme", "lost-focus", "scroll-memory"],
+  "scenes": ["card-art"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "react-hook-form": "^7.93.0",
+    "react-router": "^8.5.4",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "password-manager",
+    "vault",
+    "passkeys",
+    "password-generator",
+    "sharing",
+    "forms",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": { "name": "bestax" }
+  },
+  "license": "MIT",
+  "added": "2027-01-01"
+}
