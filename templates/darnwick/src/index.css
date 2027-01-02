@@ -206,7 +206,10 @@ main:focus {
 .title:focus-visible,
 main:focus-visible,
 main a:focus-visible,
-header a:focus-visible {
+header a:focus-visible,
+main .button:focus-visible,
+main .button:has(input:focus-visible),
+.site-tools .button:focus-visible {
   outline: 3px solid var(--darnwick-late);
   outline-offset: 2px;
 }
