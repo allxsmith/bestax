@@ -6,9 +6,12 @@ const LONGEST = 1000;
 /** The most it may take as text, in characters. */
 const MOST = 180_000;
 
+/** What a canvas gives when it can't make a picture. */
+const NOTHING = 'data:,';
+
 /** Whether a picture's name is one a visitor added, which is the picture itself. */
 export const isOwnPicture = (picture: string) =>
-  picture.startsWith('data:image/jpeg;base64,');
+  picture.startsWith('data:') && picture !== NOTHING;
 
 /** The picture as a small JPEG in a data URL, or nothing if it can't be read. */
 export async function shrink(file: File): Promise<string | undefined> {
