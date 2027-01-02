@@ -17,7 +17,8 @@ import {
   type TeamId,
 } from '../blocks/skelderby-world';
 import { hoursOf, lateOf, lend, plan, usualOf, type Hours } from '../data/plan';
-import { inTurn, readAll, type Read } from '../data/saves';
+import { inTurn } from '../data/inTurn';
+import { readAll, type Read } from '../data/saves';
 import type { Tracker } from '../data/tracker';
 import { hoursInWords, lateInWords } from '../data/write';
 import { DeskContext, type DeskValue } from './desk';
@@ -58,10 +59,13 @@ export function DeskProvider({
 
   const save = useMemo(
     () =>
-      inTurn(tracker, held => {
-        if (held) setRead(held);
-        setProblem(held ? UNSAVED : UNKNOWN);
-      }),
+      inTurn(
+        () => readAll(tracker),
+        held => {
+          if (held) setRead(held);
+          setProblem(held ? UNSAVED : UNKNOWN);
+        }
+      ),
     [tracker]
   );
 

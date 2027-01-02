@@ -11,7 +11,8 @@ import {
   EmptyState,
   Paragraph,
 } from '@allxsmith/bestax-bulma';
-import { inTurn, readAll, type Read } from '../data/saves';
+import { inTurn } from '../data/inTurn';
+import { readAll, type Read } from '../data/saves';
 import type { Alert, LogStore } from '../data/store';
 import { WatchContext, type WatchValue } from './watching';
 
@@ -51,10 +52,13 @@ export function WatchProvider({
 
   const save = useMemo(
     () =>
-      inTurn(store, held => {
-        if (held) setRead(held);
-        setProblem(held ? UNSAVED : UNKNOWN);
-      }),
+      inTurn(
+        () => readAll(store),
+        held => {
+          if (held) setRead(held);
+          setProblem(held ? UNSAVED : UNKNOWN);
+        }
+      ),
     [store]
   );
   const say = useCallback(
