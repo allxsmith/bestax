@@ -61,6 +61,12 @@ document.documentElement.style.setProperty('--bulma-primary-h', '120deg');
 document.documentElement.style.setProperty('--bulma-scheme-h', '210deg');
 ```
 
+## Starting from a Ready-Made Theme
+
+The [Themes](/themes) pages have whole looks built from these variables: colors, type, corners and
+shadows, for light and dark, with one made for high contrast. Each is one stylesheet. Copy it into
+your app, import it after `bestax.css`, and change any variable in it.
+
 ## Using the Theme Component
 
 `Theme` is bestax's React wrapper for Bulma's CSS variables. Two things make it idiomatic to use from React rather than hand-writing `style.setProperty` calls:
