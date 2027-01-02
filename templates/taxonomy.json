@@ -455,7 +455,8 @@
         {
           "id": "cybersecurity",
           "label": "Cybersecurity",
-          "description": "Products and services that keep systems and data safe."
+          "description": "Products and services that keep systems and data safe.",
+          "intro": "Tools people trust with what they can least afford to lose. Their screens keep a secret hidden until it's asked for, say plainly what is wrong and what to fix first, and lock when nobody is there."
         }
       ]
     },
