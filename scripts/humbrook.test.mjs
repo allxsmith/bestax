@@ -1,11 +1,36 @@
 /**
  * What Humbrook keeps in the browser (templates/humbrook/src/data/keep.ts,
- * #3386) when storage turns a visit away and another window goes on.
+ * #3386) when storage turns a visit away and another window goes on, how its
+ * search finds things (search.ts, #3390), and that what it points at is there.
  * test/browser.mjs in the template drives the rest in real windows.
  */
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, vi } from 'vitest';
-import { openKeep } from '../templates/humbrook/src/data/keep.ts';
+import { marrowby } from '../templates/_blocks/scripted-team/src/marrowby.ts';
+import {
+  BOARD_BEATS,
+  BOARD_POSTS,
+} from '../templates/humbrook/src/data/board.ts';
+import {
+  CATCH_UPS,
+  LEFT,
+  jotReads,
+} from '../templates/humbrook/src/data/catchup.ts';
+import { DIRECT } from '../templates/humbrook/src/data/direct.ts';
+import { EARLIER } from '../templates/humbrook/src/data/earlier.ts';
+import {
+  hasRoomFor,
+  openKeep,
+  savedSeen,
+  saveSeen,
+} from '../templates/humbrook/src/data/keep.ts';
+import { ASKED, NEEDS } from '../templates/humbrook/src/data/needs.ts';
+import {
+  alsoFor,
+  findIn,
+  isNear,
+  marked,
+} from '../templates/humbrook/src/data/search.ts';
 
 const visitOf = text => ({
   at: 1000,
@@ -46,6 +71,127 @@ describe('a visit that storage has no room for', () => {
     keep.saveVisit(visitOf('second'));
     openKeep('u1').saveVisit(EMPTY);
     assert.equal(keep.loadVisit(), undefined);
+  });
+});
+
+describe('whether it is kept', () => {
+  it('says so once storage is full, and until there is room', () => {
+    const keep = openKeep('u1');
+    keep.saveVisit(visitOf('first'));
+    assert.equal(keep.isKept(), true);
+    isFull = true;
+    keep.saveVisit(visitOf('second'));
+    assert.equal(keep.isKept(), false);
+    assert.equal(hasRoomFor(10), false);
+    isFull = false;
+    keep.saveVisit(visitOf('second'));
+    assert.equal(keep.isKept(), true);
+    assert.equal(hasRoomFor(10), true);
+    assert.equal(localStorage.getItem('humbrook:room'), null);
+  });
+
+  it('shows only that someone is around until they say more', () => {
+    assert.deepEqual(savedSeen('u1'), { state: 'here', saysWhat: false });
+    saveSeen('u1', { state: 'quiet', saysWhat: true });
+    assert.deepEqual(savedSeen('u1'), { state: 'quiet', saysWhat: true });
+    assert.deepEqual(savedSeen('u2'), { state: 'here', saysWhat: false });
+    localStorage.setItem('humbrook:seen:u3', '{"state":"asleep"}');
+    assert.deepEqual(savedSeen('u3'), { state: 'here', saysWhat: false });
+  });
+});
+
+describe('a search', () => {
+  const item = (id, text, at = 0) => ({
+    id,
+    kind: 'message',
+    text,
+    who: 'greer',
+    at,
+  });
+  const items = [
+    item('load', 'Loaded to 400 lb it twists 4 mm.', 1),
+    item('tin', 'There are ginger biscuits in the tin.', 2),
+    item('line', 'I’d take the weight line up one size.', 3),
+    item('exact', 'How heavy is it with the long rack?', 0),
+  ];
+  const ids = query => findIn(items, query).map(({ item }) => item.id);
+
+  it('finds other words for the same thing, the exact ones first', () => {
+    assert.deepEqual(ids('how heavy is it'), ['exact', 'line', 'load']);
+    assert.deepEqual(alsoFor(findIn(items, 'heavy'), 'heavy'), [
+      'lb',
+      'loaded',
+      'weight',
+    ]);
+  });
+
+  it('forgives a letter, and finds a word being typed', () => {
+    assert.deepEqual(ids('biscits'), ['tin']);
+    assert.deepEqual(ids('ging'), ['tin']);
+    assert.equal(isNear('label', 'lable'), true);
+    assert.equal(isNear('label', 'later'), false);
+  });
+
+  it('finds nothing for nothing, and for what nobody said', () => {
+    assert.deepEqual(ids('  '), []);
+    assert.deepEqual(ids('submarine'), []);
+    assert.deepEqual(ids('ginger submarine'), []);
+  });
+
+  it('marks the words that found it and loses none', () => {
+    const [{ item: found, words }] = findIn(items, 'weight');
+    const pieces = marked(found.text, words);
+    assert.equal(pieces.map(({ text }) => text).join(''), found.text);
+    assert.deepEqual(
+      pieces.filter(({ isFound }) => isFound).map(({ text }) => text),
+      ['weight']
+    );
+  });
+});
+
+describe('what the pages point at', () => {
+  const all = [
+    ...EARLIER,
+    ...marrowby.earlier,
+    ...DIRECT,
+    ...ASKED,
+    ...BOARD_POSTS,
+  ];
+  const byId = new Map(all.map(message => [message.id, message]));
+
+  it('has each message once', () => assert.equal(byId.size, all.length));
+
+  it('asks about messages that are there, with no answer yet', () => {
+    for (const { message } of NEEDS) {
+      assert.ok(byId.has(message), message);
+      const answers = all.filter(
+        ({ thread, who }) => thread === message && who === 'casey'
+      );
+      assert.deepEqual(answers, [], message);
+    }
+  });
+
+  it('notes only what its channel was told since they left', () => {
+    for (const { channel, notes } of CATCH_UPS)
+      for (const { message } of notes) {
+        assert.equal(byId.get(message)?.channel, channel, message);
+        assert.ok(byId.get(message).at > LEFT, message);
+      }
+  });
+
+  it('notes nothing of a channel Jot doesn’t read', () => {
+    assert.ok(CATCH_UPS.every(({ channel }) => jotReads(channel)));
+    assert.equal(jotReads('dealers'), false);
+    assert.equal(jotReads('dm-joss'), false);
+  });
+
+  it('replies on the noticeboard to posts that are there', () => {
+    const all = [...BOARD_POSTS, ...BOARD_BEATS];
+    const posts = new Set(all.map(({ id }) => id));
+    for (const { thread, message } of all) {
+      const to = thread ?? message;
+      assert.ok(!to || posts.has(to), to);
+    }
   });
 });
 

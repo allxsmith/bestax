@@ -1,7 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { FeedPerson } from '../blocks/message-feed';
-import type { TeamPerson } from '../blocks/scripted-team';
-import type { Reads } from '../data/keep';
+import type { TeamMessage, TeamPerson } from '../blocks/scripted-team';
+import { BOARD } from '../data/board';
+import type { Reads, Seen } from '../data/keep';
 
 /** What the app's layout holds for every page in it. */
 export interface Humbrook {
@@ -21,6 +22,11 @@ export interface Humbrook {
   isPickingDay: boolean;
   setIsPickingDay: (isOpen: boolean) => void;
   startAgain: () => void;
+  /** What the visitor lets the team see of them. */
+  seen: Seen;
+  setSeen: (seen: Seen) => void;
+  /** Whether the browser is keeping what they write. */
+  isKept: () => boolean;
 }
 
 export const HumbrookContext = createContext<Humbrook | null>(null);
@@ -31,8 +37,21 @@ export function useHumbrook(): Humbrook {
   return humbrook;
 }
 
-/** The address of a channel, or of the messages with one person. */
-export const addressOf = (channel: string) =>
-  channel.startsWith('dm-')
+/**
+ * The address of a channel, of the messages with one person, or of the
+ * noticeboard.
+ */
+export function addressOf(channel: string) {
+  if (channel === BOARD) return '/app/noticeboard';
+  return channel.startsWith('dm-')
     ? `/app/d/${channel.slice(3)}`
     : `/app/c/${channel}`;
+}
+
+/** The address of a message where it was written, its replies open. */
+export const linkTo = ({
+  id,
+  channel,
+  thread,
+}: Pick<TeamMessage, 'id' | 'channel' | 'thread'>) =>
+  `${addressOf(channel)}${thread && channel !== BOARD ? `/${encodeURIComponent(thread)}` : ''}?message=${encodeURIComponent(id)}`;

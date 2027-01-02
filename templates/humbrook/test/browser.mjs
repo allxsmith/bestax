@@ -4,11 +4,11 @@
  * humbrook`), signed in as the demo's first account: what a visitor writes
  * and how wide they drag the columns outlast a reload, the ways round the app
  * go where they say and take the focus along, and no page runs past the
- * window. All run in Chromium.
+ * window. All run in Chromium, and those in WEBKIT in WebKit too.
  *
  * The runner hands in Playwright and the build.
  */
-/* global document, innerHeight, innerWidth */
+/* global document, innerHeight, innerWidth, scrollTo */
 import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const HAYWAIN = '/app/c/haywain';
@@ -478,6 +478,329 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /** What waits is answered where it stands, and the count goes down. */
+  async 'answers-what-waits'({ browser, app, expect }) {
+    for (const width of [390, 1440]) {
+      const page = await signedIn(browser, app, width);
+      await page.goto(`${app}/`);
+      await page
+        .getByRole('heading', { name: 'Needs you', level: 1 })
+        .waitFor();
+      const needs = page.locator('.needs > li');
+      expect(
+        `about five things wait at ${width}px`,
+        (await needs.count()) === 5,
+        await needs.count()
+      );
+      await page.getByRole('button', { name: 'Rack empty' }).click();
+      const row = needs.filter({ hasText: 'You told Edda: Rack empty' });
+      await row.waitFor();
+      expect(
+        `the answer has the focus at ${width}px`,
+        await comes(() => row.evaluate(one => one === document.activeElement))
+      );
+      expect(
+        `and one thing fewer waits at ${width}px`,
+        await page.getByText('Four things wait on you').first().isVisible()
+      );
+      const other = needs.filter({ hasText: 'masked the head badge' });
+      await other.getByRole('button', { name: 'In your words' }).click();
+      // Typed straight after, with no wait for the box.
+      await page.keyboard.type('Lower it by a finger');
+      const words = other.getByPlaceholder('Write to Mabry');
+      expect(
+        `the box has the focus, and every key, at ${width}px`,
+        await words.evaluate(
+          one =>
+            one === document.activeElement &&
+            one.value === 'Lower it by a finger'
+        )
+      );
+      await page.keyboard.press('Enter');
+      await needs.filter({ hasText: 'You told Mabry: Lower it' }).waitFor();
+      await page.reload();
+      await row.waitFor();
+      expect(
+        `the answers are kept at ${width}px`,
+        await page.getByText('Three things wait on you').first().isVisible()
+      );
+      await row.getByRole('link').click();
+      await said(page, 'Empty. I want them to see').waitFor();
+      expect(
+        `it stands as a reply, and Edda takes it from there at ${width}px`,
+        await comes(
+          async () => (await said(page, 'Empty it is').count()) === 1,
+          25
+        )
+      );
+      await page.close();
+    }
+  },
+
+  /** Each note leads to what it came from, and the channels can be read. */
+  async 'catches-up'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}/app/needs-you`);
+    const links = page.locator('.catch-up-from');
+    await links.first().waitFor();
+    const count = await links.count();
+    expect('every channel with news has a note', count >= 7, count);
+    for (let k = 0; k < count; k += 1) {
+      await links.nth(k).click();
+      const shown = page.locator('.message-feed-entry.is-shown');
+      const found = await comes(async () => (await shown.count()) === 1);
+      if (!found) expect(`note ${k} leads to its message`, false, page.url());
+      await page.goBack();
+      await links.first().waitFor();
+    }
+    expect('and each note leads to its message', true);
+    await page.getByRole('button', { name: 'Mark all read' }).click();
+    await page.getByText('All read').waitFor();
+    expect(
+      'nothing in the list is unread',
+      await comes(
+        async () =>
+          !(await page.locator('.app-frame-nav').innerText()).includes('@')
+      )
+    );
+    await page.close();
+  },
+
+  /** A post and a picture go up, are answered under it, and are kept. */
+  async 'puts-up-news'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 820);
+    await page.goto(`${app}/app/noticeboard`);
+    const box = page.getByPlaceholder('Something for the whole team');
+    await box.waitFor();
+    expect(
+      'it says who will see it',
+      await page
+        .getByText('All 8 of Marrowby will see it, no guests')
+        .isVisible()
+    );
+    await page.getByRole('button', { name: 'Put it up' }).click();
+    await page.getByText('Write something, or add a picture.').waitFor();
+    const files = page.locator('input[type="file"]');
+    await files.setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not a picture'),
+    });
+    await page.getByText('can’t be read as a picture').waitFor();
+    expect('what can’t go up says why', true);
+    // A picture of its own, far larger than what is kept.
+    const large = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2400;
+      canvas.height = 1600;
+      const paint = canvas.getContext('2d');
+      for (let k = 0; k < 3000; k += 1) {
+        paint.fillStyle = `hsl(${(k * 47) % 360} 60% 50%)`;
+        paint.fillRect((k * 389) % 2400, (k * 211) % 1600, 90, 60);
+      }
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await files.setInputFiles({
+      name: 'page-one.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(large, 'base64'),
+    });
+    await page.getByLabel('What it shows').fill('Page one of the pack');
+    await box.fill('The dealer pack is three pages. This is page one.');
+    await page.getByRole('button', { name: 'Put it up' }).click();
+    const post = page.locator('.board-post').first();
+    await post.getByText('This is page one').waitFor();
+    const picture = post.getByRole('img', { name: 'Page one of the pack' });
+    expect('the picture goes up with it', await picture.isVisible());
+    expect(
+      'the team answers under the post',
+      await comes(
+        async () => (await post.locator('.board-replies').count()) === 1,
+        25
+      )
+    );
+    await page.reload();
+    await post.getByText('This is page one').waitFor();
+    expect('both are kept', await picture.isVisible());
+    const size = await page.evaluate(
+      () =>
+        Object.entries(localStorage).find(([key]) =>
+          key.startsWith('humbrook:visit:')
+        )[1].length
+    );
+    expect('the picture is made small', size < 200_000, size);
+    await page.evaluate(() => {
+      for (let size = 2_000_000; size >= 1; size = Math.floor(size / 2))
+        try {
+          for (let k = 0; k < 9; k += 1)
+            localStorage.setItem(`full-${size}-${k}`, 'x'.repeat(size));
+        } catch {
+          // That much no longer fits.
+        }
+    });
+    await files.setInputFiles({
+      name: 'page-two.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(large, 'base64'),
+    });
+    expect(
+      'a full browser turns the next picture away in words',
+      await comes(() => page.getByText('no room left to keep').isVisible())
+    );
+    await box.fill('In words, then');
+    await page.getByRole('button', { name: 'Put it up' }).click();
+    await page.getByText('In words, then').first().waitFor();
+    expect(
+      'and a post it can’t keep says so',
+      await comes(() => page.getByText('can’t keep what you write').isVisible())
+    );
+    await page.close();
+  },
+
+  /** Other words find it, in a call too, and only once it has been said. */
+  async 'finds-it-in-other-words'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}/app/d/mabry`);
+    await said(page, 'Fourteen it is.').waitFor();
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.getByPlaceholder('Find a channel').fill('how heavy is it');
+    await page.getByRole('option', { name: /Search everything/ }).click();
+    const hits = page.locator('.hits .hit');
+    await hits.first().waitFor();
+    const calls = page.getByRole('radio', { name: /^Said in calls/ });
+    const count = async () => Number((await calls.innerText()).match(/\d+/)[0]);
+    const before = await count();
+    expect('the call is searched as far as it has gone', before === 2, before);
+    expect(
+      'and again as more is said',
+      await comes(async () => (await count()) > before, 45)
+    );
+    await calls.click();
+    const line = hits.filter({ hasText: 'It goes muddy below six points' });
+    await line.click();
+    const shown = page.locator('.is-spoken.is-shown');
+    await shown.waitFor();
+    expect(
+      'it opens the call at the sentence',
+      await comes(() =>
+        shown.evaluate(one => {
+          const { top, bottom } = one.getBoundingClientRect();
+          return (
+            one.textContent.includes('muddy') && top > 0 && bottom < innerHeight
+          );
+        })
+      )
+    );
+    await page.goBack();
+    await hits.first().waitFor();
+    const search = page.getByPlaceholder('What was it about?');
+    expect(
+      'Back is the same search',
+      (await search.inputValue()) === 'how heavy is it' &&
+        (await calls.getAttribute('aria-checked')) === 'true'
+    );
+    await page.getByRole('radio', { name: /^Everything/ }).click();
+    await search.fill('ginger biscits');
+    expect(
+      'a letter wrong still finds it',
+      await comes(
+        async () => (await hits.filter({ hasText: 'biscuit' }).count()) > 0
+      )
+    );
+    await search.fill('label');
+    const all = await hits.count();
+    const from = page.getByPlaceholder('Anyone');
+    await from.fill('Greer');
+    await page.getByRole('option', { name: 'Greer', exact: true }).click();
+    expect(
+      'a person narrows it',
+      await comes(async () => {
+        const found = await hits.allInnerTexts();
+        return (
+          found.length > 0 &&
+          found.length < all &&
+          found.every(one => one.includes('Greer'))
+        );
+      }),
+      await hits.allInnerTexts()
+    );
+    await page.close();
+  },
+
+  /** The tree narrows the files, and each opens where it was shared. */
+  async 'browses-files'({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await page.goto(`${app}/app/files`);
+      const rows = page.locator('.hits .hit');
+      await rows.first().waitFor();
+      if (width === 390)
+        await page.getByRole('button', { name: 'Choose where' }).click();
+      const tree = page.getByRole('tree');
+      await tree.getByText('Haywain launch').click();
+      await tree.getByText('Documents').last().click();
+      if (width === 390)
+        await page.getByRole('button', { name: /^Show \d+ file/ }).click();
+      await page
+        .getByRole('heading', { name: /^Haywain launch, documents/ })
+        .waitFor();
+      const found = await rows.allInnerTexts();
+      expect(
+        `only that channel’s documents are left at ${width}px`,
+        found.length === 2 && found.every(one => one.includes('.pdf')),
+        found
+      );
+      await rows.filter({ hasText: 'haywain-wiring.pdf' }).click();
+      expect(
+        `a file opens at its message at ${width}px`,
+        await comes(
+          async () =>
+            (await page
+              .locator('.message-feed-entry.is-shown')
+              .filter({ hasText: 'haywain-wiring.pdf' })
+              .count()) === 1
+        )
+      );
+      await page.close();
+    }
+  },
+
+  /** The team sees no more of a visitor than they choose, and it's kept. */
+  async 'shows-what-you-choose'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}/app/people`);
+    const card = page.getByRole('region', {
+      name: 'What the team sees of you',
+    });
+    await card.waitFor();
+    const seen = () => card.getByRole('status').innerText();
+    expect(
+      'only that they’re around',
+      (await seen()) === 'Around',
+      await seen()
+    );
+    await card.getByText('Say what I’m doing').click();
+    expect(
+      'until they say more',
+      await comes(async () => (await seen()) === 'In the studio')
+    );
+    await card.getByRole('radio', { name: 'Heads down' }).click();
+    await page.reload();
+    expect(
+      'and it is kept',
+      await comes(async () => (await seen()) === 'Heads down')
+    );
+    await page.getByRole('link', { name: 'Ask when they’re back' }).click();
+    const box = page.getByPlaceholder('Write to Edda');
+    expect(
+      'asking opens a message, begun and not sent',
+      await comes(async () =>
+        (await box.inputValue()).startsWith('When are you back')
+      )
+    );
+    await page.close();
+  },
+
   /** Nothing runs past the window, whatever its width. */
   async 'fits-the-window'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1440);
@@ -485,6 +808,11 @@ const SCENARIOS = {
       await page.setViewportSize({ width, height: 844 });
       for (const path of [
         '/app',
+        '/app/needs-you',
+        '/app/noticeboard',
+        '/app/search?q=label',
+        '/app/files',
+        '/app/people',
         HAYWAIN,
         `${HAYWAIN}/wiring`,
         `${HAYWAIN}?people=1`,
@@ -492,10 +820,26 @@ const SCENARIOS = {
       ]) {
         await page.goto(`${app}${path}`);
         await page.locator('main h1, main nav, main h2').first().waitFor();
-        const over = await page.evaluate(() => [
-          document.documentElement.scrollWidth - innerWidth,
-          document.documentElement.scrollHeight - innerHeight,
-        ]);
+        // A folded list longer than the window scrolls with the document, and
+        // the page beside it stands still.
+        const over = await page.evaluate(() => {
+          const { scrollWidth, scrollHeight } = document.documentElement;
+          scrollTo(0, scrollHeight);
+          const main = document.querySelector('main');
+          const { top, bottom } = (
+            main.querySelector('.panes, .conversation, .page-frame, .talk') ??
+            main
+          ).getBoundingClientRect();
+          const isLong =
+            document.querySelector('.app-frame-nav')?.offsetHeight ===
+            scrollHeight;
+          return [
+            scrollWidth - innerWidth,
+            isLong ? 0 : scrollHeight - innerHeight,
+            Math.abs(top),
+            Math.abs(bottom - innerHeight),
+          ];
+        });
         expect(
           `${path} at ${width}px`,
           over.every(one => one <= 0),
@@ -507,6 +851,16 @@ const SCENARIOS = {
   },
 };
 
+/** The pages beside the channels, which a file, a tree and the focus touch. */
+const WEBKIT = [
+  'answers-what-waits',
+  'catches-up',
+  'puts-up-news',
+  'finds-it-in-other-words',
+  'browses-files',
+  'shows-what-you-choose',
+];
+
 export async function run({
   playwright,
   url,
@@ -514,26 +868,33 @@ export async function run({
   log = console.log,
 }) {
   const results = [];
-  const browser = await playwright.chromium.launch();
   const app = url.replace(/\/$/, '');
-  try {
-    for (const [scenario, steps] of Object.entries(SCENARIOS)) {
-      if (scenarios.length && !scenarios.includes(scenario)) continue;
-      const expect = (step, ok, found) => {
-        const detail = ok || !found ? '' : JSON.stringify(found);
-        results.push({ scenario, step, ok, detail });
-        log(
-          `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
-        );
-      };
-      try {
-        await steps({ browser, app, expect });
-      } catch (error) {
-        expect('a step threw', false, { error: String(error) });
+  for (const engine of ['chromium', 'webkit']) {
+    const ran = Object.entries(SCENARIOS).filter(
+      ([name]) =>
+        (!scenarios.length || scenarios.includes(name)) &&
+        (engine === 'chromium' || WEBKIT.includes(name))
+    );
+    if (!ran.length) continue;
+    const browser = await playwright[engine].launch();
+    try {
+      for (const [scenario, steps] of ran) {
+        const expect = (step, ok, found) => {
+          const detail = ok || !found ? '' : JSON.stringify(found);
+          results.push({ scenario, step: `${step} (${engine})`, ok, detail });
+          log(
+            `${ok ? 'PASS' : 'FAIL'} [${scenario}, ${engine}] ${step}${detail ? ` :: ${detail}` : ''}`
+          );
+        };
+        try {
+          await steps({ browser, app, expect });
+        } catch (error) {
+          expect('a step threw', false, { error: String(error) });
+        }
       }
+    } finally {
+      await browser.close();
     }
-  } finally {
-    await browser.close();
   }
   return results;
 }

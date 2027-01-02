@@ -21,8 +21,14 @@ import { AppLayout } from './AppLayout.tsx';
 import { PageFrame } from './composites/PageFrame.tsx';
 import { directId } from './data/direct.ts';
 import { isChannel } from './data/script.ts';
+import { HOME } from './data/pages.ts';
 import { ChannelPage, DirectPage } from './pages/Conversation.tsx';
+import { Files } from './pages/Files.tsx';
+import { NeedsYou } from './pages/NeedsYou.tsx';
 import { NewMessage } from './pages/NewMessage.tsx';
+import { Noticeboard } from './pages/Noticeboard.tsx';
+import { People } from './pages/People.tsx';
+import { Search } from './pages/Search.tsx';
 import { Talk } from './pages/Talk.tsx';
 import { You } from './pages/You.tsx';
 
@@ -56,7 +62,7 @@ export function createAppRouter() {
   const routes: RouteObject[] = [
     authRoot(
       [
-        { index: true, loader: () => redirect('/app') },
+        { index: true, loader: () => redirect(HOME) },
         ...authRoutes,
         {
           path: 'app',
@@ -66,6 +72,19 @@ export function createAppRouter() {
           handle: { access: 'signed-in' },
           children: [
             { index: true, Component: Talk, ...page('Talk', 'App') },
+            {
+              path: 'needs-you',
+              Component: NeedsYou,
+              ...page('Needs you', 'App'),
+            },
+            {
+              path: 'noticeboard',
+              Component: Noticeboard,
+              ...page('Noticeboard', 'App'),
+            },
+            { path: 'search', Component: Search, ...page('Search', 'App') },
+            { path: 'files', Component: Files, ...page('Files', 'App') },
+            { path: 'people', Component: People, ...page('People', 'App') },
             {
               path: 'c/:channel/:thread?',
               loader: known('channel'),

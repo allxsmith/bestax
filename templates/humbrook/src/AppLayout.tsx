@@ -15,7 +15,13 @@ import { faceOf } from './composites/drawings';
 import { HumbrookContext, type Humbrook } from './composites/humbrook';
 import { useAbout } from './composites/useConversations';
 import { useWidth } from './composites/useWidth';
-import { openKeep, type Reads } from './data/keep';
+import {
+  openKeep,
+  saveSeen,
+  savedSeen,
+  type Reads,
+  type Seen,
+} from './data/keep';
 import { ME, SEAT, scriptFor } from './data/script';
 
 /** Folds the list to a rail of icons, and opens it out again. */
@@ -51,6 +57,7 @@ function Frame({
   const [pickingDayOn, setPickingDayOn] = useState<string>();
   const [reads, setReads] = useState<Reads>(keep.loadReads);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [seen, setSeen] = useState<Seen>(() => savedSeen(userId));
   // The list folds itself on a tablet, until someone says how they want it.
   const [isFolded, setIsFolded] = useState<boolean>();
   useEffect(() => keep.saveReads(reads), [keep, reads]);
@@ -122,6 +129,12 @@ function Frame({
       team.restart();
       setDrafts({});
     },
+    seen,
+    setSeen: next => {
+      setSeen(next);
+      saveSeen(userId, next);
+    },
+    isKept: keep.isKept,
   };
 
   return (

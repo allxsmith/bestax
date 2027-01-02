@@ -19,6 +19,7 @@ import {
 } from '../blocks/scripted-team';
 import { directId } from '../data/direct';
 import { addressOf, useHumbrook } from './humbrook';
+import { useSeenAs } from './useConversations';
 
 /** Who is in the channel, by the workshop they're in, and what they're doing. */
 export function PeopleColumn({
@@ -29,7 +30,11 @@ export function PeopleColumn({
   onClose: () => void;
 }) {
   const { script, me } = useTeam();
-  const { people } = useTeamView();
+  const team = useTeamView();
+  const seenAs = useSeenAs();
+  const people = team.people.map(person =>
+    person.id === me ? { ...person, ...seenAs } : person
+  );
   const time = useTeamTime();
   const { picture } = useHumbrook();
   const closeRef = useRef<HTMLButtonElement>(null);
