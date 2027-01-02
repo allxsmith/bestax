@@ -311,6 +311,18 @@ const SCENARIOS = {
           'The inventory didn’t take all of that.'
         )
     );
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    );
+    expect(
+      'on a phone it’s in view from the foot of the page',
+      await notice.evaluate(one => {
+        const { top, bottom } = one.getBoundingClientRect();
+        return window.scrollY > 0 && top >= 0 && bottom <= window.innerHeight;
+      })
+    );
+    await page.setViewportSize({ width: 1440, height: 900 });
     expect(
       'and the page stays, as it was',
       (await heading(page)) === 'Build server' && (await hand.count()) === 1

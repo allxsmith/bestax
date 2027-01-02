@@ -154,6 +154,13 @@ strong {
   padding-inline: 1rem;
 }
 
+/* What went wrong stays in view, as the button that failed may be far down. */
+.notice {
+  position: sticky;
+  z-index: 5;
+  inset-block-start: 0.5rem;
+}
+
 .whole {
   display: grid;
   min-height: 100dvh;
