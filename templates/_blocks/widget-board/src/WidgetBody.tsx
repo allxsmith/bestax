@@ -23,7 +23,13 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { focusIfLost } from '../lost-focus';
 import { sizeOf, type Tile } from './saved';
-import { useOptions, valuesOf, type Widget, type WidgetSize } from './widget';
+import {
+  labelsOf,
+  useOptions,
+  valuesOf,
+  type Widget,
+  type WidgetSize,
+} from './widget';
 
 export type HeadingLevel = 2 | 3 | 4;
 
@@ -52,8 +58,6 @@ function Heading({
       <Title
         as={`h${level}` as 'h2' | 'h3' | 'h4'}
         className="widget-title"
-        textSize="6"
-        textWeight="semibold"
         mb="0"
       >
         {children}
@@ -118,8 +122,10 @@ function Working({
   level: HeadingLevel;
   onName: (name: string) => void;
 }) {
-  const settings = valuesOf(widget, useOptions(widget), saved);
-  const name = widget.title?.(settings) || widget.name;
+  const options = useOptions(widget);
+  const settings = valuesOf(widget, options, saved);
+  const name =
+    widget.title?.(settings, labelsOf(options, settings)) || widget.name;
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   useEffect(() => onName(name), [name, onName]);
   const Shown = widget.component;
