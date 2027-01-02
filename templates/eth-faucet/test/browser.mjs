@@ -398,6 +398,28 @@ export async function run({
           (await search.inputValue()) === ''
         );
         await page.context().close();
+
+        // A claim followed on its own page, from before it arrives.
+        const own = await open();
+        await signIn(own);
+        await answer(own);
+        await own.getByRole('button', { name: /^Send me/ }).click();
+        await own.locator('#bucket', { hasText: 'On its way' }).waitFor();
+        await own.evaluate(() => {
+          window.history.pushState(null, '', '/claims/T-18205');
+          window.dispatchEvent(new window.PopStateEvent('popstate'));
+        });
+        await own
+          .getByRole('heading', { level: 1, name: 'is on its way' })
+          .waitFor();
+        await own.getByRole('heading', { level: 1, name: 'arrived' }).waitFor();
+        record(
+          'a claim’s page says each step as it comes',
+          (await own
+            .getByText('0.5 test ETH arrived', { exact: true })
+            .count()) === 2
+        );
+        await own.context().close();
       },
 
       async widths() {

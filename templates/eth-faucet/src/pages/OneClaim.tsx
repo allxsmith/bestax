@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router';
 import {
   Box,
@@ -36,6 +36,9 @@ const TITLES: Record<Claim['state'], string> = {
   settled: 'arrived',
   failed: 'didn’t go through',
 };
+
+const titleOf = ({ amount, state }: Claim) =>
+  `${amount} ${COIN} ${TITLES[state]}`;
 
 /** How often a claim still on its way is read again. */
 const POLL = 5000;
@@ -98,7 +101,7 @@ function stepsOf(claim: Claim) {
 
 export function OneClaim() {
   const { id = '' } = useParams();
-  const { claim: mine, account } = useFaucet();
+  const { claim: mine, account, say } = useFaucet();
   const now = useNow();
   const [read, setRead] = useState<{
     id: string;
@@ -127,6 +130,16 @@ export function OneClaim() {
   // The claim in hand is followed already, so this page moves with it.
   const isMine = mine?.id.toLowerCase() === id.toLowerCase();
   const claim = isMine ? mine : read?.id === id ? read.claim : undefined;
+  const told = claim && claim !== 'not-answering' ? titleOf(claim) : null;
+
+  // The page moves without a reload, so each move is said.
+  const toldRef = useRef({ id, told });
+  useEffect(() => {
+    const was = toldRef.current;
+    toldRef.current = { id, told };
+    if (told && was.told && was.id === id && was.told !== told) say(told);
+  }, [id, told, say]);
+
   if (claim === undefined) return null;
   if (claim === 'not-answering')
     return (
@@ -151,19 +164,14 @@ export function OneClaim() {
         <Icon name="arrow-left" size="small" />
         <span>Every claim</span>
       </Link>
-      <PageHead title={`${claim.amount} ${COIN} ${TITLES[claim.state]}`}>
+      <PageHead title={titleOf(claim)}>
         Claim {claim.id}, on {longDay(claim.askedAt)} at {clock(claim.askedAt)}{' '}
         UTC.{seconds !== null && ` It took ${seconds} seconds.`}
       </PageHead>
       <Columns isDesktop className="pair">
         <Column sizeDesktop={8}>
           <Box className="board">
-            <Timeline
-              color="info"
-              titleAs="h2"
-              active={claim.state === 'failed' ? steps.length : done}
-              className="story"
-            >
+            <Timeline color="info" titleAs="h2" active={done} className="story">
               {steps.map(({ title, at, isDone, text }) => (
                 <Timeline.Item
                   key={title}
@@ -205,8 +213,10 @@ export function OneClaim() {
                 value={
                   claim.reference ? (
                     <span className="is-mono">{short(claim.reference)}</span>
-                  ) : (
+                  ) : claim.state === 'sending' && !claim.sentAt ? (
                     'Once it’s sent'
+                  ) : (
+                    'None was given'
                   )
                 }
               />

@@ -65,6 +65,8 @@ async function ask<T>(path: string, body?: object): Promise<T> {
     method: body ? 'POST' : 'GET',
     headers: { 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body),
+    // The pages wait for as long as a part takes, so give up here.
+    signal: AbortSignal.timeout(15_000),
   }).catch(() => {
     throw new Refusal('not-answering');
   });
