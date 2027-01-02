@@ -258,7 +258,14 @@ export const RadarChart = forwardRef<HTMLElement, RadarChartProps>(
               <Tooltip
                 cursor={{ stroke: chartTokens.axis }}
                 isAnimationActive={false}
-                content={rowsTooltip(series, colors, hidden, () => format)}
+                content={rowsTooltip(
+                  series,
+                  colors,
+                  hidden,
+                  () => format,
+                  [],
+                  tooltipProps?.labelFormatter
+                )}
                 {...tooltipProps}
               />
             ) : null}

@@ -226,6 +226,71 @@ describe('rowsTooltip', () => {
       )
     ).toEqual(['A0', 'Range1 – 3']);
   });
+
+  it('formats the heading with labelFormatter, passing label and payload', () => {
+    let seenLabel: unknown;
+    let seenPayload: unknown;
+    const formatted = rowsTooltip(
+      [{ name: 'a', label: 'A' }],
+      ['red'],
+      [],
+      () => value => String(value),
+      [],
+      (label, payload) => {
+        seenLabel = label;
+        seenPayload = payload;
+        return <strong>{`Recall ${Number(label) * 100}%`}</strong>;
+      }
+    );
+    const payload = [{ payload: { a: 1 } }];
+    const { container } = render(
+      <>{formatted(props({ label: 0.5, payload: payload as never }))}</>
+    );
+    expect(seenLabel).toBe(0.5);
+    expect(seenPayload).toEqual(payload);
+    const heading = container.querySelector('.chart-tooltip-title');
+    expect(heading).toHaveTextContent('Recall 50%');
+    expect(heading?.querySelector('strong')).toHaveTextContent('Recall 50%');
+  });
+
+  it('keeps a numeric 0 heading returned by labelFormatter', () => {
+    const zero = rowsTooltip(
+      [{ name: 'a', label: 'A' }],
+      ['red'],
+      [],
+      () => value => String(value),
+      [],
+      () => 0
+    );
+    const { container } = render(
+      <>
+        {zero(props({ label: 0, payload: [{ payload: { a: 1 } }] as never }))}
+      </>
+    );
+    expect(container.querySelector('.chart-tooltip-title')).toHaveTextContent(
+      '0'
+    );
+  });
+
+  it('skips labelFormatter when label is null or undefined', () => {
+    let calls = 0;
+    const guarded = rowsTooltip(
+      [{ name: 'a', label: 'A' }],
+      ['red'],
+      [],
+      () => value => String(value),
+      [],
+      label => {
+        calls += 1;
+        return String(label);
+      }
+    );
+    const { container } = render(
+      <>{guarded(props({ payload: [{ payload: { a: 1 } }] as never }))}</>
+    );
+    expect(calls).toBe(0);
+    expect(container.querySelector('.chart-tooltip-title')).toBeNull();
+  });
 });
 
 describe('rowsTable', () => {

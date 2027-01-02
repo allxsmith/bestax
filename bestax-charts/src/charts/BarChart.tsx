@@ -19,6 +19,7 @@ import {
   seriesColorNames,
   seriesLabel,
   tickStyle,
+  tooltipTitle,
   useCartesianFormat,
   verticalKeys,
 } from '../internal/cartesian';
@@ -337,7 +338,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
     const tooltipContent =
       waterfall && drawn[0]
         ? (props: TooltipContentProps) => {
-            const { active, payload, label: category } = props;
+            const { active, payload } = props;
             const row = payload?.[0]?.payload as ChartRow | undefined;
             if (!active || !row) return null;
             const step = drawn[0];
@@ -345,7 +346,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
             return (
               <ChartTooltip
                 placement={props}
-                title={String(category)}
+                title={tooltipTitle(props, tooltipProps?.labelFormatter)}
                 // A hidden step draws no bar, so Recharts hands the tooltip no
                 // row for it and it shows nothing. A step with no value has no
                 // line, while the running total keeps its own.
@@ -365,7 +366,14 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
               />
             );
           }
-        : rowsTooltip(drawn, colors, hidden, formatOf);
+        : rowsTooltip(
+            drawn,
+            colors,
+            hidden,
+            formatOf,
+            [],
+            tooltipProps?.labelFormatter
+          );
     const stackId = (item: BarChartSeries) => {
       if (diverging) return DIVERGING_STACK;
       return type === 'stacked' || type === 'percent'

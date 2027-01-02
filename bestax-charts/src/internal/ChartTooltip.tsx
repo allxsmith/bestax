@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { usePrefixedClassNames } from '@allxsmith/bestax-bulma';
 import {
   useChartWidth,
@@ -25,7 +26,7 @@ export interface ChartTooltipRow {
 
 interface ChartTooltipProps {
   /** A heading, such as the category under the pointer. */
-  title?: string | undefined;
+  title?: ReactNode | undefined;
   rows: ChartTooltipRow[];
   /**
    * The props Recharts hands the tooltip's content, which say how it's
@@ -139,7 +140,9 @@ export function ChartTooltip({ title, rows, placement }: ChartTooltipProps) {
     'has-text-weight-semibold'
   );
   const room = roomAcross(placement, plot, chartWidth);
-  if (!title && rows.length === 0) return null;
+  const hasTitle =
+    title !== undefined && title !== null && title !== '' && title !== false;
+  if (!hasTitle && rows.length === 0) return null;
   return (
     <div
       className={boxClass}
@@ -150,7 +153,7 @@ export function ChartTooltip({ title, rows, placement }: ChartTooltipProps) {
           : undefined
       }
     >
-      {title ? <p className={titleClass}>{title}</p> : null}
+      {hasTitle ? <p className={titleClass}>{title}</p> : null}
       {rows.map(row => (
         <div key={row.key} className={rowClass}>
           <span className={nameClass}>

@@ -467,6 +467,28 @@ describe('LineChart', () => {
       expect(box).toHaveTextContent('Mobile60 visits');
     });
 
+    it('formats the tooltip heading with tooltipProps.labelFormatter', async () => {
+      const { container } = renderChart({
+        data: [
+          { recall: 0, desktop: 120, mobile: 90 },
+          { recall: 0.5, desktop: 150, mobile: 60 },
+          { recall: 1, desktop: 90, mobile: 110 },
+        ],
+        dataKey: 'recall',
+        xAxisProps: {
+          type: 'number',
+          tickFormatter: v => `${Number(v) * 100}%`,
+        },
+        tooltipProps: {
+          labelFormatter: v => `Recall ${Number(v) * 100}%`,
+        },
+      });
+      await focusCategory(container, 1);
+      expect(
+        tooltip(container)!.querySelector('.chart-tooltip-title')
+      ).toHaveTextContent('Recall 50%');
+    });
+
     it('marks the focused category with a line, not a band', async () => {
       const { container } = renderChart();
       await focusCategory(container, 1);

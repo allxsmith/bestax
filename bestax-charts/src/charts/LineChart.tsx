@@ -285,7 +285,8 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
                 colors,
                 hidden,
                 formatOf,
-                shownBands
+                shownBands,
+                tooltipProps?.labelFormatter
               ),
               cursor: 'line',
             })}

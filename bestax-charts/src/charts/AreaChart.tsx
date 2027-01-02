@@ -365,10 +365,18 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
             [sign],
             hidden,
             formatOf,
-            shownBands
+            shownBands,
+            tooltipProps?.labelFormatter
           )(props);
         }
-      : rowsTooltip(drawn, colors, hidden, formatOf, shownBands);
+      : rowsTooltip(
+          drawn,
+          colors,
+          hidden,
+          formatOf,
+          shownBands,
+          tooltipProps?.labelFormatter
+        );
 
     const animation = useSteadyAnimation(data, [
       dataKey,
