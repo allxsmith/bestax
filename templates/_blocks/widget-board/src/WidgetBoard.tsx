@@ -151,7 +151,12 @@ export interface WidgetBoardProps {
   headingLevel?: HeadingLevel;
 }
 
-export function WidgetBoard({
+/** The board: its tiles, and what arranges them. Another name is another board. */
+export const WidgetBoard = (props: WidgetBoardProps) => (
+  <Board key={props.board.saveAs} {...props} />
+);
+
+function Board({
   board,
   label,
   headingLevel = 3,
@@ -238,6 +243,8 @@ export function WidgetBoard({
       if (!tile) return;
       const rest = tiles.filter(one => one !== tile);
       const beside = rest.findIndex(one => one.key === landing.key);
+      // The one it was dropped beside went while it was held.
+      if (beside < 0) return;
       const to = beside + (landing.isAfter ? 1 : 0);
       // Dropped beside itself, it hasn't moved.
       if (to !== tiles.indexOf(tile)) moveTo(tile, to);

@@ -98,6 +98,17 @@ function SettingsForm({
     },
   });
 
+  // A list that comes late may not have the pick, which the browser would hide
+  // by showing its first. Every other field stays as it's being filled.
+  useEffect(() => {
+    for (const [key, field] of fields) {
+      const first = options[key]?.[0];
+      const at = `settings.${key}` as const;
+      if (first && !isGood(field, options[key] ?? [], form.getValues(at)))
+        form.setValue(at, valuesOf(widget, options, {})[key]);
+    }
+  });
+
   // A dialog opens on its close button. This one opens on what it's for, unless
   // that would bring up a phone's keyboard before anyone means to type.
   useEffect(() => {

@@ -291,6 +291,20 @@ export async function run({
         'the size is announced',
         await hears(page, 'Squash bed is now small.')
       );
+      // The pointer holds the corner while a key does something else.
+      await button(page, 'Add Bees').focus();
+      await pull(200, 0);
+      await button(page, 'Add Bees').press('Enter');
+      await page.mouse.up();
+      check(
+        'a widget added while a corner is held stays, and so does the size',
+        await until(
+          async () =>
+            (await tiles(page).count()) === 8 &&
+            (await sizeOf(page, 'Squash bed')) === 'wide'
+        ),
+        await order(page)
+      );
       check(
         'a widget with one size has no corner to pull',
         (await page
@@ -522,6 +536,13 @@ export async function run({
       check(
         'a change in another tab shows in this one',
         await until(async () => (await tiles(page).count()) === 1)
+      );
+      await other.evaluate(() => localStorage.clear());
+      check(
+        'and another tab clearing everything brings the first board back',
+        await until(
+          async () => (await tiles(page).count()) === START.split(' ').length
+        )
       );
       await page.evaluate(
         key => localStorage.setItem(key, '{not a board'),
