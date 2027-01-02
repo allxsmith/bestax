@@ -77,6 +77,23 @@ const covered = notice =>
     return found;
   });
 
+/**
+ * Gives the window a new size, once the page has drawn for it: a button that
+ * a phone draws in another place would lose a key pressed any sooner.
+ */
+const resize = async (page, width, height) => {
+  await page.setViewportSize({ width, height });
+  await page.waitForFunction(now => window.innerWidth === now, width);
+  await page.evaluate(
+    () =>
+      new Promise(resolve =>
+        window.requestAnimationFrame(() =>
+          window.requestAnimationFrame(resolve)
+        )
+      )
+  );
+};
+
 const SCENARIOS = {
   /** A gate closes from the map or the list, and the page says what's left. */
   async 'closes-gates'({ browser, app, expect }) {
@@ -336,7 +353,7 @@ const SCENARIOS = {
           (await notice.getAttribute('data-told')) === null
       )
     );
-    await page.setViewportSize({ width: 390, height: 640 });
+    await resize(page, 390, 640);
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight)
     );
@@ -351,7 +368,7 @@ const SCENARIOS = {
     expect('and covers nothing that gets the focus', under.length === 0, {
       under,
     });
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await resize(page, 1440, 900);
     expect(
       'and the page stays, as it was',
       (await heading(page)) === 'Build server' && (await hand.count()) === 1
