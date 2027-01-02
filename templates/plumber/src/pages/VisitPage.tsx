@@ -76,16 +76,16 @@ export function VisitPage() {
     const visit = await visits.find(id);
     return { visit, round: visit && (await visits.where(id)) };
   }, [id]);
-  const { value, hasFailed, reload, put } = useLoaded(load);
+  const { value, hasFailed, failures, reload, put } = useLoaded(load);
   const [isChanging, setIsChanging] = useState(false);
 
-  // The button that booked it has gone, so the focus goes to the page's name.
+  // The button that booked it, or tried again, has gone, so the focus goes to the page's name.
   const { state } = useLocation() as { state: { isNew?: boolean } | null };
   const isHere = Boolean(value?.visit);
   useEffect(() => {
-    if (isHere && state?.isNew)
+    if (isHere && (state?.isNew || failures))
       focusIfLost(document.querySelector<HTMLElement>('main h1'));
-  }, [isHere, state]);
+  }, [isHere, state, failures]);
 
   if (!value)
     return (
@@ -95,6 +95,10 @@ export function VisitPage() {
             <PageHead title="We can’t see your visit right now">
               It’s still booked. Try again, or call {PHONE}.
             </PageHead>
+            {/* A new one each time, so a second failure is told too. */}
+            <Paragraph key={failures} role="alert" visibility="sr-only">
+              We can’t see your visit right now.
+            </Paragraph>
             <Button color="primary" onClick={() => void reload()}>
               Try again
             </Button>

@@ -65,7 +65,7 @@ export function Book() {
   const { picks, bill, draft, keepDraft } = usePicks();
   const [search] = useSearchParams();
   const asked = search.get('time');
-  const { value: slots, hasFailed, reload } = useLoaded(visits.times);
+  const { value: slots, hasFailed, failures, reload } = useLoaded(visits.times);
   const [problem, setProblem] = useState<string>();
   const schema = useMemo(
     () => schemaFor(slots, picks.length > 0),
@@ -145,10 +145,17 @@ export function Book() {
       <Form form={form} onSubmit={book} className="book">
         <div>
           <Box>
-            {(problem || noTime) && <Problem text={problem || noTime || ''} />}
+            {/* With no time to pick, each press of the button is told again. */}
+            {(problem || noTime) && (
+              <Problem
+                key={problem ? 'problem' : form.formState.submitCount}
+                text={problem || noTime || ''}
+              />
+            )}
             <Times
               slots={slots}
               hasFailed={hasFailed}
+              failures={failures}
               onRetry={() => void reload()}
               value={slotId}
               onChange={pickTime}

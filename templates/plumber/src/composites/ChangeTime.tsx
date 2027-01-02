@@ -17,7 +17,7 @@ export function ChangeTime({
   onClose: () => void;
   onMoved: (visit: Visit) => void;
 }) {
-  const { value: slots, hasFailed, reload } = useLoaded(visits.times);
+  const { value: slots, hasFailed, failures, reload } = useLoaded(visits.times);
   const [picked, setPicked] = useState('');
   const [isMoving, setIsMoving] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -76,6 +76,7 @@ export function ChangeTime({
       <Times
         slots={slots?.filter(suits)}
         hasFailed={hasFailed}
+        failures={failures}
         onRetry={() => void reload()}
         value={picked}
         onChange={setPicked}

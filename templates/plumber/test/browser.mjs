@@ -9,7 +9,7 @@
 
 /* global document, window */
 
-export const SCENARIOS = ['price', 'book', 'visit', 'widths'];
+export const SCENARIOS = ['price', 'book', 'diary', 'visit', 'widths'];
 
 const PAGES = [
   '/',
@@ -239,6 +239,65 @@ export async function run({
         record('with no job picked, it asks what is wrong', true);
         await page.context().close();
         await bare.context().close();
+      },
+
+      async diary() {
+        const record = recorder('diary');
+        const page = await open();
+        // The mock's diary waits 300 ms to answer, so it fails where that does.
+        await page.evaluate(() => {
+          const wait = window.setTimeout.bind(window);
+          window.isDown = true;
+          window.setTimeout = (done, ms, ...rest) => {
+            if (window.isDown && ms === 300) throw new Error('No answer');
+            return wait(done, ms, ...rest);
+          };
+        });
+        await page.getByRole('link', { name: 'Book a visit' }).first().click();
+        const told = page
+          .getByRole('alert')
+          .filter({ hasText: 'We can’t see our diary' });
+        const isNew = async () => {
+          await page
+            .locator('[role="alert"]:not([data-told])', {
+              hasText: 'We can’t see our diary',
+            })
+            .waitFor();
+          return (await told.count()) === 1;
+        };
+        record('a diary that doesn’t answer is told', await isNew());
+        await told.evaluate(one => one.setAttribute('data-told', ''));
+        await tabTo(page, 'Try again');
+        await page.keyboard.press('Enter');
+        record('and told again when it fails again', await isNew());
+        record(
+          'with the focus still on the button',
+          (await focused(page)) === 'Try again',
+          await focused(page)
+        );
+
+        await fillIn(page);
+        await bookIt(page).click();
+        const noTime = page.getByText(/We need a time/);
+        await noTime.waitFor();
+        await bookIt(page).focus();
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() =>
+          document.activeElement?.textContent.startsWith('We need a time')
+        );
+        record('booking with no time is told each time', true);
+
+        await page.evaluate(() => {
+          window.isDown = false;
+        });
+        await tabTo(page, 'Try again');
+        await page.keyboard.press('Enter');
+        await time(page, 'Today', '3 to 5 PM').waitFor({ state: 'attached' });
+        await page.waitForFunction(
+          () => document.activeElement?.type === 'radio'
+        );
+        record('once it answers, the focus goes to the times', true);
+        await page.context().close();
       },
 
       async visit() {

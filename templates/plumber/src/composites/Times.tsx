@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import {
   Block,
   Button,
@@ -8,6 +8,7 @@ import {
   RadioCard,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { focusIfLost } from '../blocks/lost-focus';
 import { PaleNotice } from '../blocks/pale-tones';
 import { between, byDay, dayLine, dayName } from '../format.ts';
 import { firstName, PHONE, plumberOf } from '../site.ts';
@@ -17,6 +18,7 @@ import type { Slot } from '../visits/types.ts';
 export function Times({
   slots,
   hasFailed,
+  failures,
   onRetry,
   value,
   onChange,
@@ -25,16 +27,29 @@ export function Times({
   /** Undefined until the diary has answered. */
   slots?: Slot[];
   hasFailed: boolean;
+  failures: number;
   onRetry: () => void;
   value: string;
   onChange: (id: string) => void;
   label: string;
 }) {
   const nameId = useId();
+  const daysRef = useRef<HTMLDivElement>(null);
+  // The button that tried again has gone, so the times take its focus.
+  const isBack = Boolean(slots) && failures > 0;
+  useEffect(() => {
+    if (isBack)
+      focusIfLost(
+        daysRef.current?.querySelector<HTMLElement>('input:checked, input') ??
+          null
+      );
+  }, [isBack]);
+
   if (hasFailed && !slots)
     return (
-      <PaleNotice color="danger" role="alert">
-        <Paragraph>
+      <PaleNotice color="danger">
+        {/* A new one each time, so a second failure is told too. */}
+        <Paragraph key={failures} role="alert">
           We can’t see our diary right now. Try again, or call {PHONE}.
         </Paragraph>
         <Button type="button" mt="3" onClick={onRetry}>
@@ -57,7 +72,7 @@ export function Times({
       </Paragraph>
     );
   return (
-    <div role="radiogroup" aria-label={label} className="days">
+    <div ref={daysRef} role="radiogroup" aria-label={label} className="days">
       {byDay(slots).map(({ day, slots: each }) => (
         <Block key={+day} role="group" aria-labelledby={`${nameId}-${+day}`}>
           <Title as="h3" id={`${nameId}-${+day}`}>

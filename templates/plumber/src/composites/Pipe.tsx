@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { ListItem, UnorderedList } from '@allxsmith/bestax-bulma';
 import { dollars } from '../format.ts';
 import type { Length } from '../prices.ts';
-import { downDollar, layRun, START, WIDE } from './run.ts';
+import { downDollar, layRun, START, WIDE, type Piece } from './run.ts';
 import { PHONE, useIsUnder } from './useIsUnder.ts';
 
 export interface Bill {
@@ -28,6 +28,45 @@ const TOP = 74;
 /** A rough width for words at the size they're drawn, to see what fits. */
 const fits = (words: string, size: number, room: number) =>
   words.length * size * 0.5 < room;
+
+/** The size a job's name is drawn at under its length, if it fits there. */
+const underSize = (about: string, size: number) =>
+  size > 120 ? [17, 15].find(each => fits(about, each, size)) : undefined;
+
+/**
+ * The names of the jobs with no length long enough to have it under it. Each
+ * goes under the job's lengths together, on the row that has the most of them.
+ */
+function namesAcross(pieces: Piece[]) {
+  const jobs = new Map<string, Piece[]>();
+  for (const piece of pieces)
+    jobs.set(piece.length.about, [
+      ...(jobs.get(piece.length.about) ?? []),
+      piece,
+    ]);
+  return [...jobs].flatMap(([about, mine]) => {
+    if (
+      mine.some(
+        ({ isNamed, from, to }) =>
+          isNamed && underSize(about, Math.abs(to - from))
+      )
+    )
+      return [];
+    const rows = [...new Set(mine.map(({ row }) => row))].map(row => {
+      const ends = mine
+        .filter(each => each.row === row)
+        .flatMap(({ from, to }) => [from, to]);
+      return { row, from: Math.min(...ends), to: Math.max(...ends) };
+    });
+    const { row, from, to } = rows.reduce((a, b) =>
+      b.to - b.from > a.to - a.from ? b : a
+    );
+    // Lengths either side of a turn can be short on both rows, and then it's
+    // small and runs a little past its own.
+    const fontSize = underSize(about, to - from) ?? 15;
+    return { about, row, x: (from + to) / 2, fontSize };
+  });
+}
 
 /** The pipe along the page, turning back at each side, into the sink. */
 function Across({ lengths, total }: Bill) {
@@ -75,7 +114,7 @@ function Across({ lengths, total }: Bill) {
       {pieces.map(({ length, row, from, to, isNamed, isEnd }) => {
         const size = Math.abs(to - from);
         const middle = (from + to) / 2;
-        const about = [17, 15].find(each => fits(length.about, each, size));
+        const about = underSize(length.about, size);
         const name = [19, 17, 15].find(each => fits(length.name, each, size));
         return (
           <g key={`${length.id}-${row}`} className="piece">
@@ -99,7 +138,7 @@ function Across({ lengths, total }: Bill) {
                 >
                   {length.name}
                 </text>
-                {about && size > 120 && (
+                {about && (
                   <text
                     x={middle}
                     y={y(row) + THICK / 2 + 27}
@@ -124,6 +163,17 @@ function Across({ lengths, total }: Bill) {
           </g>
         );
       })}
+      {namesAcross(pieces).map(({ about, row, x, fontSize }) => (
+        <text
+          key={about}
+          x={x}
+          y={y(row) + THICK / 2 + 27}
+          fontSize={fontSize}
+          className="about"
+        >
+          {about}
+        </text>
+      ))}
       <path
         d={`M${end.x + end.way * 9} ${last}h${end.way * 35}q${end.way * 28} 0 ${end.way * 28} 28v36`}
         className="spout"

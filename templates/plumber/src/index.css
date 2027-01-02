@@ -560,7 +560,8 @@ main .button.is-copper:hover {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .piece {
+  .piece,
+  .pipe > .about {
     animation: piece-in 0.35s ease-out;
   }
 
