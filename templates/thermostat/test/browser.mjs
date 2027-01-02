@@ -470,6 +470,54 @@ const SCENARIOS = {
     );
   },
 
+  /** A room under the schedule says by how much, and its two temperatures agree in either unit. */
+  async under({ browser, app, expect }) {
+    const page = await open(browser, `${app}/schedule`);
+    const editor = page.locator('.editor');
+    for (let press = 0; press < 6; press += 1)
+      await button(editor, 'One degree lower').click();
+    await button(editor, 'Save').click();
+    await comes(async () =>
+      (await blocks(page, 'Tuesday')).some(one =>
+        one.startsWith('Evening, 62°')
+      )
+    );
+    await go(page, 'Settings');
+    await button(page, 'Change: Workroom').click();
+    const form = page.getByRole('dialog', { name: 'Workroom' });
+    await form.getByLabel('Kept at').selectOption('-4');
+    await button(form, 'Save').click();
+    const agree = async () => {
+      const of = async name =>
+        Number.parseInt(
+          await page
+            .getByRole('group', { name: `${name}’s target` })
+            .innerText(),
+          10
+        );
+      const said = (await room(page, 'Workroom').innerText()).match(
+        /(\d+)° under the schedule/
+      );
+      return {
+        said: Number(said?.[1]),
+        kitchen: await of('Kitchen'),
+        workroom: await of('Workroom'),
+      };
+    };
+    for (const unit of ['°F', '°C']) {
+      await go(page, 'Settings');
+      await radio(page, unit).click();
+      await go(page, 'Now');
+      await page.locator('.reading').waitFor();
+      const found = await agree();
+      expect(
+        `in ${unit}, the schedule’s target less the room’s is what it says`,
+        found.said > 0 && found.kitchen - found.workroom === found.said,
+        found
+      );
+    }
+  },
+
   /** A card goes on the board from the picker, and stays. */
   async board({ browser, app, expect }) {
     const page = await open(browser, `${app}/`);

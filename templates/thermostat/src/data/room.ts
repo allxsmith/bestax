@@ -13,7 +13,7 @@ const isMoment = (a: Date | null, b: Date | null) =>
 
 export function useRoom(room: Room) {
   const { house, now, send } = useHouse();
-  const { hour, apart, degrees } = useWords();
+  const { hour, between, degrees } = useWords();
   const { controls } = house;
   const hold = holdAt(room, now);
   const next = nextTurnAt(house);
@@ -25,6 +25,13 @@ export function useRoom(room: Room) {
       : isMoment(hold.until, next)
         ? 'next'
         : 'hours';
+  /** What the schedule keeps it at, and how far that is from the other rooms. */
+  const plain = settingAt(controls, { ...room, hold: null }, now).target;
+  const gap = between(
+    plain,
+    settingAt(controls, { ...room, hold: null, offset: 0 }, now).target
+  );
+  const beside = `${Math.abs(gap)}° ${gap < 0 ? 'under' : 'over'}`;
   const untilOf = (at: Date) => (isSameDay(at, now) ? hour(at) : shortDay(at));
   const until = next ? `until ${untilOf(next)}` : 'all week';
   const state = hold
@@ -33,7 +40,7 @@ export function useRoom(room: Room) {
       : 'Held until you end it'
     : by === 'away'
       ? `Away, ${until}`
-      : `${room.offset ? `${apart(Math.abs(room.offset))} ${room.offset < 0 ? 'under' : 'over'} the schedule` : 'Schedule'}, ${until}`;
+      : `${gap ? `${beside} the schedule` : 'Schedule'}, ${until}`;
   const ends = `${until[0].toUpperCase()}${until.slice(1)}`;
   /** The same for a phone, which has room for a few words. */
   const brief = hold
@@ -42,8 +49,8 @@ export function useRoom(room: Room) {
       : 'Held'
     : by === 'away'
       ? 'Away'
-      : room.offset
-        ? `${apart(Math.abs(room.offset))} ${room.offset < 0 ? 'under' : 'over'}`
+      : gap
+        ? beside
         : ends;
   const endOf: Record<Length, Date | null> = {
     next,
@@ -52,7 +59,6 @@ export function useRoom(room: Room) {
   };
   const keep = (to: Hold | null) =>
     void send({ roomId: room.id, set: { hold: to } });
-  const plain = settingAt(controls, { ...room, hold: null }, now).target;
   return {
     target,
     by,

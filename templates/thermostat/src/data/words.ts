@@ -38,6 +38,9 @@ export function useWords() {
       const many = whole(unit === 'f' ? fahrenheit : (fahrenheit * 5) / 9);
       return `${many}°`;
     },
+    /** What's between two temperatures as they're printed, so the three agree. */
+    between: (one: number, other: number) =>
+      whole(toUnit(one, unit)) - whole(toUnit(other, unit)),
     /** A whole degree of the unit picked, up or down, in °F. */
     turn: (fahrenheit: number, by: number) =>
       fromUnit(whole(toUnit(fahrenheit, unit)) + by, unit),
