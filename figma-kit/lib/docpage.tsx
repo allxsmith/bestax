@@ -6,14 +6,16 @@ const C = { page: { width: 1200, padding: 64, display: 'flex', flexDirection: 'c
 const H = ({ children }: { children: React.ReactNode }) => <p data-kit-name="heading" style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.125, color: 'var(--bulma-text-strong)' }}>{children}</p>;
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => <section data-kit-name={title} style={C.col}><H>{title}</H>{children}</section>;
 const strip = (s: string) => s.replace(/`/g, '').replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
-/** Prop names and values stand in code type: what the spec puts in backticks, names in camel case and prop=value, and a name that opens a sentence, unless it is the first of a list. */
+/** Prop names and values stand in code type: what the spec puts in backticks, names in camel case and prop=value, and the names that open a sentence. */
 function say(s: string, names: Set<string>): React.ReactNode {
   const t = s.replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
   const out: React.ReactNode[] = [];
   const code = (c: string) => <span key={out.length} style={{ fontFamily: 'var(--bulma-family-code)', lineHeight: 1, color: 'var(--bulma-text-strong)' }}>{c}</span>;
   let at = 0;
-  for (const m of t.matchAll(/`([^`]+)`|(?<![\w./-])([a-z]+[A-Z]\w*|[a-z][\w-]*=(?:"[^"]*"|\{[^}]*\}|[\w-]+))(?![\w/-])|(?<=^|\. )([a-z][\w-]*)(?= (?!and\b|or\b)|:)/g)) {
-    const c = m[1] ?? m[2] ?? (names.has(m[3]) ? m[3] : null); if (!c) continue;
+  for (const m of t.matchAll(/`([^`]+)`|(?<![\w./-])([a-z]+[A-Z]\w*|[a-z][\w-]*=(?:"[^"]*"|\{[^}]*\}|[\w-]+))(?![\w/-])|(?<=^|\. )([a-z][\w-]*(?:, [a-z][\w-]*)* (?:and|or) [a-z][\w-]*)(?= )|(?<=^|\. )([a-z][\w-]*)(?= (?!and\b|or\b)|:)/g)) {
+    const list = m[3]?.split(/(, | and | or )/);
+    if (list) { if (list.every((w, i) => i % 2 || names.has(w))) { if (m.index! > at) out.push(t.slice(at, m.index)); list.forEach((w, i) => out.push(i % 2 ? w : code(w))); at = m.index! + m[0].length; } continue; }
+    const c = m[1] ?? m[2] ?? (names.has(m[4]) ? m[4] : null); if (!c) continue;
     if (m.index! > at) out.push(t.slice(at, m.index)); out.push(code(c)); at = m.index! + m[0].length;
   }
   if (at < t.length) out.push(t.slice(at)); return out.length > 1 || at ? out : t;

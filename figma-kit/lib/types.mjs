@@ -11,7 +11,7 @@ function tidy(list) {
 /** A prop's type as a designer can read it: named types become their values. */
 export function readable(type, pkg) {
   known ??= existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; const look = n => known[pkg]?.[n] ?? known['bulma-ui']?.[n]; if (/=>/.test(type)) return type;
-  const t = type.replace(/React\./g, '').replace(/\(typeof (\w+)\)\[number\]/g, (m, n) => look('typeof ' + n) ?? m).replace(/(?<!')\b[A-Z]\w+\b(?![\w']*')/g, m => WORDS[m] ?? look(m) ?? m); if (/[{<(]/.test(t)) return t; const list = [...new Set(t.split(/\s*\|\s*/))].filter(x => x && x !== 'null' && x !== 'undefined'); return tidy(list.includes('any content') ? list.filter(x => x !== 'string') : list).join(' | ');
+  const t = type.replace(/React\.|\breadonly (?=\w+\[)/g, '').replace(/\bExclude<(.+), undefined>/g, '$1').replace(/\(typeof (\w+)\)\[number\]/g, (m, n) => look('typeof ' + n) ?? m).replace(/(?<!')\b[A-Z]\w+\b(?![\w']*')/g, m => WORDS[m] ?? look(m) ?? m); if (/[{<(]/.test(t)) return t; const list = [...new Set(t.split(/\s*\|\s*/))].filter(x => x && x !== 'null' && x !== 'undefined'); return tidy(list.includes('any content') ? list.filter(x => x !== 'string') : list).join(' | ');
 }
 if (process.argv[1]?.endsWith('types.mjs')) { const ts = createRequire(join(ROOT, 'bulma-ui/package.json'))('typescript'); const out = {};
 for (const pkg of ['bulma-ui', 'bestax-charts', 'bestax-ai', 'bestax-forms']) {
