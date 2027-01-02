@@ -1199,8 +1199,14 @@ main .button.is-primary,
     display: inline-flex;
   }
 
+  /* The line shows them, and a screen reader reads them here. */
   .box .timeline-list {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .timeline {

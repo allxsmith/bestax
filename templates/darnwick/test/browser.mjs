@@ -416,6 +416,29 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'the-dates-of-one'({ browser, url, expect }) {
+    for (const width of [390, 1440]) {
+      const page = await open(browser, url, '/findings/F-115', {
+        viewport: { width, height: 844 },
+      });
+      // The line is a drawing, so the list is there for a screen reader too.
+      const list = page.locator('.timeline-list');
+      const words = await list.textContent();
+      expect(
+        `a screen reader has its dates at ${width}`,
+        (await list.evaluate(node => node.checkVisibility())) &&
+          ['Found', 'Today', 'Due', 'Done'].every(one => words.includes(one)),
+        words
+      );
+      expect(
+        `and sees them once at ${width}`,
+        (await page.locator('.timeline').isVisible()) === width > 768 &&
+          (await list.evaluate(node => node.offsetWidth > 1)) === width <= 768
+      );
+      await page.context().close();
+    }
+  },
+
   async 'marking-one-done'({ browser, url, expect }) {
     const page = await open(browser, url, '/findings/F-115');
     await button(page, 'Mark it done').click();
@@ -484,6 +507,33 @@ const SCENARIOS = {
     expect(
       'the teams’ address opens one',
       await until(() => /\/teams\/payments$/.test(page.url()))
+    );
+    await page.context().close();
+  },
+
+  async 'a-late-deadline-on-the-chart'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'darnwick',
+        '{"hours":{"payments":1},"promises":{"Medium":90}}'
+      )
+    );
+    await page.goto(`${url.replace(/\/$/, '')}/teams/payments`);
+    expect(
+      'the heading names a deadline past eight weeks',
+      await until(async () =>
+        (await title(page).innerText()).endsWith('short by Jun 30')
+      ),
+      await title(page).innerText()
+    );
+    const marks = page.locator('svg text.strip-name');
+    expect(
+      'and the chart reaches it',
+      await until(async () =>
+        (await marks.allTextContents()).join().includes('F-142')
+      ),
+      await marks.allTextContents()
     );
     await page.context().close();
   },
@@ -706,6 +756,29 @@ const SCENARIOS = {
         await says(page, 'Three fixes run late. Move seven hours and one does.')
       );
     }
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await button(page, 'One hour more for Booking').click();
+    // Storage that fills up keeps what it had, and the page what came after.
+    await page.evaluate(() => {
+      const { setItem } = Storage.prototype;
+      Storage.prototype.setItem = () => {
+        Storage.prototype.setItem = setItem;
+        throw new Error('full');
+      };
+    });
+    await button(page, 'One hour more for Payments').click();
+    await button(page, 'One hour more for Ports').click();
+    const held = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('darnwick')).hours);
+    expect(
+      'a change made while storage was full is stored with the next',
+      await until(async () => {
+        const { booking, payments, ports } = await held();
+        return booking === 11 && payments === 11 && ports === 15;
+      }),
+      await held()
+    );
     await page.context().close();
     const shut = await browser.newContext();
     await shut.addInitScript(() => {
@@ -813,6 +886,21 @@ const SCENARIOS = {
       expect(`at ${width}, no date is over another`, !crossed.length, crossed);
       await page.context().close();
     }
+  },
+
+  async 'a-window-that-narrows'({ browser, url, expect }) {
+    const page = await open(browser, url, '/promises');
+    await page.setViewportSize({ width: 320, height: 844 });
+    expect(
+      'the page you’re on comes into the bar',
+      await until(() =>
+        page.locator('.site-nav [aria-current]').evaluate(link => {
+          const { left, right } = link.getBoundingClientRect();
+          return left >= 0 && right <= document.documentElement.clientWidth;
+        })
+      )
+    );
+    await page.context().close();
   },
 
   async 'the-schemes'({ browser, url, expect }) {

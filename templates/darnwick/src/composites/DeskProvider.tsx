@@ -19,6 +19,7 @@ import {
 import { hoursOf, lateOf, lend, plan, usualOf, type Hours } from '../data/plan';
 import { inTurn } from '../data/inTurn';
 import { readAll, type Read } from '../data/saves';
+import { together } from '../data/together';
 import type { Tracker } from '../data/tracker';
 import { hoursInWords, lateInWords } from '../data/write';
 import { DeskContext, type DeskValue } from './desk';
@@ -95,8 +96,7 @@ export function DeskProvider({
       change(
         { teams: teams.map(one => ({ ...one, hours: next[one.id] })) },
         `${text} ${howLate({}, next)}`,
-        () =>
-          Promise.all(moved.map(one => tracker.setHours(one.id, next[one.id])))
+        () => together(moved.map(one => tracker.setHours(one.id, next[one.id])))
       );
     };
     return {
@@ -139,7 +139,7 @@ export function DeskProvider({
           { promises: usualPromises },
           `The days are back as they were. ${howLate({ promises: usualPromises })}`,
           () =>
-            Promise.all(
+            together(
               moved.map(one => tracker.setPromise(one, usualPromises[one]))
             )
         );

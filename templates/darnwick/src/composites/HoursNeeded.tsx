@@ -7,10 +7,10 @@ import {
 } from 'recharts';
 import { ComposedChart } from '@allxsmith/bestax-charts';
 import { md } from '../blocks/skelderby-world';
-import { dayOf, type Job } from '../data/plan';
+import { dayOf, shortest, type Job } from '../data/plan';
 import { useIsPhone } from './hooks';
 
-/** The working days it shows: eight weeks. */
+/** The working days it shows: eight weeks, or further for a later deadline. */
 const DAYS = 40;
 const THREAD = 'var(--darnwick-thread)';
 const LATE = 'var(--darnwick-late)';
@@ -28,7 +28,12 @@ interface Row {
 
 /** The sums at the end of each working day, the first being this morning's. */
 function rowsOf(jobs: Job[], hours: number): Row[] {
-  return Array.from({ length: DAYS + 1 }, (_, day) => {
+  // As far as the day the team is shortest by, which the page's heading names.
+  // In steps of twenty days, so four ticks divide it.
+  const gap = shortest(jobs, hours);
+  const last = gap && gap.short > 0.01 ? gap.job.due : 0;
+  const days = Math.max(DAYS, Math.ceil(last / 20) * 20);
+  return Array.from({ length: days + 1 }, (_, day) => {
     const due = jobs.filter(job => Math.max(0, job.due) <= day);
     const needed = due.reduce((all, job) => all + job.fix.hours, 0);
     const there = Math.round((hours / 5) * day * 10) / 10;
@@ -102,7 +107,7 @@ export function HoursNeeded({ jobs, hours }: { jobs: Job[]; hours: number }) {
         y={Number(props.y) - 13}
         fontSize="14"
         fontWeight="700"
-        textAnchor={index > DAYS - 6 ? 'end' : 'middle'}
+        textAnchor={index > (rows.length - 1) * 0.85 ? 'end' : 'middle'}
       >
         {row.ids}
       </text>
@@ -137,7 +142,9 @@ export function HoursNeeded({ jobs, hours }: { jobs: Job[]; hours: number }) {
       lineProps={{ dot, label }}
       xAxisProps={{
         scale: 'point',
-        ticks: [0, 10, 20, 30, 40].map(day => rows[day]!.on),
+        ticks: [0, 1, 2, 3, 4].map(
+          part => rows[(part * (rows.length - 1)) / 4]!.on
+        ),
         interval: 0,
         tickFormatter: (on: string) => (on === rows[0]!.on ? md(dayOf(0)) : on),
       }}
