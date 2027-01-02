@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import {
   Button,
   EmptyState,
@@ -18,6 +18,7 @@ import { Face } from '../composites/Face';
 import { FileTile } from '../composites/FileTile';
 import { TeamPage } from '../composites/TeamPage';
 import { useHumbrook } from '../composites/humbrook';
+import { useAsked } from '../composites/useAsked';
 import {
   useChannelName,
   useChannels,
@@ -50,6 +51,10 @@ const SORTS: Record<
 
 const ALL = 'all';
 
+/** A picture has no name but what it shows, so it goes by how that begins. */
+const titleOf = ({ kind, name }: SharedFile) =>
+  kind === 'picture' ? name.split(',')[0] : name;
+
 /** Everything shared, by where it was shared and what kind of thing it is. */
 export function Files() {
   const { getTime, me } = useTeam();
@@ -61,7 +66,7 @@ export function Files() {
   const width = useWidth();
   const isWide = width === 'wide';
   const isPhone = width === 'phone';
-  const [params, setParams] = useSearchParams();
+  const { asked: params, ask, settle } = useAsked();
   const [isChoosing, setIsChoosing] = useState(false);
   const [name, setName] = useState('');
   const [sort, setSort] = useState('newest');
@@ -101,7 +106,7 @@ export function Files() {
       selectionMode="single"
       selected={asked}
       onSelectedChange={next => {
-        setParams(next === ALL ? {} : { in: next }, { replace: true });
+        ask({ in: next === ALL ? '' : (next ?? '') });
         setPage(1);
       }}
       defaultExpanded={[place]}
@@ -191,7 +196,7 @@ export function Files() {
         </Select>
       </Flex>
       {found.length ? (
-        <ul className="hits">
+        <ul className="hits" onClickCapture={settle}>
           {found.slice((at - 1) * ON_A_PAGE, at * ON_A_PAGE).map(file => {
             const who = file.who === me ? 'You' : person(file.who)?.first;
             const when = whenSaid(file.at, getTime(), timeZone);
@@ -200,7 +205,7 @@ export function Files() {
                 <Link className="hit file-row" to={file.to}>
                   <FileTile icon={file.icon} picture={file.picture} />
                   <span className="hit-words">
-                    <Span textWeight="medium">{file.name}</Span>
+                    <Span textWeight="medium">{titleOf(file)}</Span>
                     <Span className="is-quiet" textSize="7">
                       {isPhone
                         ? `${file.detail}. ${who}, ${when}`

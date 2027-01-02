@@ -14,6 +14,11 @@ export interface Need {
   said?: string;
   /** When it's needed: "by Thursday". */
   by?: string;
+  /**
+   * What answers it when it's written straight to whoever asked, rather than
+   * as a reply. Anything else written to them is about something else.
+   */
+  answers?: RegExp;
   /** Answers ready to send: what the button says, and what it writes. */
   choices: { label: string; says: string }[];
 }
@@ -45,6 +50,7 @@ export const NEEDS: Need[] = [
   {
     kind: 'Decision',
     message: 'joss-crate-side',
+    answers: /\b(?:long|short)\b.*\bside\b/i,
     by: 'by tomorrow',
     choices: [
       { label: 'Long side', says: 'The long side, please.' },
@@ -126,20 +132,27 @@ export const ASKED: EarlierMessage[] = [
   },
 ];
 
-/** What whoever asked says once they have their answer, by the channel. */
+/**
+ * What whoever asked says once they have their answer, by the channel. Each
+ * hears only the replies to what was asked, so the same words in the channel
+ * are about something else.
+ */
 export const ASKED_TOPICS: Record<string, TeamTopic[]> = {
   haywain: [
     {
+      thread: 'teal-sample',
       hears: ['way', 'window', 'hold'],
       says: [{ who: 'mabry', text: 'Good. Mind the wet panel by the door.' }],
     },
     {
+      thread: 'teal-sample',
       hears: ['after', 'three', 'suits'],
       says: [{ who: 'mabry', text: 'Three is fine. The light holds to four.' }],
     },
   ],
   dealers: [
     {
+      thread: 'pack-front',
       hears: ['full', 'crates'],
       says: [
         {
@@ -150,6 +163,7 @@ export const ASKED_TOPICS: Record<string, TeamTopic[]> = {
       ],
     },
     {
+      thread: 'pack-front',
       hears: ['empty', 'frame', 'see'],
       says: [
         {
@@ -162,16 +176,24 @@ export const ASKED_TOPICS: Record<string, TeamTopic[]> = {
   ],
   [directId('joss')]: [
     {
+      thread: 'joss-crate-side',
       hears: ['long'],
       says: [{ who: 'joss', text: 'Long side. I’ll mark them all now.' }],
     },
     {
+      thread: 'joss-crate-side',
       hears: ['short'],
       says: [{ who: 'joss', text: 'Short side. Easier to read on a shelf.' }],
+    },
+    // The same, for what is written straight to him.
+    {
+      hears: ['side'],
+      says: [{ who: 'joss', text: 'That side it is. I’ll mark them all now.' }],
     },
   ],
   orders: [
     {
+      thread: 'customer-names',
       hears: ['names', 'add'],
       says: [
         {
@@ -182,6 +204,7 @@ export const ASKED_TOPICS: Record<string, TeamTopic[]> = {
       ],
     },
     {
+      thread: 'customer-names',
       hears: ['just', 'number'],
       says: [
         {
@@ -193,6 +216,7 @@ export const ASKED_TOPICS: Record<string, TeamTopic[]> = {
   ],
   paint: [
     {
+      thread: 'masking-tape',
       hears: ['right', 'leave', 'fine'],
       says: [
         { who: 'mabry', text: 'Then the tape stays, and I spray at two.' },

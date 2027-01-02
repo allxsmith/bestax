@@ -5,7 +5,6 @@ import {
   useLocation,
   useNavigate,
   useNavigationType,
-  useSearchParams,
 } from 'react-router';
 import {
   Autocomplete,
@@ -26,6 +25,7 @@ import { Face } from '../composites/Face';
 import { FileTile } from '../composites/FileTile';
 import { TeamPage } from '../composites/TeamPage';
 import { addressOf, useHumbrook } from '../composites/humbrook';
+import { useAsked } from '../composites/useAsked';
 import {
   useChannelName,
   useChannels,
@@ -53,9 +53,6 @@ const KINDS: { id: FindKind | 'all'; name: string }[] = [
 ];
 
 const ON_A_PAGE = 8;
-
-/** How long after a key the address takes the words, in milliseconds. */
-const SETTLES = 250;
 
 const YOU = 'You';
 
@@ -97,7 +94,7 @@ function HitRow({ hit: { item, words } }: { hit: Hit<Found> }) {
 }
 
 /** One search, from what the address asks for. */
-function Searching() {
+function Searching({ isBack }: { isBack: boolean }) {
   const navigate = useNavigate();
   const isPhone = useWidth() === 'phone';
   const { me } = useTeam();
@@ -105,38 +102,23 @@ function Searching() {
   const channels = useChannels();
   const nameOf = useChannelName();
   const items = useFindables();
-  const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState(params.get('q') ?? '');
+  const { asked, ask, settle } = useAsked();
+  const query = asked.get('q') ?? '';
   const boxRef = useRef<HTMLInputElement>(null);
   const foundRef = useRef<HTMLParagraphElement>(null);
-  useEffect(() => boxRef.current?.focus(), []);
-
-  const set = (changes: Record<string, string | string[]>) =>
-    setParams(
-      now => {
-        const next = new URLSearchParams(now);
-        next.delete('page');
-        for (const [name, value] of Object.entries(changes)) {
-          next.delete(name);
-          for (const one of [value].flat()) if (one) next.append(name, one);
-        }
-        return next;
-      },
-      { replace: true }
-    );
-  // The address follows the box once the keys rest, for a reload and for Back.
-  const asked = params.get('q') ?? '';
+  // Back to a search is back to what it found, where the page was left.
   useEffect(() => {
-    if (query === asked) return;
-    const timer = setTimeout(() => set({ q: query }), SETTLES);
-    return () => clearTimeout(timer);
-    // A filter picked meanwhile starts the wait again, so the words join it.
+    if (!(isBack && query)) boxRef.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, asked, params]);
+  }, []);
 
-  const from = params.getAll('from').filter(id => person(id));
-  const place = params.get('in') ?? '';
-  const kind = KINDS.find(({ id }) => id === params.get('kind'))?.id ?? 'all';
+  // Anything asked anew starts at its first page.
+  const set = (changes: Record<string, string | string[]>) =>
+    ask({ page: '', ...changes });
+
+  const from = asked.getAll('from').filter(id => person(id));
+  const place = asked.get('in') ?? '';
+  const kind = KINDS.find(({ id }) => id === asked.get('kind'))?.id ?? 'all';
   const firstOf = (id: string) => (id === me ? YOU : (person(id)?.first ?? id));
   const everyone = [me, ...TEAMMATES.map(({ id }) => id)];
 
@@ -154,7 +136,7 @@ function Searching() {
       : hits.filter(({ item }) => item.kind === of).length;
   const shown = hits.filter(({ item }) => kind === 'all' || item.kind === kind);
   const pages = Math.max(1, Math.ceil(shown.length / ON_A_PAGE));
-  const page = Math.min(pages, Math.max(1, Number(params.get('page')) || 1));
+  const page = Math.min(pages, Math.max(1, Number(asked.get('page')) || 1));
   const also = alsoFor(shown, query);
 
   // Names to go straight to, under the box.
@@ -199,7 +181,7 @@ function Searching() {
             size="medium"
             clearable
             value={query}
-            onInput={setQuery}
+            onInput={next => set({ q: next })}
             data={names}
             onSelect={item => {
               if (item && typeof item !== 'string') void navigate(item.value);
@@ -287,7 +269,7 @@ function Searching() {
               {also.length > 0 && ` Also looked for ${listed(also)}.`}
             </p>
             {shown.length ? (
-              <ul className="hits">
+              <ul className="hits" onClickCapture={settle}>
                 {shown
                   .slice((page - 1) * ON_A_PAGE, page * ON_A_PAGE)
                   .map(hit => (
@@ -310,14 +292,7 @@ function Searching() {
                 total={pages}
                 current={page}
                 onPageChange={next => {
-                  setParams(
-                    now => {
-                      const all = new URLSearchParams(now);
-                      all.set('page', String(next));
-                      return all;
-                    },
-                    { replace: true }
-                  );
+                  ask({ page: String(next) });
                   foundRef.current?.scrollIntoView({ block: 'center' });
                   foundRef.current?.focus({ preventScroll: true });
                 }}
@@ -344,5 +319,5 @@ export function Search() {
   const isAsked = Boolean((state as { isAsked?: boolean } | null)?.isAsked);
   const [search, setSearch] = useState(key);
   if ((isAsked || isBack) && search !== key) setSearch(key);
-  return <Searching key={search} />;
+  return <Searching key={search} isBack={isBack} />;
 }

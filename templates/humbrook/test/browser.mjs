@@ -8,7 +8,7 @@
  *
  * The runner hands in Playwright and the build.
  */
-/* global document, innerHeight, innerWidth, scrollTo */
+/* global document, innerHeight, innerWidth, scrollTo, HTMLImageElement */
 import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const HAYWAIN = '/app/c/haywain';
@@ -524,6 +524,16 @@ const SCENARIOS = {
         `the answers are kept at ${width}px`,
         await page.getByText('Three things wait on you').first().isVisible()
       );
+      await page.goto(`${app}/app/d/joss`);
+      const box = page.getByPlaceholder('Write to Joss');
+      await box.fill('When would five minutes suit you?');
+      await page.keyboard.press('Enter');
+      await page.goto(`${app}/app/needs-you`);
+      await row.waitFor();
+      expect(
+        `a message about something else answers nothing at ${width}px`,
+        await page.getByText('Three things wait on you').first().isVisible()
+      );
       await row.getByRole('link').click();
       await said(page, 'Empty. I want them to see').waitFor();
       expect(
@@ -605,7 +615,33 @@ const SCENARIOS = {
       mimeType: 'image/png',
       buffer: Buffer.from(large, 'base64'),
     });
-    await page.getByLabel('What it shows').fill('Page one of the pack');
+    const shows = page.getByLabel('What it shows');
+    await shows.fill('Something else');
+    await page.getByRole('button', { name: 'Take the picture off' }).click();
+    // Sent before the picture has been made small, it waits for it.
+    await page.evaluate(() => {
+      const draw = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = async function () {
+        await new Promise(done => setTimeout(done, 1000));
+        return draw.call(this);
+      };
+    });
+    await files.setInputFiles({
+      name: 'page-one.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(large, 'base64'),
+    });
+    await box.fill('The dealer pack is three pages. This is page one.');
+    await page
+      .getByRole('button', { name: 'Put it up' })
+      .click({ force: true });
+    await shows.waitFor();
+    expect(
+      'a post waits for its picture, which has no other’s words',
+      (await shows.inputValue()) === '' &&
+        (await box.inputValue()).includes('page one')
+    );
+    await shows.fill('Page one of the pack');
     await box.fill('The dealer pack is three pages. This is page one.');
     await page.getByRole('button', { name: 'Put it up' }).click();
     const post = page.locator('.board-post').first();
@@ -619,8 +655,24 @@ const SCENARIOS = {
         25
       )
     );
+    const greers = page.locator('.board-post').filter({ hasText: 'lift the' });
+    const party = greers.getByRole('button', { pressed: true });
+    const pick = async () => {
+      await greers.getByRole('button', { name: 'Add a reaction' }).click();
+      await page.getByPlaceholder(/emoji/i).fill('party');
+      await page.keyboard.press('Enter');
+    };
+    await pick();
+    await party.waitFor();
+    await pick();
+    await page.waitForTimeout(300);
+    expect('picking an emoji again keeps it', (await party.count()) === 1);
     await page.reload();
     await post.getByText('This is page one').waitFor();
+    expect(
+      'what was there already isn’t read out as news',
+      !(await comes(() => page.getByText(/replied to .+ post\./).count(), 2))
+    );
     expect('both are kept', await picture.isVisible());
     const size = await page.evaluate(
       () =>
@@ -708,6 +760,24 @@ const SCENARIOS = {
       )
     );
     await search.fill('label');
+    await page.waitForURL(/q=label/);
+    await page.setViewportSize({ width: 1280, height: 500 });
+    const room = page.locator('.team-page-room');
+    await hits.last().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    const left = await room.evaluate(one => one.scrollTop);
+    await hits.last().click();
+    await page.locator('.hits').waitFor({ state: 'detached' });
+    await page.goBack();
+    await hits.first().waitFor();
+    await page.waitForTimeout(200);
+    const back = await room.evaluate(one => one.scrollTop);
+    expect(
+      'Back is where the page was left',
+      left > 50 && Math.abs(back - left) < 5,
+      [left, back]
+    );
+    await page.setViewportSize({ width: 1280, height: 720 });
     const all = await hits.count();
     const from = page.getByPlaceholder('Anyone');
     await from.fill('Greer');
@@ -759,6 +829,24 @@ const SCENARIOS = {
               .locator('.message-feed-entry.is-shown')
               .filter({ hasText: 'haywain-wiring.pdf' })
               .count()) === 1
+        )
+      );
+      // Opened at once, before the address has followed the choice.
+      await page.goBack();
+      await rows.first().waitFor();
+      if (width !== 390) {
+        await tree.getByText('Orders', { exact: true }).click();
+        await rows.filter({ hasText: 'orders-week-2.csv' }).click();
+        await page.locator('.message-feed-entry.is-shown').waitFor();
+        await page.goBack();
+        await rows.first().waitFor();
+      }
+      const name = width === 390 ? /^Haywain launch, documents/ : /^Orders/;
+      expect(
+        `Back is the files as they were at ${width}px`,
+        await comes(
+          () => page.getByRole('heading', { name, level: 2 }).isVisible(),
+          2
         )
       );
       await page.close();

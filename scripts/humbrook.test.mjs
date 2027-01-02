@@ -24,7 +24,11 @@ import {
   savedSeen,
   saveSeen,
 } from '../templates/humbrook/src/data/keep.ts';
-import { ASKED, NEEDS } from '../templates/humbrook/src/data/needs.ts';
+import {
+  ASKED,
+  ASKED_TOPICS,
+  NEEDS,
+} from '../templates/humbrook/src/data/needs.ts';
 import {
   alsoFor,
   findIn,
@@ -169,6 +173,19 @@ describe('what the pages point at', () => {
       );
       assert.deepEqual(answers, [], message);
     }
+  });
+
+  it('hears an answer where the question was asked, and nowhere else', () => {
+    for (const [channel, topics] of Object.entries(ASKED_TOPICS))
+      for (const { thread } of topics)
+        if (thread) assert.equal(byId.get(thread)?.channel, channel, thread);
+        else assert.equal(channel, 'dm-joss');
+    const { answers } = NEEDS.find(
+      ({ message }) => message === 'joss-crate-side'
+    );
+    assert.ok(answers.test('The long side, please.'));
+    assert.ok(!answers.test('When would five minutes suit you? No hurry.'));
+    assert.ok(!answers.test('How long will the crates take?'));
   });
 
   it('notes only what its channel was told since they left', () => {

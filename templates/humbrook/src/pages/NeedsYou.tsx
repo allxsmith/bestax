@@ -299,6 +299,8 @@ export function NeedsYou() {
       ? 'Nothing waits on you.'
       : `${counted(waiting)} ${waiting === 1 ? 'thing waits' : 'things wait'} on you. The rest can wait.`;
   const answered = needs.filter(({ answer }) => answer !== undefined);
+  // What was answered before the page opened isn't news.
+  const [before] = useState(() => answered.map(({ message }) => message));
 
   return (
     <TeamPage icon="hand" name="Needs you" about={about} isTab>
@@ -319,7 +321,9 @@ export function NeedsYou() {
             ))}
           </ul>
           <StatusRegion
-            items={answered.map(({ message }) => ({ id: message }))}
+            items={answered
+              .filter(({ message }) => !before.includes(message))
+              .map(({ message }) => ({ id: message }))}
             describe={() => about}
           />
         </Column>

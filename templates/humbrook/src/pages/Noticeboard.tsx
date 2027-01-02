@@ -52,6 +52,9 @@ function Writer() {
   const text = drafts[BOARD] ?? '';
   const [added, setAdded] = useState<string>();
   const [alt, setAlt] = useState('');
+  /** Whether a picture is still being made small, and which one is the last. */
+  const [isReading, setIsReading] = useState(false);
+  const lastRef = useRef<File>(undefined);
   const [problem, setProblem] = useState('');
   const [posts, setPosts] = useState(0);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -61,10 +64,15 @@ function Writer() {
   const add = async (file: File | undefined) => {
     if (!file) return;
     setProblem('');
+    setIsReading(true);
+    lastRef.current = file;
     const made = await shrink(file);
+    if (lastRef.current !== file) return;
+    setIsReading(false);
     if (!made) return setProblem(NO_PICTURE);
     if (!hasRoomFor(made.length + SPARE)) return setProblem(NO_ROOM);
     setAdded(made);
+    setAlt('');
     requestAnimationFrame(() => altRef.current?.focus());
   };
 
@@ -118,6 +126,7 @@ function Writer() {
                     aria-label="Take the picture off"
                     onClick={() => {
                       setAdded(undefined);
+                      setAlt('');
                       textRef.current?.focus();
                     }}
                   />
@@ -174,7 +183,13 @@ function Writer() {
               will see it, no guests
             </Span>
           </Flex>
-          <Button type="submit" color="primary" size="small">
+          {/* It can't be sent while loading, so a picture goes up with its words. */}
+          <Button
+            type="submit"
+            color="primary"
+            size="small"
+            isLoading={isReading}
+          >
             Put it up
           </Button>
         </Flex>
@@ -217,7 +232,13 @@ function Reactions({ post }: { post: TeamMessage }) {
             aria-label="Add a reaction"
           />
         }
-        onPick={emoji => react(post.id, emoji)}
+        onPick={emoji => {
+          const mine = post.reactions
+            .find(one => one.emoji === emoji)
+            ?.who.includes(me);
+          // Picking one you already chose leaves it chosen.
+          if (!mine) react(post.id, emoji);
+        }}
       />
     </Flex>
   );
@@ -281,6 +302,8 @@ function Post({
   const [isReplying, setIsReplying] = useState(Boolean(drafts[draft]));
   const postRef = useRef<HTMLElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
+  // What was there before the page opened isn't news.
+  const [before] = useState(() => replies.map(({ id }) => id));
 
   // The box and the button that opens it take turns, and so does the focus. It
   // moves before the next key, so nothing typed straight after is lost.
@@ -323,7 +346,9 @@ function Post({
           </div>
         )}
         <StatusRegion
-          items={replies.filter(reply => reply.who !== team.me)}
+          items={replies.filter(
+            ({ id, who }) => who !== team.me && !before.includes(id)
+          )}
           describe={({ who: id }) =>
             `${person(id)?.first} replied to ${post.who === team.me ? 'your' : `${person(post.who)?.first}’s`} post.`
           }

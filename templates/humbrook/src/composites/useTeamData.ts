@@ -49,16 +49,16 @@ export function useNeeds(): Waiting[] {
       NEEDS.flatMap(need => {
         const about = messages.find(({ id }) => id === need.message);
         if (!about) return [];
-        // A reply to it answers it, and so does anything written to the one
-        // who asked, where there's nobody else to be writing to.
+        // A reply to it answers it, and so does the same said outside them, to
+        // the one who asked.
         const answer = messages.find(
-          ({ who, channel, thread, at }) =>
+          ({ who, channel, thread, at, text }) =>
             who === me &&
             (thread === about.id ||
               (channel === about.channel &&
-                Boolean(directWith(channel)) &&
                 !thread &&
-                at > about.at))
+                at > about.at &&
+                need.answers?.test(text)))
         )?.text;
         return [{ ...need, about, answer }];
       }),
