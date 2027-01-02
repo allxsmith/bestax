@@ -26,7 +26,7 @@ import {
   type ParagraphProps,
 } from '@allxsmith/bestax-bulma';
 import type { Team } from './team';
-import type { CallNow, TeamView } from './types';
+import type { CallNow, TeamCall, TeamView } from './types';
 
 export { callAt, type CallOptions } from './call';
 export {
@@ -83,6 +83,18 @@ export function useCall(): CallNow {
   const { subscribe, getCall } = useTeam();
   const isStill = usePrefersReducedMotion();
   const read = useCallback(() => getCall(isStill), [getCall, isStill]);
+  return useSyncExternalStore(subscribe, read, read);
+}
+
+/**
+ * Every call that has opened, oldest first, as this window's person may see
+ * them: one they can't read has no title and no lines. Like `useCall`, it
+ * renders several times a second while one is live.
+ */
+export function useCalls(): TeamCall[] {
+  const { subscribe, getCalls } = useTeam();
+  const isStill = usePrefersReducedMotion();
+  const read = useCallback(() => getCalls(isStill), [getCalls, isStill]);
   return useSyncExternalStore(subscribe, read, read);
 }
 

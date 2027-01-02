@@ -745,8 +745,10 @@ describe('the call', () => {
   it('ends, and lets everyone go', () => {
     const clock = handClock();
     const team = visit(clock);
+    clock.advance(168 * SECOND);
+    // Up too late for anyone to call on it before the call ends.
     team.setHand(true);
-    clock.advance(169 * SECOND);
+    clock.advance(SECOND);
     assert.equal(team.getCall().isLive, true);
     assert.deepEqual(
       team.getCall().hands.map(({ who }) => who),
@@ -809,7 +811,10 @@ describe('two windows', () => {
     assert.equal(said.length, new Set(said).size);
     const ids = casey.getView().messages.map(({ id }) => id);
     assert.equal(ids.length, new Set(ids).size);
-    assert.equal(ids.filter(id => id.endsWith('-answer')).length, 2);
+    // The question is answered out loud, in the call, and the remark in writing.
+    assert.equal(ids.filter(id => id.endsWith('-answer')).length, 1);
+    const aloud = casey.getCall().lines.filter(({ id }) => /-aloud$/.test(id));
+    assert.equal(aloud.length, 1);
   });
 
   it('sends each thing once and never passes on what it heard', () => {

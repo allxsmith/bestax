@@ -27,7 +27,7 @@ export function TeamAtWork() {
   );
 }
 
-const FACES: Record<string, TeamFaceKind> = {
+export const FACES: Record<string, TeamFaceKind> = {
   casey: 'bob',
   greer: 'goggles',
   edda: 'headphones',

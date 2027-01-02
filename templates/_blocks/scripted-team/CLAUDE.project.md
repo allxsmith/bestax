@@ -34,8 +34,29 @@ const team = createTeam({ script: marrowby, me: 'casey' });
   `people`. It renders several times a second, so read it only in the parts that show the call, and
   keep a line out of a `role="log"` until its `isOver`, or a screen reader reads it again at each
   word.
+- **`useCalls()`** gives every call of the visit so far: the script's own, those a knock opened and
+  private ones. One the visitor isn't in and can't read has `canRead: false`, and comes with its
+  `members` and its length but no title and no lines. Never look those up in the script for a page,
+  a notification or anything another window reads.
 - **`useTeamTime()`** is the time in the visit, for a clock on the page. `timeIn` writes a time as a
   place's clock shows it.
+
+### Taking part in a call
+
+`useTeam()` has the rest of what a visitor can do there:
+
+- **`setPart(callId, part, who?)`** puts someone in a call as `reading`, `listening` or `talking`,
+  and `null` takes them out. `who` is the visitor unless it's given. A call a knock opened ends as
+  either of the two leaves.
+- **`say(callId, text)`** says a line aloud, as someone talking. A question `post`ed in the call's
+  channel while it runs is answered aloud by someone in it, at the next quiet moment: what has been
+  said stays where it was, and the lines to come wait.
+- **`setHand(isUp, callId)`** raises a hand. Each person carries `handAt`, when theirs went up, apart
+  from their part. Whoever the script's `callsOn` names calls on the visitor's first.
+- **`knock(ask)`** asks someone for a call, with a reason and a length. They answer as the script's
+  `doors` and what they're doing have it: now, in ten minutes, when they knock back, or in writing.
+  `answerKnock`, `stopKnock`, and `holdKnock` with `releaseKnocks` for quiet hours, are the
+  visitor's own. `useTeamView().knocks` has each with its `state`. A held one doesn't ring and doesn't run out.
 
 ### The clock
 
@@ -75,7 +96,8 @@ which it does in every window.
 ### A script of your own
 
 A `TeamScript` (`types.ts`) is plain data, and `marrowby.ts` is one: its people, channels, earlier
-messages, what happens during the visit, each channel's replies, and the call. A channel's replies
+messages, what happens during the visit, each channel's replies, its calls, the knocks that come to
+the visitor's door, and how each teammate answers one (`doors`). A channel's replies
 are topics, with the words each listens for, then lines for a question or a remark no topic hears.
 Give every channel some of each, in its own voice. A topic with a `thread` is heard only in the
 replies to that message, for words that would mean something else in the channel. `inReplies` has a
