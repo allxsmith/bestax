@@ -1,0 +1,15 @@
+{
+  "scene": "bridge-gears",
+  "images": [
+    {
+      "path": "test/bridge-gears.svg",
+      "sha256": "9788e4ade139d5b160607c5d8f649c8d619100e563a455e2c63bc993a8eb446a",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/bridge-gears/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A teaspoon caught between two great cog wheels under a bridge, beneath a hanging lamp.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
