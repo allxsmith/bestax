@@ -394,7 +394,8 @@ With no words beside it, give it a `label`: it becomes an image with that name.
 
 - [`ChatThread`](./chatthread.md): Lays out a conversation, and announces a reply as it starts
   and ends.
-- [`ChatEntry`](./chatentry.md): One message in a chat, whose status shows a reply being written.
+- [`ChatEntry`](./chatentry.md): One message in a chat, whose `indicator` takes a mark to draw
+  while a reply is on its way.
 - [`Loader`](../elements/loader.md): bestax-bulma's spinner, for something that loads.
 - [`Icon`](../elements/icon.md): Whose sizes the mark takes.
 - [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.

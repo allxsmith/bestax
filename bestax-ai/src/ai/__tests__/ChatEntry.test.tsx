@@ -376,6 +376,74 @@ describe('ChatEntry', () => {
       }
     });
 
+    it('draws an indicator of the app’s in place of the dots, and still says so in words', () => {
+      for (const status of ['pending', 'streaming'] as const) {
+        const { container, unmount } = render(
+          <ChatEntry
+            sender="assistant"
+            status={status}
+            indicator={<span data-testid="mark" aria-hidden="true" />}
+          />
+        );
+        const root = container.firstElementChild!;
+        expect(root).toHaveAttribute('aria-busy', 'true');
+        const indicator = root.querySelector('.chat-entry-indicator')!;
+        expect(indicator.querySelector('[data-testid="mark"]')).not.toBeNull();
+        expect(
+          indicator.querySelectorAll('.chat-entry-indicator-dot')
+        ).toHaveLength(0);
+        expect(indicator.querySelector('.is-sr-only')).toHaveTextContent(
+          'Replying'
+        );
+        unmount();
+      }
+    });
+
+    it('keeps the dots for an indicator that renders nothing', () => {
+      for (const indicator of [null, false, '']) {
+        const { container, unmount } = render(
+          <ChatEntry
+            sender="assistant"
+            status="pending"
+            indicator={indicator}
+          />
+        );
+        expect(
+          container.querySelectorAll('.chat-entry-indicator-dot')
+        ).toHaveLength(3);
+        unmount();
+      }
+    });
+
+    it('draws no indicator under a user’s message, or one that isn’t on its way', () => {
+      const mark = <span data-testid="mark" />;
+      const cases = [
+        <ChatEntry key="user" sender="user" status="pending" indicator={mark}>
+          Hi
+        </ChatEntry>,
+        <ChatEntry key="done" sender="assistant" status="done" indicator={mark}>
+          Hi
+        </ChatEntry>,
+        <ChatEntry
+          key="error"
+          sender="assistant"
+          status="error"
+          indicator={mark}
+        />,
+        <ChatEntry
+          key="aborted"
+          sender="assistant"
+          status="aborted"
+          indicator={mark}
+        />,
+      ];
+      for (const entry of cases) {
+        const { container, unmount } = render(entry);
+        expect(container.querySelector('[data-testid="mark"]')).toBeNull();
+        unmount();
+      }
+    });
+
     it.each(['done', 'awaiting-action'] as const)(
       'adds nothing, and is not busy, when %s',
       status => {
