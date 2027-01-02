@@ -309,7 +309,11 @@ export function staffOf(group: GroupId, id: TownId) {
 /* on every visit.                                                      */
 /* ------------------------------------------------------------------ */
 
-/** A stream of numbers from 0 up to 1, the same for the same seed. */
+/**
+ * A stream of numbers from 0 up to 1, the same for the same seed. It's
+ * Mulberry32, by Tommy Ettinger (2017), dedicated to the public domain under
+ * CC0 1.0: https://gist.github.com/tommyettinger/46a874533244883189143505d203312c
+ */
 export function random(seed: string) {
   let state = 2166136261;
   for (let i = 0; i < seed.length; i++) {

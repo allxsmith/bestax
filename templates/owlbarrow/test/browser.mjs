@@ -329,7 +329,7 @@ const SCENARIOS = {
         reducedMotion: 'reduce',
       });
       let found = 0;
-      await context.route('**/*.js', async route => {
+      const another = async route => {
         const response = await route.fetch();
         const code = (await response.text())
           .replace(
@@ -347,7 +347,8 @@ const SCENARIOS = {
             }
           );
         await route.fulfill({ response, body: code });
-      });
+      };
+      await context.route('**/*.js', another);
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -420,6 +421,19 @@ const SCENARIOS = {
       await page.reload();
       expect(
         'and stay so once they really are',
+        (await says(page, '3 of 12 watches go blind')) &&
+          (await doors.getAttribute('aria-pressed')) === 'true'
+      );
+      // Another source is pressed meanwhile, and then the doors talk again.
+      const payments = page
+        .locator('main')
+        .getByRole('button', { name: 'Payments' });
+      await payments.click();
+      await payments.click();
+      await context.route('**/*.js', another);
+      await page.reload();
+      expect(
+        'and after that, until they’re pressed',
         (await says(page, '3 of 12 watches go blind')) &&
           (await doors.getAttribute('aria-pressed')) === 'true'
       );
