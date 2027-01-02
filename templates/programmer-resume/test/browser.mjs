@@ -49,6 +49,12 @@ async function settles(read, wait = 4000) {
 
 const here = page => page.locator('[data-here]').getAttribute('data-entry');
 const command = page => page.getByRole('textbox', { name: 'Command' });
+/** Types a word to find, once the field has the focus. */
+async function findWord(page, word) {
+  const field = page.getByLabel('Find a word');
+  await settles(() => field.evaluate(el => el === document.activeElement));
+  await page.keyboard.type(word);
+}
 
 const SCENARIOS = {
   async command(tools) {
@@ -211,7 +217,7 @@ const SCENARIOS = {
     const { expect } = tools;
     const { page, go, errors } = await open(tools, '/');
     await page.keyboard.press('/');
-    await page.keyboard.type('rust');
+    await findWord(page, 'rust');
     expect(
       'marks a word as it is typed',
       await settles(async () => (await page.locator('main mark').count()) === 3)
@@ -282,6 +288,13 @@ const SCENARIOS = {
     );
     await page.keyboard.press('j');
     expect('j goes along what folds', (await here(page)) === 'about');
+    await page.keyboard.press('j');
+    expect(
+      'and calls a list by its name',
+      (await here(page)) === 'work' &&
+        (await page.getByText('work, 2 of 9').isVisible()),
+      await here(page)
+    );
     const projects = page.getByRole('button', { name: /"projects"/ });
     await projects.click();
     expect(
@@ -430,7 +443,7 @@ const SCENARIOS = {
       )
     );
     await page.getByRole('button', { name: 'Find' }).click();
-    await page.keyboard.type('go');
+    await findWord(page, 'go');
     await page.getByRole('button', { name: 'Done' }).click();
     expect(
       'a phone can find a word too',

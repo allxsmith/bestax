@@ -56,7 +56,9 @@ export function rowsOf(isOpen: (part: string) => boolean): Row[] {
       rows.push({ ...row, text: `${before}${flat(value)}${after}` });
       return;
     }
-    const name = 'at' in value ? String(value.at) : part;
+    // A job goes by its employer. Every array has an `at` too, its method.
+    const name =
+      !Array.isArray(value) && 'at' in value ? String(value.at) : part;
     const fold = folds ? { part, name, isOpen: isOpen(part) } : undefined;
     if (fold && !fold.isOpen) {
       rows.push({
