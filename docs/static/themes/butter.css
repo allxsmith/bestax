@@ -1,0 +1,164 @@
+/* Butter, a bestax theme. Import it after bestax.css.
+   https://bestax.io/themes/butter */
+:root,
+[data-theme='light'],
+.theme-light {
+  --bulma-family-primary: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --bulma-body-background-color: hsl(45deg 80% 83%);
+
+  --bulma-primary-h: 35deg;
+  --bulma-primary-s: 35%;
+  --bulma-primary-l: 10%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 10%;
+  --bulma-link-h: 220deg;
+  --bulma-link-s: 63%;
+  --bulma-link-l: 42%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 42%;
+  --bulma-info-h: 220deg;
+  --bulma-info-s: 63%;
+  --bulma-info-l: 48%;
+  --bulma-info-invert-l: 100%;
+  --bulma-info-on-scheme-l: 48%;
+  --bulma-success-h: 150deg;
+  --bulma-success-s: 50%;
+  --bulma-success-l: 29%;
+  --bulma-success-invert-l: 100%;
+  --bulma-success-on-scheme-l: 29%;
+  --bulma-warning-h: 36deg;
+  --bulma-warning-s: 96%;
+  --bulma-warning-l: 52%;
+  --bulma-warning-invert-l: 8%;
+  --bulma-warning-on-scheme-l: 29%;
+  --bulma-danger-h: 344deg;
+  --bulma-danger-s: 65%;
+  --bulma-danger-l: 45%;
+  --bulma-danger-invert-l: 100%;
+  --bulma-danger-on-scheme-l: 45%;
+
+  --bulma-scheme-h: 43deg;
+  --bulma-scheme-s: 70%;
+  --bulma-scheme-main-l: 98.5%;
+  --bulma-scheme-main-bis-l: 93%;
+  --bulma-scheme-main-ter-l: 90%;
+  --bulma-background-l: 91%;
+  --bulma-border-l: 80%;
+  --bulma-border-weak-l: 85%;
+  --bulma-text-h: 36deg;
+  --bulma-text-s: 28%;
+  --bulma-text-l: 14%;
+  --bulma-text-strong-l: 10%;
+  --bulma-text-weak-l: 29%;
+}
+
+[data-theme='dark'],
+.theme-dark {
+  --bulma-primary-h: 45deg;
+  --bulma-primary-s: 80%;
+  --bulma-primary-l: 75%;
+  --bulma-primary-invert-l: 8%;
+  --bulma-primary-on-scheme-l: 75%;
+  --bulma-link-h: 218deg;
+  --bulma-link-s: 80%;
+  --bulma-link-l: 76%;
+  --bulma-link-invert-l: 8%;
+  --bulma-link-on-scheme-l: 76%;
+  --bulma-info-h: 218deg;
+  --bulma-info-s: 70%;
+  --bulma-info-l: 64%;
+  --bulma-info-invert-l: 8%;
+  --bulma-info-on-scheme-l: 66%;
+  --bulma-success-s: 42%;
+  --bulma-success-l: 54%;
+  --bulma-success-invert-l: 8%;
+  --bulma-success-on-scheme-l: 54%;
+  --bulma-warning-s: 92%;
+  --bulma-warning-l: 58%;
+  --bulma-warning-on-scheme-l: 58%;
+  --bulma-danger-s: 75%;
+  --bulma-danger-l: 68%;
+  --bulma-danger-invert-l: 8%;
+  --bulma-danger-on-scheme-l: 68%;
+  --bulma-scheme-h: 40deg;
+  --bulma-scheme-s: 31%;
+  --bulma-scheme-main-l: 10%;
+  --bulma-scheme-main-bis-l: 7%;
+  --bulma-scheme-main-ter-l: 14%;
+  --bulma-background-l: 16%;
+  --bulma-border-l: 22%;
+  --bulma-border-weak-l: 18%;
+  --bulma-text-h: 42deg;
+  --bulma-text-s: 40%;
+  --bulma-text-l: 86%;
+  --bulma-text-strong-l: 92%;
+  --bulma-text-weak-l: 66%;
+  --bulma-body-background-color: var(--bulma-scheme-main-bis);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'], .theme-light)) {
+    --bulma-primary-h: 45deg;
+    --bulma-primary-s: 80%;
+    --bulma-primary-l: 75%;
+    --bulma-primary-invert-l: 8%;
+    --bulma-primary-on-scheme-l: 75%;
+    --bulma-link-h: 218deg;
+    --bulma-link-s: 80%;
+    --bulma-link-l: 76%;
+    --bulma-link-invert-l: 8%;
+    --bulma-link-on-scheme-l: 76%;
+    --bulma-info-h: 218deg;
+    --bulma-info-s: 70%;
+    --bulma-info-l: 64%;
+    --bulma-info-invert-l: 8%;
+    --bulma-info-on-scheme-l: 66%;
+    --bulma-success-s: 42%;
+    --bulma-success-l: 54%;
+    --bulma-success-invert-l: 8%;
+    --bulma-success-on-scheme-l: 54%;
+    --bulma-warning-s: 92%;
+    --bulma-warning-l: 58%;
+    --bulma-warning-on-scheme-l: 58%;
+    --bulma-danger-s: 75%;
+    --bulma-danger-l: 68%;
+    --bulma-danger-invert-l: 8%;
+    --bulma-danger-on-scheme-l: 68%;
+    --bulma-scheme-h: 40deg;
+    --bulma-scheme-s: 31%;
+    --bulma-scheme-main-l: 10%;
+    --bulma-scheme-main-bis-l: 7%;
+    --bulma-scheme-main-ter-l: 14%;
+    --bulma-background-l: 16%;
+    --bulma-border-l: 22%;
+    --bulma-border-weak-l: 18%;
+    --bulma-text-h: 42deg;
+    --bulma-text-s: 40%;
+    --bulma-text-l: 86%;
+    --bulma-text-strong-l: 92%;
+    --bulma-text-weak-l: 66%;
+    --bulma-body-background-color: var(--bulma-scheme-main-bis);
+  }
+}
+
+.title {
+  font-family: 'Rethink Sans Variable', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* A checkbox's tick and a slider's value take the label color of their fill. */
+.styled-checkbox,
+.checkbox-card,
+.slider {
+  --bulma-checkbox-check-color: var(--bulma-primary-invert);
+  --bulma-checkbox-card-check-color: var(--bulma-primary-invert);
+  --bulma-slider-output-color: var(--bulma-primary-invert);
+}
+
+.styled-checkbox.is-warning,
+.checkbox-card.is-warning,
+.slider.is-warning {
+  --bulma-checkbox-check-color: var(--bulma-warning-invert);
+  --bulma-checkbox-card-check-color: var(--bulma-warning-invert);
+  --bulma-slider-output-color: var(--bulma-warning-invert);
+}

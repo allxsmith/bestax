@@ -704,6 +704,9 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Energy and Climate: [A Day's Demand](../../guides/library/charts/gallery/energy-climate.md#a-days-demand)
 - In the gallery, Marketing: [Channels by Rank](../../guides/library/charts/gallery/marketing.md#channels-by-rank)
 - In the gallery, Machine Learning: [Training Against Validation](../../guides/library/charts/gallery/machine-learning.md#training-against-validation), [Precision Against Recall](../../guides/library/charts/gallery/machine-learning.md#precision-against-recall)
+- In the gallery, Retail: [A Season's Sell-Through](../../guides/library/charts/gallery/retail.md#a-seasons-sell-through), [Visitors and Sales by Hour](../../guides/library/charts/gallery/retail.md#visitors-and-sales-by-hour)
+- In the gallery, Travel and Hotels: [Booking Pace](../../guides/library/charts/gallery/travel-hotels.md#booking-pace)
+- In the gallery, Science and Lab: [A Titration](../../guides/library/charts/gallery/science-lab.md#a-titration), [Dose Response](../../guides/library/charts/gallery/science-lab.md#dose-response), [Growth on a Log Axis](../../guides/library/charts/gallery/science-lab.md#growth-on-a-log-axis)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 
