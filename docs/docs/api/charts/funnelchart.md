@@ -356,6 +356,7 @@ it follows `Theme` and dark mode with nothing set. A funnel uses these, and the
 - In the gallery, Product Analytics: [Signup Funnel](../../guides/library/charts/gallery/product-analytics.md#signup-funnel)
 - In the gallery, Education: [From Enrolling to Finishing](../../guides/library/charts/gallery/education.md#from-enrolling-to-finishing)
 - In the gallery, Marketing: [Two Campaigns' Funnels](../../guides/library/charts/gallery/marketing.md#two-campaigns-funnels)
+- In the gallery, Customer Support: [How a Question Becomes a Ticket](../../guides/library/charts/gallery/customer-support.md#how-a-question-becomes-a-ticket)
 - [Recharts: FunnelChart](https://recharts.github.io/en-US/api/FunnelChart/)
 - [Recharts: Funnel](https://recharts.github.io/en-US/api/Funnel/)
 - [Storybook: FunnelChart Stories](https://bestax.io/storybook/?path=/docs/charts-funnelchart--docs)

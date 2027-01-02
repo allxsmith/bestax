@@ -1,0 +1,151 @@
+/* The Themes section's pages. Colors, borders and type come from Infima's
+   variables, so the pages follow the site's theme in both color modes, and
+   the cards look like the template gallery's. What is inside a preview is in
+   its own shadow root, and none of this reaches it. */
+
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+.header p {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+.themeHeader {
+  max-width: 48rem;
+  margin-bottom: 1.5rem;
+}
+.lead {
+  font-size: 1.1rem;
+}
+.muted {
+  color: var(--ifm-color-content-secondary);
+  font-size: 0.9rem;
+}
+.sectionTitle {
+  margin-block: 2rem 0.9rem;
+  font-size: 1.35rem;
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+}
+
+/* ---- the cards --------------------------------------------------------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.25rem;
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 16px;
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.15s;
+}
+[data-theme='dark'] .card {
+  border-color: var(--ifm-color-emphasis-300);
+  background: var(--ifm-color-emphasis-100);
+}
+.card:hover {
+  border-color: var(--ifm-color-primary);
+}
+/* The name's link covers the card, so the card shows its focus. */
+.card:has(.cardLink:focus-visible) {
+  outline: 3px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+.sample {
+  overflow: hidden;
+}
+/* About the sample's own height, so the grid doesn't jump as it fills. */
+.sampleSlot {
+  min-height: 19rem;
+}
+.cardBody {
+  padding: 1rem 1.1rem 1.1rem;
+}
+.cardBody p {
+  margin: 0.35rem 0 0;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.cardTitle {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.cardLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.cardLink:focus-visible {
+  outline: none;
+}
+.dots {
+  display: flex;
+  gap: 0.3rem;
+}
+.dots span {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 50%;
+}
+
+/* ---- a theme's page ---------------------------------------------------- */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.pair:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+.frame {
+  overflow: hidden;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 16px;
+}
+.frameSlot {
+  height: 100%;
+  min-height: 60rem;
+}
+/* On a narrow screen the two stand in a row to swipe, the second peeking in. */
+@media (max-width: 996px) {
+  .pair {
+    grid-template-columns: repeat(2, min(88%, 36rem));
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    scroll-snap-type: x mandatory;
+  }
+  .frame {
+    scroll-snap-align: start;
+  }
+}
+
+.steps > li {
+  margin-bottom: 1.25rem;
+}
+.steps p {
+  margin-bottom: 0.5rem;
+}
+.code pre {
+  max-height: 26rem;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+}

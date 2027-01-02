@@ -1,0 +1,1621 @@
+:root {
+  /* Tricklewell's colors, in Bulma's own variables: copper for what you press,
+     blue water for data, on a pale mist. The art's colors are in palette.ts. */
+  --bulma-family-primary: 'Public Sans Variable', system-ui, sans-serif;
+  --display: 'Zilla Slab', Rockwell, Georgia, serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --bulma-primary-h: 20deg;
+  --bulma-primary-s: 76%;
+  --bulma-primary-l: 38%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 35%;
+  --bulma-link-h: 19deg;
+  --bulma-link-s: 75%;
+  --bulma-link-l: 35%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 35%;
+  --bulma-info-h: 193deg;
+  --bulma-info-s: 73%;
+  --bulma-info-l: 40%;
+
+  --bulma-scheme-h: 165deg;
+  --bulma-scheme-s: 14%;
+  --bulma-scheme-main-bis-l: 96%;
+  --bulma-background-l: 93%;
+  --bulma-border-h: 180deg;
+  --bulma-border-s: 16%;
+  --bulma-border-l: 85%;
+  --bulma-border-weak-l: 88%;
+  --bulma-text-h: 192deg;
+  --bulma-text-s: 40%;
+  --bulma-text-l: 18%;
+  --bulma-text-strong-l: 14%;
+  --bulma-text-weak-l: 34%;
+  --bulma-text-weak: hsl(192deg 19% 35%);
+  --band: hsl(184deg 14% 92%);
+  --page: hsl(160deg 16% 96.3%);
+  --tint-on: white;
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 22deg;
+  --bulma-primary-s: 83%;
+  --bulma-primary-l: 65%;
+  --bulma-primary-invert-l: 10%;
+  --bulma-primary-on-scheme-l: 70%;
+  --bulma-link-h: 24deg;
+  --bulma-link-s: 88%;
+  --bulma-link-l: 71%;
+  --bulma-link-invert-l: 10%;
+  --bulma-link-on-scheme-l: 71%;
+  --bulma-info-s: 64%;
+  --bulma-info-l: 45%;
+  --bulma-scheme-h: 196deg;
+  --bulma-scheme-s: 42%;
+  --bulma-scheme-main-l: 12%;
+  --bulma-scheme-main-bis-l: 8%;
+  --bulma-scheme-main-ter-l: 16%;
+  --bulma-background-l: 17%;
+  --bulma-border-l: 22%;
+  --bulma-border-weak-l: 20%;
+  --bulma-text-h: 184deg;
+  --bulma-text-s: 24%;
+  --bulma-text-l: 88%;
+  --bulma-text-strong-l: 92%;
+  --bulma-text-weak-l: 67%;
+  --bulma-text-weak: hsl(190deg 14% 67%);
+  --band: hsl(196deg 36% 16%);
+  --page: hsl(196deg 48% 8%);
+  --tint-on: black;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 22deg;
+    --bulma-primary-s: 83%;
+    --bulma-primary-l: 65%;
+    --bulma-primary-invert-l: 10%;
+    --bulma-primary-on-scheme-l: 70%;
+    --bulma-link-h: 24deg;
+    --bulma-link-s: 88%;
+    --bulma-link-l: 71%;
+    --bulma-link-invert-l: 10%;
+    --bulma-link-on-scheme-l: 71%;
+    --bulma-info-s: 64%;
+    --bulma-info-l: 45%;
+    --bulma-scheme-h: 196deg;
+    --bulma-scheme-s: 42%;
+    --bulma-scheme-main-l: 12%;
+    --bulma-scheme-main-bis-l: 8%;
+    --bulma-scheme-main-ter-l: 16%;
+    --bulma-background-l: 17%;
+    --bulma-border-l: 22%;
+    --bulma-border-weak-l: 20%;
+    --bulma-text-h: 184deg;
+    --bulma-text-s: 24%;
+    --bulma-text-l: 88%;
+    --bulma-text-strong-l: 92%;
+    --bulma-text-weak-l: 67%;
+    --bulma-text-weak: hsl(190deg 14% 67%);
+    --band: hsl(196deg 36% 16%);
+    --page: hsl(196deg 48% 8%);
+    --tint-on: black;
+  }
+}
+
+html {
+  background-color: var(--page);
+}
+
+/* ---- Words ---- */
+
+.title {
+  font-family: var(--display);
+  font-variant-numeric: lining-nums;
+  font-weight: var(--bulma-weight-semibold);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.title:focus,
+.site main:focus {
+  outline: none;
+}
+
+.well h2.title {
+  font-size: 1.75rem;
+}
+
+.well h3.title {
+  font-size: 1.25rem;
+}
+
+.is-quiet {
+  color: var(--bulma-text-weak);
+}
+
+.is-strong {
+  color: var(--bulma-text-strong);
+  font-weight: var(--bulma-weight-medium);
+}
+
+.is-mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+
+.site strong {
+  color: inherit;
+}
+
+.site .is-size-7 {
+  font-size: 0.875rem !important;
+}
+
+.site p {
+  text-wrap: pretty;
+}
+
+.site .title {
+  text-wrap: balance;
+}
+
+/* ---- The bar, and the line over it ---- */
+
+.site {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.site > main {
+  flex: 1 0 auto;
+}
+
+.site .demo-line [role='note'] {
+  background: hsl(192deg 54% 14%) !important;
+  padding-block: 0.5rem !important;
+  color: hsl(184deg 30% 93%) !important;
+}
+
+.navbar.well-nav {
+  --bulma-navbar-height: 4rem;
+  --bulma-navbar-background-color: var(--bulma-scheme-main);
+
+  border-block-end: 1px solid var(--bulma-border);
+  box-shadow: none;
+}
+
+/* The pipe's drawing is 1200 across, so at full size a page is too. */
+.site .container {
+  flex: none;
+  width: min(75rem, 100% - 2rem);
+  max-width: none !important;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+.well-nav .icon-button {
+  border-color: transparent;
+  background: none;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--bulma-text-strong);
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: var(--bulma-weight-bold);
+  letter-spacing: -0.01em;
+}
+
+.mark {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  max-height: none !important;
+}
+
+.navbar.well-nav > .container > :is(.navbar-brand, .navbar-menu) {
+  margin-inline: 0;
+}
+
+.well-nav .navbar-brand > .navbar-item:first-child,
+.site footer .brand {
+  padding-inline-start: 0;
+}
+
+.well-nav .navbar-end .navbar-item {
+  padding-inline-end: 0;
+}
+
+.well-nav .navbar-burger {
+  margin-inline-end: -0.75rem !important;
+  color: var(--bulma-text-strong);
+}
+
+.network {
+  align-self: center;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+/* ---- Pages ---- */
+
+.well {
+  padding-block-end: 4.5rem;
+}
+
+.part {
+  margin-block-start: 4rem;
+  scroll-margin-block-start: 1.5rem;
+}
+
+.part.is-near {
+  margin-block-start: 2.5rem;
+}
+
+.part.columns {
+  margin-block-end: 0;
+}
+
+.pair {
+  --bulma-column-gap: 0.625rem;
+}
+
+.part-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+}
+
+.onward,
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.onward span:first-child,
+.back span:last-child,
+.arrival a,
+.claims a {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.back {
+  margin-block-start: 2rem;
+}
+
+.page-head {
+  padding-block: 2.5rem 2rem;
+}
+
+.back + .page-head {
+  padding-block-start: 0.75rem;
+}
+
+.page-head .title {
+  font-size: clamp(2.25rem, 1.75rem + 2vw, 3rem);
+  font-weight: var(--bulma-weight-bold);
+  line-height: 1.1;
+}
+
+.page-head p {
+  max-width: 64ch;
+  margin-block-start: 0.375rem;
+  text-wrap: pretty;
+  color: var(--bulma-text-weak);
+  font-size: 1.125rem;
+}
+
+.box {
+  --bulma-box-radius: 0.75rem;
+  border: 1px solid var(--bulma-border);
+}
+
+.box,
+:is(.site, .try) .button,
+.site .pagination a,
+.site .pagination button {
+  box-shadow: none;
+}
+
+/* Bulma marks the focus with the shadow taken away above, so it's a ring. */
+:is(.site, .try) .button:focus-visible {
+  outline: 2px solid var(--bulma-link-text);
+  outline-offset: 2px;
+}
+
+.box.board {
+  --bulma-box-padding: 1.5rem;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.board .chart-legend {
+  justify-content: flex-start !important;
+  margin-inline-start: -0.5rem;
+}
+
+.board .chart-legend-item {
+  color: var(--bulma-text-weak) !important;
+  font-weight: var(--bulma-weight-normal);
+}
+
+/* ---- The hero: hills, the day's tank on its tower, and its figures ---- */
+
+.well-hero {
+  position: relative;
+  background: var(--sky);
+  overflow: hidden;
+}
+
+.hills {
+  position: absolute;
+  inset-block-end: 0;
+  width: 100%;
+  height: 38%;
+}
+
+.hills path:nth-child(1) {
+  fill: var(--hill-1);
+}
+
+.hills path:nth-child(2) {
+  fill: var(--hill-2);
+}
+
+.hills path:nth-child(3) {
+  fill: var(--hill-3);
+}
+
+.well-hero-in {
+  position: relative;
+}
+
+.well-hero .title {
+  font-size: clamp(2.75rem, 1.5rem + 5vw, 4.5rem);
+  font-weight: var(--bulma-weight-bold);
+  line-height: 1.02;
+}
+
+.well-hero-words p {
+  max-width: 34rem;
+  margin-block-start: 1rem;
+  color: var(--bulma-text-strong);
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.well-figures.stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.well-figures .stat {
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--bulma-scheme-main) 92%, transparent);
+  padding: 1rem 1.25rem;
+}
+
+.well-figures .stat-value {
+  order: -1;
+  font-family: var(--display);
+  font-size: 2.25rem;
+  font-variant-numeric: lining-nums;
+  font-weight: var(--bulma-weight-bold);
+  line-height: 1.25;
+}
+
+.well-figures .stat-label {
+  color: var(--bulma-text-strong);
+  font-size: 1rem;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.well-figures .stat-description {
+  text-wrap: balance;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+/* ---- The pipe ---- */
+
+.glass {
+  fill: var(--bulma-scheme-main);
+  stroke: var(--steel);
+  stroke-width: 1.5px;
+}
+
+.valve {
+  transition: transform 0.7s ease-in-out;
+}
+
+.valve.is-open {
+  transform: rotate(135deg);
+}
+
+.valve-gap {
+  fill: var(--page);
+}
+
+.valve-rim {
+  fill: var(--bulma-scheme-main);
+  stroke: var(--copper-dark);
+  stroke-width: 6px;
+}
+
+.valve-spokes {
+  stroke: var(--copper-dark);
+  stroke-width: 4.5px;
+}
+
+.valve-hub {
+  fill: var(--copper);
+}
+
+.valve.is-open :is(.valve-rim, .valve-spokes) {
+  stroke: var(--brass);
+}
+
+.valve.is-open .valve-hub {
+  fill: color-mix(in srgb, var(--brass) 72%, #000);
+}
+
+.valve-rim,
+.valve-spokes,
+.valve-hub {
+  transition:
+    stroke 0.7s ease,
+    fill 0.7s ease;
+}
+
+.pour {
+  fill: var(--water);
+}
+
+.waterline {
+  display: none;
+  position: relative;
+  z-index: 1;
+}
+
+.waterline > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.waterline-water {
+  fill: var(--water);
+  transform-box: fill-box;
+  transform-origin: left;
+  transition: transform 0.9s ease-in-out 0.35s;
+}
+
+.waterline-shine {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.55;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-dasharray: 46 12 90 20;
+  animation: well-appear 0.4s ease-out 1.1s backwards;
+}
+
+.waterline-shine.is-moving {
+  animation:
+    well-appear 0.4s ease-out 1.1s backwards,
+    well-run 1.6s linear infinite;
+}
+
+.waterline-lead {
+  stroke: var(--steel);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-dasharray: 1 7;
+}
+
+.bird {
+  position: absolute;
+}
+
+@keyframes well-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes well-run {
+  to {
+    stroke-dashoffset: -168;
+  }
+}
+
+/* ---- The steps ---- */
+
+.steps {
+  display: grid;
+  gap: 1rem;
+}
+
+.step-row {
+  display: flex;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.box.step {
+  --bulma-box-padding: 1.25rem;
+
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  margin-block-end: 0;
+}
+
+.box.step.is-off {
+  background: none;
+}
+
+.step h2.title {
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+
+/* A shut step's tag is a grey that shows on the page, and the tints below are
+   strong enough to tell apart in a long list. */
+.site .tag {
+  flex: none;
+  gap: 0.25em;
+  background-color: var(--band);
+  padding-inline: 0.75em;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-medium);
+}
+
+.site .tag.is-success {
+  background-color: color-mix(
+    in srgb,
+    var(--bulma-success) 20%,
+    var(--bulma-scheme-main)
+  );
+  color: var(--bulma-success-on-scheme);
+}
+
+.site .tag.is-warning {
+  background-color: color-mix(
+    in srgb,
+    var(--bulma-warning) 30%,
+    var(--bulma-scheme-main)
+  );
+  color: var(--bulma-warning-on-scheme);
+}
+
+.site .tag.is-danger {
+  background-color: color-mix(
+    in srgb,
+    var(--bulma-danger) 16%,
+    var(--bulma-scheme-main)
+  );
+  color: var(--bulma-danger-on-scheme);
+}
+
+.step-icon.icon {
+  width: 1.25rem;
+  color: var(--copper, var(--bulma-primary));
+}
+
+.step.is-off :is(.title, .step-icon.icon) {
+  color: var(--bulma-text-weak);
+}
+
+.ways {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+
+:is(.site, .try) .button:not(.is-small) {
+  --bulma-control-height: 2.75rem;
+
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.button.is-quiet-link {
+  align-self: flex-start;
+  padding-inline: 0;
+  font-size: 0.875rem;
+  color: var(--bulma-link-text);
+  font-weight: var(--bulma-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+.button.is-quiet-link.is-last {
+  margin-block-start: auto;
+}
+
+.input.is-address {
+  background-color: var(--bulma-scheme-main);
+  color: var(--bulma-text-strong);
+  font-family: var(--mono);
+}
+
+.step form .field + .button {
+  margin-block-start: 0.75rem;
+}
+
+.step .help {
+  font-size: 0.875rem;
+}
+
+.step .label {
+  font-weight: var(--bulma-weight-medium);
+}
+
+.is-grown {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-block-end: 0;
+}
+
+.wheel {
+  margin-block: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--bulma-background);
+  padding: 0.625rem 1.25rem 0.625rem 0.75rem;
+}
+
+.wheel > svg {
+  flex: none;
+  width: 3.5rem;
+}
+
+.wheel > :last-child {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-block: 0;
+}
+
+.wheel-rim {
+  fill: var(--bulma-scheme-main);
+  stroke: var(--copper);
+  stroke-width: 5px;
+}
+
+.wheel-spokes {
+  stroke: var(--copper);
+  stroke-width: 3px;
+}
+
+.wheel-mark {
+  fill: var(--bulma-info);
+  stroke: var(--bulma-scheme-main);
+  stroke-width: 2px;
+}
+
+.wheel-top {
+  fill: var(--bulma-text-strong);
+}
+
+/* ---- The bucket ---- */
+
+.bucket {
+  display: block;
+  overflow: visible;
+  width: 9.375rem;
+}
+
+.bucket-water {
+  fill: var(--water);
+  fill-opacity: 0.85;
+  transition: transform 1.4s ease-in-out;
+}
+
+.arrival {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.arrival h2.title {
+  font-size: 1.25rem;
+}
+
+.arrival .bucket {
+  flex: none;
+  width: 4.5rem;
+  margin-inline-start: -1.125rem;
+}
+
+.blocks {
+  display: flex;
+  gap: 0.375rem;
+  margin-block-start: 0.5rem;
+}
+
+.blocks span {
+  width: 2.25rem;
+  height: 0.5rem;
+  border-radius: var(--bulma-radius-rounded);
+  background: var(--bulma-border);
+}
+
+.blocks .is-done {
+  background: var(--bulma-info);
+}
+
+/* ---- The pipe down the side of the steps, below the desktop ---- */
+
+.riser {
+  position: relative;
+  flex: none;
+  width: 2.25rem;
+}
+
+.riser-pipe {
+  position: absolute;
+  inset: -1rem auto 0 11px;
+  width: 14px;
+  border-inline: 1.5px solid var(--steel);
+  background: var(--bulma-scheme-main);
+}
+
+.riser-water {
+  width: 7px;
+  height: 0;
+  margin-inline: auto;
+  background: var(--water);
+  transition: height 0.9s ease-in-out 0.35s;
+}
+
+.riser-water.is-held {
+  height: 3.25rem;
+}
+
+.riser-water.is-full {
+  height: 100%;
+}
+
+.riser > svg {
+  position: absolute;
+  inset-block-start: 0.875rem;
+  inset-inline-start: -3px;
+  width: 42px;
+  height: 42px;
+}
+
+/* ---- What stands in the way ---- */
+
+.notification.well-notice {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 1.5rem 0;
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+/* A tint over white, and over black in dark, so the words carry them rather than the box. */
+.site .notification.well-notice.is-warning {
+  background-color: color-mix(
+    in srgb,
+    var(--bulma-warning) 22%,
+    var(--tint-on)
+  );
+}
+
+.site .notification.well-notice.is-danger {
+  background-color: color-mix(in srgb, var(--bulma-danger) 18%, var(--tint-on));
+}
+
+.well-notice > .icon {
+  flex: none;
+  font-size: 1.25rem;
+}
+
+.well-notice h2.title {
+  color: inherit;
+  font-size: 1.25rem;
+}
+
+.well-notice-words {
+  flex: 1 1 0;
+}
+
+.try-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: 1.25rem;
+}
+
+.site .try-row .button {
+  padding-inline: 0;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-semibold);
+}
+
+/* ---- Claims ---- */
+
+.claims.data-table {
+  overflow: hidden;
+  border: 1px solid var(--bulma-border);
+  border-radius: 0.75rem;
+  background: var(--bulma-scheme-main);
+}
+
+.claims .table {
+  --bulma-table-cell-padding: 0.625rem 1.25rem;
+  --bulma-table-cell-border-width: 0 0 1px;
+  --bulma-table-head-cell-border-width: 0;
+
+  margin-block-end: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The caption is for a screen reader, and takes no row. */
+.claims.data-table caption {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+}
+
+.claims :is(td, th) {
+  vertical-align: middle;
+}
+
+.claims thead th {
+  background: var(--band);
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-medium);
+}
+
+.claims a {
+  white-space: nowrap;
+}
+
+.claims tbody th {
+  font-weight: var(--bulma-weight-medium);
+}
+
+.claims tbody tr:last-child > * {
+  border-block-end-width: 0;
+}
+
+.address {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.site .address .button {
+  color: var(--bulma-text-weak);
+  font-size: 0.9375rem;
+}
+
+.under {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-normal);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+}
+
+.filters .filters-find {
+  flex: 0 1 24rem;
+  margin-block-end: 0;
+}
+
+.filters .input::placeholder,
+.filters .control .icon {
+  color: var(--bulma-text-weak);
+}
+
+/* The period's picks sit in a band, and the one chosen is raised out of it. */
+.filters .buttons {
+  flex-wrap: nowrap;
+  gap: 0.125rem;
+  margin: 0;
+  border-radius: 0.5rem;
+  background: var(--band);
+  padding: 0.25rem;
+}
+
+.site .filters .buttons .button {
+  --bulma-control-height: 2.25rem;
+
+  margin: 0;
+  border-color: transparent;
+  border-radius: 0.375rem;
+  background: none;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.site .filters .buttons .button.is-selected {
+  background: var(--bulma-scheme-main);
+  color: var(--bulma-text-strong);
+}
+
+.filters .input {
+  height: 2.75rem;
+}
+
+.filters .control .icon {
+  height: 2.75rem;
+}
+
+.filters .filters-count {
+  margin-inline-start: auto;
+  font-size: 0.875rem;
+}
+
+.filters-count:focus {
+  outline: none;
+}
+
+.nothing {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding-block: 2rem;
+}
+
+/* ---- One claim ---- */
+
+.story {
+  --bulma-timeline-gap: 2rem;
+  --bulma-timeline-line-width: 6px;
+  --bulma-timeline-marker-size: 2.25rem;
+  --bulma-timeline-rail-size-icon: 3.25rem;
+  --bulma-timeline-rail-center: 1.125rem;
+
+  padding-block-start: 0.375rem;
+  color: var(--bulma-text-weak);
+}
+
+.story .timeline-title {
+  font-family: var(--display);
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+.story .is-completed > .timeline-marker.is-icon {
+  background: var(--bulma-info);
+  color: var(--bulma-scheme-main);
+}
+
+.receipt .bucket {
+  margin: 0 auto 1rem;
+}
+
+.receipt dd {
+  text-align: end;
+}
+
+.receipt > .button {
+  margin-block-start: 1.25rem;
+}
+
+/* ---- Rules, questions, and where unused coins go ---- */
+
+.rules dd {
+  font-weight: var(--bulma-weight-medium);
+}
+
+.questions > .collapses {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--bulma-border);
+  border-radius: 0.75rem;
+  background: var(--bulma-scheme-main);
+}
+
+.questions .collapse {
+  margin: 0 !important;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+
+.questions .collapse + .collapse {
+  border-block-start: 1px solid var(--bulma-border);
+}
+
+.questions .collapse .collapse-trigger {
+  border: 0;
+}
+
+.questions .collapse-trigger > * {
+  padding: 1rem 1.25rem !important;
+}
+
+.questions .collapse.is-active .collapse-trigger > * {
+  padding-block-end: 0.375rem !important;
+}
+
+.questions .collapse-trigger .icon {
+  color: var(--copper) !important;
+}
+
+.questions .collapse-content {
+  border: 0;
+}
+
+.questions .collapse-content > p {
+  padding: 0 1.25rem 1rem !important;
+  color: var(--bulma-text-weak);
+}
+
+.box.pour-back {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-block-end: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--water) 15%, var(--bulma-scheme-main));
+  padding: 1.5rem;
+  scroll-margin-block-start: 1.5rem;
+}
+
+.pour-back > .icon {
+  color: var(--copper);
+  font-size: 1.25rem;
+}
+
+.pour-back-words p {
+  color: var(--bulma-text-weak);
+}
+
+.well .pour-back h2.title {
+  font-size: 1.5rem;
+}
+
+.pour-back-words {
+  flex: 1 1 0;
+}
+
+.site .pour-back-to .button {
+  font-size: 0.875rem;
+}
+
+.pour-back-to {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.drops {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.drops li {
+  display: flex;
+  gap: 0.625rem;
+}
+
+.drops .icon {
+  flex: none;
+  height: 1.5rem;
+  color: var(--water);
+}
+
+.well .board h2.title {
+  font-size: 1.5rem;
+}
+
+.lost {
+  display: grid;
+  align-items: center;
+  gap: 2rem;
+}
+
+.lost-bird {
+  width: min(16rem, 60vw);
+  padding-block-start: 2rem;
+}
+
+/* ---- The footer ---- */
+
+.site footer.footer {
+  border-block-start: 1px solid var(--bulma-border);
+  background: var(--bulma-scheme-main);
+  padding: 2rem 0;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.foot .brand {
+  font-size: 1.125rem;
+}
+
+.foot .mark {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.foot nav a {
+  color: inherit;
+}
+
+.foot nav a:hover {
+  color: var(--bulma-text-strong);
+  text-decoration: underline;
+}
+
+/* ---- The demo's panel ---- */
+
+.try .sidebar-header {
+  border: 0;
+  padding: 1.25rem 1.5rem 0.25rem;
+}
+
+.try .sidebar-title {
+  font-family: var(--display);
+  font-size: 1.5rem;
+}
+
+.try .sidebar-body {
+  padding: 0 1.5rem 1.5rem;
+}
+
+.sidebar-background:has(+ .try) {
+  --bulma-sidebar-overlay-background: hsl(192deg 54% 8% / 55%);
+}
+
+.try-part {
+  margin-block-start: 1.5rem;
+  border-block-start: 1px solid var(--bulma-border);
+  padding-block-start: 1.25rem;
+}
+
+.try-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.try-head strong {
+  font-family: var(--display);
+  font-size: 1.25rem;
+}
+
+.try-head .is-mono {
+  margin-inline-start: auto;
+  color: var(--bulma-text-weak);
+  font-size: 0.875rem;
+}
+
+.picks.radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.picks .radio {
+  position: relative;
+  margin: 0;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-rounded);
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: var(--bulma-weight-medium);
+}
+
+/* The whole pill is the radio, so it draws no ring of its own. */
+.picks .radio .check {
+  display: none;
+}
+
+.picks .radio .control-label {
+  margin: 0;
+}
+
+.picks .radio input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.picks .radio:has(:checked) {
+  border-color: var(--bulma-primary);
+  background: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+}
+
+@media (forced-colors: active) {
+  .picks .radio:has(:checked),
+  .filters .button.is-selected {
+    outline: 3px solid Highlight;
+  }
+}
+
+.picks .radio:has(:focus-visible) {
+  outline: 2px solid var(--bulma-link-text);
+  outline-offset: 2px;
+}
+
+/* ---- From the desktop up ---- */
+
+@media screen and (min-width: 1024px) {
+  /* The pages' names sit by the brand, as the bar's first words. */
+  .well-nav .navbar-end {
+    flex-grow: 1;
+    justify-content: flex-end;
+  }
+
+  .well-nav .navbar-start {
+    margin-inline: 1rem auto !important;
+  }
+
+  .site .container {
+    width: min(75rem, 100% - 3.5rem);
+  }
+
+  .pair.is-wide {
+    --bulma-column-gap: 1.25rem;
+  }
+
+  .well-nav .navbar-start > a.navbar-item {
+    position: relative;
+    background: none;
+    padding-inline: 0.875rem;
+    color: var(--bulma-text-weak) !important;
+    font-weight: var(--bulma-weight-medium) !important;
+  }
+
+  .well-nav .navbar-start > a.navbar-item:hover,
+  .well-nav .navbar-start > a.navbar-item[aria-current] {
+    color: var(--bulma-text-strong) !important;
+  }
+
+  .well-nav .navbar-start > a.navbar-item[aria-current]::after {
+    position: absolute;
+    inset: auto 0.875rem 0;
+    height: 3px;
+    background: var(--copper);
+    content: '';
+  }
+
+  /* The tower is as much of the page as the pipe's drawing is, so its outlet
+     stays over the pipe's start at every width. */
+  .well-hero-in {
+    display: grid;
+    grid-template-columns: 31.667% minmax(0, 1fr);
+    align-content: center;
+    min-height: 27.5rem;
+    padding-block: 3rem 4.5rem;
+  }
+
+  .tower {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: -6.667%;
+    width: 35%;
+  }
+
+  .well-hero-words,
+  .well-figures {
+    grid-column: 2;
+  }
+
+  .well-figures {
+    margin-block: 2rem 0;
+  }
+
+  .waterline {
+    display: block;
+  }
+
+  .riser {
+    display: none;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 296.67fr)) minmax(0, 250fr);
+    column-gap: 1.6667%;
+  }
+
+  .arrival {
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+  }
+
+  .arrival .bucket {
+    width: 60%;
+    margin-inline-start: 0;
+  }
+
+  .blocks {
+    justify-content: center;
+  }
+
+  /* A time stands across from its step. */
+  .story .timeline-content {
+    position: relative;
+    padding-inline-end: 7.5rem;
+  }
+
+  .story .timeline-time {
+    position: absolute;
+    inset: 0.125rem 0 auto auto;
+  }
+
+  .rules {
+    --bulma-description-list-label-max-width: 8.5rem;
+  }
+
+  .lost {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+/* ---- Below it ---- */
+
+@media screen and (max-width: 1023px) {
+  .well-nav .navbar-menu .network,
+  .is-wide-only.button {
+    display: none;
+  }
+
+  /* The open menu is the bar grown taller, so it has no edge of its own. */
+  .navbar.well-nav .navbar-menu {
+    padding-block: 0 0.75rem;
+    box-shadow: none;
+  }
+
+  .navbar.well-nav .navbar-menu .navbar-item {
+    padding-inline: 0;
+  }
+
+  .well-hero-in {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: end;
+    padding-block-start: 2.5rem;
+  }
+
+  /* The outlet over the pipe down the side: its middle is 110 in from the
+     drawing's 420, and the pipe's is 18px in from the page's words. */
+  .tower {
+    --tower: 13.5rem;
+
+    width: var(--tower);
+    margin-block-start: 1.25rem;
+    margin-inline-start: calc(18px - var(--tower) * 0.2619);
+  }
+
+  .pair.is-wide .column + .column {
+    margin-block-start: 1.5rem;
+  }
+
+  .foot > span:not(.brand) {
+    display: none;
+  }
+
+  .claims .table {
+    --bulma-table-cell-padding: 0.625rem 1rem;
+  }
+
+  .well-hero .well-figures {
+    position: absolute;
+    inset-block-end: 3.5rem;
+    inset-inline: 12rem 0;
+  }
+
+  .claim {
+    padding-block-start: 1rem;
+  }
+
+  .part {
+    margin-block-start: 3rem;
+  }
+}
+
+@media screen and (min-width: 769px) {
+  .foot nav {
+    margin-inline-start: auto;
+  }
+
+  .more-figures {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  /* A phone has room for what is left beside the tower; the rest is under the
+     steps. */
+  .well-hero .stat:not(:first-child),
+  .more-figures .stat:first-child {
+    display: none;
+  }
+
+  .well-hero .well-figures {
+    grid-template-columns: 1fr;
+    inset-inline-start: 13rem;
+  }
+
+  .more-figures {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .well-hero-words p {
+    font-size: 1.125rem;
+  }
+
+  .more-figures {
+    margin-block-start: 1.25rem;
+  }
+
+  .more-figures .stat {
+    border: 1px solid var(--bulma-border);
+    background: var(--bulma-scheme-main);
+  }
+
+  .well-figures .stat {
+    padding: 0.75rem;
+  }
+
+  .well-figures .stat-value {
+    font-size: 2rem;
+  }
+
+  .well-figures .stat-label {
+    font-size: 0.875rem;
+  }
+
+  .box.board {
+    --bulma-box-padding: 1.25rem;
+  }
+
+  .notification.well-notice,
+  .box.pour-back {
+    flex-wrap: wrap;
+  }
+
+  .well-notice-words,
+  .pour-back-words {
+    flex-basis: calc(100% - 4rem);
+  }
+
+  .box.pour-back {
+    gap: 0.75rem;
+  }
+
+  .pour-back-words {
+    flex-basis: 100%;
+  }
+
+  .well-notice > .button {
+    margin-inline-start: 3rem;
+  }
+
+  .filters .filters-find {
+    flex-basis: 100%;
+  }
+
+  .filters .filters-count {
+    margin-inline-start: 0;
+  }
+
+  .claims .table {
+    --bulma-table-cell-padding: 0.75rem 1rem;
+  }
+}
+
+/* A step has little room here, for its name and what it says beside it. */
+@media screen and (min-width: 1024px) and (max-width: 1199px),
+  screen and (max-width: 359px) {
+  .box.step {
+    --bulma-box-padding: 1rem;
+  }
+
+  .step h2.title {
+    font-size: 1.125rem;
+  }
+
+  .step .step-icon {
+    display: none;
+  }
+
+  .ways .button {
+    padding-inline: 0.5rem;
+  }
+}
+
+@media screen and (max-width: 359px) {
+  .tower {
+    --tower: 11rem;
+  }
+
+  .well-hero .well-figures {
+    inset-inline-start: 10.5rem;
+  }
+
+  .claims .table {
+    --bulma-table-cell-padding: 0.75rem 0.5rem;
+  }
+
+  /* A small screen has no room for both, and the words say more. */
+  .claims .tag .icon {
+    display: none;
+  }
+
+  .site .pagination-list li > * {
+    min-width: 2.125rem;
+    margin-inline: 0.125rem;
+    padding-inline: 0.25rem;
+  }
+
+  .under {
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .valve,
+  .valve *,
+  .waterline-water,
+  .waterline-shine,
+  .waterline-shine.is-moving,
+  .riser-water,
+  .bucket-water {
+    animation: none;
+    transition: none;
+  }
+}

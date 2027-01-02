@@ -1,0 +1,2881 @@
+/* Glazewick's colors, in Bulma's own variables: plum for what you can press,
+   sage under the page, and the eight glazes the tiles come in. */
+:root,
+[data-theme='light'] {
+  --bulma-primary-h: 315deg;
+  --bulma-primary-s: 44%;
+  --bulma-primary-l: 29%;
+  --bulma-primary-invert-l: 100%;
+  --bulma-primary-on-scheme-l: 29%;
+  --bulma-link-h: 315deg;
+  --bulma-link-s: 44%;
+  --bulma-link-l: 29%;
+  --bulma-link-invert-l: 100%;
+  --bulma-link-on-scheme-l: 29%;
+  --bulma-scheme-h: 120deg;
+  --bulma-scheme-s: 16%;
+  --bulma-scheme-main-l: 100%;
+  --bulma-background-l: 94%;
+  --bulma-border-l: 84%;
+  --bulma-border-weak-l: 88%;
+  --bulma-text-h: 304deg;
+  --bulma-text-s: 23%;
+  --bulma-text-l: 15%;
+  --bulma-text-strong-l: 13%;
+  --bulma-text-weak-l: 37%;
+
+  --portal-page: #e9efe9;
+  --portal-soft: #eff3ee;
+  --portal-line: #d3dcd4;
+  --portal-accent: #6b2a5b;
+  --portal-quiet: #665a66;
+  --portal-band: var(--portal-accent);
+  --portal-band-ink: #ffffff;
+  --portal-accent-ink: #ffffff;
+  --portal-free: #8cc7a5;
+  --portal-pink: #f3e4ee;
+  --portal-warm: #fbefd6;
+  --portal-good: #dcefe2;
+  --portal-good-ink: #1f6b45;
+  --portal-gone: #665a66;
+  --portal-tax: #8f3d7c;
+  --portal-pension: #d38f1f;
+  --portal-health: #3f6fb5;
+}
+
+:root {
+  --bulma-family-primary: 'Figtree Variable', system-ui, sans-serif;
+  --bulma-size-7: 0.875rem;
+  --bulma-radius: 0.5rem;
+  --bulma-body-background-color: var(--portal-page);
+  --bulma-body-line-height: 1.5;
+  --portal-head: 'Familjen Grotesk Variable', system-ui, sans-serif;
+  --portal-card: hsl(
+    var(--bulma-scheme-h),
+    var(--bulma-scheme-s),
+    var(--bulma-scheme-main-l)
+  );
+  --portal-warm-bar: #e9a83a;
+  --portal-home: #2f9a68;
+  --bulma-text-weak: var(--portal-quiet);
+  color-scheme: light dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bulma-primary-h: 320deg;
+  --bulma-primary-s: 55%;
+  --bulma-primary-l: 78%;
+  --bulma-primary-invert-l: 12%;
+  --bulma-primary-on-scheme-l: 78%;
+  --bulma-link-h: 320deg;
+  --bulma-link-s: 55%;
+  --bulma-link-l: 78%;
+  --bulma-link-invert-l: 12%;
+  --bulma-link-on-scheme-l: 78%;
+  --bulma-scheme-h: 284deg;
+  --bulma-scheme-s: 18%;
+  --bulma-scheme-main-l: 12%;
+  --bulma-background-l: 16%;
+  --bulma-border-l: 24%;
+  --bulma-border-weak-l: 21%;
+  --bulma-text-h: 303deg;
+  --bulma-text-s: 16%;
+  --bulma-text-l: 90%;
+  --bulma-text-strong-l: 94%;
+  --bulma-text-weak-l: 72%;
+
+  --portal-page: #171119;
+  --portal-soft: #2b2230;
+  --portal-line: #3f3445;
+  --portal-accent: #e6a9d2;
+  --portal-quiet: #b8aab7;
+  --portal-accent-ink: #2a1226;
+  --portal-band: #552246;
+  --portal-free: #4f9a76;
+  --portal-pink: #3d2738;
+  --portal-warm: #45341a;
+  --portal-good: #1f3a2e;
+  --portal-good-ink: #93d6b0;
+  --portal-gone: #8d808c;
+  --portal-tax: #b8589f;
+  --portal-pension: #b8791a;
+  --portal-health: #4a7fca;
+}
+
+/* The same again for a visitor whose system is dark and who picked nothing. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bulma-primary-h: 320deg;
+    --bulma-primary-s: 55%;
+    --bulma-primary-l: 78%;
+    --bulma-primary-invert-l: 12%;
+    --bulma-primary-on-scheme-l: 78%;
+    --bulma-link-h: 320deg;
+    --bulma-link-s: 55%;
+    --bulma-link-l: 78%;
+    --bulma-link-invert-l: 12%;
+    --bulma-link-on-scheme-l: 78%;
+    --bulma-scheme-h: 284deg;
+    --bulma-scheme-s: 18%;
+    --bulma-scheme-main-l: 12%;
+    --bulma-background-l: 16%;
+    --bulma-border-l: 24%;
+    --bulma-border-weak-l: 21%;
+    --bulma-text-h: 303deg;
+    --bulma-text-s: 16%;
+    --bulma-text-l: 90%;
+    --bulma-text-strong-l: 94%;
+    --bulma-text-weak-l: 72%;
+
+    --portal-page: #171119;
+    --portal-soft: #2b2230;
+    --portal-line: #3f3445;
+    --portal-accent: #e6a9d2;
+    --portal-quiet: #b8aab7;
+    --portal-accent-ink: #2a1226;
+    --portal-band: #552246;
+    --portal-free: #4f9a76;
+    --portal-pink: #3d2738;
+    --portal-warm: #45341a;
+    --portal-good: #1f3a2e;
+    --portal-good-ink: #93d6b0;
+    --portal-gone: #8d808c;
+    --portal-tax: #b8589f;
+    --portal-pension: #b8791a;
+    --portal-health: #4a7fca;
+  }
+}
+
+/* ---- The page ---- */
+
+html {
+  background-color: var(--portal-page);
+}
+
+body {
+  font-size: 0.9375rem;
+  overflow-x: clip;
+}
+
+.page-width {
+  margin-inline: auto;
+  max-width: 85rem;
+  padding-inline: 2rem;
+  width: 100%;
+}
+
+.page-body {
+  min-height: 70vh;
+  padding-block: 2.25rem;
+}
+
+.page-body:focus {
+  outline: none;
+}
+
+.page-foot {
+  padding-block-end: 2rem;
+}
+
+/* The type: Familjen Grotesk for anything that heads something. */
+.hd {
+  color: var(--bulma-text-strong);
+  font-family: var(--portal-head);
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  line-height: 1.14;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.hd.is-hello {
+  font-size: 3rem;
+}
+
+.hd.is-page {
+  font-size: 2.75rem;
+}
+
+.hd.is-ask {
+  color: inherit;
+  font-size: 3.25rem;
+}
+
+.hd.is-answer {
+  font-size: 2.125rem;
+}
+
+.hd.is-name {
+  font-size: 1.875rem;
+}
+
+.hd.is-part,
+.hd.is-lead {
+  font-size: 1.75rem;
+}
+
+.hd.is-card {
+  font-size: 1.375rem;
+}
+
+.hd.is-side {
+  font-size: 1.25rem;
+}
+
+.hd a {
+  color: inherit;
+}
+
+.hd a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.15em;
+}
+
+.is-quiet {
+  color: var(--portal-quiet);
+}
+
+.is-small {
+  font-size: 0.875rem;
+}
+
+.lead {
+  font-size: 1.03125rem;
+  text-wrap: pretty;
+}
+
+.is-optional {
+  color: var(--portal-quiet);
+  font-weight: 400;
+}
+
+.page-body p {
+  text-wrap: pretty;
+}
+
+.page-body b {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+.more {
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+}
+
+.link-button.button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--bulma-link-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  height: auto;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* One ring for everything the page draws itself, like Bulma's own links. */
+:is(
+  .floor-spot,
+  .quick-tile,
+  .row-link,
+  .top-search,
+  .top-me,
+  .brand,
+  .top-places a,
+  .person-floor,
+  .top-menu a,
+  .link-button.button
+):focus-visible {
+  outline: 3px solid var(--portal-accent);
+  outline-offset: 2px;
+}
+
+/* ---- How things sit beside each other ---- */
+
+.page-title {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-block-end: 1.5rem;
+}
+
+.page-title .lead {
+  margin-block-start: 0.25rem;
+  max-width: 62ch;
+}
+
+.with-side {
+  align-items: start;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) 24.375rem;
+}
+
+.with-side.is-people {
+  grid-template-columns: minmax(0, 1fr) 29.375rem;
+}
+
+.with-side.is-post {
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) 27.5rem;
+}
+
+.with-side.is-article {
+  gap: 3rem;
+}
+
+.two,
+.three,
+.four {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.two.is-wide,
+.three {
+  gap: 1.25rem;
+}
+
+.two.is-start,
+.three {
+  align-items: start;
+}
+
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.four {
+  gap: 1.25rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pile {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pile > .heading,
+.pile > .note,
+.pile > .request-note {
+  margin-block: 0;
+}
+
+.pile.is-tight {
+  gap: 0.75rem;
+}
+
+.pile.is-loose {
+  gap: 1.25rem;
+}
+
+/* Bulma's box, flat: the page's color holds it, not a shadow. */
+.card-plain.box {
+  border-radius: 0.75rem;
+  box-shadow: none;
+  margin: 0;
+  padding: 1.5rem;
+}
+
+.card-plain.is-flush {
+  overflow: hidden;
+  padding: 0;
+}
+
+.card-plain.is-roomy {
+  padding: 2rem;
+}
+
+.heading {
+  align-items: baseline;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  letter-spacing: normal;
+  margin-block-end: 1rem;
+  text-transform: none;
+}
+
+/* A line that answers you: good news, a warning, or just so you know. */
+.note {
+  border-radius: 0.5rem;
+  padding: 0.875rem 1rem;
+  text-wrap: pretty;
+}
+
+.note.is-good {
+  background-color: var(--portal-good);
+}
+
+.note.is-warm {
+  background-color: var(--portal-warm);
+}
+
+.note.is-plain {
+  background-color: var(--portal-soft);
+}
+
+.note.has-icon {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.note.has-icon .icon {
+  flex: none;
+}
+
+.field + .field,
+.field:not(:last-child) {
+  margin-block-end: 0;
+}
+
+.label {
+  font-size: 0.90625rem;
+  font-weight: 600;
+  margin-block-end: 0.25rem;
+}
+
+.input,
+.textarea,
+.select select,
+.button {
+  box-shadow: none;
+}
+
+.input,
+.textarea,
+.select select {
+  border-color: color-mix(in srgb, var(--portal-quiet) 60%, transparent);
+}
+
+.input,
+.textarea {
+  --bulma-input-placeholder-color: var(--portal-quiet);
+}
+
+.control.has-icons-left .icon.is-left {
+  color: var(--portal-quiet);
+}
+
+.control.has-icons-left .icon.is-left i {
+  font-size: 0.875rem;
+}
+
+.select select {
+  font-size: 0.90625rem;
+  font-weight: 500;
+  height: 2.5rem;
+}
+
+.select:not(.is-multiple):not(.is-loading)::after {
+  border-color: var(--portal-quiet);
+  border-width: 1.5px;
+  height: 0.5em;
+  width: 0.5em;
+}
+
+.page-body .button:not(.is-small, .link-button, .org-card) {
+  font-size: 0.90625rem;
+  font-weight: 500;
+  height: 2.5rem;
+}
+
+.buttons,
+.buttons:not(:last-child) {
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.buttons .button {
+  margin: 0;
+}
+
+/* The same room on both sides, whether it starts with an icon or a word. */
+.button > .icon:first-child:not(:last-child) {
+  font-size: 0.875rem;
+  margin-inline: -0.25rem 0.25rem;
+}
+
+/* One white box with the picked one filled in. */
+.buttons.has-addons:is(*, :not(:last-child)) {
+  background-color: var(--portal-card);
+  border: 1px solid var(--portal-line);
+  border-radius: 0.5rem;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 0.25rem;
+}
+
+.page-body .buttons.has-addons .button:not(.is-small) {
+  border-color: transparent;
+  border-radius: 0.3125rem;
+  height: 1.875rem;
+  padding-inline: 0.75rem;
+}
+
+.buttons.has-addons .button:not(.is-selected, :hover) {
+  color: var(--portal-quiet);
+}
+
+/* ---- The bar across the top ---- */
+
+.top-bar {
+  background-color: var(--portal-card);
+  border-block-end: 1px solid var(--portal-line);
+  position: relative;
+}
+
+.top-row {
+  align-items: center;
+  display: flex;
+  gap: 1.25rem;
+  height: 4rem;
+}
+
+.brand {
+  align-items: center;
+  border-radius: 0.25rem;
+  color: var(--bulma-text-strong);
+  display: flex;
+  gap: 0.625rem;
+}
+
+.brand:hover {
+  color: var(--bulma-text-strong);
+}
+
+.brand .hd {
+  font-size: 1.375rem;
+}
+
+.mark {
+  flex: none;
+  height: 2rem;
+  width: 2rem;
+}
+
+.top-places {
+  align-self: stretch;
+  display: flex;
+  gap: 0.25rem;
+  margin-inline-start: 1rem;
+}
+
+.top-places a {
+  align-items: center;
+  border-block: 3px solid transparent;
+  color: var(--portal-quiet);
+  display: flex;
+  font-weight: 500;
+  padding-inline: 0.75rem;
+}
+
+.top-places a:hover {
+  color: var(--bulma-text-strong);
+}
+
+.top-places a.is-here {
+  border-block-end-color: var(--portal-accent);
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+.top-places a:focus-visible {
+  outline-offset: -4px;
+}
+
+.top-tools {
+  align-items: center;
+  display: flex;
+  gap: 0.375rem;
+  margin-inline-start: auto;
+}
+
+.top-search {
+  align-items: center;
+  background-color: var(--portal-soft);
+  border-radius: 0.5rem;
+  color: var(--portal-quiet);
+  display: flex;
+  font-size: 0.875rem;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding-inline: 0.75rem;
+  width: 13rem;
+}
+
+.top-search:hover {
+  color: var(--bulma-text-strong);
+}
+
+.top-search kbd {
+  background-color: var(--portal-card);
+  border: 1px solid var(--portal-line);
+  border-radius: 0.25rem;
+  font-family: inherit;
+  font-size: 0.78125rem;
+  margin-inline-start: auto;
+  padding-inline: 0.375rem;
+}
+
+.top-button.button,
+.notices .dropdown-trigger .button {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  height: 2.5rem;
+  padding: 0;
+  width: 2.5rem;
+}
+
+.top-button.button:hover,
+.notices .dropdown-trigger .button:hover {
+  background-color: var(--portal-soft);
+}
+
+.top-button.button:focus-visible,
+.notices .dropdown-trigger .button:focus-visible {
+  outline: 3px solid var(--portal-accent);
+  outline-offset: 0;
+}
+
+/* The bell is the whole button, so its caret goes. */
+.notices .dropdown-trigger .button > .icon:last-child {
+  display: none;
+}
+
+/* The count sits on the bell's shoulder. */
+.notices .badge.badge {
+  right: 0.375rem;
+  top: 0.25rem;
+}
+
+.notices .dropdown-menu {
+  min-width: 20rem;
+}
+
+.notices .dropdown-item {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.625rem;
+  white-space: normal;
+}
+
+.notices .dropdown-item b {
+  display: block;
+  font-weight: 500;
+}
+
+.notices .dropdown-item.is-new b {
+  font-weight: 700;
+}
+
+.notices .dropdown-item > span:last-child > span {
+  color: var(--portal-quiet);
+  font-size: 0.875rem;
+}
+
+.top-me {
+  border-radius: 50%;
+}
+
+.top-menu {
+  border-block-start: 1px solid var(--portal-line);
+  padding-block: 0.75rem 1.25rem;
+}
+
+.top-menu li a {
+  border-radius: 0.5rem;
+  color: var(--bulma-text-strong);
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 500;
+  padding: 0.625rem 0.75rem;
+}
+
+.top-menu li a.is-here {
+  background-color: var(--portal-pink);
+  font-weight: 600;
+}
+
+.top-menu .segmented-control {
+  margin-block-start: 0.75rem;
+}
+
+/* What a pick brings up on a narrow page. */
+#person,
+#answer {
+  outline: none;
+  scroll-margin-block-start: 1rem;
+}
+
+/* ---- People ---- */
+
+.face {
+  border-radius: 50%;
+  display: block;
+  flex: none;
+  overflow: hidden;
+}
+
+/* A drawn face's box is the scene's own, which fills it. */
+.face > * {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.face-letters.avatar {
+  color: #ffffff;
+  flex: none;
+  font-weight: 700;
+}
+
+.face-letters.is-tone-0 {
+  background-color: #6b2a5b;
+}
+
+.face-letters.is-tone-1 {
+  background-color: #2c5b9c;
+}
+
+.face-letters.is-tone-2 {
+  background-color: #98361f;
+}
+
+.face-letters.is-tone-3 {
+  background-color: #256a70;
+}
+
+.face-letters.is-tone-4 {
+  background-color: #39506b;
+}
+
+.who {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  line-height: 1.375;
+}
+
+.who.is-big {
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.who a {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+.who a:hover {
+  text-decoration: underline;
+}
+
+.filters {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+}
+
+.filters .field {
+  flex: none;
+}
+
+.filters .field:has(.filter-search) {
+  width: 24rem;
+}
+
+.floor-time {
+  margin-inline-start: auto;
+}
+
+/* Rows in a card, a line between them. */
+.rows > li {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  padding: 0.875rem 1.25rem;
+  position: relative;
+}
+
+.rows > li + li {
+  border-block-start: 1px solid var(--portal-line);
+}
+
+.rows > li > div {
+  flex: 1;
+  line-height: 1.375;
+  min-width: 0;
+}
+
+.rows > li.is-picked {
+  background-color: var(--portal-pink);
+}
+
+.rows.is-plain > li {
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  justify-content: space-between;
+  padding-block: 0.75rem;
+}
+
+.rows.is-plain > li > span:first-child > * {
+  display: block;
+}
+
+.rows.is-inset > li {
+  padding-inline: 0;
+}
+
+.rows.is-inset > li.is-picked {
+  box-shadow:
+    -0.75rem 0 var(--portal-pink),
+    0.75rem 0 var(--portal-pink);
+}
+
+.row-link {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+/* The whole row is the link. */
+.row-link::after {
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.rows > li:has(.row-link):hover:not(.is-picked),
+.page-list > li:hover:not(.is-picked) {
+  background-color: var(--portal-soft);
+}
+
+.row-link:focus-visible {
+  outline: none;
+}
+
+.row-link:focus-visible::after {
+  border-radius: 0.5rem;
+  outline: 3px solid var(--portal-accent);
+  outline-offset: -3px;
+}
+
+.row-where {
+  align-items: center;
+  display: flex;
+  font-size: 0.90625rem;
+  gap: 0.375rem;
+}
+
+.row-where::before {
+  border: 2px solid var(--portal-quiet);
+  border-radius: 50%;
+  content: '';
+  height: 0.625rem;
+  width: 0.625rem;
+}
+
+.row-where.is-in::before {
+  background-color: var(--portal-free);
+  border-color: var(--portal-free);
+}
+
+.under-list {
+  margin-block-start: 1rem;
+}
+
+.person-card.box {
+  overflow: hidden;
+}
+
+.person-top {
+  align-items: center;
+  display: flex;
+  gap: 1.25rem;
+}
+
+.person-card .person-buttons.buttons {
+  margin-block: 1rem;
+}
+
+.person-mine {
+  margin-block: 1rem;
+}
+
+.person-card .facts {
+  margin-block-start: 1.25rem;
+}
+
+.person-floor {
+  background-color: var(--portal-soft);
+  border-block-start: 1px solid var(--portal-line);
+  display: block;
+  margin: 1.25rem -1.5rem -1.5rem;
+}
+
+.person-floor:focus-visible {
+  outline-offset: -4px;
+}
+
+.sticky-side {
+  inset-block-start: 1.25rem;
+  position: sticky;
+}
+
+/* ---- The floor ---- */
+
+.floor-card {
+  background-color: var(--portal-card);
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.floor-card-top {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem 0;
+}
+
+.floor {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.floor-stage {
+  margin-inline: auto;
+  position: relative;
+}
+
+.floor-art {
+  display: block;
+  width: 100%;
+}
+
+/* What you press: nothing to see until you're on it, since the drawing under
+   it is what it's for. */
+.floor-spot {
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  padding: 0;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.floor-spot.is-desk {
+  height: 7.5%;
+  width: 5.4%;
+}
+
+.floor-spot.is-person {
+  height: 7.5%;
+  width: 3.4%;
+}
+
+.floor-spot.is-room {
+  height: 9%;
+  width: 10%;
+}
+
+.floor-spot.is-desk,
+.floor-spot.is-person {
+  z-index: 1;
+}
+
+.floor-spot:hover {
+  border-color: var(--portal-accent);
+}
+
+.floor-spot:focus-visible {
+  background-color: color-mix(in srgb, var(--portal-accent) 12%, transparent);
+  outline-offset: 0;
+}
+
+/* A room's name, tied to the outside of the building. */
+.floor-tag,
+.floor-flag {
+  border-radius: 0.4375rem;
+  font-size: 0.78125rem;
+  line-height: 1.3;
+  pointer-events: none;
+  position: absolute;
+  white-space: nowrap;
+}
+
+.floor-tag b,
+.floor-flag b {
+  color: inherit;
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.floor-tag {
+  color: var(--portal-quiet);
+}
+
+.floor-tag b {
+  color: var(--bulma-text-strong);
+}
+
+/* The room that's picked: its name is the flag. */
+.floor-tag.is-picked {
+  background-color: var(--portal-accent);
+  color: var(--portal-accent-ink);
+  padding: 0.3125rem 0.625rem;
+}
+
+.floor-tag.is-picked b {
+  color: inherit;
+}
+
+/* Its pole runs from the name to the building. */
+.floor-tag::after {
+  background-color: var(--portal-quiet);
+  content: '';
+  height: 1rem;
+  position: absolute;
+  width: 1.5px;
+}
+
+.floor-tag:is(.is-back, .is-left)::after {
+  inset-block-start: 100%;
+}
+
+.floor-tag:is(.is-front, .is-side)::after {
+  inset-block-end: 100%;
+}
+
+.floor-tag:is(.is-back, .is-side)::after {
+  inset-inline-start: 0.25rem;
+}
+
+.floor-tag:is(.is-left, .is-front)::after {
+  inset-inline-end: 0.25rem;
+}
+
+.floor-tag.is-cut {
+  visibility: hidden;
+}
+
+/* More of the floor past an edge: it fades out there. */
+.floor.has-before {
+  --fade-before: 24px;
+}
+
+.floor.has-after {
+  --fade-after: 24px;
+}
+
+.floor:is(.has-before, .has-after) {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-before, 0px),
+    #000 calc(100% - var(--fade-after, 0px)),
+    transparent
+  );
+}
+
+.floor-hint {
+  align-items: center;
+  color: var(--portal-quiet);
+  display: flex;
+  font-size: 0.875rem;
+  gap: 0.375rem;
+  justify-content: center;
+  padding-block: 0.25rem 0.5rem;
+}
+
+.floor-tag.is-back {
+  transform: translate(-0.25rem, calc(-100% - 1rem));
+}
+
+.floor-tag.is-left {
+  text-align: end;
+  transform: translate(calc(-100% + 0.25rem), calc(-100% - 1rem));
+}
+
+.floor-tag.is-front {
+  text-align: end;
+  transform: translate(calc(-100% + 0.25rem), 1rem);
+}
+
+.floor-tag.is-side {
+  transform: translate(-0.25rem, 1rem);
+}
+
+.floor-flag {
+  background-color: var(--portal-accent);
+  color: var(--portal-accent-ink);
+  padding: 0.3125rem 0.625rem;
+  transform: translate(-50%, -100%);
+  z-index: 3;
+}
+
+.floor-line {
+  background-color: var(--portal-accent);
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-50%);
+  width: 2px;
+  z-index: 2;
+}
+
+.floor-pin {
+  background-color: var(--portal-accent);
+  border: 2px solid var(--portal-accent-ink);
+  border-radius: 50%;
+  height: 0.75rem;
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 0.75rem;
+  z-index: 3;
+}
+
+/* A closer look, with the picked spot in the middle. */
+.floor.is-cropped {
+  height: 17rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.floor.is-cropped .floor-stage {
+  inset-block-start: calc(50% - var(--y) * 48.9rem);
+  inset-inline-start: calc(50% - var(--x) * 69.6rem);
+  position: absolute;
+  width: 69.6rem;
+}
+
+.floor-strip {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1.5rem;
+}
+
+.floor-strip > div {
+  flex: 1;
+  line-height: 1.375;
+}
+
+.floor-card-foot {
+  align-items: center;
+  border-block-start: 1px solid var(--portal-line);
+  color: var(--portal-quiet);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  gap: 0.5rem 1.5rem;
+  margin-block-start: auto;
+  padding: 0.75rem 1.5rem;
+}
+
+.floor-card-foot .more {
+  margin-inline-start: auto;
+}
+
+.key {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.key::before {
+  border: 1px solid var(--portal-line);
+  border-radius: 0.25rem;
+  content: '';
+  height: 0.875rem;
+  width: 0.875rem;
+}
+
+.key.is-free::before {
+  background-color: var(--portal-free);
+  border-color: var(--portal-free);
+}
+
+.key.is-mine::before {
+  background-color: var(--portal-accent);
+  border-color: var(--portal-accent);
+}
+
+.swatch {
+  background-color: var(--portal-soft);
+  border: 1px solid var(--portal-line);
+  border-radius: 0.5rem;
+  flex: none;
+  height: 2.5rem;
+  width: 2.5rem;
+}
+
+.swatch.is-free {
+  background-color: var(--portal-free);
+}
+
+/* ---- Home ---- */
+
+.with-side:has(.floor-card) {
+  align-items: stretch;
+}
+
+.to-do li {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.875rem;
+}
+
+.to-do li:first-child {
+  padding-block-start: 0;
+}
+
+.to-do li:last-child {
+  padding-block-end: 0;
+}
+
+.to-do li + li {
+  border-block-start: 1px solid var(--portal-line);
+}
+
+.to-do li > .icon {
+  color: var(--portal-accent);
+}
+
+.to-do li > div {
+  flex: 1;
+  line-height: 1.375;
+}
+
+.day-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.day-list li {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 3.25rem 1fr;
+  line-height: 1.375;
+}
+
+.day-list .hd {
+  font-size: 1.0625rem;
+}
+
+.day-list p {
+  align-items: center;
+  display: flex;
+  gap: 0.125rem;
+}
+
+.quick {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-block-start: 1.25rem;
+}
+
+.quick-tile {
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.96875rem;
+  font-weight: 600;
+  height: 6.75rem;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 1rem;
+  position: relative;
+}
+
+.quick-tile .icon {
+  font-size: 1.1875rem;
+  height: 1.5rem;
+  width: 1.5rem;
+}
+
+.quick-tile svg {
+  fill: none;
+  inset-block-start: -1.25rem;
+  inset-inline-end: -1.25rem;
+  opacity: 0.3;
+  position: absolute;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  width: 6rem;
+}
+
+.quick-tile:hover span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The eight glazes, the same by day and after dark. */
+.glaze-0 {
+  background-color: #8cc7a5;
+}
+
+.glaze-1 {
+  background-color: #3f6fb5;
+}
+
+.glaze-2 {
+  background-color: #b8432e;
+}
+
+.glaze-3 {
+  background-color: #e9b23a;
+}
+
+.glaze-4 {
+  background-color: #7a4f93;
+}
+
+.glaze-5 {
+  background-color: #2f7f86;
+}
+
+.glaze-6 {
+  background-color: #e08f6a;
+}
+
+.glaze-7 {
+  background-color: #39506b;
+}
+
+.is-ink-dark,
+.is-ink-dark:hover {
+  color: #22141f;
+}
+
+.is-ink-light,
+.is-ink-light:hover {
+  color: #ffffff;
+}
+
+.home-news {
+  gap: 2rem;
+  margin-block-start: 2.25rem;
+}
+
+.news-front {
+  align-items: start;
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+
+.news-front.is-page {
+  gap: 2.5rem;
+}
+
+.art {
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.art > * {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.art.is-wide {
+  aspect-ratio: 16 / 9;
+}
+
+.art.is-square {
+  aspect-ratio: 1;
+}
+
+.news-lead {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.news-lead .hd {
+  margin-block-start: 0.5rem;
+}
+
+.news-side {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 8.125rem minmax(0, 1fr);
+}
+
+.news-side.has-no-art {
+  border-block-start: 1px solid var(--portal-line);
+  grid-template-columns: minmax(0, 1fr);
+  padding-block-start: 1.25rem;
+}
+
+.news-side p {
+  margin-block-start: 0.25rem;
+}
+
+/* ---- Who works with whom ---- */
+
+.org-chart {
+  border: 1px solid var(--portal-line);
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  padding: 2.5rem;
+}
+
+.org-top {
+  display: flex;
+  justify-content: center;
+}
+
+.org-chart > ul {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  min-width: max-content;
+  padding-block-start: 1.75rem;
+  position: relative;
+}
+
+/* The lines: down from the top, along, and down to each head. */
+.org-chart > ul::before {
+  background-color: color-mix(in srgb, var(--portal-quiet) 60%, transparent);
+  content: '';
+  height: 1.75rem;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  position: absolute;
+  width: 2px;
+}
+
+.org-branch {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  padding-block-start: 1.75rem;
+  position: relative;
+}
+
+.org-branch::before,
+.org-branch::after,
+.org-team::before {
+  background-color: color-mix(in srgb, var(--portal-quiet) 60%, transparent);
+  content: '';
+  position: absolute;
+}
+
+.org-branch::before {
+  height: 2px;
+  inset-block-start: 0;
+  inset-inline: -0.5rem;
+}
+
+.org-branch:first-child::before {
+  inset-inline-start: 50%;
+}
+
+.org-branch:last-child::before {
+  inset-inline-end: 50%;
+}
+
+.org-branch::after {
+  height: 1.75rem;
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 1px);
+  width: 2px;
+}
+
+.org-team {
+  display: grid;
+  gap: 0.75rem;
+  padding-block-start: 1.75rem;
+  position: relative;
+}
+
+.org-team::before {
+  height: 1.75rem;
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 1px);
+  width: 2px;
+}
+
+.org-card.button {
+  align-items: center;
+  background-color: var(--portal-card);
+  border-color: transparent;
+  box-shadow: none;
+  display: flex;
+  gap: 0.75rem;
+  height: auto;
+  justify-content: flex-start;
+  line-height: 1.25;
+  padding: 0.75rem;
+  text-align: start;
+  white-space: normal;
+  width: 12.875rem;
+}
+
+.org-card.button:hover {
+  border-color: var(--portal-line);
+}
+
+.org-card.is-picked.button {
+  outline: 3px solid var(--portal-accent);
+}
+
+.org-card.button:focus-visible {
+  outline: 3px dashed var(--portal-accent);
+  outline-offset: 2px;
+}
+
+.org-card b,
+.org-card > span > span {
+  display: block;
+  font-size: 0.84375rem;
+}
+
+.org-card b {
+  font-size: 0.90625rem;
+}
+
+.org-card .org-count {
+  color: var(--bulma-link-text);
+  font-weight: 600;
+}
+
+.org-person {
+  align-items: start;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: 29.375rem minmax(0, 1fr);
+  margin-block-start: 1.25rem;
+}
+
+.around {
+  margin-block-start: 1rem;
+}
+
+.tree-who {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  line-height: 1.25;
+}
+
+.tree-who > span:last-child > * {
+  display: block;
+}
+
+.org-tree.box {
+  padding: 0.75rem;
+}
+
+.org-tree .tree-view-row.is-selected,
+.org-tree .tree-view-row.is-selected:hover {
+  background-color: var(--portal-pink);
+  color: var(--bulma-text);
+}
+
+/* ---- The handbook ---- */
+
+.ask-band {
+  background-color: var(--portal-band);
+  border-radius: 0.75rem;
+  color: var(--portal-band-ink);
+  padding: 3rem;
+}
+
+.ask-band p {
+  font-size: 1.0625rem;
+  margin-block-start: 0.25rem;
+}
+
+.ask-box {
+  margin-block-start: 1.25rem;
+  max-width: 40rem;
+  position: relative;
+}
+
+.ask-box .input {
+  background-color: var(--portal-card);
+  border-color: transparent;
+  font-size: 1.0625rem;
+  height: 3.5rem;
+  padding-inline-end: 3.5rem;
+}
+
+.ask-box .icon.is-left {
+  height: 3.5rem;
+}
+
+.ask-box .input:focus {
+  outline: 3px solid var(--portal-band-ink);
+  outline-offset: 2px;
+}
+
+.ask-box .button {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  position: absolute;
+  z-index: 4;
+}
+
+.handbook {
+  align-items: start;
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 18.75rem minmax(0, 1fr) 17.5rem;
+  margin-block-start: 1.5rem;
+}
+
+.page-list {
+  display: grid;
+  gap: 0.375rem;
+  margin-block-start: 0.5rem;
+}
+
+.page-list > li {
+  border-radius: 0.5rem;
+  line-height: 1.4;
+  padding: 0.875rem;
+  position: relative;
+}
+
+.page-list > li > span {
+  display: block;
+}
+
+.page-list > li.is-picked {
+  background-color: var(--portal-card);
+}
+
+.handbook-page.box {
+  padding: 2.25rem;
+}
+
+.handbook-page .answer {
+  font-size: 1.0625rem;
+  margin-block-start: 1rem;
+}
+
+.handbook-words {
+  display: grid;
+  font-size: 1.0625rem;
+  gap: 1rem;
+  line-height: 1.65;
+  margin-block-start: 1.25rem;
+  max-width: 62ch;
+}
+
+.handbook-words .hd {
+  margin-block-start: 0.5rem;
+}
+
+.handbook-foot {
+  align-items: center;
+  border-block-start: 1px solid var(--portal-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 2rem;
+  padding-block-start: 1.25rem;
+}
+
+.handbook-aside {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.handbook-aside .who {
+  margin-block-start: 0.5rem;
+}
+
+/* ---- Requests ---- */
+
+.request-top {
+  align-items: flex-start;
+  display: flex;
+  gap: 1rem;
+}
+
+.request-top > div {
+  flex: 1;
+}
+
+.request-icon {
+  align-items: center;
+  background-color: var(--portal-pink);
+  border-radius: 0.5rem;
+  color: var(--portal-accent);
+  display: flex;
+  flex: none;
+  height: 2.75rem;
+  justify-content: center;
+  width: 2.75rem;
+}
+
+/* The steps start at the card's edge, each name under its mark. */
+.request-steps.steps {
+  --bulma-steps-marker-size: 1.5rem;
+  --bulma-steps-default-color: var(--portal-line);
+  margin-block: 1.25rem 1rem;
+}
+
+.request-steps.steps .steps-list .steps-segment {
+  text-align: start;
+}
+
+.request-steps.steps
+  .steps-list:not(.is-vertical)
+  .steps-segment
+  > .steps-link {
+  align-items: flex-start;
+  padding-block-start: 0;
+}
+
+.request-steps.steps
+  .steps-list:not(.is-vertical)
+  .steps-segment:not(:last-child)::before {
+  inset-inline: 1.5rem 0;
+  top: calc(0.75rem - 1px);
+}
+
+.request-steps.steps .steps-segment .steps-marker {
+  margin-inline: 0;
+}
+
+.request-steps.steps .steps-segment:not(.is-completed) .steps-marker {
+  color: transparent;
+}
+
+.request-steps .steps-title {
+  font-size: 0.84375rem;
+}
+
+.request-note {
+  margin-block-start: 0.75rem;
+}
+
+.inline-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+
+.inline-form .field {
+  flex: 1;
+}
+
+.choices {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.choice-grid {
+  display: grid;
+  gap: 0.625rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.choices > .choice-grid .checkbox-card {
+  --bulma-checkbox-card-check-color: var(--portal-accent-ink);
+}
+
+/* Bulma's cards, as tall as a button and flat. */
+.choice-grid .card {
+  border-radius: 0.5rem;
+  box-shadow: none;
+  margin: 0;
+}
+
+.choice-grid .card-content {
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.5rem 0.875rem;
+}
+
+.choice-grid .checkbox-card:has(:checked) {
+  background-color: var(--portal-pink);
+}
+
+.choice-grid .icon {
+  color: var(--portal-accent);
+  margin-inline-end: 0.5rem;
+}
+
+.choices:has(> legend.hd) {
+  margin-block-start: 0.5rem;
+}
+
+.choices > legend.hd {
+  margin-block-end: 0.75rem;
+}
+
+.team-line {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.team-line span {
+  color: var(--portal-quiet);
+  font-weight: 400;
+}
+
+/* ---- Time off ---- */
+
+/* bestax's calendar, drawn as a wall planner: a box a day, the number at the
+   top and whoever is away at the bottom. */
+.month .calendar {
+  --bulma-calendar-padding: 0;
+  border: 0;
+}
+
+/* The sixth week, when the month doesn't reach it. */
+.month .dateinput-week:not(:has(button)) {
+  display: none;
+}
+
+.month .calendar .dateinput-header {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 1fr auto auto;
+  margin-block-end: 0.75rem;
+  padding: 0;
+}
+
+.month .calendar .dateinput-header > .dateinput-nav-prev {
+  grid-column: 2;
+}
+
+.month .calendar .dateinput-header > .dateinput-nav-next {
+  grid-column: 3;
+}
+
+.month .calendar .dateinput-header > .dateinput-month-trigger {
+  grid-column: 1;
+  grid-row: 1;
+  font-family: var(--portal-head);
+  font-size: 1.625rem;
+  font-weight: 600;
+  justify-self: start;
+  padding-inline: 0;
+}
+
+.month .dateinput-nav-prev,
+.month .dateinput-nav-next {
+  border: 1px solid var(--portal-line);
+  border-radius: 0.5rem;
+  height: 2.5rem;
+  width: 2.5rem;
+}
+
+.month .dateinput-day-name {
+  font-size: 0.875rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.month .dateinput-day-names,
+.month .dateinput-week {
+  display: grid;
+  gap: 0.25rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.month .dateinput-week {
+  margin-block-start: 0.25rem;
+}
+
+.month .dateinput-cell {
+  align-items: stretch;
+  border: 1px solid var(--portal-line);
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+  height: 5.75rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.625rem;
+  text-align: start;
+  width: 100%;
+}
+
+.month .dateinput-cell:has(.is-weekend):not(.is-in-range, .is-selected) {
+  background-color: var(--portal-soft);
+  border-color: transparent;
+}
+
+.month .dateinput-cell:is(.is-in-range, .is-selected):not(:has(.is-weekend)) {
+  background-color: var(--portal-accent);
+  border-color: var(--portal-accent);
+  color: var(--portal-accent-ink);
+}
+
+.month .dateinput-cell:has(.is-booked) {
+  background-color: var(--portal-warm);
+}
+
+.month-day,
+.month-who {
+  display: flex;
+}
+
+.month .dateinput-cell-content {
+  color: inherit;
+}
+
+.month-day {
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.month-who {
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.month .dateinput-cell:not(.is-in-range, .is-selected) .month-day {
+  color: var(--portal-quiet);
+}
+
+.month-who,
+.month-word {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.big-number {
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.share-bar {
+  display: flex;
+  gap: 2px;
+  height: 2.5rem;
+  margin-block-start: 1.75rem;
+}
+
+.share-bar.is-slim {
+  height: 1.75rem;
+  margin-block-start: 1rem;
+}
+
+.share-bar > span {
+  background-color: var(--tone);
+  flex-basis: 0;
+}
+
+.share-bar > span:first-child {
+  border-end-start-radius: 0.375rem;
+  border-start-start-radius: 0.375rem;
+}
+
+.share-bar > span:last-child {
+  border-end-end-radius: 0.375rem;
+  border-start-end-radius: 0.375rem;
+}
+
+.is-gone {
+  --tone: var(--portal-gone);
+}
+
+.is-booked {
+  --tone: var(--portal-warm-bar);
+}
+
+.is-asked {
+  --tone: var(--portal-tax);
+}
+
+.is-left {
+  --tone: var(--portal-free);
+}
+
+.is-home {
+  --tone: var(--portal-home);
+}
+
+.is-tax {
+  --tone: var(--portal-tax);
+}
+
+.is-pension {
+  --tone: var(--portal-pension);
+}
+
+.is-health {
+  --tone: var(--portal-health);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  gap: 0.25rem 1.25rem;
+  margin-block-start: 0.625rem;
+}
+
+.legend li,
+.slip-parts dt {
+  align-items: center;
+  display: flex;
+  gap: 0.375rem;
+}
+
+.legend li::before,
+.slip-parts dt::before {
+  background-color: var(--tone);
+  border-radius: 0.1875rem;
+  content: '';
+  height: 0.75rem;
+  width: 0.75rem;
+}
+
+/* ---- Spaces ---- */
+
+.pick-panel .pile {
+  margin-block-start: 1.25rem;
+}
+
+.pick-panel > .note,
+.pick-panel > .field,
+.pick-panel > .button {
+  margin-block-start: 1.25rem;
+}
+
+.coming {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 0.5rem;
+}
+
+.coming li {
+  align-items: center;
+  background-color: var(--portal-soft);
+  border-radius: 2rem;
+  display: flex;
+  font-size: 0.875rem;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+}
+
+.coming li:has(.button) {
+  padding-inline-end: 0.25rem;
+}
+
+.coming .button {
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  height: 1.5rem;
+  padding: 0;
+  width: 1.5rem;
+}
+
+.coming .button:focus-visible,
+.ask-box .button:focus-visible {
+  outline: 3px solid var(--portal-accent);
+  outline-offset: 0;
+}
+
+.room-day.box {
+  margin-block-start: 1.25rem;
+}
+
+.room-hours {
+  color: var(--portal-quiet);
+  display: flex;
+  font-size: 0.84375rem;
+  justify-content: space-between;
+  margin-block-end: 0.5rem;
+  margin-inline-start: 6.875rem;
+}
+
+.room-row {
+  align-items: center;
+  display: grid;
+  gap: 0.25rem 0.75rem;
+  grid-template-columns: 6.125rem minmax(0, 1fr);
+}
+
+.room-row + .room-row {
+  margin-block-start: 0.75rem;
+}
+
+.room-row > p {
+  line-height: 1.25;
+}
+
+.room-row > p .is-quiet {
+  display: block;
+}
+
+.room-row > ul {
+  background-color: var(--portal-soft);
+  border-radius: 0.5rem;
+  height: 3rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.room-row li {
+  align-items: center;
+  background-color: color-mix(in srgb, var(--portal-quiet) 25%, transparent);
+  border-radius: 0.25rem;
+  display: flex;
+  font-size: 0.84375rem;
+  inset-block: 0.25rem;
+  overflow: hidden;
+  padding-inline: 0.5rem;
+  position: absolute;
+  white-space: nowrap;
+}
+
+.room-row li:is(.is-mine, .is-wanted) {
+  background-color: var(--portal-accent);
+  color: var(--portal-accent-ink);
+  font-weight: 600;
+}
+
+.list-card > .hd {
+  padding: 1.25rem 1.25rem 0.5rem;
+}
+
+.list-card > .hd .is-quiet {
+  font-weight: inherit;
+}
+
+.list-none {
+  padding: 0.5rem 1.25rem 1.25rem;
+}
+
+.list-foot {
+  align-items: center;
+  border-block-start: 1px solid var(--portal-line);
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+}
+
+.list-foot > span > *,
+.switches span > * {
+  display: block;
+}
+
+/* ---- Pay ---- */
+
+.slip.box {
+  padding: 2rem;
+}
+
+.slip-letterhead {
+  display: none;
+}
+
+.slip-top {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.slip-amount {
+  color: var(--bulma-text-strong);
+  font-size: 4.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  margin-block: 0.75rem 0.5rem;
+}
+
+.slip-parts {
+  margin-block: 1.25rem 1rem;
+}
+
+.slip-parts > div {
+  display: flex;
+  font-size: 1rem;
+  justify-content: space-between;
+  padding-block: 0.75rem;
+}
+
+.slip-parts > div + div {
+  border-block-start: 1px solid var(--portal-line);
+}
+
+.slip-parts dt {
+  gap: 0.75rem;
+}
+
+.slip-parts dd,
+.slip-sum {
+  font-variant-numeric: tabular-nums;
+}
+
+.slip-parts dd {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+  margin: 0;
+}
+
+.slips > li > .slip-sum {
+  margin-inline-start: auto;
+}
+
+.benefits {
+  margin-block-start: 2.5rem;
+}
+
+.benefits:focus {
+  outline: none;
+}
+
+.benefits .four {
+  margin-block-start: 1rem;
+}
+
+.tile-card {
+  background-color: var(--portal-card);
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tile-card > div:last-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.25rem;
+}
+
+.tile-top {
+  align-items: center;
+  display: flex;
+  height: 6rem;
+  justify-content: center;
+}
+
+.tile-mine {
+  align-items: center;
+  color: var(--bulma-text-strong);
+  display: flex;
+  font-weight: 600;
+  gap: 0.25rem;
+  margin-block-start: 0.75rem;
+}
+
+.tile-mine .icon {
+  color: var(--portal-good-ink);
+}
+
+/* ---- Learning ---- */
+
+.page-body > .hd.is-part.title {
+  margin-block: 2.5rem 1rem;
+}
+
+.must {
+  align-items: center;
+  display: flex;
+  gap: 1.25rem;
+}
+
+.must > div:nth-child(2) {
+  flex: 1;
+}
+
+.tile-wall {
+  display: block;
+  width: 100%;
+}
+
+.tile-who {
+  margin-block-start: 0.5rem;
+}
+
+.tile-who a {
+  color: inherit;
+}
+
+.tile-who a:hover {
+  text-decoration: underline;
+}
+
+.tile-card .button {
+  align-self: flex-start;
+  margin-block-start: auto;
+}
+
+.tile-card p + .button {
+  margin-block-start: auto;
+}
+
+.tile-card p:has(+ .button) {
+  margin-block-end: 1rem;
+}
+
+/* ---- News ---- */
+
+.is-article > article {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.is-article > article > .art {
+  width: 100%;
+}
+
+.is-article > article > .lead {
+  font-size: 1.1875rem;
+  margin-block-start: -0.5rem;
+}
+
+.marked {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  max-width: 62ch;
+}
+
+.replies {
+  border-block-start: 1px solid var(--portal-line);
+  display: grid;
+  gap: 1rem;
+  padding-block-start: 1.5rem;
+  width: 100%;
+}
+
+.replies .who {
+  align-items: flex-start;
+}
+
+/* One box: the marks along the top, the words under them. The label stays
+   above both, though the marks come first. */
+.editor {
+  display: grid;
+}
+
+.editor > .field {
+  display: contents;
+}
+
+.editor .label {
+  order: -2;
+}
+
+.marks {
+  border: 1px solid color-mix(in srgb, var(--portal-quiet) 60%, transparent);
+  border-block-end-color: var(--portal-line);
+  border-radius: 0.5rem 0.5rem 0 0;
+  display: flex;
+  gap: 0.5rem;
+  order: -1;
+  padding: 0.3125rem 0.625rem;
+}
+
+.marks .button {
+  border-color: transparent;
+}
+
+.editor .textarea {
+  border-block-start: 0;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+
+.switches {
+  border-block: 1px solid var(--portal-line);
+}
+
+.switches > div {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding-block: 0.875rem;
+}
+
+.switches > div + div {
+  border-block-start: 1px solid var(--portal-line);
+}
+
+.preview-title.title {
+  align-items: center;
+  display: flex;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  gap: 0.375rem;
+  margin-block-end: 0.75rem;
+}
+
+.phone {
+  background-color: var(--portal-page);
+  border: 9px solid var(--bulma-text-strong);
+  border-radius: 2.125rem;
+  margin-inline: auto;
+  max-width: 22.5rem;
+  padding: 0.75rem;
+}
+
+[data-theme='dark'] .phone {
+  border-color: var(--portal-line);
+}
+
+.phone-card {
+  background-color: var(--portal-card);
+  border-radius: 1rem;
+  padding: 1.25rem;
+}
+
+.phone-top {
+  align-items: center;
+  display: flex;
+  gap: 0.625rem;
+}
+
+.phone-top .mark {
+  height: 1.75rem;
+  width: 1.75rem;
+}
+
+.hd.is-phone {
+  text-wrap: balance;
+  font-size: 1.625rem;
+  margin-block: 1rem 0.625rem;
+}
+
+.phone .marked {
+  font-size: 0.9375rem;
+}
+
+.phone .who {
+  margin-block-start: 1rem;
+}
+
+.phone-button {
+  align-items: center;
+  background-color: var(--portal-accent);
+  border-radius: 0.5rem;
+  color: var(--portal-accent-ink);
+  display: flex;
+  font-weight: 600;
+  gap: 0.25rem;
+  height: 2.75rem;
+  justify-content: center;
+  margin-block-start: 1.25rem;
+}
+
+.phone-button.is-plain {
+  background: none;
+  border: 1px solid var(--portal-line);
+  color: inherit;
+  margin-block-start: 0.5rem;
+}
+
+/* ---- Search, and nothing found ---- */
+
+.search-box {
+  max-width: 40rem;
+}
+
+.search-count {
+  margin-block: 0.75rem 1.5rem;
+}
+
+.result-link {
+  color: var(--bulma-text-strong);
+  font-weight: 600;
+}
+
+.result-link:hover {
+  text-decoration: underline;
+}
+
+.not-found {
+  align-items: center;
+  display: grid;
+  gap: 1.25rem;
+  justify-items: center;
+  padding-block: 3rem;
+  text-align: center;
+}
+
+.not-found .buttons {
+  justify-content: center;
+}
+
+.not-found-wall {
+  display: grid;
+  gap: 0.375rem;
+  grid-template-columns: repeat(5, 3.5rem);
+}
+
+.not-found-wall span {
+  aspect-ratio: 1;
+  border-radius: 0.375rem;
+}
+
+.not-found-wall .is-gap {
+  border: 2px dashed var(--portal-quiet);
+}
+
+/* ---- Narrower ---- */
+
+.is-narrow-only.button {
+  display: none;
+}
+
+@media (max-width: 1215px) {
+  .is-wide-only {
+    display: none;
+  }
+
+  .is-narrow-only.button {
+    display: inline-flex;
+  }
+
+  .top-row {
+    gap: 0.75rem;
+  }
+
+  .with-side,
+  .with-side.is-people,
+  .with-side.is-post,
+  .org-person {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sticky-side {
+    position: static;
+  }
+
+  .handbook {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .handbook-aside {
+    grid-column: 2;
+  }
+
+  .three,
+  .four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quick {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .filters .field:has(.filter-search) {
+    flex: 1 1 10rem;
+  }
+
+  .three > .list-card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .must.box {
+    column-gap: 1.25rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    row-gap: 0.75rem;
+  }
+
+  .must > .button {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Faces without names, and a dot for a word: seven days across are narrow. */
+  .month .dateinput-cell {
+    height: 4.25rem;
+    padding: 0.375rem;
+  }
+
+  .month-who > span:last-child {
+    display: none;
+  }
+
+  .month-word {
+    background-color: currentcolor;
+    border-radius: 50%;
+    font-size: 0;
+    height: 0.375rem;
+    width: 0.375rem;
+  }
+
+  .room-row li:not(.is-mine, .is-wanted) > span:first-child {
+    display: none;
+  }
+
+  .choice-grid.is-teams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The notices hang from the bar, as wide as the page. */
+  .notices.dropdown {
+    position: static;
+  }
+
+  .notices.dropdown .dropdown-menu {
+    inset-inline: 1rem;
+    min-width: 0;
+  }
+
+  .is-tablet-up.button {
+    display: none;
+  }
+
+  .page-width {
+    padding-inline: 1rem;
+  }
+
+  .page-body {
+    padding-block: 1.75rem;
+  }
+
+  .hd.is-hello,
+  .hd.is-ask {
+    font-size: 2.25rem;
+  }
+
+  .hd.is-page {
+    font-size: 2.125rem;
+  }
+
+  .hd.is-answer {
+    font-size: 1.75rem;
+  }
+
+  .hd.is-part,
+  .hd.is-lead {
+    font-size: 1.625rem;
+  }
+
+  .card-plain.box,
+  .card-plain.is-roomy,
+  .handbook-page.box,
+  .slip.box {
+    padding: 1.25rem;
+  }
+
+  .card-plain.is-flush.box {
+    padding: 0;
+  }
+
+  .person-floor {
+    margin: 1.25rem -1.25rem -1.25rem;
+  }
+
+  .floor-card-top,
+  .floor-strip,
+  .floor-card-foot {
+    padding-inline: 1.25rem;
+  }
+
+  .floor-time {
+    margin-inline-start: 0;
+  }
+
+  /* A name that pans half off reads better without its second line. */
+  .floor-tag:not(.is-picked) > span {
+    display: none;
+  }
+
+  /* Wider than the phone: it pans sideways, from what's picked. */
+  .floor:not(.is-cropped) .floor-stage {
+    width: 46rem;
+  }
+
+  .quick,
+  .two.is-wide,
+  .three,
+  .four {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .news-front,
+  .handbook {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .handbook-aside {
+    grid-column: auto;
+  }
+
+  .ask-band {
+    padding: 2.25rem 1.5rem;
+  }
+
+  .filters {
+    gap: 0.5rem;
+  }
+
+  .filters .field:has(.filter-search) {
+    flex-basis: 100%;
+  }
+
+  .filters .field:has(select) {
+    flex: 1 1 auto;
+  }
+
+  .filters .select,
+  .filters select {
+    width: 100%;
+  }
+
+  .filters .select select {
+    font-size: 0.875rem;
+    padding-inline: 0.625rem 1.75rem;
+  }
+
+  .slip-top .select select {
+    padding-inline-end: 2rem;
+  }
+
+  .slip-top > p {
+    white-space: nowrap;
+  }
+
+  .row-where {
+    display: none;
+  }
+
+  .request-top {
+    flex-wrap: wrap;
+  }
+
+  .request-top > div {
+    flex-basis: 60%;
+  }
+
+  .slip-amount {
+    font-size: 3.375rem;
+  }
+
+  .room-hours {
+    display: none;
+  }
+
+  .room-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .room-row > p .is-quiet {
+    display: inline;
+  }
+}
+
+/* The smallest phones. */
+@media (max-width: 359px) {
+  .top-row {
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+  }
+
+  .top-tools {
+    gap: 0;
+  }
+
+  .top-row .brand .hd {
+    font-size: 1.1875rem;
+  }
+
+  .choice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .slip-top {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .room-row li.is-mine,
+  .room-row li.is-wanted {
+    padding-inline: 0.1875rem;
+  }
+}
+
+/* A pay slip on paper: the slip and nothing else. */
+@media print {
+  .top-bar,
+  .page-foot,
+  .page-body:has(.slip) .page-title,
+  .is-not-printed {
+    display: none;
+  }
+
+  .slip-letterhead {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+    margin-block-end: 2rem;
+  }
+
+  .slip-letterhead span {
+    margin-inline-start: auto;
+  }
+
+  .share-bar,
+  .slip-parts dt::before,
+  .mark {
+    print-color-adjust: exact;
+  }
+}
+
+.is-medium-sign {
+  font-size: 1.25rem;
+}
+
+.is-large-sign {
+  font-size: 2rem;
+}
+
+/* Font Awesome's outlined sun and moon. */
+.top-bar :is(.fa-moon, .fa-sun) {
+  font-weight: 400;
+}

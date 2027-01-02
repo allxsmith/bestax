@@ -1,0 +1,15 @@
+{
+  "template": "eth-faucet",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "57403c38579375a082054f90cd7e60d592dced3c949dffd5183c1b60a9fb684f",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Written by hand as SVG: two paths and two rounded rectangles on a rounded tile. No logo, photograph, stock image or other image was used as an input or as a tracing reference.",
+      "depicts": "Tricklewell's mark: a tap with a drop under it, on a rounded tile.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

@@ -703,6 +703,7 @@ back to `--bulma-scheme-main`, the page's background.
 - In the gallery, Education: [From Fall to Spring](../../guides/library/charts/gallery/education.md#from-fall-to-spring)
 - In the gallery, Energy and Climate: [A Day's Demand](../../guides/library/charts/gallery/energy-climate.md#a-days-demand)
 - In the gallery, Marketing: [Channels by Rank](../../guides/library/charts/gallery/marketing.md#channels-by-rank)
+- In the gallery, Machine Learning: [Training Against Validation](../../guides/library/charts/gallery/machine-learning.md#training-against-validation), [Precision Against Recall](../../guides/library/charts/gallery/machine-learning.md#precision-against-recall)
 - [Recharts: LineChart](https://recharts.github.io/en-US/api/LineChart/)
 - [Storybook: LineChart Stories](https://bestax.io/storybook/?path=/docs/charts-linechart--docs)
 

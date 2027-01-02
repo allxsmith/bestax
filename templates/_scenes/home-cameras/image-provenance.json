@@ -1,0 +1,35 @@
+{
+  "scene": "home-cameras",
+  "images": [
+    {
+      "path": "test/home-cameras.svg",
+      "sha256": "5dcc9580dd9dfdfef5b6144f2afcb446b0c15d78ffc68fcf1fd4f0b60de81571",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-cameras/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A porch camera's picture: the front step with its mat and a potted plant, and a path that runs to a gap in a picket fence between two trees.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/home-cameras-drive.svg",
+      "sha256": "15b037c30c7c181abb83aaa91ac24e32d164f4ff4b7ae13f693deaeb81d52748",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-cameras/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A drive camera's picture: a garage at the end of a wide drive, with a tree at either side.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/home-cameras-garden.svg",
+      "sha256": "4c029aaa30cfe1128bf5e82fe8008328ca22dc475ec7505e5b9a25cc48473913",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-cameras/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A garden camera's picture: a round table with two chairs on the lawn, and lights strung over it from a tree to a shed.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
