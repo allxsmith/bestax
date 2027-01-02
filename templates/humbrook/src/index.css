@@ -18,6 +18,10 @@
   --bulma-warning-h: 38deg;
   --bulma-warning-s: 85%;
   --bulma-warning-l: 54%;
+  --bulma-danger-h: 8deg;
+  --bulma-danger-s: 58%;
+  --bulma-danger-l: 44%;
+  --bulma-danger-invert-l: 100%;
 
   --bulma-scheme-h: 41deg;
   --bulma-scheme-s: 45%;
@@ -227,8 +231,8 @@
   border-block-end: 1px solid var(--bulma-border);
 }
 
-.conversation-name {
-  flex: 1 1 auto;
+.conversation-head > .conversation-name {
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -399,7 +403,16 @@
   }
 
   .conversation-head {
+    gap: 0.5rem;
     padding-inline: 0.5rem;
+  }
+
+  .conversation-head > * {
+    flex-shrink: 0;
+  }
+
+  .conversation-head > .conversation-pause {
+    padding-inline: 0.625rem;
   }
 
   /* The name needs the room more than its icon does. */
@@ -429,4 +442,163 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* The narrowest phones: the page shows the picture again under the head. */
+@media screen and (max-width: 360px) {
+  .conversation-head > .channel-list-picture {
+    display: none;
+  }
+}
+
+/* A call: the stage with the words beside it, or over it where there's no room
+   for both. */
+.live-call {
+  --live-call-voice: var(--humbrook-voice);
+
+  height: 100dvh;
+}
+
+.call-room {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.call-words.panel {
+  --bulma-panel-shadow: none;
+  --bulma-panel-radius: 0;
+
+  display: flex;
+  flex: 0 0 23rem;
+  flex-direction: column;
+  min-height: 0;
+  border-inline-start: 1px solid var(--bulma-border);
+}
+
+.call-words-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--bulma-border);
+}
+
+.call-words-feed {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* The newest words stand by the box, however few there are. */
+.call-words-feed .chat-thread-log {
+  justify-content: flex-end;
+  min-height: 100%;
+}
+
+.call-words-box {
+  flex: none;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.call-over {
+  display: grid;
+  flex: 1 1 0;
+  place-content: center;
+  min-height: 100%;
+  padding: 2rem;
+}
+
+.call-over-faces {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.call-over-faces > span {
+  position: relative;
+  overflow: hidden;
+  flex: 0 1 8rem;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--bulma-radius-large);
+}
+
+@media screen and (max-width: 768px) {
+  .call-over-faces {
+    flex-wrap: wrap;
+  }
+
+  .call-over-faces > span {
+    flex-basis: 5rem;
+  }
+}
+
+.call-backdrops {
+  padding: 1.5rem;
+  border-radius: var(--bulma-radius-large);
+  background: var(--bulma-scheme-main);
+}
+
+.in-a-call {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+}
+
+@media screen and (max-width: 1023px) {
+  .call-words.panel {
+    flex: 1 1 auto;
+    border: 0;
+  }
+}
+
+/* The form for a call is a page of its own on a phone. */
+.dialog.knock-form {
+  --bulma-dialog-width: 30rem;
+  --bulma-dialog-radius: var(--bulma-radius-large);
+
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2rem);
+}
+
+.knock-form .dialog-header {
+  padding-block-end: 0;
+  border: 0;
+}
+
+.knock-form .dialog-body {
+  padding-block-start: 0.25rem;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.knock-form .live-call-note {
+  margin-block-start: 1rem;
+}
+
+.knock-form-lengths > .button {
+  flex: 1 1 0;
+}
+
+@media screen and (max-width: 768px) {
+  .dialog.knock-form {
+    --bulma-dialog-width: 100%;
+    --bulma-dialog-max-width: 100%;
+    --bulma-dialog-radius: 0;
+
+    height: 100dvh;
+    max-height: none;
+  }
+
+  .knock-form-lengths > .button {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* A shared label lies on a sheet of its own color, which fills the stage. */
+.live-call-share > div {
+  background: #e4d9c4;
 }

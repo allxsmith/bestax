@@ -2,7 +2,7 @@
  * A tile's settings in a dialog: a control for each one its widget lists, and
  * its size. It's drawn from the list, so no widget holds a form of its own.
  */
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { z } from 'zod';
 import {
   Button,
@@ -75,6 +75,7 @@ function SettingsForm({
   onClose,
 }: WidgetSettingsProps) {
   const sizeId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const options = useOptions(widget);
   const fields = Object.entries(widget.settings ?? {});
   const form = useForm({
@@ -97,6 +98,33 @@ function SettingsForm({
     },
   });
 
+  // A list that comes late may not have the pick, which the browser would hide
+  // by showing its first. Every other field stays as it's being filled.
+  useEffect(() => {
+    for (const [key, field] of fields) {
+      const first = options[key]?.[0];
+      const at = `settings.${key}` as const;
+      if (first && !isGood(field, options[key] ?? [], form.getValues(at)))
+        form.setValue(at, valuesOf(widget, options, {})[key]);
+    }
+  });
+
+  // A dialog opens on its close button. This one opens on what it's for, unless
+  // that would bring up a phone's keyboard before anyone means to type.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const first = formRef.current?.querySelector<HTMLElement>(
+        'select, input, [role="radio"][aria-checked="true"]'
+      );
+      const isTyped =
+        first instanceof HTMLInputElement &&
+        !['checkbox', 'radio'].includes(first.type);
+      if (!isTyped || !window.matchMedia('(pointer: coarse)').matches)
+        first?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   return (
     <Modal
       active
@@ -106,7 +134,7 @@ function SettingsForm({
       onClose={onClose}
       modalCardTitle={`${name} settings`}
     >
-      <Form form={form} onSubmit={onSave}>
+      <Form ref={formRef} form={form} onSubmit={onSave}>
         {fields.map(([key, field]) => {
           const at = `settings.${key}` as const;
           switch (field.kind) {
@@ -178,7 +206,9 @@ function SettingsForm({
         )}
         <Buttons mt="5" className="widget-settings-end">
           <FormSubmit color="primary">Save</FormSubmit>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button type="button" onClick={onClose}>
+            Cancel
+          </Button>
         </Buttons>
       </Form>
     </Modal>
