@@ -73,6 +73,10 @@ export function useInView(current: string) {
     show();
     // The fonts change how long the row is when they arrive.
     void document.fonts.ready.then(show);
+    // And a window that narrows can make it scroll.
+    const observer = new ResizeObserver(show);
+    if (rowRef.current) observer.observe(rowRef.current);
+    return () => observer.disconnect();
   }, [current]);
   return rowRef;
 }

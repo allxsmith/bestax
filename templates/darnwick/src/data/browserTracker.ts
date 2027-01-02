@@ -20,6 +20,8 @@ interface Kept {
 
 // What's changed, for a browser that keeps nothing.
 let held: Kept = { hours: {}, promises: {}, done: [] };
+// Whether the last change couldn't be stored, so what's stored is older.
+let isStuck = false;
 
 const numbers = (value: unknown, most: number) =>
   Object.fromEntries(
@@ -29,6 +31,7 @@ const numbers = (value: unknown, most: number) =>
   );
 
 function read(): Kept {
+  if (isStuck) return held;
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (!kept || typeof kept !== 'object') return held;
@@ -49,8 +52,10 @@ function keep(change: Partial<Kept>) {
   held = { ...read(), ...change };
   try {
     localStorage.setItem(KEY, JSON.stringify(held));
+    isStuck = false;
   } catch {
-    // Storage is blocked, so it lasts as long as the page.
+    isStuck = true;
+    // Storage is blocked or full, so it lasts as long as the page.
   }
 }
 
