@@ -451,6 +451,35 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'the-focus-shows'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    for (const path of PAGES) {
+      await page.goto(`${url.replace(/\/$/, '')}${path}`);
+      await title(page).waitFor();
+      // A key pressed first, so the browser draws its ring for the keyboard.
+      await page.keyboard.press('Tab');
+      const plain = await page.evaluate(() => {
+        const controls = 'a, button, input';
+        return [
+          ...document.querySelectorAll(
+            `header :is(${controls}), main :is(${controls})`
+          ),
+        ]
+          .filter(node => {
+            node.focus();
+            const shown = node.matches('input') ? node.closest('label') : node;
+            return (
+              document.activeElement === node &&
+              getComputedStyle(shown ?? node).outlineStyle === 'none'
+            );
+          })
+          .map(node => node.getAttribute('aria-label') ?? node.textContent);
+      });
+      expect(`${path} shows what has the focus`, plain.length === 0, plain);
+    }
+    await page.context().close();
+  },
+
   async 'the-search'({ browser, url, expect }) {
     const page = await open(browser, url);
     await page.keyboard.press('ControlOrMeta+k');
