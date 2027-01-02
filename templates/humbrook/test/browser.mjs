@@ -1576,6 +1576,114 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /** One for a few people is read, and found, by them alone, in the call. */
+  async 'plans-a-private-call'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1440);
+    const put = async title => {
+      await page.goto(`${app}/app/agenda/plan`);
+      await page.getByLabel('What it’s about').fill(title);
+      await pickWho(page, ['Perrin', 'Joss']);
+      await page.getByText(/^Only the three of you$/).click();
+      await page.getByRole('button', { name: 'Put it on the agenda' }).click();
+      await page.getByRole('heading', { name: title, level: 1 }).waitFor();
+    };
+    await page.goto(`${app}/app/agenda`);
+    await page.getByRole('button', { name: 'Pause the team' }).click();
+    await put('The price, once more');
+    await put('The crates, once more');
+    await page.goto(`${app}/app/agenda`);
+    const planned = name =>
+      page.locator('.agenda-week').getByRole('button', { name });
+    await planned(/The crates/).waitFor();
+    expect(
+      'two planned while the team is paused are both there',
+      (await planned(/The price/).count()) === 1
+    );
+    await planned(/The price/).click();
+    await page
+      .getByRole('button', { name: /^Play/ })
+      .click();
+    await page.getByRole('button', { name: 'Start it now' }).click();
+    await page.getByText('You see the call, and your name').waitFor();
+    await page.getByText('Read along', { exact: true }).first().click();
+    await page
+      .getByRole('button', { name: /read along/i })
+      .last()
+      .click();
+    const ask = page.getByPlaceholder('Ask something in the call');
+    await ask.fill('Does the price hold until spring?');
+    await page.keyboard.press('Enter');
+    expect(
+      'whoever reads along stays with its words',
+      await comes(
+        async () =>
+          (await page
+            .locator('.call-words')
+            .getByText('Does the price hold until spring?')
+            .count()) > 0
+      )
+    );
+    await page.goto(
+      `${app}/app/search?q=${encodeURIComponent('hold until spring')}`
+    );
+    await page
+      .getByRole('link', { name: /Does the price hold until spring/ })
+      .first()
+      .click();
+    expect(
+      'a search for what was typed opens the call',
+      await comes(async () => page.url().includes('/app/call/plan-'))
+    );
+    await page.close();
+  },
+
+  /** Two can't talk in two calls, so the room waits, and says for whom. */
+  async 'waits-for-a-host'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.clock.install();
+    await page.goto(`${app}/app/c/paint`);
+    await page.locator('h1').first().waitFor();
+    await page.clock.runFor(42_000);
+    await page
+      .getByRole('region', { name: 'Mabry is knocking' })
+      .getByRole('button', { name: 'Now' })
+      .click();
+    await page.waitForURL('**/app/call/teal');
+    await page.goto(`${app}${BIG_ROOM}`);
+    const start = page.getByRole('button', { name: 'Start early' });
+    await start.click();
+    await page.getByText(/as soon as Mabry’s other call is over/).waitFor();
+    expect('the button has done its work', await start.isDisabled());
+    await page.clock.runFor(240_000);
+    expect(
+      'it opens once that call is over',
+      await comes(
+        async () =>
+          (await page.getByRole('region', { name: 'On the stage' }).count()) > 0
+      )
+    );
+    await page.close();
+  },
+
+  /** What the dealers said stands under their names once it's over. */
+  async 'names-the-dealers'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1440);
+    await page.clock.install();
+    await page.goto(`${app}${BIG_ROOM}`);
+    await page.getByRole('button', { name: 'Start early' }).click();
+    const end = page.getByRole('button', { name: 'End it for everyone' });
+    await end.waitFor();
+    await page.clock.runFor(180_000);
+    await end.click();
+    await page.getByRole('button', { name: 'End the call' }).click();
+    await page.clock.runFor(1000);
+    const record = page.locator('.record-words');
+    await record.getByText('Is there a second color at launch?').waitFor();
+    const words = await record.innerText();
+    expect('by name', /Maren said/.test(words) && !/A guest said/.test(words));
+    await page.close();
+  },
+
   /** The clock the agenda is on moves its hours, and never the calls. */
   async 'reads-both-clocks'({ browser, app, expect }) {
     // Somebody's own clock, in a third place, changes nothing.
@@ -1764,6 +1872,9 @@ const SCENARIOS = {
 /** The calls, and the pages beside the channels, which WebKit runs as well. */
 const WEBKIT = [
   'plans-a-call',
+  'plans-a-private-call',
+  'waits-for-a-host',
+  'names-the-dealers',
   'reads-both-clocks',
   'asks-which-day',
   'hosts-the-big-room',

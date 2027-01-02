@@ -17,8 +17,10 @@ import { createTeam } from '../templates/_blocks/scripted-team/src/team.ts';
 import {
   AGENDA,
   BIG,
+  MINUTES_MAX,
   absentKey,
   actKey,
+  newId,
   nudgeKey,
   offKey,
   planKey,
@@ -814,6 +816,22 @@ describe('asking which day suits', () => {
     team.keep(nudgeKey('p', 'edda'), true);
     wait(1);
     assert.ok(at('edda') < before);
+  });
+
+  it('is never about a day longer than a call can be', () => {
+    const { team, wait } = visit();
+    wait(5);
+    team.keep(pollKey('long'), { ...poll, minutes: MINUTES_MAX + 15 });
+    team.keep(pollKey('p'), { ...poll, minutes: MINUTES_MAX });
+    wait(1);
+    const ids = pollsIn(team.getView().kept).map(({ id }) => id);
+    assert.deepEqual(ids, ['p']);
+  });
+
+  it('has a name of its own, and so has a call, at the same moment', () => {
+    const ids = Array.from({ length: 50 }, () => newId('plan'));
+    assert.equal(new Set(ids).size, 50);
+    assert.ok(ids.every(id => /^plan-[a-z0-9]+$/.test(id)));
   });
 
   it('keeps its answers when the day is planned', () => {
