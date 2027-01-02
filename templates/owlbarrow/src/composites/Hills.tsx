@@ -57,13 +57,15 @@ export function Hills({
       ...hill(day, { left, width: across, ground, height }),
     };
   });
-  const counts = days.find(day => day.counts.length > 0)?.counts ?? [];
+  // The hours are one source's own, and a new one may have no counts yet.
+  const timed = rows.find(({ day }) => day.counts.length > 0);
+  const counts = timed?.day.counts ?? [];
   const hours = isPhone ? 3 : isNarrow ? 4 : 8;
   // Each on a count, also where they don't divide evenly.
   const ticks = [...new Array(Math.min(hours, counts.length)).keys()].map(
     (place, _, { length }) => Math.floor((place * counts.length) / length)
   );
-  const x = rows[0]?.x ?? (() => 0);
+  const x = timed?.x ?? (() => 0);
 
   return (
     <div className="hills" ref={widthRef} style={{ height: last + HOURS }}>

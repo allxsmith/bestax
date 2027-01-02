@@ -322,7 +322,8 @@ const SCENARIOS = {
     const at = path => `${url.replace(/\/$/, '')}${path}`;
     // The build is handed another day: the doors came back at 3:20 AM, the
     // freight desk sent one count late and nothing since 8:00 AM, which isn't
-    // long enough to be a silence, and the last ten minutes have begun.
+    // long enough to be a silence, the last ten minutes have begun, and the
+    // first source is so new that it has no counts.
     for (const width of [1440, 820, 390]) {
       const context = await browser.newContext({
         viewport: { width, height: 844 },
@@ -343,7 +344,7 @@ const SCENARIOS = {
             /async counts\(([\w$]+)\)\{return ([^}]*)\}/,
             (_, id, all) => {
               found += 1;
-              return `async counts(${id}){const all=${all};return [...all,{...all.at(-1),time:new Date(+all.at(-1).time+6e5)}]}`;
+              return `async counts(${id}){if(${id}==="timetable")return[];const all=${all};return [...all,{...all.at(-1),time:new Date(+all.at(-1).time+6e5)}]}`;
             }
           );
         await route.fulfill({ response, body: code });
@@ -365,6 +366,14 @@ const SCENARIOS = {
         hours.length === (width === 1440 ? 9 : width === 820 ? 5 : 4) &&
           new Set(hours).size === hours.length,
         hours
+      );
+      const places = await page
+        .locator('.hills-hour')
+        .evaluateAll(all => all.map(one => one.getBoundingClientRect().left));
+      expect(
+        'each after the one before',
+        places.every((place, at) => at === 0 || place > places[at - 1] + 20),
+        places
       );
       await page.goto(at('/alerts/L-88'));
       expect(
