@@ -68,8 +68,8 @@ interface Siftmere extends Loaded, Sifted {
   putSievesBack: () => void;
   putBack: Scanner['putBack'];
   send: Scanner['send'];
-  /** Whether the scanner didn't take the last change, or not all of it. */
-  hasFailed: boolean;
+  /** How many changes in a row the scanner didn't take, or not all of. */
+  failures: number;
   /** Whether you changed anything, and what puts it all as it was. */
   isChanged: boolean;
   startOver: () => Promise<void>;
@@ -86,13 +86,13 @@ export function SiftmereProvider({ children }: { children: ReactNode }) {
   const [lifted, setLifted] = useState(() =>
     view.read().filter(id => SIEVES.some(sieve => sieve.id === id))
   );
-  const [hasFailed, setHasFailed] = useState(false);
+  const [failures, setFailures] = useState(0);
   // What failed on one page isn't told again on the next.
   const { key } = useLocation();
   const [shownKey, setShownKey] = useState(key);
   if (shownKey !== key) {
     setShownKey(key);
-    setHasFailed(false);
+    setFailures(0);
   }
   const sifted = useMemo(() => sift(alerts, lifted), [alerts, lifted]);
 
@@ -103,7 +103,8 @@ export function SiftmereProvider({ children }: { children: ReactNode }) {
   const change = useCallback(
     async (changes: Promise<void>[]) => {
       const results = await Promise.allSettled(changes);
-      setHasFailed(results.some(({ status }) => status === 'rejected'));
+      const hasFailed = results.some(({ status }) => status === 'rejected');
+      setFailures(so => (hasFailed ? so + 1 : 0));
       reads += 1;
       try {
         await revalidate();
@@ -123,7 +124,7 @@ export function SiftmereProvider({ children }: { children: ReactNode }) {
     putSievesBack: () => lift([]),
     putBack: (id, isBack) => change([scanner.putBack(id, isBack)]),
     send: (finding, isSent) => change([scanner.send(finding, isSent)]),
-    hasFailed,
+    failures,
     isChanged: lifted.length + yours.length + sent.length > 0,
     startOver: () => {
       lift([]);
