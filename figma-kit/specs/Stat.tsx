@@ -17,7 +17,7 @@ export default kit({
   ],
   examples: [
     { title: 'On a card', render: () => <Box><Stat label="Orders this week" value={1284} change={0.082} description="compared with last week" locale="en-US" /></Box> },
-    { title: 'When down is good', note: '`changeColor` says that a fall is good news.', render: () => <Stat label="Support tickets" value={37} change={-0.15} changeColor="success" description="since Monday" locale="en-US" /> },
+    { title: 'When down is good', note: '`changeColor` says that a fall is good news.', render: () => <Stat label="Support tickets" value={37} change={-0.15} changeColor="success" description="compared with Monday" locale="en-US" /> },
     { title: 'While it loads', render: () => <Stat label="Visitors today" loading description="updated every hour" /> },
   ],
   docs: {

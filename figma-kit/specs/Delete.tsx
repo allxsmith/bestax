@@ -1,10 +1,10 @@
-import { Delete, Tag, Notification } from '@allxsmith/bestax-bulma';
+import { Delete, Notification } from '@allxsmith/bestax-bulma';
 import { kit, val } from 'kit';
 export default kit({
   name: 'Delete', group: 'Elements',
   sets: [{ name: 'Elements/Delete', of: Delete, axes: { size: ['normal', 'small', 'medium', 'large'], state: ['default', 'hovered', 'focused', 'active', 'disabled'] }, render: v => <Delete size={v.size === 'normal' ? undefined : val(v.size)} disabled={v.state === 'disabled' || undefined} />, force: v => ({ ':root': v.state === 'hovered' ? ['hover'] : v.state === 'focused' ? ['focus', 'focus-visible'] : v.state === 'active' ? ['active'] : [] }) }],
   examples: [
-    { title: 'Inside a tag', render: () => <Tag color="primary">Design <Delete size="small" /></Tag> },
+    { title: 'Inside a tag', render: () => <span className="tag is-primary" data-kit-name="tag">Design <Delete size="small" /></span> },
     { title: 'In a notification', render: () => <Notification color="info" isLight hasDelete onClose={() => {}}>Your export is ready to download.</Notification> },
   ],
   docs: {

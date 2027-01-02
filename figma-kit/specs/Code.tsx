@@ -16,7 +16,7 @@ export default kit({
   ],
   docs: {
     summary: 'Sets a command, a file name or a value apart from the sentence it is in.',
-    anatomy: [['text', 'The children property, in the code font.'], ['surface', 'A soft fill with round corners.']],
+    anatomy: [['text', 'The `children` property, in the code font.'], ['surface', 'A soft fill with round corners.']],
     usage: ['With `textSize` at default the text is a little smaller than the sentence around it, 14 pixels next to 16.', 'Put it beside the text in a row with a gap of 4 pixels.', 'For several lines use Pre, or CodeBlock when it needs a copy button.', 'For a key people press, use Kbd.'],
     dos: ['Use it for exact text: commands, file names, settings, values.'],
     donts: ["Don't use it to make ordinary words stand out."],

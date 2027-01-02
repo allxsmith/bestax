@@ -18,7 +18,7 @@ export default kit({
     toVariant: p => ({ gap: GAPS.includes(String(p.gap)) ? String(p.gap) : 'default', fixedCols: p.isFixed ? COLS.includes(String(p.fixedCols ?? 2)) ? String(p.fixedCols ?? 2) : 'auto' : 'auto' }),
   }],
   examples: [
-    { title: 'A dashboard', width: 1000, note: 'fixedCols=3, with cards of the same height.', render: () => <Grid isFixed fixedCols={3}>{[['Revenue', '48,200'], ['Orders', '1,204'], ['Returns', '36'], ['Visits', '92,410'], ['Signups', '318'], ['Tickets', '11']].map(([t, n]) => <Cell key={t}><Box><p>{t}</p><Title as="p" size="4">{n}</Title></Box></Cell>)}</Grid> },
+    { title: 'A dashboard', width: 1000, note: '`fixedCols=3`, with cards of the same height.', render: () => <Grid isFixed fixedCols={3}>{[['Revenue', '48,200'], ['Orders', '1,204'], ['Returns', '36'], ['Visits', '92,410'], ['Signups', '318'], ['Tickets', '11']].map(([t, n]) => <Cell key={t}><Box><p>{t}</p><Title as="p" size="4">{n}</Title></Box></Cell>)}</Grid> },
     { title: 'A picture wall', width: 1000, note: 'With `auto` the grid makes as many columns as fit, each at least 144 pixels wide.', render: () => <Grid gap="2">{Array.from({ length: 12 }, (_, i) => <Cell key={i}><div data-kit-name="image" style={{ height: 96, borderRadius: 6, background: 'var(--bulma-background-active)' }} /></Cell>)}</Grid> },
   ],
   docs: {

@@ -34,7 +34,7 @@ export default kit({
   ],
   examples: [
     { title: 'Views of a project', render: () => <div><Tabs><Tabs.List><Tabs.Tab index={0} icon="list">Tasks</Tabs.Tab><Tabs.Tab index={1} icon="calendar">Schedule</Tabs.Tab><Tabs.Tab index={2} icon="file">Files</Tabs.Tab></Tabs.List></Tabs><p>Four tasks are due this week.</p></div> },
-    { title: 'A small switch', render: () => <Tabs toggle size="small"><Tabs.List><Tabs.Tab index={0}>Day</Tabs.Tab><Tabs.Tab index={1}>Week</Tabs.Tab><Tabs.Tab index={2}>Month</Tabs.Tab></Tabs.List></Tabs> },
+    { title: 'A small switch', render: () => <div style={{ width: 168 }}><Tabs toggle size="small"><Tabs.List><Tabs.Tab index={0}>Day</Tabs.Tab><Tabs.Tab index={1}>Week</Tabs.Tab><Tabs.Tab index={2}>Month</Tabs.Tab></Tabs.List></Tabs></div> },
   ],
   docs: {
     summary: 'Switches between views of the same thing, one at a time.',

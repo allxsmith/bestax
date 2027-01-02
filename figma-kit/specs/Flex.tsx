@@ -24,13 +24,13 @@ export default kit({
       v => <Flex {...P(v)} flexWrap="wrap" justifyContent={val(v.justifyContent)}>{[0, 1, 2, 3, 4].map(i => <Ph key={i} w={72} h={32} />)}</Flex>),
   ],
   examples: [
-    { title: 'Two ends of a row', width: 700, note: 'flexDirection=row with justifyContent=space-between.', render: () => <Box><Flex justifyContent="space-between" alignItems="center"><Title as="h3" size="5" style={{ width: 88 }}>Backups</Title><Tag color="success">On</Tag></Flex></Box> },
+    { title: 'Two ends of a row', width: 700, note: '`flexDirection=row` with `justifyContent=space-between`.', render: () => <Box><Flex justifyContent="space-between" alignItems="center"><Title as="h3" size="5" style={{ width: 88 }}>Backups</Title><Tag color="success">On</Tag></Flex></Box> },
     { title: 'A field that fills', width: 700, note: 'The field is set to fill, and the button keeps its own width.', render: () => <Flex gap="2"><div style={{ flexGrow: 1 }}><Input aria-label="Email" placeholder="you@example.com" /></div><Button color="primary">Send invite</Button></Flex> },
   ],
   docs: {
     summary: 'A plain flex container, with the same settings as in CSS. For most layouts, use Group for rows and Stack for columns.',
     anatomy: [['flex', 'The box. Set its width, or let it fill what it sits in.'], ['children', 'The slot. The children follow `justifyContent` and `alignItems`.']],
-    usage: ['Use Row, Column or Wrap. In code they are `flexDirection` and `flexWrap` on one component.', 'There is no gap until you set one. Steps 0 to 8 run from 0 to 64 pixels.', 'With `stretch` the children are as tall as the row. Set each one to fill when you drop it in.', 'Figma has no space-around or space-evenly. For those use `center`, and write the value in the handoff note.', 'The reversed directions are not here. Change the order of the layers, and do the same in code.'],
+    usage: ['Use Row, Column or Wrap. In code they are `flexDirection` and `flexWrap` on one component.', 'There is no gap until you set one. Steps 0 to 8 run from 0 to 64 pixels.', 'With `stretch` the children are as tall as the row. Set each one to fill when you drop it in.', 'Figma has no `space-around` or `space-evenly`. For those use `center`, and write the value in the handoff note.', 'The reversed directions are not here. Change the order of the layers, and do the same in code.'],
     dos: ['Use it when you need stretched children, or a row that must not wrap.'],
     donts: ["Don't use it where Stack, Group or Center fits. Those come with the right gap.", "Don't put a long row in Row on a phone. It runs off the screen."],
     states: ['A flex has no states of its own.'],

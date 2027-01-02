@@ -27,7 +27,7 @@ export default kit({
       render: v => draw(v, 4), when: (p, el) => !p.isRounded && !p.size && fits(p, el, 4), toVariant: (p, el) => ({ state: stateOf(p, el) }) },
     { ...base, name: 'Form/PinInput/Rounded',
       code: pin(6),
-      description: 'The isRounded prop: round boxes.', axes: { color: C, state: STATES }, text: digits(6),
+      description: 'The `isRounded` prop: round boxes.', axes: { color: C, state: STATES }, text: digits(6),
       render: v => draw(v, 6, { isRounded: true }), when: (p, el) => !!p.isRounded && !p.size && fits(p, el, 6), toVariant: (p, el) => ({ state: stateOf(p, el) }) },
   ],
   examples: [

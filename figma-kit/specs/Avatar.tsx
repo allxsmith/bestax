@@ -27,7 +27,7 @@ export default kit({
   examples: [
     { title: 'Beside a name', note: 'The name is already there in text, so the avatar is decorative.', render: () => <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}><Avatar name="Ana Ruiz" alt="" /><div><p style={{ fontWeight: 600 }}>Ana Ruiz</p><p style={{ color: 'var(--bulma-text-weak)' }}>Design lead</p></div></div> },
     { title: 'Shapes', note: 'Circles for people, rounded or square for teams and companies.', render: () => <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}><Avatar initials="BC" alt="Ben Cole" color="link" /><Avatar initials="WT" alt="Web team" color="success" shape="rounded" /><Avatar icon={<i className="fas fa-building" />} alt="Company" shape="square" /></div> },
-    { title: 'Account row', render: () => <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}><Avatar initials="CW" alt="Chi Wen" color="info" size="64x64" /><div style={{ flex: 1 }}><p style={{ fontSize: 20, fontWeight: 600 }}>Chi Wen</p><p>chi@example.com</p></div><Icon name="chevron-right" /></div> },
+    { title: 'Account row', render: () => <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}><Avatar initials="CW" alt="Chi Wen" color="info" size="64x64" /><div><p style={{ fontSize: 20, fontWeight: 600 }}>Chi Wen</p><p>chi@example.com</p></div><Icon name="chevron-right" /></div> },
   ],
   docs: {
     summary: 'A small picture, set of initials or icon that stands for a person, a team or a company.',

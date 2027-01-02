@@ -17,7 +17,7 @@ export default kit({
     toVariant: (p, el) => { const s = getComputedStyle(el); return { textSize: p.textSize || s.fontSize !== '16px' ? near(s.fontSize) : 'default', textWeight: W[s.fontWeight] ?? 'default' }; },
   }],
   examples: [
-    { title: 'Body text', note: 'Bold words and links are styled inside the text.', render: () => <><Paragraph mb="4">Your trial ends on <Strong>Friday</Strong>. Pick a plan before then and nothing changes for your team.</Paragraph><Paragraph>Not ready yet? <Link href="#" textTransform="underlined">Ask for another week</Link>.</Paragraph></> },
+    { title: 'Body text', note: 'Bold words and links are styled inside the text.', render: () => <div data-kit-name="text"><Paragraph mb="4">Your trial ends on <Strong>Friday</Strong>. Pick a plan before then and nothing changes for your team.</Paragraph><Paragraph>Not ready yet? <Link href="#" textTransform="underlined">Ask for another week</Link>.</Paragraph></div> },
     { title: 'Lead and note', note: 'A larger opening line, and a small gray note under the text.', render: () => <Box><Paragraph textSize="5" mb="3">Share your calendar with anyone, even people outside your team.</Paragraph><Paragraph mb="3">They see only the times you choose. You can stop sharing whenever you like.</Paragraph><Paragraph textSize="7" textColor="grey">Changes can take a minute to show.</Paragraph></Box> },
   ],
   docs: {

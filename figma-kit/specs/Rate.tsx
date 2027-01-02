@@ -27,7 +27,7 @@ export default kit({
       act: async (h, v) => { if (v.state !== 'hovered') return; const s = h.querySelectorAll('.rate-item')[3]; for (const e of [new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }), new MouseEvent('mouseover', { bubbles: true })]) s.dispatchEvent(e); await new Promise(r => setTimeout(r, 30)); },
       force: v => (v.state === 'focused' ? { '.rate': ['focus', 'focus-visible'] } : undefined),
       when: (p, el) => own(p) && five(el) && !!p.disabled && !p.spaced && valueOf(el) === 3, toVariant: () => ({ state: 'disabled' }) },
-    { ...base, name: 'Form/Rate/Spaced', description: 'The spaced prop: more room between the stars.', axes: { color: C, value: WHOLE },
+    { ...base, name: 'Form/Rate/Spaced', description: 'The `spaced` prop: more room between the stars.', axes: { color: C, value: WHOLE },
       render: v => <Rate {...extras} spaced color={val(v.color)} defaultValue={Number(v.value)} />,
       when: (p, el) => own(p) && five(el) && !p.disabled && !!p.spaced && !p.size && !part(el), toVariant: (_, el) => ({ value: String(valueOf(el)) }) },
     { ...base, name: 'Form/Rate/Icon',

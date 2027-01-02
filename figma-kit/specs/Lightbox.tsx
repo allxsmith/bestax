@@ -52,7 +52,7 @@ export default kit({
       slots: { picture: '[data-room]' } },
   ],
   examples: [
-    { title: 'A gallery', note: 'Each thumbnail is a trigger. Thumbnails share one shape, and the viewer shows the whole picture.', width: 900, render: () => <Box><Title as="h3" size="5">Night trips, October</Title><View items={ITEMS}><div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>{ITEMS.map((p, i) => <Trigger key={i} index={i}><div><Image as="div" src={p.src} alt={p.alt} size="3by2" /></div></Trigger>)}</div></View></Box> },
+    { title: 'A gallery', note: 'Each thumbnail is a trigger. Thumbnails share one shape, and the viewer shows the whole picture.', width: 900, render: () => <Box><Title as="h3" size="5">Night trips, October</Title><View items={ITEMS}><div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>{ITEMS.map((p, i) => <Trigger key={i} index={i}><div><img src={p.src} alt={p.alt} style={{ display: 'block', width: '100%', aspectRatio: '3 / 2', objectFit: 'cover' }} /></div></Trigger>)}</div></View></Box> },
     { title: 'The viewer, open', note: 'It opens on the picture that was pressed.', width: 960, act: h => lay(h, 'loaded'), render: () => <Stage h={520}>{open({ value: 1 })}</Stage> },
   ],
   docs: {

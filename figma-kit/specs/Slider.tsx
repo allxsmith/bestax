@@ -53,7 +53,7 @@ export default kit({
       render: v => <Slider aria-label="Value" color={val(v.color)} disabled={v.state === 'disabled'} value={at(v)} tooltip="always" /> },
     { ...base, name: 'Form/Slider/Range',
       code: (_v, p) => ({ value: undefined, defaultValue: [p.number('output low'), p.number('output high')], tooltip: undefined, showOutput: p.on('showOutput') }),
-      when: (p: any) => kind(p) === 'range', description: 'Two thumbs on one track, for a lowest and a highest value. In code this is the range prop.', width: 280,
+      when: (p: any) => kind(p) === 'range', description: 'Two thumbs on one track, for a lowest and a highest value. In code this is the `range` prop.', width: 280,
       axes: { color, size: ['normal', 'small', 'medium', 'large'], disabled: ['false', 'true'] },
       render: v => <Slider range aria-label="Values" color={val(v.color)} size={val(v.size)} disabled={v.disabled === 'true'} value={[25, 75]} tooltip="always" />,
       text: { 'output low': '.slider-output-low', 'output high': '.slider-output-high' }, show: { showOutput: { sel: shown, def: false } } },
@@ -71,7 +71,7 @@ export default kit({
   ],
   examples: [
     { title: 'Volume', note: 'Show the value next to the slider, or above the thumb with `showOutput`.', render: () => <Field label="Volume"><div style={{ display: 'flex', alignItems: 'center', gap: 12 }}><Icon name="volume-high" /><div style={{ flex: 1 }}><Slider defaultValue={75} aria-label="Volume" /></div><span>75%</span></div></Field> },
-    { title: 'Price range', render: () => <Field label="Price per night"><div style={{ paddingTop: 24 }}><Slider range color="link" min={0} max={400} step={10} defaultValue={[100, 300]} tooltip="always" formatOutput={n => '$' + n} /></div></Field> },
+    { title: 'Price range', render: () => <Field label="Price per night"><div style={{ paddingTop: 36 }}><Slider range color="link" min={0} max={400} step={10} defaultValue={[100, 300]} tooltip="always" formatOutput={n => '$' + n} /></div></Field> },
     { title: 'Fan speed', note: 'Marks name the steps when the number itself says little.', render: () => <Slider label="Fan speed" color="info" step={25} defaultValue={50} marks={MARKS} /> },
     { title: 'Equalizer', render: () => <div style={{ display: 'flex', gap: 48 }}>{([['Bass', 75], ['Mid', 50], ['Treble', 25]] as const).map(([n, x]) => <div key={n} style={{ width: 48, textAlign: 'center' }}><Control style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}><Slider orientation="vertical" color="success" defaultValue={x} aria-label={n} /></Control><div>{n}</div></div>)}</div> },
   ],

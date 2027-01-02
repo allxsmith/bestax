@@ -15,12 +15,12 @@ export default kit({
   }],
   examples: [
     { title: 'Steps in a box', render: () => <Box><Title as="h3" size="6" mb="3">Connect the printer</Title><OrderedList ml="5"><ListItem mb="2">Plug it in and turn it on.</ListItem><ListItem mb="2">Open Settings, then Devices.</ListItem><ListItem>Choose the printer from the list.</ListItem></OrderedList></Box> },
-    { title: 'Letters', note: 'type a suits answers and clauses people refer to.', render: () => <Content><OrderedList type="a"><ListItem>Keep the current plan</ListItem><ListItem>Move to the yearly plan</ListItem><ListItem>Cancel at the end of the month</ListItem></OrderedList></Content> },
+    { title: 'Letters', note: '`type="a"` suits answers and clauses people refer to.', render: () => <Content style={{ width: 270 }}><OrderedList type="a"><ListItem>Keep the current plan</ListItem><ListItem>Move to the yearly plan</ListItem><ListItem>Cancel at the end of the month</ListItem></OrderedList></Content> },
     { title: 'Steps with details', render: () => <Content><OrderedList><ListItem>Pack the room<UnorderedList><ListItem>Books first</ListItem><ListItem>Lamps last</ListItem></UnorderedList></ListItem><ListItem>Label every box</ListItem></OrderedList></Content> },
   ],
   docs: {
     summary: 'A list whose order matters: steps, a ranking, clauses.',
-    anatomy: [['children', 'The slot that holds the ListItems.'], ['number', 'The value property of each item. It hangs to the left of the text.']],
+    anatomy: [['children', 'The slot that holds the ListItems.'], ['number', 'The `value` property of each item. It hangs to the left of the text.']],
     usage: ['Add a step by copying a ListItem inside the slot, then type its number in `value`.', '`type` changes the numbers in code. In the kit, type the letters or numerals in `value` when you add items.', 'Numbers hang to the left of the list, so leave 32 pixels there. Outside Content, developers add that space with `ml`.', 'The space between lines is the gap of the slot.'],
     dos: ['Start every step with a verb.', 'Keep one action in each step.'],
     donts: ["Don't number items that can go in any order. Use UnorderedList."],

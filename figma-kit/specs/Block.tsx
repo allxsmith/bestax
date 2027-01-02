@@ -18,7 +18,7 @@ export default kit({
   }],
   examples: [
     { title: 'Parts of a form page', note: 'Each block keeps 24 pixels under it. The last one has none.', render: () => <Box><Spaced><Title as="h3" size="5" mb="1">Notifications</Title><Paragraph>Choose what we email you about.</Paragraph></Spaced><Spaced><Notification color="info" isLight>You get a summary every Monday.</Notification></Spaced><Spaced mb="0"><Button color="primary">Save</Button></Spaced></Box> },
-    { title: 'A label and a bar', note: 'With mb at 3 the two stay close.', render: () => <div><Spaced mb="12"><Paragraph>Uploading 4 of 8 files</Paragraph></Spaced><Spaced mb="0"><Progress value={50} max={100} color="primary" aria-label="Upload" /></Spaced></div> },
+    { title: 'A label and a bar', note: 'With `mb` at 3 the two stay close.', render: () => <div><Spaced mb="12"><Paragraph>Uploading 4 of 8 files</Paragraph></Spaced><Spaced mb="0"><Progress value={50} max={100} color="primary" aria-label="Upload" /></Spaced></div> },
   ],
   docs: {
     summary: 'A plain wrapper that keeps the same space between the parts of a page.',
