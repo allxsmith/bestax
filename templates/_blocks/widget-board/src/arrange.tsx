@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import {
+  Block,
   Box,
   Button,
   Container,
@@ -196,15 +197,11 @@ export function WidgetPickerButton({ board }: { board: WidgetBoardState }) {
         <Icon name="plus" />
         <span>Add a widget</span>
       </Button>
-      <Button
-        className="widget-picker-over"
-        color="ghost"
-        isFullwidth
-        mt="2"
-        onClick={board.startOver}
-      >
-        Start over
-      </Button>
+      <Block className="widget-picker-over" mt="2">
+        <Button color="ghost" isFullwidth onClick={board.startOver}>
+          Start over
+        </Button>
+      </Block>
       {isOpen && (
         <Modal
           active
