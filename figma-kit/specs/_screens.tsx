@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react';
 import type { KitSpec } from 'kit';
 import { start } from '../lib/page';
-import plain from '../cache/ai-blocks/plain';
-import looks from '../cache/ai-blocks/looks.json';
+import plain from '../cache/plain';
+import looks from '../cache/looks.json';
 const w = globalThis as any; let on = 0; w.__kitDebug ??= false;
 function check() {
   if (on++) return; const harness = w.__kit; start([]); const page = w.__kit, fits = w.__kitFits; page.know((looks as any).known, (looks as any).icons); w.__kit = harness; /* Gelasio has Georgia's widths */ w.__kitFamily = (f: string) => /^\W*georgia/i.test(f) ? 'Gelasio' : /mono|inconsolata/i.test(f.split(',')[0]) ? 'Inconsolata' : 'Inter'; delete w.__kitPicture; w.__names = page.names;
