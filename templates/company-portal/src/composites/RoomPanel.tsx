@@ -11,6 +11,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { Form, FormSubmit, useForm } from '@allxsmith/bestax-forms';
+import { focusIfLost } from '../blocks/lost-focus';
 import { HALVES, SHUTS } from '../data/bookings';
 import { NOW, shortTime, timeWords } from '../data/clock';
 import type { Room } from '../data/floors';
@@ -233,7 +234,8 @@ function RoomForm({
                     aria-label={`Take ${firstName(person)} out`}
                     onClick={() => {
                       setWho(who.filter(each => each !== id));
-                      addRef.current?.focus();
+                      // In a full room the select is off until this shows.
+                      requestAnimationFrame(() => focusIfLost(addRef.current));
                     }}
                   />
                 )}

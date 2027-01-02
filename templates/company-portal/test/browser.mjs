@@ -256,8 +256,27 @@ const SCENARIOS = {
     );
     expect(
       'and the keyboard has a place',
-      (await focused(page)) === 'Add someone'
+      await settles(async () => (await focused(page)) === 'Add someone')
     );
+    const add = page.getByRole('combobox', { name: 'Add someone' });
+    const takeOut = page.getByRole('button', { name: /^Take .+ out$/ });
+    const before = await takeOut.count();
+    while (await add.isEnabled()) {
+      const count = await takeOut.count();
+      await add.selectOption({ index: 1 });
+      await settles(async () => (await takeOut.count()) > count);
+    }
+    expect('a room can fill up', (await takeOut.count()) > before);
+    await takeOut.last().click();
+    expect(
+      'and it has one in a full room too',
+      await settles(async () => (await focused(page)) === 'Add someone')
+    );
+    while ((await takeOut.count()) > before) {
+      const count = await takeOut.count();
+      await takeOut.last().click();
+      await settles(async () => (await takeOut.count()) < count);
+    }
     await page.getByRole('button', { name: /^Book Celadon/ }).click();
     expect(
       'is booked',
