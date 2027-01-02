@@ -432,7 +432,9 @@ const SCENARIOS = {
     expect(
       'a change that doesn’t save is told',
       await until(async () =>
-        (await notice.allInnerTexts()).join().startsWith('That didn’t save')
+        (await notice.allInnerTexts())
+          .join()
+          .startsWith('We couldn’t tell if that saved')
       )
     );
     await notice.evaluate(node => node.setAttribute('data-told', ''));
