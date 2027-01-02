@@ -172,8 +172,7 @@ export function useWidgetBoard({
         say(`${widget.name} added, place ${now.length + 1}, the last.`);
         return key;
       },
-      remove: key => 
-        put(tilesRef.current.filter(tile => tile.key !== key)),
+      remove: key => put(tilesRef.current.filter(tile => tile.key !== key)),
       move: (key, to) => {
         const now = tilesRef.current;
         const tile = now.find(one => one.key === key);

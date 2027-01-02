@@ -156,11 +156,7 @@ export const WidgetBoard = (props: WidgetBoardProps) => (
   <Board key={props.board.saveAs} {...props} />
 );
 
-function Board({
-  board,
-  label,
-  headingLevel = 3,
-}: WidgetBoardProps) {
+function Board({ board, label, headingLevel = 3 }: WidgetBoardProps) {
   const { tiles, widgets, isArranging, move, change, remove, say } = board;
   const hintId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
