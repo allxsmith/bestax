@@ -1,0 +1,51 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "AI agent control room",
+  "description": "A control room for a shop's AI agents, each one a train on its own track: who waits for your answer, what each run did and how far each may go alone.",
+  "kind": "dashboard/admin",
+  "industries": ["technology/ai"],
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "The line" },
+    { "path": "/waiting/refunds", "title": "A question" },
+    { "path": "/runs/website", "title": "A run" },
+    { "path": "/agents", "title": "Agents" },
+    { "path": "/agents/refunds", "title": "Setting one up" },
+    { "path": "/agents/new", "title": "A new agent" },
+    { "path": "/looking-back", "title": "Looking back" },
+    { "path": "/log", "title": "Log" },
+    { "path": "/house-rules", "title": "House rules" }
+  ],
+  "blocks": ["color-scheme", "file-save", "lost-focus", "scroll-memory"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@allxsmith/bestax-charts": "^1.10.2",
+    "@allxsmith/bestax-forms": "^2.0.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/overpass": "^5.3.0",
+    "react-hook-form": "^7.93.0",
+    "react-is": "^19.2.7",
+    "react-router": "^8.5.4",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
+  },
+  "tags": [
+    "ai-agents",
+    "approvals",
+    "human-in-the-loop",
+    "monitoring",
+    "audit-log",
+    "permissions",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": { "name": "bestax" }
+  },
+  "license": "MIT",
+  "added": "2027-01-01"
+}

@@ -32,7 +32,7 @@ Inside the bestax repository, the folder doesn't run on its own: run
 its blocks and scene, installs it and starts it.
 
 Sign in as the demo account, `demo@example.com` with the password `demo1234`, or
-make an account of your own. The page viewer, the button on the right edge, lists every page and
+make an account of your own. The page viewer, the tab on the right edge, lists every page and
 the demo accounts.
 
 ## A real model

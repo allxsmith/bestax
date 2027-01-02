@@ -25,10 +25,10 @@ import { hoursInWords, lateInWords } from '../data/write';
 import { DeskContext, type DeskValue } from './desk';
 
 const UNSAVED =
-  'That didn’t save, so the plan is back to what the tracker holds. Try it again in a moment.';
+  'We couldn’t tell if that saved, so the plan now shows what the tracker holds. If your change isn’t there, try it again in a moment.';
 
 const UNKNOWN =
-  'That didn’t save, and the tracker isn’t answering, so the plan here may not be what it holds.';
+  'We couldn’t tell if that saved, and the tracker isn’t answering, so the plan here may not be what it holds.';
 
 /**
  * Reads the tracker once and keeps the plan. A change shows at once and is

@@ -26,7 +26,7 @@ import {
   type Part,
 } from '../blocks/live-call';
 import { focusIfLost } from '../blocks/lost-focus';
-import { MessageFeed, clockTime } from '../blocks/message-feed';
+import { MessageFeed } from '../blocks/message-feed';
 import {
   PauseTeam,
   PausedNotice,
@@ -36,6 +36,7 @@ import {
   useTeamView,
   type TeamCall,
 } from '../blocks/scripted-team';
+import { CallFaces } from '../composites/CallOutcome';
 import { TeamTile } from '../composites/TeamTile';
 import { feedCall } from '../composites/calls';
 import { LabelsDrawing } from '../composites/drawings';
@@ -43,6 +44,7 @@ import { addressOf, useHumbrook } from '../composites/humbrook';
 import { useWidth } from '../composites/useWidth';
 import { savedBackdrop, saveBackdrop } from '../data/backdrop';
 import { directWith } from '../data/direct';
+import { CallRecord } from './CallRecord';
 
 /** What was said and typed in the call, and the box to add to it. */
 function Words({
@@ -99,7 +101,7 @@ function Words({
           labels={{ send: isTalking ? 'Say it' : 'Send the question' }}
           onSubmit={({ text: words }) => {
             if (isTalking) team.say(call.id, words);
-            else team.post(call.channel, words);
+            else team.post(call.channel, words, { call: call.id });
           }}
           toolbar={
             <Span textSize="7" className="is-quiet">
@@ -118,17 +120,6 @@ function Words({
     </Panel>
   );
 }
-
-/** Whoever was in a call, in their rooms, over the words that say it's shut. */
-const Faces = ({ who }: { who: string[] }) => (
-  <div className="call-over-faces" aria-hidden="true">
-    {who.slice(0, 5).map(id => (
-      <span key={id}>
-        <TeamTile who={id} />
-      </span>
-    ))}
-  </div>
-);
 
 function InCall({ call }: { call: TeamCall }) {
   const navigate = useNavigate();
@@ -151,7 +142,7 @@ function InCall({ call }: { call: TeamCall }) {
   const [backdrop, setBackdrop] = useState(() => savedBackdrop(userId));
   const headRef = useRef<HTMLDivElement>(null);
   const heading = () => headRef.current?.querySelector('h1');
-  useEffect(() => focusIfLost(heading()), [hasJoined, call.isLive]);
+  useEffect(() => focusIfLost(heading()), [hasJoined]);
 
   const dress = (color: string | undefined) => {
     setBackdrop(color);
@@ -228,28 +219,6 @@ function InCall({ call }: { call: TeamCall }) {
       }
     />
   );
-
-  if (!call.isLive)
-    return (
-      <div className="live-call">
-        {head}
-        <div className="call-over">
-          <Faces
-            who={call.members.filter(
-              who => call.isPrivate || call.lines.some(line => line.who === who)
-            )}
-          />
-          <EmptyState
-            title="The call is over"
-            description={`It took ${clockTime(call.seconds)}. What was said is in ${other ? `your messages with ${channel?.name}` : channel?.name}.`}
-          >
-            <Button as={Link} to={back} color="primary">
-              Read it there
-            </Button>
-          </EmptyState>
-        </div>
-      </div>
-    );
 
   if (!hasJoined)
     return (
@@ -356,7 +325,7 @@ function InCall({ call }: { call: TeamCall }) {
   );
 }
 
-/** A call: its lobby, its stage, and what is left once it's over. */
+/** A call: its lobby, its stage, and its record once it's over. */
 export function CallPage() {
   const { call: id } = useParams();
   const { me, setPart } = useTeam();
@@ -380,13 +349,18 @@ export function CallPage() {
     if (isTaken && otherId) setPart(otherId, otherPart);
   }, [isTaken, otherId, otherPart, setPart]);
 
-  if (call?.canRead) return <InCall key={call.id} call={call} />;
+  if (call?.canRead)
+    return call.isLive ? (
+      <InCall key={call.id} call={call} />
+    ) : (
+      <CallRecord key={call.id} call={call} />
+    );
   const names = call?.members
     .map(who => people.find(person => person.id === who)?.first)
     .join(' and ');
   return (
     <div className="call-over">
-      {call && <Faces who={call.members} />}
+      {call && <CallFaces who={call.members} />}
       <EmptyState
         icon={<Icon name={call ? 'lock' : 'phone-slash'} />}
         title={call ? 'This call is private' : 'There’s no call here'}
