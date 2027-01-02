@@ -145,8 +145,8 @@ export function CallStage({
                 <span className="live-call-tag">
                   {isSpeaking && <Meter level={speaking.level} />}
                   <span>
-                    {nameOf(id)}
-                    {mine(id)}
+                    {/* A narrow tile has no room for both. */}
+                    {isCompact && id === you ? 'You' : nameOf(id) + mine(id)}
                     {isSpeaking && (
                       <span className="live-call-speaking"> speaking</span>
                     )}
