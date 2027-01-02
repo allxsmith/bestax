@@ -31,14 +31,14 @@ export function useAsked() {
 
   const wanted = asked.toString();
   const isSettled = wanted === new URLSearchParams(search).toString();
-  const follows = useRef<number>(undefined);
+  const followRef = useRef<number>(undefined);
   useEffect(() => {
     if (isSettled) return;
-    follows.current = window.setTimeout(
+    followRef.current = window.setTimeout(
       () => setParams(wanted, { replace: true, state: { isOwn: true } }),
       SETTLES
     );
-    return () => clearTimeout(follows.current);
+    return () => clearTimeout(followRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSettled, wanted]);
 
@@ -56,7 +56,7 @@ export function useAsked() {
   const settle = () => {
     if (isSettled) return;
     // Following now would call off the page the link is opening.
-    clearTimeout(follows.current);
+    clearTimeout(followRef.current);
     const { pathname } = window.location;
     window.history.replaceState(
       window.history.state,
