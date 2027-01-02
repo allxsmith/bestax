@@ -24,6 +24,8 @@ export function start(all: KitSet[]) {
   // whether a copy of the kit's component shows what the template made of it: the same words, icons, box and padding
   let known: Record<string, any> = {}, icons = new Set<string>(); const inkOf = new Map<string, string>();
   const box = (c: string) => { let h = inkOf.get(c); if (!h) { const p = document.createElement('i'); p.style.cssText = `display:none;color:${c}`; document.body.append(p); h = getComputedStyle(p).color; p.remove(); inkOf.set(c, h); } return h; };
+  // where the lines of text in a cell start and how tall they are. A range measures the letters, which are shorter than their line
+  const inked = (el: Element) => { const q = document.createRange(); q.selectNodeContents(el); const a = q.getBoundingClientRect(), lh = parseFloat(getComputedStyle(el).lineHeight) || a.height, h = Math.max(a.height, Math.ceil(a.height / lh - .02) * lh); return { y: a.top - el.getBoundingClientRect().top - (h - a.height) / 2, h: a.height && h }; };
   const tight = (s: string) => s.replace(/\s+/g, '');
   const misfit = (el: HTMLElement, n: any, s: any, W: any) => {
     const way = ({ L: 'left', C: 'centered', R: 'right' } as any)[(Object.values(n.ts ?? {})[0] as any)?.al ?? 'L']; if (n.ts && n.v.isAligned && way !== n.v.isAligned && s.axes?.isAligned?.includes(way)) n.v.isAligned = way; // aligned by a helper class
@@ -38,8 +40,8 @@ export function start(all: KitSet[]) {
     if (/^Elements\//.test(n.set) && !areas.length) { const s = W.cssOf(el); if (s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) return 'words cut short'; }
     if (/DataTable$/.test(n.set) && !n.tx.caption) { const h = el.querySelector('caption')?.getBoundingClientRect().height ?? 0; if (h > 1) n.dp = [+h.toFixed(1), 0, 0, 0]; } // a sortable table's caption of hidden words still takes its gap
     if (/DataTable$/.test(n.set)) { const a = el.querySelector('.scroll-area-viewport'); if (a && a.scrollWidth > a.clientWidth + 1) n.cl = 1; } // a wide one scrolls sideways
-    if (/Table\/Cell$/.test(n.set) && W.cssOf(el).verticalAlign === 'middle') { const q = document.createRange(); q.selectNodeContents(el); const a = q.getBoundingClientRect(), b = el.getBoundingClientRect(), t = a.top - b.top, d = (t + b.bottom - a.bottom) / 2 - parseFloat(W.cssOf(el).paddingTop); if (a.height && d > 3) n.dp = [d, 0, d, 0].map(v => +v.toFixed(1)); } // its words stand in the middle of a taller row
-    if (/Navbar\/Mobile\/Item$/.test(n.set)) { const q = document.createRange(); q.selectNodeContents(el); const a = q.getBoundingClientRect(), b = el.getBoundingClientRect(), d = a.top - b.top - parseFloat(W.cssOf(el).paddingTop); if (a.height && d > 1.5) n.dp = [+d.toFixed(1), 0, 0, 0]; } // centered in a taller bar
+    if (/Table\/Cell$/.test(n.set) && W.cssOf(el).verticalAlign === 'middle') { const t = inked(el); if (t.h && (el.getBoundingClientRect().height - t.h) / 2 - parseFloat(W.cssOf(el).paddingTop) > .8) n.mid = 1; } // its words stand in the middle of a taller row
+    if (/Navbar\/Mobile\/Item$/.test(n.set)) { const t = inked(el), d = t.y - parseFloat(W.cssOf(el).paddingTop); if (t.h && d > .8) n.dp = [+d.toFixed(1), 0, 0, 0]; } // centered in a taller bar
     if (/Components\/ScrollArea$/.test(n.set) && n.v.showScrollbars !== 'hover') n.hb = 1; // the browser shows no bar until someone scrolls
     if (n.set === 'Components/Carousel' && (areas[0]?.getBoundingClientRect().left < el.getBoundingClientRect().left - 1 || ![0, 3].includes(el.querySelectorAll('.indicator-item').length))) return 'slides that moved on';
     if (/^Elements\/Button\b/.test(n.set) && /^(flex-start|flow-start|start|left)$/.test(W.cssOf(el).justifyContent) && !k.open) return 'words at the side';
