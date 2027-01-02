@@ -14,7 +14,7 @@ import { COMPANY, ME } from './blocks/skelderby-world';
 import { Mark } from './composites/Mark';
 import { SearchDialog } from './composites/SearchDialog';
 import { WatchProvider } from './composites/WatchProvider';
-import { sayIt, useInView } from './composites/hooks';
+import { keepClearOf, sayIt, useInView } from './composites/hooks';
 import { PAGES } from './composites/pages';
 import { useWatching } from './composites/watching';
 import { browserStore } from './data/browserStore';
@@ -73,11 +73,13 @@ function Site() {
       </header>
       <main id="main" tabIndex={-1}>
         {problem && (
-          <Container className="page-width">
-            <Notification color="danger" role="alert" mt="4" mb="0">
-              {problem}
-            </Notification>
-          </Container>
+          <div className="site-problem" ref={keepClearOf}>
+            <Container className="page-width">
+              <Notification color="danger" role="alert" mb="0">
+                {problem}
+              </Notification>
+            </Container>
+          </div>
         )}
         <Outlet />
       </main>

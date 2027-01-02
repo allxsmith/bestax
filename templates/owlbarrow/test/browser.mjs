@@ -400,11 +400,130 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'a-change-that-fails'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    // The built page, with a change that fails while `isDown` is set, as a
+    // service of your own may.
+    let found = 0;
+    await page.route('**/assets/*.js', async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        /async takeAlert\([^)]*\)\s*\{/,
+        start => {
+          found += 1;
+          return `${start}if(window.isDown)throw new Error('down');`;
+        }
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.goto(`${url.replace(/\/$/, '')}/alerts`);
+    const press = page
+      .getByRole('button', { name: /^(Take it|Give it back)/ })
+      .first();
+    await press.waitFor();
+    expect('the change can be made to fail', found === 1, found);
+    const setDown = isDown =>
+      page.evaluate(value => {
+        window.isDown = value;
+      }, isDown);
+    await setDown(true);
+    const notice = page.getByRole('alert');
+    await press.press('Enter');
+    expect(
+      'a change that doesn’t save is told',
+      await until(async () =>
+        (await notice.allInnerTexts()).join().startsWith('That didn’t save')
+      )
+    );
+    await notice.evaluate(node => node.setAttribute('data-told', ''));
+    await press.press('Enter');
+    expect(
+      'and so is a second one',
+      await until(
+        async () =>
+          (await notice.count()) === 1 &&
+          (await notice.getAttribute('data-told')) === null
+      )
+    );
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    );
+    expect(
+      'on a phone it’s in view from the foot of the page',
+      await until(() =>
+        notice.evaluate(node => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return window.scrollY > 0 && top >= 0 && bottom <= window.innerHeight;
+        })
+      )
+    );
+    const under = await notice.evaluate(async node => {
+      const covered = [];
+      const all = [...document.querySelectorAll('main :is(a, button)')];
+      for (const one of all.toReversed()) {
+        one.focus();
+        await new Promise(resolve => window.requestAnimationFrame(resolve));
+        if (
+          document.activeElement === one &&
+          one.getBoundingClientRect().top < node.getBoundingClientRect().bottom
+        )
+          covered.push(one.getAttribute('aria-label') ?? one.textContent);
+      }
+      return covered;
+    });
+    expect('it covers nothing that gets the focus', under.length === 0, under);
+    await setDown(false);
+    await press.press('Enter');
+    expect(
+      'it leaves once a change is saved',
+      await until(async () => (await notice.count()) === 0)
+    );
+    await page.goto(`${url.replace(/\/$/, '')}/alerts`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await press.waitFor();
+    await setDown(true);
+    // What's pressed is at the top of the screen, where the notice comes.
+    await press.evaluate(node => {
+      node.focus();
+      window.scrollBy(0, node.getBoundingClientRect().top - 4);
+    });
+    await page.keyboard.press('Enter');
+    await notice.waitFor();
+    // Where a press takes its own button away, a heading above the screen may
+    // have the focus, and the notice isn't over that.
+    const spot = () =>
+      notice.evaluate(node => {
+        const held = document.activeElement;
+        const { top, bottom } = held.getBoundingClientRect();
+        const edge = node.getBoundingClientRect().bottom;
+        return { on: held.textContent.slice(0, 40), top, bottom, edge };
+      });
+    expect(
+      'nor what has the focus when it comes',
+      await until(async () => {
+        const { top, bottom, edge } = await spot();
+        return top >= edge || bottom <= 0;
+      }),
+      await spot()
+    );
+    await page.context().close();
+  },
+
   async 'the-search'({ browser, url, expect }) {
     const page = await open(browser, url);
-    await page.keyboard.press('ControlOrMeta+k');
     const field = page.getByRole('combobox');
-    expect('a shortcut opens it', await until(() => field.isVisible()));
+    const isOpen = () =>
+      field.waitFor({ timeout: 1000 }).then(
+        () => true,
+        () => false
+      );
+    // The page listens for the keys a few milliseconds after its heading
+    // shows, so a press as early as a test's can come too soon.
+    await page.keyboard.press('ControlOrMeta+k');
+    if (!(await isOpen())) await page.keyboard.press('ControlOrMeta+k');
+    expect('a shortcut opens it', await isOpen());
     await field.fill('boat');
     const hit = page.getByRole('option').first();
     expect(

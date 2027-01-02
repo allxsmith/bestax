@@ -4,7 +4,8 @@
  * what's announced, by press and by keyboard; it stays after a reload and goes
  * back; a button a press takes away hands the focus on; the filter stays in
  * the address; a finding marked done leaves the plan; the search finds
- * everything; and no page scrolls sideways or cuts off a tooltip.
+ * everything; no pin on the cloth is cut off; and no page scrolls sideways or
+ * cuts off a tooltip.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -54,6 +55,39 @@ const focused = locator =>
   until(() => locator.evaluate(node => node === document.activeElement));
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const card = (page, name) => page.getByRole('region', { name, exact: true });
+/** The pins that reach past the edge of their drawing, which would cut them. */
+const cutPins = page =>
+  page.locator('.strip').evaluateAll(strips =>
+    strips.flatMap(strip => {
+      const { width, height } = strip.getBoundingClientRect();
+      return [...strip.querySelectorAll('circle')].flatMap(head => {
+        const at = name => Number(head.getAttribute(name));
+        const [x, y] = [at('cx'), at('cy')];
+        const reach = at('r') + at('stroke-width') / 2;
+        return x < reach || y < reach || x > width - reach || y > height - reach
+          ? [[x, y, reach]]
+          : [];
+      });
+    })
+  );
+/** The dates beside the pins that are written over another date. */
+const crossedDates = page =>
+  page.locator('.strip').evaluateAll(strips =>
+    strips.flatMap(strip => {
+      const dates = [...strip.querySelectorAll('.strip-due')].map(date => ({
+        text: date.textContent,
+        box: date.getBoundingClientRect(),
+      }));
+      return dates.flatMap((one, place) =>
+        dates
+          .slice(place + 1)
+          .filter(
+            two => one.box.left < two.box.right && two.box.left < one.box.right
+          )
+          .map(two => `${one.text} and ${two.text}`)
+      );
+    })
+  );
 /** The patches on the cloth, as links. */
 const patches = page => page.locator('.cloth a');
 
@@ -298,6 +332,40 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'work-past-the-cloth'({ browser, url, expect }) {
+    for (const width of [390, 1440]) {
+      const page = await open(browser, url, '/', {
+        viewport: { width, height: 844 },
+      });
+      await page.evaluate(() =>
+        localStorage.setItem('darnwick', '{"hours":{"payments":1}}')
+      );
+      await page.reload();
+      const list = page.getByRole('list', {
+        name: 'Payments’s fixes, in order',
+      });
+      await list.locator('a').first().waitFor();
+      const places = await list
+        .locator('a')
+        .evaluateAll(links =>
+          links.map(link => Math.round(link.getBoundingClientRect().left))
+        );
+      const further = list.getByText(/^\d more starts? after these six weeks$/);
+      const said = (await further.count()) ? await further.innerText() : '';
+      expect(
+        `no two patches share a place at ${width}`,
+        places.length > 0 && new Set(places).size === places.length,
+        places
+      );
+      expect(
+        `the rest are counted at ${width}`,
+        places.length + Number.parseInt(said, 10) === 5,
+        said
+      );
+      await page.context().close();
+    }
+  },
+
   async 'if-the-guesses-are-short'({ browser, url, expect }) {
     const page = await open(browser, url);
     const box = card(page, 'If the guesses are short');
@@ -480,11 +548,130 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'a-change-that-fails'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    // The built page, with a change that fails while `isDown` is set, as a
+    // service of your own may.
+    let found = 0;
+    await page.route('**/assets/*.js', async route => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        /async setHours\([^)]*\)\s*\{/,
+        start => {
+          found += 1;
+          return `${start}if(window.isDown)throw new Error('down');`;
+        }
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.goto(`${url.replace(/\/$/, '')}/`);
+    const press = page
+      .getByRole('button', { name: /^One hour less for / })
+      .first();
+    await press.waitFor();
+    expect('the change can be made to fail', found === 1, found);
+    const setDown = isDown =>
+      page.evaluate(value => {
+        window.isDown = value;
+      }, isDown);
+    await setDown(true);
+    const notice = page.getByRole('alert');
+    await press.press('Enter');
+    expect(
+      'a change that doesn’t save is told',
+      await until(async () =>
+        (await notice.allInnerTexts()).join().startsWith('That didn’t save')
+      )
+    );
+    await notice.evaluate(node => node.setAttribute('data-told', ''));
+    await press.press('Enter');
+    expect(
+      'and so is a second one',
+      await until(
+        async () =>
+          (await notice.count()) === 1 &&
+          (await notice.getAttribute('data-told')) === null
+      )
+    );
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight)
+    );
+    expect(
+      'on a phone it’s in view from the foot of the page',
+      await until(() =>
+        notice.evaluate(node => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return window.scrollY > 0 && top >= 0 && bottom <= window.innerHeight;
+        })
+      )
+    );
+    const under = await notice.evaluate(async node => {
+      const covered = [];
+      const all = [...document.querySelectorAll('main :is(a, button)')];
+      for (const one of all.toReversed()) {
+        one.focus();
+        await new Promise(resolve => window.requestAnimationFrame(resolve));
+        if (
+          document.activeElement === one &&
+          one.getBoundingClientRect().top < node.getBoundingClientRect().bottom
+        )
+          covered.push(one.getAttribute('aria-label') ?? one.textContent);
+      }
+      return covered;
+    });
+    expect('it covers nothing that gets the focus', under.length === 0, under);
+    await setDown(false);
+    await press.press('Enter');
+    expect(
+      'it leaves once a change is saved',
+      await until(async () => (await notice.count()) === 0)
+    );
+    await page.goto(`${url.replace(/\/$/, '')}/`);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await press.waitFor();
+    await setDown(true);
+    // What's pressed is at the top of the screen, where the notice comes.
+    await press.evaluate(node => {
+      node.focus();
+      window.scrollBy(0, node.getBoundingClientRect().top - 4);
+    });
+    await page.keyboard.press('Enter');
+    await notice.waitFor();
+    // Where a press takes its own button away, a heading above the screen may
+    // have the focus, and the notice isn't over that.
+    const spot = () =>
+      notice.evaluate(node => {
+        const held = document.activeElement;
+        const { top, bottom } = held.getBoundingClientRect();
+        const edge = node.getBoundingClientRect().bottom;
+        return { on: held.textContent.slice(0, 40), top, bottom, edge };
+      });
+    expect(
+      'nor what has the focus when it comes',
+      await until(async () => {
+        const { top, bottom, edge } = await spot();
+        return top >= edge || bottom <= 0;
+      }),
+      await spot()
+    );
+    await page.context().close();
+  },
+
   async 'the-search'({ browser, url, expect }) {
     const page = await open(browser, url);
-    await page.keyboard.press('ControlOrMeta+k');
     const field = page.getByRole('combobox');
-    expect('a shortcut opens it', await until(() => field.isVisible()));
+    const isOpen = () =>
+      field.waitFor({ timeout: 1000 }).then(
+        () => true,
+        () => false
+      );
+    // The page listens for the keys a few milliseconds after its heading
+    // shows, so a press as early as a test's can come too soon.
+    await page.keyboard.press('ControlOrMeta+k');
+    if (!(await isOpen())) await page.keyboard.press('ControlOrMeta+k');
+    expect('a shortcut opens it', await isOpen());
     await field.fill('tidewire');
     const hit = page.getByRole('option').first();
     expect(
@@ -590,6 +777,40 @@ const SCENARIOS = {
         })
       );
       expect(`the page you’re on shows in the bar at ${width}`, isSeen);
+      await page.context().close();
+    }
+  },
+
+  async 'the-pins-are-whole'({ browser, url, expect }) {
+    for (const width of WIDTHS) {
+      const page = await open(browser, url, '/', {
+        viewport: { width, height: 844 },
+      });
+      const heads = page.locator('.strip circle');
+      await heads.first().waitFor();
+      let cut = await cutPins(page);
+      expect(`at ${width}`, cut.length === 0, cut);
+      await button(page, 'Lend the seven hours').click();
+      await says(page, 'One fix still runs late. It was three.');
+      cut = await cutPins(page);
+      expect(`at ${width}, once hours are lent`, cut.length === 0, cut);
+      // Promises this short put pins on the cloth's first day.
+      await page.evaluate(() =>
+        localStorage.setItem(
+          'darnwick',
+          '{"promises":{"Urgent":1,"High":14,"Medium":30,"Low":60}}'
+        )
+      );
+      await page.reload();
+      await heads.first().waitFor();
+      const isAtTheEdge = await heads.evaluateAll(all =>
+        all.some(head => Number(head.getAttribute('cx')) < 8)
+      );
+      expect(`at ${width}, short promises pin the first day`, isAtTheEdge);
+      cut = await cutPins(page);
+      expect(`at ${width}, with short promises`, cut.length === 0, cut);
+      const crossed = await crossedDates(page);
+      expect(`at ${width}, no date is over another`, !crossed.length, crossed);
       await page.context().close();
     }
   },
