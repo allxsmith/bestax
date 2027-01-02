@@ -88,12 +88,14 @@ function leastUsed(
 function choose(
   replies: TeamReplies,
   text: string,
+  thread: string | undefined,
   used: Map<TeamAnswer, number>,
   named: Set<string>
 ): TeamAnswer | undefined {
   const words = wordsOf(text);
   let best: { answer: TeamAnswer; score: number } | undefined;
   for (const topic of replies.topics) {
+    if (topic.thread !== undefined && topic.thread !== thread) continue;
     const answer = leastUsed(topic.says, used, named);
     // A topic that has said all it has to say leaves the next post to others.
     if (!answer || used.has(answer)) continue;
@@ -184,7 +186,7 @@ export function answersTo(
     );
     const counts = used.get(post.channel) ?? new Map<TeamAnswer, number>();
     used.set(post.channel, counts);
-    const answer = choose(replies, text, counts, named);
+    const answer = choose(replies, text, thread, counts, named);
     if (!answer) continue;
     counts.set(answer, (counts.get(answer) ?? 0) + 1);
     const takes = typingTime(answer.text);

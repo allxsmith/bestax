@@ -215,6 +215,45 @@ describe('a noticeboard', () => {
   });
 });
 
+describe('a topic of one message', () => {
+  const script = {
+    ...marrowby,
+    replies: {
+      orders: {
+        topics: [
+          {
+            hears: ['number'],
+            thread: 'names',
+            says: [{ who: 'perrin', text: 'Just the number, then.' }],
+          },
+        ],
+        asked: [],
+        told: [{ who: 'joss', text: 'Noted.' }],
+      },
+    },
+  };
+  const answerTo = options => {
+    const clock = handClock();
+    const team = visit(clock, 'casey', 'casey', { script });
+    team.post('orders', 'The number on order 1042', options);
+    clock.advance(40 * SECOND);
+    return team
+      .getView()
+      .messages.filter(({ id }) => id.endsWith('-answer'))
+      .map(({ text }) => text);
+  };
+
+  it('is heard in the replies to it', () =>
+    assert.deepEqual(answerTo({ thread: 'names' }), [
+      'Just the number, then.',
+    ]));
+
+  it('is not heard in the channel, or in the replies to another', () => {
+    assert.deepEqual(answerTo(), ['Noted.']);
+    assert.deepEqual(answerTo({ thread: 'other' }), ['Noted.']);
+  });
+});
+
 describe('one clock', () => {
   it('starts every visit at the same moment', () => {
     for (const now of [0, 1_800_000_000_000]) {

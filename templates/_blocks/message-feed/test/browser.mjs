@@ -161,8 +161,6 @@ const SCENES = {
       ['?day=2027-01-11', 'Monday, January 11'],
       ['?message=pack', 'Dealers want the launch pack'],
       ['?line=l4', 'Greer said'],
-      // The call hasn't got there, so it's the call itself.
-      ['?line=l40', 'Label proof'],
     ]) {
       const page = await open(1440, query);
       await page.waitForTimeout(400);
@@ -179,6 +177,19 @@ const SCENES = {
         held.text.slice(0, 60)
       );
     }
+    // The call hasn't got there, so it's the call itself, from its top. All of
+    // it is more than the window holds.
+    const call = await open(1440, '?line=l40');
+    await call.waitForTimeout(400);
+    const [holds, top] = await call.evaluate(() => [
+      document.activeElement.matches('.message-feed-call'),
+      document.activeElement.getBoundingClientRect().top,
+    ]);
+    expect(
+      'a line not said yet leads to the top of its call',
+      holds && top > 0 && top < 300,
+      String(top)
+    );
     const line = await open(1440, '?line=l4');
     expect(
       'a line someone asked for is marked',

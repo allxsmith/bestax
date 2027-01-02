@@ -132,6 +132,11 @@ export interface TeamTopic {
    * ending, so `paint*` hears "painting" too.
    */
   hears: string[];
+  /**
+   * The message whose replies it listens in, for what only makes sense there,
+   * such as a question asked. Left out, it listens to the whole channel.
+   */
+  thread?: string;
   /** What it says: the first the first time, and the next one after that. */
   says: TeamAnswer[];
 }
