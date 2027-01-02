@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Council chamber",
+  "description": "Nine members of a town council at a long curved bench below tall windows and the town's bell, seven of them with a hand up, and a full public gallery watching.",
+  "scenes": ["scene-kit"]
+}

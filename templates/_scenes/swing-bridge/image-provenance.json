@@ -1,0 +1,35 @@
+{
+  "scene": "swing-bridge",
+  "images": [
+    {
+      "path": "test/swing-bridge.svg",
+      "sha256": "209938990f3b103b7f90f988bb5622000c55c1bf96295fd0689a9d1156a07c3c",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/swing-bridge/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A steel swing bridge lying across a harbor from quay to quay, a bus crossing it and a crowd waving from the near quay.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/swing-bridge-stuck.svg",
+      "sha256": "fb7f7bedbac759b89a6de0b3208147eb71d05181263ac3c72a7cea2cdce72ac0",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/swing-bridge/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A steel swing bridge stopped halfway through its turn over a harbor, boats waiting below it and a crowd watching from the near quay.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/swing-bridge-open.svg",
+      "sha256": "f99ccd2958ffb35de548892e8336fea10b2edaeb18fe23fb0b3899f7eb8a06e7",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/swing-bridge/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A steel swing bridge turned to lie along a harbor, out of the way of the boats, with a small ferry passing it.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
