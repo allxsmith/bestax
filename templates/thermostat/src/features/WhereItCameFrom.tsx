@@ -10,6 +10,7 @@ import { AXIS, BLUE, GRID, INK, MUTE, RED } from '../composites/chart';
 import { useIsPhone } from '../composites/hooks';
 import { Sheet } from '../composites/Page';
 import {
+  billOf,
   isOdd,
   overRule,
   sumOf,
@@ -119,11 +120,9 @@ export function WhereItCameFrom({ month, rule }: { month: Month; rule: Rule }) {
   const { apart, price } = useWords();
   const { notes } = useNotes();
   const isPhone = useIsPhone();
-  const { days, before, whole, first, isNow } = month;
+  const { days, whole, first, isNow } = month;
   const why = whyOf(month, rule);
-  const cost = sumOf(days, usedOn) * price;
-  const was = sumOf(before, usedOn) * price;
-  const extra = cost - was;
+  const { cost, was, more: extra } = billOf(month, price);
   const names = {
     was: whole[0] ? monthName(whole[0].date) : 'Before',
     now: monthName(first),
@@ -133,24 +132,24 @@ export function WhereItCameFrom({ month, rule }: { month: Month; rule: Rule }) {
   const wrote =
     oddDays.length === 1 &&
     notes.find(({ at }) => isSameDay(at, oddDays[0].date));
-  const step = (name: string, kwh: number) => ({
+  const step = (name: string, amount: number) => ({
     step: name,
-    dollars: kwh * price,
-    color: kwh > 0 ? RED : BLUE,
+    // In whole dollars, as it's printed, so the steps add up to the last bar.
+    dollars: Math.round(amount),
+    color: amount > 0 ? RED : BLUE,
   });
-  // Under half a dollar is a line too thin to see, so it goes in with the rest.
   const shown = [
     step(
       count(
         Math.round(Math.abs(why.more)),
         why.more > 0 ? 'more day' : 'fewer day'
       ),
-      why.length
+      why.length * price
     ),
-    step(why.colder > 0 ? 'Colder days' : 'Warmer days', why.weather),
+    step(why.colder > 0 ? 'Colder days' : 'Warmer days', why.weather * price),
     step(
       `${apart(Math.abs(why.lower))} ${why.lower > 0 ? 'lower' : 'warmer'}`,
-      why.target
+      why.target * price
     ),
     step(
       wrote
@@ -158,15 +157,15 @@ export function WhereItCameFrom({ month, rule }: { month: Month; rule: Rule }) {
         : oddDays.length === 1
           ? shortDay(oddDays[0].date)
           : 'Odd days',
-      why.odd
+      why.odd * price
     ),
   ];
-  const seen = shown.filter(one => Math.abs(one.dollars) >= 0.5);
+  const seen = shown.filter(one => one.dollars !== 0);
   const rest = extra - sumOf(seen, one => one.dollars);
   const rows = [
     { step: short(names.was), dollars: was, standalone: true, color: MUTE },
     ...seen,
-    ...(Math.abs(rest) >= 0.5 ? [step('The rest', rest / price)] : []),
+    ...(rest !== 0 ? [step('The rest', rest)] : []),
     { step: short(names.now), dollars: cost, standalone: true, color: INK },
   ];
   const signed = (value: number) =>
@@ -174,7 +173,7 @@ export function WhereItCameFrom({ month, rule }: { month: Month; rule: Rule }) {
   return (
     <Sheet
       title={
-        Math.round(extra) === 0
+        extra === 0
           ? 'What moved, and came out even'
           : extra > 0
             ? `Where the extra ${dollars(extra)} came from`

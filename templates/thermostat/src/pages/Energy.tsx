@@ -13,6 +13,7 @@ import { Key, Keys } from '../composites/Key';
 import { Page, Sheet } from '../composites/Page';
 import {
   asked,
+  billOf,
   byMonth,
   isOdd,
   meanOf,
@@ -359,7 +360,8 @@ function ByTheHour({ month }: { month: Month }) {
       outside: during.length ? meanOf(during, one => one.outside) : undefined,
     };
   });
-  const total = sumOf(rows, row => row.used ?? 0);
+  // Each hour as its bar says it, so the hours add up to the total.
+  const total = sumOf(rows, row => Number((row.used ?? 0).toFixed(2)));
   const outsides = rows.flatMap(({ outside }) => outside ?? []);
   const edge = (of: (...all: number[]) => number, step: typeof Math.floor) =>
     outsides.length ? step(of(...outsides) / 10) * 10 : 0;
@@ -369,7 +371,7 @@ function ByTheHour({ month }: { month: Month }) {
   return (
     <Sheet
       title={isNow ? 'Today by the hour' : 'An average day by the hour'}
-      lead={`${kwh(total)} kWh, ${cost(total, true)}${isNow ? `, until ${clock(now)}` : ''}`}
+      lead={`${total.toFixed(2)} kWh, ${cost(total, true)}${isNow ? `, until ${clock(now)}` : ''}`}
     >
       <BarChart
         label={
@@ -494,8 +496,7 @@ export function Energy() {
   const rule = ruleOf(
     wholeDays(days, now).filter(({ date }) => date >= since && date < end)
   );
-  const cost = sumOf(month.days, usedOn) * price;
-  const more = cost - sumOf(month.before, usedOn) * price;
+  const { cost, more } = billOf(month, price);
   const before = month.whole[0] ? monthName(month.whole[0].date) : '';
   const name = monthName(first);
   const by = month.isNow ? ' by now' : '';
@@ -504,7 +505,7 @@ export function Energy() {
     <Page
       title="Energy"
       heading={`${name} ${month.isNow ? 'has cost' : 'cost'} ${dollars(cost)}${month.isNow ? ' so far' : ''}, ${
-        Math.round(more) === 0
+        more === 0
           ? `the same as ${before}${by}`
           : `${dollars(Math.abs(more))} ${more > 0 ? 'more' : 'less'} than ${before}${by}`
       }`}

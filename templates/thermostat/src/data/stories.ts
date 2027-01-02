@@ -14,6 +14,8 @@ interface Story {
 
 const hoursOn = (list: readonly Reading[]) =>
   list.filter(({ doing }) => doing).length / 6;
+/** As it's printed, so that the days of a stretch add up to its total. */
+const inTenths = (hours: number) => Math.round(hours * 10) / 10;
 const oneFigure = (value: number) => value.toFixed(1).replace(/\.0$/, '');
 
 /** Each day of the list, with its readings. */
@@ -60,8 +62,8 @@ export function storiesIn(
     { at: coldest.at, text: `Coldest, ${degrees(coldest.outside)} out` },
   ];
 
-  const total = hoursOn(readings);
   const days = byDay(readings);
+  const total = days.reduce((sum, day) => sum + inTenths(hoursOn(day)), 0);
   const busiest = days.reduce((most, day) =>
     hoursOn(day) > hoursOn(most) ? day : most
   );
@@ -76,7 +78,7 @@ export function storiesIn(
         : `The heat ran ${oneFigure(total)} hours`,
       text:
         span === 'day'
-          ? `It came on ${count(runs, 'time')}, for about ${Math.round((total * 60) / Math.max(1, runs))} minutes at a stretch.`
+          ? `It came on ${count(runs, 'time')}, for about ${Math.round((hoursOn(readings) * 60) / Math.max(1, runs))} minutes at a stretch.`
           : `${nameOf(busiest[0].at)} took the most, ${oneFigure(hoursOn(busiest))} hours${isColdest ? `, on the coldest day of the ${span}` : ''}.`,
     },
   ];

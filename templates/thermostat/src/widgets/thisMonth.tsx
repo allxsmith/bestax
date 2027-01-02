@@ -1,7 +1,7 @@
 import { LineChart } from '@allxsmith/bestax-charts';
 import { defineWidget } from '../blocks/widget-board';
 import { MUTE, RED } from '../composites/chart';
-import { monthOf, sumOf, usedOn, type Month } from '../data/energy';
+import { billOf, monthOf, sumOf, usedOn, type Month } from '../data/energy';
 import { useHouse } from '../data/house';
 import { dollars, monthName, useWords } from '../data/words';
 
@@ -19,8 +19,7 @@ export const thisMonth = defineWidget({
       new Date(now.getFullYear(), now.getMonth(), 1),
       now
     );
-    const cost = sumOf(month.days, usedOn) * price;
-    const more = cost - sumOf(month.before, usedOn) * price;
+    const { cost, more } = billOf(month, price);
     const running = (list: Month['days'], at: number) =>
       at < list.length
         ? sumOf(list.slice(0, at + 1), usedOn) * price
@@ -31,7 +30,7 @@ export const thisMonth = defineWidget({
         <div>
           <p className="big-figure figure">{dollars(cost)}</p>
           <p className="quiet">
-            {Math.round(more) === 0
+            {more === 0
               ? `The same as ${last}`
               : `${dollars(Math.abs(more))} ${more > 0 ? 'over' : 'under'} ${last}`}
           </p>

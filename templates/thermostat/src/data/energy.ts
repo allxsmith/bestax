@@ -63,6 +63,13 @@ export function monthOf(all: readonly DayUse[], first: Date, now: Date): Month {
   };
 }
 
+/** A month's cost beside the one before, in the whole dollars it's printed in, so the figures add up. */
+export function billOf({ days, before }: Month, price: number) {
+  const cost = Math.round(sumOf(days, usedOn) * price);
+  const was = Math.round(sumOf(before, usedOn) * price);
+  return { cost, was, more: cost - was };
+}
+
 /** The months it has readings for, newest first. */
 export function monthsSince(since: Date, now: Date): Date[] {
   const months: Date[] = [];

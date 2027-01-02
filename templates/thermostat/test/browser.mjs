@@ -219,6 +219,51 @@ const SCENARIOS = {
       Boolean(more) && (await has(page, `Where the extra $${more} came from`)),
       { first }
     );
+    const choice = page.getByLabel('Month', { exact: true });
+    const months = await choice
+      .locator('option')
+      .evaluateAll(all => all.map(one => one.value));
+    expect('there are months to pick from', months.length > 1, { months });
+    const names = [];
+    for (const value of months) {
+      await choice.selectOption(value);
+      const card = page
+        .locator('.box')
+        .filter({ has: page.getByText(/^Where the .*\$|^What moved/) });
+      const figures = async () =>
+        (await card.locator('.bar-label').allTextContents()).map(one =>
+          Number(one.replace('−', '-').replace(/[+$,]/g, ''))
+        );
+      const name = (await page.locator('h1').innerText()).split(' ')[0];
+      names.push(name);
+      const heading = await page.locator('h1').innerText();
+      const [cost = 0, more = 0] = [...heading.matchAll(/\$([\d,]+)/g)].map(
+        ([, one]) => Number(one.replaceAll(',', ''))
+      );
+      const way = heading.includes(' less than ') ? -1 : 1;
+      const addsUp = all => {
+        const last = all.at(-1);
+        const sum = all.slice(0, -1).reduce((one, two) => one + two, 0);
+        return (
+          all.length > 2 &&
+          sum === last &&
+          last === cost &&
+          last - all[0] === way * more &&
+          !all.slice(1, -1).includes(0)
+        );
+      };
+      expect(
+        `${name}’s steps add up to its last bar, and to its heading`,
+        await comes(async () => addsUp(await figures())),
+        { heading, figures: await figures() }
+      );
+    }
+    expect(
+      'and each pick was another month',
+      new Set(names).size === months.length,
+      { names }
+    );
+    await choice.selectOption(months[0]);
     await button(page, 'The month before').click();
     expect(
       'December is beside November',
