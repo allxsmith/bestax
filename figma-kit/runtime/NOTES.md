@@ -52,6 +52,11 @@ fields, and `P.fl` is 1:
   a narrower row in equal parts until they reach their `mn`.
 - `mh`: the least height of a part that hugs its content, such as a hero.
 - `L.w`: a row whose parts have no room in a narrow frame wraps, also where the CSS would not.
+- `tr`: a name the CSS cuts with dots is cut with dots here too, as soon as it has no room.
+
+Figma takes the padding of a part off first and then shares out the rest, so parts with unequal padding get unequal widths.
+`level()` puts a plain `column` around such parts. A picture that is scaled, such as a phone, is laid out without these fields,
+because its sizes would be scaled twice.
 
 Where Figma breaks a line in another place, a text in a fluid screen keeps filling its box: its letters move closer, which takes
 its text style off, or it gets a most width. An instance whose words fill it gets a text that fills it, so the words wrap.

@@ -5,8 +5,8 @@
  "frames": {
   "Article": "124:3677",
   "Article / Dark": "124:4109",
-  "Post list": "124:4475",
-  "Post list / Dark": "124:4575",
+  "Post list": "157:1782",
+  "Post list / Dark": "157:1882",
   "Doc parts": "124:4675",
   "Doc parts / Dark": "124:5224",
   "Code highlight": "124:5744",
@@ -17,7 +17,7 @@
   "Changelog / Dark": "124:6923",
   "Audio player": "124:6988",
   "Audio player / Dark": "124:7235",
-  "Menu": "124:7478",
-  "Menu / Dark": "124:7968"
+  "Menu": "157:1982",
+  "Menu / Dark": "157:2475"
  }
 }

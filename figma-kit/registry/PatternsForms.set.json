@@ -3,19 +3,19 @@
  "page": "Forms and booking",
  "sets": {},
  "frames": {
-  "Contact form": "94:112071",
-  "Contact form / Dark": "94:112534",
-  "Inquiry form parts": "94:112974",
-  "Inquiry form parts / Dark": "94:113068",
-  "Booking form": "94:113162",
-  "Booking form / Dark": "94:114292",
-  "Reservation form": "94:115396",
-  "Reservation form / Dark": "94:154460",
-  "Donation form": "94:155555",
-  "Donation form / Dark": "94:156379",
-  "Step form": "94:157199",
-  "Step form / Dark": "94:157380",
-  "Test card field": "94:157559",
-  "Test card field / Dark": "94:157773"
+  "Contact form": "139:74288",
+  "Contact form / Dark": "139:74753",
+  "Inquiry form parts": "139:75195",
+  "Inquiry form parts / Dark": "139:75289",
+  "Booking form": "157:6413",
+  "Booking form / Dark": "157:7567",
+  "Reservation form": "157:8673",
+  "Reservation form / Dark": "158:3707",
+  "Donation form": "158:4828",
+  "Donation form / Dark": "158:5641",
+  "Step form": "141:72627",
+  "Step form / Dark": "141:72808",
+  "Test card field": "141:72987",
+  "Test card field / Dark": "141:73199"
  }
 }
