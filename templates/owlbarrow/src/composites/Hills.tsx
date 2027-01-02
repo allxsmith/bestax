@@ -98,7 +98,7 @@ export function Hills({
               textAnchor={place === 0 ? 'start' : 'middle'}
               className="hills-hour"
             >
-              {place === 0 && `${wd(counts[0]!.time)} `}
+              {place === 0 && width > 320 && `${wd(counts[0]!.time)} `}
               {hourOf(counts[at]!.time)}
             </text>
           ))}

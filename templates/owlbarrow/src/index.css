@@ -778,6 +778,7 @@ main .is-night .button:focus-visible {
 
 .night-tag {
   display: inline-block;
+  align-self: start;
   padding: 0.125rem 0.75rem;
   border-radius: 8px;
   background: var(--owl-night);
@@ -1191,5 +1192,14 @@ main .cover-table .silencer[aria-pressed='true'] {
   .site-brand {
     gap: 0.5rem;
     font-size: 1.25rem;
+  }
+
+  .site-head,
+  .site-tools {
+    gap: 0;
+  }
+
+  main .day-picks .button {
+    font-size: 0.875rem;
   }
 }
