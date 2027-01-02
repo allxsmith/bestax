@@ -99,6 +99,7 @@ export function AddBox({
         setUnsent(was => [...was.filter(each => each !== line), line]);
       return;
     }
+    setUnsent(was => was.filter(each => each !== line));
     // Nobody is moved on from another line, or once the box is closed.
     if (isStaying || now !== line) return;
     close();

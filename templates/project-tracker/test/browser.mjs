@@ -1026,6 +1026,23 @@ const SCENARIOS = {
       /\/next$/.test(page.url()) &&
         (await box.inputValue()) === 'Wash the sails'
     );
+
+    await add('Fix the gate');
+    await sent(page, 10);
+    await box.fill('Wash the sails');
+    await page.context().setOffline(true);
+    await free(page, 9);
+    await shows(back('Fix the gate'));
+    await page.context().setOffline(false);
+    await add('Fix the gate');
+    await free(page, 10);
+    await free(page, 11);
+    await said(page, 'Fix the gate is added');
+    expect(
+      'a line typed again and sent doesn’t wait any more',
+      (await until(async () => (await box.inputValue()) === '')) &&
+        (await back('Fix the gate').count()) === 0
+    );
     await page.context().close();
 
     const thing = await open(browser, url, '/things/18');
