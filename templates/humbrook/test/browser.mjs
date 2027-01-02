@@ -1729,6 +1729,10 @@ const SCENARIOS = {
       'then an answer comes, in words as well as marks',
       await comes(async () => /Can’t/.test(await row('Greer')), 15)
     );
+    expect(
+      'it says where Edda is, whatever call she’s in',
+      await page.getByText(/^Edda: on a train until 3:00 PM/).isVisible()
+    );
     await page.getByRole('button', { name: 'Nudge Edda' }).click();
     expect(
       'a nudge brings the one who’s away',

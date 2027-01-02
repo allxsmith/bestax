@@ -327,6 +327,16 @@ function Answers({ poll, rows }: { poll: Poll; rows: PollRow[] }) {
   const waiting = rows.filter(({ says }) => !says).map(({ who }) => who);
   // Only someone away needs one: the rest have it in front of them.
   const away = waiting.find(who => (BACK_AT[who] ?? 0) > team.getTime());
+  /** "on a train until 3:00 PM, and talking in the call". */
+  const whereIs = (who: string) =>
+    [
+      ...new Set([
+        team.script.people.find(({ id }) => id === who)?.now,
+        now.find(({ id }) => id === who)?.now,
+      ]),
+    ]
+      .map(said => said?.replace(/^./, c => c.toLowerCase()))
+      .join(', and ');
   const isNudged = away && keptBy(kept, nudgeKey(poll.id, away)) === true;
   const bestDay =
     best === undefined ? undefined : dayOf(poll.days[best], CORROW);
@@ -380,7 +390,7 @@ function Answers({ poll, rows }: { poll: Poll; rows: PollRow[] }) {
                 {isNudged
                   ? `You’ve nudged ${first(away)}, who’ll see it on a phone.`
                   : away
-                    ? `${first(away)}: ${now.find(({ id }) => id === away)?.now.replace(/^./, c => c.toLowerCase())}.`
+                    ? `${first(away)}: ${whereIs(away)}.`
                     : `Waiting for ${listed(waiting.map(first))}.`}
               </Paragraph>
             </div>

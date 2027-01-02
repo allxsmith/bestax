@@ -7,15 +7,17 @@
     var(--bulma-warning) 22%,
     var(--bulma-scheme-main)
   );
-  /* A step off the page in either scheme: weekends, and calls that are over. */
-  --agenda-past: color-mix(in srgb, var(--bulma-text) 6%, transparent);
+  /* Weekends, and calls that are over: the sand of the list on a light page. */
+  --agenda-past: hsl(
+    var(--bulma-scheme-h) var(--bulma-scheme-s) var(--humbrook-past-l)
+  );
 }
 
 .agenda-week .event-calendar {
   --bulma-event-calendar-background-color: hsl(
     var(--bulma-scheme-h) var(--bulma-scheme-s) var(--humbrook-raised-l)
   );
-  --bulma-event-calendar-slot-height: 2rem;
+  --bulma-event-calendar-slot-height: 2.3125rem;
   /* A line for each hour is enough. */
   --bulma-event-calendar-slot-line-color: transparent;
 
@@ -108,13 +110,33 @@
 
 .agenda-week.has-now .event-calendar-time-grid::after {
   position: absolute;
-  z-index: 2;
   inset-block-start: calc(100% * var(--agenda-now));
   inset-inline-start: calc(100% / var(--agenda-columns) * var(--agenda-column));
   width: calc(100% / var(--agenda-columns));
   border-block-start: 2px solid var(--bulma-warning);
   content: '';
   pointer-events: none;
+}
+
+/* Its dot, on the edge of the day. */
+.agenda-week.has-now .event-calendar-time-grid::before {
+  position: absolute;
+  inset-block-start: calc(100% * var(--agenda-now) + 1px);
+  inset-inline-start: calc(100% / var(--agenda-columns) * var(--agenda-column));
+  border: 0.3rem solid var(--bulma-warning);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* The calls are over the line, so it never runs through a name. */
+.agenda-week .event-calendar-columns {
+  z-index: 1;
+}
+
+.agenda-week .event-calendar-column {
+  margin-inline: 0.3125rem;
 }
 
 .agenda-week .event-calendar-event.is-event-block {
@@ -128,7 +150,8 @@
 
 /* Half an hour has room for two lines of a call's name, its card for the rest. */
 .agenda-week.is-week .event-calendar-event.is-event-block {
-  padding-block: 0;
+  justify-content: center;
+  padding-block: 0.125rem;
 }
 
 .agenda-week.is-week .event-calendar-time-grid {

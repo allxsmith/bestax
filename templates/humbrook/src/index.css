@@ -9,6 +9,7 @@
   --humbrook-tint-l: 89%;
   --humbrook-track-l: 91%;
   --humbrook-thumb-l: 99%;
+  --humbrook-past-l: 92%;
 
   --bulma-primary-h: 177deg;
   --bulma-primary-s: 75%;
@@ -60,6 +61,7 @@
   --humbrook-tint-l: 17%;
   --humbrook-track-l: 8%;
   --humbrook-thumb-l: 20%;
+  --humbrook-past-l: 17%;
   --bulma-primary-l: 29%;
   --bulma-link-l: 29%;
   --bulma-link-on-scheme-l: 62%;
@@ -85,6 +87,7 @@
     --humbrook-tint-l: 17%;
     --humbrook-track-l: 8%;
     --humbrook-thumb-l: 20%;
+    --humbrook-past-l: 17%;
     --bulma-primary-l: 29%;
     --bulma-link-l: 29%;
     --bulma-link-on-scheme-l: 62%;
