@@ -90,3 +90,23 @@ describe('changes sent in turn', () => {
     });
   });
 });
+
+describe('the writes of one change', () => {
+  const files = globSync('templates/*/src/data/together.ts', { cwd: REPO });
+
+  it('finds the templates that have several', () => {
+    assert.ok(files.length > 0);
+  });
+
+  it.each(files)('%s waits for all of them before it fails', async file => {
+    const { together } = await import(join(REPO, file));
+    const ended = [];
+    const slow = settle().then(() => ended.push('slow'));
+    await assert.rejects(
+      together([Promise.reject(new Error('not saved')), slow]),
+      /not saved/
+    );
+    assert.deepEqual(ended, ['slow']);
+    await together([Promise.resolve(), Promise.resolve()]);
+  });
+});

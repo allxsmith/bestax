@@ -623,6 +623,21 @@ const SCENARIOS = {
     }
   },
 
+  async 'a-window-that-narrows'({ browser, url, expect }) {
+    const page = await open(browser, url, '/cover');
+    await page.setViewportSize({ width: 320, height: 844 });
+    expect(
+      'the page you’re on comes into the bar',
+      await until(() =>
+        page.locator('.site-nav [aria-current]').evaluate(link => {
+          const { left, right } = link.getBoundingClientRect();
+          return left >= 0 && right <= document.documentElement.clientWidth;
+        })
+      )
+    );
+    await page.context().close();
+  },
+
   async 'the-schemes'({ browser, url, expect }) {
     const page = await open(browser, url, '/', { colorScheme: 'light' });
     const lightness = () =>
