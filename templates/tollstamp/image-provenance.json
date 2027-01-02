@@ -1,0 +1,15 @@
+{
+  "template": "tollstamp",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "f3dfb99e33daeedbdcbf27f7e60b39095220607e87cbea8ca912cddcf78d647a",
+      "origin": "original",
+      "made": "2027-01-02",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded rectangle, a circle, a check and a line, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Tollstamp's mark: a passport with a check on its cover.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

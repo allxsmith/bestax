@@ -1,0 +1,59 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Release security checklist dashboard",
+  "description": "A release as a passport: eight boxes, each stamped by whoever did the check, one dashed where it was waived, and the evidence those stamps make.",
+  "kind": "dashboard/project-tracker",
+  "industries": ["technology/cybersecurity"],
+  "style": ["editorial"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Next release"
+    },
+    {
+      "path": "/evidence",
+      "title": "Evidence"
+    },
+    {
+      "path": "/evidence/R-199",
+      "title": "A past release"
+    },
+    {
+      "path": "/past",
+      "title": "Past"
+    },
+    {
+      "path": "/waivers",
+      "title": "Waivers"
+    }
+  ],
+  "blocks": ["color-scheme", "scroll-memory", "skelderby-world"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.104.0",
+    "@fontsource-variable/hepta-slab": "^6.0.3",
+    "@fontsource-variable/libre-franklin": "^6.0.3",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "security",
+    "releases",
+    "checklist",
+    "compliance",
+    "evidence",
+    "print",
+    "csv-export",
+    "search",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "added": "2027-01-02"
+}
