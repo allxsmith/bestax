@@ -8,7 +8,7 @@
  * The runner hands in Playwright and the build. Each scenario runs in
  * Chromium and in WebKit.
  */
-/* global document, innerWidth */
+/* global document, innerWidth, window */
 
 /** Whether `test` comes true within some seconds. */
 async function comes(test, seconds = 8) {
@@ -42,6 +42,13 @@ const heard = (page, words) =>
   comes(
     async () =>
       (await page.getByRole('status').filter({ hasText: words }).count()) > 0
+  );
+
+/** Makes the made-up scanner fail or take its time, or neither. */
+const turn = (page, mood = '') =>
+  page.evaluate(
+    now => window.localStorage.setItem('siftmere-scanner', now),
+    mood
   );
 
 /** The name of what has the focus, or its words. */
@@ -237,6 +244,70 @@ const SCENARIOS = {
         async () => (await page.locator('.rows tbody tr').count()) === 14
       )) && (await comes(async () => (await focused(page)) === 'The list')),
       { focus: await focused(page) }
+    );
+    await page.close();
+  },
+
+  /** A scanner that fails keeps what it said before, and says so. */
+  async 'survives-a-failing-scanner'({ browser, app, expect }) {
+    const page = await open(browser, `${app}/caught?sieve=called`);
+    const putBack = page.getByRole('button', { name: /^Put back/ }).first();
+    await turn(page, 'down');
+    await putBack.press('Enter');
+    const notice = page.getByRole('alert');
+    expect(
+      'a change it didn’t take is told',
+      (await comes(async () => (await notice.count()) === 1)) &&
+        (await notice.innerText()).startsWith(
+          'The scanner didn’t take all of that.'
+        )
+    );
+    expect(
+      'and the page stays, as it was',
+      (await heading(page)) === '160 caught, and why' &&
+        (await page.locator('.rows tbody tr').count()) === 12,
+      { heading: await heading(page) }
+    );
+    await turn(page);
+    await putBack.press('Enter');
+    expect(
+      'once it’s back, the change goes through and the notice leaves',
+      (await reads(page, '159 caught, and why')) &&
+        (await comes(async () => (await notice.count()) === 0))
+    );
+    await turn(page, 'down');
+    await page.reload();
+    expect(
+      'with nothing said before, the page says it didn’t answer',
+      await reads(page, 'The scanner didn’t answer'),
+      { heading: await heading(page) }
+    );
+    await page.close();
+  },
+
+  /** A change shows on the next page, even when its read was cut short. */
+  async 'survives-a-slow-scanner'({ browser, app, expect }) {
+    const page = await open(browser, `${app}/caught?sieve=called`);
+    await turn(page, 'slow');
+    await page
+      .getByRole('button', { name: /^Put back/ })
+      .first()
+      .press('Enter');
+    await comes(() =>
+      page.evaluate(() =>
+        (window.localStorage.getItem('siftmere-put-back') ?? '').includes('A-')
+      )
+    );
+    // The change is made, and the read that shows it is still on its way.
+    expect(
+      'the page waits for the answer',
+      (await heading(page)) === '160 caught, and why'
+    );
+    await page.getByRole('link', { name: 'The sieves' }).press('Enter');
+    expect(
+      'the next page has the change',
+      await reads(page, '168 alerts. 9 to read.'),
+      { heading: await heading(page) }
     );
     await page.close();
   },

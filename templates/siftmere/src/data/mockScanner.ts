@@ -254,17 +254,40 @@ const PACKAGE_LIST: Package[] = [...new Set(ALERTS.map(({ pkg }) => pkg))].map(
 const yours = kept('siftmere-put-back');
 const sent = kept('siftmere-sent');
 
+/** `down` or `slow` under this key in the browser's storage shows how the app copes. */
+const MOOD = 'siftmere-scanner';
+const SLOW = 700;
+
+function mood() {
+  try {
+    return localStorage.getItem(MOOD);
+  } catch {
+    return null;
+  }
+}
+
+/** Answers as a scanner over a network would: in its own time, or not at all. */
+async function answer<T>(give: () => T): Promise<T> {
+  const now = mood();
+  if (now === 'slow') await new Promise(resolve => setTimeout(resolve, SLOW));
+  if (now === 'down') throw new Error('The scanner is down');
+  return give();
+}
+
 /** What you put back and send stays in this browser. Everything else is fixed. */
 export const mockScanner: Scanner = {
-  alerts: async () =>
-    ALERTS.map(alert =>
-      !alert.back && yours.read().includes(alert.id)
-        ? { ...alert, back: { on: NOW.toISOString().slice(0, 10) } }
-        : alert
+  alerts: () =>
+    answer(() =>
+      ALERTS.map(alert =>
+        !alert.back && yours.read().includes(alert.id)
+          ? { ...alert, back: { on: NOW.toISOString().slice(0, 10) } }
+          : alert
+      )
     ),
-  packages: async () => PACKAGE_LIST,
-  putBack: async (id, isBack) => yours.write(withId(yours.read(), id, isBack)),
-  sent: async () => sent.read(),
-  send: async (finding, isSent) =>
-    sent.write(withId(sent.read(), finding, isSent)),
+  packages: () => answer(() => PACKAGE_LIST),
+  putBack: (id, isBack) =>
+    answer(() => yours.write(withId(yours.read(), id, isBack))),
+  sent: () => answer(() => sent.read()),
+  send: (finding, isSent) =>
+    answer(() => sent.write(withId(sent.read(), finding, isSent))),
 };

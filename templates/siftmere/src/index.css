@@ -144,12 +144,19 @@ p {
   padding-inline: 1rem;
 }
 
+.ages {
+  margin-block-start: 1rem;
+}
+
 .ages text {
   font-size: 0.875rem;
 }
 
+.ages .recharts-label-list {
+  --bulma-chart-text-color: var(--bulma-text-strong);
+}
+
 .ages .recharts-label-list text {
-  fill: var(--bulma-text-strong);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -920,6 +927,10 @@ p {
 
 .is-lake dd {
   font-weight: 700;
+}
+
+.is-lake .lines {
+  margin-block-end: 1.25rem;
 }
 
 .sent:not(:empty) {

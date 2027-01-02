@@ -50,7 +50,10 @@ wrong, and how the outside gets to it. The alerts that became findings take thei
 `skelderby-world` block, so put your own services and findings in `src/blocks/skelderby-world/world.ts`.
 
 `src/data/mockScanner.ts` is the made-up one. What you put back and send stays in the browser, and so
-do the sieves you lift out. "Undo all your changes", at the foot of each page, clears them.
+do the sieves you lift out. "Undo all your changes", at the foot of each page, clears them. To see
+how the app copes with a scanner that fails or takes its time, run
+`localStorage.setItem('siftmere-scanner', 'down')`, or `'slow'`, in the browser's console, and
+`localStorage.removeItem('siftmere-scanner')` to end it.
 
 ## Another sieve
 
