@@ -338,6 +338,25 @@ const SCENARIOS = {
           (await notice.getAttribute('data-told')) === null
       )
     );
+    await page.setViewportSize({ width: 1440, height: 640 });
+    await page.evaluate(() => {
+      const { top } = document.querySelector('.swap').getBoundingClientRect();
+      window.scrollBy(0, top + 60);
+    });
+    expect(
+      'on a wide screen it is clear of the drawing',
+      await settles(() =>
+        notice.evaluate(one => {
+          const frame = document.querySelector('.swap .frame');
+          const { top, bottom } = frame.getBoundingClientRect();
+          return (
+            window.scrollY > 0 &&
+            top >= one.getBoundingClientRect().bottom &&
+            bottom <= window.innerHeight
+          );
+        })
+      )
+    );
     await page.setViewportSize({ width: 390, height: 640 });
     await page.evaluate(() =>
       window.scrollTo(0, document.documentElement.scrollHeight)

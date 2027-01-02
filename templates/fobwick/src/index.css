@@ -956,7 +956,7 @@ p {
   }
 
   .swap .frame {
-    inset-block-start: 1.5rem;
+    inset-block-start: calc(1.5rem + var(--notice-height, 0px));
     position: sticky;
   }
 }

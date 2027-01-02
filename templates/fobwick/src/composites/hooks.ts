@@ -65,17 +65,20 @@ export function useFocusAfter(
 
 /**
  * For a notice that stays in view at the top: what gets the focus scrolls to
- * below it, never under it.
+ * below it, never under it. Anything else that sticks there makes room with
+ * `--notice-height`.
  */
 export function keepClearOf(notice: HTMLElement | null) {
   if (!notice) return;
   const { style } = document.documentElement;
   const watch = new ResizeObserver(() => {
     style.scrollPaddingBlockStart = `${notice.offsetHeight + 16}px`;
+    style.setProperty('--notice-height', `${notice.offsetHeight}px`);
   });
   watch.observe(notice);
   return () => {
     watch.disconnect();
     style.scrollPaddingBlockStart = '';
+    style.removeProperty('--notice-height');
   };
 }
