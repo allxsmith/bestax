@@ -22,7 +22,8 @@
  *
  * `invitations` runs the team's invitations, in Chromium: who may invite
  * whom as what, the link's week and single use, revoking and resending,
- * declining, and the address an invitation is tied to.
+ * declining, and the address an invitation is tied to. What becomes of its
+ * note is checked in Firefox and WebKit too.
  *
  * `removal` takes someone off the team, in Chromium, with msw's service
  * worker and without it: who may, what goes with the account, the dialog
@@ -5814,6 +5815,7 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await longAddresses(scenario, { browser, app, record });
   await personalAccounts(scenario, { browser, app, record });
   await mainLandmarks(scenario, { browser, app, record });
+  await invitationNotes(scenario, { browser, app, record });
 }
 
 // The viewer on a demo with an inbox and no accounts, as a store that signs
@@ -5894,6 +5896,54 @@ async function viewerWithoutAccounts(scenario, { browser, app, record }) {
       (await panel
         .getByRole('tab', { name: /Inbox/ })
         .getAttribute('aria-selected')) === 'true' && (await empty.isVisible())
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+/** A note goes out in its writer's name alone, in every browser. */
+async function invitationNotes(scenario, { browser, app, record }) {
+  const context = await browser.newContext();
+  const frame = (await context.newPage()).mainFrame();
+  const signInAs = email => api(frame, '/api/demo/sign-in-as', { email });
+  const emailTo = async email => (await lastSent(frame, email))?.text ?? '';
+  const invite = async email =>
+    (
+      await api(frame, '/api/team/invitations', {
+        email,
+        role: 'member',
+        note: '  Tea at ten  ',
+      })
+    ).body.invitation.id;
+  const resend = id => api(frame, '/api/team/invitations/resend', { id });
+  try {
+    await frame.goto(`${app}/`);
+    await frame.getByRole('heading', { name: APP_NAME }).waitFor();
+    await signInAs(OWNER.email);
+    const [mine, theirs] = ['same.sender@example.com', 'new.sender@example.com'];
+    const mineId = await invite(mine);
+    const theirsId = await invite(theirs);
+    const sent = await emailTo(mine);
+    record(scenario, 'a note goes in the email', sent.includes('“Tea at ten”'));
+    const again = await resend(mineId);
+    record(
+      scenario,
+      'and goes again when its writer sends the invitation again',
+      again.status === 200 &&
+        (await emailTo(mine)) !== sent &&
+        (await emailTo(mine)).includes('“Tea at ten”'),
+      `${again.status}`
+    );
+    await signInAs(TWO_FACTOR.email);
+    const byOther = await resend(theirsId);
+    record(
+      scenario,
+      'but not when someone else does',
+      byOther.status === 200 &&
+        (await emailTo(theirs)).startsWith('Join ') &&
+        !(await emailTo(theirs)).includes('Tea at ten'),
+      `${byOther.status} ${(await emailTo(theirs)).slice(0, 80)}`
     );
   } finally {
     await context.close();
@@ -6441,6 +6491,7 @@ async function invitationFlows(scenario, { browser, app, record }) {
   } finally {
     await context.close();
   }
+  await invitationNotes(scenario, { browser, app, record });
 }
 
 /**

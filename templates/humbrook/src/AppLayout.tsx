@@ -19,6 +19,7 @@ import { faceOf } from './composites/drawings';
 import { HumbrookContext, type Humbrook } from './composites/humbrook';
 import { useAbout } from './composites/useConversations';
 import { useWidth } from './composites/useWidth';
+import { forgetRatings } from './data/rating';
 import { openKeep, type Reads } from './data/keep';
 import { ME, SEAT, scriptFor } from './data/script';
 
@@ -133,6 +134,7 @@ function Frame({
     startAgain: () => {
       team.restart();
       setDrafts({});
+      forgetRatings(userId);
     },
   };
 

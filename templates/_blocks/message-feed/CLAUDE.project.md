@@ -6,6 +6,12 @@ reactions, and the calls it held, with what was said and what was typed in the o
 - **`calls`** are drawn where they opened, and hold whatever was typed while they ran. `call` is
   the same for a channel with one. `callActions` is what stands on a call's card, or a function of
   the call that returns it.
+- **A call that's over folds** into one entry: how long it took, who talked and who followed along
+  (`members`), whatever `callSummary` and `callPicture` return for it, and a button that shows the
+  words again. The folded words aren't in the page, so nothing in them takes the focus. `goTo` a
+  message typed in the call opens it first. A call that ends in front of a reader stays open until
+  they hide the words. To bring a reader back to the words they had open, keep what `onCallToggle`
+  tells you and give it back as `openCalls`.
 - **A private call** the reader isn't in has `canRead: false`. Its place in the feed says who and
   for how long. Leave its title, its lines and its shares out of what you hand over, since the feed
   can't hide what the page already holds.
