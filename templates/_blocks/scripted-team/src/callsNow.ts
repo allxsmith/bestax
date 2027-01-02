@@ -53,11 +53,9 @@ export function callsAt(
         guests: guestsIn(script, id, guests),
         hands: handsIn(script, id, marks),
       });
-      const canRead =
-        !isPrivate ||
-        [...call.moves, ...parts.filter(({ part }) => part)].some(
-          ({ who }) => who === me
-        );
+      const joined = call.moves.filter(one => one.part && one.at <= seconds);
+      const members = [...new Set([...joined, ...parts].map(({ who }) => who))];
+      const canRead = !isPrivate || members.includes(me);
       const seen = {
         ...now,
         id,
@@ -67,6 +65,7 @@ export function callsAt(
         openedAt,
         isPrivate,
         isKnock,
+        members,
         canRead,
       };
       if (canRead) {

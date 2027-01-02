@@ -3,15 +3,17 @@
  * build of the project, by docs/scripts/part-browser-test.mjs (`browser-test
  * humbrook`), signed in as the demo's first account: what a visitor writes
  * and how wide they drag the columns outlast a reload, the ways round the app
- * go where they say and take the focus along, and no page runs past the
- * window. All run in Chromium.
+ * go where they say and take the focus along, a call can be asked in, joined
+ * and knocked for, and no page runs past the window. All run in Chromium, and
+ * the calls in WebKit too.
  *
  * The runner hands in Playwright and the build.
  */
-/* global document, innerHeight, innerWidth */
+/* global document, innerHeight, innerWidth, window */
 import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const HAYWAIN = '/app/c/haywain';
+const CALL = '/app/call/label-proof';
 
 /** A signed-in page at `width`, with the mock API's worker in charge. */
 async function signedIn(browser, app, width, options = {}) {
@@ -478,6 +480,289 @@ const SCENARIOS = {
     await page.close();
   },
 
+  /** A question typed in the channel is answered out loud in the call. */
+  async 'hears-an-answer'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.goto(`${app}${HAYWAIN}`);
+    await box(page, 'Haywain launch').fill('How heavy is the bike itself?');
+    await page.keyboard.press('Enter');
+    const answer = page.getByText(/Casey’s asking what the bike weighs/);
+    await answer.first().waitFor({ timeout: 15000 });
+    expect('someone in the call answers it', true);
+    await page.getByRole('link', { name: 'Go to the call' }).first().click();
+    await page.getByText('You see the call, and your name').click();
+    await page.getByRole('button', { name: 'Join and listen' }).click();
+    const ways = page.getByRole('radiogroup', { name: /in the call/ });
+    expect(
+      'listening counts you',
+      await ways.getByRole('radio', { name: /2 listening/ }).isChecked()
+    );
+    await page.getByText('Words so far').first().waitFor();
+    expect('the call has the answer too', (await answer.count()) > 0);
+    const aloud = () =>
+      page
+        .locator('[role=status], [aria-live]:not([aria-live=off])')
+        .allInnerTexts();
+    const isHeard = async () => (await aloud()).join(' ').includes(' said');
+    // Long enough for a line or two to end, since each is there for a moment.
+    expect(
+      'nothing that is said is read out at first',
+      !(await comes(isHeard, 12))
+    );
+    await page
+      .getByRole('button', { name: 'read out what is said' })
+      .press('Enter');
+    expect('until it is asked for', await comes(isHeard, 15));
+    await page.getByRole('link', { name: 'Back to the feed' }).click();
+    expect(
+      'the channel says so as well',
+      await comes(async () =>
+        (await page.locator('main').innerText()).includes('2 listening')
+      )
+    );
+    await page.close();
+  },
+
+  /** A tile of your own, in the color you chose, with no camera asked for. */
+  async 'joins-with-a-drawing'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.addInitScript(() => {
+      window.asked = 0;
+      if (navigator.mediaDevices)
+        navigator.mediaDevices.getUserMedia = () => {
+          window.asked += 1;
+          return Promise.reject(new Error('asked'));
+        };
+    });
+    await page.goto(`${app}${CALL}`);
+    const clay = page.getByRole('radio', { name: 'Clay' });
+    await page.locator('.radio-card').filter({ has: clay }).click();
+    await page.getByRole('button', { name: 'Join and talk' }).click();
+    const mine = page.locator('.live-call-tile[data-person=casey]');
+    await mine.waitFor();
+    const fill = mine.locator('svg rect').first();
+    const color = await fill.getAttribute('fill');
+    expect('your tile has the color', color === '#c8704f', { color });
+    const say = page.getByPlaceholder('Type what you’d say');
+    await say.fill('I can redraw it by three.');
+    await say.press('Enter');
+    await page
+      .locator('.call-words')
+      .getByText('“I can redraw it by three.”')
+      .waitFor({ timeout: 15000 });
+    expect('what you type is said', true);
+    expect(
+      'and nothing asked for a camera',
+      (await page.evaluate(() => window.asked)) === 0
+    );
+    await page.reload();
+    await mine.waitFor();
+    expect(
+      'a reload leaves you in the call, in your color',
+      (await fill.getAttribute('fill')) === color
+    );
+    await page.getByRole('button', { name: 'Leave' }).click();
+    await page.waitForURL(`**${HAYWAIN}`);
+    await page.close();
+  },
+
+  /** Each answer to a knock leads somewhere. */
+  async 'answers-the-door'({ browser, app, expect }) {
+    const knockAt = async (path, seconds) => {
+      const page = await signedIn(browser, app, 1280);
+      await page.clock.install();
+      await page.goto(`${app}${path}`);
+      await page.locator('h1').first().waitFor();
+      await page.clock.runFor(seconds * 1000);
+      return page;
+    };
+    const card = page =>
+      page.getByRole('region', { name: 'Mabry is knocking' });
+
+    let page = await knockAt('/app/c/paint', 30);
+    const write = box(page, 'Paint and labels');
+    await write.click();
+    await page.clock.runFor(12_000);
+    await card(page).waitFor();
+    expect(
+      'a knock leaves the focus where it was',
+      (await focused(page)) === 'Write to Paint and labels',
+      await focused(page)
+    );
+    await card(page).getByRole('button', { name: 'Now' }).click();
+    await page.waitForURL('**/app/call/teal');
+    const stage = page.locator('.live-call');
+    await stage.getByText('Only the two of you can read it').waitFor();
+    expect(
+      'now is a call of two',
+      (await stage.locator('.live-call-tile').count()) === 2
+    );
+    await page.clock.runFor(4000);
+    await page.getByRole('button', { name: 'End the call' }).click();
+    await page.waitForURL('**/app/d/mabry');
+    await page.getByText('“Thanks for picking up').waitFor();
+    expect('whose words stay in your messages', true);
+    await page.close();
+
+    page = await knockAt('/app/c/paint', 42);
+    await card(page).getByRole('button', { name: 'In writing' }).click();
+    await page.waitForURL('**/app/d/mabry');
+    expect(
+      'in writing opens the box',
+      await comes(async () => (await focused(page)) === 'Write to Mabry'),
+      await focused(page)
+    );
+    await page.getByText('You said you’d answer in writing.').waitFor();
+    await page.close();
+
+    page = await knockAt('/app/c/paint', 42);
+    await card(page).getByRole('button', { name: 'In 10 min' }).click();
+    expect(
+      'ten minutes sends the card away',
+      await comes(async () => (await card(page).count()) === 0)
+    );
+    await page.clock.runFor(601_000);
+    expect(
+      'and it knocks again then',
+      await comes(async () => (await card(page).count()) === 1)
+    );
+    await page.close();
+  },
+
+  /** A knock needs a reason, and each of them answers in their own way. */
+  async 'knocks-on-a-door'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    const knock = async (id, reason) => {
+      await page.goto(`${app}/app/d/${id}`);
+      await page.getByRole('button', { name: 'Call', exact: true }).click();
+      const about = page.getByLabel('What it’s about');
+      if (!reason) {
+        await page.getByRole('button', { name: 'Knock', exact: true }).click();
+        await page.getByText('Say what it’s about, so').waitFor();
+        expect(
+          'a reason is needed, and has the focus',
+          await comes(() =>
+            about.evaluate(node => node === document.activeElement)
+          )
+        );
+        await page.keyboard.press('Escape');
+        return;
+      }
+      await about.fill(reason);
+      await page.keyboard.press('Enter');
+    };
+    await knock('greer');
+    await knock('greer', 'The rack label');
+    await page.getByText('Knocking on Greer’s door.').waitFor();
+    await page
+      .getByText(/Greer will knock at 1:2\d PM/)
+      .waitFor({ timeout: 15000 });
+    expect('someone in a call says when', true);
+    await knock('joss', 'The crates');
+    await page
+      .getByText('Both hands full of boxes.')
+      .waitFor({ timeout: 15000 });
+    expect('someone away asks for it in writing', true);
+    await knock('mabry', 'The teal');
+    await page.waitForURL('**/app/call/*', { timeout: 15000 });
+    expect('someone free opens the door', true);
+    await page.close();
+  },
+
+  /** Who is in a private call shows outside it, and nothing else does. */
+  async 'keeps-a-call-private'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.clock.install();
+    // A visit in which nothing is written starts again with each page.
+    const during = async path => {
+      await page.goto(`${app}${path}`);
+      await page.locator('h1, .empty-state').first().waitFor();
+      await page.clock.runFor(215_000);
+    };
+    await during('/app/c/front-desk');
+    const title = 'A word before three';
+    await page.getByText('Private call').first().waitFor();
+    const text = await page.locator('body').innerText();
+    expect(
+      'the channel has who, and not what',
+      text.includes('Yusra') && !text.includes(title)
+    );
+    expect(
+      'and no way in',
+      (await page.getByRole('link', { name: 'Go to the call' }).count()) === 0
+    );
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.getByPlaceholder('Find a channel').fill('word before three');
+    await page.clock.runFor(500);
+    expect(
+      'searching finds nothing of it',
+      !(await page.getByRole('dialog').innerText()).includes(title)
+    );
+    await page.keyboard.press('Escape');
+    await during('/app/c/front-desk?people=1');
+    await page.getByText('In a private call').first().waitFor();
+    expect(
+      'nor does the column of people',
+      !(await page.locator('body').innerText()).includes(title)
+    );
+    await during('/app/call/between-two');
+    await page.getByText('This call is private').waitFor();
+    expect(
+      'its address says it is private',
+      !(await page.content()).includes(title)
+    );
+    await page.close();
+  },
+
+  /** On a phone the call fills the screen, with buttons for a thumb. */
+  async 'holds-a-call-in-one-hand'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390, { reducedMotion: 'reduce' });
+    await page.goto(`${app}/app`);
+    await page.getByRole('button', { name: 'New call' }).click();
+    await page
+      .getByRole('alertdialog', { name: 'Knock on someone’s door' })
+      .waitFor();
+    expect('a button asks for a new call', true);
+    await page.keyboard.press('Escape');
+    await page.goto(`${app}${CALL}`);
+    await page.getByRole('button', { name: 'Join and talk' }).click();
+    const tiles = page.locator('.live-call-tile');
+    await tiles.first().waitFor();
+    const shown = await tiles.count();
+    expect('four tiles at most', shown > 1 && shown <= 4, { shown });
+    expect(
+      'and nothing of the app round it',
+      (await page.getByRole('tab', { name: 'Talk' }).count()) +
+        (await page.locator('.phone-tabs').count()) ===
+        0
+    );
+    const captions = await page.locator('.live-call-captions').boundingBox();
+    const leave = await page
+      .getByRole('button', { name: 'Leave' })
+      .boundingBox();
+    expect(
+      'the captions are over large buttons',
+      captions.y + captions.height <= leave.y && leave.height >= 44,
+      { captions, leave }
+    );
+    // A button's color still fades, which moves nothing.
+    const moving = await page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(one => 'animationName' in one && one.playState === 'running')
+          .length
+    );
+    expect('nothing moves under reduced motion', moving === 0, { moving });
+    await page.getByRole('button', { name: 'Say', exact: true }).click();
+    expect(
+      'Say opens the box',
+      await comes(async () => (await focused(page)) === 'Type what you’d say'),
+      await focused(page)
+    );
+    await page.close();
+  },
+
   /** Nothing runs past the window, whatever its width. */
   async 'fits-the-window'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1440);
@@ -489,6 +774,7 @@ const SCENARIOS = {
         `${HAYWAIN}/wiring`,
         `${HAYWAIN}?people=1`,
         '/app/you',
+        CALL,
       ]) {
         await page.goto(`${app}${path}`);
         await page.locator('main h1, main nav, main h2').first().waitFor();
@@ -507,6 +793,16 @@ const SCENARIOS = {
   },
 };
 
+/** The calls and the knocks, which run in WebKit as well. */
+const IN_A_CALL = [
+  'hears-an-answer',
+  'joins-with-a-drawing',
+  'answers-the-door',
+  'knocks-on-a-door',
+  'keeps-a-call-private',
+  'holds-a-call-in-one-hand',
+];
+
 export async function run({
   playwright,
   url,
@@ -514,26 +810,33 @@ export async function run({
   log = console.log,
 }) {
   const results = [];
-  const browser = await playwright.chromium.launch();
   const app = url.replace(/\/$/, '');
-  try {
-    for (const [scenario, steps] of Object.entries(SCENARIOS)) {
-      if (scenarios.length && !scenarios.includes(scenario)) continue;
-      const expect = (step, ok, found) => {
-        const detail = ok || !found ? '' : JSON.stringify(found);
-        results.push({ scenario, step, ok, detail });
-        log(
-          `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
-        );
-      };
-      try {
-        await steps({ browser, app, expect });
-      } catch (error) {
-        expect('a step threw', false, { error: String(error) });
+  for (const type of ['chromium', 'webkit']) {
+    const names = Object.keys(SCENARIOS).filter(
+      name =>
+        (!scenarios.length || scenarios.includes(name)) &&
+        (type === 'chromium' || IN_A_CALL.includes(name))
+    );
+    if (!names.length) continue;
+    const browser = await playwright[type].launch();
+    try {
+      for (const scenario of names) {
+        const expect = (step, ok, found) => {
+          const detail = ok || !found ? '' : JSON.stringify(found);
+          results.push({ scenario, step: `${type}: ${step}`, ok, detail });
+          log(
+            `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${type}: ${step}${detail ? ` :: ${detail}` : ''}`
+          );
+        };
+        try {
+          await SCENARIOS[scenario]({ browser, app, expect });
+        } catch (error) {
+          expect('a step threw', false, { error: String(error) });
+        }
       }
+    } finally {
+      await browser.close();
     }
-  } finally {
-    await browser.close();
   }
   return results;
 }

@@ -302,6 +302,8 @@ export interface TeamCall extends CallNow {
   openedBy: string;
   openedAt: number;
   isPrivate: boolean;
+  /** Everyone who was in it so far. */
+  members: string[];
   /** Whether a knock opened it, so it ends as either of the two leaves. */
   isKnock: boolean;
   /** Whether whoever's window this is can read it. If not, it has no lines. */
