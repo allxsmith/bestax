@@ -651,6 +651,93 @@ describe('useScrollSpy', () => {
     });
   });
 
+  describe('container', () => {
+    const setupPanel = (
+      scrollTop = 0,
+      clientHeight = 300,
+      scrollHeight = 900
+    ) => {
+      const panel = document.createElement('div');
+      panel.id = 'panel';
+      stub(panel, 'clientTop', 0);
+      stub(panel, 'clientHeight', clientHeight);
+      stub(panel, 'scrollHeight', scrollHeight);
+      stub(panel, 'scrollTop', scrollTop);
+      document.body.appendChild(panel);
+      return panel;
+    };
+
+    const scrollPanel = (panel: HTMLElement) => {
+      act(() => {
+        panel.dispatchEvent(new Event('scroll'));
+      });
+      nextFrame();
+    };
+
+    it('follows scroll events and measures tops relative to the container', () => {
+      const panel = setupPanel(100);
+      try {
+        Object.assign(tops, { panel: 100, a: 40, b: 120, c: 320 });
+        render(<Page offset={25} container={{ current: panel }} />);
+        // Relative to panel top (100): a=-60, b=20 (<= 25), c=220
+        expect(active()).toBe('b');
+
+        // Window scroll does not trigger a re-read while watching the panel.
+        Object.assign(tops, { b: -120, c: 110 });
+        scroll();
+        expect(active()).toBe('b');
+
+        // Panel scroll picks up c (110 - 100 = 10 <= 25).
+        scrollPanel(panel);
+        expect(active()).toBe('c');
+      } finally {
+        panel.remove();
+      }
+    });
+
+    it('reads scroll-padding-top from the container when offset is unset', () => {
+      const panel = setupPanel(100);
+      const real = window.getComputedStyle;
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+        el === panel
+          ? ({ scrollPaddingTop: '40px' } as CSSStyleDeclaration)
+          : real(el, pseudo)
+      );
+      try {
+        Object.assign(tops, { panel: 100, a: 130, b: 250, c: 400 });
+        render(<Page container={{ current: panel }} />);
+        // Relative to panel top (100): a=30 (<= 40), b=150
+        expect(active()).toBe('a');
+      } finally {
+        panel.remove();
+      }
+    });
+
+    it('marks the last section when the container reaches its bottom', () => {
+      const panel = setupPanel(600, 300, 900);
+      try {
+        Object.assign(tops, { panel: 100, a: -400, b: -100, c: 250 });
+        render(<Page offset={0} container={{ current: panel }} />);
+        expect(active()).toBe('c');
+      } finally {
+        panel.remove();
+      }
+    });
+
+    it('holds a clicked jump target visible at the bottom of the container', () => {
+      const panel = setupPanel(600, 300, 900);
+      try {
+        Object.assign(tops, { panel: 100, a: -400, b: -100, c: 250 });
+        render(<Page offset={0} container={{ current: panel }} />);
+        clickLink('#c');
+        settle();
+        expect(active()).toBe('c');
+      } finally {
+        panel.remove();
+      }
+    });
+  });
+
   it('is null on the server, and touches nothing there', () => {
     const add = vi.spyOn(window, 'addEventListener');
     const html = renderToStaticMarkup(<Page offset={50} />);
