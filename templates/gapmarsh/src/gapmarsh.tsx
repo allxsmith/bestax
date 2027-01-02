@@ -8,6 +8,7 @@ import {
 } from 'react';
 import {
   useLoaderData,
+  useLocation,
   useRevalidator,
   type ShouldRevalidateFunctionArgs,
 } from 'react-router';
@@ -31,6 +32,8 @@ interface Loaded {
 }
 
 let last: Loaded | undefined;
+/** Whether the inventory owes an answer, so the next page asks it again. */
+let isOwed = false;
 
 /** Reads the inventory before a page shows, and again after each change. */
 export async function loadInventory(): Promise<Loaded> {
@@ -42,8 +45,10 @@ export async function loadInventory(): Promise<Loaded> {
       inventory.handed(),
     ]);
     last = { places, ways, points, handed, isStale: false };
+    isOwed = false;
     return last;
   } catch (error) {
+    isOwed = true;
     if (last) return { ...last, isStale: true };
     throw error;
   }
@@ -53,14 +58,15 @@ export async function loadInventory(): Promise<Loaded> {
 let reads = 0;
 
 /**
- * Only a change you make reads the inventory again, not each page you open.
- * A read that a new page cut short still gets done.
+ * Only a change you make reads the inventory again, not each page you open. A
+ * read that failed is tried again on the next page, and one that a new page
+ * cut short still gets done.
  */
 export const inventoryReloads = ({
   currentUrl,
   nextUrl,
 }: ShouldRevalidateFunctionArgs) =>
-  reads > 0 || currentUrl.href === nextUrl.href;
+  isOwed || reads > 0 || currentUrl.href === nextUrl.href;
 
 interface Gapmarsh extends Loaded {
   /** The gates you closed to try it out. */
@@ -88,6 +94,13 @@ export function GapmarshProvider({ children }: { children: ReactNode }) {
   const { places, ways, points, handed } = loaded;
   const [closedIds, setClosedIds] = useState(view.read);
   const [hasFailed, setHasFailed] = useState(false);
+  // What failed on one page isn't told again on the next.
+  const { key } = useLocation();
+  const [shownKey, setShownKey] = useState(key);
+  if (shownKey !== key) {
+    setShownKey(key);
+    setHasFailed(false);
+  }
   const closed = useMemo(
     () => points.filter(({ id }) => closedIds.includes(id)),
     [points, closedIds]

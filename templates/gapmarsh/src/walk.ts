@@ -23,7 +23,7 @@ export const isCut = (way: Way, closed: Point[]) =>
 
 /**
  * Walks the map from outside with some gates closed. Each route passes a
- * place once. It follows every one there is, which suits a map people can
+ * place once, and a way on from one island to the next is a route too. It follows every one there is, which suits a map people can
  * read, of some dozens of places.
  */
 export function walk({ places, ways }: Drawn, closed: Point[] = []): Walk {
@@ -37,10 +37,7 @@ export function walk({ places, ways }: Drawn, closed: Point[] = []): Walk {
 
   const routes: Route[] = [];
   const follow = (at: string, route: Route, passed: string[]) => {
-    if (data.has(at)) {
-      routes.push(route);
-      return;
-    }
+    if (data.has(at)) routes.push(route);
     for (const way of open)
       if (way.from === at && !passed.includes(way.to))
         follow(way.to, [...route, way], [...passed, way.to]);

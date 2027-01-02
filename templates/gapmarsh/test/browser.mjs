@@ -223,6 +223,16 @@ const SCENARIOS = {
           'F-116'
       )
     );
+    await page.getByRole('link', { name: 'What to close first' }).click();
+    await page.locator('.steps').waitFor();
+    await page.goBack();
+    await reads(page, 'One gate closed, 4 of 17 ways in gone');
+    await page.waitForTimeout(300);
+    expect(
+      'coming back leaves the focus alone',
+      (await page.evaluate(() => document.activeElement?.dataset.gate)) !==
+        'F-116'
+    );
     await page.close();
   },
 
@@ -293,6 +303,18 @@ const SCENARIOS = {
       'once it’s back, the change goes through and the notice leaves',
       (await heard(page, 'Handed to Platform.')) &&
         (await comes(async () => (await notice.count()) === 0))
+    );
+    await turn(page, 'down');
+    await page
+      .getByRole('button', { name: 'Take it back from Platform' })
+      .press('Enter');
+    await comes(async () => (await notice.count()) === 1);
+    await turn(page);
+    await page.getByRole('link', { name: 'Every way in' }).press('Enter');
+    await reads(page, 'Every way in, step by step');
+    expect(
+      'the next page asks again, and leaves the notice behind',
+      await comes(async () => (await notice.count()) === 0)
     );
     await turn(page, 'down');
     await page.reload();

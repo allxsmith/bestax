@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigationType } from 'react-router';
 import { Button, Icon, Paragraph, Title } from '@allxsmith/bestax-bulma';
 import { md, NOW, s } from '../blocks/skelderby-world';
 import { GateList } from '../composites/GateList.tsx';
@@ -27,8 +27,10 @@ export function MapPage() {
   const focusAfter = useFocusAfter(mapRef, closed.length);
 
   // "Try it on the map" comes with its gate, which takes the focus.
+  // Coming back to the page, or reloading it, leaves the focus alone.
   const { state } = useLocation() as { state: { gate?: string } | null };
-  const gate = state?.gate;
+  const isNew = useNavigationType() !== 'POP';
+  const gate = isNew && state?.gate;
   useEffect(() => {
     if (!gate) return;
     mapRef.current
