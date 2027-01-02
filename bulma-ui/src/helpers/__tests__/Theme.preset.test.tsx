@@ -139,6 +139,45 @@ describe('Theme preset', () => {
     );
   });
 
+  it("reads past comments and strings to a rule's selectors", () => {
+    const own = {
+      id: 'own',
+      name: 'Own',
+      css: [
+        "/* A page's own. See base.css; not @layer { */",
+        "[data-theme='dark'] .card, .tag[title='a;b{c\\'.d'] { color: red }",
+        '.a { content: "}.b{"; .c & { color: red } }',
+        '/* Never closed .d { }',
+      ].join('\n'),
+    };
+    render(
+      <ConfigProvider classPrefix="bestax-">
+        <Theme isRoot preset={own}>
+          app
+        </Theme>
+      </ConfigProvider>
+    );
+    expect(preset()).toBe(
+      own.css
+        .replace('[data-theme', '[data-bestax-theme')
+        .replace('.card', '.bestax-card')
+        .replace('.tag', '.bestax-tag')
+        .replace('.a {', '.bestax-a {')
+        .replace('.c &', '.bestax-c &')
+    );
+  });
+
+  it('writes the stylesheet as text, which no tag in it can end', () => {
+    const css = '.card { --x: "</style><img src=x onerror=alert(1)>" }';
+    render(
+      <Theme isRoot preset={{ id: 'own', name: 'Own', css }}>
+        app
+      </Theme>
+    );
+    expect(preset()).toBe(css);
+    expect(document.head.querySelector('img')).toBeNull();
+  });
+
   it("keeps Bulma's names under a prefix a selector can't hold", () => {
     render(
       <ConfigProvider classPrefix="a:b-">

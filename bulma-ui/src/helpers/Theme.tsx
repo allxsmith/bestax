@@ -951,31 +951,43 @@ const selectorPrefix = (classPrefix: string) =>
   /^[A-Za-z_][\w-]*$/.test(classPrefix) ? classPrefix : '';
 
 /**
+ * What a stylesheet is read by: a comment or a string, whole, and what opens
+ * or closes a rule or ends a statement. One that is never closed runs to the
+ * end (of its line, for a string), as it does in a browser.
+ */
+const CSS_TOKEN =
+  /(\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"\\\n]|\\[\s\S])*"?|'(?:[^'\\\n]|\\[\s\S])*'?|[{};])/;
+
+/**
  * A `preset`'s stylesheet for a build with the class prefix, which its
  * classes and Bulma's scheme attribute both take. Only selectors change: a
- * declaration, such as one with a `url()`, a quoted attribute value and a
- * cascade layer's name can hold a dot and a letter too.
+ * comment, a declaration, such as one with a `url()`, a quoted attribute value
+ * and a cascade layer's name can hold a dot and a letter too.
  */
 const presetCss = (css: string, classPrefix: string): string => {
   const prefix = selectorPrefix(classPrefix);
   if (!prefix) {
     return css;
   }
-  const inSelector = (selector: string) =>
-    selector.replace(
-      /"[^"]*"|'[^']*'|\[data-theme|\.(?=[A-Za-z_-])/g,
-      token => {
-        if (token === '.') return `.${prefix}`;
-        return token === '[data-theme' ? `[data-${prefix}theme` : token;
+  // `split` keeps each token, at the odd places, between the plain text.
+  const parts = css.split(CSS_TOKEN);
+  let start = 0;
+  for (let i = 1; i < parts.length; i += 2) {
+    if (!/^[{};]$/.test(parts[i])) continue;
+    // What stands before a `{` is a rule's selectors, or an at-rule's words.
+    if (parts[i] === '{') {
+      const words = parts.slice(start, i).filter((_, at) => at % 2 === 0);
+      if (!words.join('').trimStart().startsWith('@layer')) {
+        for (let at = start; at < i; at += 2) {
+          parts[at] = parts[at]
+            .replace(/\.(?=[A-Za-z_-])/g, `.${prefix}`)
+            .replaceAll('[data-theme', `[data-${prefix}theme`);
+        }
       }
-    );
-  // What stands before a `{` is a rule's selectors, or an at-rule's own words.
-  return css
-    .split(/([{};])/)
-    .map((part, i, parts) =>
-      parts[i + 1] === '{' && !part.includes('@layer') ? inSelector(part) : part
-    )
-    .join('');
+    }
+    start = i + 1;
+  }
+  return parts.join('');
 };
 
 /**
@@ -1102,7 +1114,8 @@ export interface ThemeProps extends Omit<
    * `classPrefix` it's written for the prefixed build.
    *
    * It is written before the browser paints, but a server render has none of
-   * it. An app rendered on the server imports the theme's stylesheet instead
+   * it, and a Content-Security-Policy that blocks inline styles blocks it. An
+   * app with either imports the theme's stylesheet instead
    * (`@allxsmith/bestax-bulma/themes/fennel.css`).
    */
   preset?: ThemePreset | undefined;
@@ -1438,8 +1451,8 @@ export const Theme: React.FC<ThemeProps> = ({
 
   // A name in place of the theme, from code TypeScript doesn't check, has no
   // stylesheet in it.
-  const hasPresetCss = typeof preset?.css === 'string';
-  if (preset && !hasPresetCss) {
+  const presetSource = typeof preset?.css === 'string' ? preset.css : '';
+  if (preset && typeof preset.css !== 'string') {
     warnOnce(
       'Theme:preset',
       '[bestax-bulma] <Theme preset>: this takes a theme, not its name, so ' +
@@ -1448,8 +1461,8 @@ export const Theme: React.FC<ThemeProps> = ({
     );
   }
   const presetStyle = useMemo(
-    () => (hasPresetCss ? presetCss(preset.css, classPrefix) : ''),
-    [hasPresetCss, preset, classPrefix]
+    () => presetCss(presetSource, classPrefix),
+    [presetSource, classPrefix]
   );
 
   // Written before the browser paints and withdrawn on unmount, in two
