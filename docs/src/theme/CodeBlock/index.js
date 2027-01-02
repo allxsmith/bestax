@@ -121,7 +121,7 @@ function DeferredShadowPreview() {
     <div ref={ref} className="live-preview-slot">
       {inView && (
         <React.Suspense fallback={null}>
-          <ShadowLivePreview forcedColorMode="dark" />
+          <ShadowLivePreview />
         </React.Suspense>
       )}
     </div>
